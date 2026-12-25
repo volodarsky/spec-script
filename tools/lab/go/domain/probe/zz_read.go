@@ -22,7 +22,7 @@ func (s *ProbeService) ReadProbe(ctx context.Context, actor Actor, id string) (*
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Probes().Peek(ctx, id); err != nil {
 			return err

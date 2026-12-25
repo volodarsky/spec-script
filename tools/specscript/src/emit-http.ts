@@ -365,18 +365,22 @@ if (NOTIFY) h += `// listNotifications: GET ${NOTES_PATH}?after=<курсор>&l
   `\t\tspecrt.WriteJSON(w, http.StatusOK, out)\n\t}\n}\n\n`;
 
 const W = ALLOWED ? 'r, svc, actor, ' : '';
+// с allowed запись читает write<Агрегат>: вместе с доступными командами, одной транзакцией
+const loadBy = (agg: string, id: string) => `func(ctx context.Context) (*domain.${agg}, error) { return svc.Get${agg}(ctx, ${id}) }`;
+const reply = (agg: string, id: string, x: string, t: string) => ALLOWED ? { read: '', arg: loadBy(agg, id) }
+  : { read: `${t}${x}, err := svc.Get${agg}(r.Context(), ${id})\n${t}${fail.replace(/\n\t\t/g, `\n${t}`)}`, arg: x };
 // @httpImpl(Тело): обработчик impl/ отвечает тем же представлением, что сгенерированные маршруты (ETag, allowed)
 for (const agg of new Set(routes.impl.filter((r: any) => ir.aggregates[r.agg].commands[r.cmd].httpBody).map((r: any) => r.agg as string)))
   h += `// Write${agg} — ответ обработчика impl/ (@httpImpl с телом) после команды: ${agg} по id — 200, версия в ETag${ALLOWED ? ', allowed' : ''};\n` +
     `// ошибка чтения — ответ с ошибкой. Как у сгенерированных маршрутов.\n` +
     `func Write${agg}(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, id string) {\n` +
-    `\tx, err := svc.Get${agg}(r.Context(), id)\n\tif err != nil {\n\t\tspecrt.WriteError(w, err)\n\t\treturn\n\t}\n` +
-    (ALLOWED ? `\twrite${agg}(w, r, svc, actor, http.StatusOK, x)\n}\n\n` : `\t_ = actor\n\twrite${agg}(w, http.StatusOK, x)\n}\n\n`);
+    (ALLOWED ? `\twrite${agg}(w, r, svc, actor, http.StatusOK, ${loadBy(agg, 'id')})\n}\n\n`
+      : `\tx, err := svc.Get${agg}(r.Context(), id)\n\tif err != nil {\n\t\tspecrt.WriteError(w, err)\n\t\treturn\n\t}\n\t_ = actor\n\twrite${agg}(w, http.StatusOK, x)\n}\n\n`);
 for (const agg of Object.keys(routes.bases)) {
   h += ALLOWED
-    ? `// write${agg} — представление с версией в ETag и командами, доступными участнику (allowed).\n` +
-      `func write${agg}(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.${agg}) {\n` +
-      `\tal, err := svc.Allowed${agg}(r.Context(), actor, x)\n\tif err != nil {\n\t\tspecrt.WriteError(w, err)\n\t\treturn\n\t}\n` +
+    ? `// write${agg} — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.\n` +
+      `func write${agg}(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.${agg}, error)) {\n` +
+      `\tvar x *domain.${agg}\n\tvar al [][]string\n\terr := svc.Together(r.Context(), func(ctx context.Context) (err error) {\n\t\tif x, err = load(ctx); err != nil {\n\t\t\treturn err\n\t\t}\n\t\tal, err = svc.Allowed${agg}(ctx, actor, x)\n\t\treturn err\n\t})\n\tif err != nil {\n\t\tspecrt.WriteError(w, err)\n\t\treturn\n\t}\n` +
       `\tv := ${viewFn(agg)}(x)\n\tv.Allowed = al[0]\n\tw.Header().Set("ETag", specrt.ETag(x.Version))\n\tspecrt.WriteJSON(w, code, v)\n}\n\n`
     : `// write${agg} — представление с версией в ETag.\n` +
       `func write${agg}(w http.ResponseWriter, code int, x *domain.${agg}) {\n` +
@@ -387,8 +391,8 @@ for (const agg of Object.keys(routes.bases)) {
     h += `// get${agg}: GET ${routes.bases[agg]}/{id} -> Read${agg}: правило чтения модели; чужой — 404, роль не та — 403.\n` +
       `func get${agg}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +
       `\t\tactor, err := c.who(r, ${readRoles(agg).map((x: string) => `domain.Role${x}`).join(', ')})\n\t\t${fail}` +
-      `\t\tx, err := svc.Read${agg}(r.Context(), actor, r.PathValue("id"))\n\t\t${fail}` +
-      `\t\twrite${agg}(w, ${W}http.StatusOK, x)\n\t}\n}\n\n`;
+      (ALLOWED ? `\t\tid := r.PathValue("id")\n` : `\t\tx, err := svc.Read${agg}(r.Context(), actor, r.PathValue("id"))\n\t\t${fail}`) +
+      `\t\twrite${agg}(w, ${W}http.StatusOK, ${ALLOWED ? loadBy(agg, 'id').replace(`Get${agg}(ctx, `, `Read${agg}(ctx, actor, `) : 'x'})\n\t}\n}\n\n`;
 }
 
 // счётчик (@count): GET <путь>/count -> { count }
@@ -406,15 +410,17 @@ for (const r of routes.views) {
   h += `// view${r.view}: GET ${r.path} -> ${r.view}.\n` +
     `func view${r.view}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +
     `\t\tactor, err := c.who(r, ${roleList(ir.aggregates[r.agg].views[r.view].actors)})\n\t\t${fail}` +
-    (PG ? `\t\tin, page, err := view${r.view}Input(specrt.Query(r))\n\t\t${fail}` +
-      `\t\tp, err := svc.${r.view}(r.Context(), actor, in, page)\n\t\t${fail}\t\txs := p.Items\n`
-      : `\t\tin, err := view${r.view}Input(specrt.Query(r))\n\t\t${fail}` +
-      `\t\txs, err := svc.${r.view}(r.Context(), actor, in)\n\t\t${fail}`) +
+    `\t\tin, ${PG ? 'page, ' : ''}err := view${r.view}Input(specrt.Query(r))\n\t\t${fail}` +
     (ALLOWED && !ir.aggregates[r.agg].views[r.view].projection && !ir.aggregates[r.agg].views[r.view].summary
-      ? `\t\titems := specrt.Map(xs, ${viewFn(r.agg)})\n\t\tal, err := svc.Allowed${r.agg}(r.Context(), actor, xs...)\n\t\t${fail}` +
+      // записи и доступные команды — одной транзакцией
+      ? `\t\tvar ${PG ? `p specrt.PageOf[*domain.${r.agg}]` : `xs []*domain.${r.agg}`}\n\t\tvar al [][]string\n` +
+        `\t\terr = svc.Together(r.Context(), func(ctx context.Context) (err error) {\n\t\t\tif ${PG ? 'p' : 'xs'}, err = svc.${r.view}(ctx, actor, in${PG ? ', page' : ''}); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n` +
+        `\t\t\tal, err = svc.Allowed${r.agg}(ctx, actor, ${PG ? 'p.Items' : 'xs'}...)\n\t\t\treturn err\n\t\t})\n\t\t${fail}` +
+        `\t\titems := specrt.Map(${PG ? 'p.Items' : 'xs'}, ${viewFn(r.agg)})\n` +
         `\t\tfor i := range items {\n\t\t\titems[i].Allowed = al[i]\n\t\t}\n\t\tspecrt.WriteJSON(w, http.StatusOK, ${r.agg}List{Items: items${cur}})\n\t}\n}\n\n`
-      : singleOf(r) ? `\t\tspecrt.WriteJSON(w, http.StatusOK, ${viewFn(itemOf(r))}(xs))\n\t}\n}\n\n`
-      : `\t\tspecrt.WriteJSON(w, http.StatusOK, ${itemOf(r)}List{Items: specrt.Map(xs, ${viewFn(itemOf(r))})${cur}})\n\t}\n}\n\n`);
+      : (PG ? `\t\tp, err := svc.${r.view}(r.Context(), actor, in, page)\n\t\t${fail}\t\txs := p.Items\n` : `\t\txs, err := svc.${r.view}(r.Context(), actor, in)\n\t\t${fail}`) + (
+      singleOf(r) ? `\t\tspecrt.WriteJSON(w, http.StatusOK, ${viewFn(itemOf(r))}(xs))\n\t}\n}\n\n`
+      : `\t\tspecrt.WriteJSON(w, http.StatusOK, ${itemOf(r)}List{Items: specrt.Map(xs, ${viewFn(itemOf(r))})${cur}})\n\t}\n}\n\n`));
 }
 
 for (const r of routes.commands.filter(r => r.factory))
@@ -424,14 +430,14 @@ for (const r of routes.commands.filter(r => r.factory))
     `\t\tvar req ${r.cmd}Request\n\t\tif err := specrt.DecodeJSON(r, &req); err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t\treturn\n\t\t}\n` +
     `\t\tin, err := req.input()\n\t\t${fail}` +
     `\t\tout, err := svc.${r.cmd}(r.Context(), actor, in)\n\t\t${fail}` +
-    `\t\tid := out.Created[0].ID\n\t\tx, err := svc.Get${r.agg}(r.Context(), id)\n\t\t${fail}` +
-    `\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.agg] + '/')}+id)\n\t\twrite${r.agg}(w, ${W}http.StatusCreated, x)\n\t}\n}\n\n`;
+    `\t\tid := out.Created[0].ID\n${reply(r.agg, 'id', 'x', '\t\t').read}` +
+    `\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.agg] + '/')}+id)\n\t\twrite${r.agg}(w, ${W}http.StatusCreated, ${reply(r.agg, 'id', 'x', '\t\t').arg})\n\t}\n}\n\n`;
 
 for (const r of routes.commands.filter(r => !r.factory)) {
   const answer = r.creates
     ? `\t\t// создан агрегат — 201, Location и его представление; иначе — ${view(r.agg)} после команды\n` +
-      `\t\tif cid, ok := out.CreatedOf(${q(r.creates)}); ok {\n\t\t\tn, err := svc.Get${r.creates}(r.Context(), cid)\n\t\t\t${fail.replace(/\n\t\t/g, '\n\t\t\t')}` +
-      `\t\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.creates] + '/')}+cid)\n\t\t\twrite${r.creates}(w, ${W}http.StatusCreated, n)\n\t\t\treturn\n\t\t}\n`
+      `\t\tif cid, ok := out.CreatedOf(${q(r.creates)}); ok {\n${reply(r.creates, 'cid', 'n', '\t\t\t').read}` +
+      `\t\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.creates] + '/')}+cid)\n\t\t\twrite${r.creates}(w, ${W}http.StatusCreated, ${reply(r.creates, 'cid', 'n', '\t\t\t').arg})\n\t\t\treturn\n\t\t}\n`
     : '';
   h += `// cmd${r.cmd}: POST ${r.path} -> ${r.cmd}.\n` +
     `func cmd${r.cmd}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +
@@ -442,8 +448,8 @@ for (const r of routes.commands.filter(r => !r.factory)) {
     `\t\tid := r.PathValue("id")\n` +
     `\t\t${r.creates ? 'out' : '_'}, err ${r.creates ? ':=' : '='} svc.${r.cmd}(r.Context(), actor, id, in, opts...)\n\t\t${fail}` +
     answer +
-    `\t\tx, err := svc.Get${r.agg}(r.Context(), id)\n\t\t${fail}` +
-    `\t\twrite${r.agg}(w, ${W}http.StatusOK, x)\n\t}\n}\n\n`;
+    reply(r.agg, 'id', 'x', '\t\t').read +
+    `\t\twrite${r.agg}(w, ${W}http.StatusOK, ${reply(r.agg, 'id', 'x', '\t\t').arg})\n\t}\n}\n\n`;
 }
 
 // ---------- OpenAPI ----------

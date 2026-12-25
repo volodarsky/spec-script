@@ -18,7 +18,7 @@ func (s *InvoiceService) ReadInvoice(ctx context.Context, actor Actor, id string
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Invoice
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Invoices().Peek(ctx, id); err != nil {
 			return err
@@ -58,7 +58,7 @@ func (s *InvoiceService) ReadInvoice(ctx context.Context, actor Actor, id string
 //	PayByInsurance: insuranceCovers(self, input.policyNumber, input.amount) (InsuranceDenied)
 func (s *InvoiceService) AllowedInvoice(ctx context.Context, actor Actor, xs ...*Invoice) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		clinicOf := specrt.NewRelated(func(id string) (*Clinic, error) { return st.Clinics().Peek(ctx, id) },
 			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
 		for i, x := range xs {

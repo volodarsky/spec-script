@@ -23,7 +23,7 @@ func cmpVisitsOfPet(a, b *Visit) int {
 
 func (s *VisitService) VisitsOfPet(ctx context.Context, actor Actor, in VisitsOfPetInput) ([]*Visit, error) {
 	var res []*Visit
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}

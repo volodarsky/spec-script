@@ -17,7 +17,7 @@ func (s *TicketService) ReadTicket(ctx context.Context, actor Actor, id string) 
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Ticket
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Tickets().Peek(ctx, id); err != nil {
 			return err
@@ -36,7 +36,7 @@ func (s *TicketService) ReadTicket(ctx context.Context, actor Actor, id string) 
 func (s *TicketService) AllowedTicket(ctx context.Context, actor Actor, xs ...*Ticket) ([][]string, error) {
 	res := make([][]string, len(xs))
 	now := s.NowMoment() // время запроса
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, TicketStatusNew) {

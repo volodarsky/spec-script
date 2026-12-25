@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -28,9 +29,17 @@ func dealExtraView(x *domain.DealExtra) DealExtraView {
 	}
 }
 
-// writeDealExtra — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeDealExtra(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.DealExtra) {
-	al, err := svc.AllowedDealExtra(r.Context(), actor, x)
+// writeDealExtra — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeDealExtra(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.DealExtra, error)) {
+	var x *domain.DealExtra
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedDealExtra(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -49,11 +58,7 @@ func getDealExtra(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadDealExtra(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDealExtra(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeDealExtra(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DealExtra, error) { return svc.ReadDealExtra(ctx, actor, id) })
 	}
 }

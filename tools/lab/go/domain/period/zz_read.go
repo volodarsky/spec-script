@@ -17,7 +17,7 @@ func (s *PeriodService) ReadPeriod(ctx context.Context, actor Actor, id string) 
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Period
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Periods().Peek(ctx, id); err != nil {
 			return err
@@ -35,7 +35,7 @@ func (s *PeriodService) ReadPeriod(ctx context.Context, actor Actor, id string) 
 // Проверки ввода (input.*) — только при вызове.
 func (s *PeriodService) AllowedPeriod(ctx context.Context, actor Actor, xs ...*Period) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		previousOf := specrt.NewRelated(func(id string) (*Period, error) { return st.Periods().Peek(ctx, id) },
 			func(ids []string) ([]*Period, error) { return st.Periods().PeekMany(ctx, ids) }, func(x *Period) string { return x.ID })
 		for i, x := range xs {

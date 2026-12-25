@@ -23,7 +23,7 @@ func cmpMetersFrom(a, b *Meter) int {
 
 func (s *MeterService) MetersFrom(ctx context.Context, actor Actor, in MetersFromInput) ([]MeterReading, error) {
 	var res []MeterReading
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed

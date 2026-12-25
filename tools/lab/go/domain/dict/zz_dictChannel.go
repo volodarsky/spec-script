@@ -183,7 +183,7 @@ func (s *DictService) ReadDictChannel(ctx context.Context, actor Actor, id strin
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *DictChannel
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.DictChannels().Peek(ctx, id); err != nil {
 			return err
@@ -201,7 +201,7 @@ func (s *DictService) ReadDictChannel(ctx context.Context, actor Actor, id strin
 // Проверки ввода (input.*) — только при вызове.
 func (s *DictService) AllowedDictChannel(ctx context.Context, actor Actor, xs ...*DictChannel) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, DictChannelStatusActive, DictChannelStatusInactive) {
@@ -228,7 +228,7 @@ func cmpDictChannelList(a, b *DictChannel) int {
 
 func (s *DictService) DictChannelList(ctx context.Context, actor Actor, in DictChannelListInput) ([]*DictChannel, error) {
 	var res []*DictChannel
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}

@@ -17,7 +17,7 @@ func (s *WorkCalendarService) ReadWorkCalendar(ctx context.Context, actor Actor,
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *WorkCalendar
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.WorkCalendars().Peek(ctx, id); err != nil {
 			return err

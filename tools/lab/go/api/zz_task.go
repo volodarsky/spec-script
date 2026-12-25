@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -92,9 +93,17 @@ func viewFindTasksInput(q *specrt.QueryParams) (in domain.FindTasksInput, err er
 	return in, q.Done()
 }
 
-// writeTask — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeTask(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Task) {
-	al, err := svc.AllowedTask(r.Context(), actor, x)
+// writeTask — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeTask(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Task, error)) {
+	var x *domain.Task
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedTask(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -113,12 +122,8 @@ func getTask(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadTask(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeTask(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeTask(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Task, error) { return svc.ReadTask(ctx, actor, id) })
 	}
 }
 
@@ -157,17 +162,20 @@ func viewTasksOfCase(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.TasksOfCase(r.Context(), actor, in)
+		var xs []*domain.Task
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.TasksOfCase(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedTask(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, taskView)
-		al, err := svc.AllowedTask(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -210,17 +218,20 @@ func viewFindTasks(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.FindTasks(r.Context(), actor, in)
+		var xs []*domain.Task
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.FindTasks(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedTask(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, taskView)
-		al, err := svc.AllowedTask(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -257,11 +268,6 @@ func cmdFinish(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetTask(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeTask(w, r, svc, actor, http.StatusOK, x)
+		writeTask(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Task, error) { return svc.GetTask(ctx, id) })
 	}
 }

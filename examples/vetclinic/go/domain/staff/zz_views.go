@@ -23,7 +23,7 @@ func cmpStaffByPosition(a, b *Staff) int {
 
 func (s *StaffService) StaffByPosition(ctx context.Context, actor Actor, in StaffByPositionInput) ([]*Staff, error) {
 	var res []*Staff
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleAdmin, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}

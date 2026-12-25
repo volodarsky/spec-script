@@ -21,7 +21,7 @@ func cmpP01NoteNot(a, b *Probe) int {
 
 func (s *ProbeService) P01NoteNot(ctx context.Context, actor Actor, in P01NoteNotInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -59,7 +59,7 @@ func cmpP02NotNoteEq(a, b *Probe) int {
 
 func (s *ProbeService) P02NotNoteEq(ctx context.Context, actor Actor, in P02NotNoteEqInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -97,7 +97,7 @@ func cmpP03NoMOrLe(a, b *Probe) int {
 
 func (s *ProbeService) P03NoMOrLe(ctx context.Context, actor Actor, in P03NoMOrLeInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -138,7 +138,7 @@ func cmpP04KindIn(a, b *Probe) int {
 
 func (s *ProbeService) P04KindIn(ctx context.Context, actor Actor, in P04KindInInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -176,7 +176,7 @@ func cmpP05KindNotIn(a, b *Probe) int {
 
 func (s *ProbeService) P05KindNotIn(ctx context.Context, actor Actor, in P05KindNotInInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -213,7 +213,7 @@ func cmpP06Search(a, b *Probe) int {
 
 func (s *ProbeService) P06Search(ctx context.Context, actor Actor, in P06SearchInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -251,7 +251,7 @@ func cmpP07ExtraHas(a, b *Probe) int {
 
 func (s *ProbeService) P07ExtraHas(ctx context.Context, actor Actor, in P07ExtraHasInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -289,7 +289,7 @@ func cmpP08ExtraNot(a, b *Probe) int {
 
 func (s *ProbeService) P08ExtraNot(ctx context.Context, actor Actor, in P08ExtraNotInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -326,7 +326,7 @@ func cmpP09OwnerNot(a, b *Probe) int {
 
 func (s *ProbeService) P09OwnerNot(ctx context.Context, actor Actor, in P09OwnerNotInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -364,7 +364,7 @@ func cmpP10NotOpenCase(a, b *Probe) int {
 
 func (s *ProbeService) P10NotOpenCase(ctx context.Context, actor Actor, in P10NotOpenCaseInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -411,7 +411,7 @@ func cmpP11OptParam(a, b *Probe) int {
 
 func (s *ProbeService) P11OptParam(ctx context.Context, actor Actor, in P11OptParamInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -457,7 +457,7 @@ func cmpP12DayFlag(a, b *Probe) int {
 
 func (s *ProbeService) P12DayFlag(ctx context.Context, actor Actor, in P12DayFlagInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -496,7 +496,7 @@ func cmpP13Past(a, b *Probe) int {
 func (s *ProbeService) P13Past(ctx context.Context, actor Actor, in P13PastInput) ([]*Probe, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -534,7 +534,7 @@ func cmpP14NotPrefix(a, b *Probe) int {
 
 func (s *ProbeService) P14NotPrefix(ctx context.Context, actor Actor, in P14NotPrefixInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -572,7 +572,7 @@ func cmpP17NotMine(a, b *Probe) int {
 
 func (s *ProbeService) P17NotMine(ctx context.Context, actor Actor, in P17NotMineInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -610,7 +610,7 @@ func cmpP18Mine(a, b *Probe) int {
 
 func (s *ProbeService) P18Mine(ctx context.Context, actor Actor, in P18MineInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -648,7 +648,7 @@ func cmpP19Suffix(a, b *Probe) int {
 
 func (s *ProbeService) P19Suffix(ctx context.Context, actor Actor, in P19SuffixInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -686,7 +686,7 @@ func cmpP20LowerStart(a, b *Probe) int {
 
 func (s *ProbeService) P20LowerStart(ctx context.Context, actor Actor, in P20LowerStartInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -723,7 +723,7 @@ func cmpP21Ascii(a, b *Probe) int {
 
 func (s *ProbeService) P21Ascii(ctx context.Context, actor Actor, in P21AsciiInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -761,7 +761,7 @@ func cmpP22WorkDays(a, b *Probe) int {
 func (s *ProbeService) P22WorkDays(ctx context.Context, actor Actor, in P22WorkDaysInput) ([]*Probe, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+	err := s.ReadTx(ctx, func(st Store) (err_ error) {
 		defer specrt.Recover(&err_)
 		wcal := specrt.NewWorkCalendar(func(y int) (*specrt.CalendarYear, error) {
 			c, err := st.WorkCalendars().Peek(ctx, specrt.CalendarID(y))
@@ -809,7 +809,7 @@ func cmpP23AllChildrenFlagged(a, b *Probe) int {
 
 func (s *ProbeService) P23AllChildrenFlagged(ctx context.Context, actor Actor, in P23AllChildrenFlaggedInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -864,7 +864,7 @@ func cmpS01Stats(a, b *Probe) int {
 
 func (s *ProbeService) S01Stats(ctx context.Context, actor Actor, in S01StatsInput) ([]ProbeStats, error) {
 	var res []ProbeStats
-	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+	err := s.ReadTx(ctx, func(st Store) (err_ error) {
 		defer specrt.RecoverIn(&err_, "ProbeStats")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
@@ -990,7 +990,7 @@ func cmpS02Weeks(a, b *Probe) int {
 
 func (s *ProbeService) S02Weeks(ctx context.Context, actor Actor, in S02WeeksInput) ([]ProbeWeeks, error) {
 	var res []ProbeWeeks
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -1057,7 +1057,7 @@ func cmpS03Days(a, b *Probe) int {
 
 func (s *ProbeService) S03Days(ctx context.Context, actor Actor, in S03DaysInput) ([]ProbeDays, error) {
 	var res []ProbeDays
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -1125,7 +1125,7 @@ func cmpS04Notes(a, b *Probe) int {
 
 func (s *ProbeService) S04Notes(ctx context.Context, actor Actor, in S04NotesInput) ([]ProbeNotes, error) {
 	var res []ProbeNotes
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -1196,7 +1196,7 @@ func cmpS05Owners(a, b *Probe) int {
 
 func (s *ProbeService) S05Owners(ctx context.Context, actor Actor, in S05OwnersInput) ([]ProbeOwners, error) {
 	var res []ProbeOwners
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -1262,7 +1262,7 @@ func cmpP15OptFlag(a, b *Probe) int {
 
 func (s *ProbeService) P15OptFlag(ctx context.Context, actor Actor, in P15OptFlagInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -1305,7 +1305,7 @@ func cmpP16FlaggedChild(a, b *Probe) int {
 
 func (s *ProbeService) P16FlaggedChild(ctx context.Context, actor Actor, in P16FlaggedChildInput) ([]*Probe, error) {
 	var res []*Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}

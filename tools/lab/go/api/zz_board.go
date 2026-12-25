@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -67,9 +68,17 @@ func viewBoardsOfExpertInput(q *specrt.QueryParams) (in domain.BoardsOfExpertInp
 	return in, q.Done()
 }
 
-// writeBoard — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeBoard(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Board) {
-	al, err := svc.AllowedBoard(r.Context(), actor, x)
+// writeBoard — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeBoard(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Board, error)) {
+	var x *domain.Board
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedBoard(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -88,12 +97,8 @@ func getBoard(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadBoard(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeBoard(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeBoard(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Board, error) { return svc.ReadBoard(ctx, actor, id) })
 	}
 }
 
@@ -110,17 +115,20 @@ func viewBoardsOfExpert(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.BoardsOfExpert(r.Context(), actor, in)
+		var xs []*domain.Board
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.BoardsOfExpert(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedBoard(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, boardView)
-		al, err := svc.AllowedBoard(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -152,13 +160,8 @@ func cmdCreateBoard(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetBoard(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/boards/"+id)
-		writeBoard(w, r, svc, actor, http.StatusCreated, x)
+		writeBoard(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Board, error) { return svc.GetBoard(ctx, id) })
 	}
 }
 
@@ -191,11 +194,6 @@ func cmdAddExpert(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetBoard(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeBoard(w, r, svc, actor, http.StatusOK, x)
+		writeBoard(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Board, error) { return svc.GetBoard(ctx, id) })
 	}
 }

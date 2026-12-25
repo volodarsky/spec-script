@@ -23,7 +23,7 @@ func cmpAppointmentsOfOwner(a, b *Appointment) int {
 
 func (s *AppointmentService) AppointmentsOfOwner(ctx context.Context, actor Actor, in AppointmentsOfOwnerInput) ([]*Appointment, error) {
 	var res []*Appointment
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -91,7 +91,7 @@ func cmpClinicDay(a, b *Appointment, k0 map[string]*string) int {
 
 func (s *AppointmentService) ClinicDay(ctx context.Context, actor Actor, in ClinicDayInput) ([]AppointmentSlot, error) {
 	var res []AppointmentSlot
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
 			return specrt.ErrActorNotAllowed
@@ -198,7 +198,7 @@ func cmpDueReminders(a, b *Appointment) int {
 func (s *AppointmentService) DueReminders(ctx context.Context, actor Actor, in DueRemindersInput) ([]*Appointment, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Appointment
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -242,7 +242,7 @@ func cmpNoShowCandidates(a, b *Appointment) int {
 func (s *AppointmentService) NoShowCandidates(ctx context.Context, actor Actor, in NoShowCandidatesInput) ([]*Appointment, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Appointment
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -286,7 +286,7 @@ func cmpExpiredRequests(a, b *Appointment) int {
 func (s *AppointmentService) ExpiredRequests(ctx context.Context, actor Actor, in ExpiredRequestsInput) ([]*Appointment, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Appointment
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}

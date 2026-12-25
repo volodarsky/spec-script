@@ -119,7 +119,7 @@ func (s *InvoiceService) InvoicesOfOwnerAll(ctx context.Context, actor Actor, in
 func (s *InvoiceService) invoicesOfOwnerRows(ctx context.Context, actor Actor, in InvoicesOfOwnerInput, page *specrt.Page) ([]*Invoice, string, error) {
 	var res []*Invoice
 	var next string
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -206,7 +206,7 @@ func cmpUnpaidInvoices(a, b *Invoice) int {
 
 func (s *InvoiceService) UnpaidInvoices(ctx context.Context, actor Actor, in UnpaidInvoicesInput) ([]*Invoice, error) {
 	var res []*Invoice
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -250,7 +250,7 @@ func (s *InvoiceService) UnpaidInvoices(ctx context.Context, actor Actor, in Unp
 // UnpaidInvoicesCount — сколько записей в UnpaidInvoices (@count), без страниц.
 func (s *InvoiceService) UnpaidInvoicesCount(ctx context.Context, actor Actor, in UnpaidInvoicesInput) (int, error) {
 	var n int
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -304,7 +304,7 @@ func cmpClinicRevenue(a, b *Invoice) int {
 
 func (s *InvoiceService) ClinicRevenue(ctx context.Context, actor Actor, in ClinicRevenueInput) ([]RevenueRow, error) {
 	var res []RevenueRow
-	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+	err := s.ReadTx(ctx, func(st Store) (err_ error) {
 		defer specrt.RecoverIn(&err_, "RevenueRow")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleManager, RoleAdmin) {

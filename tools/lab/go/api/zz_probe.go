@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -350,9 +351,17 @@ func viewP16FlaggedChildInput(q *specrt.QueryParams) (in domain.P16FlaggedChildI
 	return in, q.Done()
 }
 
-// writeProbe — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeProbe(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Probe) {
-	al, err := svc.AllowedProbe(r.Context(), actor, x)
+// writeProbe — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeProbe(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Probe, error)) {
+	var x *domain.Probe
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedProbe(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -371,12 +380,8 @@ func getProbe(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadProbe(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeProbe(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeProbe(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Probe, error) { return svc.ReadProbe(ctx, actor, id) })
 	}
 }
 
@@ -393,17 +398,20 @@ func viewP01NoteNot(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P01NoteNot(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P01NoteNot(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -424,17 +432,20 @@ func viewP02NotNoteEq(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P02NotNoteEq(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P02NotNoteEq(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -455,17 +466,20 @@ func viewP03NoMOrLe(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P03NoMOrLe(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P03NoMOrLe(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -486,17 +500,20 @@ func viewP04KindIn(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P04KindIn(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P04KindIn(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -517,17 +534,20 @@ func viewP05KindNotIn(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P05KindNotIn(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P05KindNotIn(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -548,17 +568,20 @@ func viewP06Search(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P06Search(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P06Search(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -579,17 +602,20 @@ func viewP07ExtraHas(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P07ExtraHas(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P07ExtraHas(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -610,17 +636,20 @@ func viewP08ExtraNot(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P08ExtraNot(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P08ExtraNot(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -641,17 +670,20 @@ func viewP09OwnerNot(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P09OwnerNot(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P09OwnerNot(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -672,17 +704,20 @@ func viewP10NotOpenCase(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P10NotOpenCase(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P10NotOpenCase(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -703,17 +738,20 @@ func viewP11OptParam(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P11OptParam(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P11OptParam(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -734,17 +772,20 @@ func viewP12DayFlag(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P12DayFlag(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P12DayFlag(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -765,17 +806,20 @@ func viewP13Past(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P13Past(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P13Past(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -796,17 +840,20 @@ func viewP14NotPrefix(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P14NotPrefix(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P14NotPrefix(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -827,17 +874,20 @@ func viewP17NotMine(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P17NotMine(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P17NotMine(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -858,17 +908,20 @@ func viewP18Mine(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P18Mine(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P18Mine(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -889,17 +942,20 @@ func viewP19Suffix(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P19Suffix(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P19Suffix(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -920,17 +976,20 @@ func viewP20LowerStart(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P20LowerStart(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P20LowerStart(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -951,17 +1010,20 @@ func viewP21Ascii(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P21Ascii(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P21Ascii(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -982,17 +1044,20 @@ func viewP22WorkDays(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P22WorkDays(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P22WorkDays(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -1013,17 +1078,20 @@ func viewP23AllChildrenFlagged(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P23AllChildrenFlagged(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P23AllChildrenFlagged(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -1154,17 +1222,20 @@ func viewP15OptFlag(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P15OptFlag(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P15OptFlag(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -1185,17 +1256,20 @@ func viewP16FlaggedChild(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.P16FlaggedChild(r.Context(), actor, in)
+		var xs []*domain.Probe
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.P16FlaggedChild(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedProbe(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, probeView)
-		al, err := svc.AllowedProbe(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}

@@ -20,7 +20,7 @@ func cmpLabelByName(a, b *Label) int {
 
 func (s *LabelService) LabelByName(ctx context.Context, actor Actor, in LabelByNameInput) ([]*Label, error) {
 	var res []*Label
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}

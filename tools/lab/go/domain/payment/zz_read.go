@@ -17,7 +17,7 @@ func (s *PaymentService) ReadPayment(ctx context.Context, actor Actor, id string
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Payment
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Payments().Peek(ctx, id); err != nil {
 			return err
@@ -35,7 +35,7 @@ func (s *PaymentService) ReadPayment(ctx context.Context, actor Actor, id string
 // Проверки ввода (input.*) — только при вызове.
 func (s *PaymentService) AllowedPayment(ctx context.Context, actor Actor, xs ...*Payment) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			// Try: !has(self.attempt)

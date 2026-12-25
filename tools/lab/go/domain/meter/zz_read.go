@@ -17,7 +17,7 @@ func (s *MeterService) ReadMeter(ctx context.Context, actor Actor, id string) (*
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Meter
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Meters().Peek(ctx, id); err != nil {
 			return err
@@ -37,7 +37,7 @@ func (s *MeterService) ReadMeter(ctx context.Context, actor Actor, id string) (*
 //	Read: input.delta <= (9223372036854775807 - self.reading) (TooMuch)
 func (s *MeterService) AllowedMeter(ctx context.Context, actor Actor, xs ...*Meter) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, MeterStatusActive) {

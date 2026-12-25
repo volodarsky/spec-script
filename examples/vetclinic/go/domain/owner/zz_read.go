@@ -17,7 +17,7 @@ func (s *OwnerService) ReadOwner(ctx context.Context, actor Actor, id string) (*
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Owner
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Owners().Peek(ctx, id); err != nil {
 			return err
@@ -41,7 +41,7 @@ func (s *OwnerService) ReadOwner(ctx context.Context, actor Actor, id string) (*
 //	AddPet: !has(input.breedCode) || breed.species == input.species (BreedOfOtherSpecies)
 func (s *OwnerService) AllowedOwner(ctx context.Context, actor Actor, xs ...*Owner) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			// @rule ownRecord: actor.role != 'Owner' || self.id == actor.id

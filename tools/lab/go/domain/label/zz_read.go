@@ -21,7 +21,7 @@ func (s *LabelService) ReadLabel(ctx context.Context, actor Actor, id string) (*
 // Проверки ввода (input.*) — только при вызове.
 func (s *LabelService) AllowedLabel(ctx context.Context, actor Actor, xs ...*Label) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, LabelStatusActive) {

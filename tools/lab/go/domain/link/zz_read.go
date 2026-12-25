@@ -22,7 +22,7 @@ func (s *LinkService) ReadLink(ctx context.Context, actor Actor, id string) (*Li
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Link
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Links().Peek(ctx, id); err != nil {
 			return err

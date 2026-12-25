@@ -286,7 +286,7 @@ func (s *DictService) ReadBreed(ctx context.Context, actor Actor, id string) (*B
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Breed
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Breeds().Peek(ctx, id); err != nil {
 			return err
@@ -304,7 +304,7 @@ func (s *DictService) ReadBreed(ctx context.Context, actor Actor, id string) (*B
 // Проверки ввода (input.*) — только при вызове.
 func (s *DictService) AllowedBreed(ctx context.Context, actor Actor, xs ...*Breed) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, BreedStatusActive, BreedStatusInactive) {
@@ -331,7 +331,7 @@ func cmpBreedList(a, b *Breed) int {
 
 func (s *DictService) BreedList(ctx context.Context, actor Actor, in BreedListInput) ([]*Breed, error) {
 	var res []*Breed
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager, RoleAdmin, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}

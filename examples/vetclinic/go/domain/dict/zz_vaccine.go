@@ -271,7 +271,7 @@ func (s *DictService) ReadVaccine(ctx context.Context, actor Actor, id string) (
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Vaccine
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Vaccines().Peek(ctx, id); err != nil {
 			return err
@@ -289,7 +289,7 @@ func (s *DictService) ReadVaccine(ctx context.Context, actor Actor, id string) (
 // Проверки ввода (input.*) — только при вызове.
 func (s *DictService) AllowedVaccine(ctx context.Context, actor Actor, xs ...*Vaccine) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, VaccineStatusActive, VaccineStatusInactive) {
@@ -316,7 +316,7 @@ func cmpVaccineList(a, b *Vaccine) int {
 
 func (s *DictService) VaccineList(ctx context.Context, actor Actor, in VaccineListInput) ([]*Vaccine, error) {
 	var res []*Vaccine
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager, RoleAdmin, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}

@@ -23,7 +23,7 @@ func cmpPetsOfOwner(a, b *Pet) int {
 
 func (s *PetService) PetsOfOwner(ctx context.Context, actor Actor, in PetsOfOwnerInput) ([]*Pet, error) {
 	var res []*Pet
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -68,7 +68,7 @@ func cmpPetByChip(a, b *Pet) int {
 
 func (s *PetService) PetByChip(ctx context.Context, actor Actor, in PetByChipInput) ([]*Pet, error) {
 	var res []*Pet
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleVet, RoleNurse) {
 			return specrt.ErrActorNotAllowed
 		}

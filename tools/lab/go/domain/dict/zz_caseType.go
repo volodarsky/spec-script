@@ -280,7 +280,7 @@ func (s *DictService) ReadCaseType(ctx context.Context, actor Actor, id string) 
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *CaseType
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.CaseTypes().Peek(ctx, id); err != nil {
 			return err
@@ -298,7 +298,7 @@ func (s *DictService) ReadCaseType(ctx context.Context, actor Actor, id string) 
 // Проверки ввода (input.*) — только при вызове.
 func (s *DictService) AllowedCaseType(ctx context.Context, actor Actor, xs ...*CaseType) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseTypeStatusActive, CaseTypeStatusInactive) {
@@ -325,7 +325,7 @@ func cmpCaseTypeList(a, b *CaseType) int {
 
 func (s *DictService) CaseTypeList(ctx context.Context, actor Actor, in CaseTypeListInput) ([]*CaseType, error) {
 	var res []*CaseType
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}

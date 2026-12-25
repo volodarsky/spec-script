@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -58,9 +59,17 @@ func viewLabelByNameInput(q *specrt.QueryParams) (in domain.LabelByNameInput, er
 	return in, q.Done()
 }
 
-// writeLabel — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeLabel(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Label) {
-	al, err := svc.AllowedLabel(r.Context(), actor, x)
+// writeLabel — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeLabel(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Label, error)) {
+	var x *domain.Label
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedLabel(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -84,17 +93,20 @@ func viewLabelByName(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.LabelByName(r.Context(), actor, in)
+		var xs []*domain.Label
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.LabelByName(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedLabel(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, labelView)
-		al, err := svc.AllowedLabel(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -126,12 +138,7 @@ func cmdCreateLabel(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetLabel(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/labels/"+id)
-		writeLabel(w, r, svc, actor, http.StatusCreated, x)
+		writeLabel(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Label, error) { return svc.GetLabel(ctx, id) })
 	}
 }

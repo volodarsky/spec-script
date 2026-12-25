@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -40,9 +41,17 @@ func (r CreateUnitRequest) input() (in domain.CreateUnitInput, err error) {
 	return in, nil
 }
 
-// writeUnit — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeUnit(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Unit) {
-	al, err := svc.AllowedUnit(r.Context(), actor, x)
+// writeUnit — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeUnit(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Unit, error)) {
+	var x *domain.Unit
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedUnit(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -61,12 +70,8 @@ func getUnit(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadUnit(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeUnit(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeUnit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Unit, error) { return svc.ReadUnit(ctx, actor, id) })
 	}
 }
 
@@ -94,12 +99,7 @@ func cmdCreateUnit(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetUnit(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/units/"+id)
-		writeUnit(w, r, svc, actor, http.StatusCreated, x)
+		writeUnit(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Unit, error) { return svc.GetUnit(ctx, id) })
 	}
 }

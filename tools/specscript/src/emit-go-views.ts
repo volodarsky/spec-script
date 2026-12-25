@@ -2,7 +2,7 @@
 // страница, порядок), условие @filter в Go, порядок, страница и курсор, проекция или сводка; <Вид>All, <Вид>Count.
 // Вызывается из emit-go.ts для каждого агрегата: c — агрегат и помощники генератора.
 
-import { ir, RT, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, emptyRefsGo, cg, boolExpr, negatedBoolExpr, scopeAt, EXPRS, viewReads, structFields, plural, withRules, writtenIn } from './go-ctx.ts';
+import { ir, RT, READ_TX, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, emptyRefsGo, cg, boolExpr, negatedBoolExpr, scopeAt, EXPRS, viewReads, structFields, plural, withRules, writtenIn } from './go-ctx.ts';
 import { pascal, goName, calScope, type Scope } from './cel-go.ts';
 import { summaryExpressions, type Expressions } from './dependencies.ts';
 import type { DomainFiles } from './go-domain.ts';
@@ -257,7 +257,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       const bodyStart = s.length;
       s += `func (s *${place.receiver}) ${PG || v.single ? rows : vn}(ctx context.Context, actor Actor, in ${vn}Input${PG ? `, page *${RT}.Page` : ''}) (${PG ? `[]${R}, string, error` : `[]${R}, error`}) {\n` +
         `${usesNow ? '\tnow := s.NowMoment() // время запроса\n' : ''}\tvar res []${R}\n${PG ? '\tvar next string\n' : ''}` +
-        `\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n` +
+        `\terr := ${READ_TX}(ctx, func(st Store) ${RET} {\n` +
         `${LOAD}${P ? '\t\tres = nil // повтор транзакции — заново\n' : ''}`;
       const preStart = s.length;   // проверки и запрос кандидатов — общие с <Вид>Count
       s += `\t\tif !${RT}.OneOf(actor.Role, ${v.actors.map((x: string) => `Role${x}`).join(', ')}) {\n\t\t\treturn ${RT}.ErrActorNotAllowed\n\t\t}\n`;
@@ -394,7 +394,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       const c = `// ${vn}Count — сколько записей в ${vn} (@count), без страниц.\n` +
         `func (s *${place.receiver}) ${vn}Count(ctx context.Context, actor Actor, in ${vn}Input) (int, error) {\n` +
         `${countNow ? '\tnow := s.NowMoment() // время запроса\n' : ''}\tvar n int\n` +
-        `\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n${LOAD}` + pre +
+        `\terr := ${READ_TX}(ctx, func(st Store) ${RET} {\n${LOAD}` + pre +
         `\t\tif c, exact, err := ${repo(name)}.${vn}Count(ctx, q); err != nil {\n\t\t\treturn err\n\t\t} else if exact {\n\t\t\tn = c\n\t\t\treturn nil\n\t\t}\n` +
         LC.pre.replace(/^\t/gm, '') +
         `\t\tvar picked []*${T}\n\t\tfor {\n` +

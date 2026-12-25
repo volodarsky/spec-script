@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/specscript/specrt"
@@ -126,9 +127,17 @@ func viewClinicRevenueInput(q *specrt.QueryParams) (in domain.ClinicRevenueInput
 	return in, q.Done()
 }
 
-// writeInvoice — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeInvoice(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Invoice) {
-	al, err := svc.AllowedInvoice(r.Context(), actor, x)
+// writeInvoice — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeInvoice(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Invoice, error)) {
+	var x *domain.Invoice
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedInvoice(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -147,12 +156,8 @@ func getInvoice(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadInvoice(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeInvoice(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) { return svc.ReadInvoice(ctx, actor, id) })
 	}
 }
 
@@ -191,18 +196,20 @@ func viewInvoicesOfOwner(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		p, err := svc.InvoicesOfOwner(r.Context(), actor, in, page)
+		var p specrt.PageOf[*domain.Invoice]
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if p, err = svc.InvoicesOfOwner(ctx, actor, in, page); err != nil {
+				return err
+			}
+			al, err = svc.AllowedInvoice(ctx, actor, p.Items...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs := p.Items
-		items := specrt.Map(xs, invoiceView)
-		al, err := svc.AllowedInvoice(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
+		items := specrt.Map(p.Items, invoiceView)
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -223,17 +230,20 @@ func viewUnpaidInvoices(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.UnpaidInvoices(r.Context(), actor, in)
+		var xs []*domain.Invoice
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.UnpaidInvoices(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedInvoice(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, invoiceView)
-		al, err := svc.AllowedInvoice(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -292,12 +302,7 @@ func cmdPay(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetInvoice(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeInvoice(w, r, svc, actor, http.StatusOK, x)
+		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) { return svc.GetInvoice(ctx, id) })
 	}
 }
 
@@ -330,12 +335,7 @@ func cmdPayByInsurance(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetInvoice(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeInvoice(w, r, svc, actor, http.StatusOK, x)
+		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) { return svc.GetInvoice(ctx, id) })
 	}
 }
 
@@ -368,12 +368,7 @@ func cmdCancelInvoice(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetInvoice(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeInvoice(w, r, svc, actor, http.StatusOK, x)
+		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) { return svc.GetInvoice(ctx, id) })
 	}
 }
 
@@ -406,11 +401,6 @@ func cmdRefund(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetInvoice(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeInvoice(w, r, svc, actor, http.StatusOK, x)
+		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) { return svc.GetInvoice(ctx, id) })
 	}
 }

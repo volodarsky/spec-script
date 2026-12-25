@@ -17,7 +17,7 @@ func (s *RegionService) ReadRegion(ctx context.Context, actor Actor, id string) 
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Region
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Regions().Peek(ctx, id); err != nil {
 			return err

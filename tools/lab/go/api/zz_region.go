@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -42,9 +43,17 @@ func (r CreateRegionRequest) input() (in domain.CreateRegionInput, err error) {
 	return in, nil
 }
 
-// writeRegion — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeRegion(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Region) {
-	al, err := svc.AllowedRegion(r.Context(), actor, x)
+// writeRegion — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeRegion(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Region, error)) {
+	var x *domain.Region
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedRegion(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -63,12 +72,8 @@ func getRegion(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadRegion(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeRegion(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeRegion(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Region, error) { return svc.ReadRegion(ctx, actor, id) })
 	}
 }
 
@@ -96,12 +101,7 @@ func cmdCreateRegion(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetRegion(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/regions/"+id)
-		writeRegion(w, r, svc, actor, http.StatusCreated, x)
+		writeRegion(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Region, error) { return svc.GetRegion(ctx, id) })
 	}
 }

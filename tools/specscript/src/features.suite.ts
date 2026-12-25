@@ -11421,13 +11421,17 @@ interface Views {
   // Go: те же случаи
   writeFileSync(join(dir, 'go/tests/overflow_test.go'), `package tests
 import (
+  "context"
   "encoding/json"
   "errors"
   "slices"
+  "strings"
   "testing"
   "specdev/t/domain"
   "specdev/specscript/specrt"
 )
+type countedTx struct { domain.UnitOfWork; n *int }
+func (c countedTx) Do(ctx context.Context, f func(domain.Store) error) error { *c.n++; return c.UnitOfWork.Do(ctx, f) }
 func TestOverflow(t *testing.T) {
   const max, min = 9223372036854775807, -9223372036854775808
   actor := domain.ActorClerk
@@ -11516,6 +11520,17 @@ ${calc.map(([op, a, by, w]) => `    {"${op}", ${a}, ${by}, ${typeof w === 'strin
       list, err := h.svc.AllowedWallet(h.ctx, actor, wallet("a", amount, 1))
       if err != nil || slices.Contains(list[0], "Emit") != want || !slices.Contains(list[0], "Calc") { t.Errorf("%d: %v %v", amount, list, err) }
     }
+  })
+  t.Run("together", func(t *testing.T) { // ответ API — запись и allowed — одна транзакция; у команды своя
+    h := newHarness(t)
+    h.st.PutWallet(wallet("a", 5, 1))
+    n := 0
+    h.svc.UOW = countedTx{h.svc.UOW, &n}
+    if r := h.http(actor, "GET", "/wallets/a", ""); r.Code != 200 || !strings.Contains(r.Body.String(), "allowed") || n != 1 { t.Errorf("GET: %d %s, транзакций %d", r.Code, r.Body, n) }
+    n = 0
+    if r := h.http(actor, "POST", "/wallets/a/calc", \`{"kind":"mul","by":"2"}\`); r.Code != 200 || n != 2 { t.Errorf("POST: %d %s, транзакций %d", r.Code, r.Body, n) }
+    n = 0
+    if r := h.http(actor, "GET", "/wallets/net", ""); r.Code != 404 || n != 1 { t.Errorf("нет записи: %d, транзакций %d", r.Code, n) }
   })
   t.Run("impl", func(t *testing.T) { // specrt.Sum в коде impl/ внутри транзакции: ошибка, а не паника
     h := newHarness(t)

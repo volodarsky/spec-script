@@ -17,7 +17,7 @@ func (s *DealService) ReadDeal(ctx context.Context, actor Actor, id string) (*De
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Deal
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Deals().Peek(ctx, id); err != nil {
 			return err
@@ -35,7 +35,7 @@ func (s *DealService) ReadDeal(ctx context.Context, actor Actor, id string) (*De
 // Проверки ввода (input.*) — только при вызове.
 func (s *DealService) AllowedDeal(ctx context.Context, actor Actor, xs ...*Deal) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, DealStatusOpen) {

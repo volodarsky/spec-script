@@ -23,7 +23,7 @@ func cmpOpenClinics(a, b *Clinic) int {
 
 func (s *ClinicService) OpenClinics(ctx context.Context, actor Actor, in OpenClinicsInput) ([]*Clinic, error) {
 	var res []*Clinic
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager, RoleAdmin) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -66,7 +66,7 @@ func cmpClinicsOfStaff(a, b *Clinic) int {
 
 func (s *ClinicService) ClinicsOfStaff(ctx context.Context, actor Actor, in ClinicsOfStaffInput) ([]*Clinic, error) {
 	var res []*Clinic
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleAdmin, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}

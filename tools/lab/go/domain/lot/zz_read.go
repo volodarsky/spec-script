@@ -17,7 +17,7 @@ func (s *LotService) ReadLot(ctx context.Context, actor Actor, id string) (*Lot,
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Lot
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Lots().Peek(ctx, id); err != nil {
 			return err
@@ -37,7 +37,7 @@ func (s *LotService) ReadLot(ctx context.Context, actor Actor, id string) (*Lot,
 //	Ship: self.tons >= input.minTons (TooLight)
 func (s *LotService) AllowedLot(ctx context.Context, actor Actor, xs ...*Lot) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, LotStatusOpen) {

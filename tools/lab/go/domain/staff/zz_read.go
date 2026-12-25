@@ -17,7 +17,7 @@ func (s *StaffService) ReadStaff(ctx context.Context, actor Actor, id string) (*
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Staff
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Staffs().Peek(ctx, id); err != nil {
 			return err

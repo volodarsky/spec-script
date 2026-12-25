@@ -17,7 +17,7 @@ func (s *BoardService) ReadBoard(ctx context.Context, actor Actor, id string) (*
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Board
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Boards().Peek(ctx, id); err != nil {
 			return err
@@ -35,7 +35,7 @@ func (s *BoardService) ReadBoard(ctx context.Context, actor Actor, id string) (*
 // Проверки ввода (input.*) — только при вызове.
 func (s *BoardService) AllowedBoard(ctx context.Context, actor Actor, xs ...*Board) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, BoardStatusOpen) {

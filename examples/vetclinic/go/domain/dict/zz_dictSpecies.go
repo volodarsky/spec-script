@@ -188,7 +188,7 @@ func (s *DictService) ReadDictSpecies(ctx context.Context, actor Actor, id strin
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *DictSpecies
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.DictSpeciess().Peek(ctx, id); err != nil {
 			return err
@@ -206,7 +206,7 @@ func (s *DictService) ReadDictSpecies(ctx context.Context, actor Actor, id strin
 // Проверки ввода (input.*) — только при вызове.
 func (s *DictService) AllowedDictSpecies(ctx context.Context, actor Actor, xs ...*DictSpecies) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleAdmin) && specrt.OneOf(x.Status, DictSpeciesStatusActive, DictSpeciesStatusInactive) {
@@ -233,7 +233,7 @@ func cmpDictSpeciesList(a, b *DictSpecies) int {
 
 func (s *DictService) DictSpeciesList(ctx context.Context, actor Actor, in DictSpeciesListInput) ([]*DictSpecies, error) {
 	var res []*DictSpecies
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager, RoleAdmin, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}

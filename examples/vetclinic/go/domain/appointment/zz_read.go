@@ -18,7 +18,7 @@ func (s *AppointmentService) ReadAppointment(ctx context.Context, actor Actor, i
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Appointment
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Appointments().Peek(ctx, id); err != nil {
 			return err
@@ -57,7 +57,7 @@ func (s *AppointmentService) ReadAppointment(ctx context.Context, actor Actor, i
 func (s *AppointmentService) AllowedAppointment(ctx context.Context, actor Actor, xs ...*Appointment) ([][]string, error) {
 	res := make([][]string, len(xs))
 	now := s.NowMoment() // время запроса
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		clinicOf := specrt.NewRelated(func(id string) (*Clinic, error) { return st.Clinics().Peek(ctx, id) },
 			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
 		for i, x := range xs {

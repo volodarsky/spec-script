@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -48,9 +49,17 @@ func (r LoadRequest) input() (in domain.LoadInput, err error) {
 	return in, nil
 }
 
-// writePool — представление с версией в ETag и командами, доступными участнику (allowed).
-func writePool(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Pool) {
-	al, err := svc.AllowedPool(r.Context(), actor, x)
+// writePool — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writePool(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Pool, error)) {
+	var x *domain.Pool
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedPool(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -69,12 +78,8 @@ func getPool(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadPool(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePool(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writePool(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pool, error) { return svc.ReadPool(ctx, actor, id) })
 	}
 }
 
@@ -107,11 +112,6 @@ func cmdLoad(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPool(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePool(w, r, svc, actor, http.StatusOK, x)
+		writePool(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pool, error) { return svc.GetPool(ctx, id) })
 	}
 }

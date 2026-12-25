@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -290,9 +291,17 @@ func viewDictChannelListInput(q *specrt.QueryParams) (in domain.DictChannelListI
 	return in, q.Done()
 }
 
-// writeCaseType — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeCaseType(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.CaseType) {
-	al, err := svc.AllowedCaseType(r.Context(), actor, x)
+// writeCaseType — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeCaseType(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.CaseType, error)) {
+	var x *domain.CaseType
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedCaseType(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -311,18 +320,22 @@ func getCaseType(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadCaseType(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeCaseType(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeCaseType(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.CaseType, error) { return svc.ReadCaseType(ctx, actor, id) })
 	}
 }
 
-// writeDictCaseKind — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeDictCaseKind(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.DictCaseKind) {
-	al, err := svc.AllowedDictCaseKind(r.Context(), actor, x)
+// writeDictCaseKind — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeDictCaseKind(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.DictCaseKind, error)) {
+	var x *domain.DictCaseKind
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedDictCaseKind(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -341,18 +354,22 @@ func getDictCaseKind(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadDictCaseKind(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDictCaseKind(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeDictCaseKind(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictCaseKind, error) { return svc.ReadDictCaseKind(ctx, actor, id) })
 	}
 }
 
-// writeDictChannel — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeDictChannel(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.DictChannel) {
-	al, err := svc.AllowedDictChannel(r.Context(), actor, x)
+// writeDictChannel — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeDictChannel(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.DictChannel, error)) {
+	var x *domain.DictChannel
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedDictChannel(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -371,12 +388,8 @@ func getDictChannel(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadDictChannel(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDictChannel(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeDictChannel(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictChannel, error) { return svc.ReadDictChannel(ctx, actor, id) })
 	}
 }
 
@@ -393,17 +406,20 @@ func viewCaseTypeList(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.CaseTypeList(r.Context(), actor, in)
+		var xs []*domain.CaseType
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.CaseTypeList(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedCaseType(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, caseTypeView)
-		al, err := svc.AllowedCaseType(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -424,17 +440,20 @@ func viewDictCaseKindList(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.DictCaseKindList(r.Context(), actor, in)
+		var xs []*domain.DictCaseKind
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.DictCaseKindList(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedDictCaseKind(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, dictCaseKindView)
-		al, err := svc.AllowedDictCaseKind(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -455,17 +474,20 @@ func viewDictChannelList(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.DictChannelList(r.Context(), actor, in)
+		var xs []*domain.DictChannel
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.DictChannelList(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedDictChannel(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, dictChannelView)
-		al, err := svc.AllowedDictChannel(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -497,13 +519,8 @@ func cmdCreateCaseType(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetCaseType(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/case-types/"+id)
-		writeCaseType(w, r, svc, actor, http.StatusCreated, x)
+		writeCaseType(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.CaseType, error) { return svc.GetCaseType(ctx, id) })
 	}
 }
 
@@ -536,12 +553,7 @@ func cmdUpdateCaseType(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetCaseType(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeCaseType(w, r, svc, actor, http.StatusOK, x)
+		writeCaseType(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.CaseType, error) { return svc.GetCaseType(ctx, id) })
 	}
 }
 
@@ -574,12 +586,7 @@ func cmdSetCaseTypeActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetCaseType(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeCaseType(w, r, svc, actor, http.StatusOK, x)
+		writeCaseType(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.CaseType, error) { return svc.GetCaseType(ctx, id) })
 	}
 }
 
@@ -612,12 +619,7 @@ func cmdUpdateDictCaseKind(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetDictCaseKind(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDictCaseKind(w, r, svc, actor, http.StatusOK, x)
+		writeDictCaseKind(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictCaseKind, error) { return svc.GetDictCaseKind(ctx, id) })
 	}
 }
 
@@ -650,12 +652,7 @@ func cmdSetDictCaseKindActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetDictCaseKind(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDictCaseKind(w, r, svc, actor, http.StatusOK, x)
+		writeDictCaseKind(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictCaseKind, error) { return svc.GetDictCaseKind(ctx, id) })
 	}
 }
 
@@ -688,12 +685,7 @@ func cmdUpdateDictChannel(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetDictChannel(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDictChannel(w, r, svc, actor, http.StatusOK, x)
+		writeDictChannel(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictChannel, error) { return svc.GetDictChannel(ctx, id) })
 	}
 }
 
@@ -726,11 +718,6 @@ func cmdSetDictChannelActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetDictChannel(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDictChannel(w, r, svc, actor, http.StatusOK, x)
+		writeDictChannel(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictChannel, error) { return svc.GetDictChannel(ctx, id) })
 	}
 }

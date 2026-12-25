@@ -24,7 +24,7 @@ func cmpTasksOfCase(a, b *Task) int {
 
 func (s *TaskService) TasksOfCase(ctx context.Context, actor Actor, in TasksOfCaseInput) ([]*Task, error) {
 	var res []*Task
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -65,7 +65,7 @@ func cmpTaskDues(a, b *Task) int {
 
 func (s *TaskService) TaskDues(ctx context.Context, actor Actor, in TaskDuesInput) ([]TaskDue, error) {
 	var res []TaskDue
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -115,7 +115,7 @@ func cmpFindTasks(a, b *Task) int {
 
 func (s *TaskService) FindTasks(ctx context.Context, actor Actor, in FindTasksInput) ([]*Task, error) {
 	var res []*Task
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -163,7 +163,7 @@ func (s *TaskService) FindTasks(ctx context.Context, actor Actor, in FindTasksIn
 // FindTasksCount — сколько записей в FindTasks (@count), без страниц.
 func (s *TaskService) FindTasksCount(ctx context.Context, actor Actor, in FindTasksInput) (int, error) {
 	var n int
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}

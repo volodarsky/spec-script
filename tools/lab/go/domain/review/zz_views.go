@@ -20,7 +20,7 @@ func cmpReviewStats(a, b *Review) int {
 
 func (s *ReviewService) ReviewStats(ctx context.Context, actor Actor, in ReviewStatsInput) ([]ReviewStatsRow, error) {
 	var res []ReviewStatsRow
-	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+	err := s.ReadTx(ctx, func(st Store) (err_ error) {
 		defer specrt.RecoverIn(&err_, "ReviewStatsRow")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
@@ -108,7 +108,7 @@ func cmpReviewsDone(a, b *Review) int {
 
 func (s *ReviewService) ReviewsDone(ctx context.Context, actor Actor, in ReviewsDoneInput) ([]*Review, error) {
 	var res []*Review
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}

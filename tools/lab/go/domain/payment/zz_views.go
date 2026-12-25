@@ -23,7 +23,7 @@ func cmpPaymentsFrom(a, b *Payment) int {
 
 func (s *PaymentService) PaymentsFrom(ctx context.Context, actor Actor, in PaymentsFromInput) ([]*Payment, error) {
 	var res []*Payment
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -72,7 +72,7 @@ func (s *PaymentService) QuoteFee(ctx context.Context, actor Actor, in QuoteFeeI
 // quoteFeeRows — результат QuoteFee одной строкой; записи нет или она не видна — NotFound.
 func (s *PaymentService) quoteFeeRows(ctx context.Context, actor Actor, in QuoteFeeInput) ([]FeeQuote, error) {
 	var res []FeeQuote
-	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+	err := s.ReadTx(ctx, func(st Store) (err_ error) {
 		defer specrt.RecoverIn(&err_, "FeeQuote")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {

@@ -10,7 +10,7 @@
 // scenarios — отпечаток файлов сценариев, из которых сгенерированы тесты Go. Его сверяет только e2e --tests: сценарии
 // читают и остальные команды, но сгенерированные из них тесты исполняет он один.
 // Запуск: node src/generation.ts --clear | --write [отпечаток сценариев]
-//   --clear печатает отпечаток сценариев до генерации, --same сверяет его после шагов: пока они шли, файлы не менялись
+//   --clear печатает отпечаток сценариев до генерации, --write … --same сверяет его после шагов: пока они шли, файлы не менялись
 //   --clear --keep — перед одним шагом (встроенный список миграций): тесты не перегенерируются, прежний отпечаток остаётся
 import { createHash, type Hash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -92,13 +92,15 @@ export function testsProblem(hash: string, goDir = goPath()): string | undefined
 }
 
 if (import.meta.main) {
-  const [flag, arg] = process.argv.slice(2), fail = (s: string) => { console.error(s); process.exit(1); };
+  const [flag, arg, same] = process.argv.slice(2), fail = (s: string) => { console.error(s); process.exit(1); };
   if (flag === '--clear') {
     let kept: string | undefined;
     if (arg === '--keep') try { kept = (JSON.parse(readFileSync(join(goPath(), MARK), 'utf8')) as Mark).scenarios; } catch { /* отметки нет — и сведений нет */ }
     clearMark();
     console.log(arg === '--keep' ? kept ?? '' : scenariosHash());
-  } else if (flag === '--write') writeMark(loadIR('out/model.ir.json'), undefined, undefined, arg || undefined);
-  else if (flag === '--same') { if (arg !== scenariosHash()) fail('✖ сценарии изменились, пока шла генерация: повторите specscript gen'); }
-  else fail('generation.ts --clear [--keep] | --same <отпечаток> | --write [отпечаток]');
+  } else if (flag === '--write') {
+    if (same === '--same' && arg !== scenariosHash()) fail('✖ сценарии изменились, пока шла генерация: повторите specscript gen');
+    writeMark(loadIR('out/model.ir.json'), undefined, undefined, arg || undefined);
+  }
+  else fail('generation.ts --clear [--keep] | --write [отпечаток [--same]]');
 }

@@ -23,7 +23,7 @@ func cmpVaccinationsOfPet(a, b *Vaccination) int {
 
 func (s *VaccinationService) VaccinationsOfPet(ctx context.Context, actor Actor, in VaccinationsOfPetInput) ([]*Vaccination, error) {
 	var res []*Vaccination
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -79,7 +79,7 @@ func cmpDueSoonVaccinations(a, b *Vaccination) int {
 func (s *VaccinationService) DueSoonVaccinations(ctx context.Context, actor Actor, in DueSoonVaccinationsInput) ([]*Vaccination, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Vaccination
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -123,7 +123,7 @@ func cmpDueVaccinations(a, b *Vaccination) int {
 func (s *VaccinationService) DueVaccinations(ctx context.Context, actor Actor, in DueVaccinationsInput) ([]*Vaccination, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Vaccination
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -168,7 +168,7 @@ func cmpOverdueVaccinations(a, b *Vaccination) int {
 func (s *VaccinationService) OverdueVaccinations(ctx context.Context, actor Actor, in OverdueVaccinationsInput) ([]*Vaccination, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Vaccination
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}

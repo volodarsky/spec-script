@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/specscript/specrt"
@@ -141,9 +142,17 @@ func viewVisitsOfPetInput(q *specrt.QueryParams) (in domain.VisitsOfPetInput, er
 	return in, q.Done()
 }
 
-// writeVisit — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeVisit(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Visit) {
-	al, err := svc.AllowedVisit(r.Context(), actor, x)
+// writeVisit — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeVisit(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Visit, error)) {
+	var x *domain.Visit
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedVisit(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -162,12 +171,8 @@ func getVisit(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadVisit(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVisit(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.ReadVisit(ctx, actor, id) })
 	}
 }
 
@@ -184,17 +189,20 @@ func viewVisitsOfPet(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.VisitsOfPet(r.Context(), actor, in)
+		var xs []*domain.Visit
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.VisitsOfPet(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedVisit(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, visitView)
-		al, err := svc.AllowedVisit(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -231,12 +239,7 @@ func cmdRecordExam(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetVisit(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVisit(w, r, svc, actor, http.StatusOK, x)
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
 	}
 }
 
@@ -269,12 +272,7 @@ func cmdPrescribe(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetVisit(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVisit(w, r, svc, actor, http.StatusOK, x)
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
 	}
 }
 
@@ -307,12 +305,7 @@ func cmdAddService(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetVisit(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVisit(w, r, svc, actor, http.StatusOK, x)
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
 	}
 }
 
@@ -345,12 +338,7 @@ func cmdRemoveService(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetVisit(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVisit(w, r, svc, actor, http.StatusOK, x)
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
 	}
 }
 
@@ -385,21 +373,11 @@ func cmdVaccinate(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		// создан агрегат — 201, Location и его представление; иначе — VisitView после команды
 		if cid, ok := out.CreatedOf("Vaccination"); ok {
-			n, err := svc.GetVaccination(r.Context(), cid)
-			if err != nil {
-				specrt.WriteError(w, err)
-				return
-			}
 			w.Header().Set("Location", "/api/v1/vaccinations/"+cid)
-			writeVaccination(w, r, svc, actor, http.StatusCreated, n)
+			writeVaccination(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Vaccination, error) { return svc.GetVaccination(ctx, cid) })
 			return
 		}
-		x, err := svc.GetVisit(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVisit(w, r, svc, actor, http.StatusOK, x)
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
 	}
 }
 
@@ -434,20 +412,10 @@ func cmdComplete(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		// создан агрегат — 201, Location и его представление; иначе — VisitView после команды
 		if cid, ok := out.CreatedOf("Invoice"); ok {
-			n, err := svc.GetInvoice(r.Context(), cid)
-			if err != nil {
-				specrt.WriteError(w, err)
-				return
-			}
 			w.Header().Set("Location", "/api/v1/invoices/"+cid)
-			writeInvoice(w, r, svc, actor, http.StatusCreated, n)
+			writeInvoice(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Invoice, error) { return svc.GetInvoice(ctx, cid) })
 			return
 		}
-		x, err := svc.GetVisit(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVisit(w, r, svc, actor, http.StatusOK, x)
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
 	}
 }

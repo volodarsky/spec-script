@@ -625,10 +625,26 @@ func NewBase(uow UnitOfWork, ids specrt.IDs, fx Effects) *Base {
 	return &Base{UOW: uow, IDs: ids, Fx: fx}
 }
 
+type together struct{}
+
+// Together — чтения внутри fn идут в одной транзакции: ответ API складывается из записи и доступных участнику команд.
+// Только для чтений: команда внутри fn откроет свою. Чтениям передаётся ctx, который получила fn.
+func (s *Base) Together(ctx context.Context, fn func(context.Context) error) error {
+	return s.UOW.Do(ctx, func(st Store) error { return fn(context.WithValue(ctx, together{}, st)) })
+}
+
+// ReadTx — транзакция одного чтения; внутри Together — общая.
+func (s *Base) ReadTx(ctx context.Context, fn func(Store) error) error {
+	if st, ok := ctx.Value(together{}).(Store); ok {
+		return fn(st)
+	}
+	return s.UOW.Do(ctx, fn)
+}
+
 // GetCaseType читает агрегат (для API).
 func (s *Base) GetCaseType(ctx context.Context, id string) (*CaseType, error) {
 	var x *CaseType
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.CaseTypes().Peek(ctx, id)
 		return err
@@ -644,7 +660,7 @@ func (s *Base) GetCaseType(ctx context.Context, id string) (*CaseType, error) {
 // GetUnit читает агрегат (для API).
 func (s *Base) GetUnit(ctx context.Context, id string) (*Unit, error) {
 	var x *Unit
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Units().Peek(ctx, id)
 		return err
@@ -655,7 +671,7 @@ func (s *Base) GetUnit(ctx context.Context, id string) (*Unit, error) {
 // GetStaff читает агрегат (для API).
 func (s *Base) GetStaff(ctx context.Context, id string) (*Staff, error) {
 	var x *Staff
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Staffs().Peek(ctx, id)
 		return err
@@ -666,7 +682,7 @@ func (s *Base) GetStaff(ctx context.Context, id string) (*Staff, error) {
 // GetBoard читает агрегат (для API).
 func (s *Base) GetBoard(ctx context.Context, id string) (*Board, error) {
 	var x *Board
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Boards().Peek(ctx, id)
 		return err
@@ -677,7 +693,7 @@ func (s *Base) GetBoard(ctx context.Context, id string) (*Board, error) {
 // GetReview читает агрегат (для API).
 func (s *Base) GetReview(ctx context.Context, id string) (*Review, error) {
 	var x *Review
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Reviews().Peek(ctx, id)
 		return err
@@ -693,7 +709,7 @@ func (s *Base) GetReview(ctx context.Context, id string) (*Review, error) {
 // GetTask читает агрегат (для API).
 func (s *Base) GetTask(ctx context.Context, id string) (*Task, error) {
 	var x *Task
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Tasks().Peek(ctx, id)
 		return err
@@ -709,7 +725,7 @@ func (s *Base) GetTask(ctx context.Context, id string) (*Task, error) {
 // GetCase читает агрегат (для API).
 func (s *Base) GetCase(ctx context.Context, id string) (*Case, error) {
 	var x *Case
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Cases().Peek(ctx, id)
 		return err
@@ -725,7 +741,7 @@ func (s *Base) GetCase(ctx context.Context, id string) (*Case, error) {
 // GetWorkCalendar читает агрегат (для API).
 func (s *Base) GetWorkCalendar(ctx context.Context, id string) (*WorkCalendar, error) {
 	var x *WorkCalendar
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.WorkCalendars().Peek(ctx, id)
 		return err
@@ -741,7 +757,7 @@ func (s *Base) GetWorkCalendar(ctx context.Context, id string) (*WorkCalendar, e
 // GetLink читает агрегат (для API).
 func (s *Base) GetLink(ctx context.Context, id string) (*Link, error) {
 	var x *Link
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Links().Peek(ctx, id)
 		return err
@@ -752,7 +768,7 @@ func (s *Base) GetLink(ctx context.Context, id string) (*Link, error) {
 // GetRegion читает агрегат (для API).
 func (s *Base) GetRegion(ctx context.Context, id string) (*Region, error) {
 	var x *Region
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Regions().Peek(ctx, id)
 		return err
@@ -763,7 +779,7 @@ func (s *Base) GetRegion(ctx context.Context, id string) (*Region, error) {
 // GetPeriod читает агрегат (для API).
 func (s *Base) GetPeriod(ctx context.Context, id string) (*Period, error) {
 	var x *Period
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Periods().Peek(ctx, id)
 		return err
@@ -774,7 +790,7 @@ func (s *Base) GetPeriod(ctx context.Context, id string) (*Period, error) {
 // GetProbe читает агрегат (для API).
 func (s *Base) GetProbe(ctx context.Context, id string) (*Probe, error) {
 	var x *Probe
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Probes().Peek(ctx, id)
 		return err
@@ -790,7 +806,7 @@ func (s *Base) GetProbe(ctx context.Context, id string) (*Probe, error) {
 // GetLabel читает агрегат (для API).
 func (s *Base) GetLabel(ctx context.Context, id string) (*Label, error) {
 	var x *Label
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Labels().Peek(ctx, id)
 		return err
@@ -801,7 +817,7 @@ func (s *Base) GetLabel(ctx context.Context, id string) (*Label, error) {
 // GetPool читает агрегат (для API).
 func (s *Base) GetPool(ctx context.Context, id string) (*Pool, error) {
 	var x *Pool
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Pools().Peek(ctx, id)
 		return err
@@ -817,7 +833,7 @@ func (s *Base) GetPool(ctx context.Context, id string) (*Pool, error) {
 // GetDealExtra читает агрегат (для API).
 func (s *Base) GetDealExtra(ctx context.Context, id string) (*DealExtra, error) {
 	var x *DealExtra
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.DealExtras().Peek(ctx, id)
 		return err
@@ -833,7 +849,7 @@ func (s *Base) GetDealExtra(ctx context.Context, id string) (*DealExtra, error) 
 // GetDeal читает агрегат (для API).
 func (s *Base) GetDeal(ctx context.Context, id string) (*Deal, error) {
 	var x *Deal
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Deals().Peek(ctx, id)
 		return err
@@ -849,7 +865,7 @@ func (s *Base) GetDeal(ctx context.Context, id string) (*Deal, error) {
 // GetTicket читает агрегат (для API).
 func (s *Base) GetTicket(ctx context.Context, id string) (*Ticket, error) {
 	var x *Ticket
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Tickets().Peek(ctx, id)
 		return err
@@ -865,7 +881,7 @@ func (s *Base) GetTicket(ctx context.Context, id string) (*Ticket, error) {
 // GetLot читает агрегат (для API).
 func (s *Base) GetLot(ctx context.Context, id string) (*Lot, error) {
 	var x *Lot
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Lots().Peek(ctx, id)
 		return err
@@ -881,7 +897,7 @@ func (s *Base) GetLot(ctx context.Context, id string) (*Lot, error) {
 // GetMeter читает агрегат (для API).
 func (s *Base) GetMeter(ctx context.Context, id string) (*Meter, error) {
 	var x *Meter
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Meters().Peek(ctx, id)
 		return err
@@ -897,7 +913,7 @@ func (s *Base) GetMeter(ctx context.Context, id string) (*Meter, error) {
 // GetPayment читает агрегат (для API).
 func (s *Base) GetPayment(ctx context.Context, id string) (*Payment, error) {
 	var x *Payment
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Payments().Peek(ctx, id)
 		return err
@@ -913,7 +929,7 @@ func (s *Base) GetPayment(ctx context.Context, id string) (*Payment, error) {
 // GetDictCaseKind читает агрегат (для API).
 func (s *Base) GetDictCaseKind(ctx context.Context, id string) (*DictCaseKind, error) {
 	var x *DictCaseKind
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.DictCaseKinds().Peek(ctx, id)
 		return err
@@ -929,7 +945,7 @@ func (s *Base) GetDictCaseKind(ctx context.Context, id string) (*DictCaseKind, e
 // GetDictChannel читает агрегат (для API).
 func (s *Base) GetDictChannel(ctx context.Context, id string) (*DictChannel, error) {
 	var x *DictChannel
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.DictChannels().Peek(ctx, id)
 		return err

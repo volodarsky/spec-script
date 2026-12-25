@@ -188,7 +188,7 @@ func (s *DictService) ReadDictCaseKind(ctx context.Context, actor Actor, id stri
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *DictCaseKind
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.DictCaseKinds().Peek(ctx, id); err != nil {
 			return err
@@ -206,7 +206,7 @@ func (s *DictService) ReadDictCaseKind(ctx context.Context, actor Actor, id stri
 // Проверки ввода (input.*) — только при вызове.
 func (s *DictService) AllowedDictCaseKind(ctx context.Context, actor Actor, xs ...*DictCaseKind) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, DictCaseKindStatusActive, DictCaseKindStatusInactive) {
@@ -233,7 +233,7 @@ func cmpDictCaseKindList(a, b *DictCaseKind) int {
 
 func (s *DictService) DictCaseKindList(ctx context.Context, actor Actor, in DictCaseKindListInput) ([]*DictCaseKind, error) {
 	var res []*DictCaseKind
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}

@@ -17,7 +17,7 @@ func (s *ClinicService) ReadClinic(ctx context.Context, actor Actor, id string) 
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Clinic
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Clinics().Peek(ctx, id); err != nil {
 			return err
@@ -40,7 +40,7 @@ func (s *ClinicService) ReadClinic(ctx context.Context, actor Actor, id string) 
 func (s *ClinicService) AllowedClinic(ctx context.Context, actor Actor, xs ...*Clinic) ([][]string, error) {
 	res := make([][]string, len(xs))
 	now := s.NowMoment() // время запроса
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		appointmentsOf := specrt.NewBacks(func(id string) ([]Appointment, error) { return st.Appointments().ByClinicID(ctx, id) },
 			func(ids []string) ([]Appointment, error) { return st.Appointments().ByClinicIDMany(ctx, ids) },
 			func(x *Appointment) []string { return []string{x.ClinicID} }) // @hasMany: Appointment.clinicId

@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/specscript/specrt"
@@ -564,9 +565,17 @@ func viewDictSpeciesListInput(q *specrt.QueryParams) (in domain.DictSpeciesListI
 	return in, q.Done()
 }
 
-// writeBreed — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeBreed(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Breed) {
-	al, err := svc.AllowedBreed(r.Context(), actor, x)
+// writeBreed — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeBreed(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Breed, error)) {
+	var x *domain.Breed
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedBreed(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -585,18 +594,22 @@ func getBreed(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadBreed(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeBreed(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeBreed(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Breed, error) { return svc.ReadBreed(ctx, actor, id) })
 	}
 }
 
-// writePriceItem — представление с версией в ETag и командами, доступными участнику (allowed).
-func writePriceItem(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.PriceItem) {
-	al, err := svc.AllowedPriceItem(r.Context(), actor, x)
+// writePriceItem — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writePriceItem(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.PriceItem, error)) {
+	var x *domain.PriceItem
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedPriceItem(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -615,18 +628,22 @@ func getPriceItem(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadPriceItem(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePriceItem(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writePriceItem(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.PriceItem, error) { return svc.ReadPriceItem(ctx, actor, id) })
 	}
 }
 
-// writeDiagnosis — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeDiagnosis(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Diagnosis) {
-	al, err := svc.AllowedDiagnosis(r.Context(), actor, x)
+// writeDiagnosis — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeDiagnosis(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Diagnosis, error)) {
+	var x *domain.Diagnosis
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedDiagnosis(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -645,18 +662,22 @@ func getDiagnosis(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadDiagnosis(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDiagnosis(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeDiagnosis(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Diagnosis, error) { return svc.ReadDiagnosis(ctx, actor, id) })
 	}
 }
 
-// writeVaccine — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeVaccine(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Vaccine) {
-	al, err := svc.AllowedVaccine(r.Context(), actor, x)
+// writeVaccine — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeVaccine(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Vaccine, error)) {
+	var x *domain.Vaccine
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedVaccine(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -675,18 +696,22 @@ func getVaccine(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadVaccine(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVaccine(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeVaccine(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Vaccine, error) { return svc.ReadVaccine(ctx, actor, id) })
 	}
 }
 
-// writeDictSpecies — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeDictSpecies(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.DictSpecies) {
-	al, err := svc.AllowedDictSpecies(r.Context(), actor, x)
+// writeDictSpecies — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeDictSpecies(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.DictSpecies, error)) {
+	var x *domain.DictSpecies
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedDictSpecies(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -705,12 +730,8 @@ func getDictSpecies(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadDictSpecies(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDictSpecies(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeDictSpecies(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictSpecies, error) { return svc.ReadDictSpecies(ctx, actor, id) })
 	}
 }
 
@@ -727,17 +748,20 @@ func viewBreedList(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.BreedList(r.Context(), actor, in)
+		var xs []*domain.Breed
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.BreedList(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedBreed(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, breedView)
-		al, err := svc.AllowedBreed(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -758,17 +782,20 @@ func viewPriceItemList(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.PriceItemList(r.Context(), actor, in)
+		var xs []*domain.PriceItem
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.PriceItemList(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedPriceItem(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, priceItemView)
-		al, err := svc.AllowedPriceItem(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -789,17 +816,20 @@ func viewDiagnosisList(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.DiagnosisList(r.Context(), actor, in)
+		var xs []*domain.Diagnosis
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.DiagnosisList(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedDiagnosis(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, diagnosisView)
-		al, err := svc.AllowedDiagnosis(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -820,17 +850,20 @@ func viewVaccineList(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.VaccineList(r.Context(), actor, in)
+		var xs []*domain.Vaccine
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.VaccineList(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedVaccine(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, vaccineView)
-		al, err := svc.AllowedVaccine(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -851,17 +884,20 @@ func viewDictSpeciesList(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.DictSpeciesList(r.Context(), actor, in)
+		var xs []*domain.DictSpecies
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.DictSpeciesList(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedDictSpecies(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, dictSpeciesView)
-		al, err := svc.AllowedDictSpecies(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -893,13 +929,8 @@ func cmdCreateBreed(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetBreed(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/breeds/"+id)
-		writeBreed(w, r, svc, actor, http.StatusCreated, x)
+		writeBreed(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Breed, error) { return svc.GetBreed(ctx, id) })
 	}
 }
 
@@ -927,13 +958,8 @@ func cmdCreatePriceItem(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetPriceItem(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/price-items/"+id)
-		writePriceItem(w, r, svc, actor, http.StatusCreated, x)
+		writePriceItem(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.PriceItem, error) { return svc.GetPriceItem(ctx, id) })
 	}
 }
 
@@ -961,13 +987,8 @@ func cmdCreateDiagnosis(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetDiagnosis(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/diagnosises/"+id)
-		writeDiagnosis(w, r, svc, actor, http.StatusCreated, x)
+		writeDiagnosis(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Diagnosis, error) { return svc.GetDiagnosis(ctx, id) })
 	}
 }
 
@@ -995,13 +1016,8 @@ func cmdCreateVaccine(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetVaccine(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/vaccines/"+id)
-		writeVaccine(w, r, svc, actor, http.StatusCreated, x)
+		writeVaccine(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Vaccine, error) { return svc.GetVaccine(ctx, id) })
 	}
 }
 
@@ -1034,12 +1050,7 @@ func cmdUpdateBreed(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetBreed(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeBreed(w, r, svc, actor, http.StatusOK, x)
+		writeBreed(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Breed, error) { return svc.GetBreed(ctx, id) })
 	}
 }
 
@@ -1072,12 +1083,7 @@ func cmdSetBreedActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetBreed(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeBreed(w, r, svc, actor, http.StatusOK, x)
+		writeBreed(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Breed, error) { return svc.GetBreed(ctx, id) })
 	}
 }
 
@@ -1110,12 +1116,7 @@ func cmdUpdatePriceItem(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPriceItem(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePriceItem(w, r, svc, actor, http.StatusOK, x)
+		writePriceItem(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.PriceItem, error) { return svc.GetPriceItem(ctx, id) })
 	}
 }
 
@@ -1148,12 +1149,7 @@ func cmdSetPriceItemActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPriceItem(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePriceItem(w, r, svc, actor, http.StatusOK, x)
+		writePriceItem(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.PriceItem, error) { return svc.GetPriceItem(ctx, id) })
 	}
 }
 
@@ -1186,12 +1182,7 @@ func cmdUpdateDiagnosis(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetDiagnosis(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDiagnosis(w, r, svc, actor, http.StatusOK, x)
+		writeDiagnosis(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Diagnosis, error) { return svc.GetDiagnosis(ctx, id) })
 	}
 }
 
@@ -1224,12 +1215,7 @@ func cmdSetDiagnosisActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetDiagnosis(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDiagnosis(w, r, svc, actor, http.StatusOK, x)
+		writeDiagnosis(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Diagnosis, error) { return svc.GetDiagnosis(ctx, id) })
 	}
 }
 
@@ -1262,12 +1248,7 @@ func cmdUpdateVaccine(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetVaccine(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVaccine(w, r, svc, actor, http.StatusOK, x)
+		writeVaccine(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Vaccine, error) { return svc.GetVaccine(ctx, id) })
 	}
 }
 
@@ -1300,12 +1281,7 @@ func cmdSetVaccineActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetVaccine(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVaccine(w, r, svc, actor, http.StatusOK, x)
+		writeVaccine(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Vaccine, error) { return svc.GetVaccine(ctx, id) })
 	}
 }
 
@@ -1338,12 +1314,7 @@ func cmdUpdateDictSpecies(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetDictSpecies(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDictSpecies(w, r, svc, actor, http.StatusOK, x)
+		writeDictSpecies(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictSpecies, error) { return svc.GetDictSpecies(ctx, id) })
 	}
 }
 
@@ -1376,11 +1347,6 @@ func cmdSetDictSpeciesActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetDictSpecies(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDictSpecies(w, r, svc, actor, http.StatusOK, x)
+		writeDictSpecies(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictSpecies, error) { return svc.GetDictSpecies(ctx, id) })
 	}
 }

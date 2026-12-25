@@ -20,7 +20,7 @@ func cmpBoardsOfExpert(a, b *Board) int {
 
 func (s *BoardService) BoardsOfExpert(ctx context.Context, actor Actor, in BoardsOfExpertInput) ([]*Board, error) {
 	var res []*Board
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}

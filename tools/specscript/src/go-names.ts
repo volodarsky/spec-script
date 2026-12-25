@@ -58,6 +58,7 @@ export function serviceMembers(ir: IR, profile: Profile): Map<string, string> {
   base('Base', 'UOW', 'IDs', 'Fx', 'Clock', 'In', 'SetClock', 'Now');
   if (Object.keys((ir as any).rules ?? {}).length) base('SetRules');
   if (usesNow(ir)) base('NowMoment');
+  if (allowedEnabled(profile)) base('Together', 'ReadTx');
   if (profile.journal === true) base('Refused', 'JournalAfter', 'JournalOf', 'JournalBefore');
   if (hasNotify(ir)) base('Notify', 'Notifications', 'NotificationsBefore');
   const allowed = allowedEnabled(profile);

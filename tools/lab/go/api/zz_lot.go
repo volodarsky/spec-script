@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -133,9 +134,17 @@ func viewLotTotalsInput(q *specrt.QueryParams) (in domain.LotTotalsInput, err er
 	return in, q.Done()
 }
 
-// writeLot — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeLot(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Lot) {
-	al, err := svc.AllowedLot(r.Context(), actor, x)
+// writeLot — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeLot(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Lot, error)) {
+	var x *domain.Lot
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedLot(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -154,12 +163,8 @@ func getLot(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadLot(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeLot(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeLot(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Lot, error) { return svc.ReadLot(ctx, actor, id) })
 	}
 }
 
@@ -231,13 +236,8 @@ func cmdCreateLot(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetLot(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/lots/"+id)
-		writeLot(w, r, svc, actor, http.StatusCreated, x)
+		writeLot(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Lot, error) { return svc.GetLot(ctx, id) })
 	}
 }
 
@@ -270,12 +270,7 @@ func cmdSetMoisture(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetLot(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeLot(w, r, svc, actor, http.StatusOK, x)
+		writeLot(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Lot, error) { return svc.GetLot(ctx, id) })
 	}
 }
 
@@ -308,11 +303,6 @@ func cmdShip(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetLot(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeLot(w, r, svc, actor, http.StatusOK, x)
+		writeLot(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Lot, error) { return svc.GetLot(ctx, id) })
 	}
 }

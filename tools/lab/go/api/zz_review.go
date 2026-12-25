@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -98,9 +99,17 @@ func viewReviewsDoneInput(q *specrt.QueryParams) (in domain.ReviewsDoneInput, er
 	return in, q.Done()
 }
 
-// writeReview — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeReview(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Review) {
-	al, err := svc.AllowedReview(r.Context(), actor, x)
+// writeReview — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeReview(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Review, error)) {
+	var x *domain.Review
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedReview(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -119,12 +128,8 @@ func getReview(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadReview(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeReview(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeReview(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Review, error) { return svc.ReadReview(ctx, actor, id) })
 	}
 }
 
@@ -163,17 +168,20 @@ func viewReviewsDone(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.ReviewsDone(r.Context(), actor, in)
+		var xs []*domain.Review
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.ReviewsDone(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedReview(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, reviewView)
-		al, err := svc.AllowedReview(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -210,12 +218,7 @@ func cmdFinishReview(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetReview(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeReview(w, r, svc, actor, http.StatusOK, x)
+		writeReview(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Review, error) { return svc.GetReview(ctx, id) })
 	}
 }
 
@@ -248,11 +251,6 @@ func cmdRescore(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetReview(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeReview(w, r, svc, actor, http.StatusOK, x)
+		writeReview(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Review, error) { return svc.GetReview(ctx, id) })
 	}
 }

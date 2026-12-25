@@ -17,7 +17,7 @@ func (s *VaccinationService) ReadVaccination(ctx context.Context, actor Actor, i
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Vaccination
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Vaccinations().Peek(ctx, id); err != nil {
 			return err

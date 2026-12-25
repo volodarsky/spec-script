@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/specscript/specrt"
@@ -124,9 +125,17 @@ func viewClinicsOfStaffInput(q *specrt.QueryParams) (in domain.ClinicsOfStaffInp
 	return in, q.Done()
 }
 
-// writeClinic — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeClinic(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Clinic) {
-	al, err := svc.AllowedClinic(r.Context(), actor, x)
+// writeClinic — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeClinic(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Clinic, error)) {
+	var x *domain.Clinic
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedClinic(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -145,12 +154,8 @@ func getClinic(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadClinic(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeClinic(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.ReadClinic(ctx, actor, id) })
 	}
 }
 
@@ -167,17 +172,20 @@ func viewOpenClinics(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.OpenClinics(r.Context(), actor, in)
+		var xs []*domain.Clinic
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.OpenClinics(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedClinic(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, clinicView)
-		al, err := svc.AllowedClinic(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -198,17 +206,20 @@ func viewClinicsOfStaff(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.ClinicsOfStaff(r.Context(), actor, in)
+		var xs []*domain.Clinic
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.ClinicsOfStaff(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedClinic(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, clinicView)
-		al, err := svc.AllowedClinic(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -240,13 +251,8 @@ func cmdOpenClinic(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetClinic(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/clinics/"+id)
-		writeClinic(w, r, svc, actor, http.StatusCreated, x)
+		writeClinic(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
 	}
 }
 
@@ -279,12 +285,7 @@ func cmdUpdateInfo(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetClinic(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeClinic(w, r, svc, actor, http.StatusOK, x)
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
 	}
 }
 
@@ -317,12 +318,7 @@ func cmdAssignStaff(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetClinic(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeClinic(w, r, svc, actor, http.StatusOK, x)
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
 	}
 }
 
@@ -355,12 +351,7 @@ func cmdUnassignStaff(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetClinic(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeClinic(w, r, svc, actor, http.StatusOK, x)
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
 	}
 }
 
@@ -393,12 +384,7 @@ func cmdSuspend(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetClinic(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeClinic(w, r, svc, actor, http.StatusOK, x)
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
 	}
 }
 
@@ -431,11 +417,6 @@ func cmdResume(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetClinic(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeClinic(w, r, svc, actor, http.StatusOK, x)
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
 	}
 }

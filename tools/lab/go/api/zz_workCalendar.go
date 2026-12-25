@@ -4,6 +4,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 
@@ -91,9 +92,17 @@ func (r PublishYearRequest) input() (in domain.PublishYearInput, err error) {
 	return in, nil
 }
 
-// writeWorkCalendar — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeWorkCalendar(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.WorkCalendar) {
-	al, err := svc.AllowedWorkCalendar(r.Context(), actor, x)
+// writeWorkCalendar — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeWorkCalendar(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.WorkCalendar, error)) {
+	var x *domain.WorkCalendar
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedWorkCalendar(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -112,12 +121,8 @@ func getWorkCalendar(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadWorkCalendar(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeWorkCalendar(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeWorkCalendar(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.WorkCalendar, error) { return svc.ReadWorkCalendar(ctx, actor, id) })
 	}
 }
 
@@ -145,12 +150,7 @@ func cmdPublishYear(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetWorkCalendar(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/work-calendars/"+id)
-		writeWorkCalendar(w, r, svc, actor, http.StatusCreated, x)
+		writeWorkCalendar(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.WorkCalendar, error) { return svc.GetWorkCalendar(ctx, id) })
 	}
 }

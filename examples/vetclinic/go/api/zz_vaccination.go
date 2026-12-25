@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/specscript/specrt"
@@ -55,9 +56,17 @@ func viewVaccinationsOfPetInput(q *specrt.QueryParams) (in domain.VaccinationsOf
 	return in, q.Done()
 }
 
-// writeVaccination — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeVaccination(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Vaccination) {
-	al, err := svc.AllowedVaccination(r.Context(), actor, x)
+// writeVaccination — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeVaccination(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Vaccination, error)) {
+	var x *domain.Vaccination
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedVaccination(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -76,12 +85,8 @@ func getVaccination(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadVaccination(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeVaccination(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeVaccination(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Vaccination, error) { return svc.ReadVaccination(ctx, actor, id) })
 	}
 }
 
@@ -98,17 +103,20 @@ func viewVaccinationsOfPet(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.VaccinationsOfPet(r.Context(), actor, in)
+		var xs []*domain.Vaccination
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.VaccinationsOfPet(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedVaccination(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, vaccinationView)
-		al, err := svc.AllowedVaccination(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}

@@ -19,7 +19,7 @@ func cmpPeriodsOfRegion(a, b *Period) int {
 
 func (s *PeriodService) PeriodsOfRegion(ctx context.Context, actor Actor, in PeriodsOfRegionInput) ([]*Period, error) {
 	var res []*Period
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}

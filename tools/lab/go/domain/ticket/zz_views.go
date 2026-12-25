@@ -20,7 +20,7 @@ func cmpStaleTickets(a, b *Ticket) int {
 func (s *TicketService) StaleTickets(ctx context.Context, actor Actor, in StaleTicketsInput) ([]*Ticket, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Ticket
-	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+	err := s.ReadTx(ctx, func(st Store) (err_ error) {
 		defer specrt.Recover(&err_)
 		wcal := specrt.NewWorkCalendar(func(y int) (*specrt.CalendarYear, error) {
 			c, err := st.WorkCalendars().Peek(ctx, specrt.CalendarID(y))
@@ -65,7 +65,7 @@ func cmpAllocatedOn(a, b *Ticket) int {
 
 func (s *TicketService) AllocatedOn(ctx context.Context, actor Actor, in AllocatedOnInput) ([]*Ticket, error) {
 	var res []*Ticket
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -104,7 +104,7 @@ func cmpDueWithin(a, b *Ticket) int {
 func (s *TicketService) DueWithin(ctx context.Context, actor Actor, in DueWithinInput) ([]*Ticket, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Ticket
-	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+	err := s.ReadTx(ctx, func(st Store) (err_ error) {
 		defer specrt.Recover(&err_)
 		wcal := specrt.NewWorkCalendar(func(y int) (*specrt.CalendarYear, error) {
 			c, err := st.WorkCalendars().Peek(ctx, specrt.CalendarID(y))

@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/specscript/specrt"
@@ -65,9 +66,17 @@ func viewStaffByPositionInput(q *specrt.QueryParams) (in domain.StaffByPositionI
 	return in, q.Done()
 }
 
-// writeStaff — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeStaff(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Staff) {
-	al, err := svc.AllowedStaff(r.Context(), actor, x)
+// writeStaff — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeStaff(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Staff, error)) {
+	var x *domain.Staff
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedStaff(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -86,12 +95,8 @@ func getStaff(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadStaff(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeStaff(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeStaff(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Staff, error) { return svc.ReadStaff(ctx, actor, id) })
 	}
 }
 
@@ -108,17 +113,20 @@ func viewStaffByPosition(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.StaffByPosition(r.Context(), actor, in)
+		var xs []*domain.Staff
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.StaffByPosition(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedStaff(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, staffView)
-		al, err := svc.AllowedStaff(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -150,13 +158,8 @@ func cmdHire(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetStaff(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/staffs/"+id)
-		writeStaff(w, r, svc, actor, http.StatusCreated, x)
+		writeStaff(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Staff, error) { return svc.GetStaff(ctx, id) })
 	}
 }
 
@@ -189,12 +192,7 @@ func cmdChangePosition(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetStaff(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeStaff(w, r, svc, actor, http.StatusOK, x)
+		writeStaff(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Staff, error) { return svc.GetStaff(ctx, id) })
 	}
 }
 
@@ -227,11 +225,6 @@ func cmdDismiss(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetStaff(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeStaff(w, r, svc, actor, http.StatusOK, x)
+		writeStaff(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Staff, error) { return svc.GetStaff(ctx, id) })
 	}
 }

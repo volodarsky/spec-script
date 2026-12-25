@@ -17,7 +17,7 @@ func (s *UnitService) ReadUnit(ctx context.Context, actor Actor, id string) (*Un
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Unit
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Units().Peek(ctx, id); err != nil {
 			return err

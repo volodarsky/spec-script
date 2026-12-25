@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -75,9 +76,17 @@ func viewPeriodsOfRegionInput(q *specrt.QueryParams) (in domain.PeriodsOfRegionI
 	return in, q.Done()
 }
 
-// writePeriod — представление с версией в ETag и командами, доступными участнику (allowed).
-func writePeriod(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Period) {
-	al, err := svc.AllowedPeriod(r.Context(), actor, x)
+// writePeriod — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writePeriod(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Period, error)) {
+	var x *domain.Period
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedPeriod(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -96,12 +105,8 @@ func getPeriod(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadPeriod(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePeriod(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writePeriod(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Period, error) { return svc.ReadPeriod(ctx, actor, id) })
 	}
 }
 
@@ -118,17 +123,20 @@ func viewPeriodsOfRegion(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.PeriodsOfRegion(r.Context(), actor, in)
+		var xs []*domain.Period
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.PeriodsOfRegion(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedPeriod(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, periodView)
-		al, err := svc.AllowedPeriod(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -160,13 +168,8 @@ func cmdOpenPeriod(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetPeriod(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/periods/"+id)
-		writePeriod(w, r, svc, actor, http.StatusCreated, x)
+		writePeriod(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Period, error) { return svc.GetPeriod(ctx, id) })
 	}
 }
 
@@ -199,11 +202,6 @@ func cmdRenamePeriod(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPeriod(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePeriod(w, r, svc, actor, http.StatusOK, x)
+		writePeriod(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Period, error) { return svc.GetPeriod(ctx, id) })
 	}
 }

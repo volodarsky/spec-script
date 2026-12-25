@@ -7,7 +7,7 @@
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
 import { siteAddresses } from './addresses.ts';
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -264,12 +264,29 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
   if (missing) s += `// Порты без реализации в impl/: команда с эффектом откажет ошибкой с именем порта.\n${missing}`;
   s += `// NewBase — общая часть сервиса; In задаёт NewService пакета domain.\n` +
     `func NewBase(uow UnitOfWork, ids ${RT}.IDs, fx Effects) *Base {\n${fxAggs.map(n => `\tif fx.${n} == nil {\n\t\tfx.${n} = missing${n}Effects{}\n\t}\n`).join('')}\treturn &Base{UOW: uow, IDs: ids, Fx: fx}\n}\n`;
+  if (ALLOWED) s += `
+type together struct{}
+
+// Together — чтения внутри fn идут в одной транзакции: ответ API складывается из записи и доступных участнику команд.
+// Только для чтений: команда внутри fn откроет свою. Чтениям передаётся ctx, который получила fn.
+func (s *Base) Together(ctx context.Context, fn func(context.Context) error) error {
+	return s.UOW.Do(ctx, func(st Store) error { return fn(context.WithValue(ctx, together{}, st)) })
+}
+
+// ReadTx — транзакция одного чтения; внутри Together — общая.
+func (s *Base) ReadTx(ctx context.Context, fn func(Store) error) error {
+	if st, ok := ctx.Value(together{}).(Store); ok {
+		return fn(st)
+	}
+	return s.UOW.Do(ctx, fn)
+}
+`;
   for (const [n] of aggs)
     s += `\n` +
       `// Get${n} читает агрегат (для API).\n` +
       `func (s *Base) Get${n}(ctx context.Context, id string) (*${n}, error) {\n` +
       `\tvar x *${n}\n` +
-      `\terr := s.UOW.Do(ctx, func(st Store) error {\n` +
+      `\terr := ${READ_TX}(ctx, func(st Store) error {\n` +
       `\t\tvar err error\n` +
       `\t\tx, err = st.${plural(n)}().Peek(ctx, id)\n` +
       `\t\treturn err\n` +
@@ -975,7 +992,7 @@ for (const [name, a] of aggs) {
       // now — время запроса (часы сервиса), как в @filter и @guard представлений (#2); календарь — если его читает условие
       const { usesCalendar: calR, usesNow: nowR } = dependencies(rd.guards ?? []);
       if (nowR) s += `\tnow := s.NowMoment() // время запроса\n`;
-      s += `\tvar x *${name}\n\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n${LOAD}\t\tvar err error\n\t\tif x, err = ${repo(name)}.Peek(ctx, id); err != nil {\n\t\t\treturn err\n\t\t}\n`;
+      s += `\tvar x *${name}\n\terr := ${READ_TX}(ctx, func(st Store) ${RET} {\n${LOAD}\t\tvar err error\n\t\tif x, err = ${repo(name)}.Peek(ctx, id); err != nil {\n\t\t\treturn err\n\t\t}\n`;
       if (rd.guards) {
         const L = readLoads(rd.guards, '\t\t');
         const guards: string[] = rd.guards, site = (gi: number) => `${name}.@readGuard#${gi}`;
@@ -1006,7 +1023,7 @@ for (const [name, a] of aggs) {
       cg.takeNeeds();
       const allowedStart = s.length, allNeeds: string[] = [];
       if (usesNow) s += `\tnow := s.NowMoment() // время запроса\n`;
-      s += `\terr := s.UOW.Do(ctx, func(st Store) error {\n${LOAD}` + L.pre.replace(/^\t/gm, '') + `\t\tfor i, x := range xs {\n\t\t\tok := []string{}\n`;
+      s += `\terr := ${READ_TX}(ctx, func(st Store) error {\n${LOAD}` + L.pre.replace(/^\t/gm, '') + `\t\tfor i, x := range xs {\n\t\t\tok := []string{}\n`;
       // связь читается при первом обращении — только для команды, которой подходят роль и статус (как в самой команде)
       cg.namesFor(ruleNames(name, sc));
       cg.letsOn(true);

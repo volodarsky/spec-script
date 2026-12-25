@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -131,9 +132,17 @@ func viewQuoteFeeInput(q *specrt.QueryParams) (in domain.QuoteFeeInput, err erro
 	return in, q.Done()
 }
 
-// writePayment — представление с версией в ETag и командами, доступными участнику (allowed).
-func writePayment(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Payment) {
-	al, err := svc.AllowedPayment(r.Context(), actor, x)
+// writePayment — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writePayment(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Payment, error)) {
+	var x *domain.Payment
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedPayment(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -152,12 +161,8 @@ func getPayment(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadPayment(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePayment(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writePayment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Payment, error) { return svc.ReadPayment(ctx, actor, id) })
 	}
 }
 
@@ -174,17 +179,20 @@ func viewPaymentsFrom(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.PaymentsFrom(r.Context(), actor, in)
+		var xs []*domain.Payment
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.PaymentsFrom(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedPayment(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, paymentView)
-		al, err := svc.AllowedPayment(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -238,13 +246,8 @@ func cmdOpenPayment(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetPayment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/payments/"+id)
-		writePayment(w, r, svc, actor, http.StatusCreated, x)
+		writePayment(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Payment, error) { return svc.GetPayment(ctx, id) })
 	}
 }
 
@@ -277,12 +280,7 @@ func cmdTry(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPayment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePayment(w, r, svc, actor, http.StatusOK, x)
+		writePayment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Payment, error) { return svc.GetPayment(ctx, id) })
 	}
 }
 
@@ -315,12 +313,7 @@ func cmdReject(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPayment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePayment(w, r, svc, actor, http.StatusOK, x)
+		writePayment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Payment, error) { return svc.GetPayment(ctx, id) })
 	}
 }
 
@@ -353,11 +346,6 @@ func cmdSettle(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPayment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePayment(w, r, svc, actor, http.StatusOK, x)
+		writePayment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Payment, error) { return svc.GetPayment(ctx, id) })
 	}
 }

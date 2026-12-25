@@ -17,7 +17,7 @@ func (s *PoolService) ReadPool(ctx context.Context, actor Actor, id string) (*Po
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Pool
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Pools().Peek(ctx, id); err != nil {
 			return err
@@ -35,7 +35,7 @@ func (s *PoolService) ReadPool(ctx context.Context, actor Actor, id string) (*Po
 // Проверки ввода (input.*) — только при вызове.
 func (s *PoolService) AllowedPool(ctx context.Context, actor Actor, xs ...*Pool) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, PoolStatusOpen) {

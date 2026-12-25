@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/specscript/specrt"
@@ -358,9 +359,17 @@ func viewClinicDayInput(q *specrt.QueryParams) (in domain.ClinicDayInput, err er
 	return in, q.Done()
 }
 
-// writeAppointment — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeAppointment(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Appointment) {
-	al, err := svc.AllowedAppointment(r.Context(), actor, x)
+// writeAppointment — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeAppointment(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Appointment, error)) {
+	var x *domain.Appointment
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedAppointment(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -379,12 +388,8 @@ func getAppointment(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadAppointment(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeAppointment(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeAppointment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Appointment, error) { return svc.ReadAppointment(ctx, actor, id) })
 	}
 }
 
@@ -401,17 +406,20 @@ func viewAppointmentsOfOwner(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.AppointmentsOfOwner(r.Context(), actor, in)
+		var xs []*domain.Appointment
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.AppointmentsOfOwner(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedAppointment(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, appointmentView)
-		al, err := svc.AllowedAppointment(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -465,13 +473,8 @@ func cmdRequest(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetAppointment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/appointments/"+id)
-		writeAppointment(w, r, svc, actor, http.StatusCreated, x)
+		writeAppointment(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Appointment, error) { return svc.GetAppointment(ctx, id) })
 	}
 }
 
@@ -499,13 +502,8 @@ func cmdBook(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetAppointment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/appointments/"+id)
-		writeAppointment(w, r, svc, actor, http.StatusCreated, x)
+		writeAppointment(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Appointment, error) { return svc.GetAppointment(ctx, id) })
 	}
 }
 
@@ -533,13 +531,8 @@ func cmdWalkIn(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetAppointment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/appointments/"+id)
-		writeAppointment(w, r, svc, actor, http.StatusCreated, x)
+		writeAppointment(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Appointment, error) { return svc.GetAppointment(ctx, id) })
 	}
 }
 
@@ -572,12 +565,7 @@ func cmdConfirm(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetAppointment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeAppointment(w, r, svc, actor, http.StatusOK, x)
+		writeAppointment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Appointment, error) { return svc.GetAppointment(ctx, id) })
 	}
 }
 
@@ -610,12 +598,7 @@ func cmdCancel(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetAppointment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeAppointment(w, r, svc, actor, http.StatusOK, x)
+		writeAppointment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Appointment, error) { return svc.GetAppointment(ctx, id) })
 	}
 }
 
@@ -648,12 +631,7 @@ func cmdCheckIn(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetAppointment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeAppointment(w, r, svc, actor, http.StatusOK, x)
+		writeAppointment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Appointment, error) { return svc.GetAppointment(ctx, id) })
 	}
 }
 
@@ -686,12 +664,7 @@ func cmdReschedule(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetAppointment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeAppointment(w, r, svc, actor, http.StatusOK, x)
+		writeAppointment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Appointment, error) { return svc.GetAppointment(ctx, id) })
 	}
 }
 
@@ -726,20 +699,10 @@ func cmdStartVisit(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		// создан агрегат — 201, Location и его представление; иначе — AppointmentView после команды
 		if cid, ok := out.CreatedOf("Visit"); ok {
-			n, err := svc.GetVisit(r.Context(), cid)
-			if err != nil {
-				specrt.WriteError(w, err)
-				return
-			}
 			w.Header().Set("Location", "/api/v1/visits/"+cid)
-			writeVisit(w, r, svc, actor, http.StatusCreated, n)
+			writeVisit(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, cid) })
 			return
 		}
-		x, err := svc.GetAppointment(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeAppointment(w, r, svc, actor, http.StatusOK, x)
+		writeAppointment(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Appointment, error) { return svc.GetAppointment(ctx, id) })
 	}
 }

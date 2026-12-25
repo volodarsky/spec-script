@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -145,9 +146,17 @@ func viewDealYearInput(q *specrt.QueryParams) (in domain.DealYearInput, err erro
 	return in, q.Done()
 }
 
-// writeDeal — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeDeal(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Deal) {
-	al, err := svc.AllowedDeal(r.Context(), actor, x)
+// writeDeal — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeDeal(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Deal, error)) {
+	var x *domain.Deal
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedDeal(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -166,12 +175,8 @@ func getDeal(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadDeal(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDeal(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeDeal(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Deal, error) { return svc.ReadDeal(ctx, actor, id) })
 	}
 }
 
@@ -243,13 +248,8 @@ func cmdCreateDeal(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetDeal(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/deals/"+id)
-		writeDeal(w, r, svc, actor, http.StatusCreated, x)
+		writeDeal(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Deal, error) { return svc.GetDeal(ctx, id) })
 	}
 }
 
@@ -282,11 +282,6 @@ func cmdTouch(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetDeal(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeDeal(w, r, svc, actor, http.StatusOK, x)
+		writeDeal(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Deal, error) { return svc.GetDeal(ctx, id) })
 	}
 }

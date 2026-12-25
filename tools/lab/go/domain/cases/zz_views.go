@@ -21,7 +21,7 @@ func cmpCaseFlow(a, b *Case) int {
 
 func (s *CaseService) CaseFlow(ctx context.Context, actor Actor, in CaseFlowInput) ([]CaseFlowRow, error) {
 	var res []CaseFlowRow
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -99,7 +99,7 @@ func cmpOverdue(a, b *Case) int {
 func (s *CaseService) Overdue(ctx context.Context, actor Actor, in OverdueInput) ([]*Case, error) {
 	now := s.NowMoment() // время запроса
 	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -136,7 +136,7 @@ func cmpHighPriority(a, b *Case) int {
 
 func (s *CaseService) HighPriority(ctx context.Context, actor Actor, in HighPriorityInput) ([]*Case, error) {
 	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -173,7 +173,7 @@ func cmpClosedSince(a, b *Case) int {
 
 func (s *CaseService) ClosedSince(ctx context.Context, actor Actor, in ClosedSinceInput) ([]*Case, error) {
 	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -210,7 +210,7 @@ func cmpCasesOfUnit(a, b *Case) int {
 
 func (s *CaseService) CasesOfUnit(ctx context.Context, actor Actor, in CasesOfUnitInput) ([]*Case, error) {
 	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -253,7 +253,7 @@ func (s *CaseService) CasesOfUnit(ctx context.Context, actor Actor, in CasesOfUn
 // CasesOfUnitCount — сколько записей в CasesOfUnit (@count), без страниц.
 func (s *CaseService) CasesOfUnitCount(ctx context.Context, actor Actor, in CasesOfUnitInput) (int, error) {
 	var n int
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -309,7 +309,7 @@ func cmpOwnersOfUnit(a, b *Case) int {
 
 func (s *CaseService) OwnersOfUnit(ctx context.Context, actor Actor, in OwnersOfUnitInput) ([]CaseOwnerRow, error) {
 	var res []CaseOwnerRow
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -376,7 +376,7 @@ func (s *CaseService) OwnersOfUnit(ctx context.Context, actor Actor, in OwnersOf
 // OwnersOfUnitCount — сколько записей в OwnersOfUnit (@count), без страниц.
 func (s *CaseService) OwnersOfUnitCount(ctx context.Context, actor Actor, in OwnersOfUnitInput) (int, error) {
 	var n int
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -435,7 +435,7 @@ func cmpByOwnerName(a, b *Case, k0 map[string]*string) int {
 
 func (s *CaseService) ByOwnerName(ctx context.Context, actor Actor, in ByOwnerNameInput) ([]*Case, error) {
 	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -597,7 +597,7 @@ func (s *CaseService) RegistryAll(ctx context.Context, actor Actor, in RegistryI
 func (s *CaseService) registryRows(ctx context.Context, actor Actor, in RegistryInput, page *specrt.Page) ([]*Case, string, error) {
 	var res []*Case
 	var next string
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -668,7 +668,7 @@ func (s *CaseService) registryRows(ctx context.Context, actor Actor, in Registry
 // RegistryCount — сколько записей в Registry (@count), без страниц.
 func (s *CaseService) RegistryCount(ctx context.Context, actor Actor, in RegistryInput) (int, error) {
 	var n int
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -768,7 +768,7 @@ func (s *CaseService) ByArchivedAll(ctx context.Context, actor Actor, in ByArchi
 func (s *CaseService) byArchivedRows(ctx context.Context, actor Actor, in ByArchivedInput, page *specrt.Page) ([]*Case, string, error) {
 	var res []*Case
 	var next string
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -871,7 +871,7 @@ func (s *CaseService) SearchAll(ctx context.Context, actor Actor, in SearchInput
 func (s *CaseService) searchRows(ctx context.Context, actor Actor, in SearchInput, page *specrt.Page) ([]*Case, string, error) {
 	var res []*Case
 	var next string
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -968,7 +968,7 @@ func (s *CaseService) searchRows(ctx context.Context, actor Actor, in SearchInpu
 // SearchCount — сколько записей в Search (@count), без страниц.
 func (s *CaseService) SearchCount(ctx context.Context, actor Actor, in SearchInput) (int, error) {
 	var n int
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -1052,7 +1052,7 @@ func cmpNotOwnedBy(a, b *Case) int {
 
 func (s *CaseService) NotOwnedBy(ctx context.Context, actor Actor, in NotOwnedByInput) ([]*Case, error) {
 	var res []*Case
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -1134,7 +1134,7 @@ func (s *CaseService) ByDeadlineAll(ctx context.Context, actor Actor, in ByDeadl
 func (s *CaseService) byDeadlineRows(ctx context.Context, actor Actor, in ByDeadlineInput, page *specrt.Page) ([]*Case, string, error) {
 	var res []*Case
 	var next string
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
 		}

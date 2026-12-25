@@ -23,7 +23,7 @@ func cmpHeavyLots(a, b *Lot) int {
 
 func (s *LotService) HeavyLots(ctx context.Context, actor Actor, in HeavyLotsInput) ([]LotWeight, error) {
 	var res []LotWeight
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {
 			return specrt.ErrActorNotAllowed
@@ -70,7 +70,7 @@ func cmpLotTotals(a, b *Lot) int {
 
 func (s *LotService) LotTotals(ctx context.Context, actor Actor, in LotTotalsInput) ([]LotTotalsRow, error) {
 	var res []LotTotalsRow
-	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+	err := s.ReadTx(ctx, func(st Store) (err_ error) {
 		defer specrt.RecoverIn(&err_, "LotTotalsRow")
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleClerk) {

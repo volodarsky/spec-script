@@ -17,7 +17,7 @@ func (s *PetService) ReadPet(ctx context.Context, actor Actor, id string) (*Pet,
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Pet
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Pets().Peek(ctx, id); err != nil {
 			return err
@@ -42,7 +42,7 @@ func (s *PetService) ReadPet(ctx context.Context, actor Actor, id string) (*Pet,
 //	RemoveAllergy: input.allergy in self.allergies (AllergyUnknown)
 func (s *PetService) AllowedPet(ctx context.Context, actor Actor, xs ...*Pet) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		for i, x := range xs {
 			ok := []string{}
 			// UpdatePet: ownPet

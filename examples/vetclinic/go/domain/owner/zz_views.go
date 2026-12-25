@@ -22,7 +22,7 @@ func cmpOwnerByPhone(a, b *Owner) int {
 
 func (s *OwnerService) OwnerByPhone(ctx context.Context, actor Actor, in OwnerByPhoneInput) ([]*Owner, error) {
 	var res []*Owner
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleVet, RoleNurse, RoleManager, RoleSystem) {
 			return specrt.ErrActorNotAllowed
 		}
@@ -107,7 +107,7 @@ func (s *OwnerService) FindOwnersAll(ctx context.Context, actor Actor, in FindOw
 func (s *OwnerService) findOwnersRows(ctx context.Context, actor Actor, in FindOwnersInput, page *specrt.Page) ([]*Owner, string, error) {
 	var res []*Owner
 	var next string
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}

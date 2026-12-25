@@ -45,7 +45,7 @@ const node = (f: string, args: string[] = [], quiet = false) => run(process.exec
 const step = (f: string, quiet = false) => node(f, f === 'vendor-runtime.ts' ? ['--refresh'] : [], quiet);   // копия рантайма — только обновить, если есть
 // полная генерация: отметка (go/zz_generation.json) снимается до шагов и пишется после всех — parity сверяет её
 const clear = (...a: string[]) => { const r = spawnSync(process.execPath, [src('generation.ts'), '--clear', ...a], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'], env: { ...process.env, SPEC_TOOLS: TOOLS } }); if (r.status !== 0) process.exit(r.status ?? 1); return r.stdout.trim(); };
-const gen = (quiet = false) => { const was = clear(); GEN.forEach(f => step(f, quiet)); node('generation.ts', ['--same', was]); node('generation.ts', ['--write', was]); };
+const gen = (quiet = false) => { const was = clear(); GEN.forEach(f => step(f, quiet)); node('generation.ts', ['--write', was, '--same']); };
 // шаг, который после полной генерации меняет сгенерированное (встроенный список миграций): отметка — заново после него (R11);
 // сбой шага оставляет проект без отметки, а не с отметкой успешной генерации
 const regen = (f: string) => { const was = clear('--keep'); node(f, [], true); node('generation.ts', ['--write', was]); };

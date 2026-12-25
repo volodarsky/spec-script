@@ -355,10 +355,26 @@ func NewBase(uow UnitOfWork, ids specrt.IDs, fx Effects) *Base {
 	return &Base{UOW: uow, IDs: ids, Fx: fx}
 }
 
+type together struct{}
+
+// Together — чтения внутри fn идут в одной транзакции: ответ API складывается из записи и доступных участнику команд.
+// Только для чтений: команда внутри fn откроет свою. Чтениям передаётся ctx, который получила fn.
+func (s *Base) Together(ctx context.Context, fn func(context.Context) error) error {
+	return s.UOW.Do(ctx, func(st Store) error { return fn(context.WithValue(ctx, together{}, st)) })
+}
+
+// ReadTx — транзакция одного чтения; внутри Together — общая.
+func (s *Base) ReadTx(ctx context.Context, fn func(Store) error) error {
+	if st, ok := ctx.Value(together{}).(Store); ok {
+		return fn(st)
+	}
+	return s.UOW.Do(ctx, fn)
+}
+
 // GetBreed читает агрегат (для API).
 func (s *Base) GetBreed(ctx context.Context, id string) (*Breed, error) {
 	var x *Breed
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Breeds().Peek(ctx, id)
 		return err
@@ -374,7 +390,7 @@ func (s *Base) GetBreed(ctx context.Context, id string) (*Breed, error) {
 // GetPriceItem читает агрегат (для API).
 func (s *Base) GetPriceItem(ctx context.Context, id string) (*PriceItem, error) {
 	var x *PriceItem
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.PriceItems().Peek(ctx, id)
 		return err
@@ -390,7 +406,7 @@ func (s *Base) GetPriceItem(ctx context.Context, id string) (*PriceItem, error) 
 // GetDiagnosis читает агрегат (для API).
 func (s *Base) GetDiagnosis(ctx context.Context, id string) (*Diagnosis, error) {
 	var x *Diagnosis
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Diagnosiss().Peek(ctx, id)
 		return err
@@ -406,7 +422,7 @@ func (s *Base) GetDiagnosis(ctx context.Context, id string) (*Diagnosis, error) 
 // GetVaccine читает агрегат (для API).
 func (s *Base) GetVaccine(ctx context.Context, id string) (*Vaccine, error) {
 	var x *Vaccine
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Vaccines().Peek(ctx, id)
 		return err
@@ -422,7 +438,7 @@ func (s *Base) GetVaccine(ctx context.Context, id string) (*Vaccine, error) {
 // GetStaff читает агрегат (для API).
 func (s *Base) GetStaff(ctx context.Context, id string) (*Staff, error) {
 	var x *Staff
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Staffs().Peek(ctx, id)
 		return err
@@ -433,7 +449,7 @@ func (s *Base) GetStaff(ctx context.Context, id string) (*Staff, error) {
 // GetOwner читает агрегат (для API).
 func (s *Base) GetOwner(ctx context.Context, id string) (*Owner, error) {
 	var x *Owner
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Owners().Peek(ctx, id)
 		return err
@@ -444,7 +460,7 @@ func (s *Base) GetOwner(ctx context.Context, id string) (*Owner, error) {
 // GetInvoice читает агрегат (для API).
 func (s *Base) GetInvoice(ctx context.Context, id string) (*Invoice, error) {
 	var x *Invoice
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Invoices().Peek(ctx, id)
 		return err
@@ -460,7 +476,7 @@ func (s *Base) GetInvoice(ctx context.Context, id string) (*Invoice, error) {
 // GetVisit читает агрегат (для API).
 func (s *Base) GetVisit(ctx context.Context, id string) (*Visit, error) {
 	var x *Visit
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Visits().Peek(ctx, id)
 		return err
@@ -476,7 +492,7 @@ func (s *Base) GetVisit(ctx context.Context, id string) (*Visit, error) {
 // GetVaccination читает агрегат (для API).
 func (s *Base) GetVaccination(ctx context.Context, id string) (*Vaccination, error) {
 	var x *Vaccination
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Vaccinations().Peek(ctx, id)
 		return err
@@ -487,7 +503,7 @@ func (s *Base) GetVaccination(ctx context.Context, id string) (*Vaccination, err
 // GetPet читает агрегат (для API).
 func (s *Base) GetPet(ctx context.Context, id string) (*Pet, error) {
 	var x *Pet
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Pets().Peek(ctx, id)
 		return err
@@ -498,7 +514,7 @@ func (s *Base) GetPet(ctx context.Context, id string) (*Pet, error) {
 // GetAppointment читает агрегат (для API).
 func (s *Base) GetAppointment(ctx context.Context, id string) (*Appointment, error) {
 	var x *Appointment
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Appointments().Peek(ctx, id)
 		return err
@@ -509,7 +525,7 @@ func (s *Base) GetAppointment(ctx context.Context, id string) (*Appointment, err
 // GetClinic читает агрегат (для API).
 func (s *Base) GetClinic(ctx context.Context, id string) (*Clinic, error) {
 	var x *Clinic
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Clinics().Peek(ctx, id)
 		return err
@@ -520,7 +536,7 @@ func (s *Base) GetClinic(ctx context.Context, id string) (*Clinic, error) {
 // GetDictSpecies читает агрегат (для API).
 func (s *Base) GetDictSpecies(ctx context.Context, id string) (*DictSpecies, error) {
 	var x *DictSpecies
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.DictSpeciess().Peek(ctx, id)
 		return err

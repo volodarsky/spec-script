@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -121,9 +122,17 @@ func viewDueWithinInput(q *specrt.QueryParams) (in domain.DueWithinInput, err er
 	return in, q.Done()
 }
 
-// writeTicket — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeTicket(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Ticket) {
-	al, err := svc.AllowedTicket(r.Context(), actor, x)
+// writeTicket — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeTicket(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Ticket, error)) {
+	var x *domain.Ticket
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedTicket(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -142,12 +151,8 @@ func getTicket(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadTicket(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeTicket(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) { return svc.ReadTicket(ctx, actor, id) })
 	}
 }
 
@@ -164,17 +169,20 @@ func viewStaleTickets(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.StaleTickets(r.Context(), actor, in)
+		var xs []*domain.Ticket
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.StaleTickets(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedTicket(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, ticketView)
-		al, err := svc.AllowedTicket(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -195,17 +203,20 @@ func viewAllocatedOn(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.AllocatedOn(r.Context(), actor, in)
+		var xs []*domain.Ticket
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.AllocatedOn(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedTicket(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, ticketView)
-		al, err := svc.AllowedTicket(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -226,17 +237,20 @@ func viewDueWithin(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.DueWithin(r.Context(), actor, in)
+		var xs []*domain.Ticket
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.DueWithin(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedTicket(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, ticketView)
-		al, err := svc.AllowedTicket(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -268,13 +282,8 @@ func cmdOpenTicket(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetTicket(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/tickets/"+id)
-		writeTicket(w, r, svc, actor, http.StatusCreated, x)
+		writeTicket(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
 	}
 }
 
@@ -307,12 +316,7 @@ func cmdAllocate(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetTicket(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeTicket(w, r, svc, actor, http.StatusOK, x)
+		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
 	}
 }
 
@@ -345,12 +349,7 @@ func cmdRemindLater(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetTicket(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeTicket(w, r, svc, actor, http.StatusOK, x)
+		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
 	}
 }
 
@@ -383,12 +382,7 @@ func cmdShiftDeadline(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetTicket(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeTicket(w, r, svc, actor, http.StatusOK, x)
+		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
 	}
 }
 
@@ -421,11 +415,6 @@ func cmdCloseTicket(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetTicket(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeTicket(w, r, svc, actor, http.StatusOK, x)
+		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
 	}
 }

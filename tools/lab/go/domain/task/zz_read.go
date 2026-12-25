@@ -17,7 +17,7 @@ func (s *TaskService) ReadTask(ctx context.Context, actor Actor, id string) (*Ta
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Task
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Tasks().Peek(ctx, id); err != nil {
 			return err
@@ -35,7 +35,7 @@ func (s *TaskService) ReadTask(ctx context.Context, actor Actor, id string) (*Ta
 // Проверки ввода (input.*) — только при вызове.
 func (s *TaskService) AllowedTask(ctx context.Context, actor Actor, xs ...*Task) ([][]string, error) {
 	res := make([][]string, len(xs))
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		kaseOf := specrt.NewRelated(func(id string) (*Case, error) { return st.Cases().Peek(ctx, id) },
 			func(ids []string) ([]*Case, error) { return st.Cases().PeekMany(ctx, ids) }, func(x *Case) string { return x.ID })
 		for i, x := range xs {

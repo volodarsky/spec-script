@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -28,9 +29,17 @@ func linkView(x *domain.Link) LinkView {
 	}
 }
 
-// writeLink — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeLink(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Link) {
-	al, err := svc.AllowedLink(r.Context(), actor, x)
+// writeLink — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeLink(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Link, error)) {
+	var x *domain.Link
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedLink(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -49,11 +58,7 @@ func getLink(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadLink(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeLink(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeLink(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Link, error) { return svc.ReadLink(ctx, actor, id) })
 	}
 }

@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/specscript/specrt"
@@ -101,9 +102,17 @@ func viewFindOwnersInput(q *specrt.QueryParams) (in domain.FindOwnersInput, page
 	return in, page, q.Done()
 }
 
-// writeOwner — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeOwner(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Owner) {
-	al, err := svc.AllowedOwner(r.Context(), actor, x)
+// writeOwner — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeOwner(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Owner, error)) {
+	var x *domain.Owner
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedOwner(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -122,12 +131,8 @@ func getOwner(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadOwner(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeOwner(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeOwner(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Owner, error) { return svc.ReadOwner(ctx, actor, id) })
 	}
 }
 
@@ -144,17 +149,20 @@ func viewOwnerByPhone(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.OwnerByPhone(r.Context(), actor, in)
+		var xs []*domain.Owner
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.OwnerByPhone(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedOwner(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, ownerView)
-		al, err := svc.AllowedOwner(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -175,18 +183,20 @@ func viewFindOwners(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		p, err := svc.FindOwners(r.Context(), actor, in, page)
+		var p specrt.PageOf[*domain.Owner]
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if p, err = svc.FindOwners(ctx, actor, in, page); err != nil {
+				return err
+			}
+			al, err = svc.AllowedOwner(ctx, actor, p.Items...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs := p.Items
-		items := specrt.Map(xs, ownerView)
-		al, err := svc.AllowedOwner(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
+		items := specrt.Map(p.Items, ownerView)
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -218,13 +228,8 @@ func cmdRegister(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetOwner(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/api/v1/owners/"+id)
-		writeOwner(w, r, svc, actor, http.StatusCreated, x)
+		writeOwner(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Owner, error) { return svc.GetOwner(ctx, id) })
 	}
 }
 
@@ -257,12 +262,7 @@ func cmdUpdateContacts(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetOwner(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeOwner(w, r, svc, actor, http.StatusOK, x)
+		writeOwner(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Owner, error) { return svc.GetOwner(ctx, id) })
 	}
 }
 
@@ -297,21 +297,11 @@ func cmdAddPet(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		// создан агрегат — 201, Location и его представление; иначе — OwnerView после команды
 		if cid, ok := out.CreatedOf("Pet"); ok {
-			n, err := svc.GetPet(r.Context(), cid)
-			if err != nil {
-				specrt.WriteError(w, err)
-				return
-			}
 			w.Header().Set("Location", "/api/v1/pets/"+cid)
-			writePet(w, r, svc, actor, http.StatusCreated, n)
+			writePet(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Pet, error) { return svc.GetPet(ctx, cid) })
 			return
 		}
-		x, err := svc.GetOwner(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeOwner(w, r, svc, actor, http.StatusOK, x)
+		writeOwner(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Owner, error) { return svc.GetOwner(ctx, id) })
 	}
 }
 
@@ -344,12 +334,7 @@ func cmdBlock(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetOwner(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeOwner(w, r, svc, actor, http.StatusOK, x)
+		writeOwner(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Owner, error) { return svc.GetOwner(ctx, id) })
 	}
 }
 
@@ -382,11 +367,6 @@ func cmdUnblock(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetOwner(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeOwner(w, r, svc, actor, http.StatusOK, x)
+		writeOwner(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Owner, error) { return svc.GetOwner(ctx, id) })
 	}
 }

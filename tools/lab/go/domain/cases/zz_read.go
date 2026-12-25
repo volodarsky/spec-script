@@ -17,7 +17,7 @@ func (s *CaseService) ReadCase(ctx context.Context, actor Actor, id string) (*Ca
 		return nil, specrt.ErrActorNotAllowed
 	}
 	var x *Case
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		if x, err = st.Cases().Peek(ctx, id); err != nil {
 			return err
@@ -40,7 +40,7 @@ func (s *CaseService) ReadCase(ctx context.Context, actor Actor, id string) (*Ca
 func (s *CaseService) AllowedCase(ctx context.Context, actor Actor, xs ...*Case) ([][]string, error) {
 	res := make([][]string, len(xs))
 	now := s.NowMoment() // время запроса
-	err := s.UOW.Do(ctx, func(st Store) error {
+	err := s.ReadTx(ctx, func(st Store) error {
 		wcal := specrt.NewWorkCalendar(func(y int) (*specrt.CalendarYear, error) {
 			c, err := st.WorkCalendars().Peek(ctx, specrt.CalendarID(y))
 			if err != nil {

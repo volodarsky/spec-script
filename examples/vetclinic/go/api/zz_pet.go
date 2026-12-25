@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"specdev/specscript/specrt"
@@ -149,9 +150,17 @@ func viewPetByChipInput(q *specrt.QueryParams) (in domain.PetByChipInput, err er
 	return in, q.Done()
 }
 
-// writePet — представление с версией в ETag и командами, доступными участнику (allowed).
-func writePet(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Pet) {
-	al, err := svc.AllowedPet(r.Context(), actor, x)
+// writePet — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writePet(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Pet, error)) {
+	var x *domain.Pet
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedPet(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -170,12 +179,8 @@ func getPet(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadPet(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePet(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writePet(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pet, error) { return svc.ReadPet(ctx, actor, id) })
 	}
 }
 
@@ -192,17 +197,20 @@ func viewPetsOfOwner(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.PetsOfOwner(r.Context(), actor, in)
+		var xs []*domain.Pet
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.PetsOfOwner(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedPet(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, petView)
-		al, err := svc.AllowedPet(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -223,17 +231,20 @@ func viewPetByChip(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		xs, err := svc.PetByChip(r.Context(), actor, in)
+		var xs []*domain.Pet
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.PetByChip(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedPet(ctx, actor, xs...)
+			return err
+		})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
 		items := specrt.Map(xs, petView)
-		al, err := svc.AllowedPet(r.Context(), actor, xs...)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		for i := range items {
 			items[i].Allowed = al[i]
 		}
@@ -270,12 +281,7 @@ func cmdUpdatePet(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPet(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePet(w, r, svc, actor, http.StatusOK, x)
+		writePet(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pet, error) { return svc.GetPet(ctx, id) })
 	}
 }
 
@@ -308,12 +314,7 @@ func cmdSetChip(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPet(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePet(w, r, svc, actor, http.StatusOK, x)
+		writePet(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pet, error) { return svc.GetPet(ctx, id) })
 	}
 }
 
@@ -346,12 +347,7 @@ func cmdAddAllergy(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPet(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePet(w, r, svc, actor, http.StatusOK, x)
+		writePet(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pet, error) { return svc.GetPet(ctx, id) })
 	}
 }
 
@@ -384,12 +380,7 @@ func cmdRemoveAllergy(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPet(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePet(w, r, svc, actor, http.StatusOK, x)
+		writePet(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pet, error) { return svc.GetPet(ctx, id) })
 	}
 }
 
@@ -422,12 +413,7 @@ func cmdUpdateExtra(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPet(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePet(w, r, svc, actor, http.StatusOK, x)
+		writePet(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pet, error) { return svc.GetPet(ctx, id) })
 	}
 }
 
@@ -460,11 +446,6 @@ func cmdMarkDeceased(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetPet(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writePet(w, r, svc, actor, http.StatusOK, x)
+		writePet(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pet, error) { return svc.GetPet(ctx, id) })
 	}
 }

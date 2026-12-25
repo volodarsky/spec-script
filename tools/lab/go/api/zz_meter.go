@@ -4,6 +4,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 
@@ -250,9 +251,17 @@ func viewMetersFromInput(q *specrt.QueryParams) (in domain.MetersFromInput, err 
 	return in, q.Done()
 }
 
-// writeMeter — представление с версией в ETag и командами, доступными участнику (allowed).
-func writeMeter(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Meter) {
-	al, err := svc.AllowedMeter(r.Context(), actor, x)
+// writeMeter — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeMeter(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Meter, error)) {
+	var x *domain.Meter
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedMeter(ctx, actor, x)
+		return err
+	})
 	if err != nil {
 		specrt.WriteError(w, err)
 		return
@@ -271,12 +280,8 @@ func getMeter(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.ReadMeter(r.Context(), actor, r.PathValue("id"))
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeMeter(w, r, svc, actor, http.StatusOK, x)
+		id := r.PathValue("id")
+		writeMeter(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Meter, error) { return svc.ReadMeter(ctx, actor, id) })
 	}
 }
 
@@ -326,13 +331,8 @@ func cmdInstallMeter(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
-		x, err := svc.GetMeter(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
 		w.Header().Set("Location", "/meters/"+id)
-		writeMeter(w, r, svc, actor, http.StatusCreated, x)
+		writeMeter(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Meter, error) { return svc.GetMeter(ctx, id) })
 	}
 }
 
@@ -365,12 +365,7 @@ func cmdRead(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetMeter(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeMeter(w, r, svc, actor, http.StatusOK, x)
+		writeMeter(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Meter, error) { return svc.GetMeter(ctx, id) })
 	}
 }
 
@@ -403,11 +398,6 @@ func cmdSeal(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		x, err := svc.GetMeter(r.Context(), id)
-		if err != nil {
-			specrt.WriteError(w, err)
-			return
-		}
-		writeMeter(w, r, svc, actor, http.StatusOK, x)
+		writeMeter(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Meter, error) { return svc.GetMeter(ctx, id) })
 	}
 }
