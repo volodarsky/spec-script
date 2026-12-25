@@ -173,7 +173,7 @@ export function impact(ir: IR, name: string, examples: Examples, rel?: Rel, hand
   const operations = consequences(ir, [...(kind === 'command' ? [{ target: name, kind: 'command' }] : []), ...list], seen, resolvedExpressions(ir), columns);
   // обработчик относится к делу, если отвечает на операцию или её событие либо меняет одно из затронутых полей
   const events = [...new Set(operations.flatMap(o => o.events))], names = new Set([...events, ...operations.map(o => o.operation)]);
-  const related = handlers.filter(h => names.has(h.on) || h.changes?.some(c => seen.has(c)));
+  const related = handlers.filter(h => names.has(h.on) || h.changes?.some(c => seen.has(c)) || h.calls?.some(c => names.has(c)));
   const sql = Object.keys(rel?.sql ?? {}), silent = events.filter(e => !handlers.some(h => h.on === e));
   const limits = [...(sql.length ? [`SQL проекта не разобран: ${sql.join(', ')}`] : []), ...(silent.length ? [`обработчики событий не описаны (handlers в profile.yaml): ${silent.join(', ')}`] : [])];
   return { field: name, target: kind, ...(kind === 'column' ? { fields: starts } : {}), affected: list, operations, handlers: related,

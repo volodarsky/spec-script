@@ -3,28 +3,37 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { reportFor } from './diagnostics.ts';
+import { processesOf, stepOf, subscriptions } from './event-process.ts';
 import { eventRoutes, routesText, type Contract } from './event-routes.ts';
 import { checkHandlers } from './handlers.ts';
 import { parseIR } from './lib.ts';
-import { loadProfile } from './rel.ts';
+import { buildRel, loadProfile } from './rel.ts';
 
 const report = reportFor('routes', process.argv.includes('--json')), args = process.argv.slice(2).filter(a => a !== '--json');
-function contract(path: string): Contract | undefined {
-  const dir = existsSync(path) && statSync(path).isDirectory(), file = dir ? join(path, loadProfile(join(path, 'profile.yaml')).project?.goDir ?? 'go', 'kafka/zz_asyncapi.json') : path;
-  const bad = (text: string) => { report.error(text, 'cli', 'cli.option'); return undefined; };
-  if (!existsSync(file)) return bad(dir ? `${path}: нет контракта событий ${file} — нужен events.broker: kafka и npm run gen` : `нет файла ${path}`);
+const bad = (text: string) => { report.error(text, 'cli', 'cli.option'); return undefined; };
+function read(file: string): any {
+  if (!existsSync(file)) return bad(`нет файла ${file}`);
   let doc: any;
   try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return bad(`${file}: ${(e as Error).message}`); }
-  if (typeof doc?.asyncapi !== 'string' || !doc.channels || !doc.operations) return bad(`${file}: не контракт AsyncAPI 3 с channels и operations`);
-  let handlers: Contract['handlers'];
-  if (dir) try {
-    const list = loadProfile(join(path, 'profile.yaml')).handlers, ir = join(path, 'out/model.ir.json');
-    if (list?.length) {
-      if (!existsSync(ir)) return bad(`${path}: нет ${ir} — нужен npm run gen`);
-      handlers = checkHandlers(parseIR(readFileSync(ir, 'utf8'), ir), list, path).filter(h => !h.on.includes('.'));
-    }
-  } catch (e) { return bad(`${path}: ${(e as Error).message}`); }
-  return { ...(handlers?.length ? { handlers } : {}), service: String(doc.info?.title ?? path).replace(/ events$/, ''), doc };
+  return typeof doc?.asyncapi !== 'string' || !doc.channels || !doc.operations ? bad(`${file}: не контракт AsyncAPI 3 с channels и operations`) : doc;
+}
+const nameOf = (doc: any, path: string) => String(doc.info?.title ?? path).replace(/ events$/, '');
+// проект — каталог: кроме контракта, известны модель, профиль и код. Без брокера контракта нет: остаётся процесс внутри сервиса
+function project(path: string): Contract | undefined {
+  const profile = loadProfile(join(path, 'profile.yaml')), go = profile.project?.goDir ?? 'go', file = join(path, go, 'kafka/zz_asyncapi.json'), model = join(path, 'out/model.ir.json');
+  if (!existsSync(file) && (profile.events?.broker || !existsSync(model))) return bad(`${path}: нет контракта событий ${file} — нужен npm run gen`);
+  const doc = existsSync(file) ? read(file) : { channels: {}, operations: {} };
+  if (!doc) return undefined;
+  const service = nameOf(doc, profile.events?.source ?? profile.project?.name ?? path);
+  if (!existsSync(model)) return profile.handlers?.length ? bad(`${path}: нет ${model} — нужен npm run gen`) : { service, doc };
+  const ir = parseIR(readFileSync(model, 'utf8'), model), handlers = checkHandlers(ir, profile.handlers, path).filter(h => !h.on.includes('.'));
+  const tables = profile.storage?.kind === 'postgres' ? Object.fromEntries(buildRel(ir, profile).tables.filter(t => t.role === 'root').map(t => [t.aggregate, t.name])) : {};
+  const found = subscriptions(ir, join(path, go, 'impl')).map(s => ({ ...s, file: join(go, 'impl', s.file) }));
+  return { service, doc, ...(handlers.length ? { handlers } : {}), processes: processesOf(service, ir, handlers, found, tables), step: op => stepOf(ir, op, tables) };
+}
+function contract(path: string): Contract | undefined {
+  if (!existsSync(path) || !statSync(path).isDirectory()) { const doc = read(path); return doc && { service: nameOf(doc, path), doc }; }
+  try { return project(path); } catch (e) { return bad(`${path}: ${(e as Error).message}`); }
 }
 let result;
 if (args.some(a => a.startsWith('-'))) report.error(`неизвестный аргумент: ${args.find(a => a.startsWith('-'))} (specscript routes [<каталог проекта | asyncapi.json> …] [--json])`, 'cli', 'cli.option');

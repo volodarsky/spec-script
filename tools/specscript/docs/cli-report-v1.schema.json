@@ -21,6 +21,8 @@
     "result": { "type": "object" }
   },
   "definitions": {
+    "processStep": { "type": "object", "required": ["command", "from", "to", "records", "events", "book"], "description": "команда, статусы до и после, виды записей, события и места в книге",
+      "properties": { "command": { "type": "string" }, "from": { "$ref": "#/definitions/strings" }, "to": { "$ref": "#/definitions/strings" }, "records": { "$ref": "#/definitions/strings" }, "events": { "$ref": "#/definitions/strings" }, "book": { "$ref": "#/definitions/strings" } } },
     "metricRuns": { "type": "object", "oneOf": [
       { "required": ["runs"], "properties": { "runs": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": { "$ref": "#/definitions/count" } } } } },
       { "required": ["skipped"], "properties": { "skipped": { "type": "string" } } } ] },
@@ -277,6 +279,9 @@
         "properties": {
           "services": { "$ref": "#/definitions/strings" }, "unfed": { "type": "array" }, "unread": { "type": "array" },
           "manual": { "type": "array", "items": { "type": "object", "required": ["service", "event", "topic", "file"], "properties": { "changes": { "$ref": "#/definitions/strings" }, "note": { "type": "string" } } } },
+          "processes": { "type": "array", "description": "с 1.61.0: события внутри сервиса — команда, код проекта, его команды", "items": { "type": "object", "required": ["service", "event", "steps", "handlers", "code"],
+            "properties": { "steps": { "type": "array", "items": { "$ref": "#/definitions/processStep" } }, "handlers": { "type": "array", "items": { "type": "object", "required": ["file", "runs"], "properties": { "runs": { "type": "array", "items": { "$ref": "#/definitions/processStep" } } } } },
+              "code": { "type": "array", "items": { "type": "object", "required": ["event", "file", "line"] } } } } },
           "routes": { "type": "array", "items": { "type": "object", "required": ["from", "to", "topic", "status", "problems", "notes"],
             "properties": { "status": { "enum": ["ok", "mismatch", "skipped"] }, "problems": { "$ref": "#/definitions/strings" }, "notes": { "$ref": "#/definitions/strings" } } } }
         }

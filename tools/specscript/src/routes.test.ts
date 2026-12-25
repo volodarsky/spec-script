@@ -85,6 +85,43 @@ test('ручные обработчики из profile.yaml: событие бе
   assert.match(old.diagnostics[0].message, /нет события NoSuchEvent/);
 });
 
+test('процесс внутри сервиса: команда → событие → код → команда; подписка без записи названа; брокер не нужен', () => {
+  const own = join(dir, 'inside'), run = () => { const r = (...a: string[]) => spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', ...a], { cwd: own, encoding: 'utf8' }).stdout; return { d: JSON.parse(r('--json')), text: r() }; };
+  const ir = JSON.parse(readFileSync(join(LAB, 'out/model.ir.json'), 'utf8')), profile = readFileSync(join(LAB, 'profile.yaml'), 'utf8');
+  for (const f of ['out/model.ir.json', 'out/model.md', 'out/schema.md', 'go/impl/effects.go']) { mkdirSync(join(own, dirname(f)), { recursive: true }); copyFileSync(join(LAB, f), join(own, f)); }
+  // брокера и контракта нет — только модель, профиль и код
+  const write = (calls: string) => writeFileSync(join(own, 'profile.yaml'), profile.replace(/^events:\n(?:[ #].*\n)+/m, 'events: { delivery: outbox }\n').replace(/^handlers:\n/m, `handlers:\n  - { on: CaseOpened, file: go/impl/effects.go, calls: [${calls}] }\n`));
+  write('Case.Remark');
+  writeFileSync(join(own, 'go/impl/subs.go'), 'package impl\n\n// s.CaseClosed = append(s.CaseClosed, x)\nfunc sub(s *S) {\n\ts.TaskAdded = append(s.TaskAdded, wake)\n}\n\nvar all = &S{\n\tLotShipped: []func(){},\n}\n');
+  writeFileSync(join(own, 'go/impl/subs_test.go'), 'package impl\nfunc t(s *S) { s.TaskTaken = append(s.TaskTaken, x) }\n');
+  const { d, text } = run(), of = (event: string) => d.result.processes.find((p: any) => p.event === event);
+  assert.equal(d.ok, true, JSON.stringify(d.diagnostics));
+  const validate = new Ajv().compile(JSON.parse(readFileSync(new URL('../docs/cli-report-v1.schema.json', import.meta.url), 'utf8')));
+  assert.equal(validate(d) as boolean, true, JSON.stringify(validate.errors));
+  assert.deepEqual([d.result.routes, d.result.unread, d.result.processes.length], [[], [], Object.keys(ir.events).length]);
+  assert.deepEqual(of('CaseOpened').handlers.map((h: any) => [h.file, h.runs.map((s: any) => s.command)]), [['go/impl/effects.go', ['Case.Remark']]]);
+  assert.ok(of('CaseOpened').steps.length);
+  assert.deepEqual(d.result.processes.flatMap((p: any) => p.code), [{ event: 'TaskAdded', file: 'go/impl/subs.go', line: 5 }, { event: 'LotShipped', file: 'go/impl/subs.go', line: 9 }]
+    .sort((a, b) => Object.keys(ir.events).indexOf(a.event) - Object.keys(ir.events).indexOf(b.event)));
+  assert.match(text, /выполняет Case\.Remark/);
+  assert.match(text, /а в handlers её нет:[\s\S]*TaskAdded — go\/impl\/subs\.go:5/);
+  // каждая ссылка ведёт на место в книге
+  const book = [...new Set<string>(d.result.processes.flatMap((p: any) => [...p.steps, ...p.handlers.flatMap((h: any) => h.runs)].flatMap((s: any) => s.book)))];
+  assert.ok(book.some(b => b.startsWith('out/schema.md')) && book.some(b => b.endsWith('-states')), book.join());
+  for (const b of book) { const [f, a] = b.split('#'); assert.ok(readFileSync(join(own, f), 'utf8').includes(`id="${a}"`), b); }
+  write('Case.NoSuch');
+  assert.match(run().d.diagnostics[0].message, /calls: нет команды Case\.NoSuch/);
+});
+
+test('маршрут между сервисами: шаги с обеих сторон — у того сервиса, чья модель известна', () => {
+  const step = (command: string) => ({ command, from: ['Open'], to: ['Done'], records: [command.split('.')[0]], events: ['Next'], book: [`out/model.md#${command.split('.')[1].toLowerCase()}`] });
+  const x = eventRoutes([{ service: 'registry', doc: sender(), processes: [{ service: 'registry', event: 'Sent', steps: [step('Post.Send')], handlers: [], code: [] }] }, { service: 'lab', doc: lab(), step }]);
+  const r = of(x, 'Sent'), text = routesText(x).join('\n');
+  assert.deepEqual([r.from.steps?.map(s => s.command), r.to.step?.command], [['Post.Send'], r.to.command]);
+  assert.match(text, /записывает Post\.Send \(Open → Done\) — registry: out\/model\.md#send\n {4}выполняет Meter\.\w+ \(Open → Done\) — lab: .*; события: Next/);
+  assert.equal(of(routes(), 'Sent').to.step, undefined);
+});
+
 test('команда routes: код выхода, код диагностики, ошибки аргументов', () => {
   const run = (...a: string[]) => { const r = spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', ...a, '--json'], { cwd: LAB, encoding: 'utf8' }); return { status: r.status, d: JSON.parse(r.stdout) }; };
   const file = (name: string, doc: unknown) => { const f = join(dir, name); writeFileSync(f, typeof doc === 'string' ? doc : JSON.stringify(doc)); return f; };

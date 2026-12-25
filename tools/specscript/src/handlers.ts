@@ -5,24 +5,24 @@ import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 import type { IR } from './lib.ts';
 
-export type Handler = { on: string; file: string; changes?: string[]; note?: string };
-const KEYS = ['on', 'file', 'changes', 'note'];
+export type Handler = { on: string; file: string; changes?: string[]; calls?: string[]; note?: string };
+const KEYS = ['on', 'file', 'changes', 'calls', 'note'];
 // «Агрегат.поле» — поле модели (проверяется); остальное — внешний эффект словами
 const FIELD = /^[A-Z]\w*\.\w+$/;
 
 export function checkHandlers(ir: IR, list: unknown, root = '.'): Handler[] {
   if (list === undefined) return [];
-  if (!Array.isArray(list)) throw new Error('handlers: нужен список записей { on, file, changes, note }');
+  if (!Array.isArray(list)) throw new Error('handlers: нужен список записей { on, file, changes, calls, note }');
   const seen = new Set<string>(), problems: string[] = [];
   const bad = (i: number, text: string) => { problems.push(`handlers[${i}]: ${text}`); };
   list.forEach((h: any, i) => {
-    if (h === null || typeof h !== 'object' || Array.isArray(h)) return bad(i, 'нужна запись { on, file, changes, note }');
+    if (h === null || typeof h !== 'object' || Array.isArray(h)) return bad(i, 'нужна запись { on, file, changes, calls, note }');
     for (const k of Object.keys(h)) if (!KEYS.includes(k)) bad(i, `нет такой настройки «${k}» (есть: ${KEYS.join(', ')})`);
+    const isCommand = (v: string) => { const [t, c, more] = v.split('.'); return more === undefined && Object.hasOwn(ir.aggregates, t) && Object.hasOwn(ir.aggregates[t].commands, c ?? ''); };
     const text = (v: unknown): v is string => typeof v === 'string' && !!v.trim();
     if (!text(h.on)) bad(i, 'on — событие (InvoicePaid) или команда (Invoice.Pay)');
     else {
-      const [type, command] = h.on.split('.');
-      const known = h.on.includes('.') ? h.on.split('.').length === 2 && Object.hasOwn(ir.aggregates, type) && Object.hasOwn(ir.aggregates[type].commands, command) : Object.hasOwn(ir.events ?? {}, h.on);
+      const known = h.on.includes('.') ? isCommand(h.on) : Object.hasOwn(ir.events ?? {}, h.on);
       if (!known) bad(i, `${h.on.includes('.') ? 'нет команды' : 'нет события'} ${h.on}`);
     }
     if (!text(h.file)) bad(i, 'file — файл обработчика относительно проекта');
@@ -35,6 +35,11 @@ export function checkHandlers(ir: IR, list: unknown, root = '.'): Handler[] {
         const [type, field] = c.split('.');
         if (!Object.hasOwn(ir.aggregates, type) || !Object.hasOwn(ir.aggregates[type].fields, field)) bad(i, `changes: нет поля ${c}`);
       }
+    }
+    // команды, которые код выполняет в ответ: по ним routes строит процесс, а impact находит обработчик
+    if (h.calls !== undefined) {
+      if (!Array.isArray(h.calls) || !h.calls.length || !h.calls.every(text)) bad(i, 'calls — непустой список команд (Invoice.Pay)');
+      else for (const c of h.calls) if (!isCommand(c)) bad(i, `calls: нет команды ${c}`);
     }
     const key = `${h.on}|${typeof h.file === 'string' ? normalize(h.file) : ''}`;
     if (seen.has(key)) bad(i, `${h.on} и ${h.file} уже записаны`);
