@@ -93,6 +93,31 @@ func AddMinutes(m string, n int64) string {
 	return Moment(time.Unix(at, 0))
 }
 
+// AddMonths — дата d на n календарных месяцев позже (CEL addMonths; n < 0 — раньше): такого числа в месяце нет —
+// последний его день. Вне 0001–9999 годов — отказ, как переполнение. Неверная дата — как есть.
+func AddMonths(d string, n int64) string {
+	t, err := time.Parse(time.DateOnly, d)
+	if err != nil {
+		return d
+	}
+	at := AddInt(int64(t.Year())*12+int64(t.Month())-1, n)
+	if at < 12 || at >= 10000*12 {
+		broken(Overflow)
+	}
+	year, month := int(at/12), time.Month(at%12+1)
+	last := time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	return time.Date(year, month, min(t.Day(), last), 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+}
+
+// DayOfMonth — число месяца даты d, от 1 до 31 (CEL dayOfMonth); у неверной даты — 0.
+func DayOfMonth(d string) int64 {
+	t, err := time.Parse(time.DateOnly, d)
+	if err != nil {
+		return 0
+	}
+	return int64(t.Day())
+}
+
 // EndOfDay — конец дня d (23:59:59) в поясе tz — момент.
 func EndOfDay(d, tz string) string {
 	t, _ := time.ParseInLocation(time.DateOnly, d, zone(tz))

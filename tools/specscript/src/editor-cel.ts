@@ -24,7 +24,7 @@ export type CelContext = {
 
 const FUNCTIONS: Record<string, string> = {
   has: 'есть ли значение: has(self.поле)', size: 'длина строки или списка', words: 'слова строки в нижнем регистре', string: 'число строкой',
-  date: 'дата момента в поясе проекта', startOfDay: 'начало дня', atTime: 'время этого дня: atTime(дата, "07:00")', endOfDay: 'конец дня', addMinutes: 'момент через n минут', addDays: 'дата через n дней', minutesBetween: 'минут между моментами', merge: 'набор значений с заменёнными ключами',
+  date: 'дата момента в поясе проекта', startOfDay: 'начало дня', atTime: 'время этого дня: atTime(дата, "07:00")', endOfDay: 'конец дня', addMinutes: 'момент через n минут', addDays: 'дата через n дней', addMonths: 'дата через n месяцев', dayOfMonth: 'число месяца: от 1 до 31', minutesBetween: 'минут между моментами', merge: 'набор значений с заменёнными ключами',
   addWorkDays: 'дата через рабочие дни', workDaysBetween: 'рабочих дней между датами', addWorkHours: 'момент через рабочие часы', workHoursBetween: 'рабочих часов между моментами',
 };
 const CALENDAR = ['addWorkDays', 'workDaysBetween', 'addWorkHours', 'workHoursBetween'];

@@ -379,6 +379,12 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
           const isLit = (v: any) => v.op === 'value' && typeof v.args === 'string';
           const a = isLit(l) ? null : narrow(withQuiet(() => present(c)), () => go(l));
           const b = isLit(r) ? null : narrow(withQuiet(() => present(c, true)), () => go(r));
+          // литерал рядом с необязательным значением: a ? 'X' : b ? 'Y' : null — результат необязательный
+          const one = a ?? b;
+          if (one && (!a || !b) && one.type.k === 'ptr' && (one.type.of.k === 'string' || one.type.of.k === 'enum')) {
+            const lit = literalAs(a ? r : l, one.type.of);
+            return node('?:', { k: 'ptr', of: join(lit, { ...one, type: one.type.of }, 'ветки ?:') }, a ? [cond, a, lit] : [cond, lit, b!], { sources: union(one, lit) });
+          }
           const t = (a ?? b ?? go(l)).type;
           const x = a ?? literalAs(l, t), y = b ?? literalAs(r, t);
           if (a && b && !same(a.type, b.type) && (a.type.k === 'ptr') !== (b.type.k === 'ptr')) {
@@ -530,6 +536,19 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
         if (!isDate(d.type)) fail(`addDays: первый аргумент — дата (поле или параметр plainDate), получено ${show(d.type)}`);
         if (k.type.k !== 'int') fail(`addDays: второй аргумент — целое число дней`);
         return fn({ k: 'string', date: true }, [d, k]);
+      }
+      if (name === 'addMonths') {
+        if (args.length !== 2) fail(`addMonths(дата, месяцы)`);
+        const d = go(args[0]), k = go(args[1]);
+        if (!isDate(d.type)) fail(`addMonths: первый аргумент — дата (поле или параметр plainDate, date(момент)), получено ${show(d.type)}`);
+        if (k.type.k !== 'int') fail(`addMonths: второй аргумент — целое число месяцев`);
+        return fn({ k: 'string', date: true }, [d, k]);
+      }
+      if (name === 'dayOfMonth') {
+        if (args.length !== 1) fail(`dayOfMonth(дата)`);
+        const d = go(args[0]);
+        if (!isDate(d.type)) fail(`dayOfMonth: аргумент — дата (plainDate; у момента — date(момент)), получено ${show(d.type)}`);
+        return fn(INT, [d]);
       }
       if (name === 'addWorkDays' || name === 'workDaysBetween' || name === 'addWorkHours' || name === 'workHoursBetween') {
         const hours = name === 'addWorkHours' || name === 'workHoursBetween';

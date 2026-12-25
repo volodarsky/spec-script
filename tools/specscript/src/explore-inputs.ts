@@ -6,7 +6,7 @@
 import { conditionAxes, type ConditionTrees } from './analyze-conditions.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { canonInt, precisionEdges } from './bigint.ts';
-import { atTime, dateOf, scenarioRange, type Command, type Dict, type IR } from './lib.ts';
+import { addMonths, atTime, dateOf, scenarioRange, type Command, type Dict, type IR } from './lib.ts';
 import { HHMM } from './cel-typed.ts';
 import type { World } from './simulator/simulator.ts';
 
@@ -150,6 +150,17 @@ export function stepVariations(ir: IR, type: string, name: string, ctx: StepCont
     const day = dateOf(ctx.action.at), clocks = [...text.matchAll(/["'](\d\d:\d\d)["']/g)].map(m => m[1]).filter(t => HHMM.test(t));
     if (/\bstartOfDay\(/.test(text)) clocks.push('00:00');
     if (/\b(atTime|startOfDay)\(/.test(text)) for (const t of new Set(clocks)) for (const d of [-1000, 0]) moved(Date.parse(atTime(day, t)) + d, `граница ${t}`);
+    // срок в месяцах — день границы и соседние, день месяца — само число и соседние
+    for (const m of text.matchAll(/addMonths\(self\.(\w+), (-?\d+)\)/g)) {
+      const from = self[m[1]!];
+      if (typeof from !== 'string') continue;
+      let edge = ''; try { edge = addMonths(from, BigInt(m[2]!)); } catch { continue; }   // вне 0001–9999 годов
+      for (const d of [-1, 0, 1]) moved(Date.parse(atTime(edge, '12:00')) + d * 1440 * MIN, `граница ${m[0]}`);
+    }
+    for (const m of text.matchAll(/dayOfMonth\(date\(now\)\)\s*(?:<=|>=|<|>|==|!=)\s*(?:self\.(\w+)|(\d+))/g)) {
+      const n = Number(m[1] ? self[m[1]] : m[2]);
+      if (n >= 1 && n <= 31) for (const d of [-1, 0, 1]) moved(Date.parse(atTime(`${day.slice(0, 8)}01`, '12:00')) + (n - 1 + d) * 1440 * MIN, `граница ${m[0]}`);
+    }
     if (Number.isFinite(at)) { moved(at - MIN, 'на минуту раньше'); moved(at + MIN, 'на минуту позже'); }
   }
 

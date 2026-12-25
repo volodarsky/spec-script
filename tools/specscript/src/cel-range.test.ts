@@ -7,7 +7,7 @@ import { celValue, ArithmeticError } from './lib.ts';
 const n = { type: 'int' }, big = { type: 'int', big: true }, i32 = { type: 'int', bits: 32 };
 const ir = {
   aggregates: { A: {
-    fields: { n, m: n, big, small: i32, opt: { type: 'int', optional: true }, ns: { type: 'list', of: n }, bigs: { type: 'list', of: big }, name: { type: 'string' } },
+    fields: { n, m: n, big, small: i32, opt: { type: 'int', optional: true }, ns: { type: 'list', of: n }, bigs: { type: 'list', of: big }, name: { type: 'string' }, day: { type: 'plainDate' } },
     derived: { twice: 'self.n * 2', square: 'self.n * self.n', huge: 'self.big + 1', viaSquare: 'self.square > 0' },
     commands: {}, views: { List: { params: {} } },
   } },
@@ -48,6 +48,7 @@ test('int32 параметра представления не гарантир�
 test('части условия, вычисление которых может отказать', () => {
   assert.deepEqual(cg.failing('self.n + 1 > 0 && self.n * self.m > 0 && self.name == ""', scope), [false, true, false]);
   assert.deepEqual(cg.failing('self.square > 0 && self.twice > 0 && sum(self.ns) > 0', scope), [true, false, true]);
+  assert.deepEqual(cg.failing('addMonths(self.day, 1) > self.day && addMonths(date(now), 3) > self.day && addMonths(date(now), self.n) > self.day && dayOfMonth(self.day) * 1000 > 0', { ...scope, now: { go: 'now', type: { k: 'string', ts: true } } } as Scope), [true, false, true, false]);
   assert.deepEqual([cg.derivedFails('A', 'twice'), cg.derivedFails('A', 'huge'), cg.derivedFails('A', 'viaSquare')], [false, true, true]);
 });
 

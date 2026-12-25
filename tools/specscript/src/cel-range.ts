@@ -9,7 +9,7 @@ import { scenarioRange, type Field } from './lib.ts';
 
 export type Range = [bigint, bigint];
 export const INT64: Range = [INT64_MIN, INT64_MAX];
-const EXACT: Range = [BigInt(Number.MIN_SAFE_INTEGER), BigInt(Number.MAX_SAFE_INTEGER)], SIZE: Range = [0n, 2n ** 40n];   // size: длина списка или строки в памяти
+const EXACT: Range = [BigInt(Number.MIN_SAFE_INTEGER), BigInt(Number.MAX_SAFE_INTEGER)], SIZE: Range = [0n, 2n ** 40n], DAY: Range = [0n, 31n];   // size: длина списка или строки в памяти
 
 const hull = (a: Range, b: Range): Range => [a[0] < b[0] ? a[0] : b[0], a[1] > b[1] ? a[1] : b[1]];
 const of = (vs: bigint[]): Range => [vs.reduce((a, b) => (b < a ? b : a)), vs.reduce((a, b) => (b > a ? b : a))];
@@ -64,7 +64,7 @@ export function createRanges(model: RangeModel) {
       case '?:': return hull(range(c[1], locals), range(c[2], locals));
       case '+': return hull(range(c[0], locals), range(c[1], locals));   // склейка списков
       case 'list': return c.length ? c.map(x => range(x, locals)).reduce(hull) : [0n, 0n];
-      case 'call': return n.name === 'size' ? SIZE : n.name === 'sum' ? INT64 : EXACT;   // остальные — календарь: минуты, часы и дни
+      case 'call': return n.name === 'size' ? SIZE : n.name === 'dayOfMonth' ? DAY : n.name === 'sum' ? INT64 : EXACT;   // остальные — календарь: минуты, часы и дни
       case 'rcall': return n.name === 'filter' ? range(c[0], locals) : n.name === 'map' ? range(c[1], within(n, locals)) : INT64;
     }
     return INT64;
@@ -81,10 +81,16 @@ export function createRanges(model: RangeModel) {
     }
     return r;
   }
+  // addMonths(date(now), n) при n в пределах тысячи лет из годов не выходит: такая граница сужает выборку в SQL
+  const nearNow = (n: TNode, locals: Locals): boolean => {
+    const [d, k] = n.children, [from, to] = range(k, locals);
+    return d.op === 'call' && d.name === 'date' && d.children[0].op === 'id' && d.children[0].name === 'now' && !locals.has('now') && from >= -12000n && to <= 12000n;
+  };
   // может ли вычисление выражения отказать из-за арифметики — самой или прочитанного @derived
   function fails(n: TNode, locals: Locals = new Map()): boolean {
     if (intArith(n) && arith(n, locals).fails) return true;
     if (n.op === 'call' && (n.name === 'sum' || n.name === 'addMinutes')) return true;   // момент вне 0001–9999 годов
+    if (n.op === 'call' && n.name === 'addMonths' && !nearNow(n, locals)) return true;       // дата вне 0001–9999 годов
     if (n.member === 'derived' && n.children[0].type.k === 'model' && ofDerived(n.children[0].type.name, n.name!).fails) return true;
     return n.children.some((x, i) => fails(x, n.local && i > 0 ? within(n, locals) : locals));
   }

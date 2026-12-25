@@ -5507,6 +5507,68 @@ interface Notices {
     assert.match(specscript(project(model(guard), SCEN(at('x', '2026-11-05T07:00:00+03:00', '{}'))), 'ir').out, message, guard);
 });
 
+test('addMonths, dayOfMonth: сроки в месяцах и день платежа — правило, команда, проекция и отбор; память и Postgres (#27)', () => {
+  const model = (rule: string) => `
+enum Actor { Clerk, System }
+enum S { Active }
+@error model TooEarly {}
+@error model PaymentDay {}
+@aggregate @initial(S.Active) @terminal()
+@rule("tooEarly", "${rule}", "прошло меньше трёх месяцев с выдачи")
+@rule("paymentDay", "dayOfMonth(date(now)) == self.payDay", "сегодня день платежа")
+@sample(#{ id: "n-1", begin: "2026-01-10", payDay: 15 })
+model Loan { id: string; @status status: S; @label("выдан") begin: plainDate; payDay: int32; deferredTo?: plainDate; }
+@commands(Loan)
+interface Loans {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus
+  @guard("!tooEarly", TooEarly) @guard("!paymentDay", PaymentDay)
+  @effect("deferredTo", "addMonths(self.begin, input.months)")
+  Defer(months: int32): void;
+}
+model Row { available: boolean; rejectReason?: string; }
+@views(Loan)
+interface LoanViews {
+  @by(Actor.Clerk) @filter("self.id == input.loanId")
+  @project(#{ available: "!tooEarly && !paymentDay", rejectReason: "tooEarly ? 'TOO_EARLY' : paymentDay ? 'PAYMENT_DAY' : null" })
+  Availability(@ref(Loan, "loan") loanId: string): Row[];
+  @by(Actor.Clerk) @orderBy("id") @filter("dayOfMonth(self.begin) >= input.day && self.begin <= addMonths(date(now), -3)")
+  Issued(day: int32): Loan[];
+}
+`;
+  const rule = 'date(now) < addMonths(self.begin, 3)', loan = (x = '') => `{id: n-1, status: Active, begin: "2026-01-10", payDay: 15${x}}`;
+  const step = (id: string, day: string, act: string, then: string, given = loan()) => ` - id: ${id}
+   section: s
+   title: ${id}
+   given: {Loan: ${given}}
+   ${act.startsWith('Defer') ? 'when' : 'query'}: {${act}, by: Clerk, at: "${day}T10:00:00+03:00"}
+   then: ${then}
+`;
+  const scenarios = SCEN(step('early', '2026-04-09', 'Defer: {months: 1}', '{error: TooEarly}') + step('edge', '2026-04-10', 'Defer: {months: 1}', '{Loan: {deferredTo: "2026-02-10"}}')
+    + step('clamp', '2026-05-10', 'Defer: {months: 1}', '{Loan: {deferredTo: "2026-02-28"}}', loan().replace('01-10', '01-31')) + step('payday', '2026-05-15', 'Defer: {months: 1}', '{error: PaymentDay}')
+    + step('row-early', '2026-04-09', 'Availability: {loanId: n-1}', '{items: [{available: false, rejectReason: TOO_EARLY}]}')
+    + step('row-payday', '2026-04-15', 'Availability: {loanId: n-1}', '{items: [{available: false, rejectReason: PAYMENT_DAY}]}')
+    + step('row-open', '2026-04-10', 'Availability: {loanId: n-1}', '{items: [{available: true, rejectReason: null}]}')
+    + step('list', '2026-04-10', 'Issued: {day: 10}', '{ids: [n-1]}') + step('list-day', '2026-04-10', 'Issued: {day: 11}', '{ids: []}') + step('list-early', '2026-04-09', 'Issued: {day: 10}', '{ids: []}'));
+  for (const pg of process.env.SPEC_PG_URL ? [false, true] : [false]) {
+    const dir = project(model(rule), scenarios);
+    if (pg) writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, timezone: Europe/Moscow, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+    const ck = jsonCLI(dir, 'check');
+    assert.ok(ck.ok, JSON.stringify(ck.diagnostics.filter((d: any) => d.severity === 'error')));
+    const g = specscript(dir, 'gen'); assert.ok(g.ok, g.out);
+    if (!HAS_GO) continue;
+    if (pg) {
+      assert.ok(specscript(dir, 'evolve', '--write', 'init').ok);
+      assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+      assert.match(sh(dir, 'grep', ['-rh', 'date_part', 'go/pg']).out, /date_part\('day', begin\)::bigint >= \$1::bigint AND begin <= \$2::text::date/);
+    }
+    goTest(dir);
+    const p = jsonCLI(dir, 'parity', ...(pg ? ['--postgres'] : []), '--cases', '6', '--seed', '27');
+    assert.ok(p.ok, JSON.stringify(p.diagnostics));
+  }
+  for (const [bad, message] of [['now < addMonths(now, 3)', /addMonths: первый аргумент — дата/], ["date(now) < addMonths(self.begin, 'x')", /addMonths: второй аргумент — целое число месяцев/], ['dayOfMonth(now) == 1', /dayOfMonth: аргумент — дата/]] as const)
+    assert.match(specscript(project(model(bad), scenarios), 'ir').out, message, bad);
+});
+
 test('имена агрегатов против служебных имён хранилища: Note и Event собираются, Number при @number — ошибка check (R15)', () => {
   const model = (counter: string) => COMMON + `
 @notify(#{ to: "event.noteId", text: "'x'" })

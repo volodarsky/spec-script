@@ -209,6 +209,11 @@ export function celText(expr: string, ctx?: CelCtx, want?: Ty): string {
           const k = args[1], lit = k.op === 'value' ? Number(k.args) : k.op === '-_' && k.args.op === 'value' ? -Number(k.args.args) : undefined;
           return lit === undefined ? `${go(args[0], 5)} + ${go(k, 6)} дн.` : `${go(args[0], 5)} ${lit < 0 ? '−' : '+'} ${Math.abs(lit)} дн.`;
         }
+        if (name === 'addMonths') {
+          const k = args[1], lit = k.op === 'value' ? Number(k.args) : k.op === '-_' && k.args.op === 'value' ? -Number(k.args.args) : undefined;
+          return lit === undefined ? `${go(args[0], 5)} + ${go(k, 6)} мес.` : `${go(args[0], 5)} ${lit < 0 ? '−' : '+'} ${Math.abs(lit)} мес.`;
+        }
+        if (name === 'dayOfMonth') return `число месяца ${go(args[0], 7)}`;
         if (name === 'sum') {
           const a = args[0];
           if (a.op === 'rcall' && a.args[0] === 'map') return `сумма ${lambda(a)}`;

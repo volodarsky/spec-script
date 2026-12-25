@@ -141,3 +141,13 @@ test('explore: для @bigint доступны оба предела и сосе
   for (const n of [-9223372036854775808n, 9223372036854775807n, 9007199254740992n, 9007199254740993n, -9007199254740993n])
     assert.ok(values.includes(n), String(n));
 });
+
+test('explore, входы: время — у границы срока в месяцах и у дня месяца (#27)', () => {
+  // настоящая модель с подменёнными условиями: Appointment.Cancel ветклиники и поля срока
+  const ir: any = structuredClone(vet), a = ir.aggregates.Appointment;
+  Object.assign(a.fields, { begin: { type: 'plainDate' }, payDay: { type: 'int' } });
+  a.commands.Cancel.guards = [{ error: 'E', expr: 'date(now) >= addMonths(self.begin, 1)' }, { error: 'E', expr: 'dayOfMonth(date(now)) != self.payDay' }];
+  const at = to(stepVariations(ir, 'Appointment', 'Cancel', { self: { id: 'n', begin: '2026-01-31', payDay: 15 }, world: {} as any, action: { args: { reason: 'x' }, actor: 'Owner', as: 'o', at: '2026-05-10T07:00:00Z' } }), 'at')
+    .map(x => String(x).slice(0, 10));
+  for (const d of ['2026-02-27', '2026-02-28', '2026-03-01', '2026-05-14', '2026-05-15', '2026-05-16']) assert.ok(at.includes(d), `${d}: ${at}`);
+});

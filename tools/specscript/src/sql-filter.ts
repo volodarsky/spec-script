@@ -5,6 +5,7 @@
 //   - части без self (параметры, actor, now, has(input.x)) — вычисляет Go и передаёт параметром ($n);
 //   - ==, !=, <, <=, >, >= (строки — побайтно, COLLATE "C", как в Go), in [..], in input.список, has(self.x),
 //     startsWith / endsWith / contains по строковой колонке, lower() (Unicode, ICU — как strings.ToLower);
+//   - число месяца даты: dayOfMonth(self.x) — date_part;
 //   - поиск по словам: words(q).all(w, текст.contains(w)) — текст из колонок, литералов, +, lower() и полей связей;
 //   - набор значений (Record<unknown>, jsonb): self.extra.ключ, self.extra[k] — строкой (нет ключа — пусто),
 //     k in self.extra и has(self.extra.ключ) — ключ есть и не null;
@@ -109,6 +110,11 @@ export function sqlFilter(expr: string | undefined, aggName: string, ir: any, ta
     if ((n.op === '.' && jsonCol(n.args[0], c)) || (n.op === '[]' && jsonCol(n.args[0], c))) {
       const jc = jsonCol(n.args[0], c)!, k = n.op === '.' ? jsonKey({ op: 'value', args: n.args[1] }, c) : jsonKey(n.args[1], c);
       return k ? { c: { ...jc, nullable: false, json: undefined }, sql: `COALESCE(${c.q}${qid(jc.name)}->>${k}, '')`, kind: 'text' } : undefined;
+    }
+    // число месяца даты записи (specrt.DayOfMonth)
+    if (n.op === 'call' && n.args[0] === 'dayOfMonth' && n.args[1]?.length === 1 && !inline) {
+      const x = colOf(n.args[1][0], c);
+      return x?.kind === 'date' ? { c: x.c, sql: `date_part('day', ${x.sql})::bigint`, kind: 'bigint' } : undefined;
     }
     if (n.op !== '.' || n.args[0].op !== 'id' || n.args[0].args !== c.me) return;
     const f = ir.aggregates[c.agg].fields[n.args[1]];

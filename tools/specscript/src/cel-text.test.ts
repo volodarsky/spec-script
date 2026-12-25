@@ -22,6 +22,12 @@ test('и внутри или — в скобках; равенство усло�
   assert.equal(celText("(self.status == 'Cancelled') == has(self.cancelReason)"), '(`status` = «Cancelled») ⇔ (`cancelReason` указан)');
 });
 
+test('срок в месяцах и число месяца (#27)', () => {
+  assert.equal(celText('date(now) <= addMonths(self.begin, 3)'), 'date(now) ≤ `begin` + 3 мес.');
+  assert.equal(celText('addMonths(self.begin, -self.n) == self.end'), '`begin` + −`n` мес. = `end`');
+  assert.equal(celText('dayOfMonth(date(now)) == self.payDay'), 'число месяца date(now) = `payDay`');
+});
+
 test('списки', () => {
   assert.equal(celText('sum(self.lines.map(l, l.amount))'), 'сумма `amount` по `lines`');
   assert.equal(celText('self.lines.all(l, l.amount >= 0)'), 'для каждого из `lines`: `amount` ≥ 0');

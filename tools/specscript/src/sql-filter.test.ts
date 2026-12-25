@@ -99,3 +99,11 @@ test('has(self.структура): заполнено хотя бы одно о
   assert.deepEqual(g('has(self.soft)'), { where: [], args: [], exact: false });
   assert.equal(sqlCondition('has(self.attempt)', 'Hw', m, t, '@indexBy'), '(attempt_amount IS NOT NULL OR attempt_at IS NOT NULL)');
 });
+
+test('число месяца даты записи — date_part; срок в месяцах по колонке остаётся в Go, а граница от now — параметром (#27)', () => {
+  assert.deepEqual(cels(f('dayOfMonth(self.due) == dayOfMonth(input.today) && self.due <= addMonths(input.today, 3)')),
+    { where: ["date_part('day', due)::bigint = $1::bigint", 'due <= $2::text::date'], args: ['dayOfMonth(input.today)', 'addMonths(input.today, 3)'], exact: true });
+  assert.deepEqual(cels(f('has(self.doneOn) && dayOfMonth(self.doneOn) >= 15')),
+    { where: ["done_on IS NOT NULL", "(date_part('day', done_on)::bigint IS NOT NULL AND date_part('day', done_on)::bigint >= 15)"], args: [], exact: true });
+  assert.deepEqual(cels(f('addMonths(self.due, 3) < input.today')), { where: [], args: [], exact: false });
+});

@@ -665,6 +665,20 @@ export const addMinutes = (m: string, n: bigint) => {
   if (at < BigInt(FIRST) || at > BigInt(LAST)) return stop(INT_OVERFLOW, 'момент вне 0001–9999 годов');
   return momentOf(new Date(Number(at) * 1000).toISOString()) as string;
 };
+// addMonths(d, n): календарные месяцы; такого числа в месяце нет — последний его день (как specrt.AddMonths). Вне
+// 0001–9999 годов — отказ. Неверная дата — как есть, её число — 0 (её не пропускает проверка входа)
+const DATE = /^(\d{4})-(\d\d)-(\d\d)$/;
+const calendarDay = (d: string) => { const m = DATE.exec(d), t = new Date(`${d}T00:00:00Z`); return m && !isNaN(t.getTime()) && t.toISOString().startsWith(d) ? m.slice(1).map(Number) : undefined; };
+export const addMonths = (d: string, n: bigint) => {
+  const p = calendarDay(d);
+  if (!p) return d;
+  const at = BigInt(p[0] * 12 + p[1] - 1) + n;
+  if (at < 12n || at >= 120000n) return stop(INT_OVERFLOW, 'дата вне 0001–9999 годов');
+  const year = Number(at / 12n), month = Number(at % 12n), last = new Date(0);
+  last.setUTCFullYear(year, month + 1, 0);
+  return `${String(year).padStart(4, '0')}-${String(month + 1).padStart(2, '0')}-${String(Math.min(p[2], last.getUTCDate())).padStart(2, '0')}`;
+};
+export const dayOfMonth = (d: string) => BigInt(calendarDay(d)?.[2] ?? 0);
 // время сценария без when.at — одно для всех (команда с now пишет его)
 export const DEFAULT_AT = momentOf('2026-01-01T09:00:00+03:00') as string;
 // значения полей-моментов (и списков, и во вложенных структурах) — к строке домена;
@@ -702,6 +716,8 @@ const env = new Environment({ unlistedVariablesAreDyn: true, homogeneousAggregat
     t.setUTCDate(t.getUTCDate() + Number(n));
     return t.toISOString().slice(0, 10);
   })
+  .registerFunction('addMonths(string, int): string', (d: string, n: bigint) => addMonths(d, n))
+  .registerFunction('dayOfMonth(string): int', (d: string) => dayOfMonth(d))
   .registerFunction('sum(list<dyn>): int', (l: bigint[]) => int64(l.reduce((a, b) => a + b, 0n)))
   // арифметика выражений (arithRewrite): + — ещё и склейка строк и списков
   .registerFunction('specAdd(dyn, dyn): dyn', (a: any, b: any) => typeof a === 'bigint' && typeof b === 'bigint' ? int64(a + b)

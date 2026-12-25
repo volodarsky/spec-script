@@ -537,6 +537,8 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
           case 'addMinutes': return out(`specrt.AddMinutes(${a[0].code}, ${a[1].code})`);
           case 'minutesBetween': return out(`specrt.MinutesBetween(${a[0].code}, ${a[1].code})`);
           case 'addDays': return out(`specrt.AddDays(${a[0].code}, ${a[1].code})`);
+          case 'addMonths': return out(`specrt.AddMonths(${a[0].code}, ${a[1].code})`);
+          case 'dayOfMonth': return out(`specrt.DayOfMonth(${a[0].code})`);
           case 'addWorkDays': return out(`${cal()}.AddWorkDays(${a[0].code}, ${a[1].code})`);
           case 'workDaysBetween': return out(`${cal()}.WorkDaysBetween(${a[0].code}, ${a[1].code})`);
           case 'addWorkHours': return out(`${cal()}.AddWorkHours(${a[0].code}, ${a[1].code}, TimeZone)`);

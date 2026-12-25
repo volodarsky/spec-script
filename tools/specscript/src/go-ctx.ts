@@ -211,7 +211,7 @@ export const structFields = (fields: Dict, wire = false) => Object.entries(field
 // нужны загрузчики (cg.takeNeeds) или календарь — именованный результат, defer Recover и объявления; иначе — как обычно.
 // Прервать вычисление может и арифметика (specrt/int64.go) — своя или в методе @derived.
 const failingDerived = Object.entries(ir.aggregates).flatMap(([n, a]) => Object.keys(a.derived ?? {}).filter(d => cg.derivedFails(n, d)).map(pascal));
-const FAILS = new RegExp(`\\b${RT}\\.(?:(?:Add|Sub|Mul|Div|Mod|Neg)Int|AddMinutes|Sum|Total|AvgRound|Median|Weighted)\\b${failingDerived.length ? `|\\.(?:${[...new Set(failingDerived)].join('|')})\\(\\)` : ''}`);
+const FAILS = new RegExp(`\\b${RT}\\.(?:(?:Add|Sub|Mul|Div|Mod|Neg)Int|AddMinutes|AddMonths|Sum|Total|AvgRound|Median|Weighted)\\b${failingDerived.length ? `|\\.(?:${[...new Set(failingDerived)].join('|')})\\(\\)` : ''}`);
 export const arithmeticFails = (text: string): boolean => FAILS.test(text) || !!SHARED && sharedCalls(text, [SHARED.own, ...SHARED.byInput.values()]).some(c => c.fails);
 // части @filter (по &&), вычисление которых может отказать: SQL не сужает выборку ими и тем, что после них
 export const failingParts = (A: string, vn: string): boolean[] => {
