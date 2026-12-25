@@ -145,7 +145,7 @@ test('play: сервер — только этот компьютер, форм�
   assert.equal((server.address() as any).address, '127.0.0.1');
   const port = Number(new URL(url).port);
   const ask = (path: string, o: { method?: string; headers?: Record<string, string>; body?: string } = {}) => new Promise<{ code: number; text: string; headers: any }>((ok, fail) => {
-    const r = request({ host: '127.0.0.1', port, path, method: o.method ?? 'GET', headers: o.headers }, res => { let s = ''; res.on('data', d => s += d).on('end', () => ok({ code: res.statusCode!, text: s, headers: res.headers })); });
+    const r = request({ host: '127.0.0.1', port, path, method: o.method ?? 'GET', headers: o.headers }, res => { let s = ''; res.setEncoding('utf8').on('data', d => s += d).on('end', () => ok({ code: res.statusCode!, text: s, headers: res.headers })); });
     r.on('error', fail).end(o.body);
   });
   const json = { 'Content-Type': 'application/json' }, run = (body: unknown, headers = {}) => ask('/run', { method: 'POST', headers: { ...json, ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
@@ -166,8 +166,8 @@ test('play: команда печатает адрес, неверные опц�
   const start = (args: string[]) => spawn(process.execPath, [at('./play.ts'), '--no-open', ...args], { cwd: at('../../../examples/vetclinic') });
   const first = start([]);
   t.after(() => { first.kill(); });
-  const port = await new Promise<string>((ok, fail) => { let s = ''; first.stdout.on('data', d => { const m = /http:\/\/127\.0\.0\.1:(\d+)\//.exec(s += d); if (m) ok(m[1]); }); first.on('exit', () => fail(new Error(s))); });
-  const failed = (args: string[]) => new Promise<{ code: number | null; text: string }>(ok => { const p = start(args); let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d); p.on('close', code => ok({ code, text: s })); });
+  const port = await new Promise<string>((ok, fail) => { let s = ''; first.stdout.setEncoding('utf8').on('data', d => { const m = /http:\/\/127\.0\.0\.1:(\d+)\//.exec(s += d); if (m) ok(m[1]); }); first.on('exit', () => fail(new Error(s))); });
+  const failed = (args: string[]) => new Promise<{ code: number | null; text: string }>(ok => { const p = start(args); let s = ''; p.stdout.setEncoding('utf8').on('data', d => s += d); p.stderr.setEncoding('utf8').on('data', d => s += d); p.on('close', code => ok({ code, text: s })); });
   const [busy, option, wrong] = await Promise.all([failed(['--port', port]), failed(['--что']), failed(['--port', '70000'])]);
   assert.deepEqual([busy.code, option.code, wrong.code], [1, 1, 1]);
   assert.match(busy.text, /порт \d+ занят/); assert.match(option.text, /play \[--port N\]/); assert.match(wrong.text, /от 0 до 65535/);

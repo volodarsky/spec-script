@@ -173,7 +173,7 @@ async function build(name: string): Promise<Service> {
 async function start(s: Service) {
   const P = s.name.toUpperCase(), url = `postgres://spec:spec@localhost:${process.env.SPEC_PG_PORT ?? 55439}/${s.db}?sslmode=disable`;
   s.proc = spawn(join(s.dir, 'service'), { env: { ...process.env, [`${P}_DATABASE_URL`]: url, [`${P}_HTTP_ADDR`]: `127.0.0.1:${s.port}`, [`${P}_KAFKA_BROKERS`]: brokers } });
-  for (const o of [s.proc.stdout!, s.proc.stderr!]) o.on('data', x => { s.log += x; });
+  for (const o of [s.proc.stdout!, s.proc.stderr!]) o.setEncoding('utf8').on('data', x => { s.log += x; });
   await until(`${s.name} отвечает`, async () => (await fetch(`http://127.0.0.1:${s.port}/`)).status, () => s.log.slice(-1500));
 }
 async function stop(s: Service | undefined) {

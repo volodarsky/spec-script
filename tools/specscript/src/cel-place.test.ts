@@ -20,7 +20,7 @@ async function errors(from: string, to: string) {
   const path = join(dir, 'tsp/invoice.tsp'), text = readFileSync(path, 'utf8');
   assert.equal(text.split(from).length, 2, from);
   writeFileSync(path, text.replace(from, () => to));
-  const out = await new Promise<string>(ok => { const p = spawn(process.execPath, [IR, '--json'], { cwd: dir }); let s = ''; p.stdout.on('data', d => s += d); p.on('close', () => ok(s)); });
+  const out = await new Promise<string>(ok => { const p = spawn(process.execPath, [IR, '--json'], { cwd: dir }); let s = ''; p.stdout.setEncoding('utf8').on('data', d => s += d); p.on('close', () => ok(s)); });
   const lines = readFileSync(path, 'utf8').split('\n');
   return JSON.parse(out).diagnostics.map((d: any) => ({ message: d.message, at: lines[d.location.line - 1].slice(d.location.column - 1) }));
 }

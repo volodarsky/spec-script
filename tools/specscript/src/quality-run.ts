@@ -47,7 +47,7 @@ export function sqlCounter(count: SqlCount) {
 const go = (cwd: string, args: string[], env: Record<string, string | undefined> = {}) => new Promise<string>((ok, fail) => {
   const p = spawn('go', args, { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '', err = '';
-  p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
+  p.stdout.setEncoding('utf8').on('data', d => out += d); p.stderr.setEncoding('utf8').on('data', d => err += d);
   p.on('error', fail).on('close', code => code === 0 ? ok(out) : fail(new Error((err.trim() || out.trim()).split('\n').find(l => /FAIL|Error|error|:\d+:/.test(l)) ?? `go ${args[0]}: код ${code}`)));
 });
 

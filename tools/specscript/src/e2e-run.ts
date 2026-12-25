@@ -342,6 +342,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   // события приходят ещё раз с прежними номером, ключом и данными: по номеру получатель и узнаёт повтор.
   async function torn(x: E2EScenario, index: number, extras: Extra[], at: string, command: () => Promise<Answer>, name: string): Promise<Check> {
     await prepare(x, index, extras);
+    await deliver(false);   // после прошлой проверки доставка включена: она забрала бы событие раньше сбоя
     await env.server!.ask({ At: at });
     await command();
     const events = await outbox(), body = (m: Dict) => JSON.stringify([m.topic, m.key, m.value], (_, v) => typeof v === 'bigint' ? String(v) : v);

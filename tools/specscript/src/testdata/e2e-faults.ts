@@ -21,7 +21,7 @@ const run = runner(ir, env).run, direct = env.base;
 type Got = { status: number; headers: IncomingMessage['headers']; body: string };
 const forward = (req: IncomingMessage, body: string) => new Promise<Got>((ok, no) => {
   const headers = { ...req.headers, host: new URL(direct).host, 'content-length': String(Buffer.byteLength(body)) };
-  const r = request(direct + req.url, { method: req.method, headers }, res => { let b = ''; res.on('data', d => { b += d; }).on('end', () => ok({ status: res.statusCode!, headers: res.headers, body: b })); });
+  const r = request(direct + req.url, { method: req.method, headers }, res => { let b = ''; res.setEncoding('utf8').on('data', d => { b += d; }).on('end', () => ok({ status: res.statusCode!, headers: res.headers, body: b })); });
   r.on('error', no); r.end(body);
 });
 type Fault = (req: IncomingMessage, res: ServerResponse, body: string, pass: (g: Got) => void) => Promise<void>;
@@ -47,7 +47,7 @@ const out: Record<string, unknown> = {};
 try {
   for (const [name, [id, fault]] of Object.entries(faults)) {
     const proxy = createServer((req, res) => {
-      let b = ''; req.on('data', d => { b += d; }).on('end', () => {
+      let b = ''; req.setEncoding('utf8').on('data', d => { b += d; }).on('end', () => {
         void fault(req, res, b, g => { const { 'content-length': _, ...headers } = g.headers; res.writeHead(g.status, headers); res.end(g.body); });
       });
     });

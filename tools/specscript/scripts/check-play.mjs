@@ -12,7 +12,7 @@ let browser;
 try {
   const url = await new Promise((ok, fail) => {
     let s = '';
-    server.stdout.on('data', d => { const m = /http:\/\/127\.0\.0\.1:\d+\//.exec(s += d); if (m) ok(m[0]); });
+    server.stdout.setEncoding('utf8').on('data', d => { const m = /http:\/\/127\.0\.0\.1:\d+\//.exec(s += d); if (m) ok(m[0]); });
     server.on('exit', () => fail(new Error(`play не запустился: ${s}`)));
   });
   browser = await chromium.launch({ channel: 'chrome' });

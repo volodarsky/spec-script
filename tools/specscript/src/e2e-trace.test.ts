@@ -10,7 +10,7 @@ const TOOLS = resolve(import.meta.dirname, '..'), VET = resolve(TOOLS, '../../ex
 const env = { ...process.env, SPEC_TOOLS: TOOLS };
 const run = (cwd: string, args: string[]) => new Promise<{ code: number | null; out: string; d: any }>(res => {
   const p = spawn(process.execPath, [BIN, 'e2e', ...args, '--json'], { cwd, env }); let out = '';
-  p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => { let d; try { d = JSON.parse(out); } catch { /* не JSON */ } res({ code, out, d }); });
+  p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => { let d; try { d = JSON.parse(out); } catch { /* не JSON */ } res({ code, out, d }); });
 });
 const docker = spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0 || !!process.env.SPEC_PG_URL;
 const WAY = 'ход исполнения — как в модели';

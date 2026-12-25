@@ -42,7 +42,7 @@ function collect(corpus: string) {
 const PROJECTS = '_projects.txt';
 const run = (cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = process.env) => new Promise<{ status: number | null; out: string }>(res => {
   const p = spawn(cmd, args, { cwd, env }); let out = '';
-  p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
+  p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.setEncoding('utf8').on('data', d => { out += d; });
   p.on('close', status => res({ status, out }));
 });
 

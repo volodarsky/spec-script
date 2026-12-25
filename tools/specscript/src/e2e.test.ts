@@ -207,7 +207,7 @@ test('e2e: оплата и отказ через сеть — полностью
   try {
     const start = (cmd: string[]) => new Promise<{ code: number | null; out: string; err: string }>(res => {
       const p = spawn(process.execPath, cmd, { cwd: VET, env }); let out = '', err = '';
-      p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; }); p.on('close', code => res({ code, out, err }));
+      p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.setEncoding('utf8').on('data', d => { err += d; }); p.on('close', code => res({ code, out, err }));
     });
     const bin = join(TOOLS, 'bin/specscript.ts'), report = join(dir, 'r');
     const [a, b, f, m, t] = await Promise.all([
@@ -318,7 +318,7 @@ test('e2e --auth oidc: сценарии с токенами Keycloak, сесси
 test('e2e --events: события доходят до тем Kafka, авария не теряет и не повторяет их; недоступный брокер — сбой окружения', { skip: (!docker || !process.env.SPEC_KAFKA_BROKERS) && 'нет SPEC_KAFKA_BROKERS (scripts/kafka.sh)' }, async () => {
   const run = (extra: string[], vars = {}) => new Promise<{ code: number | null; d: any }>(res => {
     const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--events', '--strict', '--json', ...extra], { cwd: VET, env: { ...env, ...vars } }); let out = '';
-    p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => res({ code, d: JSON.parse(out) }));
+    p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => res({ code, d: JSON.parse(out) }));
   });
   const pick = (...xs: string[]) => xs.flatMap(x => ['--scenario', x]);
   const [own, main, down] = await Promise.all([run(pick('inv/pay-flow', 'inv/pay-part', 'inv/pay-zero')), run(['--main', './cmd/vetclinic', ...pick('owner/register')]),
@@ -428,7 +428,7 @@ test('e2e: сбой запуска виден при объединении и �
   const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-verdict-'));
   const run = (args: string[], vars = {}) => new Promise<{ code: number | null; d: any }>(res => {
     const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', ...args, '--json'], { cwd: VET, env: { ...env, SPEC_PG_URL: 'postgres://u:p@127.0.0.1:1/x', ...vars } }); let out = '';
-    p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => res({ code, d: JSON.parse(out) }));
+    p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => res({ code, d: JSON.parse(out) }));
   });
   const codes = (x: { d: any }) => x.d.diagnostics.map((y: any) => y.code), at = (x: string) => join(dir, x), html = (x: string) => readFileSync(join(at(x), 'e2e.html'), 'utf8');
   try {
@@ -470,7 +470,7 @@ test('e2e --replay: внешние сценарии — тот же файл п�
   const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-source-')), at = (...x: string[]) => join(dir, ...x);
   const run = (...args: string[]) => new Promise<{ code: number | null; d: any }>(res => {
     const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', ...args, '--json'], { cwd: VET, env: { ...env, SPEC_PG_URL: 'postgres://u:p@127.0.0.1:1/x' } }); let out = '';
-    p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => res({ code, d: JSON.parse(out) }));
+    p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => res({ code, d: JSON.parse(out) }));
   });
   const why = (x: { d: any }) => x.d.diagnostics[0]?.message as string, lost = ['--scenario', 'inv/pay-part', '--ui', './нет-адаптера.mjs'];
   try {

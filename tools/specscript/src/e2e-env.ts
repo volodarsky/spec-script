@@ -28,8 +28,8 @@ export class Peer {
     this.name = name;
     // своя группа: Ctrl-C в терминале получает только прогон, он и останавливает процессы по порядку
     this.child = spawn(cmd, args, { cwd, env, detached: true, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
-    const keep = (b: Buffer) => { this.tail = (this.tail + b).slice(-8000); };
-    this.child.stdout!.on('data', keep); this.child.stderr!.on('data', keep);
+    const keep = (b: string) => { this.tail = (this.tail + b).slice(-8000); };
+    this.child.stdout!.setEncoding('utf8').on('data', keep); this.child.stderr!.setEncoding('utf8').on('data', keep);
     this.child.stdin!.on('error', () => { /* процесс уже завершён: причину даст exit */ });
     this.done = new Promise(res => {
       const end = (why: string) => {

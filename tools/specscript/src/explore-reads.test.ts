@@ -15,7 +15,7 @@ import { modelMutations } from './mutate.ts';
 const TOOLS = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const explore = (cwd: string, ...args: string[]) => new Promise<any>(res => {
   const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'explore', '--mutants', '--json', ...args], { cwd }); let out = '';
-  p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', () => res(JSON.parse(out)));
+  p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.resume(); p.on('close', () => res(JSON.parse(out)));
 });
 
 test('граница времени и параметра, роль, участник, поле связанной записи, два отличия сразу', async () => {

@@ -46,7 +46,7 @@ model Bill { id: string; @status status: St; total: int64; paid: int64; ownerId:
   Drop(): void;
 }
 `);
-  const out = await new Promise<string>(res => { const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'analyze', '--json'], { cwd: dir }); let s = ''; p.stdout.on('data', x => { s += x; }); p.on('close', () => res(s)); });
+  const out = await new Promise<string>(res => { const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'analyze', '--json'], { cwd: dir }); let s = ''; p.stdout.setEncoding('utf8').on('data', x => { s += x; }); p.on('close', () => res(s)); });
   const d = JSON.parse(out);
   assert.ok(d.ok, out);
   return d.diagnostics.map((x: any) => ({ code: x.code.replace('analysis.', ''), ...x.evidence, message: x.message, line: x.location?.line }));

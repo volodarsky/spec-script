@@ -11,7 +11,7 @@ const TOOLS = resolve(import.meta.dirname, '..'), VET = resolve(TOOLS, '../../ex
 const env = { ...process.env, SPEC_TOOLS: TOOLS };
 const run = (cwd: string, args: string[], vars = {}) => new Promise<{ code: number | null; out: string; d: any }>(res => {
   const p = spawn(process.execPath, [BIN, ...args, '--json'], { cwd, env: { ...env, ...vars } }); let out = '';
-  p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => { let d; try { d = JSON.parse(out); } catch { /* не JSON */ } res({ code, out, d }); });
+  p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => { let d; try { d = JSON.parse(out); } catch { /* не JSON */ } res({ code, out, d }); });
 });
 function project(t: { after: (f: () => void) => void }) {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-refusals-'));

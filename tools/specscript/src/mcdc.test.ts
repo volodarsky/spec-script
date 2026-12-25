@@ -136,7 +136,7 @@ test('командная строка: ветклиника — числа сх�
 
 test('--suggest --mcdc: недостающие половины найдены, пары с черновиками появляются на самом деле', async () => {
   const run = (...a: string[]) => new Promise<any>(res => { const p = spawn(process.execPath, [join(import.meta.dirname, '../bin/specscript.ts'), 'coverage', '--suggest', '--mcdc', ...a, '--json'], { cwd: join(import.meta.dirname, '../../../examples/vetclinic') });
-    let out = ''; p.stdout.on('data', x => { out += x; }); p.on('close', () => res(JSON.parse(out))); });
+    let out = ''; p.stdout.setEncoding('utf8').on('data', x => { out += x; }); p.on('close', () => res(JSON.parse(out))); });
   const [staff, contacts, visit, unpaid] = await Promise.all([run('--command', 'Clinic.AssignStaff'), run('--command', 'Owner.UpdateContacts'), run('--command', 'Visit.@readGuard'), run('--command', 'Invoice.UnpaidInvoices')]);
   // чтение по id и представление — от своих сценариев: роль, участник, список филиала (M2)
   for (const [r, n] of [[visit, 7], [unpaid, 1]] as const) {

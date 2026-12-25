@@ -10,7 +10,7 @@ const TOOLS = resolve(import.meta.dirname, '..'), VET = resolve(TOOLS, '../../ex
 const env = { ...process.env, SPEC_TOOLS: TOOLS };
 const run = (cwd: string, args: string[]) => new Promise<{ code: number | null; out: string; d: any }>(res => {
   const p = spawn(process.execPath, [BIN, 'e2e', '--races', ...args, '--json'], { cwd, env }); let out = '';
-  p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => { let d; try { d = JSON.parse(out); } catch { /* не JSON */ } res({ code, out, d }); });
+  p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => { let d; try { d = JSON.parse(out); } catch { /* не JSON */ } res({ code, out, d }); });
 });
 
 test('e2e --races --list: проверяются заявленные гарантии, остальное названо с причиной', async () => {
@@ -77,7 +77,7 @@ test('e2e --races: потерянное изменение при двух ус�
   // соседние проверки, которых поломка не касается
   assert.deepEqual([got[`${contacts}~twice`].status, got[`${allergy}~twice`].status], ['passed', 'passed']);
   const bad = (x: any) => Object.values<any>(pick(x)).filter(s => s.status !== 'passed').map(s => s.id).sort();
-  const again = await new Promise<any>(res => { const p = spawn(process.execPath, [BIN, 'e2e', '--replay', 'rep/races', '--json'], { cwd: dir, env }); let out = ''; p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', () => res(JSON.parse(out))); });
+  const again = await new Promise<any>(res => { const p = spawn(process.execPath, [BIN, 'e2e', '--replay', 'rep/races', '--json'], { cwd: dir, env }); let out = ''; p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.resume(); p.on('close', () => res(JSON.parse(out))); });
   assert.deepEqual(bad(again), bad(r.d));
   const merged = spawnSync(process.execPath, [BIN, 'e2e', '--merge', 'rep/races', '--report-dir', 'rep', '--json'], { cwd: dir, env, encoding: 'utf8' }), m = JSON.parse(readFileSync(join(dir, 'rep/matrix.json'), 'utf8'));
   assert.equal(merged.status, 1);

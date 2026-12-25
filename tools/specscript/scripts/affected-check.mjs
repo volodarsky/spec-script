@@ -54,7 +54,7 @@ const cases = CASES.filter(c => !only || only.some(x => x.endsWith('*') ? c.name
 
 const run = (cwd, cmd, args) => new Promise(done => {
   const p = spawn(cmd, args, { cwd, env: { ...process.env, SPEC_TOOLS: TOOLS, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@invalid' } });
-  let out = '', err = ''; p.stdout.on('data', b => { out += b; }); p.stderr.on('data', b => { err += b; });
+  let out = '', err = ''; p.stdout.setEncoding('utf8').on('data', b => { out += b; }); p.stderr.setEncoding('utf8').on('data', b => { err += b; });
   p.on('close', code => done({ code, out, err }));
 });
 const must = async (...a) => { const r = await run(...a); if (r.code) throw new Error(`${a[1]} ${a[2].join(' ')}: код ${r.code}\n${(r.err + r.out).slice(-1500)}`); return r; };

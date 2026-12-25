@@ -54,7 +54,7 @@ test('e2e --tests postgres: исходная база цела, прогоны �
   const bases = (pid: number) => sql(admin, `SELECT datname FROM pg_database WHERE datname LIKE 'spec\\_e2e\\_${pid}\\_%'`).split('\n').filter(Boolean);
   const start = (url: string, ...a: string[]) => {
     const p = spawn(process.execPath, [join(TOOLS, 'src/e2e.ts'), 'out/model.ir.json', ...a, '--json'], { cwd: dir, env: { ...env, SPEC_PG_URL: url } });
-    let out = ''; p.stdout.on('data', b => { out += b; }); p.stderr.resume();
+    let out = ''; p.stdout.setEncoding('utf8').on('data', b => { out += b; }); p.stderr.resume();
     return { p, done: new Promise<{ code: number | null; out: any }>(res => p.on('close', code => res({ code, out: out ? JSON.parse(out) : undefined }))) };
   };
   const pay = ['--scenario', 'inv/pay-part', '--scenario', 'inv/pay-zero'];

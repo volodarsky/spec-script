@@ -109,7 +109,7 @@ type Checked = { ok: boolean; ir?: IR; summary: string; error?: string };
 async function check(dir: string): Promise<Checked> {
   const child = spawn(process.execPath, [fileURLToPath(import.meta.resolve('./check.ts')), '--json'], { cwd: dir, stdio: ['ignore', 'pipe', 'ignore'] });
   let out = '';
-  child.stdout.on('data', d => { out += d; });
+  child.stdout.setEncoding('utf8').on('data', d => { out += d; });
   const timer = setTimeout(() => child.kill(), 120_000);
   await new Promise(ok => child.on('close', ok));
   clearTimeout(timer);

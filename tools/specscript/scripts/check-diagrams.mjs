@@ -62,7 +62,7 @@ async function proofBook(project, name, scenarios, memory = []) {
   const cwd = fileURLToPath(project), at = join(temp, name), run = (script, ...args) => new Promise((done, fail) => {
     const p = spawn(process.execPath, [fileURLToPath(new URL(script, import.meta.url)), ...args], { cwd });
     let out = '';
-    for (const s of [p.stdout, p.stderr]) s.on('data', d => { out += d; });
+    for (const s of [p.stdout, p.stderr]) s.setEncoding('utf8').on('data', d => { out += d; });
     p.on('error', fail); p.on('close', status => done({ status, out }));
   });
   // книгу пишет сам render-matrix.ts: команда render сначала переписала бы out/html, а его читает другая часть проверки

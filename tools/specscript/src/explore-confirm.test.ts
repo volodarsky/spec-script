@@ -15,7 +15,7 @@ test('значение с @scale — всегда с дробной частью
 
 test('lab: дробный параметр у границы и id, который задаёт код, — черновики подтверждены', async () => {
   const ids = ['cmp:CaseType.CreateCaseType.@guard.DictionaryPeriodInvalid:0', 'cmp:Lot.CreateLot.@guard.norm.TooLight:0'];
-  const out = await new Promise<string>(res => { const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'explore', '--mutants', '--only', ids.join(','), '--json'], { cwd: resolve(TOOLS, '../lab') }); let s = ''; p.stdout.on('data', x => { s += x; }); p.on('close', () => res(s)); });
+  const out = await new Promise<string>(res => { const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'explore', '--mutants', '--only', ids.join(','), '--json'], { cwd: resolve(TOOLS, '../lab') }); let s = ''; p.stdout.setEncoding('utf8').on('data', x => { s += x; }); p.on('close', () => res(s)); });
   const r = JSON.parse(out).result;
   assert.deepEqual(r.findings.map((f: any) => [f.guarantee.id, f.verified, f.problem]), ids.map(id => [id, true, undefined]));
   assert.deepEqual(r.set.flatMap((x: any) => x.kills).sort(), ids);
