@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # имя проверки обязательно для main (правило в настройках репозитория): переименовали — поправьте и правило
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
