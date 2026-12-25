@@ -48,8 +48,8 @@ test('опись страниц: id, явные якоря, заголовки, 
 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
-  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 9 (доступ к спискам филиала, чужой питомец)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 296, 14], ['tools/lab', 'lab', 220, 2]] as const) {
+  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец)
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 301, 14], ['tools/lab', 'lab', 220, 2]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -151,6 +151,11 @@ test('книга: главы, разделы и страницы в авторс
       // 1.48: списки — только своего филиала, чужой питомец
       'sc-appt-of-owner-staff',
       'sc-appt-clinic-day-other-clinic',
+      'sc-appt-clinic-day-nurse',
+      'sc-appt-clinic-day-manager',
+      'sc-visit-pet-history-nurse',
+      'sc-visit-pet-history-receptionist',
+      'sc-visit-pet-history-manager',
       'sc-appt-book-other-pet',
       'sc-appt-walk-in-other-pet',
       'sc-inv-of-owner-staff',

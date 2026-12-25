@@ -1484,6 +1484,78 @@ func TestScenario_visit_pet_history_staff(t *testing.T) {
 	h.ids(ids, "1")
 }
 
+// Медсестра видит приёмы питомца в своём филиале
+func TestScenario_visit_pet_history_nurse(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center","nurseIds":["1002"],"receptionistIds":["1003"],"managerIds":["1004"]}`)
+	h.st.PutClinic(clinic)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","petId":"1"}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitsOfPetInput
+	h.patch(&in, `{"petId":"1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleNurse, ID: "1002"}, "/visits/views/visits-of-pet?petId=1", func() ([]string, error) {
+		xs, err := h.svc.VisitsOfPet(h.ctx, domain.Actor{Role: domain.RoleNurse, ID: "1002"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Регистратура видит приёмы питомца в своём филиале
+func TestScenario_visit_pet_history_receptionist(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center","nurseIds":["1002"],"receptionistIds":["1003"],"managerIds":["1004"]}`)
+	h.st.PutClinic(clinic)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","petId":"1"}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitsOfPetInput
+	h.patch(&in, `{"petId":"1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/visits/views/visits-of-pet?petId=1", func() ([]string, error) {
+		xs, err := h.svc.VisitsOfPet(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Управляющий видит приёмы питомца в своём филиале
+func TestScenario_visit_pet_history_manager(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center","nurseIds":["1002"],"receptionistIds":["1003"],"managerIds":["1004"]}`)
+	h.st.PutClinic(clinic)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","petId":"1"}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitsOfPetInput
+	h.patch(&in, `{"petId":"1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleManager, ID: "1004"}, "/visits/views/visits-of-pet?petId=1", func() ([]string, error) {
+		xs, err := h.svc.VisitsOfPet(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
 // Чужого питомца владелец не видит
 func TestScenario_visit_pet_history_other(t *testing.T) {
 	h := newHarness(t)

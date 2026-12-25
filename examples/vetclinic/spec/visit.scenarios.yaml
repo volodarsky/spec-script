@@ -734,6 +734,45 @@ scenarios:
       as: "1001"
     then: { ids: [visit_1] }
 
+  - id: visit/pet-history-nurse
+    section: access
+    title: Медсестра видит приёмы питомца в своём филиале
+    given:
+      Clinic: { id: msk_center, status: Open, nurseIds: ["1002"], receptionistIds: ["1003"], managerIds: ["1004"] }
+      Pet: { id: pet_1, status: Alive, ownerId: owner_1 }
+      Visit: { id: visit_1, status: Completed, petId: pet_1 }
+    query:
+      VisitsOfPet: { petId: pet_1 }
+      by: Nurse
+      as: "1002"
+    then: { ids: [visit_1] }
+
+  - id: visit/pet-history-receptionist
+    section: access
+    title: Регистратура видит приёмы питомца в своём филиале
+    given:
+      Clinic: { id: msk_center, status: Open, nurseIds: ["1002"], receptionistIds: ["1003"], managerIds: ["1004"] }
+      Pet: { id: pet_1, status: Alive, ownerId: owner_1 }
+      Visit: { id: visit_1, status: Completed, petId: pet_1 }
+    query:
+      VisitsOfPet: { petId: pet_1 }
+      by: Receptionist
+      as: "1003"
+    then: { ids: [visit_1] }
+
+  - id: visit/pet-history-manager
+    section: access
+    title: Управляющий видит приёмы питомца в своём филиале
+    given:
+      Clinic: { id: msk_center, status: Open, nurseIds: ["1002"], receptionistIds: ["1003"], managerIds: ["1004"] }
+      Pet: { id: pet_1, status: Alive, ownerId: owner_1 }
+      Visit: { id: visit_1, status: Completed, petId: pet_1 }
+    query:
+      VisitsOfPet: { petId: pet_1 }
+      by: Manager
+      as: "1004"
+    then: { ids: [visit_1] }
+
   - id: visit/pet-history-other
     section: access
     title: Чужого питомца владелец не видит

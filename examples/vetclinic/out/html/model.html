@@ -5291,14 +5291,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Показывает:</strong> приём, где <code>питомец</code> = <em>petId</em> <strong>и</strong> <a href="#rule-visit-cansee">свой питомец или персонал филиала</a>.</li>
 <li><strong>Порядок:</strong> <code>начат</code> по убыванию, <code>приём</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a> · <a href="scenarios.html#sc-visit-pet-history-staff">Врач видит приёмы питомца только в своём филиале</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a> · <a href="scenarios.html#sc-visit-pet-history-staff">Врач видит приёмы питомца только в своём филиале</a> · <a href="scenarios.html#sc-visit-pet-history-nurse">Медсестра видит приёмы питомца в своём филиале</a> · <a href="scenarios.html#sc-visit-pet-history-receptionist">Регистратура видит приёмы питомца в своём филиале</a> · <a href="scenarios.html#sc-visit-pet-history-manager">Управляющий видит приёмы питомца в своём филиале</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a> (NotYourPet) · <a href="scenarios.html#sc-visit-pet-history-empty">Питомец не указан — ошибка ввода, а не «не найдено»</a> (InvalidInput)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-visitsofpet-guard-notyourpet"></a><a id="evidence-visit-visitsofpet-guard-0"></a><strong>actor.role != &#39;Owner&#39; || pet.ownerId == actor.id → NotYourPet</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
 <li><a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a></li>
+<li><a href="scenarios.html#sc-visit-pet-history-manager">Управляющий видит приёмы питомца в своём филиале</a></li>
+<li><a href="scenarios.html#sc-visit-pet-history-nurse">Медсестра видит приёмы питомца в своём филиале</a></li>
+<li><a href="scenarios.html#sc-visit-pet-history-receptionist">Регистратура видит приёмы питомца в своём филиале</a></li>
 <li><a href="scenarios.html#sc-visit-pet-history-staff">Врач видит приёмы питомца только в своём филиале</a></li>
 </ul>
 </li>
@@ -5320,12 +5323,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>actor.role != &#39;Owner&#39; || pet.ownerId == actor.id</td>
-<td>2: <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a>; <a href="scenarios.html#sc-visit-pet-history-staff">Врач видит приёмы питомца только в своём филиале</a></td>
+<td>5: <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a>; <a href="scenarios.html#sc-visit-pet-history-manager">Управляющий видит приёмы питомца в своём филиале</a>; …</td>
 <td>1: <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a></td>
 </tr>
 <tr>
 <td>↳ actor.role != &#39;Owner&#39;</td>
-<td>1: <a href="scenarios.html#sc-visit-pet-history-staff">Врач видит приёмы питомца только в своём филиале</a></td>
+<td>4: <a href="scenarios.html#sc-visit-pet-history-manager">Управляющий видит приёмы питомца в своём филиале</a>; <a href="scenarios.html#sc-visit-pet-history-nurse">Медсестра видит приёмы питомца в своём филиале</a>; …</td>
 <td>2: <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a>; <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a></td>
 </tr>
 <tr>
@@ -8418,15 +8421,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Порядок:</strong> <code>врач → ФИО</code>, <code>начало</code>, <code>запись</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a> · <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a> · <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a> · <a href="scenarios.html#sc-appt-clinic-day-nurse">Медсестра видит расписание своего филиала</a> · <a href="scenarios.html#sc-appt-clinic-day-manager">Управляющий видит расписание своего филиала</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a> (NotClinicStaff)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-clinicday-guard-notclinicstaff"></a><a id="evidence-appointment-clinicday-guard-0"></a><strong>clinicStaff → NotClinicStaff</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
 <li><a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a></li>
 <li><a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a></li>
+<li><a href="scenarios.html#sc-appt-clinic-day-manager">Управляющий видит расписание своего филиала</a></li>
+<li><a href="scenarios.html#sc-appt-clinic-day-nurse">Медсестра видит расписание своего филиала</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -8436,7 +8441,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 5, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 5, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -8447,27 +8452,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>clinicStaff</td>
-<td>2: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a></td>
+<td>4: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a>; …</td>
 <td>1: <a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a></td>
 </tr>
 <tr>
 <td>↳ actor.id in clinic.vetIds</td>
 <td>—</td>
-<td>3: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a>; …</td>
+<td>5: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a>; …</td>
 </tr>
 <tr>
 <td>↳ actor.id in clinic.nurseIds</td>
-<td>—</td>
-<td>3: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a>; …</td>
+<td>1: <a href="scenarios.html#sc-appt-clinic-day-nurse">Медсестра видит расписание своего филиала</a></td>
+<td>4: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a>; …</td>
 </tr>
 <tr>
 <td>↳ actor.id in clinic.receptionistIds</td>
 <td>2: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a></td>
-<td>1: <a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a></td>
+<td>2: <a href="scenarios.html#sc-appt-clinic-day-manager">Управляющий видит расписание своего филиала</a>; <a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a></td>
 </tr>
 <tr>
 <td>↳ actor.id in clinic.managerIds</td>
-<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-clinic-day-manager">Управляющий видит расписание своего филиала</a></td>
 <td>1: <a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a></td>
 </tr>
 </tbody></table>

@@ -3038,7 +3038,7 @@ stateDiagram-v2
    1. **роль того, кто выполняет** ≠ «владелец питомца» **или** `petId.владелец` = **тот, кто выполняет** — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-visit-visitsofpet-guard-notyourpet)
 - **Показывает:** приём, где `питомец` = *petId* **и** [свой питомец или персонал филиала](#rule-visit-cansee).
 - **Порядок:** `начат` по убыванию, `приём`.
-- **Примеры:** [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history) · [Врач видит приёмы питомца только в своём филиале](scenarios.md#sc-visit-pet-history-staff)
+- **Примеры:** [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history) · [Врач видит приёмы питомца только в своём филиале](scenarios.md#sc-visit-pet-history-staff) · [Медсестра видит приёмы питомца в своём филиале](scenarios.md#sc-visit-pet-history-nurse) · [Регистратура видит приёмы питомца в своём филиале](scenarios.md#sc-visit-pet-history-receptionist) · [Управляющий видит приёмы питомца в своём филиале](scenarios.md#sc-visit-pet-history-manager)
 - **Отказы:** [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) (NotYourPet) · [Питомец не указан — ошибка ввода, а не «не найдено»](scenarios.md#sc-visit-pet-history-empty) (InvalidInput)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -3046,8 +3046,11 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-visit-visitsofpet-guard-notyourpet"></a><a id="evidence-visit-visitsofpet-guard-0"></a>**actor.role \!= 'Owner' \|\| pet.ownerId == actor.id → NotYourPet**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 5**
     - [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history)
+    - [Управляющий видит приёмы питомца в своём филиале](scenarios.md#sc-visit-pet-history-manager)
+    - [Медсестра видит приёмы питомца в своём филиале](scenarios.md#sc-visit-pet-history-nurse)
+    - [Регистратура видит приёмы питомца в своём филиале](scenarios.md#sc-visit-pet-history-receptionist)
     - [Врач видит приёмы питомца только в своём филиале](scenarios.md#sc-visit-pet-history-staff)
   - **Отказ на этом условии · 1**
     - [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other)
@@ -3060,8 +3063,8 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| actor.role \!= 'Owner' \|\| pet.ownerId == actor.id | 2: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history); [Врач видит приёмы питомца только в своём филиале](scenarios.md#sc-visit-pet-history-staff) | 1: [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
-| ↳ actor.role \!= 'Owner' | 1: [Врач видит приёмы питомца только в своём филиале](scenarios.md#sc-visit-pet-history-staff) | 2: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history); [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
+| actor.role \!= 'Owner' \|\| pet.ownerId == actor.id | 5: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history); [Управляющий видит приёмы питомца в своём филиале](scenarios.md#sc-visit-pet-history-manager); … | 1: [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
+| ↳ actor.role \!= 'Owner' | 4: [Управляющий видит приёмы питомца в своём филиале](scenarios.md#sc-visit-pet-history-manager); [Медсестра видит приёмы питомца в своём филиале](scenarios.md#sc-visit-pet-history-nurse); … | 2: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history); [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
 | ↳ pet.ownerId == actor.id | 1: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history) | 1: [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
 
 </details>
@@ -4962,7 +4965,7 @@ stateDiagram-v2
    - врач `vetName` ← `врач.ФИО`
    - телефон владельца `ownerPhone` ← `владелец.телефон`
 - **Порядок:** `врач → ФИО`, `начало`, `запись`.
-- **Примеры:** [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day) · [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet)
+- **Примеры:** [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day) · [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet) · [Медсестра видит расписание своего филиала](scenarios.md#sc-appt-clinic-day-nurse) · [Управляющий видит расписание своего филиала](scenarios.md#sc-appt-clinic-day-manager)
 - **Отказы:** [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) (NotClinicStaff)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -4970,25 +4973,27 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-clinicday-guard-notclinicstaff"></a><a id="evidence-appointment-clinicday-guard-0"></a>**clinicStaff → NotClinicStaff**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 4**
     - [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day)
     - [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet)
+    - [Управляющий видит расписание своего филиала](scenarios.md#sc-appt-clinic-day-manager)
+    - [Медсестра видит расписание своего филиала](scenarios.md#sc-appt-clinic-day-nurse)
   - **Отказ на этом условии · 1**
     - [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 5, показаны не полностью · 3</summary>
+<details class="check-examples"><summary>Исходы условий · 5, показаны не полностью · 1</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| clinicStaff | 2: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet) | 1: [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) |
-| ↳ actor.id in clinic.vetIds | — | 3: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet); … |
-| ↳ actor.id in clinic.nurseIds | — | 3: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet); … |
-| ↳ actor.id in clinic.receptionistIds | 2: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet) | 1: [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) |
-| ↳ actor.id in clinic.managerIds | — | 1: [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) |
+| clinicStaff | 4: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet); … | 1: [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) |
+| ↳ actor.id in clinic.vetIds | — | 5: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet); … |
+| ↳ actor.id in clinic.nurseIds | 1: [Медсестра видит расписание своего филиала](scenarios.md#sc-appt-clinic-day-nurse) | 4: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet); … |
+| ↳ actor.id in clinic.receptionistIds | 2: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet) | 2: [Управляющий видит расписание своего филиала](scenarios.md#sc-appt-clinic-day-manager); [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) |
+| ↳ actor.id in clinic.managerIds | 1: [Управляющий видит расписание своего филиала](scenarios.md#sc-appt-clinic-day-manager) | 1: [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) |
 
 </details>
 

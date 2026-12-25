@@ -1010,6 +1010,40 @@ scenarios:
         - { number: ПР-2026-00002, vetName: Иванова Анна }
         - { number: ПР-2026-00001, vetName: Петров Олег }
 
+  - id: appt/clinic-day-nurse
+    section: access
+    title: Медсестра видит расписание своего филиала
+    given:
+      Clinic: { id: msk_center, status: Open, vetIds: ["1001"], nurseIds: ["1002"], managerIds: ["1004"] }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Owner: { id: owner_1, status: Active }
+      Staff: { id: "1001", status: Active }
+      Appointment: { id: appointment_1, status: Confirmed, number: ПР-2026-00001 }
+    query:
+      ClinicDay: { clinicId: msk_center, day: 2026-11-10 }
+      by: Nurse
+      as: "1002"
+    then:
+      items:
+        - { number: ПР-2026-00001 }
+
+  - id: appt/clinic-day-manager
+    section: access
+    title: Управляющий видит расписание своего филиала
+    given:
+      Clinic: { id: msk_center, status: Open, vetIds: ["1001"], nurseIds: ["1002"], managerIds: ["1004"] }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Owner: { id: owner_1, status: Active }
+      Staff: { id: "1001", status: Active }
+      Appointment: { id: appointment_1, status: Confirmed, number: ПР-2026-00001 }
+    query:
+      ClinicDay: { clinicId: msk_center, day: 2026-11-10 }
+      by: Manager
+      as: "1004"
+    then:
+      items:
+        - { number: ПР-2026-00001 }
+
   - id: appt/clinic-day-other-clinic
     section: access
     title: Расписание чужого филиала сотрудник не видит

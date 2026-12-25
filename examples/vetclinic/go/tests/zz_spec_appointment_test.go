@@ -1722,6 +1722,64 @@ func TestScenario_appt_clinic_day_by_vet(t *testing.T) {
 	h.itemsAre(items, `[{"number":"ПР-2026-00003","vetName":"Иванова Анна"},{"number":"ПР-2026-00002","vetName":"Иванова Анна"},{"number":"ПР-2026-00001","vetName":"Петров Олег"}]`)
 }
 
+// Медсестра видит расписание своего филиала
+func TestScenario_appt_clinic_day_nurse(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center","vetIds":["1001"],"nurseIds":["1002"],"managerIds":["1004"]}`)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
+	h.patch(appointment, `{"id":"1","number":"ПР-2026-00001"}`)
+	h.st.PutStaff(staff)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.st.PutAppointment(appointment)
+	var in domain.ClinicDayInput
+	h.patch(&in, `{"clinicId":"msk_center","day":"2026-11-10"}`)
+	items, err := h.items(domain.Actor{Role: domain.RoleNurse, ID: "1002"}, "/appointments/views/clinic-day?clinicId=msk_center&day=2026-11-10", func() (any, error) {
+		return h.svc.ClinicDay(h.ctx, domain.Actor{Role: domain.RoleNurse, ID: "1002"}, in)
+	})
+	h.ok(err)
+	h.itemsAre(items, `[{"number":"ПР-2026-00001"}]`)
+}
+
+// Управляющий видит расписание своего филиала
+func TestScenario_appt_clinic_day_manager(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center","vetIds":["1001"],"nurseIds":["1002"],"managerIds":["1004"]}`)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
+	h.patch(appointment, `{"id":"1","number":"ПР-2026-00001"}`)
+	h.st.PutStaff(staff)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.st.PutAppointment(appointment)
+	var in domain.ClinicDayInput
+	h.patch(&in, `{"clinicId":"msk_center","day":"2026-11-10"}`)
+	items, err := h.items(domain.Actor{Role: domain.RoleManager, ID: "1004"}, "/appointments/views/clinic-day?clinicId=msk_center&day=2026-11-10", func() (any, error) {
+		return h.svc.ClinicDay(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1004"}, in)
+	})
+	h.ok(err)
+	h.itemsAre(items, `[{"number":"ПР-2026-00001"}]`)
+}
+
 // Расписание чужого филиала сотрудник не видит
 func TestScenario_appt_clinic_day_other_clinic(t *testing.T) {
 	h := newHarness(t)
