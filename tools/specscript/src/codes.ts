@@ -88,6 +88,8 @@ export const CODES = {
   'impact.analysis': error('review', 'сбой `impact`'),
   'contexts.analysis': error('review', 'сбой `contexts`'),
 
+  'routes.mismatch': error('model', '`routes`: команда другого сервиса не примет это событие'),
+
   'parity.mismatch': error('parity', 'симулятор и Go разошлись'),
   'parity.trace': error('parity', 'результат симулятора и Go одинаков, а ход исполнения — нет (--trace)'),
   'parity.replay': error('parity', 'файл повтора не читается или не подходит к модели и стенду'),

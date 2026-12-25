@@ -128,6 +128,7 @@
 | `explain.analysis` | review | ошибка | Сбой `explain`. |  |
 | `impact.analysis` | review | ошибка | Сбой `impact`. |  |
 | `contexts.analysis` | review | ошибка | Сбой `contexts`. |  |
+| `routes.mismatch` | model | ошибка | С 1.51.0. `routes`: команда другого сервиса не примет это событие — формат, поля или их значения не сходятся. |  |
 | `parity.mismatch` | parity | ошибка | Симулятор и Go разошлись. |  |
 | `parity.trace` | parity | ошибка | С 1.44.0, `--trace`. Результат симулятора и Go одинаков, а ход исполнения — нет. |  |
 | `parity.replay` | parity | ошибка | Файл повтора не читается или не подходит к модели и стенду. |  |

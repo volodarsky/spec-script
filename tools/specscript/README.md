@@ -93,6 +93,7 @@ specscript explore [--command А.К | --scenario id] [--seed S] [--budget N] [--
     [--go | --postgres] [--mutants [--only id,…]] [--save <файл>] [--replay <файл>]   #   с Go; для выживших мутаций
 specscript analyze [--json]                   # достижимость состояний и противоречия
 specscript contexts [--json]                  # зависимости и границы бизнес-контекстов
+specscript routes [<проект | asyncapi.json>…] [--json]   # дойдут ли события одного сервиса до команд другого (docs/events.md)
 specscript lint [--scenarios] [--json]   # подсказки: нет @label, повторяется условие, отказ без сценария
 specscript fmt [--check|--write] [--json] [файлы...]  # TypeSpec и YAML сценариев; без флагов — список отличий
 specscript gen                   # go/domain, go/tests, go/pg, go/api, go/kafka (zz_*)

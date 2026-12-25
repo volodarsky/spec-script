@@ -11,6 +11,7 @@
 //   specscript e2e [--list] [--http] [--scenario id]… [--main ./cmd/имя] [--auth oidc] [--events] [--ui файл] [--merge отчёт]… [--tests режим] [--refusals] [--races] [--trace] [--replay отчёт] [--affected --base ревизия] [--strict] [--json] [--report-dir каталог]   сценарии через запущенный сервер и Postgres
 //   specscript play [--port N] [--no-open]   исследование в браузере: изменить вход действия и увидеть проверки, ветку, итог
 //   specscript lsp   языковой сервер: подсказки, переход и использования в условиях и сценариях (docs/editor.md)
+//   specscript routes [<проект | asyncapi.json> …] [--json]  дойдут ли события до команд другого сервиса
 //   specscript contexts [--json]  зависимости и разрешения бизнес-контекстов
 //   specscript quality [--strict] [--json] [--metrics] [--against <отчёт.json>]   статический анализ Go и клиента TypeScript
 //   specscript lint [--json]   подписи и повторяющиеся условия
@@ -62,6 +63,7 @@ switch (cmd) {
   case 'play': node('play.ts', args); break;   // исследование модели на копии состояния: страница на 127.0.0.1
   case 'lsp': node('lsp.ts', args); break;   // языковой сервер для редактора (stdin/stdout)
   case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
+  case 'routes': node('routes.ts', args); break;   // события одного сервиса и команды другого: сойдутся ли контракты
   case 'lint': node('lint.ts', args); break;
   case 'quality': node('quality.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;
@@ -91,6 +93,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|coverage|explore|e2e|play|mutate|contexts|lint|quality|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|coverage|explore|e2e|play|mutate|contexts|routes|lint|quality|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }

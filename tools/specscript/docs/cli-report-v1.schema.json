@@ -271,6 +271,17 @@
       } } }
     },
     {
+      "if": { "properties": { "command": { "const": "routes" } } },
+      "then": { "properties": { "result": {
+        "type": "object", "required": ["services", "routes", "unfed", "unread"],
+        "properties": {
+          "services": { "$ref": "#/definitions/strings" }, "unfed": { "type": "array" }, "unread": { "type": "array" },
+          "routes": { "type": "array", "items": { "type": "object", "required": ["from", "to", "topic", "status", "problems", "notes"],
+            "properties": { "status": { "enum": ["ok", "mismatch", "skipped"] }, "problems": { "$ref": "#/definitions/strings" }, "notes": { "$ref": "#/definitions/strings" } } } }
+        }
+      } } }
+    },
+    {
       "if": { "properties": { "command": { "const": "contexts" } } },
       "then": { "properties": { "result": {
         "type": "object", "required": ["configured", "aggregates", "edges"],
