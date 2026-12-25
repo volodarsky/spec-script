@@ -13,7 +13,8 @@ import { ownerOf, viewOwnerOf, type IR } from './lib.ts';
 import { canonicalExpr, planDiff } from './plan-diff.ts';
 import type { Profile } from './rel.ts';
 
-export type Conditions = { ui?: string; main?: string; oidc?: boolean; events?: boolean };
+// tests — режим e2e --tests: вместо сервера исполняется пакет <goDir>/tests, и ручные тесты с их данными — часть прогона
+export type Conditions = { ui?: string; main?: string; oidc?: boolean; events?: boolean; tests?: string };
 export type Why = { change: string; path: string[]; steps?: number[] };
 export type Layer = { layer: 'http' | 'events' | 'auth'; why: string };
 export type Affected = {
@@ -33,9 +34,10 @@ export type Layout = { goDir: string; nested: string[]; sqlDir: string; migratio
 export function fileChange(f: string, at: Layout, on: Conditions): FileChange {
   const inside = (d: string) => f.startsWith(`${d}/`), web = at.nested.find(inside);
   if (/\.tsp$|^spec\/[^/]*\.scenarios\.yaml$|^profile\.yaml$|^package\.json$/.test(f)) return { model: true };   // сравниваются по содержанию
+  if (on.tests && inside(at.goDir)) { const c = testChange(f.slice(at.goDir.length + 1), f); if (c) return c; }
   if (/\.md$|^out\/|^mutations\.yaml$|^spec\/properties\.yaml$|(^|\/)\.(gitignore|gitattributes|editorconfig)$/.test(f)) return { ignored: 'в прогоне не участвует' };
   if (inside(at.goDir)) {
-    if (/_test\.go$|\/testdata\//.test(f)) return { ignored: 'тесты Go' };
+    if (/_test\.go$|\/testdata\//.test(f)) return { ignored: 'тесты Go: их исполняет --tests' };
     if (/(^|\/)zz_/.test(f)) return { model: true };
     if (inside(`${at.goDir}/cmd`) && !on.main) return { ignored: 'точка запуска проекта: её проверяет --main' };
     return { full: `код Go: ${f}` };
@@ -45,6 +47,16 @@ export function fileChange(f: string, at: Layout, on: Conditions): FileChange {
   if (on.ui && (f === on.ui.replace(/^\.\//, '') || web)) return { full: `экраны: ${f}` };
   if (web) return { ignored: 'экраны: их проверяет --ui' };
   return { full: `влияние неизвестно: ${f}` };
+}
+
+// Файл каталога Go, когда исполняются тесты пакета tests/. Какие сценарии он затрагивает, не узнать — исполняется весь пакет.
+// Остальной код — по общим правилам.
+function testChange(f: string, path: string): FileChange | undefined {
+  if (/(^|\/)zz_[^/]*\.go$/.test(f)) return { model: true };
+  if (/^tests\/[^/]+_test\.go$/.test(f)) return { full: `ручной тест: ${path}` };
+  if (/_test\.go$/.test(f)) return { ignored: 'тест другого пакета: --tests исполняет только tests/, остальные — specscript verify' };
+  if (f.startsWith('tests/') || /(^|\/)testdata\//.test(f)) return { full: `данные тестов: ${path}` };
+  if (f.startsWith('cmd/')) return { full: `код Go: ${path}` };   // ручной тест может собирать и точку запуска
 }
 
 const text = (v: unknown) => JSON.stringify(v, (_, x) => typeof x === 'bigint' ? String(x) : x) ?? '';
@@ -177,6 +189,8 @@ export function affected(x: AffectedInput): Affected {
 
   const removed = [...was.keys()].filter(id => !current.has(id)), gaps = gapsOf(x, components, reached, operations);
   const scenarios = x.catalog.filter(s => found.has(s.id)).map(s => ({ id: s.id, reasons: found.get(s.id)!, layers: layersOf(x, operations.get(s.id)!, found.get(s.id)!) }));
+  if (ignored.some(i => /verify$/.test(i.why))) notes.push('изменены тесты других пакетов Go: проверьте npx specscript verify');
+  if (ignored.some(i => /--tests$/.test(i.why))) notes.push('изменены тесты Go: проверьте прогоном с --tests');
   if (ignored.some(i => /--ui$/.test(i.why))) notes.push('изменены экраны: проверьте прогоном с --ui');
   for (const [layer, flag] of [['events', '--events'], ['auth', '--auth oidc']] as const) if (!(layer === 'events' ? on.events : on.oidc) && scenarios.some(s => s.layers.some(l => l.layer === layer)))
     notes.push(`${layer === 'events' ? 'изменения затрагивают события: доставку проверяет' : 'изменения затрагивают права: настоящий вход проверяет'} ${flag}`);

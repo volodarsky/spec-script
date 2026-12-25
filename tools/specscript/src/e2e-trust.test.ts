@@ -1,6 +1,6 @@
 // Доверие к отчётам E2E: тесты Go от прежних сценариев, правка кода рядом с файлом отчёта, статусы против наблюдений.
 // База не нужна. node --test src/e2e-trust.test.ts
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -45,7 +45,8 @@ test('отпечаток сценариев: содержимое, порядо�
   writeFileSync('spec/properties.yaml', '[]'); assert.equal(now(), seen.at(-1));   // не сценарии
 });
 
-test('e2e --tests и --merge: прежние тесты Go не запускаются, правка рядом с e2e.json видна, противоречивый отчёт не принимается', { skip: !go && 'нет Go' }, t => {
+// копия ветклиники в своём репозитории Git, сгенерированная этими инструментами
+function copy(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-trust-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   cpSync(VET, dir, { recursive: true, filter: p => !/\/(node_modules|web|html)(\/|$)/.test(p.slice(VET.length)) });
@@ -59,6 +60,42 @@ test('e2e --tests и --merge: прежние тесты Go не запускаю
   edit('go/go.mod', '../../../tools/specscript/runtime', join(TOOLS, 'runtime')); edit('profile.yaml', 'html: true', 'html: false');
   const gen = () => { const r = spawnSync(process.execPath, [bin, 'gen'], { cwd: dir, encoding: 'utf8', env }); assert.equal(r.status, 0, r.stderr); };
   gen(); git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'база');
+  return { dir, e2e, edit, git, gen };
+}
+
+test('e2e --tests --affected: ручной тест, его данные и сбой пакета не теряются (R1)', { skip: !go && 'нет Go' }, t => {
+  const { dir, e2e, edit, git, gen } = copy(t), run = () => e2e('--tests', 'memory', '--affected', '--base', 'HEAD', '--strict'), failed = (r: any) => (r.result.tests ?? []).filter((x: any) => x.status === 'failed').map((x: any) => x.check);
+  const manual = join(dir, 'go/tests/manual_test.go'), src = (body: string, imports = '"testing"') => `package tests\n\nimport (\n\t${imports}\n)\n\n${body}\n`;
+  // новый файл, не добавленный в Git: раньше — код 0 и «на прогон не влияет»
+  writeFileSync(manual, src('func TestManualReview(t *testing.T) {\n\tt.Fatal("review control")\n}'));
+  const bad = run();
+  assert.deepEqual([bad.code, bad.result.selection.affected.status, failed(bad)], [1, 'full', ['TestManualReview']]);
+  assert.match(bad.result.selection.affected.full[0], /ручной тест: go\/tests\/manual_test\.go/);
+  // исправлен — действительно исполнен; дальше он в базе и читает данные
+  mkdirSync(join(dir, 'go/tests/testdata'));
+  writeFileSync(join(dir, 'go/tests/testdata/want.txt'), 'ok');
+  writeFileSync(manual, src('func TestManualReview(t *testing.T) {\n\tif b, _ := os.ReadFile("testdata/want.txt"); string(b) != "ok" {\n\t\tt.Fatal(string(b))\n\t}\n}', '"os"\n\t"testing"'));
+  const good = run();
+  assert.equal(good.code, 0, JSON.stringify(good.diagnostics));
+  assert.ok(good.result.tests.some((x: any) => x.check === 'TestManualReview' && x.status === 'passed'));
+  git('add', '-A'); git('commit', '-qm', 'ручной тест');
+  const back = edit('go/tests/testdata/want.txt', 'ok', 'другое');
+  assert.deepEqual(failed(run()), ['TestManualReview']);
+  back();
+  // изменена только модель: сценарии — выборкой, ручной тест — всё равно
+  edit('go/tests/testdata/want.txt', 'ok', 'другое'); git('commit', '-qam', 'данные сломаны в базе');
+  const model = edit('tsp/invoice.tsp', '"self.paid <= self.total")', '"self.paid <= self.total + 0")'); gen();
+  const part = run();
+  assert.deepEqual([part.code, part.result.selection.affected.status, failed(part)], [1, 'selection', ['TestManualReview']]);
+  assert.ok(part.result.scenarios.length < part.result.layers.tests.catalog && part.result.scenarios.every((s: any) => s.status === 'passed'));
+  model(); gen();
+  // пакет падает после успешных тестов
+  writeFileSync(manual, src('func TestMain(m *testing.M) {\n\tm.Run()\n\tos.Exit(3)\n}', '"os"\n\t"testing"'));
+  assert.deepEqual(failed(run()), ['пакет tests']);
+});
+
+test('e2e --tests и --merge: прежние тесты Go не запускаются, правка рядом с e2e.json видна, противоречивый отчёт не принимается', { skip: !go && 'нет Go' }, t => {
+  const { dir, e2e, edit, git, gen } = copy(t);
   const pay = ['--scenario', 'inv/pay-part'];
 
   // ожидание изменилось, тесты Go прежние: раньше прогон был успешным

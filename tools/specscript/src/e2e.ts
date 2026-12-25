@@ -35,7 +35,7 @@ import { constructsOf, NAMES, planE2E, redact, summarize, type E2EScenario, type
 import type { Cleanup } from './e2e-env.ts';
 import { e2ePage, type Column } from './e2e-page.ts';
 import { candidateOf, revision } from './e2e-candidate.ts';
-import { MODES, otherTests, runTests, scenarioOf, type Mode } from './e2e-tests.ts';
+import { MODES, otherTests, packageFailure, runTests, scenarioOf, type Mode } from './e2e-tests.ts';
 import { buildMatrix, columnName, derivedRun, modelRun, rowsOf, type Matrix } from './matrix.ts';
 import { HALTED, layerOf, mismatch, outcomeOf, reportProblem, replayOf, verdict, type Outcome, type Reason, type RunReport, type Stopped } from './e2e-verdict.ts';
 import { affectedText } from './e2e-affected.ts';
@@ -145,7 +145,7 @@ async function main() {
     report.log(plan.ids ? `Повтор: сценариев ${plan.ids.length}` : 'Повтор: все сценарии, как в исходном прогоне');
     opt.scenario = plan.ids && refusals ? [...new Set([...plan.ids, ...refusals.list.filter(x => plan.ids!.includes(x.refusal.id)).map(x => x.refusal.control)])] : plan.ids;
   }
-  const choice = opt.affected ? await choose(opt.base!, { ir, profile, files, catalog, on: { ui: opt.ui, main: opt.main, oidc, events: opt.events } }, opt['report-dir']) : undefined;
+  const choice = opt.affected ? await choose(opt.base!, { ir, profile, files, catalog, on: { ui: opt.ui, main: opt.main, oidc, events: opt.events, tests } }, opt['report-dir']) : undefined;
   if (choice && !opt.list) {
     if (choice.status === 'unchanged' || choice.status === 'irrelevant') return { schemaVersion: 2, affected: choice };
     if (choice.status === 'uncovered') { const message = `изменения подтвердить нечем: ${choice.gaps.map(g => `${g.operation} — ${g.reason}`).join('; ') || 'ни один сценарий их не касается'}`; report.add({ code: 'e2e.emptySelection', source: 'e2e', severity: 'error', message }, `✖ ${message}`); return { schemaVersion: 2, affected: choice }; }
@@ -179,10 +179,12 @@ async function main() {
   try {
     if (tests) {
       progress(`Тесты Go: ${columnName({ environment })}`);
-      const ev = await runTests(tests, goPath(), opt.scenario ? selected : undefined, id, c => { close = c; });
+      // выбор по изменениям пропускает только сценарии, которых изменения не касаются: ручные тесты к модели не привязаны
+      const ev = await runTests(tests, goPath(), !opt.scenario ? {} : choice ? { skip: catalog.filter(x => !selected.includes(x)) } : { only: selected }, id, c => { close = c; });
       phase = 'tests';
       for (const x of selected) results.push(scenarioOf(x, ev, needs.http, { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: true, repeat: repeat(x.id), durationMs: 0 }));
-      if (!opt.scenario) others = otherTests(ev, catalog);
+      others = [...(!opt.scenario || choice ? otherTests(ev, catalog) : []), ...packageFailure(ev)];
+      if (!others.length && opt.scenario) others = undefined;
     } else {
     const { runner } = await import('./e2e-run.ts');
     if (opt.ui && runnable.length) ui = await (await import('./e2e-ui.ts')).loadUi(ir, opt.ui, opt['report-dir']);

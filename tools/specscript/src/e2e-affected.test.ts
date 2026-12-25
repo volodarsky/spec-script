@@ -111,6 +111,13 @@ test('e2e --affected: неизвестное влияние — полный п�
   assert.deepEqual(['go/impl/effects.go', 'go/go.mod', 'migrations/0002.sql', 'storage/x.sql', 'package-lock.json', 'Makefile', 'spec/data.json'].map(f => of(f)), Array(7).fill('full'));
   assert.deepEqual(['tsp/a.tsp', 'spec/a.scenarios.yaml', 'profile.yaml', 'package.json', 'go/domain/zz_x.go'].map(f => of(f)), Array(5).fill('model'));
   assert.deepEqual(['README.md', 'out/api.md', 'go/impl/a_test.go', 'go/cmd/app/main.go', 'web/src/App.tsx', 'spec/properties.yaml'].map(f => of(f)), Array(6).fill('ignored'));
+  // e2e --tests: ручные тесты и их данные — часть прогона (R1 плана 1.49)
+  const tests = { tests: 'memory' };
+  assert.deepEqual(['go/tests/a_test.go', 'go/tests/testdata/x.json', 'go/tests/testdata/x.md', 'go/tests/lib/help.go', 'go/impl/testdata/x', 'go/cmd/app/main.go'].map(f => of(f, tests)), Array(6).fill('full'));
+  assert.deepEqual(['go/tests/a_test.go', 'go/tests/testdata/x.json'].map(f => of(f)), Array(2).fill('ignored'));   // сеть их не исполняет
+  assert.deepEqual([of('go/tests/zz_spec_a_test.go', tests), of('go/impl/a_test.go', tests)], ['model', 'ignored']);
+  assert.match(plan(vet, () => {}, { files: ['go/impl/a_test.go'], on: tests }).notes.join(), /specscript verify/);
+  assert.match(plan(vet, () => {}, { files: ['go/tests/a_test.go'] }).notes.join(), /--tests/);
   assert.deepEqual([of('go/cmd/app/main.go', { main: './cmd/app' }), of('web/src/App.tsx', { ui: './web/e2e/scenarios.ts' }), of('e2e/ui.ts', { ui: './e2e/ui.ts' })], ['full', 'full', 'full']);
   assert.deepEqual(profileChange({ render: { html: true }, storage: { kind: 'postgres' } } as any, { storage: { kind: 'postgres' }, api: {} } as any), ['api']);
   const full = (edit: (ir: any) => void, extra = {}) => { const x = plan(vet, edit, extra); return x.status === 'full' && x.full.join('; '); };

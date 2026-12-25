@@ -10,7 +10,7 @@ import { artifactsOf } from './artifacts.ts';
 import { affected, type Affected, type Conditions, type Side } from './e2e-affected.ts';
 import type { E2EScenario } from './e2e-plan.ts';
 import { graph } from './impact.ts';
-import { fingerprint, MARK } from './generation.ts';
+import { fingerprint, MARK, scenariosHash } from './generation.ts';
 import { resolveScenarioIds, type IR } from './lib.ts';
 import { baseFile, baseProfile, baseScenarios, baseSnapshot, compareRuns, resultText } from './plan-diff.ts';
 import { goPath, migrationsOf, sqlDirOf, type Profile } from './rel.ts';
@@ -58,6 +58,9 @@ export function affectedSince(base: string, now: Now): Affected & { base: string
     graph(ir);   // модель прежних инструментов может не разобраться
     side = { ir, profile, files: old };
     generated = files.some(f => /(^|\/)zz_(?!labels\.go$)[^/]*(?<!_test)\.go$/.test(f) && code(baseFile(commit, f)) !== code(existsSync(f) ? readFileSync(f, 'utf8') : undefined)) && fingerprint(ir, profile as Record<string, unknown>) === fingerprint(now.ir, now.profile as Record<string, unknown>);
+    // тесты Go другие, а сценарии прежние — изменил генератор: по сценариям этого не видно
+    if (now.on.tests && !generated && files.some(f => /(^|\/)zz_[^/]*_test\.go$/.test(f) && code(baseFile(commit, f)) !== code(existsSync(f) ? readFileSync(f, 'utf8') : undefined)) && mark
+      && JSON.parse(mark).scenarios === scenariosHash()) unknown.push('сгенерированные тесты Go изменились при тех же сценариях');
   } catch (e) { unknown.push(`нет совместимой базы ${base}: ${(e as Error).message.split('\n')[0]}`); }
   const nested = [...new Set([...list(git('ls-files', '-zco', '--exclude-standard', '--', '.'))])].filter(f => /.\/package\.json$/.test(f)).map(dirname).filter(d => !d.startsWith(goPath('', now.profile)));
   const layout = { goDir: goPath('', now.profile), nested, sqlDir: sqlDirOf(now.profile), migrations: migrationsOf(now.profile).dir };

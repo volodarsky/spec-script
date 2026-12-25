@@ -1,11 +1,11 @@
 // Выборочный e2e против полного: в копию проекта вносится поломка, оба прогона идут на одном состоянии кода.
 // Всё, что нашёл полный, должна найти выборка, иначе она должна сама расшириться до полного.
-//   node scripts/affected-check.mjs [--jobs N] [--only имя,…] [--out файл.json]
+//   node scripts/affected-check.mjs [--jobs N] [--only имя,…] (имя* — по началу) [--out файл.json]
 // Нужны Docker или SPEC_PG_URL и Go, для случаев «экраны» — Chrome и npm ci в examples/vetclinic/web. Проекты не меняются: копии — во временном каталоге.
 import { spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const { values: opt } = parseArgs({ options: { jobs: { type: 'string', default: '3' }, only: { type: 'string' }, out: { type: 'string' } } });
@@ -38,8 +38,19 @@ const CASES = [
   { name: 'экраны: адаптер', ui: true, gen: false, edit: swap('web/e2e/scenarios.ts', "rub(want.remaining)), () => text(page, 'tbody tr td:nth-child(6)')", "rub(want.remaining)), () => text(page, 'tbody tr td:nth-child(4)')"), hits: true },
   { name: 'экраны: подпись', ui: true, edit: swap('tsp/invoice.tsp', '@label("Принять оплату")', '@label("Оплата")') },
 ];
+// тесты Go вместо сервера: ручной тест и его данные — часть прогона; каждый случай — во всех режимах --tests
+const goTest = (body, imports = '\t"testing"') => `package tests\n\nimport (\n${imports}\n)\n\nfunc TestManualReview(t *testing.T) {\n${body}\n}\n`;
+const write = (file, body) => dir => { mkdirSync(dirname(join(dir, file)), { recursive: true }); writeFileSync(join(dir, file), body); };
+const all = (...xs) => dir => xs.forEach(f => f(dir));
+const READS = goTest('\tif b, _ := os.ReadFile("testdata/want.txt"); string(b) != "ok" {\n\t\tt.Fatal(string(b))\n\t}', '\t"os"\n\t"testing"');
+const DATA = 'go/tests/testdata/want.txt', MANUAL = 'go/tests/manual_test.go';
+for (const mode of ['memory', 'http', 'postgres', 'postgres-http']) CASES.push(
+  { name: `тесты ${mode}: новый ручной`, tests: mode, gen: false, edit: write(MANUAL, goTest('\tt.Fatal("review control")')), hits: true },
+  { name: `тесты ${mode}: данные ручного`, tests: mode, gen: false, before: all(write(MANUAL, READS), write(DATA, 'ok')), edit: write(DATA, 'другое'), hits: true },
+  { name: `тесты ${mode}: модель при сломанном ручном`, tests: mode, before: all(write(MANUAL, READS), write(DATA, 'другое')), edit: swap('tsp/invoice.tsp', '"coversRest ? self.remaining : input.amount"', '"input.amount"'), hits: true },
+);
 const only = opt.only?.split(',');
-const cases = CASES.filter(c => !only || only.includes(c.name));
+const cases = CASES.filter(c => !only || only.some(x => x.endsWith('*') ? c.name.startsWith(x.slice(0, -1)) : x === c.name));
 
 const run = (cwd, cmd, args) => new Promise(done => {
   const p = spawn(cmd, args, { cwd, env: { ...process.env, SPEC_TOOLS: TOOLS, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@invalid' } });
@@ -53,7 +64,8 @@ const e2e = async (dir, ...args) => {
   if (!doc.result) throw new Error(`e2e ${args.join(' ')}: ${doc.diagnostics.map(d => d.message).join('; ')}`);
   return { result: doc.result, seconds: Math.round((Date.now() - began) / 1000) };
 };
-const bad = r => (r.scenarios ?? []).filter(s => ['failed', 'error'].includes(s.status)).map(s => s.id);
+// вместе с тестами пакета, которые к сценариям не привязаны
+const bad = r => [...(r.scenarios ?? []).filter(s => ['failed', 'error'].includes(s.status)).map(s => s.id), ...(r.tests ?? []).filter(x => x.status === 'failed').map(x => `тест ${x.check}`)];
 
 async function check(c) {
   const project = c.project ?? VET, src = join(ROOT, project), dir = realpathSync(mkdtempSync(join(tmpdir(), 'specscript-affected-')));
@@ -64,11 +76,12 @@ async function check(c) {
     writeFileSync(join(dir, '.gitignore'), 'node_modules\ndist\n');
     const mod = join(dir, 'go/go.mod');
     writeFileSync(mod, readFileSync(mod, 'utf8').replace(/(replace specdev\/specscript => ).*/, `$1${join(TOOLS, 'runtime')}`));
+    c.before?.(dir);
     for (const a of [['init', '-q'], ['add', '-A'], ['commit', '-qm', 'база']]) await must(dir, 'git', a);
     c.edit(dir);
     if (c.gen !== false) await must(dir, process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'gen']);
     if (c.ui) await must(join(dir, 'web'), 'npm', ['run', 'build']);
-    const ui = c.ui ? ['--ui', 'web/e2e/scenarios.ts'] : [];
+    const ui = c.ui ? ['--ui', 'web/e2e/scenarios.ts'] : c.tests ? ['--tests', c.tests] : [];
     const part = await e2e(dir, ...ui, '--affected', '--base', 'HEAD'), plan = part.result.affected ?? part.result.selection.affected;
     const full = await e2e(dir, ...ui), found = bad(full.result), caught = bad(part.result), missed = found.filter(id => !caught.includes(id));
     const problem = missed.length ? `выборка пропустила: ${missed.join(', ')}` : c.hits && !found.length ? 'полный прогон поломку не нашёл: случай ничего не проверяет' : undefined;

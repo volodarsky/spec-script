@@ -59,8 +59,12 @@ export function otherTests(ev: GoEvents, catalog: E2EScenario[]): Check[] {
     ...(t.status === 'skip' && { reason: text(t.output) || 'пропущен' }), ...(t.status !== 'pass' && t.status !== 'skip' && { expected: 'тест прошёл', actual: text(t.output) || 'не прошёл' }) } as Check));
 }
 
+// пакет упал, а все его тесты прошли: сбой в TestMain или после них — ни к одному тесту он не привязан
+export const packageFailure = (ev: GoEvents): Check[] => ev.passed === false && ![...ev.tests.values()].some(t => t.status !== 'pass' && t.status !== 'skip')
+  ? [{ check: 'пакет tests', status: 'failed', expected: 'пакет прошёл', actual: text(ev.rest) || 'код завершения не 0' } as Check] : [];
+
 // Go получает только адрес своей базы: сгенерированный ForTest пересоздаёт схему той базы, которую ему дали
-export async function runTests(mode: Mode, goDir: string, selected: E2EScenario[] | undefined, id: string, started: (close: () => Promise<Cleanup>) => void): Promise<GoEvents> {
+export async function runTests(mode: Mode, goDir: string, pick: { only?: E2EScenario[]; skip?: E2EScenario[] }, id: string, started: (close: () => Promise<Cleanup>) => void): Promise<GoEvents> {
   const { http, pg } = MODES[mode];
   let child: ChildProcess | undefined, done: Promise<unknown> = Promise.resolve(), drop: (() => Promise<Cleanup>) | undefined, closing: Promise<Cleanup> | undefined;
   // сначала тесты, потом база: работающий тест держит соединения и упал бы не по своей вине
@@ -76,7 +80,8 @@ export async function runTests(mode: Mode, goDir: string, selected: E2EScenario[
   // e2e-env при загрузке читает проект из текущего каталога
   const url = pg ? await (await import('./e2e-env.ts')).testDatabase(id, c => { drop = c; }) : '';
   if (closing) throw new EnvironmentError('прогон прерван');
-  const args = ['test', '-json', '-count=1', ...(selected ? ['-run', `^(${selected.map(x => testName(x.id)).join('|')})$`] : []), './tests/'];
+  const names = (xs: E2EScenario[]) => `^(${xs.map(x => testName(x.id)).join('|')})$`;
+  const args = ['test', '-json', '-count=1', ...(pick.only ? ['-run', names(pick.only)] : pick.skip?.length ? ['-skip', names(pick.skip)] : []), './tests/'];
   // своя группа: остановить надо и go, и запущенный им тест
   child = spawn('go', args, { cwd: goDir, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SPEC_VIA: http ? 'http' : '', SPEC_PG_URL: url } });
   const out: Buffer[] = [], err: Buffer[] = [];
