@@ -4,6 +4,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync, writeFileSync } from 
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { createSourceFile, formatTypeSpec, NodeHost } from '@typespec/compiler';
 import { format } from 'prettier';
+import { isMap, isSeq, parseDocument, visit } from 'yaml';
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
 import { scenarioDocument, type MomentIssue } from './scenario-yaml.ts';
@@ -39,12 +40,22 @@ async function formatted(file: string, text: string, ir: IR, warn = false) {
   };
   const raw = (input: string) => scenarioDocument(input, undefined, { ir }).doc;
   const before = parse(text, warn);
-  const result = await format(text, { ...opts, parser: 'yaml', proseWrap: 'preserve' });
+  const result = await format(quoteQuestions(text), { ...opts, parser: 'yaml', proseWrap: 'preserve' });
   // Сравнение включает порядок ключей и десятичную запись @scale, например 60.00.
   if (JSON.stringify(before) !== JSON.stringify(parse(result)) ||
       JSON.stringify(raw(text)) !== JSON.stringify(raw(result)))
     throw new Error('после форматирования изменились данные или порядок ключей YAML');
   return result;
+}
+
+// «?» в значении без кавычек внутри { } и [ ] по YAML 1.2 допустим, но PyYAML и другие парсеры YAML 1.1 на нём останавливаются
+export function quoteQuestions(text: string): string {
+  const spots: { from: number; to: number; value: string }[] = [];
+  visit(parseDocument(text), { Scalar(_, node, path) {
+    if (node.type === 'PLAIN' && typeof node.value === 'string' && node.value.includes('?') && node.range && path.some(p => (isMap(p) || isSeq(p)) && p.flow)) spots.push({ from: node.range[0], to: node.range[1], value: node.value });
+  } });
+  for (const s of spots.reverse()) text = text.slice(0, s.from) + JSON.stringify(s.value) + text.slice(s.to);
+  return text;
 }
 
 function content({ commandSources, checkSources, checkWritten, ...ir }: IR) {

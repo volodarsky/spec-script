@@ -83,7 +83,8 @@ export function refusalsOf(ir: IR, legends: ReadonlyMap<string, Map<string, Set<
       else if (c.to === undefined) {
         const { [c.key!]: _gone, ...left } = raw.when?.[sc.when.command] ?? {};
         cases.push({ kind: 'input', key: `${c.key}-none`, sc: when({ args }), raw: rawWhen({ [sc.when.command]: left }), changed: [change(c.key!, c)] });
-      } else cases.push({ kind: cmd.params[c.key!].type === 'int' ? 'limit' : 'input', key: `${c.key}-${c.to}`, sc: withArg(c.key!, c.to), raw: rawArg(c.key!, c.to), changed: [change(c.key!, c)], param: c.key });
+      } else cases.push({ kind: cmd.params[c.key!].type === 'int' && sc.when.args[c.key!] !== undefined ? 'limit' : 'input',   // границу искать не от чего, если параметра в сценарии нет
+          key: `${c.key}-${c.to}`, sc: withArg(c.key!, c.to), raw: rawArg(c.key!, c.to), changed: [change(c.key!, c)], param: c.key });
     }
     for (const v of givenVariations(ir, type, sc.when.command, sc.given as Dict, { self, world, action }, legends.get(x.id) as any)) {
       const given = v.patch(sc.given as Dict), shown = v.patch((raw.given ?? sc.given) as Dict, true), c = v.changed[0];

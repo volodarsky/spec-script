@@ -85,6 +85,7 @@
         "properties": {
           "checks": { "type": "array", "items": { "$ref": "#/definitions/qualityCheck" } },
           "metrics": { "type": "object", "required": ["model", "environment", "parts", "build"], "properties": {
+            "source": { "type": "string", "description": "с 1.62.0: отпечаток исходников модели, сценариев и профиля" },
             "model": { "type": ["string", "null"] },
             "environment": { "type": "object", "required": ["go", "platform", "cpu"] },
             "parts": { "type": "object", "additionalProperties": { "type": "object", "required": ["files", "lines", "bytes"], "additionalProperties": { "$ref": "#/definitions/count" } } },

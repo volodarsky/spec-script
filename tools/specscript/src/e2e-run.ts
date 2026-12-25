@@ -2,7 +2,7 @@
 // повторного чтения через API, базы и outbox; сверка с моделью целиком ловит и то, чего в then не написали.
 import { parseJsonExact, wireOf } from './bigint.ts';
 import { allowedEnabled, allowedPlan, countPath, httpRoutes, queryString, routeOf, viewRouteOf, type Routes } from './http.ts';
-import { createdIdOf, DEFAULT_AT, formatNumber, idKind, ownerOf, stepWorlds, thenIds, viewOwnerOf, type CommandScenario, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
+import { createdIdOf, DEFAULT_AT, formatNumber, givenIds, idKind, instantiate, ownerOf, stepWorlds, thenIds, viewOwnerOf, type CommandScenario, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
 import { observeRead, stepDetail, traceCommand, traceFlow } from './check.ts';
 import { siteAddresses } from './addresses.ts';
 import { addressed } from './trace.ts';
@@ -17,7 +17,7 @@ import { opaqueOf, raceInfo, RACES, told, type Order, type Race } from './e2e-ra
 import type { Env } from './e2e-env.ts';
 import { stepSQL } from './e2e-sql.ts';
 import type { Session as UiSession, Ui } from './e2e-ui.ts';
-import { castOf, type Cast, type Extra, type Login, type Person } from './e2e-auth.ts';
+import { castOf, unique, type Cast, type Extra, type Login, type Person } from './e2e-auth.ts';
 import { partial, same, scenarioStatus, stepStatus, WAY, type E2EScenario, type E2EStep, type Observation, type Request, type ScenarioResult, type Source, type StepResult } from './e2e-plan.ts';
 
 export class TransportError extends Error { readonly sent: boolean; constructor(message: string, sent: boolean) { super(message); this.sent = sent; } }
@@ -88,7 +88,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   }
 
   // последовательности базы — за id исходных записей: дальше база выдаёт те же числа, что и счётчики сценариев
-  const roots = buildRel(ir, profile).tables.filter(t => t.role === 'root'), tables = env.server ? [] : roots.filter(t => idKind(ir, t.aggregate, profile) === 'number');
+  const roots = buildRel(ir, profile).tables.filter(t => t.role === 'root'), tables = env.server ? [] : roots.filter(t => idKind(ir, t.aggregate, profile) === 'number' && t.id?.issued !== 'model');   // у календаря ключ — год: последовательности нет
   const sequences = (x: E2EScenario) => Object.entries(countersOf(x)).flatMap(([type, last]) => tables.filter(t => t.aggregate === type)
     .map(t => ({ Table: t.name, Name: (t as any).hosted?.seq ?? '', Last: last })));
 
@@ -292,6 +292,23 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     await env.server?.ask({ Start: true, Last: countersOf(x), Rules: (x.flow ?? x.steps[0].sc as any).rules ?? {} });
   }
 
+  // Штатный сервер со входом по заголовкам может завести запись участника при первом запросе. Пусть она уже есть, как у
+  // работающего сервиса: иначе её создание выглядит изменением от чтения. Список участников с лишней записью был бы другим — там не ставим
+  function guests(x: E2EScenario): Extra[] {
+    const type = ir.participant, a = type ? ir.aggregates[type] : undefined;
+    if (env.server || login || !type || !a?.stateField || x.steps.some(s => s.sc.query && a.views?.[s.sc.query.view])) return [];
+    const given = (x.flow ?? x.steps[0].sc).given, has = new Set(given[type] ? givenIds(ir, given, type) : []), out = new Map<string, Extra>();
+    for (const s of x.steps) {
+      const op: any = s.sc.when ?? s.sc.query ?? s.sc.read, id: string | undefined = op.as;
+      if (!s.net || id === undefined || has.has(id) || out.has(id)) continue;
+      const patch: Dict = {}, status = a.initial, sample = instantiate(a, status, {});
+      for (const [k, f] of Object.entries<any>(a.fields)) { const vs = f.values ?? f.of?.values; if (k !== a.stateField && vs?.includes(op.actor)) patch[k] = f.type === 'list' ? [op.actor] : op.actor; }
+      for (const u of a.unique ?? []) if (typeof sample[u.field] === 'string') patch[u.field] = unique(sample[u.field], out.size + 1 + Number(/\d+$/.exec(id)?.[0] ?? 0));
+      out.set(id, { Type: type, ID: id, Status: status, Patch: patch });
+    }
+    return [...out.values()];
+  }
+
   const DELIVERY_MS = 20_000;
   // брокер становится доступен: у штатного сервера открывается дверь, тестовый включает Relay
   const deliver = async (on = true) => { if (env.server) await env.server.ask({ Relay: on }); else if (on) await env.gate!.open(); };
@@ -431,7 +448,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     for (const [index, x] of xs.entries()) {
       const sc: any = x.steps[0].sc;
       if (x.flow || !sc.when || 'error' in sc.then || !sc.then.events.length || !x.steps[0].net || !env.server && unsuitable(x)) continue;
-      let who = actorHeaders(sc.when.actor, sc.when.as), extras: Extra[] = [];
+      let who = actorHeaders(sc.when.actor, sc.when.as), extras: Extra[] = guests(x);
       if (login) {
         const named = withIds(x), cast = typeof named === 'string' ? named : castOf(ir, login.schemes, named);
         if (typeof cast === 'string') continue;
@@ -554,7 +571,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       cast = c;
     }
     // одну и ту же запись участника могут просить и вход, и экраны
-    const extras: Extra[] = [...cast?.extras ?? []];
+    const extras: Extra[] = [...cast?.extras ?? guests(x)];
     for (const e of ui?.extras(x) ?? []) {
       const i = extras.findIndex(y => y.Type === e.Type && y.ID === e.ID);
       if (i < 0) extras.push(e); else extras[i] = { ...e, Patch: { ...extras[i].Patch, ...e.Patch } };

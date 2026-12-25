@@ -54,7 +54,12 @@ export class Peer {
         new Promise<Dict>((ok, no) => { this.waiting.push({ ok, no }); this.child.stdin!.write(JSON.stringify(m) + '\n'); }),
         new Promise<never>((_, no) => { timer = setTimeout(() => no(new EnvironmentError(`${this.name}: нет ответа ${ms / 1000} с${this.log()}`)), ms); }),
       ]);
-      if (got.failed) throw new EnvironmentError(`${this.name}: ${redact(String(got.failed))}${this.log()}`);
+      if (got.failed) {
+        // текст t.Fatal идёт журналом, а ответ — своим потоком и может его обогнать
+        await new Promise(r => setTimeout(r, 200));
+        const why = redact(this.tail).split('\n').filter(l => /^\s*\S+\.go:\d+: /.test(l)).at(-1)?.trim();
+        throw new EnvironmentError(`${this.name}: ${redact(String(got.failed))}${why ? `: ${why}` : this.log()}`);
+      }
       return got;
     } finally { clearTimeout(timer); }
   }
@@ -203,7 +208,7 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
     await goBuild(['test', ...(observe ? ['-vet=off'] : []), '-overlay', overlay, '-c', '-o', bin.stand, './tests'], cwd);
     await goBuild(main ? ['build', '-o', bin.server, main.pkg] : ['build', '-overlay', overlay, '-o', bin.server, `./cmd/${SERVER}`], cwd);
     const env = { ...process.env, SPEC_VIA: '' };
-    stand = new Peer('стенд', bin.stand, ['-test.run=^TestSpecScriptE2E$', '-test.timeout=0'], join(cwd, 'tests'),
+    stand = new Peer('стенд', bin.stand, ['-test.run=^TestSpecScriptE2E$', '-test.timeout=0', '-test.v'], join(cwd, 'tests'),
       { ...env, SPEC_PG_URL: own, SPEC_E2E_ADMIN: admin, SPEC_E2E_DB: name, SPEC_E2E_DIR: dir });
     peers.push(stand);
     const chain = migrations();

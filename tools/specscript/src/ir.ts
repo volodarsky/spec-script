@@ -74,6 +74,8 @@ export function buildIR(program: Program, source = 'tsp') {
     if (n) (ir.checkSources ??= {})[`${op}.@guard#${i}`] = point(n);
     if (typeof (g as any).expr === 'string') (ir.checkWritten ??= {})[`${op}.@guard#${i}`] = (g as any).expr;
   });
+  // « (файл:строка)» — второе место в сообщении
+  const placeOf = (target: Operation) => { const p = point(target); return p ? ` (${p.file}:${p.line})` : ''; };
   const srcOf = new Map<string, string>();   // развёрнутое выражение -> как написано (@rule)
   const orig = (e: string) => srcOf.get(e) ?? e;
   const report = (message: string, target: any) => {
@@ -525,6 +527,9 @@ export function buildIR(program: Program, source = 'tsp') {
     if (!agg) { report(`@commands(${aggModel.name}): это не @aggregate`, t); continue; }
 
     for (const [opName, op] of t.operations) {
+      // команду в сценарии, Go и API называют без агрегата: вторая с тем же именем подменила бы параметры первой
+      const twin = [...ops.keys()].find(k => k.split('.')[1] === opName);
+      if (twin) { report(`${aggModel.name}.${opName}: имя уже занято командой ${twin}${placeOf(ops.get(twin)!)}. Имена команд не повторяются во всей модели: назовите иначе, например ${opName}${aggModel.name}`, op); continue; }
       ops.set(`${aggModel.name}.${opName}`, op);
       doc(`${aggModel.name}.${opName}`, op);
       const cmd: CommandInput = { actors: (get('by', op) ?? []).map(name), from: (get('from', op) ?? []).map(name), params: propsOf(op.parameters) };

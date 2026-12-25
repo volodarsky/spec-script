@@ -5362,7 +5362,7 @@ interface Teams { @by(Actor.Clerk) @from(S.Active) @keepStatus @effect("hits", "
   const errs = ck.diagnostics.filter((d: any) => d.severity === 'error');
   assert.equal(errs.length, 1, JSON.stringify(errs));
   assert.equal(errs[0].code, 'specscript/model');
-  assert.match(errs[0].message, /имя domain\.HitInput в Go получают команда Squad\.Hit и команда Team\.Hit — .*переименуйте одно из них/);
+  assert.match(errs[0].message, /^Team\.Hit: имя уже занято командой Squad\.Hit \(tsp\/main\.tsp:\d+\)/);
   // разные имена — check и Go проходят
   const ok = project(model('Kick'), scen.replace('Hit: {}', 'Kick: {}'));
   assert.equal(jsonCLI(ok, 'check').ok, true);

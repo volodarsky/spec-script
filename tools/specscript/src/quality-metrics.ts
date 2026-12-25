@@ -1,16 +1,18 @@
 // quality --metrics: размер, сложность функций, повторы, время сборки, запросы SQL и память (quality-run.ts). Части считаются отдельно: код генератора, его
 // тесты, клиент TypeScript, ручной код, runtime инструментов. Рост сверх согласованных порогов (LIMITS) — предупреждение, код выхода не меняется.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { arch, cpus, devNull, platform } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { measureRuns, type RunMetrics, type Runs } from './quality-run.ts';
-import type { Profile } from './rel.ts';
+import { loadProfile, type Profile } from './rel.ts';
 
 export type PartMetrics = { files: number; lines: number; bytes: number; functions?: number; complexityP95?: number; complexityMax?: number; nestingMax?: number; copies?: number };
 export type Metrics = {
-  model: string | null;               // отпечаток модели и профиля (zz_generation.json): разные модели не сравниваются
+  model: string | null;               // отпечаток модели и профиля (zz_generation.json): меняется и вместе с инструментами
+  source?: string;                    // отпечаток исходников: tsp, сценарии, профиль (с 1.62.0): разные модели не сравниваются
   environment: { go: string; platform: string; cpu: string };
   parts: Record<string, PartMetrics>;
   build: { runs: number[]; medianMs: number };   // сборка пакетов проекта; зависимости уже собраны
@@ -25,6 +27,14 @@ const apart = (a: number[], b: number[]) => {
   const [a0, a1, b0, b1] = [Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)];
   return Math.max(b0 - a1, a0 - b1) > Math.max(a1 - a0, b1 - b0);
 };
+
+/** Исходники проекта как они записаны: от версии инструментов отпечаток не зависит. */
+export function sourceHash(root = '.'): string {
+  const h = createHash('sha256'), dirs = [...new Set([dirname(String(loadProfile(join(root, 'profile.yaml')).project?.model ?? 'tsp/main.tsp')), 'spec'])];
+  const files = dirs.filter(d => existsSync(join(root, d))).flatMap(d => (readdirSync(join(root, d), { recursive: true }) as string[]).filter(f => /\.(tsp|yaml|sql)$/.test(f) && !f.includes('node_modules')).map(f => join(d, f)));
+  for (const f of ['profile.yaml', ...files.sort()]) if (existsSync(join(root, f))) { const text = readFileSync(join(root, f)); h.update(`${f}\0${text.length}\0`).update(text); }
+  return h.digest('hex');
+}
 
 export async function measure(goDir: string, ts: NonNullable<Profile['api']>['ts'] | undefined, postgres: boolean): Promise<Metrics> {
   const go = (args: string[], cwd = goDir, env = {}) => {
@@ -45,13 +55,16 @@ export async function measure(goDir: string, ts: NonNullable<Profile['api']>['ts
   const runs = Array.from({ length: RUNS }, (_, i) => build(`run-${process.pid}-${i}`));
   let model: string | null = null;
   try { model = JSON.parse(readFileSync(join(goDir, 'zz_generation.json'), 'utf8')).model ?? null; } catch { /* прежняя генерация без отметки */ }
-  return { model, environment: { go: go(['env', 'GOVERSION']), platform: `${platform()}/${arch()}`, cpu: cpus()[0]?.model ?? '' }, parts,
+  return { model, source: sourceHash(), environment: { go: go(['env', 'GOVERSION']), platform: `${platform()}/${arch()}`, cpu: cpus()[0]?.model ?? '' }, parts,
     build: { runs, medianMs: median(runs) }, run: await measureRuns(goDir, module, postgres) };
 }
 
 export function compareMetrics(before: Metrics | undefined, after: Metrics): MetricsComparison {
   if (!before) return { skipped: 'в прежнем отчёте нет измерений — запишите его с --metrics' };
-  if (!before.model || before.model !== after.model) return { skipped: 'модель или профиль другие: разница размера ничего не говорит о генераторе' };
+  // отпечаток модели меняется и от новых инструментов; исходники у двух выпусков одни — их сравнить можно
+  const same0 = before.source !== undefined && before.source === after.source || !!before.model && before.model === after.model;
+  if (!same0) return { skipped: before.source === undefined ? 'модель, профиль или инструменты другие, а в прежнем отчёте нет отпечатка исходников (он есть с 1.62.0): снимите прежний отчёт заново'
+    : 'модель или профиль другие: разница размера ничего не говорит о генераторе' };
   const changes: MetricChange[] = [];
   for (const part of new Set([...Object.keys(before.parts), ...Object.keys(after.parts)])) {
     const a: any = before.parts[part] ?? {}, b: any = after.parts[part] ?? {};

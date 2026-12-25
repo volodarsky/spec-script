@@ -19,7 +19,7 @@ const envOf = (s: Setting | undefined) => s && 'env' in s ? s.env : undefined;
 const roleOf = (s: AuthScheme, v: string) => s.roles?.map?.[v] ?? v;
 
 // значение для уникального поля записи участника: телефон остаётся телефоном
-const unique = (sample: unknown, n: number) => /^\+?\d{6,}$/.test(String(sample)) ? String(sample).slice(0, -5) + String(90000 + n % 10000) : `${sample}-${n}`;
+export const unique = (sample: unknown, n: number) => /^\+?\d{6,}$/.test(String(sample)) ? String(sample).slice(0, -5) + String(90000 + n % 10000) : `${sample}-${n}`;
 
 export function castOf(ir: IR, schemes: AuthScheme[], x: E2EScenario): Cast | string {
   const given = (x.flow ?? x.steps[0].sc).given, people = new Map<string, Person>(), extras = new Map<string, Extra>();

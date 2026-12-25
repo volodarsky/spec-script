@@ -8,7 +8,7 @@ import { stepDetail } from './check.ts';
 import { dependencies } from './dependencies.ts';
 import { sequenceSteps, type Move } from './explore.ts';
 import { relatedCommands } from './impact.ts';
-import { agentParams, DEFAULT_AT, ownerOf, thenIds, type CommandScenario, type Dict, type IR } from './lib.ts';
+import { agentParams, DEFAULT_AT, givenIds, ownerOf, thenIds, type CommandScenario, type Dict, type IR } from './lib.ts';
 import type { E2EScenario } from './e2e-plan.ts';
 import { unorderedLists } from './parity-compare.ts';
 import type { Profile } from './rel.ts';
@@ -94,9 +94,14 @@ export function racesOf(ir: IR, catalog: E2EScenario[], profile: Profile, opaque
 
     // другая команда над той же записью: обе допустимы, порядок решает исход
     if (target === undefined) continue;
+    const alien = new Map<string, string>();   // вторая команда → запись, которой нет у первой
     for (const y of good) {
       const other = y.steps[0].sc as CommandScenario, name = opOf(other), pair = [op, name].sort().join('|');
       if (name === op || done.has(pair) || opaque.has(name) || ownerOf(ir, other.when.command) !== type || ir.aggregates[type].commands[other.when.command].factory) continue;
+      // id из параметра ведёт на запись второго сценария: в базе её не будет, сервер ответит NotFound
+      const lost = Object.values<any>({ ...ir.aggregates[type].commands[other.when.command].relations }).find(r => r.param && [other.when.args[r.param]].flat().some(v => typeof v === 'string'
+        && other.given[r.aggregate] && givenIds(ir, other.given, r.aggregate).includes(v) && !(sc.given[r.aggregate] && givenIds(ir, sc.given, r.aggregate).includes(v))));
+      if (lost) { alien.set(name, lost.aggregate); continue; }
       const it = { ...moveOf(other, me.at), ...(me.on !== undefined ? { on: me.on } : { on: undefined }) } as Move, solo = run(x, [it]);
       if (!solo || solo[0].error) continue;
       const ab = run(x, [me, it]), ba = run(x, [it, me]);
@@ -106,6 +111,7 @@ export function racesOf(ir: IR, catalog: E2EScenario[], profile: Profile, opaque
       done.add(pair);
       add(x, 'pair', `with-${other.when.command}`, [op, name], [{ errors: errorsOf(ab), want: merged(ab) }, { errors: errorsOf(ba).reverse(), want: merged(ba) }], target, y);
     }
+    for (const [name, kind] of alien) if (!done.has([op, name].sort().join('|'))) skipped.push({ scenario: x.id, what: `${op} и ${name}`, reason: `второй команде нужна запись ${kind}, которой нет в исходных данных первого сценария` });
   }
   return { list, skipped };
 }
