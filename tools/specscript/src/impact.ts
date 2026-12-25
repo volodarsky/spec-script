@@ -129,6 +129,28 @@ export function relatedCommands(ir: IR, changed: string[], examples: Examples, b
   });
 }
 
+// Всё, до чего ведут связи от начальных узлов; начало — путь, его последний узел — откуда идём. Граф строит вызывающий: он один на модель.
+export function affectedBy(ir: IR, edges: ReturnType<typeof graph>, starts: string[][], examples: Examples = new Map()) {
+  const queue = starts.map(path => ({ name: path.at(-1)!, path }));
+  const seen = new Set(queue.map(x => x.name));
+  const affected = new Map<string, {
+    target: string; kind: Kind; via: Edge['via'][]; path: string[];
+    scenarios: Example[]; location?: SourcePoint;
+  }>();
+  for (const { name, path } of queue) for (const edge of edges.get(name) ?? []) {
+    const next = [...path, edge.target];
+    const key = next.join(' → ');
+    const previous = affected.get(key);
+    if (previous) previous.via.push(edge.via);
+    else affected.set(key, { ...edge, via: [edge.via], path: next, scenarios: examples.get(edge.target) ?? [],
+      location: ir.commandSources?.[edge.target]?.declaration });
+    if (seen.has(edge.target)) continue;
+    seen.add(edge.target);
+    queue.push({ name: edge.target, path: next });
+  }
+  return { list: [...affected.values()], seen };
+}
+
 export type ImpactTarget = 'field' | 'rule' | 'command' | 'column';
 // Цель: поле или @derived, правило (@rule), команда, колонка таблицы (table.column — обратный путь к полям).
 export function impact(ir: IR, name: string, examples: Examples, rel?: Rel, handlers: Handler[] = [], taken: Consumer[] = []) {
@@ -147,24 +169,7 @@ export function impact(ir: IR, name: string, examples: Examples, rel?: Rel, hand
     kind = 'column';
   }
   const edges = graph(ir);
-  const queue = starts.map(f => ({ name: f, path: kind === 'column' ? [name, f] : [f] }));
-  const seen = new Set(starts);
-  const affected = new Map<string, {
-    target: string; kind: Kind; via: Edge['via'][]; path: string[];
-    scenarios: Example[]; location?: SourcePoint;
-  }>();
-  for (const { name, path } of queue) for (const edge of edges.get(name) ?? []) {
-    const next = [...path, edge.target];
-    const key = next.join(' → ');
-    const previous = affected.get(key);
-    if (previous) previous.via.push(edge.via);
-    else affected.set(key, { ...edge, via: [edge.via], path: next, scenarios: examples.get(edge.target) ?? [],
-      location: ir.commandSources?.[edge.target]?.declaration });
-    if (seen.has(edge.target)) continue;
-    seen.add(edge.target);
-    queue.push({ name: edge.target, path: next });
-  }
-  const list = [...affected.values()];
+  const { list, seen } = affectedBy(ir, edges, starts.map(f => (kind === 'column' ? [name, f] : [f])), examples);
   const operations = consequences(ir, [...(kind === 'command' ? [{ target: name, kind: 'command' }] : []), ...list], seen, resolvedExpressions(ir), columns);
   // обработчик относится к делу, если отвечает на операцию или её событие либо меняет одно из затронутых полей
   const events = [...new Set(operations.flatMap(o => o.events))], names = new Set([...events, ...operations.map(o => o.operation)]);

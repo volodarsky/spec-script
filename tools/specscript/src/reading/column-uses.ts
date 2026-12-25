@@ -2,15 +2,16 @@
 // индекс specscript impact по полю модели; служебные колонки (ключ, версия, порядок) поля не имеют.
 import type { IR } from '../lib.ts';
 import type { Rel } from '../rel.ts';
-import { impact } from '../impact.ts';
+import { affectedBy, graph } from '../impact.ts';
 import { fieldColumns } from '../impact-effects.ts';
 
 export type ColumnUse = { fields: string[]; writes: string[]; reads: string[]; queries: string[]; rules: string[] };
 export function columnUses(ir: IR, rel: Rel): Map<string, ColumnUse> {
   const out = new Map<string, ColumnUse>();
+  const edges = graph(ir);
   const add = (list: string[], x: string) => { if (!list.includes(x)) list.push(x); };
   for (const [field, columns] of fieldColumns(rel)) {
-    const found = impact(ir, field, new Map(), rel).affected;
+    const found = affectedBy(ir, edges, [[field]]).list;
     for (const c of columns) {
       const use = out.get(c) ?? { fields: [], writes: [], reads: [], queries: [], rules: [] };
       out.set(c, use);

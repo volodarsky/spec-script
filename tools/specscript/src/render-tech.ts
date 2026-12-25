@@ -10,6 +10,7 @@ import { BUILTIN_ERROR_STATUS } from './builtin-errors.ts';
 import { buildRel, loadProfile, sqlDirOf, keyOf, refSqlType, type Column, type Table, goPath } from './rel.ts';
 import { httpEnabled, httpRoutes } from './http.ts';
 import { checkName, fkName, indexName, sqlType, uniqueName } from './ddl.ts';
+import { chapterKey } from './reading/book.ts';
 import { erEdges, erTables, MARK_ER } from './reading/model-views.ts';
 import { sectionOf, storageNavigation } from './reading/navigation.ts';
 import { shortInputErrors } from './diagnostics.ts';
@@ -265,7 +266,7 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
 
 // ---------- README.md: содержание всех документов ----------
 {
-  const scen = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => loadScenarios(`spec/${f}`, undefined, undefined, ir));
+  const scen = readdirSync('spec').filter(f => f.endsWith('.scenarios.yaml')).sort().map(f => { const x = loadScenarios(`spec/${f}`, undefined, undefined, ir); return { ...x, title: x.title ?? chapterKey(f) }; });
   const all = scen.flatMap(f => [...f.scenarios, ...(f.flows ?? [])]);   // многошаговый — один сценарий
   const head = [
     { file: 'model.md', title: 'Модель системы', about: (profile.contexts ? '[Агрегаты по контекстам](model.md#model-contexts)' :

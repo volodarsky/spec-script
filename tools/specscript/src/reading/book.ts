@@ -37,6 +37,8 @@ export type ScenarioPage = {
   step?: number;
   stepTitle?: string;
 };
+/** Глава по файлу: spec/invoice.scenarios.yaml → invoice; она же — заголовок, если у файла нет title. */
+export const chapterKey = (path: string) => path.replace(/^.*\//, '').replace(/\.scenarios\.yaml$/, '');
 export type Section = { key: string; anchor: string; title: string; text?: string; pages: ScenarioPage[] };
 export type Chapter = { index: number; key: string; anchor: string; path: string; title: string; intro?: string; sections: Section[]; pages: ScenarioPage[] };
 export type Book = {
@@ -94,7 +96,7 @@ export function buildBook(ir: IR, files: SpecFile[], profile: Profile | undefine
     }
     const sections = Object.entries(file.sections ?? {}).map(([key, s]) => ({ key, anchor: `${anchor}-${anchorPart(key)}`, title: s.title,
       ...(s.text ? { text: s.text } : {}), pages: own.filter(x => x.section === key) }));
-    chapters.push({ index, key: path.replace(/^.*\//, '').replace(/\.scenarios\.yaml$/, ''), anchor, path, title: file.title,
+    chapters.push({ index, key: chapterKey(path), anchor, path, title: file.title ?? chapterKey(path),
       ...(file.intro ? { intro: file.intro } : {}), sections, pages: own });
     pages.push(...own);
   });

@@ -1,7 +1,10 @@
 // Читаемый вид (1.9.0): опись адресов, факты, тексты и граф книги сценариев.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 import { fileURLToPath } from 'node:url';
@@ -770,4 +773,29 @@ test('колонки: кто записывает, читает, отбирае�
   assert.ok(paid.reads.includes('Invoice.Pay') && paid.queries.includes('Invoice.ClinicRevenue') && paid.rules.includes('Invoice.remaining'));
   const lab = at('tools/lab'), shared = [...lab].filter(([c]) => c.startsWith('kno_case.')).map(([, u]) => u.fields[0].split('.')[0]);
   assert.deepEqual([...new Set(shared)].sort(), ['Case', 'Review']);
+});
+
+test('файл сценариев без title: книга собирается, глава названа по имени файла', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-untitled-'));
+  try {
+    for (const d of ['tsp', 'spec', 'node_modules/@specdev']) mkdirSync(join(dir, d), { recursive: true });
+    symlinkSync(resolve(import.meta.dirname, '..'), join(dir, 'node_modules/@specdev/specscript'), 'dir');
+    writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: memory }\nrender: { html: true }\n');
+    writeFileSync(join(dir, 'tsp/main.tsp'), `import "@specdev/specscript";
+using SpecScript;
+namespace T;
+enum Actor { Clerk }
+enum St { Open, Closed }
+@aggregate @initial(St.Open) @sample(#{ id: "b-1" }) model Bill { id: string; @status status: St; }
+@commands(Bill) interface C { @by(Actor.Clerk) @from(St.Open) @branch(#{ to: St.Closed, emits: #[] }) Close(): void; }
+`);
+    writeFileSync(join(dir, 'spec/bills.scenarios.yaml'), `sections: { main: { title: Счета } }
+scenarios:
+  - { id: b/close, section: main, title: Закрыть, given: { Bill: { status: Open } }, when: { Close: {}, by: Clerk }, then: { Bill: { status: Closed } } }
+`);
+    const r = spawnSync(process.execPath, [resolve(import.meta.dirname, '../bin/specscript.ts'), 'render'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(readFileSync(join(dir, 'out/scenarios.md'), 'utf8'), /## 1\. bills/);
+    assert.match(readFileSync(join(dir, 'out/README.md'), 'utf8'), /в 1 главах: bills/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

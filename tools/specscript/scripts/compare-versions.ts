@@ -35,7 +35,7 @@ async function prepare(name: string): Promise<Version> {
     mkdirSync(join(v.dir, 'node_modules/@specdev'), { recursive: true });
     symlinkSync(tools, join(v.dir, 'node_modules/@specdev/specscript'), 'dir');
     const mod = join(v.dir, 'go/go.mod');
-    writeFileSync(mod, readFileSync(mod, 'utf8').replace(/=> \S*tools\/specscript\/runtime/, `=> ${join(tools, 'runtime')}`));
+    writeFileSync(mod, readFileSync(mod, 'utf8').replace(/=> \S*specscript\/runtime/, `=> ${join(tools, 'runtime')}`));
     await exec(process.execPath, [join(tools, 'bin/specscript.ts'), 'gen'], { cwd: v.dir, maxBuffer: 1 << 26 });
     await exec('go', ['vet', './...'], { cwd: join(v.dir, 'go'), maxBuffer: 1 << 26 });
     await exec(process.execPath, [join(tools, 'bin/specscript.ts'), 'render'], { cwd: v.dir, maxBuffer: 1 << 26 });
@@ -138,6 +138,8 @@ function report(vs: Version[]): string[] {
 try {
   await archive(snapshot, o.project, join(root, 'snapshot'));
   const vs = await Promise.all([...tags, OWN].map(prepare)), good = vs.filter(v => !v.skipped);
+  // рабочая копия — точка отсчёта: без неё сравнивать не с чем
+  if (vs.find(v => v.name === OWN)!.skipped) throw new Error(['снимок не собран рабочей копией', ...vs.filter(v => v.skipped).map(v => `${v.name}: ${v.skipped}`)].join('\n'));
   await Promise.all(good.map(count));
   // повторный замер — той же папки: отличается только время
   const own = good.find(v => v.name === OWN);
