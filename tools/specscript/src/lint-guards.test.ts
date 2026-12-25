@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openViewRoles } from './lint-rules.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..'), dirs: string[] = [];
 after(() => dirs.forEach(d => rmSync(d, { recursive: true, force: true })));
@@ -99,4 +100,31 @@ test('повтор условия: перечисления, структуры,
   const lets = ['@let("rest", "self.total - 1", "остаток")', '@let("rest", "self.total - 2", "остаток")'];
   assert.equal(pair('rest > 3', '', '', lets).length, 0, 'одно имя, разные формулы');
   assert.equal(pair('rest > 3', '', '', [lets[0], lets[0]]).length, 1);
+});
+
+test('lint.open-view: по id закрыто условием на участника, а представление отбирает без него — для каждой роли отдельно', () => {
+  const own = "actor.role != 'Owner' || self.ownerId == actor.id";
+  const roles = (guards: string[], filter: string, viewGuards: string[] = [], actors = ['Owner', 'Clerk', 'System'], by = ['Owner', 'Clerk']) =>
+    openViewRoles({ actors: by, guards }, { actors, filter, guards: viewGuards.map(expr => ({ expr })) });
+  assert.deepEqual(roles([own], 'self.petId == input.petId'), ['Owner']);
+  assert.deepEqual(roles([own], 'self.petId == input.petId', [], ['Clerk', 'System']), [], 'эту роль условие не ограничивает');
+  assert.deepEqual(roles([own], `self.petId == input.petId && (${own})`), []);
+  assert.deepEqual(roles([own], 'self.petId == input.petId', ["actor.role != 'Owner' || pet.ownerId == actor.id"]), []);
+  // условие про участника есть, но не для этой роли
+  assert.deepEqual(roles([own], "self.petId == input.petId && (actor.role != 'Clerk' || actor.id in clinic.ids)"), ['Owner']);
+  const both = "actor.role == 'Owner' ? self.ownerId == actor.id : actor.id in clinic.ids";
+  assert.deepEqual(roles([both], 'self.petId == input.petId'), ['Owner', 'Clerk']);
+  assert.deepEqual(roles([both], 'self.petId == input.petId', [own]), ['Clerk']);
+  assert.deepEqual(roles(["actor.role in ['Clerk'] || self.ownerId == actor.id"], ''), ['Owner']);
+  assert.deepEqual(roles(["!(actor.role == 'Owner') || self.ownerId == actor.id"], 'true'), ['Owner']);
+  assert.deepEqual(roles(["self.status == 'Open'"], ''), [], 'условие не про участника');
+  assert.deepEqual(roles([both], '', [], ['Clerk'], ['Owner']), [], 'роль по id не читает вовсе — это @readBy');
+  // целиком: место, id для lint.yaml
+  const types = '', view = (filter: string) => lint('', `}
+@aggregate @initial(St.Open) @terminal(St.Done) @label("Дело") @readGuard("self.clerkId == actor.id")
+model Deal { id: string; @status status: St; clerkId: string; }
+@commands(Deal) interface E { @by(Actor.Clerk) @from(St.Open) @to(St.Done) @label("Закрыть") Shut(): void; }
+@views(Deal) interface V { @by(Actor.Clerk) @label("Дела") @filter("${filter}") Deals(): Deal[];`, types)('lint.open-view');
+  assert.deepEqual(view("self.status == 'Open'").map((x: any) => [x.id, x.location.file, /Clerk видит/.test(x.message)]), [['open-view:Deal.Deals', 'tsp/main.tsp', true]]);
+  assert.deepEqual(view('self.clerkId == actor.id'), []);
 });

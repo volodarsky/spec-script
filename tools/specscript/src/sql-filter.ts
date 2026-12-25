@@ -17,6 +17,7 @@
 import { parse } from '@marcbachmann/cel-js';
 import type { Table, Column, Rel } from './rel.ts';
 import { qid, flagRd } from './ddl.ts';
+import { optionalStructs } from './rel.ts';
 
 // выражение CEL без self: Go вычисляет его в Service и передаёт параметром; when — при каком условии оно нужно
 // (`!has(input.q) || …input.q…`: только когда q задан — иначе NULL)
@@ -267,6 +268,12 @@ export function sqlFilter(expr: string | undefined, aggName: string, ir: any, ta
         const jc = jsonCol(x.args[0], c);   // has(self.extra.ключ)
         if (jc) return ok(m0, jsonHas(jc, jsonKey({ op: 'value', args: x.args[1] }, c)!, c), pol);
         if (x.args[0].op !== 'id' || x.args[0].args !== c.me) return ok(m0, undefined, pol);
+        const f = ir.aggregates[c.agg].fields[x.args[1]];
+        // has(self.структура): есть, если заполнено хотя бы одно её обязательное поле, — как при чтении записи (rel.ts)
+        if (f?.type === 'model') {
+          const cols = f.optional ? optionalStructs(ir, { [x.args[1]]: f }, c.t.columns.filter(k => k.default === undefined))[0].presence : [];
+          return ok(m0, cols.length ? `(${cols.map(k => `${c.q}${qid(k.name)} IS NOT NULL`).join(' OR ')})` : undefined, pol);
+        }
         const col = c.t.columns.find(k => k.path.length === 1 && k.path[0] === x.args[1] && !k.json && k.default === undefined && !k.array);
         return ok(m0, col && ir.aggregates[c.agg].fields[x.args[1]]?.optional ? `${c.q}${qid(col.name)} IS NOT NULL` : undefined, pol);
       }

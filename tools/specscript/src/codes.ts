@@ -68,6 +68,7 @@ export const CODES = {
   'lint.exception': { ...warning('lint', 'исключение в `lint.yaml` больше не нужно: такого замечания нет'), fields: ['id'] },
   'lint.exceptions': error('lint', '`lint.yaml` не читается: нужен список `{ id, why }`'),
   'lint.label': { ...warning('lint', 'нет подписи `@label`'), fields: ['id'] },
+  'lint.open-view': { ...warning('lint', 'представление показывает записи, которые чтение по id этой роли закрывает'), fields: ['id'] },
   'lint.redundant-forbidden': { ...warning('lint', '`@forbidden` повторяет отказ по умолчанию (`@otherwise`)'), fields: ['id'] },
   'lint.redundant-guard': { ...warning('lint', 'проверка не может отказать после предыдущих'), fields: ['id'] },
   'lint.repeated-condition': { ...warning('lint', 'условие повторяется в нескольких местах'), fields: ['id'] },

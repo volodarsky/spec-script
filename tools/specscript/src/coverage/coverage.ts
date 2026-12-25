@@ -127,6 +127,8 @@ export function coverage(report: Report, ir: IR, targets: CompiledModel['targets
       const key = `${aName}.${vName}`;
       if (!(v as any).standard && !coveredViews.has(key)) missingView(key, `${vName}: нет сценария`);
       for (const g of v.guards ?? []) if (!coveredViewErrors.has(`${key}:${g.error}`)) missingView(key, `${vName}: нет сценария отказа ${g.error}`);
+      // один результат: «записи нет или она не видна» — такой же отказ, как у чтения по id
+      if (v.single && !coveredViewErrors.has(`${key}:NotFound`)) missingView(key, `${vName}: нет сценария отказа NotFound (записи нет или она не видна)`);
     }
   // правило чтения: есть сценарий чтения и, если есть условие, — сценарий отказа
   for (const [aName, agg] of Object.entries(ir.aggregates)) {

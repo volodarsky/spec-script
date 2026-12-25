@@ -112,9 +112,9 @@ func (r paymentRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.Paym
 	return r.loadMany(ctx, specrt.OnlyKeys(ids, "bigint"))
 }
 
-// PaymentsFrom: все строки; условие целиком — в Service.
+// PaymentsFrom: в SQL — часть условия; условие целиком — в Service.
 func (r paymentRepo) PaymentsFrom(ctx context.Context, q domain.PaymentsFromQuery) ([]*domain.Payment, bool, error) {
-	xs, err := r.list(ctx, "SELECT id::text FROM payment ORDER BY id", q.Args...)
+	xs, err := r.list(ctx, "SELECT id::text FROM payment WHERE (attempt_attempt_id IS NOT NULL OR attempt_amount IS NOT NULL OR attempt_method IS NOT NULL OR attempt_day IS NOT NULL OR attempt_final IS NOT NULL OR attempt_fee_rate IS NOT NULL OR attempt_fee_amount IS NOT NULL) ORDER BY id", q.Args...)
 	return xs, false, err
 }
 

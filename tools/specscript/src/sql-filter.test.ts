@@ -87,3 +87,15 @@ test('L-69: точность по запросу — необязательно�
   const r = f("(!has(input.opt) || self.tags.exists(t, t == input.opt)) && self.n > input.min");
   assert.deepEqual(cels(r), { where: ['n > $1::bigint'], args: ['input.min'], exact: false, exactIf: '!has(input.opt)' });
 });
+
+test('has(self.структура): заполнено хотя бы одно обязательное поле — как при чтении записи; без таких полей не переводится', () => {
+  const m = structuredClone(ir) as any, part = (n: string, kind: string) => ({ ...col(`attempt_${n}`, kind, { nullable: true }), path: ['attempt', n] });
+  m.types = { Attempt: { amount: { type: 'int' }, at: { type: 'plainDate' }, note: { type: 'string', optional: true } }, Soft: { note: { type: 'string', optional: true } } };
+  Object.assign(m.aggregates.Hw.fields, { attempt: { type: 'model', model: 'Attempt', optional: true }, soft: { type: 'model', model: 'Soft', optional: true } });
+  const t: any = { ...table, columns: [...table.columns, part('amount', 'bigint'), part('at', 'date'), part('note', 'text')] };
+  const g = (expr: string) => cels(sqlFilter(expr, 'Hw', m, t, view, false, keys));
+  assert.deepEqual(g('has(self.attempt)'), { where: ['(attempt_amount IS NOT NULL OR attempt_at IS NOT NULL)'], args: [], exact: true });
+  assert.deepEqual(g('!has(self.attempt) && self.n > input.min'), { where: ['NOT ((attempt_amount IS NOT NULL OR attempt_at IS NOT NULL))', 'n > $1::bigint'], args: ['input.min'], exact: true });
+  assert.deepEqual(g('has(self.soft)'), { where: [], args: [], exact: false });
+  assert.equal(sqlCondition('has(self.attempt)', 'Hw', m, t, '@indexBy'), '(attempt_amount IS NOT NULL OR attempt_at IS NOT NULL)');
+});
