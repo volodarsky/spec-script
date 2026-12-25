@@ -1,0 +1,90 @@
+// node --test: независимое влияние частей условий (coverage --mcdc, M2 плана 1.49).
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { observer, type Seen } from './coverage/conditions.ts';
+import { canInfluence, leavesOf, mcdc } from './coverage/mcdc.ts';
+
+const TOOLS = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+type Row = Record<string, boolean | null>;
+// модель из одной проверки: каждый прогон — набор значений полей; null — поля нет
+function report(expr: string, rows: Row[]) {
+  const ir = { aggregates: { Doc: { fields: {}, commands: { Do: { guards: [{ expr, error: 'Bad' }], branches: [] } } } }, actors: [], types: {} } as any;
+  const seen: Seen[] = [];
+  rows.forEach((r, i) => {
+    const input = Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null));
+    // итог условия — тот, который подтверждают его части
+    for (const ok of ['true', 'false'] as const) {
+      const got: Seen[] = [];
+      observer(ir, l => got.push({ ...l, scenario: `r${i}` }), true)('Doc.Do.@guard#0', { input, self: {} }, ok);
+      if (got.some(l => l.path === '' && l.values)) seen.push(...got);
+    }
+  });
+  return mcdc(ir, seen);
+}
+const rows = (names: string[]) => Array.from({ length: 2 ** names.length }, (_, n) => Object.fromEntries(names.map((k, i) => [k, !!(n >> i & 1)])) as Row);
+const bits = (s: string) => ({ a: s[0] === '1', b: s[1] === '1', c: s[2] === '1' }) as Row;
+const status = (r: ReturnType<typeof report>) => Object.fromEntries(r.influences.map(i => [i.written, i.status]));
+
+test('A && B && C: 111, 011, 101, 110 — три строгие пары; значения за коротким замыканием помечены', () => {
+  const r = report('input.a && input.b && input.c', ['111', '011', '101', '110'].map(bits));
+  assert.deepEqual(r.influences.map(i => [i.written, i.status, i.pair!.map(w => w.scenario).join(), i.restored ?? false]),
+    [['input.a', 'strict', 'r0,r1', true], ['input.b', 'strict', 'r0,r2', true], ['input.c', 'strict', 'r0,r3', false]]);
+  // без 101: b ложной не была
+  assert.deepEqual(report('input.a && input.b && input.c', ['111', '011', '110'].map(bits)).influences.map(i => i.reason ?? i.status), ['strict', 'one-value', 'strict']);
+});
+
+test('оба значения были, а влияние не показано; маскирующая пара — отдельно от строгой', () => {
+  // a менялась, но итог решала b
+  const r = report('input.a || input.b', [{ a: true, b: true }, { a: false, b: true }, { a: false, b: false }]);
+  assert.deepEqual(r.influences.map(i => [i.written, i.status, i.reason, i.decisive]), [['input.a', 'missing', 'no-pair', ['false']], ['input.b', 'strict', undefined, undefined]]);
+  // остальные части разные, но в каждом прогоне решает a
+  const m = report('(input.a && input.b) || input.c', [{ a: true, b: true, c: false }, { a: false, b: true, c: false }, { a: true, b: false, c: false }]);
+  assert.deepEqual(status(m), { 'input.a': 'strict', 'input.b': 'strict', 'input.c': 'missing' });
+  const k = report('input.a && (input.b || input.c)', [{ a: true, b: true, c: false }, { a: false, b: false, c: true }]);
+  assert.equal(status(k)['input.a'], 'masking');
+});
+
+test('повтор предиката меняется вместе; часть, от которой итог не зависит, — доказанная невозможность', () => {
+  const r = report('(input.a && input.b) || (input.a && input.c)', rows(['a', 'b', 'c']));
+  assert.deepEqual(r.influences.map(i => [i.written, i.paths, i.status]), [['input.a', ['1.1', '2.1'], 'strict'], ['input.b', ['1.2'], 'strict'], ['input.c', ['2.2'], 'strict']]);
+  assert.deepEqual(status(report('input.a || (!input.a && input.a && input.b)', rows(['a', 'b']))), { 'input.a': 'strict', 'input.b': 'impossible' });
+});
+
+test('has(): без значения вторую часть не вычислить — пара есть и помечена; ошибка вычисления парой не становится', () => {
+  const r = report('!has(input.a) || input.a', [{ a: false }, { a: null }]);
+  assert.deepEqual(r.influences.map(i => [i.written, i.status, i.absent ?? false, i.reason]), [['has(input.a)', 'strict', true, undefined], ['input.a', 'missing', false, 'one-value']]);
+  assert.deepEqual(status(report('input.a && input.b', [{ a: true, b: null }, { a: false, b: null }])), { 'input.a': 'missing', 'input.b': 'missing' });
+});
+
+test('сверка с независимым перебором: случайные выражения и наборы прогонов', () => {
+  let s = 7; const rnd = (n: number) => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) % n;
+  const names = ['a', 'b', 'c', 'd'];
+  const gen = (d: number): string => { const k = d ? rnd(6) : 5; return k === 0 ? `!(${gen(d - 1)})` : k < 3 ? `(${gen(d - 1)} && ${gen(d - 1)})` : k < 5 ? `(${gen(d - 1)} || ${gen(d - 1)})` : `input.${names[rnd(4)]}`; };
+  for (let n = 0; n < 300; n++) {
+    const expr = gen(3), used = names.filter(x => expr.includes(`input.${x}`)), fn = new Function('input', `return ${expr}`) as (r: Row) => boolean;
+    if (used.length < 2) continue;
+    const all = rows(used), some = all.filter(() => rnd(3) > 0), flip = (r: Row, k: string) => ({ ...r, [k]: !r[k] }), got = report(expr, some);
+    for (const k of used) {
+      const affects = (r: Row) => fn(r) !== fn(flip(r, k)), i = got.influences.find(x => x.written === `input.${k}`)!;
+      const strict = some.some(x => some.some(y => x[k] && !y[k] && fn(x) !== fn(y) && used.every(u => u === k || x[u] === y[u])));
+      const masking = some.some(x => some.some(y => x[k] && !y[k] && fn(x) !== fn(y) && affects(x) && affects(y)));
+      assert.equal(i.status, strict ? 'strict' : masking ? 'masking' : all.some(affects) ? 'missing' : 'impossible', `${expr}: ${k} на ${JSON.stringify(some)}`);
+    }
+  }
+});
+
+test('командная строка: ветклиника — числа сходятся, у пары оба сценария, --missing оставляет пробелы', () => {
+  const run = (...a: string[]) => JSON.parse(spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'coverage', '--mcdc', '--json', ...a], { cwd: resolve(TOOLS, '../../examples/vetclinic'), encoding: 'utf8' }).stdout);
+  const all = run(), r = all.result.mcdc;
+  assert.equal(all.ok, true);
+  assert.equal(r.strict + r.masking + r.impossible + r.missing, r.parts);
+  assert.equal(r.influences.length, r.parts);
+  assert.ok(r.influences.every((i: any) => (i.status === 'strict' || i.status === 'masking') === !!i.pair && (!i.pair || i.pair[0].decision !== i.pair[1].decision)));
+  const left = run('--missing').result.mcdc;
+  assert.equal(left.influences.length, r.missing + r.impossible);
+  assert.equal(run('--operation', 'Нет.Такой').diagnostics[0].code, 'cli.option');
+  assert.equal(run('--base', 'HEAD').diagnostics[0].code, 'cli.option');
+});

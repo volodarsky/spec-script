@@ -15,8 +15,9 @@ import { analyzeModel } from '../analyze-model.ts';
 export type Outcome = 'true' | 'false' | 'error';
 export type ConditionKind = 'guard' | 'param' | 'readGuard' | 'branch' | 'invariant';
 // path — «» у условия целиком, иначе «1.2»; name — @rule или @let, которым часть записана, means — его запись
-type Part = { path: string; op: 'and' | 'or' | 'not' | 'if' | 'leaf'; text: string; expr: string; name?: string; means?: string; kids: Part[] };
-export type Look = { site: string; path: string; outcome: Outcome };
+export type Part = { path: string; op: 'and' | 'or' | 'not' | 'if' | 'leaf'; text: string; expr: string; name?: string; means?: string; kids: Part[] };
+// values, reached — только у условия целиком и только для --mcdc: значения элементарных частей этого вычисления и до каких оно дошло само
+export type Look = { site: string; path: string; outcome: Outcome; values?: Record<string, Outcome>; reached?: string[] };
 type Site = { site: string; address: string; kind: ConditionKind; operation: string; error?: string; part: Part; whole: boolean; location?: SourcePoint;
   need: Outcome[] };   // исходы, которые должны встретиться: у гарантии записи и последней ветки ложный не требуется
 
@@ -62,7 +63,7 @@ export function conditionSites(ir: IR): Map<string, Site> {
 
 // Наблюдатель симулятора: части вычисляются в том же контексте и порядке, что само условие (CEL без побочных эффектов).
 // Итог частей не совпал с итогом условия — частям не верим, остаётся только условие целиком.
-export function observer(ir: IR, record: (x: Look) => void) {
+export function observer(ir: IR, record: (x: Look) => void, vectors = false) {
   const sites = conditionSites(ir), { celValue } = modelValues(ir);
   return (site: string, ctx: Record<string, unknown>, ok: Outcome) => {
     const s = sites.get(site);
@@ -87,7 +88,15 @@ export function observer(ir: IR, record: (x: Look) => void) {
       }
       try { const v = celValue(p.expr, ctx as any); return v === true ? 'true' : v === false ? 'false' : 'error'; } catch { return 'error'; }
     };
-    if (!s.whole && see(s.part) === ok) looks.forEach(record);
+    if (!s.whole && see(s.part) === ok) {
+      if (vectors) {
+        const root = looks.at(-1)!, seen = new Map(looks.map(l => [l.path, l.outcome])), values: Record<string, Outcome> = {};
+        const walk = (p: Part): void => { if (p.kids.length) p.kids.forEach(walk); else values[p.path] = seen.get(p.path) ?? value(p); };
+        walk(s.part);
+        Object.assign(root, { values, reached: Object.keys(values).filter(k => seen.has(k)) });
+      }
+      looks.forEach(record);
+    }
     else record({ site, path: '', outcome: ok });
   };
 }

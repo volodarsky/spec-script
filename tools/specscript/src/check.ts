@@ -214,14 +214,14 @@ function stageOf(out: { refusedCell?: string; nested?: boolean; data?: boolean; 
 export const checkStepKey = (check: string, ok: boolean, scenario: string) => [check, ok, scenario].join('|');
 // cells — ячейки матрицы «Агрегат|Статус×Команда», как у check; только с targets (без них матрица не считается)
 // looks — исходы условий: только с conditions, это второе вычисление каждого условия по частям
-export function scenarioEvidence(ir: IR, files: LoadedScenarios[], targets?: CompiledModel['targets'], conditions = false): ScenarioEvidence {
+export function scenarioEvidence(ir: IR, files: LoadedScenarios[], targets?: CompiledModel['targets'], conditions: boolean | 'vectors' = false): ScenarioEvidence {
   const checkSteps = new Map<string, Set<number>>(), facts: Witnessed[] = [], acts: Act[] = [], looks: Seen[] = [], inner = reportFor('check', true);
   let cells = new Set<string>();
   const checks = check(inner, structuredClone(files), targets, ir, undefined, undefined, (id, step, hit) => {
     const key = checkStepKey(hit.id, hit.ok, id);
     if (!checkSteps.has(key)) checkSteps.set(key, new Set());
     checkSteps.get(key)!.add(step);
-  }, undefined, undefined, f => facts.push(f), c => { cells = c; }, a => acts.push(a), conditions ? l => looks.push(l) : undefined) ?? [];
+  }, undefined, undefined, f => facts.push(f), c => { cells = c; }, a => acts.push(a), conditions ? l => looks.push(l) : undefined, conditions === 'vectors') ?? [];
   const errors = inner.diagnostics.filter(d => d.severity === 'error'), failed = [...new Set(errors.map(d => d.scenario ?? '(модель)'))];
   return { checks, checkSteps, facts, cells, failed, acts, errors, looks };
 }
@@ -298,7 +298,7 @@ function orderBroken(sc: CommandScenario, events: { name: string }[]): string | 
 
 function check(report: Report, files: LoadedScenarios[], targets: CompiledModel['targets'] | undefined, ir: IR,
   results?: Map<string, Observation>, traceOf?: Trace, withChecks: boolean | StepHit = false, seen?: Partial<ReadObservation>, flowObs?: FlowObservation[],
-  onFact?: (fact: Witnessed) => void, onCells?: (cells: Set<string>) => void, onAct?: (act: Act) => void, onLook?: (look: Seen) => void): CheckCoverage[] | undefined {
+  onFact?: (fact: Witnessed) => void, onCells?: (cells: Set<string>) => void, onAct?: (act: Act) => void, onLook?: (look: Seen) => void, vectors = false): CheckCoverage[] | undefined {
   const { log, strict, summary } = report;
   if (summary.errors) return;
   summary.total = files.reduce((n, f) => n + f.scenarios.length + (f.flows?.length ?? 0), 0);
@@ -512,7 +512,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const resetChecks = (by?: string) => { sim.takeChecks(); sim.takeTrace(); pendingLooks = []; role = by; };
   const watching = watchingOf(ir);
   if (watching) sim.watch(watching);
-  if (onLook) sim.watch(observer(ir, l => pendingLooks.push({ ...l, ...(role ? { role } : {}) })));
+  if (onLook) sim.watch(observer(ir, l => pendingLooks.push({ ...l, ...(role ? { role } : {}) }), vectors));
   // исполненные ветки (onFact): как проверки — у шага свой номер, публикация — после всех ожиданий сценария
   type LocatedFact = Fact & { step?: number; role?: string; initiator?: string };
   let pendingFacts: LocatedFact[] = [];

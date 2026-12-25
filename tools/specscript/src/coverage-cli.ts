@@ -17,19 +17,21 @@ import { processesOf, processText } from './coverage/process.ts';
 import { conditionGapsText, newConditionGaps, newGaps, newGapsText } from './coverage/base.ts';
 import { filledOf, suggest, suggestText, type Suggestions } from './coverage/suggest.ts';
 import { conditionCoverage, conditionsText } from './coverage/conditions.ts';
+import { mcdc, mcdcText } from './coverage/mcdc.ts';
 import { coverageReport, coverageText, type Share } from './coverage/report.ts';
 
 const report = reportFor('coverage', process.argv.includes('--json'));
 const args = process.argv.slice(2).filter(a => a !== '--json');
 const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]\n' +
   'specscript coverage --conditions [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--base <ревизия>] [--json]\n' +
+  'specscript coverage --mcdc [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--json]\n' +
   'specscript coverage --suggest [--command <Агрегат.Команда>] [--seed <n>] [--budget <n>] [--mutations] [--http] [--drafts <новый каталог>] [--json]';
 
 // исходы условий — отдельный отчёт: второе вычисление каждого условия по частям
-async function conditions(list: string[]) {
+async function conditions(list: string[], independent = false) {
   const opts: Record<string, string> = {}, missing = list.includes('--missing'), rest = list.filter(a => a !== '--missing');
   for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
-  if (Object.entries(opts).some(([k, v]) => !['--operation', '--role', '--base'].includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length) return report.error(usage, 'cli', 'cli.option');
+  if (Object.entries(opts).some(([k, v]) => !(independent ? ['--operation', '--role'] : ['--operation', '--role', '--base']).includes(k) || !v || v.startsWith('-')) || Object.keys(opts).length * 2 !== rest.length) return report.error(usage, 'cli', 'cli.option');
   const model = await compileModel(report);
   if (!model) return;
   const ir = parseIR(JSON.stringify(model.ir), 'текущая модель'), operation = opts['--operation'], role = opts['--role'];
@@ -39,8 +41,13 @@ async function conditions(list: string[]) {
   try {
     const files = loadScenarioSet(report, [], ir);
     if (report.summary.errors) return;
-    const ev = scenarioEvidence(ir, files, undefined, true);
+    const ev = scenarioEvidence(ir, files, undefined, independent ? 'vectors' : true);
     if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}): сначала specscript check`, 'scenario', 'check.execution');
+    if (independent) {
+      const r = mcdc(ir, ev.looks, { operation, role });
+      for (const line of mcdcText(r, missing)) report.log(line);
+      return { layer: 'simulator', mcdc: missing ? { ...r, influences: r.influences.filter(i => !i.pair) } : r };
+    }
     const now = conditionCoverage(ir, ev.looks, { operation, role });
     const compared = opts['--base'] ? newConditionGaps(opts['--base'], now, { operation, role }) : undefined;
     for (const line of compared ? conditionGapsText(compared) : conditionsText(now, missing, !!operation)) report.log(line);
@@ -115,6 +122,7 @@ async function suggestions(list: string[]) {
 
 async function main() {
   if (args.includes('--suggest')) return suggestions(args.filter(a => a !== '--suggest'));
+  if (args.includes('--mcdc')) return conditions(args.filter(a => a !== '--mcdc'), true);
   if (args.includes('--conditions')) return conditions(args.filter(a => a !== '--conditions'));
   const find = args.includes('--find'), rest = args.filter(a => a !== '--find'), opts: Record<string, string> = {};
   for (let i = 0; i < rest.length; i += 2) opts[rest[i]] = rest[i + 1];
