@@ -13,8 +13,9 @@ const load = (ir: IR, text: string) => {
   const path = 'draft.scenarios.yaml', inner = reportFor('coverage', true), loaded = loadScenarioSet(inner, [path], ir, new Map([[path, text]]));
   return { loaded, bad: inner.diagnostics.find(d => d.severity === 'error')?.message };
 };
-// как пишут в сценарии: дробное — с запятой на месте, отсутствие значения — null
-const plain = (f: any, v: unknown) => (v === undefined ? null : f?.scale && typeof v === 'number' ? v / 10 ** f.scale : v);
+/** Значение поля с @scale — как в сценарии: «1,00». Целое 1 загрузчик прочёл бы как 0,01. */
+export const written = (f: any, v: unknown) => (f?.scale && typeof v === 'number' ? (v / 10 ** f.scale).toFixed(f.scale).replace('.', ',') : v);
+const plain = (f: any, v: unknown) => (v === undefined ? null : written(f, v));   // нет значения — null
 const differing = (fields: Dict, a: Dict, b: Dict | undefined) => Object.fromEntries(Object.keys({ ...a, ...b }).filter(k => k !== 'id' && fields?.[k] && !isDeepStrictEqual(a[k], b?.[k])).map(k => [k, plain(fields[k], a[k])]));
 
 // ответ модели как then сценария: отказ или статус записи и события
@@ -61,11 +62,27 @@ export function confirm(ir: IR, mutant: IR, draft: string, files: LoadedScenario
   if (body.steps) (body.steps as Dict[]).forEach((st, i) => { if (st.when && st.then && !Object.keys(st.then).length) st.then = then(i); });
   else body.then = then(0);
   const section = files.map(f => (f as any).sections?.[body.section as string]).find(Boolean) ?? { title: body.section };
-  const filled = stringify({ title: 'Черновик', sections: { [body.section as string]: section }, scenarios: [body] }, { lineWidth: 0 }), { loaded, bad } = load(ir, filled);
-  if (bad) return { problem: bad };
-  if (scenarioFailures(ir, loaded).length) return { problem: 'черновик не проходит на модели' };
-  if (!scenarioFailures(mutant, loaded).includes(body.id as string)) return { problem: 'различие не выражается ожиданиями сценария' };
-  return { id: body.id as string, body, filled, loaded };
+  const attempt = (): Confirmed | { problem: string } => {
+    const filled = stringify({ title: 'Черновик', sections: { [body.section as string]: section }, scenarios: [body] }, { lineWidth: 0 }), { loaded, bad } = load(ir, filled);
+    if (bad) return { problem: bad };
+    if (scenarioFailures(ir, loaded).length) return { problem: 'черновик не проходит на модели' };
+    if (!scenarioFailures(mutant, loaded).includes(body.id as string)) return { problem: 'различие не выражается ожиданиями сценария' };
+    return { id: body.id as string, body, filled, loaded };
+  };
+  const first = attempt();
+  if (!('problem' in first)) return first;
+  // id, который задаёт сама запись (код справочника, ключ из полей), загрузчик не всегда выводит — тогда он записан явно
+  let added = false;
+  for (const [i, st] of (body.steps ? body.steps as Dict[] : [body]).entries()) {
+    const n = new Map<string, number>(), created = (st.then as any)?.created;
+    if (created) for (const c of model[i].created) {
+      const k = n.get(c.type) ?? 0, x = [created[c.type]].flat()[k] as Dict | undefined;
+      n.set(c.type, k + 1);
+      if (x && x.id === undefined) { x.id = c.state.id; added = true; }
+    }
+  }
+  const again = added ? attempt() : first;
+  return 'problem' in again ? first : again;
 }
 
 /** Небольшой набор черновиков, который обнаруживает всё, что обнаруживают они вместе. Жадный: наименьший не обещан. */

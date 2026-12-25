@@ -2,6 +2,7 @@
 // Исходный сценарий — положительный контроль: без этой правки команда проходит. Для числа у границы контроль —
 // соседнее значение, которое ещё проходит. Ожидание берётся у модели, поэтому прогон проверяет, что сервис ей следует;
 // верна ли сама модель, здесь не решается (для этого — explore --property). Ни процессов, ни сети.
+import { written } from './explore-confirm.ts';
 import { siteAddresses } from './addresses.ts';
 import { canonInt } from './bigint.ts';
 import { stepDetail, traceCommand } from './check.ts';
@@ -52,7 +53,7 @@ export function refusalsOf(ir: IR, legends: ReadonlyMap<string, Map<string, Set<
     const cases: Case[] = [];
     const when = (patch: Dict): CommandScenario => ({ ...sc, when: { ...sc.when, ...patch } });
     const rawWhen = (patch: Dict): Dict => ({ ...raw, when: { ...raw.when, ...patch } });
-    const rawArg = (key: string, v: unknown) => { const s = cmd.params[key]?.scale; return rawWhen({ [sc.when.command]: { ...raw.when?.[sc.when.command], [key]: s && (typeof v === 'number') ? v / 10 ** s : v } }); };
+    const rawArg = (key: string, v: unknown) => rawWhen({ [sc.when.command]: { ...raw.when?.[sc.when.command], [key]: written(cmd.params[key], v) } });
     const withArg = (key: string, v: unknown) => when({ args: { ...sc.when.args, [key]: v } });
 
     for (const role of roles) if (!cmd.actors.includes(role)) cases.push({ kind: 'role', key: `role-${role}`, sc: when({ actor: role }), raw: rawWhen({ by: role }), changed: [{ what: 'роль', from: sc.when.actor, to: role, why: 'роли нет в @by' }] });

@@ -14,6 +14,7 @@ import { loadScenarioSet, traceCommand, stepDetail, traceFlow, type LoadedScenar
 import { compileModel } from './compile-model.ts';
 import { CODES } from './codes.ts';
 import { InputError, reportFor, type Report } from './diagnostics.ts';
+import { confirm, smallSet, written } from './explore-confirm.ts';
 import { mutantRead, searchReads } from './explore-reads.ts';
 import { givenVariations, nextCommands, OUTSIDER, stepVariations, type Action, type Change, type Variation } from './explore-inputs.ts';
 import { labelOf, momentText, moneyLabel, shownValue } from './labels.ts';
@@ -186,8 +187,7 @@ function changeText(ir: IR, type: string, command: string, c: Change, tz: string
 // D6: черновик сценария — исходный сценарий (YAML), действие или шаги находки; then — решение человека
 export function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq: Move[], f: { guarantee: Guarantee; outcome: string[]; mutant?: string[] }, n: number, target?: string, flowStep?: number) {
   const scaled = (type: string, cmd: string, k: string, v: unknown) => {
-    const s = ir.aggregates[type]?.commands[cmd]?.params[k]?.scale;
-    return s && typeof v === 'number' ? v / 10 ** s : v;
+    return written(ir.aggregates[type]?.commands[cmd]?.params[k], v);
   };
   // запись изменённого действия: у сценария с шагами — его шаг; шаги до него — как в сценарии (с then)
   const rawSteps = (raw?.steps ?? []) as Dict[];
@@ -618,7 +618,6 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
   if (opt.command) ms = ms.filter(m => { const c = mutantCommand(ir, m.id); return c && `${c.type}.${c.command}` === opt.command; });
   const results = runModel(ir, structuredClone(files), ms, loadExceptions());
   const mutants: MutantResult[] = [], findings: Finding[] = [], skipped: { scenario: string; reason: string }[] = [];
-  const { confirm, smallSet } = await import('./explore-confirm.ts');
   const drafts: { id: string; loaded: LoadedScenarios[]; size: number; filled: string }[] = [], irs: { id: string; ir: IR }[] = [];
   let tried = 0, scenarios = 0;
   for (const res of results) {
