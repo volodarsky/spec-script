@@ -114,6 +114,7 @@ model Unit {
 }
 
 /** Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab). */
+@error model NotYourCase {}
 @error model RecordClosed {}
 @error model CaseNotOpen {}
 @error model KindLevelDown {}
@@ -430,6 +431,15 @@ interface CaseCommands {
   @keepStatus
   @effect("ownerId", "actor.id")
   TakeCase(): void;
+
+  /** Отказаться от заявки: чужой сотрудник узнаёт только то, что заявка не его, а не её статус. */
+  @by(Actor.Clerk)
+  @guardFirst("has(self.ownerId) && self.ownerId == actor.id", NotYourCase)
+  @from(CaseStatus.Open)
+  @forbidden(CaseStatus.Closed, CaseNotOpen)
+  @keepStatus
+  @effect("ownerId", "null")
+  ReleaseCase(): void;
 
   // 0.12: вызывает фабрика Unit.CreateUnit — новый отдел уже записан (ключ из последовательности), связь читается из базы
   @by(Actor.System)

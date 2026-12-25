@@ -657,6 +657,41 @@ scenarios:
       by: Clerk
     then: { ids: [case_1] }
 
+  - id: release/own
+    section: main
+    title: Сотрудник отказывается от своей заявки
+    given:
+      Case: { status: Open, ownerId: emp-5 }
+    when:
+      ReleaseCase: {}
+      by: Clerk
+      as: emp-5
+    then:
+      Case: { status: Open, ownerId: null }
+      events: []
+
+  - id: release/own-closed
+    section: main
+    title: Своя закрытая заявка — отказ по статусу
+    given:
+      Case: { status: Closed, ownerId: emp-5 }
+    when:
+      ReleaseCase: {}
+      by: Clerk
+      as: emp-5
+    then: { error: CaseNotOpen }
+
+  - id: release/foreign-closed
+    section: main
+    title: Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)
+    given:
+      Case: { status: Closed, ownerId: emp-7 }
+    when:
+      ReleaseCase: {}
+      by: Clerk
+      as: emp-5
+    then: { error: NotYourCase }
+
   - id: l44/take
     section: main
     title: Участник берёт заявку себе — сотрудника нет в given

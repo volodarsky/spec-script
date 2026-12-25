@@ -5336,6 +5336,54 @@ interface Notes {
   assert.equal(b.doc.diagnostics[0].code, 'mutate.baseline');
 });
 
+test('@guardFirst (#38): право на запись проверяется до статуса и формы ввода, с чтением связи; Go и parity совпадают; у фабрики и представления — ошибка', () => {
+  const model = (extra = '') => `
+enum Actor { Owner }
+enum S { New, Active, Closed }
+@error model NotYourDoc {}
+@error model NotAllowed {}
+@error model NoteEmpty {}
+@error model FolderClosed {}
+@aggregate @initial(S.New) @terminal() @sample(#{ id: "f-1", ownerId: "o-1" })
+model Folder { id: string; @status status: S; ownerId: string; }
+@aggregate @initial(S.New) @terminal() @otherwise(NotAllowed) @sample(#{ id: "d-1", folderId: "f-1" })
+model Doc { id: string; @status status: S; @ref(Folder, "folder") folderId: string; note?: string; }
+@commands(Doc) interface DocCommands {
+  @by(Actor.Owner)
+  @guard("folder.status != 'Closed'", FolderClosed)
+  @guardFirst("folder.ownerId == actor.id", NotYourDoc)
+  @from(S.Active) @branch(#{ to: S.Closed, set: #{ note: "input.note" }, emits: #[] })
+  Close(@nonEmpty(NoteEmpty) note: string): void;
+  @by(Actor.Owner) @from(S.New) @branch(#{ to: S.Active, emits: #[] }) Start(): void;
+${extra}
+}
+@commands(Folder) interface FolderCommands { @by(Actor.Owner) @from(S.New) @forbidden(S.Closed, FolderClosed) @forbidden(S.Active, FolderClosed) @branch(#{ to: S.Closed, emits: #[] }) Shut(): void; }
+`;
+  const one = (id: string, status: string, owner: string, note: string, then: string, folder = 'New') => ` - id: d/${id}
+   section: s
+   title: ${id}
+   given: { Folder: { id: f-1, status: ${folder}, ownerId: ${owner} }, Doc: { id: d-1, status: ${status}, folderId: f-1 } }
+   when: { Close: { note: "${note}" }, by: Owner, as: o-1, on: d-1 }
+   then: ${then}
+`;
+  const scen = SCEN([one('own', 'Active', 'o-1', 'да', '{ Doc: { status: Closed } }'), one('foreign-active', 'Active', 'o-2', 'да', '{ error: NotYourDoc }'), one('foreign-new', 'New', 'o-2', 'да', '{ error: NotYourDoc }'),
+    one('foreign-empty', 'Active', 'o-2', '', '{ error: NotYourDoc }'), one('own-new', 'New', 'o-1', '', '{ error: NotAllowed }'), one('own-empty', 'Active', 'o-1', '', '{ error: NoteEmpty }', 'Closed'), one('own-folder', 'Active', 'o-1', 'да', '{ error: FolderClosed }', 'Closed')].join(''));
+  const dir = project(model(), scen), ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  const ir = JSON.parse(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'));
+  assert.deepEqual(ir.aggregates.Doc.commands.Close.guards.map((g: any) => [g.error, g.param, g.first]), [['NotYourDoc', undefined, true], ['NoteEmpty', 'note', undefined], ['FolderClosed', undefined, undefined]]);
+  assert.equal(specscript(dir, 'gen').ok, true);
+  goTest(dir);
+  if (HAS_GO) { const p = jsonCLI(dir, 'parity', '--cases', '40', '--seed', '5'); assert.equal(p.ok, true, JSON.stringify(p.diagnostics)); }
+  assert.match(readFileSync(join(dir, 'out/model.md'), 'utf8'), /NotYourDoc.*\*\(раньше статуса\)\*/);
+  // не там, где у него есть смысл
+  const wrong = jsonCLI(project(model('  @by(Actor.Owner) @factory(#{ id: "input.id" }) @guardFirst("actor.id != \'\'", NotYourDoc) @branch(#{ to: S.New, set: #{ folderId: "input.folderId" }, emits: #[] }) Open(id: string, folderId: string): void;')
+    + '@views(Doc) interface DocViews { @by(Actor.Owner) @guardFirst("actor.id != \'\'", NotYourDoc) Docs(): Doc[]; }\n', scen), 'check').diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message);
+  assert.equal(wrong.length, 2, JSON.stringify(wrong));
+  assert.match(wrong.join('\n'), /Doc\.Open: @guardFirst — .*нужен @guard/);
+  assert.match(wrong.join('\n'), /Doc\.Docs: @guardFirst — только у команды/);
+});
+
 test('имя в пакете domain, которое Go получает дважды, — ошибка check с местами модели (R14)', () => {
   const model = (cmd: string) => COMMON + `
 @aggregate @initial(S.Active) @terminal()

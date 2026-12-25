@@ -11,6 +11,7 @@ var (
 	ErrReviewExists            = &specrt.DomainError{Code: "ReviewExists"}
 	ErrRecordClosed            = &specrt.DomainError{Code: "RecordClosed"}
 	ErrDuplicateCase           = &specrt.DomainError{Code: "DuplicateCase"}
+	ErrNotYourCase             = &specrt.DomainError{Code: "NotYourCase"}
 	ErrKindLevelDown           = &specrt.DomainError{Code: "KindLevelDown"}
 	ErrTooEarlyToArchive       = &specrt.DomainError{Code: "TooEarlyToArchive"}
 	ErrCaseNotClosed           = &specrt.DomainError{Code: "CaseNotClosed"}

@@ -1431,6 +1431,91 @@ func TestScenario_extra_high_priority(t *testing.T) {
 	h.ids(ids, "00000000-0000-7000-8000-000000000001")
 }
 
+// Сотрудник отказывается от своей заявки
+func TestScenario_release_own(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusOpen)
+	h.patch(case_, `{"ownerId":"emp-5"}`)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	h.st.SeedNumber("Case.number", 1)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "emp-5", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 1})
+	var in domain.ReleaseCaseInput
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedCase(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "emp-5"}, case_)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleClerk, ID: "emp-5"}, "/cases/"+case_.ID+"/release", `{}`, func() error {
+		_, err := h.svc.ReleaseCase(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "emp-5"}, case_.ID, in)
+		return err
+	})
+	h.allowedAgrees("ReleaseCase", allowed, err, false)
+	h.ok(err)
+	h.journaled("ReleaseCase", "ok", "emp-5", "Clerk")
+	h.expect(h.st.Case(case_.ID), `{"status":"Open","ownerId":null}`)
+	h.view(h.st.Case(case_.ID), `{"status":"Open","ownerId":null}`)
+	h.events()
+}
+
+// Своя закрытая заявка — отказ по статусу
+func TestScenario_release_own_closed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusClosed)
+	h.patch(case_, `{"ownerId":"emp-5"}`)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	h.st.SeedNumber("Case.number", 1)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "emp-5", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 1})
+	var in domain.ReleaseCaseInput
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedCase(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "emp-5"}, case_)
+	})
+	before := h.frozen()
+	err := h.call(domain.Actor{Role: domain.RoleClerk, ID: "emp-5"}, "/cases/"+case_.ID+"/release", `{}`, func() error {
+		_, err := h.svc.ReleaseCase(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "emp-5"}, case_.ID, in)
+		return err
+	})
+	h.allowedAgrees("ReleaseCase", allowed, err, true)
+	h.isErr(err, domain.ErrCaseNotOpen)
+	h.untouched(before)
+	h.journaled("ReleaseCase", "CaseNotOpen", "emp-5", "Clerk")
+}
+
+// Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)
+func TestScenario_release_foreign_closed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusClosed)
+	h.patch(case_, `{"ownerId":"emp-7"}`)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	h.st.SeedNumber("Case.number", 1)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "emp-5", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 1})
+	var in domain.ReleaseCaseInput
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedCase(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "emp-5"}, case_)
+	})
+	before := h.frozen()
+	err := h.call(domain.Actor{Role: domain.RoleClerk, ID: "emp-5"}, "/cases/"+case_.ID+"/release", `{}`, func() error {
+		_, err := h.svc.ReleaseCase(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "emp-5"}, case_.ID, in)
+		return err
+	})
+	h.allowedAgrees("ReleaseCase", allowed, err, true)
+	h.isErr(err, domain.ErrNotYourCase)
+	h.untouched(before)
+	h.journaled("ReleaseCase", "NotYourCase", "emp-5", "Clerk")
+}
+
 // Участник берёт заявку себе — сотрудника нет в given
 func TestScenario_l44_take(t *testing.T) {
 	h := newHarness(t)

@@ -110,6 +110,7 @@ export function buildIR(program: Program, source = 'tsp') {
   };
 
   // узел конкретного декоратора — чтобы ошибка подсвечивалась на нём, а не на всей модели
+  const decOf = (g: { first?: true }) => (g.first ? 'guardFirst' : 'guard');
   const decNode = (t: Type, dec: string, match?: (args: any[]) => boolean) =>
     ((t as any).decorators ?? []).find((d: any) =>
       d.decorator.name === dec && (!match || match(d.args.map((a: any) => a.jsValue))))?.node ?? t;
@@ -507,7 +508,9 @@ export function buildIR(program: Program, source = 'tsp') {
         (pd.checks ??= []).push({ kind: ch.kind, ...(ch.value !== undefined ? { value: typeof ch.value === 'bigint' ? Number(ch.value) : ch.value } : {}), error: ch.error.name });
       }
       // сначала форма ввода (по порядку параметров), потом правила бизнеса (@guard)
-      if (paramGuards.length) t.guards = [...paramGuards, ...(t.guards ?? [])];
+      // @guardFirst — до статуса, значит, и до формы ввода
+      const own = t.guards ?? [], early = own.filter((g: any) => g.first), rest = own.filter((g: any) => !g.first);
+      if (paramGuards.length || early.length) t.guards = [...early, ...paramGuards, ...rest];
   };
 
   // Все варианты invokesEach приводим к упорядоченному списку.
@@ -556,8 +559,10 @@ export function buildIR(program: Program, source = 'tsp') {
       if (get('forbidden', op)) cmd.forbidden = Object.fromEntries(get('forbidden', op).map((f: any) => [f.state.name, f.error.name]));
       if (get('otherwise', op)) cmd.otherwise = get('otherwise', op).name;
       if (get('guard', op)) cmd.guards = get('guard', op).map((g: any) => {
-        const x = { expr: g.expr, error: g.error.name, ...(g.name !== undefined ? { name: g.name } : {}) };
-        guardNodes.set(x, decNode(op, 'guard', ([e, , n]) => e === g.expr && n === g.name));
+        const x = { expr: g.expr, error: g.error.name, ...(g.name !== undefined ? { name: g.name } : {}), ...(g.first ? { first: true as const } : {}) };
+        const node = decNode(op, decOf(g), ([e, , n]) => e === g.expr && n === g.name);
+        guardNodes.set(x, node);
+        if (g.first && has('factory', op)) report(`${aggModel.name}.${opName}: @guardFirst — проверка до статуса записи, а у @factory записи ещё нет: нужен @guard`, node);
         return x;
       });
       if (get('emits', op)) cmd.emits = get('emits', op).map(name);
@@ -721,7 +726,8 @@ export function buildIR(program: Program, source = 'tsp') {
       for (const a of get('by', op) ?? []) { doc(a.enum.name, a.enum); doc(`${a.enum.name}.${a.name}`, a); }
       if (get('guard', op)) v.guards = get('guard', op).map((g: any) => {
         const x = { expr: g.expr, error: g.error.name, ...(g.name !== undefined ? { name: g.name } : {}) };
-        guardNodes.set(x, decNode(op, 'guard', ([e, , n]) => e === g.expr && n === g.name));
+        guardNodes.set(x, decNode(op, decOf(g), ([e, , n]) => e === g.expr && n === g.name));
+        if (g.first) report(`${where}: @guardFirst — только у команды: у представления нет статуса записи, нужен @guard`, decNode(op, 'guardFirst'));
         return x;
       });
       paramRules(where, op, v);
@@ -1237,7 +1243,7 @@ export function buildIR(program: Program, source = 'tsp') {
           if (names && Object.hasOwn(names, 'result')) report(`${aName}.${cName}: ${kind} «result» — имя занято записью после команды (@ensures): переименуйте`, op);
         hint = selfHint;
         for (const [gi, g] of (c.guards ?? []).entries()) {
-          const node = g.param ? op : decNode(op, 'guard', ([e]) => e === orig(g.expr));
+          const node = g.param ? op : decNode(op, decOf(g), ([e]) => e === orig(g.expr));
           const rc = ruleCall(ir, g.expr);
           if (!rc) { celAt(at(`${op0}.@guard#${gi}`, g.expr), node); continue; }
           // внешнее правило: аргументы — по типам параметров op

@@ -85,7 +85,7 @@ export function lintFindings({ ir, targets }: CompiledModel, conditions?: Condit
       const g = cmd!.guards![i] as any, site = `${key}.@guard#${i}`, written = (ir as any).checkWritten?.[site] ?? g.expr;
       redundant.add(site);
       warn('lint.redundant-guard', addresses.get(site) ?? site, `${key}: проверка «${written}» (${g.error}) не может отказать: её условие уже гарантируют проверки до неё. Уберите её или поставьте раньше.`,
-        op.decorators.find(x => x.decorator.name === 'guard' && x.args[0]?.jsValue === written)?.node ?? op, command);
+        op.decorators.find(x => ['guard', 'guardFirst'].includes(x.decorator.name) && x.args[0]?.jsValue === written)?.node ?? op, command);
     }
     // по id запись видна не всем, а список показывает её любому с той же ролью
     const open = command ? [] : openViewRoles((agg as any).read, (agg as any).views[name]);

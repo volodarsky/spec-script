@@ -268,6 +268,7 @@ export function redundantGuards(agg: Aggregate, cmd: Command): number[] {
   };
   const exprs = (cmd.guards ?? []).map(g => g.expr);
   return exprs.flatMap((e, i) => {
+    if (cmd.guards![i].first) return [];   // проверяется и в статусах, где команды нет: выводу «статус её разрешает» здесь не верим
     const before = i ? allowed(exprs.slice(0, i)) : undefined;
     if (!before?.ok) return [];
     const alone = allowed([e]), refused = allowed([...exprs.slice(0, i), `!(${e})`]);

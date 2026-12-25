@@ -416,7 +416,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     if (lets.length) li.push('**Расчёт** (по состоянию до команды)**:**\n' + lets.map(l =>
       `   - <a id="${letAnchor(name, cn, l.name)}"></a>${l.label} = ${celText(l.written, { ...cctx, def: true })}`).join('\n'));
     const guards = (c.guards ?? []).filter((g: any) => !g.param);
-    if (guards.length) li.push('**Проверки:**\n' + guards.map((g: any, i: number) => `   ${i + 1}. ${celText(g.expr, cctx)} — иначе ${errLink(g.error)}${ALLOWED_SKIP.has(`${name}.${cn}:${g.expr}`) ? ' *(только при вызове: кнопка может показаться, а команда — отказать)*' : ''}${evidence(name, cn, c.guards.indexOf(g))}`).join('\n'));
+    if (guards.length) li.push('**Проверки:**\n' + guards.map((g: any, i: number) => `   ${i + 1}. ${celText(g.expr, cctx)} — иначе ${errLink(g.error)}${g.first ? ' *(раньше статуса)*' : ''}${ALLOWED_SKIP.has(`${name}.${cn}:${g.expr}`) ? ' *(только при вызове: кнопка может показаться, а команда — отказать)*' : ''}${evidence(name, cn, c.guards.indexOf(g))}`).join('\n'));
 
     const assign = (agg: string, f: string, e: string, ectx: CelCtx) =>
       `\`${fieldL(agg, f)}\` ← ${celText(e, ectx, ir.aggregates[agg]?.fields[f])}`;

@@ -330,6 +330,7 @@ var commandLabels = map[string]string{
 	"UpdateExtra":           "UpdateExtra",
 	"Retitle":               "Retitle",
 	"TakeCase":              "TakeCase",
+	"ReleaseCase":           "ReleaseCase",
 	"AttachUnit":            "AttachUnit",
 	"GiveCase":              "GiveCase",
 	"PublishYear":           "PublishYear",
@@ -438,6 +439,7 @@ var errorLabels = map[string]string{
 	"ReviewExists":            "ReviewExists",
 	"RecordClosed":            "RecordClosed",
 	"DuplicateCase":           "DuplicateCase",
+	"NotYourCase":             "NotYourCase",
 	"KindLevelDown":           "KindLevelDown",
 	"TooEarlyToArchive":       "TooEarlyToArchive",
 	"CaseNotClosed":           "CaseNotClosed",
@@ -472,7 +474,7 @@ var errorLabels = map[string]string{
 
 // описания ошибок модели (doc-комментарий)
 var errorDocs = map[string]string{
-	"RecordClosed":            "Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).",
+	"NotYourCase":             "Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).",
 	"ExtraInvalid":            "Настраиваемые поля не соответствуют профилю своей версии.",
 	"DictionaryPeriodInvalid": "У значения справочника «действует по» раньше, чем «действует с».",
 	"DictionaryCodeInvalid":   "Код значения справочника не подходит под формат.",

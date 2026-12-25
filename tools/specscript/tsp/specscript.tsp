@@ -306,6 +306,13 @@ extern dec otherwise(target: Model | Operation, error: Model);
 extern dec guard(target: Operation, expr: valueof string, error: Model, name?: valueof string);
 
 /**
+ * Как @guard, но проверяется раньше статуса записи — сразу после роли (@by) и формы ввода. Для права на саму запись: чужой
+ * участник получает отказ о праве и не узнаёт по ответу, в каком она статусе: @guardFirst("self.ownerId == actor.id", NotYourDoc).
+ * Только у команды над существующей записью (не @factory и не представление). Несколько — сверху вниз, все до @guard.
+ */
+extern dec guardFirst(target: Operation, expr: valueof string, error: Model, name?: valueof string);
+
+/**
  * Формальный эффект команды: поле self <- CEL (по состоянию до команды). Вместе с @branch — общий эффект всех веток
  * (set ветки для того же поля — важнее).
  */

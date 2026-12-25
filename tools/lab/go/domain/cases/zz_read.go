@@ -87,7 +87,14 @@ func (s *CaseService) AllowedCase(ctx context.Context, actor Actor, xs ...*Case)
 				ok = append(ok, "Archive")
 			}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
-				ok = append(ok, "SetDeadline", "UpdateExtra", "Retitle", "TakeCase", "GiveCase")
+				ok = append(ok, "SetDeadline", "UpdateExtra", "Retitle", "TakeCase")
+			}
+			// ReleaseCase: has(self.ownerId) && self.ownerId == actor.id
+			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) && ((x.OwnerID != nil) && ((*x.OwnerID) == actor.ID)) {
+				ok = append(ok, "ReleaseCase")
+			}
+			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, CaseStatusOpen) {
+				ok = append(ok, "GiveCase")
 			}
 			res[i] = ok
 		}

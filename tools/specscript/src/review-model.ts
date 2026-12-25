@@ -105,7 +105,7 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
     ...x.lets.map(l => `  ${l.label} (${l.name}) = ${celText(l.written, { ir, agg, cmd, raw: true, def: true })}  ${where(l.location)}`.trimEnd()));
   if (x.guards.length) lines.push('Проверки по порядку (если условие ложно — отказ):');
   x.guards.forEach((g, i) => {
-    lines.push(`  ${i + 1}. ${expr(g.expr)} → ${label(g.error, g.error)}`);
+    lines.push(`  ${i + 1}. ${expr(g.expr)} → ${label(g.error, g.error)}${g.first ? ' (до статуса)' : ''}`);
     const k = x.checks?.[i];
     if (k) lines.push(`     ${!k.passed.length && !k.refused.length ? 'не достигнута ни одним сценарием'
       : `проход ${k.passed.length}; отказ: ${k.refused.length ? k.refused.join(', ') : 'нет примера'}`}  ${where(k.location)}`.trimEnd());

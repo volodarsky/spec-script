@@ -369,6 +369,14 @@ func (r TakeCaseRequest) input() (in domain.TakeCaseInput, err error) {
 	return in, nil
 }
 
+// ReleaseCaseRequest — тело POST /cases/{id}/release.
+type ReleaseCaseRequest struct {
+}
+
+func (r ReleaseCaseRequest) input() (in domain.ReleaseCaseInput, err error) {
+	return in, nil
+}
+
 // GiveCaseRequest — тело POST /cases/{id}/give.
 type GiveCaseRequest struct {
 	OwnerID *string `json:"ownerId"`
@@ -1627,6 +1635,39 @@ func cmdTakeCase(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		_, err = svc.TakeCase(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+	}
+}
+
+// cmdReleaseCase: POST /cases/{id}/release -> ReleaseCase.
+func cmdReleaseCase(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req ReleaseCaseRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.ReleaseCase(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return

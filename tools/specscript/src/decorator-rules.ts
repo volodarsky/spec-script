@@ -28,7 +28,7 @@ export const RULES: Record<string, Rule> = {
   ref: { many: true }, refs: {}, unique: { where: 'field' }, number: { where: 'field' },
   dictionary: {}, dictionaryLabels: {}, dictionaryValue: {}, editable: {}, codePattern: {}, externalRule: {},
   notify: { many: true }, unnotify: { many: true }, commands: {}, views: {},
-  by: { where: 'operation' }, guard: { where: 'operation', many: true },
+  by: { where: 'operation' }, guard: { where: 'operation', many: true }, guardFirst: { where: 'operation', many: true },
   from: { where: 'command' }, to: { where: 'command' }, forbidden: { where: 'command', by: first, what: k => `для ${k}` }, otherwise: { where: 'decision' },
   effect: { where: 'command', by: first, what: quoted }, emits: { where: 'command' },
   // повтор с тем же именем — ошибка в ir.ts
@@ -142,7 +142,7 @@ export function decoratorProblems(program: Program, report: Report) {
       }
     };
     const sorted = (n: string) => [...(by.get(n) ?? [])].sort((a, b) => a.node.pos - b.node.pos);
-    const guards = sorted('guard');
+    const guards = [...sorted('guardFirst'), ...sorted('guard')];
     check('guard', guards.map(d => ({ name: text(d.args[2]), node: d.node, taken: guards.map(x => nameOf(x.args[1])) })));
     check('readGuard', sorted('readGuard').map(d => ({ name: text(d.args[1]), node: d.node, taken: [] })));
     const branches = sorted('branch').map(d => ({ d, opts: entriesOf(d.args[0]?.value) ?? [] }));

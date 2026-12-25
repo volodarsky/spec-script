@@ -135,14 +135,17 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
   const checked = params.filter(([n, p]: [string, any]) => p.type === 'enum' || (p.type === 'list' && p.of?.type === 'enum')
     || jsonInteger(p) || p.type === 'json' || refs.has(n));
   if (checked.length) prologue.push(mk('input', { at: src?.declaration, name: checked.map(([n]) => n).join(', '), fails: ['InvalidInput'] }));
+  const guardOps = (c.guards ?? []).map((g, i) => {
+    const site = `${op}.@guard#${i}`, rule = ruleCall(ir, g.expr);
+    return mk('guard', { index: i, at: src?.declaration, sites: [site], sees: 'before', fails: [g.error, ...(rule ? ['RulesMissing'] : [])] });
+  });
+  const early = (o: Op) => !!c.guards![o.index!].first;   // @guardFirst — до статуса
+  prologue.push(...guardOps.filter(early));
   if (!F) {
     const errs = [...new Set([...Object.values(c.forbidden ?? {}), ...sharedRefusals(a, command).map(r => r.error)])];
     prologue.push(mk('status', { at: src?.declaration, name: transitionSources(c).join(', '), fails: [...errs, 'NotDecided'] }));
   }
-  (c.guards ?? []).forEach((g, i) => {
-    const site = `${op}.@guard#${i}`, rule = ruleCall(ir, g.expr);
-    prologue.push(mk('guard', { index: i, at: src?.declaration, sites: [site], sees: 'before', fails: [g.error, ...(rule ? ['RulesMissing'] : [])] }));
-  });
+  prologue.push(...guardOps.filter(o => !early(o)));
   if (F) prologue.push(mk('factory-id', { at: src?.declaration, sites: c.factory!.id ? [`${op}.@factory.id`] : [], writes: { to: 'self.id' } }));
   const bs = branchesOf(c);
   prologue.push(mk('branch', { sites: bs.map((_, bi) => `${op}#${bi}.when`).filter(s => index.all.some(x => x.site === s)),
@@ -448,7 +451,9 @@ export function structureProblems(ir: IR, p: CommandPlan): string[] {
   exactly('пролог', pro, 'factory-id', F ? ['factory-id'] : []);
   exactly('пролог', pro, 'branch', ['branch']);
   for (let i = 1; i < pro.length; i++) {
-    const r0 = PROLOGUE.indexOf(pro[i - 1].kind), r1 = PROLOGUE.indexOf(pro[i].kind);
+    // @guardFirst стоит между вводом и статусом
+    const rank = (o: Op) => PROLOGUE.indexOf(o.kind) - (o.kind === 'guard' && c.guards?.[o.index!]?.first ? 1.5 : 0);
+    const r0 = rank(pro[i - 1]), r1 = rank(pro[i]);
     if (r1 < r0 || (r1 === r0 && pro[i].kind === 'guard' && pro[i].index! < pro[i - 1].index!)) out.push(`пролог: ${tag(pro[i - 1])} раньше ${tag(pro[i])}`);
   }
   for (const o of pro) if (o.kind === 'guard' && o.sees !== 'before') out.push(`пролог: ${tag(o)} видит ${o.sees ?? '—'}, а не запись до команды`);

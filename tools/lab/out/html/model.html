@@ -285,6 +285,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#updateextra" data-key="Case.UpdateExtra" data-name="UpdateExtra"><small>Команда · Заявка</small><b>UpdateExtra</b><code>Case.UpdateExtra</code></a>
 <a href="#retitle" data-key="Case.Retitle" data-name="Retitle"><small>Команда · Заявка</small><b>Retitle</b><code>Case.Retitle</code></a>
 <a href="#takecase" data-key="Case.TakeCase" data-name="TakeCase"><small>Команда · Заявка</small><b>TakeCase</b><code>Case.TakeCase</code></a>
+<a href="#releasecase" data-key="Case.ReleaseCase" data-name="ReleaseCase"><small>Команда · Заявка</small><b>ReleaseCase</b><code>Case.ReleaseCase</code><span>Отказаться от заявки: чужой сотрудник узнаёт только то, что заявка не его, а не её статус.</span></a>
 <a href="#attachunit" data-key="Case.AttachUnit" data-name="AttachUnit"><small>Команда · Заявка</small><b>AttachUnit</b><code>Case.AttachUnit</code></a>
 <a href="#givecase" data-key="Case.GiveCase" data-name="GiveCase"><small>Команда · Заявка</small><b>GiveCase</b><code>Case.GiveCase</code></a>
 <a href="#caseflow" data-key="Case.CaseFlow" data-name="CaseFlow"><small>Представление · Заявка</small><b>CaseFlow</b><code>Case.CaseFlow</code></a>
@@ -620,7 +621,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#case">7. Заявка</a> — Заявка: её id получают другие системы.<ul>
 <li><a href="#case-states">7.1. Статусы</a></li>
 <li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li>
-<li><a href="#case-commands">7.3. Команды</a>: <a href="#open">Open</a> · <a href="#addtask">AddTask</a> · <a href="#addtasktaken">AddTaskTaken</a> · <a href="#remark">Remark</a> · <a href="#close">Close</a> · <a href="#plan">Plan</a> · <a href="#fork">Fork</a> · <a href="#startreview">StartReview</a> · <a href="#requestextension">RequestExtension</a> · <a href="#setkind">SetKind</a> · <a href="#setchannels">SetChannels</a> · <a href="#escalate">Escalate</a> · <a href="#split">Split</a> · <a href="#archive">Archive</a> · <a href="#setdeadline">SetDeadline</a> · <a href="#updateextra">UpdateExtra</a> · <a href="#retitle">Retitle</a> · <a href="#takecase">TakeCase</a> · <a href="#attachunit">AttachUnit</a> · <a href="#givecase">GiveCase</a></li>
+<li><a href="#case-commands">7.3. Команды</a>: <a href="#open">Open</a> · <a href="#addtask">AddTask</a> · <a href="#addtasktaken">AddTaskTaken</a> · <a href="#remark">Remark</a> · <a href="#close">Close</a> · <a href="#plan">Plan</a> · <a href="#fork">Fork</a> · <a href="#startreview">StartReview</a> · <a href="#requestextension">RequestExtension</a> · <a href="#setkind">SetKind</a> · <a href="#setchannels">SetChannels</a> · <a href="#escalate">Escalate</a> · <a href="#split">Split</a> · <a href="#archive">Archive</a> · <a href="#setdeadline">SetDeadline</a> · <a href="#updateextra">UpdateExtra</a> · <a href="#retitle">Retitle</a> · <a href="#takecase">TakeCase</a> · <a href="#releasecase">ReleaseCase</a> · <a href="#attachunit">AttachUnit</a> · <a href="#givecase">GiveCase</a></li>
 <li><a href="#case-views">7.4. Представления</a>: <a href="#caseflow">CaseFlow</a> · <a href="#overdue">Overdue</a> · <a href="#highpriority">HighPriority</a> · <a href="#closedsince">ClosedSince</a> · <a href="#casesofunit">CasesOfUnit</a> · <a href="#ownersofunit">OwnersOfUnit</a> · <a href="#byownername">ByOwnerName</a> · <a href="#registry">Registry</a> · <a href="#byarchived">ByArchived</a> · <a href="#search">Search</a> · <a href="#notownedby">NotOwnedBy</a> · <a href="#bydeadline">ByDeadline</a></li>
 <li><a href="#case-fields">7.5. Поля</a></li>
 </ul>
@@ -2026,21 +2027,21 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Создание:</strong> <a href="#open">Open</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Open">Open</option><option value="Closed">Closed</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Case.Open">Open</option><option value="Case.Close">Close</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><label>Путь сценария <select data-filter="path"><option value="">любой</option><option value="l112/case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</option><option value="l113/flow-guarantees">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</option></select></label><button type="button">Сбросить</button><output></output></div>
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Case"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="394" viewBox="0 0 210 394" role="group" aria-labelledby="fsm-Case-title"><title id="fsm-Case-title">Case · все переходы</title><defs><marker id="fsm-Case-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Case-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Case-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Open" data-keep="Case.AddTask Case.AddTaskTaken Case.Remark Case.Plan Case.Fork Case.StartReview Case.RequestExtension Case.SetKind Case.SetChannels Case.Escalate Case.Split Case.SetDeadline Case.UpdateExtra Case.Retitle Case.TakeCase Case.AttachUnit Case.GiveCase"><title>Open · Статус не меняют — AddTask, AddTaskTaken, Remark, Plan, Fork, StartReview, RequestExtension, SetKind, SetChannels, Escalate, Split, SetDeadline, UpdateExtra, Retitle, TakeCase, AttachUnit, GiveCase</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Open</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Case-keep-0"><text class="minor" y="28.5">Без смены · 17</text></a></g><g transform="translate(105 338.5)" class="fsm-node final" data-state="Closed" data-keep="Case.Archive"><title>Closed · Статус не меняют — Archive</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Closed</text><text class="minor" y="4.5">конечный</text><a href="#fsm-Case-keep-1"><text class="minor" y="28.5">Без смены · 1</text></a></g><a href="#fsm-Case-create-0" data-branches="fsm-Case-create-0" aria-label="Создание → Open → Open · подтверждено 1 из 1"><title>Создание → Open → Open · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">Open</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Case-edge-0" data-branches="fsm-Case-edge-0" aria-label="Open → Close → Closed · подтверждено 1 из 1"><title>Open → Close → Closed · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">Close</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Case"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="394" viewBox="0 0 210 394" role="group" aria-labelledby="fsm-Case-title"><title id="fsm-Case-title">Case · все переходы</title><defs><marker id="fsm-Case-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Case-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Case-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Open" data-keep="Case.AddTask Case.AddTaskTaken Case.Remark Case.Plan Case.Fork Case.StartReview Case.RequestExtension Case.SetKind Case.SetChannels Case.Escalate Case.Split Case.SetDeadline Case.UpdateExtra Case.Retitle Case.TakeCase Case.ReleaseCase Case.AttachUnit Case.GiveCase"><title>Open · Статус не меняют — AddTask, AddTaskTaken, Remark, Plan, Fork, StartReview, RequestExtension, SetKind, SetChannels, Escalate, Split, SetDeadline, UpdateExtra, Retitle, TakeCase, ReleaseCase, AttachUnit, GiveCase</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Open</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Case-keep-0"><text class="minor" y="28.5">Без смены · 18</text></a></g><g transform="translate(105 338.5)" class="fsm-node final" data-state="Closed" data-keep="Case.Archive"><title>Closed · Статус не меняют — Archive</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Closed</text><text class="minor" y="4.5">конечный</text><a href="#fsm-Case-keep-1"><text class="minor" y="28.5">Без смены · 1</text></a></g><a href="#fsm-Case-create-0" data-branches="fsm-Case-create-0" aria-label="Создание → Open → Open · подтверждено 1 из 1"><title>Создание → Open → Open · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">Open</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Case-edge-0" data-branches="fsm-Case-edge-0" aria-label="Open → Close → Closed · подтверждено 1 из 1"><title>Open → Close → Closed · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">Close</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
 <figure class="lane" id="fsm-Case-create-0" data-from="@start" data-to="Open" data-op="Case.Open" data-roles="Clerk" tabindex="-1"><figcaption><a href="#open">Новая запись → Open → Open</a></figcaption><p>Кто может выполнить — Clerk</p><p>События — CaseOpened</p><div class="witness"><p>Подтверждено сценариями · 4</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-open-ok">Открыть заявку — id выдаёт код (UUID)</a>: Clerk</li><li><a href="scenarios.html#sc-l34-number-next">Номера заявок из given заняты — новая получает следующий</a>: Clerk</li><li><a href="scenarios.html#sc-l36-repeat">Повтор — фабрика создаёт связь, если указано предыдущее обращение</a>: Clerk</li><li><a href="scenarios.html#sc-l36-no-repeat">Без предыдущего обращения связи нет</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 4</summary><ul><li><a href="scenarios.html#sc-open-ok">Открыть заявку — id выдаёт код (UUID)</a></li><li><a href="scenarios.html#sc-l34-number-next">Номера заявок из given заняты — новая получает следующий</a></li><li><a href="scenarios.html#sc-l36-repeat">Повтор — фабрика создаёт связь, если указано предыдущее обращение</a></li><li><a href="scenarios.html#sc-l36-no-repeat">Без предыдущего обращения связи нет</a></li></ul></details></figure>
 </details>
 <details class="from"><summary>Из статуса «Open» <span class="note">переходов: 1</span></summary>
 <figure class="lane" id="fsm-Case-edge-0" data-from="Open" data-to="Closed" data-op="Case.Close" data-roles="Clerk" tabindex="-1"><figcaption><a href="#close">Open → Close → Closed</a></figcaption><p>Кто может выполнить — Clerk</p><p>События — CaseClosed</p><div class="witness"><p>Подтверждено сценариями · 5</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a>: Clerk</li><li><a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a>: Clerk</li><li><a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a>: <a href="scenarios.html#sc-l112-case-flow.5">шаг 5</a> — Clerk</li><li><a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a>: Clerk</li><li><a href="scenarios.html#sc-l113-flow-guarantees">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</a>: <a href="scenarios.html#sc-l113-flow-guarantees.2">шаг 2</a> — Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 5</summary><ul><li><a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a></li><li><a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a></li><li><a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a></li><li><a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a></li><li><a href="scenarios.html#sc-l113-flow-guarantees.2">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a></li></ul></details></figure>
-<p id="fsm-Case-keep-0" class="note">Статус не меняют: <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#remark">Remark</a>, <a href="#plan">Plan</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#requestextension">RequestExtension</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#escalate">Escalate</a>, <a href="#split">Split</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#retitle">Retitle</a>, <a href="#takecase">TakeCase</a>, <a href="#attachunit">AttachUnit</a>, <a href="#givecase">GiveCase</a>.</p>
+<p id="fsm-Case-keep-0" class="note">Статус не меняют: <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#remark">Remark</a>, <a href="#plan">Plan</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#requestextension">RequestExtension</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#escalate">Escalate</a>, <a href="#split">Split</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#retitle">Retitle</a>, <a href="#takecase">TakeCase</a>, <a href="#releasecase">ReleaseCase</a>, <a href="#attachunit">AttachUnit</a>, <a href="#givecase">GiveCase</a>.</p>
 </details>
 <details class="from"><summary>Из статуса «Closed» — конечный <span class="note">переходов нет</span></summary>
 <p id="fsm-Case-keep-1" class="note">Статус не меняют: <a href="#archive">Archive</a>.</p>
 </details>
 <details class="paths"><summary>Пути сценариев с шагами · 2</summary><div data-path="l112/case-flow"><p><a href="scenarios.html#sc-l112-case-flow">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</a></p><ol><li value="1" data-step="1" data-at="Open"><a href="scenarios.html#sc-l112-case-flow.1">AddTask</a> из «Open»: статус не меняется</li><li value="5" data-step="5" data-at="Open" data-targets="fsm-Case-edge-0"><a href="scenarios.html#sc-l112-case-flow.5">Close</a> из «Open»: <a href="#fsm-Case-edge-0">Open → Closed</a></li></ol></div><div data-path="l113/flow-guarantees"><p><a href="scenarios.html#sc-l113-flow-guarantees">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</a></p><ol><li value="2" data-step="2" data-at="Open" data-targets="fsm-Case-edge-0"><a href="scenarios.html#sc-l113-flow-guarantees.2">Close</a> из «Open»: <a href="#fsm-Case-edge-0">Open → Closed</a></li><li value="3" data-step="3" data-at="Closed" data-refused><a href="scenarios.html#sc-l113-flow-guarantees.3">Close</a> из «Closed»: <span class="refusal">отказ «RecordClosed»</span></li></ol></div></details>
 </div>
-<p>Не меняют статус: <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#archive">Archive</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#takecase">TakeCase</a>, <a href="#givecase">GiveCase</a>.</p>
+<p>Не меняют статус: <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#archive">Archive</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#takecase">TakeCase</a>, <a href="#releasecase">ReleaseCase</a>, <a href="#givecase">GiveCase</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
 <div class="table"><table>
 <thead>
@@ -2089,7 +2090,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Точки анализа: объявленный начальный «Open»; <a href="#open">Open</a> → «Open».</li>
 <li>От создания достижимы все статусы: «Open», «Closed».</li>
 <li>Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.</li>
-<li>Условия зависят от данных и разобраны не полностью у <a href="#close">Close</a>, <a href="#requestextension">RequestExtension</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#archive">Archive</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#attachunit">AttachUnit</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
+<li>Условия зависят от данных и разобраны не полностью у <a href="#close">Close</a>, <a href="#requestextension">RequestExtension</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#archive">Archive</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#releasecase">ReleaseCase</a>, <a href="#attachunit">AttachUnit</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
 <h3 id="case-matrix"><a id="7-2-что-можно-в-каждом-статусе"></a>7.2. Что можно в каждом статусе</h3>
@@ -2114,6 +2115,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <th><a href="#updateextra">UpdateExtra</a></th>
 <th><a href="#retitle">Retitle</a></th>
 <th><a href="#takecase">TakeCase</a></th>
+<th><a href="#releasecase">ReleaseCase</a></th>
 <th><a href="#attachunit">AttachUnit</a></th>
 <th><a href="#givecase">GiveCase</a></th>
 </tr>
@@ -2133,6 +2135,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>✓</td>
 <td>✓</td>
 <td>✗ CaseNotClosed</td>
+<td>✓</td>
 <td>✓</td>
 <td>✓</td>
 <td>✓</td>
@@ -2159,6 +2162,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>✗ RecordClosed (конечный)</td>
 <td>✗ RecordClosed (конечный)</td>
 <td>✗ RecordClosed (конечный)</td>
+<td>✗ CaseNotOpen</td>
 <td>✗ CaseNotOpen</td>
 <td>✗ RecordClosed (конечный)</td>
 </tr>
@@ -2677,7 +2681,66 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l44-take">Участник берёт заявку себе — сотрудника нет в given</a></li>
 </ul>
-<h4 id="attachunit">AttachUnit</h4>
+<h4 id="releasecase">ReleaseCase</h4>
+<p>Отказаться от заявки: чужой сотрудник узнаёт только то, что заявка не его, а не её статус.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Когда:</strong> «Open» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «Closed» — <a href="#casenotopen">CaseNotOpen</a>.</li>
+<li><strong>Проверки:</strong><ol>
+<li><code>ownerId</code> указан <strong>и</strong> <code>ownerId</code> = <strong>тот, кто выполняет</strong> — иначе <a href="#notyourcase">NotYourCase</a> <em>(раньше статуса)</em> · <a href="#evidence-case-releasecase-guard-notyourcase">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>ownerId</code> ← нет значения.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-kno_case-owner_id"><code>kno_case.owner_id</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-release-own">Сотрудник отказывается от своей заявки</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-release-own-closed">Своя закрытая заявка — отказ по статусу</a> (CaseNotOpen) · <a href="scenarios.html#sc-release-foreign-closed">Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)</a> (NotYourCase)</li>
+</ul>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-case-releasecase-guard-notyourcase"></a><a id="evidence-case-releasecase-guard-0"></a><strong>has(self.ownerId) &amp;&amp; self.ownerId == actor.id → NotYourCase</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-release-own">Сотрудник отказывается от своей заявки</a></li>
+<li><a href="scenarios.html#sc-release-own-closed">Своя закрытая заявка — отказ по статусу</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-release-foreign-closed">Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>has(self.ownerId) &amp;&amp; self.ownerId == actor.id</td>
+<td>2: <a href="scenarios.html#sc-release-own">Сотрудник отказывается от своей заявки</a>; <a href="scenarios.html#sc-release-own-closed">Своя закрытая заявка — отказ по статусу</a></td>
+<td>1: <a href="scenarios.html#sc-release-foreign-closed">Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)</a></td>
+</tr>
+<tr>
+<td>↳ has(self.ownerId)</td>
+<td>3: <a href="scenarios.html#sc-release-foreign-closed">Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)</a>; <a href="scenarios.html#sc-release-own">Сотрудник отказывается от своей заявки</a>; …</td>
+<td>—</td>
+</tr>
+<tr>
+<td>↳ self.ownerId == actor.id</td>
+<td>2: <a href="scenarios.html#sc-release-own">Сотрудник отказывается от своей заявки</a>; <a href="scenarios.html#sc-release-own-closed">Своя закрытая заявка — отказ по статусу</a></td>
+<td>1: <a href="scenarios.html#sc-release-foreign-closed">Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="attachunit">AttachUnit</h4>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
 <li><strong>Параметры:</strong> <em>newUnitId</em> (ссылка: unit).</li>
@@ -6991,7 +7054,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="casenotopen"></a>CaseNotOpen</td>
 <td><code>CaseNotOpen</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a></td>
-<td><a href="#finish">Finish</a>, <a href="#close">Close</a>, <a href="#attachunit">AttachUnit</a>, <a href="#renameperiod">RenamePeriod</a></td>
+<td><a href="#finish">Finish</a>, <a href="#close">Close</a>, <a href="#releasecase">ReleaseCase</a>, <a href="#attachunit">AttachUnit</a>, <a href="#renameperiod">RenamePeriod</a></td>
 </tr>
 <tr>
 <td><a id="reviewexists"></a>ReviewExists</td>
@@ -7002,7 +7065,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tr>
 <td><a id="recordclosed"></a>RecordClosed</td>
 <td><code>RecordClosed</code></td>
-<td>Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).</td>
+<td><em>пример:</em> <a href="scenarios.html#sc-l113-flow-guarantees.3">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3</a></td>
 <td><a href="#finishreview">FinishReview</a>, <a href="#rescore">Rescore</a>, <a href="#annotate">Annotate</a>, <a href="#finish">Finish</a>, <a href="#cancel">Cancel</a>, <a href="#addtask">AddTask</a>, <a href="#addtasktaken">AddTaskTaken</a>, <a href="#remark">Remark</a>, <a href="#close">Close</a>, <a href="#plan">Plan</a>, <a href="#fork">Fork</a>, <a href="#startreview">StartReview</a>, <a href="#requestextension">RequestExtension</a>, <a href="#setkind">SetKind</a>, <a href="#setchannels">SetChannels</a>, <a href="#escalate">Escalate</a>, <a href="#split">Split</a>, <a href="#setdeadline">SetDeadline</a>, <a href="#updateextra">UpdateExtra</a>, <a href="#retitle">Retitle</a>, <a href="#takecase">TakeCase</a>, <a href="#givecase">GiveCase</a>, <a href="#allocate">Allocate</a>, <a href="#remind">Remind</a>, <a href="#remindlater">RemindLater</a>, <a href="#shiftdeadline">ShiftDeadline</a>, <a href="#closeticket">CloseTicket</a></td>
 </tr>
 <tr>
@@ -7010,6 +7073,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>DuplicateCase</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-l34-duplicate">Такая заявка подразделения уже есть — отказ (длинное имя индекса)</a></td>
 <td></td>
+</tr>
+<tr>
+<td><a id="notyourcase"></a>NotYourCase</td>
+<td><code>NotYourCase</code></td>
+<td>Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).</td>
+<td><a href="#releasecase">ReleaseCase</a></td>
 </tr>
 <tr>
 <td><a id="kindleveldown"></a>KindLevelDown</td>

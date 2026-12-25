@@ -169,6 +169,7 @@ var ErrNoAttempt = core.ErrNoAttempt
 var ErrNotAllocated = core.ErrNotAllocated
 var ErrNotEnough = core.ErrNotEnough
 var ErrNothingFree = core.ErrNothingFree
+var ErrNotYourCase = core.ErrNotYourCase
 var ErrPaymentDone = core.ErrPaymentDone
 var ErrQuietHours = core.ErrQuietHours
 var ErrReadingWentBack = core.ErrReadingWentBack
@@ -367,6 +368,7 @@ type RegistryQuery = core.RegistryQuery
 var RegistrySortable = core.RegistrySortable
 
 type RejectInput = core.RejectInput
+type ReleaseCaseInput = core.ReleaseCaseInput
 type RemarkInput = core.RemarkInput
 type RemindInput = core.RemindInput
 type RemindLaterInput = core.RemindLaterInput

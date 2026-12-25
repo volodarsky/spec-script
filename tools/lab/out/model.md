@@ -165,7 +165,7 @@ flowchart LR
 - [7. Заявка](#case) — Заявка: её id получают другие системы.
    - [7.1. Статусы](#case-states)
    - [7.2. Что можно в каждом статусе](#case-matrix)
-   - [7.3. Команды](#case-commands): [Open](#open) · [AddTask](#addtask) · [AddTaskTaken](#addtasktaken) · [Remark](#remark) · [Close](#close) · [Plan](#plan) · [Fork](#fork) · [StartReview](#startreview) · [RequestExtension](#requestextension) · [SetKind](#setkind) · [SetChannels](#setchannels) · [Escalate](#escalate) · [Split](#split) · [Archive](#archive) · [SetDeadline](#setdeadline) · [UpdateExtra](#updateextra) · [Retitle](#retitle) · [TakeCase](#takecase) · [AttachUnit](#attachunit) · [GiveCase](#givecase)
+   - [7.3. Команды](#case-commands): [Open](#open) · [AddTask](#addtask) · [AddTaskTaken](#addtasktaken) · [Remark](#remark) · [Close](#close) · [Plan](#plan) · [Fork](#fork) · [StartReview](#startreview) · [RequestExtension](#requestextension) · [SetKind](#setkind) · [SetChannels](#setchannels) · [Escalate](#escalate) · [Split](#split) · [Archive](#archive) · [SetDeadline](#setdeadline) · [UpdateExtra](#updateextra) · [Retitle](#retitle) · [TakeCase](#takecase) · [ReleaseCase](#releasecase) · [AttachUnit](#attachunit) · [GiveCase](#givecase)
    - [7.4. Представления](#case-views): [CaseFlow](#caseflow) · [Overdue](#overdue) · [HighPriority](#highpriority) · [ClosedSince](#closedsince) · [CasesOfUnit](#casesofunit) · [OwnersOfUnit](#ownersofunit) · [ByOwnerName](#byownername) · [Registry](#registry) · [ByArchived](#byarchived) · [Search](#search) · [NotOwnedBy](#notownedby) · [ByDeadline](#bydeadline)
    - [7.5. Поля](#case-fields)
 - [8. WorkCalendar](#workcalendar) — Производственный календарь года: id — год. L-61: правило с рабочими днями — и в allowed.
@@ -1196,7 +1196,7 @@ stateDiagram-v2
   Closed --> [*]
 ```
 
-Не меняют статус: [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Fork](#fork), [StartReview](#startreview), [SetKind](#setkind), [SetChannels](#setchannels), [Archive](#archive), [SetDeadline](#setdeadline), [UpdateExtra](#updateextra), [TakeCase](#takecase), [GiveCase](#givecase).
+Не меняют статус: [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Fork](#fork), [StartReview](#startreview), [SetKind](#setkind), [SetChannels](#setchannels), [Archive](#archive), [SetDeadline](#setdeadline), [UpdateExtra](#updateextra), [TakeCase](#takecase), [ReleaseCase](#releasecase), [GiveCase](#givecase).
 
 <details><summary>Переходы списком</summary>
 
@@ -1224,17 +1224,17 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «Open»; [Open](#open) → «Open».
 - От создания достижимы все статусы: «Open», «Closed».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
-- Условия зависят от данных и разобраны не полностью у [Close](#close), [RequestExtension](#requestextension), [SetKind](#setkind), [SetChannels](#setchannels), [Archive](#archive), [UpdateExtra](#updateextra), [AttachUnit](#attachunit): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Close](#close), [RequestExtension](#requestextension), [SetKind](#setkind), [SetChannels](#setchannels), [Archive](#archive), [UpdateExtra](#updateextra), [ReleaseCase](#releasecase), [AttachUnit](#attachunit): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="case-matrix"></a>
 
 ### 7.2. Что можно в каждом статусе
 
-| Статус | [AddTask](#addtask) | [AddTaskTaken](#addtasktaken) | [Remark](#remark) | [Close](#close) | [Plan](#plan) | [Fork](#fork) | [StartReview](#startreview) | [RequestExtension](#requestextension) | [SetKind](#setkind) | [SetChannels](#setchannels) | [Escalate](#escalate) | [Split](#split) | [Archive](#archive) | [SetDeadline](#setdeadline) | [UpdateExtra](#updateextra) | [Retitle](#retitle) | [TakeCase](#takecase) | [AttachUnit](#attachunit) | [GiveCase](#givecase) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Open | ✓ | ✓ | ✓ | → Closed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ CaseNotClosed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Closed | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✓ | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ CaseNotOpen | ✗ RecordClosed (конечный) |
+| Статус | [AddTask](#addtask) | [AddTaskTaken](#addtasktaken) | [Remark](#remark) | [Close](#close) | [Plan](#plan) | [Fork](#fork) | [StartReview](#startreview) | [RequestExtension](#requestextension) | [SetKind](#setkind) | [SetChannels](#setchannels) | [Escalate](#escalate) | [Split](#split) | [Archive](#archive) | [SetDeadline](#setdeadline) | [UpdateExtra](#updateextra) | [Retitle](#retitle) | [TakeCase](#takecase) | [ReleaseCase](#releasecase) | [AttachUnit](#attachunit) | [GiveCase](#givecase) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open | ✓ | ✓ | ✓ | → Closed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ CaseNotClosed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Closed | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✓ | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ CaseNotOpen | ✗ CaseNotOpen | ✗ RecordClosed (конечный) |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
@@ -1652,6 +1652,48 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`kno_case.owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
 - **Примеры:** [Участник берёт заявку себе — сотрудника нет в given](scenarios.md#sc-l44-take)
+
+<a id="releasecase"></a>
+
+#### ReleaseCase
+
+Отказаться от заявки: чужой сотрудник узнаёт только то, что заявка не его, а не её статус.
+
+- **Кто:** Clerk.
+- **Когда:** «Open» — статус не меняется.
+- **Отказ по статусу:** «Closed» — [CaseNotOpen](#casenotopen).
+- **Проверки:**
+   1. `ownerId` указан **и** `ownerId` = **тот, кто выполняет** — иначе [NotYourCase](#notyourcase) *(раньше статуса)* · [Сценарии](#evidence-case-releasecase-guard-notyourcase)
+- **Меняет:** `ownerId` ← нет значения.
+- **Где это видно:**
+   - колонки: [`kno_case.owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
+- **Примеры:** [Сотрудник отказывается от своей заявки](scenarios.md#sc-release-own)
+- **Отказы:** [Своя закрытая заявка — отказ по статусу](scenarios.md#sc-release-own-closed) (CaseNotOpen) · [Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)](scenarios.md#sc-release-foreign-closed) (NotYourCase)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-case-releasecase-guard-notyourcase"></a><a id="evidence-case-releasecase-guard-0"></a>**has(self.ownerId) && self.ownerId == actor.id → NotYourCase**
+  - **Условие выполнено · 2**
+    - [Сотрудник отказывается от своей заявки](scenarios.md#sc-release-own)
+    - [Своя закрытая заявка — отказ по статусу](scenarios.md#sc-release-own-closed)
+  - **Отказ на этом условии · 1**
+    - [Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)](scenarios.md#sc-release-foreign-closed)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| has(self.ownerId) && self.ownerId == actor.id | 2: [Сотрудник отказывается от своей заявки](scenarios.md#sc-release-own); [Своя закрытая заявка — отказ по статусу](scenarios.md#sc-release-own-closed) | 1: [Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)](scenarios.md#sc-release-foreign-closed) |
+| ↳ has(self.ownerId) | 3: [Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)](scenarios.md#sc-release-foreign-closed); [Сотрудник отказывается от своей заявки](scenarios.md#sc-release-own); … | — |
+| ↳ self.ownerId == actor.id | 2: [Сотрудник отказывается от своей заявки](scenarios.md#sc-release-own); [Своя закрытая заявка — отказ по статусу](scenarios.md#sc-release-own-closed) | 1: [Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)](scenarios.md#sc-release-foreign-closed) |
+
+</details>
 
 <a id="attachunit"></a>
 
@@ -4852,10 +4894,11 @@ stateDiagram-v2
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
-| <a id="casenotopen"></a>CaseNotOpen | `CaseNotOpen` | *пример:* [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) | [Finish](#finish), [Close](#close), [AttachUnit](#attachunit), [RenamePeriod](#renameperiod) |
+| <a id="casenotopen"></a>CaseNotOpen | `CaseNotOpen` | *пример:* [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) | [Finish](#finish), [Close](#close), [ReleaseCase](#releasecase), [AttachUnit](#attachunit), [RenamePeriod](#renameperiod) |
 | <a id="reviewexists"></a>ReviewExists | `ReviewExists` | *пример:* [Вторую проверку той же заявки не начать](scenarios.md#sc-l66-start-review-twice) |  |
-| <a id="recordclosed"></a>RecordClosed | `RecordClosed` | Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab). | [FinishReview](#finishreview), [Rescore](#rescore), [Annotate](#annotate), [Finish](#finish), [Cancel](#cancel), [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Remark](#remark), [Close](#close), [Plan](#plan), [Fork](#fork), [StartReview](#startreview), [RequestExtension](#requestextension), [SetKind](#setkind), [SetChannels](#setchannels), [Escalate](#escalate), [Split](#split), [SetDeadline](#setdeadline), [UpdateExtra](#updateextra), [Retitle](#retitle), [TakeCase](#takecase), [GiveCase](#givecase), [Allocate](#allocate), [Remind](#remind), [RemindLater](#remindlater), [ShiftDeadline](#shiftdeadline), [CloseTicket](#closeticket) |
+| <a id="recordclosed"></a>RecordClosed | `RecordClosed` | *пример:* [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3](scenarios.md#sc-l113-flow-guarantees.3) | [FinishReview](#finishreview), [Rescore](#rescore), [Annotate](#annotate), [Finish](#finish), [Cancel](#cancel), [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Remark](#remark), [Close](#close), [Plan](#plan), [Fork](#fork), [StartReview](#startreview), [RequestExtension](#requestextension), [SetKind](#setkind), [SetChannels](#setchannels), [Escalate](#escalate), [Split](#split), [SetDeadline](#setdeadline), [UpdateExtra](#updateextra), [Retitle](#retitle), [TakeCase](#takecase), [GiveCase](#givecase), [Allocate](#allocate), [Remind](#remind), [RemindLater](#remindlater), [ShiftDeadline](#shiftdeadline), [CloseTicket](#closeticket) |
 | <a id="duplicatecase"></a>DuplicateCase | `DuplicateCase` | *пример:* [Такая заявка подразделения уже есть — отказ (длинное имя индекса)](scenarios.md#sc-l34-duplicate) |  |
+| <a id="notyourcase"></a>NotYourCase | `NotYourCase` | Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab). | [ReleaseCase](#releasecase) |
 | <a id="kindleveldown"></a>KindLevelDown | `KindLevelDown` | *пример:* [Ниже по уровню — нельзя](scenarios.md#sc-l50-kind-down) | [SetKind](#setkind) |
 | <a id="tooearlytoarchive"></a>TooEarlyToArchive | `TooEarlyToArchive` | *пример:* [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early) | [Archive](#archive) |
 | <a id="casenotclosed"></a>CaseNotClosed | `CaseNotClosed` | *пример:* [Открытую заявку в архив не перенести](scenarios.md#sc-l47-archive-open) | [Archive](#archive) |

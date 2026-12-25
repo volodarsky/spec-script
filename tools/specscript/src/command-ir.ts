@@ -39,7 +39,7 @@ export type Command = {
   timer?: boolean; timerRun?: { view: string; every: 'minute' | 'hour' | 'day'; at?: string };
   internal?: boolean; standard?: boolean; httpImpl?: boolean; httpBody?: string;
   keepStatus?: boolean;
-  guards?: { expr: string; error: string; param?: string; name?: string }[];
+  guards?: { expr: string; error: string; param?: string; name?: string; first?: true }[];   // first — @guardFirst: до проверки статуса; стоят в начале списка
   forbidden?: Record<string, string>;
   otherwise?: string;
   consistency?: 'transaction' | 'saga';

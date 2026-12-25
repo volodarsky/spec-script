@@ -114,6 +114,9 @@ type RetitleInput struct {
 type TakeCaseInput struct {
 }
 
+type ReleaseCaseInput struct {
+}
+
 type AttachUnitInput struct {
 	NewUnitID string `json:"newUnitId"`
 }

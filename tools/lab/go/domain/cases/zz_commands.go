@@ -1652,6 +1652,82 @@ func (s *CaseService) takeCase(ctx context.Context, st Store, actor Actor, x *Ca
 	return out, nil
 }
 
+// ReleaseCase: Open → статус не меняется.
+func (s *CaseService) ReleaseCase(ctx context.Context, actor Actor, id string, in ReleaseCaseInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if done != nil {
+			if done.Command != "ReleaseCase" || done.Aggregate != "Case" || done.AggregateID != id {
+				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
+			}
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Cases().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.releaseCase(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "ReleaseCase", "Case", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "ReleaseCase", "Case", id, err)
+	}
+	return res, err
+}
+
+func (s *CaseService) releaseCase(ctx context.Context, st Store, actor Actor, x *Case, in ReleaseCaseInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleClerk) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	// Case.ReleaseCase.@guard.NotYourCase: has(self.ownerId) && self.ownerId == actor.id
+	if !((x.OwnerID != nil) && ((*x.OwnerID) == actor.ID)) {
+		return nil, ErrNotYourCase
+	}
+	switch x.Status {
+	case CaseStatusOpen:
+	case CaseStatusClosed:
+		return nil, ErrCaseNotOpen
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setOwnerID *string = nil // ownerId = null
+	x.OwnerID = setOwnerID
+
+	if err := CheckCase(x); err != nil {
+		return nil, err
+	}
+	if err := st.Cases().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 // AttachUnit: Open → . Внутренняя команда.
 func (s *CaseService) AttachUnit(ctx context.Context, actor Actor, id string, in AttachUnitInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
