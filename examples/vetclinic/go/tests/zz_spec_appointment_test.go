@@ -1649,6 +1649,36 @@ func TestScenario_appt_of_owner_staff(t *testing.T) {
 	h.ids(ids, "1")
 }
 
+// Врач филиала за стойкой регистратуры видит у владельца записи этого филиала — Филиал определяется по тому, где сотрудник записан, — неважно, врачом или регистратором
+func TestScenario_appt_of_owner_vet_at_desk(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center","vetIds":["1001"],"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	clinic2 := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic2, `{"id":"msk_north","vetIds":["1002"],"receptionistIds":["1005"]}`)
+	h.st.PutClinic(clinic2)
+	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
+	h.patch(appointment, `{"id":"1","ownerId":"1","clinicId":"msk_center"}`)
+	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	h.st.PutAppointment(appointment)
+	appointment2 := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
+	h.patch(appointment2, `{"id":"2","ownerId":"1","clinicId":"msk_north","vetId":"1002","startsAt":"2026-11-11T07:00:00Z"}`)
+	appointment2.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 2)
+	h.st.PutAppointment(appointment2)
+	h.st.SeedNumber("Appointment.number", 2)
+	var in domain.AppointmentsOfOwnerInput
+	h.patch(&in, `{"ownerId":"1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, "/appointments/views/appointments-of-owner?ownerId=1", func() ([]string, error) {
+		xs, err := h.svc.AppointmentsOfOwner(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1001"}, in)
+		return specrt.Map(xs, func(x *domain.Appointment) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
 // Расписание филиала на день — с кличкой, врачом и телефоном владельца
 func TestScenario_appt_clinic_day(t *testing.T) {
 	h := newHarness(t)

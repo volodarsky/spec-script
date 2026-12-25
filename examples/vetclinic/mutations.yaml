@@ -11,9 +11,6 @@ equivalent:
   - id: cmp:Invoice.Pay.@eventField.PaymentReceived.amount:0
     why: "при оплате ровно остатка обе ветви дают одно значение (остаток =
       внесённое): граница ≥ / > не меняет поведение"
-  - id: logic:Appointment.AppointmentsOfOwner.@filter:4
-    why: "«врач или медсестра филиала» внутри canSee: этот список вызывают только
-      владелец и регистратура, для них условие ничего не решает"
 known:
   - cmp:Breed.UpdateBreed.@guard.DictionaryPeriodInvalid:0
   - cmp:Diagnosis.CreateDiagnosis.@guard.DictionaryPeriodInvalid:0

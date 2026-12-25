@@ -939,6 +939,30 @@ scenarios:
       as: "1003"
     then: { ids: [appointment_1] }
 
+  - id: appt/of-owner-vet-at-desk
+    section: access
+    title: Врач филиала за стойкой регистратуры видит у владельца записи этого филиала
+    why: Филиал определяется по тому, где сотрудник записан, — неважно, врачом или регистратором
+    given:
+      Clinic:
+        - { id: msk_center, status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+        - { id: msk_north, status: Open, vetIds: ["1002"], receptionistIds: ["1005"] }
+      Appointment:
+        - { id: appointment_1, ownerId: owner_1, clinicId: msk_center, status: Confirmed }
+        - {
+            id: appointment_2,
+            ownerId: owner_1,
+            clinicId: msk_north,
+            status: Confirmed,
+            vetId: "1002",
+            startsAt: 2026-11-11T10:00:00+03:00,
+          }
+    query:
+      AppointmentsOfOwner: { ownerId: owner_1 }
+      by: Receptionist
+      as: "1001"
+    then: { ids: [appointment_1] }
+
   - id: appt/clinic-day
     section: access
     title: Расписание филиала на день — с кличкой, врачом и телефоном владельца

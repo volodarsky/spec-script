@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "633fc485df0e87925e9d61300b3b703ae9efb94557cba592d80b3c18882d4bdb",
-  "scenarios": "5588af6404b78644294cc4fa0846204d17de889e94cab8c912ad1ea6674c696e",
+  "scenarios": "424f00d0c3a2c6bbf9e2c018570921e880afaba0ba7c0a7aaa0efef2e389b2da",
   "files": {
     "api/zz_appointment.go": "36502e49d4ad9096249383a10a2e35c5d3c6544dbd69a6e5ad7dfa6211abe751",
     "api/zz_auth.go": "8af9941363f7be513d5d2cff91c81c74602bc6e4b9c301de5c0590184c69b6e9",
@@ -87,7 +87,7 @@
     "pg/zz_vaccination.go": "a66ada2339990c836fbe762042c455cf977b4144b5b17a5fec9c69574dec2d25",
     "pg/zz_visit.go": "e689d5edf414c3165e0d68b47635ad34c7a24b15a9a46453c50935a74e798549",
     "tests/zz_harness_test.go": "57b81892b45c5c7e6e5494c9ce8c346124d209d055737a1b90493e9f68230a72",
-    "tests/zz_spec_appointment_test.go": "9fbbc80d00adbca502b890ee7c72d78485a40ebba013ebb414e67144fbc5272a",
+    "tests/zz_spec_appointment_test.go": "0a1eb0e55b081016e6235b06283642bbaf3139f3ee61f7fd8564c1560b09530a",
     "tests/zz_spec_clinic_test.go": "b9cf08d38c3b48207483ba78f6af1b2ee9dc8a936f4cd439f6c59994053d57e8",
     "tests/zz_spec_invoice_test.go": "15a1c5bf25ea43316b118fa80392fe87a81bb8ab1f6c060c66c4d433da6705ab",
     "tests/zz_spec_owner_test.go": "ee9f62768e143ce114aa8e58fa9650ffcf6f8111ef05ee71dd0064505ba70526",

@@ -8356,15 +8356,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Показывает:</strong> запись на приём, где <code>владелец</code> = <em>ownerId</em> <strong>и</strong> <a href="#rule-appointment-cansee">своя запись или персонал филиала</a>.</li>
 <li><strong>Порядок:</strong> <code>начало</code>, <code>запись</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a> · <a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a> · <a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a> · <a href="scenarios.html#sc-appt-of-owner-vet-at-desk">Врач филиала за стойкой регистратуры видит у владельца записи этого филиала</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a> (NotYourRecord)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-appointmentsofowner-guard-notyourrecord"></a><a id="evidence-appointment-appointmentsofowner-guard-0"></a><strong>actor.role != &#39;Owner&#39; || input.ownerId == actor.id → NotYourRecord</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
 <li><a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></li>
 <li><a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a></li>
+<li><a href="scenarios.html#sc-appt-of-owner-vet-at-desk">Врач филиала за стойкой регистратуры видит у владельца записи этого филиала</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -8385,12 +8386,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>actor.role != &#39;Owner&#39; || input.ownerId == actor.id</td>
-<td>2: <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a>; <a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a></td>
+<td>3: <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a>; <a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a>; …</td>
 <td>1: <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a></td>
 </tr>
 <tr>
 <td>↳ actor.role != &#39;Owner&#39;</td>
-<td>1: <a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a></td>
+<td>2: <a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a>; <a href="scenarios.html#sc-appt-of-owner-vet-at-desk">Врач филиала за стойкой регистратуры видит у владельца записи этого филиала</a></td>
 <td>2: <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a>; <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></td>
 </tr>
 <tr>

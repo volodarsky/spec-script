@@ -49,7 +49,7 @@ test('опись страниц: id, явные якоря, заголовки, 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
   // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 301, 14], ['tools/lab', 'lab', 234, 2]] as const) {
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 302, 14], ['tools/lab', 'lab', 234, 2]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -164,7 +164,9 @@ test('книга: главы, разделы и страницы в авторс
       'sc-inv-unpaid-other-clinic',
       'sc-inv-revenue-other-clinic',
       'sc-inv-revenue-admin',
-      'sc-visit-pet-history-staff']);
+      'sc-visit-pet-history-staff',
+      // 1.53: мутация AppointmentsOfOwner.@filter:4 оказалась не эквивалентной
+      'sc-appt-of-owner-vet-at-desk']);
     const now = [...b.chapters.flatMap(c => [c.anchor, ...c.sections.filter(s => s.pages.length).map(s => s.anchor)]).filter(x => !later.has(x)), ...b.pages.filter(p => !p.steps && !later.has(p.anchor)).map(p => p.anchor)];
     assert.deepEqual([...new Set(now)].sort(), old.filter(a => a !== 'содержание').sort());
     // главы — по имени файла (код символов), внутри — порядок файла; индекс — все страницы по разу

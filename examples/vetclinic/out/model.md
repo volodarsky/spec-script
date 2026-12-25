@@ -4917,7 +4917,7 @@ stateDiagram-v2
    1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-appointment-appointmentsofowner-guard-notyourrecord)
 - **Показывает:** запись на приём, где `владелец` = *ownerId* **и** [своя запись или персонал филиала](#rule-appointment-cansee).
 - **Порядок:** `начало`, `запись`.
-- **Примеры:** [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) · [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff)
+- **Примеры:** [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) · [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff) · [Врач филиала за стойкой регистратуры видит у владельца записи этого филиала](scenarios.md#sc-appt-of-owner-vet-at-desk)
 - **Отказы:** [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) (NotYourRecord)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -4925,9 +4925,10 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-appointmentsofowner-guard-notyourrecord"></a><a id="evidence-appointment-appointmentsofowner-guard-0"></a>**actor.role \!= 'Owner' \|\| input.ownerId == actor.id → NotYourRecord**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 3**
     - [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner)
     - [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff)
+    - [Врач филиала за стойкой регистратуры видит у владельца записи этого филиала](scenarios.md#sc-appt-of-owner-vet-at-desk)
   - **Отказ на этом условии · 1**
     - [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner)
 
@@ -4939,8 +4940,8 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 2: [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner); [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff) | 1: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) |
-| ↳ actor.role \!= 'Owner' | 1: [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff) | 2: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner); [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) |
+| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 3: [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner); [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff); … | 1: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) |
+| ↳ actor.role \!= 'Owner' | 2: [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff); [Врач филиала за стойкой регистратуры видит у владельца записи этого филиала](scenarios.md#sc-appt-of-owner-vet-at-desk) | 2: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner); [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) |
 | ↳ input.ownerId == actor.id | 1: [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) | 1: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) |
 
 </details>
