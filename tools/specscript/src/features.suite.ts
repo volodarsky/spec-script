@@ -11697,6 +11697,45 @@ scenarios:
   for (const r of [run('postgres', 'note'), run('postgres', 'note', 'lines: Line[];'), run('memory', 'note?')]) assert.ok(r.ok, r.out);
 });
 
+// Один результат, а не список (#25): модель строки без []; отбор — по id, иначе записей могло бы быть несколько.
+test('представление с одним результатом: форма, отбор по id, then.result, HTTP и клиент (#25)', () => {
+  const model = (view: string) => `enum Actor { Clerk, System }
+enum St { Open, Done }
+model Quote { cost: int64; }
+@aggregate @initial(St.Open) @terminal(St.Done) @sample(#{ id: "r-1", km: 10 }) model Route { id: string; km: int64; @status status: St; }
+@commands(Route) interface C { @by(Actor.Clerk) @from(St.Open) @to(St.Done) Close(): void; }
+@views(Route) interface V { @by(Actor.Clerk) @project(#{ cost: "self.km * input.weight" }) ${view} }
+`;
+  const scenarios = (then: string) => `title: t
+sections: { s: { title: Раздел } }
+scenarios:
+ - { id: s/close, section: s, title: a, given: { Route: { id: r-1, status: Open } }, when: { Close: {}, by: Clerk }, then: { Route: { status: Done } } }
+ - { id: s/cost, section: s, title: b, given: { Route: { id: r-1, status: Open } }, query: { Cost: { routeId: r-1, weight: 3 }, by: Clerk }, then: ${then} }
+`;
+  const good = '@filter("self.id == input.routeId && self.status == \'Open\'") Cost(routeId: string, weight: int64): Quote;';
+  const run = (view: string, then = '{ result: { cost: 30 } }', cmd = 'check') => { const dir = project(model(view), scenarios(then)); return { dir, ...specscript(dir, cmd) }; };
+  const ok = run(good);
+  assert.ok(ok.ok, ok.out);
+  for (const [view, why] of [
+    ['Cost(routeId: string, weight: int64): Quote;', /Route\.Cost: один результат — отбор по id/],
+    ['@filter("self.id == input.routeId || self.km > 5") Cost(routeId: string, weight: int64): Quote;', /отбор по id/],
+    ['@filter("has(input.routeId) && self.id == input.routeId") Cost(weight: int64, routeId?: string): Quote;', /отбор по id/],
+    [good.replace('Cost(', '@page(10, 20) Cost('), /@page — у представления с одним результатом не бывает/],
+    [good.replace('Cost(', '@orderBy("km") Cost('), /@orderBy — у представления с одним результатом не бывает/],
+    [good.replace(': Quote;', ': Route;'), /модель-проекция \(не агрегат\)/],
+  ] as const) { const r = run(view); assert.equal(r.ok, false, view); assert.match(r.out, why, view); }
+  // форма ожидания: result — у одного результата, rows — у списка
+  assert.match(run(good, '{ rows: [{ cost: 30 }] }').out, /Cost — один результат: then: \{ result:/);
+  assert.match(run(good.replace(': Quote;', ': Quote[];')).out, /then\.result — у представления с одним результатом/);
+  assert.match(run(good, '{ result: { cost: 31 } }').out, /then\.result\.cost = 31, модель даёт 30/);
+  assert.match(run(good, '{ result: [] }').out, /нужен объект с полями результата/);
+  assert.ok(specscript(ok.dir, 'gen').ok);
+  const oa = JSON.parse(readFileSync(join(ok.dir, 'go/api/zz_openapi.json'), 'utf8'));
+  const get = oa.paths['/routes/views/cost'].get;
+  assert.deepEqual(get.responses['200'].content['application/json'].schema, { $ref: '#/components/schemas/QuoteView' });
+  assert.equal(oa.components.schemas.QuoteList, undefined, 'списка таких строк в API нет');
+});
+
 // Имена полей-списков совпадают с переменными хранилища (#23): Go собирается, а строки читаются и пишутся.
 test('Postgres: списки с именами rows, out, keys, ids… не сталкиваются с переменными генератора (#23)', { skip: !HAS_GO }, () => {
   const names = ['rows', 'out', 'keys', 'ids', 'err', 'found', 'row', 'tx', 'ctx', 'x', 'r', 'e', 'v', 'query', 'lock', 'domain', 'specrt', 'pgx', 'range', 'append', 'string', 'aRows', 'a', 'byID'];

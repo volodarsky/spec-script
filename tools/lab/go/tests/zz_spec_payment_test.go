@@ -281,3 +281,52 @@ func TestScenario_payment_from(t *testing.T) {
 	h.ok(err)
 	h.ids(ids, "3")
 }
+
+// Рассчитать комиссию — один результат, платёж не меняется
+func TestScenario_payment_quote(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	payment := domain.SamplePayment(domain.PaymentStatusOpen)
+	h.patch(payment, `{"id":"1","history":[{"attemptId":"a-1","fee":{"rate":100,"amount":1000}}]}`)
+	h.st.PutPayment(payment)
+	var in domain.QuoteFeeInput
+	h.patch(&in, `{"paymentId":"1","amount":100000,"rate":150}`)
+	items, err := h.result(domain.ActorClerk, "/payments/views/quote-fee?paymentId=1&amount=100000&rate=150", func() (any, error) {
+		return h.svc.QuoteFee(h.ctx, domain.ActorClerk, in)
+	})
+	h.ok(err)
+	h.itemsAre(items, `[{"paymentId":"1","fee":1500,"total":101500,"previous":[{"rate":100,"amount":1000}],"current":null}]`)
+}
+
+// Комиссия с нулевой суммы — отказ
+func TestScenario_payment_quote_zero(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	payment := domain.SamplePayment(domain.PaymentStatusOpen)
+	h.patch(payment, `{"id":"1"}`)
+	h.st.PutPayment(payment)
+	var in domain.QuoteFeeInput
+	h.patch(&in, `{"paymentId":"1","amount":0,"rate":150}`)
+	_, err := h.result(domain.ActorClerk, "/payments/views/quote-fee?paymentId=1&amount=0&rate=150", func() (any, error) {
+		return h.svc.QuoteFee(h.ctx, domain.ActorClerk, in)
+	})
+	h.isErr(err, domain.ErrAmountNotPositive)
+}
+
+// Завершённый платёж не рассчитывается — как будто его нет
+func TestScenario_payment_quote_done(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	payment := domain.SamplePayment(domain.PaymentStatusDone)
+	h.patch(payment, `{"id":"1"}`)
+	h.st.PutPayment(payment)
+	var in domain.QuoteFeeInput
+	h.patch(&in, `{"paymentId":"1","amount":100,"rate":150}`)
+	_, err := h.result(domain.ActorClerk, "/payments/views/quote-fee?paymentId=1&amount=100&rate=150", func() (any, error) {
+		return h.svc.QuoteFee(h.ctx, domain.ActorClerk, in)
+	})
+	h.isErr(err, specrt.ErrNotFound)
+}

@@ -243,7 +243,7 @@ flowchart LR
    - [20.1. Статусы](#payment-states)
    - [20.2. Что можно в каждом статусе](#payment-matrix)
    - [20.3. Команды](#payment-commands): [OpenPayment](#openpayment) · [Try](#try) · [Reject](#reject) · [Settle](#settle)
-   - [20.4. Представления](#payment-views): [PaymentsFrom](#paymentsfrom)
+   - [20.4. Представления](#payment-views): [PaymentsFrom](#paymentsfrom) · [QuoteFee](#quotefee)
    - [20.5. Инварианты](#payment-invariants)
    - [20.6. Поля](#payment-fields)
 - [21. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
@@ -4319,6 +4319,47 @@ stateDiagram-v2
 - **Порядок:** `id`, `id`.
 - **Примеры:** [Платежи с попыткой от суммы — без попытки в список не попадают](scenarios.md#sc-payment-from)
 
+<a id="quotefee"></a>
+
+#### QuoteFee
+
+- **Кто:** Clerk.
+- **Параметры:** *paymentId* (ссылка: payment), *amount* (целое), *rate* (целое).
+- **Проверки:**
+   1. *amount* > 0 — иначе [AmountNotPositive](#amountnotpositive) · [Сценарии](#evidence-payment-quotefee-guard-amountnotpositive)
+- **Показывает:** один результат — по записи «Payment», где `id` = *paymentId* **и** `status` = «Open»; такой записи нет — отказ «NotFound».
+- **Состав** (FeeQuote):
+   - paymentId `paymentId` ← `id`
+   - комиссия, коп. `fee` ← *amount* × *rate* ÷ 10000
+   - к оплате, коп. `total` ← *amount* + *amount* × *rate* ÷ 10000
+   - previous `previous` ← `fee` по `прежние попытки`
+   - current `current` ← если `действующая попытка` указан, то `действующая попытка`.`amount`, иначе нет значения
+- **Примеры:** [Рассчитать комиссию — один результат, платёж не меняется](scenarios.md#sc-payment-quote)
+- **Отказы:** [Комиссия с нулевой суммы — отказ](scenarios.md#sc-payment-quote-zero) (AmountNotPositive) · [Завершённый платёж не рассчитывается — как будто его нет](scenarios.md#sc-payment-quote-done) (NotFound)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-payment-quotefee-guard-amountnotpositive"></a><a id="evidence-payment-quotefee-guard-0"></a>**input.amount &gt; 0 → AmountNotPositive**
+  - **Условие выполнено · 2**
+    - [Рассчитать комиссию — один результат, платёж не меняется](scenarios.md#sc-payment-quote)
+    - [Завершённый платёж не рассчитывается — как будто его нет](scenarios.md#sc-payment-quote-done)
+  - **Отказ на этом условии · 1**
+    - [Комиссия с нулевой суммы — отказ](scenarios.md#sc-payment-quote-zero)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.amount &gt; 0 | 2: [Рассчитать комиссию — один результат, платёж не меняется](scenarios.md#sc-payment-quote); [Завершённый платёж не рассчитывается — как будто его нет](scenarios.md#sc-payment-quote-done) | 1: [Комиссия с нулевой суммы — отказ](scenarios.md#sc-payment-quote-zero) |
+
+</details>
+
 <a id="payment-invariants"></a>
 
 ### 20.5. Инварианты
@@ -4842,7 +4883,7 @@ stateDiagram-v2
 | <a id="paymentdone"></a>PaymentDone | `PaymentDone` | *пример:* [Завершённый платёж не меняется](scenarios.md#sc-payment-done) | [Try](#try), [Reject](#reject), [Settle](#settle) |
 | <a id="attemptexists"></a>AttemptExists | `AttemptExists` | *пример:* [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) | [Try](#try) |
 | <a id="noattempt"></a>NoAttempt | `NoAttempt` | *пример:* [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty) | [Reject](#reject), [Settle](#settle) |
-| <a id="amountnotpositive"></a>AmountNotPositive | `AmountNotPositive` | *пример:* [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) | [Try](#try) |
+| <a id="amountnotpositive"></a>AmountNotPositive | `AmountNotPositive` | *пример:* [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) | [Try](#try), [QuoteFee](#quotefee) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |
 

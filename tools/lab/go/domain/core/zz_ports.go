@@ -455,6 +455,9 @@ type PaymentRepo interface {
 	// PaymentsFrom — кандидаты для представления PaymentsFrom: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	PaymentsFrom(ctx context.Context, q PaymentsFromQuery) ([]*Payment, bool, error)
+	// QuoteFee — кандидаты для представления QuoteFee: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	QuoteFee(ctx context.Context, q QuoteFeeQuery) ([]*Payment, bool, error)
 }
 
 type DictCaseKindRepo interface {

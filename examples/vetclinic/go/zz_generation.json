@@ -86,7 +86,7 @@
     "pg/zz_unique_test.go": "4e2893fdceed237e847675570dcec66a04d75169cd133e2e96d3781d4a61b067",
     "pg/zz_vaccination.go": "a66ada2339990c836fbe762042c455cf977b4144b5b17a5fec9c69574dec2d25",
     "pg/zz_visit.go": "e689d5edf414c3165e0d68b47635ad34c7a24b15a9a46453c50935a74e798549",
-    "tests/zz_harness_test.go": "77986abd03eae623a6fc4de0e1765664522f2b2d4ee1895fed5fb4cce52cb588",
+    "tests/zz_harness_test.go": "57b81892b45c5c7e6e5494c9ce8c346124d209d055737a1b90493e9f68230a72",
     "tests/zz_spec_appointment_test.go": "9fbbc80d00adbca502b890ee7c72d78485a40ebba013ebb414e67144fbc5272a",
     "tests/zz_spec_clinic_test.go": "b9cf08d38c3b48207483ba78f6af1b2ee9dc8a936f4cd439f6c59994053d57e8",
     "tests/zz_spec_invoice_test.go": "15a1c5bf25ea43316b118fa80392fe87a81bb8ab1f6c060c66c4d433da6705ab",

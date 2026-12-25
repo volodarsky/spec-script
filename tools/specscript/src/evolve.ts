@@ -572,6 +572,17 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
 
 // ---------- API ----------
 // Несовместимо — то, что ломает существующего клиента: он отправляет то, что раньше было можно, или читает то, что было.
+// Форма схемы без названий и описаний: переименованная модель с теми же полями на проводе та же.
+function wireShape(doc: any, s: any, seen: string[] = []): unknown {
+  if (Array.isArray(s)) return s.map(x => wireShape(doc, x, seen));
+  if (!s || typeof s !== 'object') return s;
+  if (s.$ref) {
+    const n = String(s.$ref).split('/').at(-1)!;
+    return seen.includes(n) ? { recursive: seen.length - seen.indexOf(n) } : wireShape(doc, doc.components?.schemas?.[n], [...seen, n]);
+  }
+  return Object.fromEntries(Object.entries<any>(s).filter(([k, v]) => !(k === 'description' && typeof v === 'string')).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, wireShape(doc, v, seen)]));
+}
+
 export function planApi(old: any, cur: any): { breaking: string[]; compatible: string[] } {
   const breaking: string[] = [], compatible: string[] = [];
   if (!old || !cur) return { breaking, compatible };
@@ -603,6 +614,13 @@ export function planApi(old: any, cur: any): { breaking: string[]; compatible: s
       // стало страницами (@page): клиент, читавший всё, получит только первую страницу
       const paged = (o: any) => (o.parameters ?? []).some((x: any) => x.in === 'query' && x.name === 'limit');
       if (m === 'get' && paged(nop) && !paged(op)) breaking.push(`${m.toUpperCase()} ${p}: ответ — страницами (@page): без after и limit — только первые записи`);
+      // успешный ответ — другая модель: список стал одним результатом (Row[] → Row) или наоборот. Поля той же модели сравниваются ниже
+      for (const code of ['200', '201']) {
+        const a = op.responses?.[code]?.content?.['application/json']?.schema, b = nop.responses?.[code]?.content?.['application/json']?.schema;
+        const nameOf = (s: any) => String(s.$ref ?? '').split('/').at(-1) || 'без имени';
+        if (a && b && a.$ref !== b.$ref && JSON.stringify(wireShape(old, a)) !== JSON.stringify(wireShape(cur, b)))
+          breaking.push(`${m.toUpperCase()} ${p}: ответ другой формы — ${nameOf(a)} → ${nameOf(b)}`);
+      }
       for (const c of was) if (!now.has(c)) compatible.push(`${m.toUpperCase()} ${p}: код ошибки ${c} больше не возвращается`);
       const key = (x: any) => `${x.in}:${x.name}`;
       const params = (o: any) => (o.parameters ?? []).filter((x: any) => !(authChanged && actorParam(x)));

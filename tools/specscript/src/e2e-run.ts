@@ -226,7 +226,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     else if ('count' in then) add('then.count', then.count, body?.count);
     else {
       if ('ids' in then) add('then.ids', then.ids, body?.items?.map((i: Dict) => i.id));
-      else { const rows = then.items ?? then.rows; add(then.items ? 'then.items' : 'then.rows', rows, body?.items, partial(body?.items, rows)); }
+      else { const rows = then.items ?? then.rows; if (then.result) add('then.result', rows[0], body, partial(body, rows[0])); else add(then.items ? 'then.items' : 'then.rows', rows, body?.items, partial(body?.items, rows)); }
       if (then.more !== undefined) add('then.more', then.more, !!body?.cursor);
     }
     add('чтение ничего не меняет', [], [...got.changed, ...got.events], undefined, 'database');

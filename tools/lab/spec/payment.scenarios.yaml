@@ -195,3 +195,34 @@ scenarios:
       PaymentsFrom: { from: 100 }
       by: Clerk
     then: { ids: [payment_3] }
+
+  - id: payment/quote
+    section: payment
+    title: Рассчитать комиссию — один результат, платёж не меняется
+    given:
+      Payment: { id: payment_1, status: Open, history: [{ attemptId: a-1, fee: { rate: 100, amount: 1000 } }] }
+    query:
+      QuoteFee: { paymentId: payment_1, amount: 100000, rate: 150 }
+      by: Clerk
+    then:
+      result: { paymentId: payment_1, fee: 1500, total: 101500, previous: [{ rate: 100, amount: 1000 }], current: null }
+
+  - id: payment/quote-zero
+    section: payment
+    title: Комиссия с нулевой суммы — отказ
+    given:
+      Payment: { id: payment_1, status: Open }
+    query:
+      QuoteFee: { paymentId: payment_1, amount: 0, rate: 150 }
+      by: Clerk
+    then: { error: AmountNotPositive }
+
+  - id: payment/quote-done
+    section: payment
+    title: Завершённый платёж не рассчитывается — как будто его нет
+    given:
+      Payment: { id: payment_1, status: Done }
+    query:
+      QuoteFee: { paymentId: payment_1, amount: 100, rate: 150 }
+      by: Clerk
+    then: { error: NotFound }

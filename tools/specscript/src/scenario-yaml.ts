@@ -60,12 +60,13 @@ function expectations(then: Dict, op: string, input: Dict, fail: Fail) {
     return;
   }
   if (op === 'query') {
-    keys(then, ['ids', 'items', 'rows', 'count', 'more'], fail);
-    const results = ['ids', 'items', 'rows', 'count'].filter(k => k in then);
-    if (results.length !== 1) fail(results[1] ?? '', 'укажите ровно одно из ids, items, rows, count или error');
+    keys(then, ['ids', 'items', 'rows', 'result', 'count', 'more'], fail);
+    const results = ['ids', 'items', 'rows', 'result', 'count'].filter(k => k in then);
+    if (results.length !== 1) fail(results[1] ?? '', 'укажите ровно одно из ids, items, rows, result, count или error');
     if ('more' in then && (!('ids' in then) || typeof then.more !== 'boolean')) fail('more', 'true или false, только вместе с ids');
     if ('count' in then && (!Number.isSafeInteger(then.count) || then.count < 0)) fail('count', 'нужно целое число от нуля');
     if ('ids' in then && !(Array.isArray(then.ids) && then.ids.every(identifier))) fail('ids', 'нужен список id');
+    if ('result' in then && !object(then.result)) fail('result', 'нужен объект с полями результата');
     for (const k of ['items', 'rows'])
       if (k in then && !(Array.isArray(then[k]) && then[k].every(object))) fail(k, 'нужен список объектов');
     return;

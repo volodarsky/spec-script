@@ -83,6 +83,24 @@ func attemptLineView(x domain.AttemptLine) AttemptLineView {
 	}
 }
 
+type FeeQuoteView struct {
+	PaymentID string    `json:"paymentId"`
+	Fee       int64     `json:"fee"`
+	Total     int64     `json:"total"`
+	Previous  []FeeView `json:"previous"`
+	Current   *int64    `json:"current"`
+}
+
+func feeQuoteView(x domain.FeeQuote) FeeQuoteView {
+	return FeeQuoteView{
+		PaymentID: x.PaymentID,
+		Fee:       x.Fee,
+		Total:     x.Total,
+		Previous:  specrt.Map(x.Previous, func(e domain.Fee) FeeView { return feeView(e) }),
+		Current:   x.Current,
+	}
+}
+
 // View — представление значения домена в API (агрегат — с вычисляемыми полями). Для тестов.
 func View(x any) any {
 	switch v := x.(type) {
@@ -166,6 +184,8 @@ func View(x any) any {
 		return lotTotalsRowView(v)
 	case domain.MeterReading:
 		return meterReadingView(v)
+	case domain.FeeQuote:
+		return feeQuoteView(v)
 	}
 	return x
 }

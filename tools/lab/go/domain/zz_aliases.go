@@ -187,6 +187,7 @@ type ExtraStatus = core.ExtraStatus
 const ExtraStatusActive = core.ExtraStatusActive
 
 type Fee = core.Fee
+type FeeQuote = core.FeeQuote
 type FindTasksInput = core.FindTasksInput
 type FindTasksQuery = core.FindTasksQuery
 type FinishInput = core.FinishInput
@@ -351,6 +352,8 @@ const ProbeStatusActive = core.ProbeStatusActive
 
 type ProbeWeeks = core.ProbeWeeks
 type PublishYearInput = core.PublishYearInput
+type QuoteFeeInput = core.QuoteFeeInput
+type QuoteFeeQuery = core.QuoteFeeQuery
 type ReadInput = core.ReadInput
 type RecolorInput = core.RecolorInput
 type Region = core.Region

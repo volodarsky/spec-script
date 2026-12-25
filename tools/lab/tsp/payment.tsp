@@ -130,10 +130,32 @@ interface PaymentCommands {
   Settle(): void;
 }
 
+/** Расчёт комиссии: что клиент видит до попытки. */
+model FeeQuote {
+  paymentId: string;
+  @label("комиссия, коп.") fee: int64;
+  @label("к оплате, коп.") total: int64;
+  previous: Fee[];
+  current?: int64;
+}
+
 @views(Payment)
 interface PaymentViews {
   @by(Actor.Clerk)
   @filter("has(self.attempt) && self.attempt.amount >= input.from")
   @orderBy("id")
   PaymentsFrom(from: int64): Payment[];
+
+  // один результат, а не список (#25): завершённый платёж не считаем — как будто его нет
+  @by(Actor.Clerk)
+  @guard("input.amount > 0", AmountNotPositive)
+  @filter("self.id == input.paymentId && self.status == 'Open'")
+  @project(#{
+    paymentId: "self.id",
+    fee: "input.amount * input.rate / 10000",
+    total: "input.amount + input.amount * input.rate / 10000",
+    previous: "self.history.map(h, h.fee)",
+    current: "has(self.attempt) ? self.attempt.amount : null",
+  })
+  QuoteFee(@ref(Payment, "payment") paymentId: string, amount: int64, rate: int32): FeeQuote;
 }

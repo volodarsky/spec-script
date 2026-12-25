@@ -463,3 +463,16 @@ test('storage: новый файл — целиком; изменение тип
   assert.deepEqual(p.problems, []);
   assert.ok(p.sql[0].includes('CREATE INDEX receipt_status_idx ON receipt (status, id);'), p.sql[0]);
 });
+
+test('API: ответ другой формы — несовместимо; переименованная модель с теми же полями — нет (#25)', () => {
+  const row = { type: 'object', required: ['cost'], properties: { cost: { type: 'integer', description: 'стоимость' } } };
+  const api = (ref: string, schemas: object) => ({ components: { schemas },
+    paths: { '/routes/views/cost': { get: { responses: { 200: { content: { 'application/json': { schema: { $ref: `#/components/schemas/${ref}` } } } } } } } } });
+  const list = (of: string) => ({ type: 'object', required: ['items'], properties: { items: { type: 'array', items: { $ref: `#/components/schemas/${of}` } } } });
+  const many = api('QuoteList', { QuoteView: row, QuoteList: list('QuoteView') }), one = api('QuoteView', { QuoteView: row });
+  assert.deepEqual(planApi(many, one).breaking.filter(x => x.includes('формы')), ['GET /routes/views/cost: ответ другой формы — QuoteList → QuoteView']);
+  assert.deepEqual(planApi(one, many).breaking.filter(x => x.includes('формы')), ['GET /routes/views/cost: ответ другой формы — QuoteView → QuoteList']);
+  assert.deepEqual(planApi(many, many).breaking, []);
+  const renamed = api('PriceList', { PriceView: { ...row, properties: { cost: { type: 'integer' } } }, PriceList: list('PriceView') });
+  assert.ok(!planApi(many, renamed).breaking.some(x => x.includes('формы')));
+});

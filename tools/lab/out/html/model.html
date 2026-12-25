@@ -382,6 +382,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#reject" data-key="Payment.Reject" data-name="Reject"><small>Команда · Payment</small><b>Reject</b><code>Payment.Reject</code></a>
 <a href="#settle" data-key="Payment.Settle" data-name="Settle"><small>Команда · Payment</small><b>Settle</b><code>Payment.Settle</code></a>
 <a href="#paymentsfrom" data-key="Payment.PaymentsFrom" data-name="PaymentsFrom"><small>Представление · Payment</small><b>PaymentsFrom</b><code>Payment.PaymentsFrom</code></a>
+<a href="#quotefee" data-key="Payment.QuoteFee" data-name="QuoteFee"><small>Представление · Payment</small><b>QuoteFee</b><code>Payment.QuoteFee</code></a>
 <a href="#dictcasekind" data-key="DictCaseKind" data-name="DictCaseKind"><small>Агрегат</small><b>DictCaseKind</b><span>Виды заявок — системный справочник.</span></a>
 <a href="#updatedictcasekind" data-key="DictCaseKind.UpdateDictCaseKind" data-name="UpdateDictCaseKind"><small>Команда · DictCaseKind</small><b>Исправить значение</b><code>DictCaseKind.UpdateDictCaseKind</code><span>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</span></a>
 <a href="#setdictcasekindactive" data-key="DictCaseKind.SetDictCaseKindActive" data-name="SetDictCaseKindActive"><small>Команда · DictCaseKind</small><b>Действует / не действует</b><code>DictCaseKind.SetDictCaseKindActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
@@ -723,7 +724,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#payment-states">20.1. Статусы</a></li>
 <li><a href="#payment-matrix">20.2. Что можно в каждом статусе</a></li>
 <li><a href="#payment-commands">20.3. Команды</a>: <a href="#openpayment">OpenPayment</a> · <a href="#try">Try</a> · <a href="#reject">Reject</a> · <a href="#settle">Settle</a></li>
-<li><a href="#payment-views">20.4. Представления</a>: <a href="#paymentsfrom">PaymentsFrom</a></li>
+<li><a href="#payment-views">20.4. Представления</a>: <a href="#paymentsfrom">PaymentsFrom</a> · <a href="#quotefee">QuoteFee</a></li>
 <li><a href="#payment-invariants">20.5. Инварианты</a></li>
 <li><a href="#payment-fields">20.6. Поля</a></li>
 </ul>
@@ -6220,7 +6221,58 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Порядок:</strong> <code>id</code>, <code>id</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-payment-from">Платежи с попыткой от суммы — без попытки в список не попадают</a></li>
 </ul>
-<h3 id="payment-invariants"><a id="20-5-инварианты"></a>20.5. Инварианты</h3>
+<h4 id="quotefee">QuoteFee</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>paymentId</em> (ссылка: payment), <em>amount</em> (целое), <em>rate</em> (целое).</li>
+<li><strong>Проверки:</strong><ol>
+<li><em>amount</em> &gt; 0 — иначе <a href="#amountnotpositive">AmountNotPositive</a> · <a href="#evidence-payment-quotefee-guard-amountnotpositive">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Показывает:</strong> один результат — по записи «Payment», где <code>id</code> = <em>paymentId</em> <strong>и</strong> <code>status</code> = «Open»; такой записи нет — отказ «NotFound».</li>
+<li><strong>Состав</strong> (FeeQuote):<ul>
+<li>paymentId <code>paymentId</code> ← <code>id</code></li>
+<li>комиссия, коп. <code>fee</code> ← <em>amount</em> × <em>rate</em> ÷ 10000</li>
+<li>к оплате, коп. <code>total</code> ← <em>amount</em> + <em>amount</em> × <em>rate</em> ÷ 10000</li>
+<li>previous <code>previous</code> ← <code>fee</code> по <code>прежние попытки</code></li>
+<li>current <code>current</code> ← если <code>действующая попытка</code> указан, то <code>действующая попытка</code>.<code>amount</code>, иначе нет значения</li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-payment-quote">Рассчитать комиссию — один результат, платёж не меняется</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-payment-quote-zero">Комиссия с нулевой суммы — отказ</a> (AmountNotPositive) · <a href="scenarios.html#sc-payment-quote-done">Завершённый платёж не рассчитывается — как будто его нет</a> (NotFound)</li>
+</ul>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-payment-quotefee-guard-amountnotpositive"></a><a id="evidence-payment-quotefee-guard-0"></a><strong>input.amount &gt; 0 → AmountNotPositive</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-payment-quote">Рассчитать комиссию — один результат, платёж не меняется</a></li>
+<li><a href="scenarios.html#sc-payment-quote-done">Завершённый платёж не рассчитывается — как будто его нет</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-payment-quote-zero">Комиссия с нулевой суммы — отказ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.amount &gt; 0</td>
+<td>2: <a href="scenarios.html#sc-payment-quote">Рассчитать комиссию — один результат, платёж не меняется</a>; <a href="scenarios.html#sc-payment-quote-done">Завершённый платёж не рассчитывается — как будто его нет</a></td>
+<td>1: <a href="scenarios.html#sc-payment-quote-zero">Комиссия с нулевой суммы — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="payment-invariants"><a id="20-5-инварианты"></a>20.5. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -7125,7 +7177,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="amountnotpositive"></a>AmountNotPositive</td>
 <td><code>AmountNotPositive</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-payment-try-zero">Попытка на ноль у открытого платежа — отказ</a></td>
-<td><a href="#try">Try</a></td>
+<td><a href="#try">Try</a>, <a href="#quotefee">QuoteFee</a></td>
 </tr>
 <tr>
 <td><a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid</td>

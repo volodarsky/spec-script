@@ -422,7 +422,7 @@ export function createIndexer(ir0: any, sources: Sources) {
     };
     const then = (n: any, view?: string) => {
       const a = view && ownerOf(view, 'views'), v = a ? ir.aggregates[a].views[view] : undefined, row = v?.projection?.model ?? v?.summary?.model ?? a;
-      const ks: Record<string, string> = view ? { ids: 'id записей по порядку', items: 'записи с полями', rows: 'строки сводки', count: 'сколько записей', more: 'есть ли следующая страница', error: 'отказ' }
+      const ks: Record<string, string> = view ? { ids: 'id записей по порядку', items: 'записи с полями', rows: 'строки сводки', result: 'поля одного результата', count: 'сколько записей', more: 'есть ли следующая страница', error: 'отказ' }
         : { events: 'события', created: 'новые записи', notified: 'уведомления', withdrawn: 'снятые уведомления', unchanged: 'что не изменилось', eventsInOrder: 'порядок событий важен', error: 'отказ' };
       object(n, () => [...(view ? [] : aggregates()), ...plain(ks)()], (k, x, key) => {
         if (aggregate(k)) { emit(`type:${k}`, key); each(x, y => record(y, k)); }
@@ -435,7 +435,7 @@ export function createIndexer(ir0: any, sources: Sources) {
           const list = (z: any) => { if (isSeq(z)) z.items.forEach((f: any) => { if (own(aggregate(t).fields, String(f?.value)) || own(aggregate(t).derived, String(f?.value))) emit(`member:${t}.${f.value}`, f); suggest(f, () => fields(t)); }); };
           if (isMap(y)) pairs(y).forEach(p => list(p.value)); else list(y);
         });
-        if ((k === 'items' || k === 'rows') && row) each(x, y => record(y, row));
+        if ((k === 'items' || k === 'rows' || k === 'result') && row) each(x, y => record(y, row));
       });
     };
     const step = (n: any) => {

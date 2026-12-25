@@ -427,6 +427,7 @@ var viewLabels = map[string]string{
 	"LotTotals":             "LotTotals",
 	"MetersFrom":            "MetersFrom",
 	"PaymentsFrom":          "PaymentsFrom",
+	"QuoteFee":              "QuoteFee",
 	"DictCaseKindList":      "DictCaseKindList",
 	"DictChannelList":       "DictChannelList",
 }
@@ -875,6 +876,13 @@ var fieldsOf = map[string][]FieldMeta{
 	"MeterReading": {
 		{Name: "serial", Label: "serial"},
 		{Name: "reading", Label: "reading"},
+	},
+	"FeeQuote": {
+		{Name: "paymentId", Label: "paymentId"},
+		{Name: "fee", Label: "комиссия, коп."},
+		{Name: "total", Label: "к оплате, коп."},
+		{Name: "previous", Label: "previous"},
+		{Name: "current", Label: "current", Optional: true},
 	},
 }
 

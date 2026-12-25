@@ -251,8 +251,11 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         `// ${vn}All — ${vn} целиком, без страниц (выгрузка в impl/).\n` +
         `func (s *${place.receiver}) ${vn}All(ctx context.Context, actor Actor, in ${vn}Input) ([]${R}, error) {\n\tres, _, err := s.${rows}(ctx, actor, in, nil)\n\treturn res, err\n}\n\n` +
         `// ${rows} — строки ${vn}: страница и курсор следующей; page — nil: все строки.\n`;
+      if (v.single) s += `func (s *${place.receiver}) ${vn}(ctx context.Context, actor Actor, in ${vn}Input) (${R}, error) {\n` +
+        `\tres, err := s.${rows}(ctx, actor, in)\n\tif err != nil {\n\t\treturn ${R}{}, err\n\t}\n\treturn res[0], nil\n}\n\n` +
+        `// ${rows} — результат ${vn} одной строкой; записи нет или она не видна — NotFound.\n`;
       const bodyStart = s.length;
-      s += `func (s *${place.receiver}) ${PG ? rows : vn}(ctx context.Context, actor Actor, in ${vn}Input${PG ? `, page *${RT}.Page` : ''}) (${PG ? `[]${R}, string, error` : `[]${R}, error`}) {\n` +
+      s += `func (s *${place.receiver}) ${PG || v.single ? rows : vn}(ctx context.Context, actor Actor, in ${vn}Input${PG ? `, page *${RT}.Page` : ''}) (${PG ? `[]${R}, string, error` : `[]${R}, error`}) {\n` +
         `${usesNow ? '\tnow := s.NowMoment() // время запроса\n' : ''}\tvar res []${R}\n${PG ? '\tvar next string\n' : ''}` +
         `\terr := s.UOW.Do(ctx, func(st Store) ${RET} {\n` +
         `${LOAD}${P ? '\t\tres = nil // повтор транзакции — заново\n' : ''}`;
@@ -341,6 +344,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
           `\t\t\tq.After = xs[len(xs)-1]\n\t\t}\n`;
       };
       s += loop(!!PG);
+      if (v.single) s += `\t\tif len(picked) == 0 {\n\t\t\treturn ${RT}.ErrNotFound\n\t\t}\n`;
       if (v.summary) { const LS = readLoads(summaryExpressions(v.summary), '\t\t\t'); s += summaryGo(v.summary, `${name}.${vn}`, LS); }
       else if (relOrd.length) {
         // значения полей связанных записей — по id записи (нет ссылки или записи — пусто, в конце)

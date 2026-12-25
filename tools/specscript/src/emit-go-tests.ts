@@ -251,7 +251,7 @@ export function emitTests(): void {
           else s += `\th.ok(err)\n\tif n != ${(sc.then as any).count} {\n\t\tt.Errorf("count: %d, ожидалось ${(sc.then as any).count}", n)\n\t}\n`;
         } else if (ir.aggregates[T].views[qv.view].projection || ir.aggregates[T].views[qv.view].summary) {
           // проекция: поля каждого элемента по порядку
-          s += `\t${'error' in sc.then ? '_' : 'items'}, err := h.items(${actorLit}, ${path}, func() (any, error) {\n` +
+          s += `\t${'error' in sc.then ? '_' : 'items'}, err := h.${ir.aggregates[T].views[qv.view].single ? 'result' : 'items'}(${actorLit}, ${path}, func() (any, error) {\n` +
             (PG ? `\t\tp, err := h.svc.${qv.view}(h.ctx, ${actorLit}, in${pageLit})\n\t\treturn p.Items, err\n\t})\n` : `\t\treturn h.svc.${qv.view}(h.ctx, ${actorLit}, in)\n\t})\n`);
           if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n`;
           else s += `\th.ok(err)\n\th.itemsAre(items, ${bq(JSON.stringify((sc.then as any).items ?? (sc.then as any).rows))})\n`;   // проекция — items, сводка — rows

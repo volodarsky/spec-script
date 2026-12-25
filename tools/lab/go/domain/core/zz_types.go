@@ -323,6 +323,14 @@ type MeterReading struct {
 	Reading int64 `json:"reading"`
 }
 
+type FeeQuote struct {
+	PaymentID string `json:"paymentId"`
+	Fee       int64  `json:"fee"`
+	Total     int64  `json:"total"`
+	Previous  []Fee  `json:"previous"`
+	Current   *int64 `json:"current,omitempty"`
+}
+
 // CaseType — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
 type CaseType struct {
 	ID          string         `json:"id"`

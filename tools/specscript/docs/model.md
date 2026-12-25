@@ -601,6 +601,29 @@ interface PetScreens {
 - Сценарий: `then: { items: [{ поля }, ...] }` (или `rows` — то же самое, как у сводки) — по порядку; у каждого элемента сравниваются указанные поля, и в списках объектов
   внутри элемента — тоже только указанные (длина списка — строго): новое поле проекции не требует править старые ожидания.
 
+### Один результат: расчёт по записи
+
+Модель результата без `[]` — не список, а одно значение (1.49.0): стоимость, доля, доступность с причиной — то, что клиент видит до команды.
+
+```tsp
+model DeliveryCost { distance: int64; price: int64; }
+
+@views(Route)
+interface RouteViews {
+  @by(Actor.Client)
+  @filter("self.id == input.routeId && self.status == 'Open'")
+  @project(#{ distance: "self.distance", price: "self.distance * self.tariff * input.weight" })
+  DeliveryCostOf(routeId: string, weight: int64): DeliveryCost;
+}
+```
+
+- В `@filter` обязательно условие `self.id == input.<обязательный параметр>`, остальное — через `&&`: иначе подошло бы несколько записей.
+  `@orderBy`, `@page`, `@count`, `@sortable` — нельзя.
+- Записи нет или она не проходит `@filter` — отказ `NotFound` (HTTP 404): снаружи эти случаи не отличить. Отказ с причиной — `@guard`.
+- Go: `Service.DeliveryCostOf` → `(DeliveryCost, error)`; HTTP — сам объект, без `items`. Сценарий: `then: { result: { price: 150000 } }`.
+- Состояние не меняется, событий нет. Чего нет в CEL (степень, логарифм) — пока вне модели, в `impl/`.
+- `Row[]` → `Row` у существующего представления — несовместимое изменение API: ответ другой формы.
+
 ## Необязательная связь в ветке и `?:` с `null`
 
 `has()` в `when` ветки, `creates` и вызова открывает необязательные связи и значения в `set`, `creates.set` и `args`:

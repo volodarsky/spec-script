@@ -4799,6 +4799,48 @@
               "field": "id"
             }
           ]
+        },
+        "QuoteFee": {
+          "actors": [
+            "Clerk"
+          ],
+          "params": {
+            "paymentId": {
+              "type": "ref:Payment"
+            },
+            "amount": {
+              "type": "int"
+            },
+            "rate": {
+              "type": "int",
+              "bits": 32
+            }
+          },
+          "relations": {
+            "payment": {
+              "aggregate": "Payment",
+              "param": "paymentId"
+            }
+          },
+          "guards": [
+            {
+              "expr": "input.amount > 0",
+              "error": "AmountNotPositive"
+            }
+          ],
+          "filter": "self.id == input.paymentId && self.status == 'Open'",
+          "order": [],
+          "projection": {
+            "model": "FeeQuote",
+            "fields": {
+              "paymentId": "self.id",
+              "fee": "input.amount * input.rate / 10000",
+              "total": "input.amount + input.amount * input.rate / 10000",
+              "previous": "self.history.map(h, h.fee)",
+              "current": "has(self.attempt) ? self.attempt.amount : null"
+            }
+          },
+          "single": true
         }
       }
     },
@@ -5517,6 +5559,28 @@
       "reading": {
         "type": "int",
         "big": true
+      }
+    },
+    "FeeQuote": {
+      "paymentId": {
+        "type": "string"
+      },
+      "fee": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "previous": {
+        "type": "list",
+        "of": {
+          "type": "model",
+          "model": "Fee"
+        }
+      },
+      "current": {
+        "type": "int",
+        "optional": true
       }
     }
   },
@@ -6854,6 +6918,11 @@
       "file": "tsp/payment.tsp",
       "line": 128,
       "column": 3
+    },
+    "Payment.QuoteFee.@guard#0": {
+      "file": "tsp/payment.tsp",
+      "line": 151,
+      "column": 3
     }
   },
   "checkWritten": {
@@ -6887,7 +6956,8 @@
     "Payment.Try.@guard#0": "!has(self.attempt)",
     "Payment.Try.@guard#1": "input.amount > 0",
     "Payment.Reject.@guard#0": "has(self.attempt)",
-    "Payment.Settle.@guard#0": "has(self.attempt)"
+    "Payment.Settle.@guard#0": "has(self.attempt)",
+    "Payment.QuoteFee.@guard#0": "input.amount > 0"
   },
   "rules": {
     "extraValid": {
@@ -7041,6 +7111,7 @@
     "LotWeight": "Вес и влажность партии.",
     "LotTotalsRow": "Сводка партий по статусу: количество, общий и средний вес, среднее вагонов (avg — с точностью поля строки).",
     "MeterReading": "Номер и показание.",
+    "FeeQuote": "Расчёт комиссии: что клиент видит до попытки.",
     "rule.extraValid": "Значения настраиваемых полей соответствуют профилю: поля, виды, обязательность на этом этапе.",
     "rule.fieldsFilled": "L-55: обязательные по профилю поля заполнены — правилу нужна вся заявка и список полей.",
     "DictionaryPeriodInvalid": "У значения справочника «действует по» раньше, чем «действует с».",
@@ -7139,6 +7210,8 @@
     "DictChannel.validTo": "действует по",
     "DictChannelStatus.Active": "действует",
     "DictChannelStatus.Inactive": "не действует",
+    "FeeQuote.fee": "комиссия, коп.",
+    "FeeQuote.total": "к оплате, коп.",
     "CaseType.CreateCaseType": "Добавить значение",
     "CaseType.UpdateCaseType": "Исправить значение",
     "CaseType.SetCaseTypeActive": "Действует / не действует",

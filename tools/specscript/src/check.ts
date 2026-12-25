@@ -452,13 +452,16 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       // строки результата: проекция или сводка; в сценарии items и rows — одно и то же (сравниваются указанные поля, по порядку)
       const want: Dict[] = (sc.then as any).items ?? (sc.then as any).rows, got: Dict[] | undefined = out.items ?? out.rows;
       if (!got) { fail(sc.id, `then.items / then.rows — у проекции (@project) или сводки (@groupBy); ${sc.query.view} отдаёт агрегаты: then: { ids: [...] }`); return; }
+      const one = (sc.then as any).result === true;
+      if (one !== !!v.single) { fail(sc.id, v.single ? `${sc.query.view} — один результат: then: { result: { поля } }` : `then.result — у представления с одним результатом; ${sc.query.view} отдаёт список: then: { rows: [...] }`); return; }
+      const at = (i: number) => (one ? 'then.result' : `then[${i}]`);
       if (got.length !== want.length) fail(sc.id, `then: ${want.length} строк(и), модель даёт ${got.length}: ${JSON.stringify(got)}`);
       else want.forEach((w, i) => {
         for (const [k, x] of Object.entries(w))
-          if (!(k in got[i])) fail(sc.id, `then[${i}]: в строке нет поля «${k}»`);
-          else if (!partial(got[i][k], x)) fail(sc.id, `then[${i}].${k} = ${JSON.stringify(x)}, модель даёт ${JSON.stringify(got[i][k])}`);
+          if (!(k in got[i])) fail(sc.id, `${at(i)}: в ${one ? 'результате' : 'строке'} нет поля «${k}»`);
+          else if (!partial(got[i][k], x)) fail(sc.id, `${at(i)}.${k} = ${JSON.stringify(x)}, модель даёт ${JSON.stringify(got[i][k])}`);
       });
-    } else if (out.items || out.rows) fail(sc.id, `${sc.query.view} — ${out.rows ? 'сводка' : 'проекция'}: then: { rows: [{ поля }, ...] } (или items)`);
+    } else if (out.items || out.rows) fail(sc.id, v.single ? `${sc.query.view} — один результат: then: { result: { поля } }` : `${sc.query.view} — ${out.rows ? 'сводка' : 'проекция'}: then: { rows: [{ поля }, ...] } (или items)`);
     else if (out.ids.join(',') !== sc.then.ids.join(','))
       fail(sc.id, `then: ids [${sc.then.ids.join(', ')}], модель даёт [${out.ids.join(', ')}]`);
     else if (sc.then.more !== undefined && out.more !== sc.then.more)

@@ -67,3 +67,21 @@ type PaymentsFromQuery struct {
 	Exact bool
 	Sort  []specrt.SortKey // @sortable: порядок из запроса (последний ключ — id)
 }
+
+type QuoteFeeInput struct {
+	PaymentID string `json:"paymentId"`
+	Amount    int64  `json:"amount"`
+	Rate      int64  `json:"rate"`
+}
+
+// QuoteFeeQuery — запрос кандидатов QuoteFee у хранилища: In — параметры; Args — значения условий SQL ($1, $2, …), их считает Service;
+// After — только после этой записи (по порядку представления), Limit — сколько прочитать (0 — все).
+// Exact — условие хранилища для этого запроса точное (SQL отбирает ровно то, что Go): счётчик можно считать в базе.
+type QuoteFeeQuery struct {
+	In    QuoteFeeInput
+	Args  []any
+	After *Payment
+	Limit int
+	Exact bool
+	Sort  []specrt.SortKey // @sortable: порядок из запроса (последний ключ — id)
+}

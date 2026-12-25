@@ -118,6 +118,12 @@ func (r paymentRepo) PaymentsFrom(ctx context.Context, q domain.PaymentsFromQuer
 	return xs, false, err
 }
 
+// QuoteFee: в SQL — всё условие; условие целиком — в Service.
+func (r paymentRepo) QuoteFee(ctx context.Context, q domain.QuoteFeeQuery) ([]*domain.Payment, bool, error) {
+	xs, err := r.list(ctx, "SELECT id::text FROM payment WHERE id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) AND status = 'Open' ORDER BY id", q.Args...)
+	return xs, false, err
+}
+
 func (r paymentRepo) list(ctx context.Context, query string, args ...any) ([]*domain.Payment, error) {
 	rows, err := r.t.tx.Query(ctx, query, args...)
 	if err != nil {

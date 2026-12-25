@@ -16,6 +16,7 @@ import { expandRules, mapExprs, type Rules } from './rules.ts';
 import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
 import { KindMismatch, refOf, writeConflict } from './cel-typed.ts';
+import { oneById } from './sql-filter.ts';
 import { placeIn, reasonOf, sameFault } from './cel-place.ts';
 
 // Тип Go одинаков у обоих диапазонов. В API и событиях поле без @bigint может потерять точность.
@@ -783,10 +784,15 @@ export function buildIR(program: Program, source = 'tsp') {
           v.summary = { model: elem.name, keys, totals };
         }
       } else if (proj) {
-        if (elem?.kind !== 'Model' || has('aggregate', elem)) report(`${where}: @project — результат — список модели-проекции (не агрегата), например Journey[]`, op);
+        const one = rt.kind === 'Model' && rt.name !== 'Array' ? rt : undefined, row = elem ?? one;   // Journey[] — список, Journey — один результат (#25)
+        if (row?.kind !== 'Model' || has('aggregate', row)) report(`${where}: @project — результат — модель-проекция (не агрегат): список Journey[] или один Journey`, op);
         else {
-          fieldType(elem);   // тип проекции — в ir.types
-          v.projection = { model: elem.name, fields: { ...proj } };
+          fieldType(row);   // тип проекции — в ir.types
+          v.projection = { model: row.name, fields: { ...proj } };
+          if (one) {
+            v.single = true;
+            for (const k of ['page', 'count', 'sortable', 'orderBy']) if (get(k as any, op)) report(`${where}: @${k} — у представления с одним результатом не бывает (результат ${one.name}, а не ${one.name}[])`, decNode(op, k as any));
+          }
         }
       } else {
         const okReturn = rt.kind === 'Intrinsic' && rt.name === 'void' || elem === aggModel;
@@ -1442,6 +1448,7 @@ export function buildIR(program: Program, source = 'tsp') {
         // guard: связи параметров; filter: сам агрегат и его связи
         (v.guards ?? []).forEach((g: any, i: number) => check(`${vs}.@guard#${i}`, g.expr, decNode(op, 'guard', ([e]) => e === orig(g.expr))));
         if (v.filter) check(`${vs}.@filter`, v.filter, decNode(op, 'filter'));
+        if (v.single && !oneById(v)) report(`${vs}: один результат — отбор по id: в @filter нужно условие self.id == input.<обязательный параметр> (остальное — через &&)`, decNode(op, 'filter') ?? op);
         if (v.summary) {
           const pm = ir.types[v.summary.model], S = v.summary, af = a.fields;
           const names = [...S.keys.map((k: any) => k.name), ...S.totals.map((t: any) => t.name)];

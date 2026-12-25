@@ -119,7 +119,7 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
   } else if (page.kind === 'read') {
     lead.push(`${cap(actorLabel)} ${success ? 'открывает' : 'пытается открыть'} запись «${aggLabel}» ${sc.read.id}.`);
   } else {
-    const what = sc.query.count ? 'число записей' : opDef?.summary ? 'сводку' : 'список';
+    const what = sc.query.count ? 'число записей' : opDef?.summary ? 'сводку' : opDef?.single ? 'результат' : 'список';
     lead.push(`${cap(actorLabel)} запрашивает ${what} «${opLabel}».`);
   }
   if (params.length && params.length <= 3) lead.push(cap(params.map(p => `${p.label[0].toLowerCase() + p.label.slice(1)}: ${p.value}`).join('; ')) + '.');
@@ -157,7 +157,7 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
     after: !success ? ['Ожидается отказ', errorText(ir, page.error!).label]   // как в причине: @label, описание, словарь, код
       : opDef?.factory ? ['Новая запись', endStatus !== undefined ? status(endStatus) : made.length ? 'создана' : known()]
       : endStatus !== undefined ? ['Ожидается', status(endStatus)]
-      : page.kind === 'query' ? ['Ожидается', 'count' in sc.then ? `записей: ${sc.then.count}` : `строк: ${(sc.then.ids ?? sc.then.items ?? sc.then.rows ?? []).length}`]
+      : page.kind === 'query' ? ['Ожидается', 'count' in sc.then ? `записей: ${sc.then.count}` : sc.then.result ? 'один результат' : `строк: ${(sc.then.ids ?? sc.then.items ?? sc.then.rows ?? []).length}`]
       : page.kind === 'read' ? ['Доступно', Object.keys(sc.then.fields ?? {}).length ? `поля: ${Object.keys(sc.then.fields).map(k => labelOf(ir, `${agg}.${k}`, k).toLowerCase()).join(', ')}` : 'запись'] : ['Ожидается', known()],
     ...(success && (sc.then.events ?? []).length > 1 ? { events: sc.then.events.map((e: any) => labelOf(ir, e.name, e.name)), ...(sc.then.eventsInOrder ? { ordered: true as const } : {}) } : {}),
   };
@@ -241,7 +241,8 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
     if ('count' in t) expect.push({ title: 'Число записей', text: String(t.count) });
     else if (t.items || t.rows) {
       const rm = rowModelOf(ir, agg, page.operation), list = t.items ?? t.rows;
-      expect.push(list.length ? { title: `Строки по порядку (${labelOf(ir, rm.model, rm.model)})`, table: tableOf(ir, rm.model, rm.fields, list, o) } : { title: 'Результат', text: 'Пустая выборка: строк нет.' });
+      if (t.result) expect.push({ title: `Результат (${labelOf(ir, rm.model, rm.model)})`, rows: recordRows(rm.model, list[0], rm.fields ?? {}) });
+      else expect.push(list.length ? { title: `Строки по порядку (${labelOf(ir, rm.model, rm.model)})`, table: tableOf(ir, rm.model, rm.fields, list, o) } : { title: 'Результат', text: 'Пустая выборка: строк нет.' });
     } else expect.push({ title: 'Записи по порядку', text: (t.ids.length ? t.ids.join(' → ') : 'Пустая выборка: записей нет.') +
       (t.more === undefined ? '' : t.more ? ' Есть следующая страница.' : ' Следующей страницы нет.') });
   }

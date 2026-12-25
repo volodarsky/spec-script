@@ -531,6 +531,8 @@ extern dec filter(target: Operation, expr: valueof string);
  * по self, его связям (@ref, @refs, @hasMany), input и actor: #{ поле: "CEL", ... }. Структура внутри — литерал
  * словаря по типу поля: `self.payments.map(p, {'method': p.method, 'amount': p.amount})` в поле PaymentLine[].
  * Необязательные поля можно не указывать. Порядок (@orderBy) — по полям агрегата, до проекции.
+ * Модель без [] (`: DeliveryCost`) — один результат: расчёт по одной записи. В @filter обязательно условие
+ * self.id == input.<параметр>; записи нет или она не проходит @filter — NotFound. В сценарии — then: { result: { поля } }.
  */
 extern dec project(target: Operation, fields: valueof unknown);
 

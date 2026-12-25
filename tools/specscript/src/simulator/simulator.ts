@@ -1017,6 +1017,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       }
       picked.push(self);
     }
+    if (v.single && !picked.length) return { error: 'NotFound' };   // один результат: записи нет или она не видна — неотличимо
     // порядок: sort из запроса (@sortable) или @orderBy
     let keys = v.order;
     if (page.sort !== undefined && page.sort.trim()) {

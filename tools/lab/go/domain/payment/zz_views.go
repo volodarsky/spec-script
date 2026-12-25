@@ -54,3 +54,81 @@ func (s *PaymentService) PaymentsFrom(ctx context.Context, actor Actor, in Payme
 	})
 	return specrt.CheckedRows(res, err, CheckPaymentIntegers)
 }
+
+// QuoteFee — представление: self.id == input.paymentId && self.status == 'Open'; проекция FeeQuote.
+// cmpQuoteFee — порядок QuoteFee: id.
+func cmpQuoteFee(a, b *Payment) int {
+	return specrt.CompareNumID(a.ID, b.ID)
+}
+
+func (s *PaymentService) QuoteFee(ctx context.Context, actor Actor, in QuoteFeeInput) (FeeQuote, error) {
+	res, err := s.quoteFeeRows(ctx, actor, in)
+	if err != nil {
+		return FeeQuote{}, err
+	}
+	return res[0], nil
+}
+
+// quoteFeeRows — результат QuoteFee одной строкой; записи нет или она не видна — NotFound.
+func (s *PaymentService) quoteFeeRows(ctx context.Context, actor Actor, in QuoteFeeInput) ([]FeeQuote, error) {
+	var res []FeeQuote
+	err := s.UOW.Do(ctx, func(st Store) (err_ error) {
+		defer specrt.RecoverIn(&err_, "FeeQuote")
+		res = nil // повтор транзакции — заново
+		if !specrt.OneOf(actor.Role, RoleClerk) {
+			return specrt.ErrActorNotAllowed
+		}
+		if in.PaymentID == "" {
+			return specrt.ErrInvalidInput.With("paymentId: поле обязательно")
+		}
+		if !specrt.SafeInteger(in.Amount) {
+			return specrt.Invalid("amount", "integerRange")
+		}
+		if !specrt.SafeInteger(in.Rate) {
+			return specrt.Invalid("rate", "integerRange")
+		}
+		// input.amount > 0
+		if !(in.Amount > 0) {
+			return ErrAmountNotPositive
+		}
+		// значения условий для SQL (Postgres): input.paymentId
+		q := QuoteFeeQuery{In: in, Args: []any{specrt.SQLArg(in.PaymentID)}, Exact: true}
+		var picked []*Payment
+		for {
+			xs, more, err := st.Payments().QuoteFee(ctx, q)
+			if err != nil {
+				return err
+			}
+			for _, x := range xs {
+				// self.id == input.paymentId && self.status == 'Open'
+				if (x.ID == in.PaymentID) && (x.Status == PaymentStatusOpen) {
+					picked = append(picked, x)
+				}
+			}
+			if !more || len(xs) == 0 {
+				break
+			}
+			q.After = xs[len(xs)-1]
+		}
+		if len(picked) == 0 {
+			return specrt.ErrNotFound
+		}
+		slices.SortFunc(picked, cmpQuoteFee)
+		for _, x := range picked {
+			res = append(res, FeeQuote{
+				PaymentID: x.ID,                                                            // self.id
+				Fee:       specrt.MulInt(in.Amount, in.Rate) / 10000,                       // input.amount * input.rate / 10000
+				Total:     in.Amount + (specrt.MulInt(in.Amount, in.Rate) / 10000),         // input.amount + input.amount * input.rate / 10000
+				Previous:  specrt.Map(x.History, func(h AttemptLine) Fee { return h.Fee }), // self.history.map(h, h.fee)
+				Current: func() *int64 {
+					if x.Attempt != nil {
+						return specrt.Ptr[int64]((*x.Attempt).Amount)
+					}
+					return nil
+				}(), // has(self.attempt) ? self.attempt.amount : null
+			})
+		}
+		return nil
+	})
+	return specrt.CheckedRows(res, err, CheckFeeQuoteIntegers)
+}

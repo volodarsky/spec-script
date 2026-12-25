@@ -117,6 +117,20 @@ func viewPaymentsFromInput(q *specrt.QueryParams) (in domain.PaymentsFromInput, 
 	return in, q.Done()
 }
 
+// viewQuoteFeeInput — параметры GET /payments/views/quote-fee.
+func viewQuoteFeeInput(q *specrt.QueryParams) (in domain.QuoteFeeInput, err error) {
+	if in.PaymentID, err = specrt.RequiredParam("paymentId", q.String); err != nil {
+		return in, err
+	}
+	if in.Amount, err = specrt.RequiredParam("amount", q.Int); err != nil {
+		return in, err
+	}
+	if in.Rate, err = specrt.RequiredParam("rate", q.Int); err != nil {
+		return in, err
+	}
+	return in, q.Done()
+}
+
 // writePayment — представление с версией в ETag и командами, доступными участнику (allowed).
 func writePayment(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, x *domain.Payment) {
 	al, err := svc.AllowedPayment(r.Context(), actor, x)
@@ -175,6 +189,28 @@ func viewPaymentsFrom(svc *domain.Service, c config) http.HandlerFunc {
 			items[i].Allowed = al[i]
 		}
 		specrt.WriteJSON(w, http.StatusOK, PaymentList{Items: items})
+	}
+}
+
+// viewQuoteFee: GET /payments/views/quote-fee -> QuoteFee.
+func viewQuoteFee(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := viewQuoteFeeInput(specrt.Query(r))
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		xs, err := svc.QuoteFee(r.Context(), actor, in)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		specrt.WriteJSON(w, http.StatusOK, feeQuoteView(xs))
 	}
 }
 

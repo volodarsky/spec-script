@@ -493,13 +493,13 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
       if (vguards.length) li.push('**Проверки:**\n' + vguards.map((g: any, i: number) =>
         `   ${i + 1}. ${celText(g.expr, { ir, agg: name, cmd: vn, view: true, guard: true })} — иначе ${errLink(g.error)}${evidence(name, vn, v.guards.indexOf(g))}`).join('\n'));
       const vctx: CelCtx = { ir, agg: name, cmd: vn, view: true };
-      li.push(`**Показывает:** ${v.projection ? `по одному на каждый «${L(name, name)}»` : L(name, name).toLowerCase()}${v.filter ? `, где ${celText(v.filter, vctx)}` : ' — все'}.`);
+      li.push(`**Показывает:** ${v.single ? `один результат — по записи «${L(name, name)}»` : v.projection ? `по одному на каждый «${L(name, name)}»` : L(name, name).toLowerCase()}${v.filter ? `, где ${celText(v.filter, vctx)}` : ' — все'}${v.single ? '; такой записи нет — отказ «NotFound»' : ''}.`);
       if (v.projection) {
         const pm = v.projection.model;
         li.push(`**Состав** (${L(pm, pm)}):\n` + Object.entries<string>(v.projection.fields).map(([f, e]) =>
           `   - ${L(`${pm}.${f}`, f)} \`${f}\` ← ${celText(e, vctx, ir.types[pm][f])}`).join('\n'));
       }
-      li.push(`**Порядок:** ${[...v.order.map((o: any) => `\`${o.rel ? `${fieldL(name, o.rel.field)} → ${fieldL(o.rel.aggregate, o.rel.target)}` : fieldL(name, o.field)}\`${o.desc ? ' по убыванию' : ''}`), `\`${fieldL(name, 'id')}\``].join(', ')}.`);
+      if (!v.single) li.push(`**Порядок:** ${[...v.order.map((o: any) => `\`${o.rel ? `${fieldL(name, o.rel.field)} → ${fieldL(o.rel.aggregate, o.rel.target)}` : fieldL(name, o.field)}\`${o.desc ? ' по убыванию' : ''}`), `\`${fieldL(name, 'id')}\``].join(', ')}.`);
       if (v.summary) {
         // ключи и итоги — как @project: строка результата ← что (поле, выражение над правилами и связями — текстом)
         const S = v.summary, rm = S.model;

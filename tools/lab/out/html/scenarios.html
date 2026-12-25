@@ -157,9 +157,9 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 231, из них отказов 52. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 234, из них отказов 54. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (117, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (117, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-payment">6. Необязательная структура</a> (11, из них отказов 5)<ul><li><a href="#ch-payment-payment">6.1. Платёж</a> (11, из них отказов 5)</li></ul></li><li><a href="#ch-probe">7. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">8. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">8.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (117, из них отказов 20)<ul><li><a href="#ch-case-main">1.1. Основное</a> (117, из них отказов 20)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-payment">6. Необязательная структура</a> (14, из них отказов 7)<ul><li><a href="#ch-payment-payment">6.1. Платёж</a> (14, из них отказов 7)</li></ul></li><li><a href="#ch-probe">7. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">8. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">8.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -9542,6 +9542,131 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
     ]
   }
 }</pre></details>
+</article>
+<article class="card" id="sc-payment-quote" data-search="payment/quote рассчитать комиссию — один результат, платёж не меняется quotefee quotefee payment">
+<h4><span class="num">6.1.12.</span> Рассчитать комиссию — один результат, платёж не меняется</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Payment · <a href="model.html#quotefee">QuoteFee</a> · <code>payment/quote</code></p>
+<p class="lead">Clerk запрашивает результат «QuoteFee». Payment: payment_1; amount: 100000; rate: 150. Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-payment-quote-t"><title id="flow-sc-payment-quote-t">Кто: Clerk → Выборка: QuoteFee → Ожидается: один результат</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">QuoteFee</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">один результат</text></svg><figcaption>Кто: Clerk → Выборка: QuoteFee → Ожидается: один результат</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Payment payment_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>payment_1</b></dd></div><div><dt>Прежние попытки</dt><dd><b>attemptId: a-1 · fee: rate: 100 · сумма, коп.: 1000</b></dd></div><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Результат (FeeQuote)</h6><dl class="kv"><div><dt>PaymentId</dt><dd><b>payment_1</b></dd></div><div><dt>Комиссия, коп.</dt><dd><b>1500</b></dd></div><div><dt>К оплате, коп.</dt><dd><b>101500</b></dd></div><div><dt>Previous</dt><dd><b>rate: 100 · сумма, коп.: 1000</b></dd></div><div><dt>Current</dt><dd><b>нет значения</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · payment/quote</summary><p class="note">spec/payment.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;payment/quote&quot;,
+  &quot;title&quot;: &quot;Рассчитать комиссию — один результат, платёж не меняется&quot;,
+  &quot;section&quot;: &quot;payment&quot;,
+  &quot;given&quot;: {
+    &quot;Payment&quot;: [
+      {
+        &quot;id&quot;: &quot;payment_1&quot;,
+        &quot;history&quot;: [
+          {
+            &quot;attemptId&quot;: &quot;a-1&quot;,
+            &quot;fee&quot;: {
+              &quot;amount&quot;: 1000,
+              &quot;rate&quot;: 100
+            }
+          }
+        ],
+        &quot;status&quot;: &quot;Open&quot;
+      }
+    ]
+  },
+  &quot;query&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;amount&quot;: 100000,
+      &quot;paymentId&quot;: &quot;payment_1&quot;,
+      &quot;rate&quot;: 150
+    },
+    &quot;view&quot;: &quot;QuoteFee&quot;
+  },
+  &quot;then&quot;: {
+    &quot;items&quot;: [
+      {
+        &quot;current&quot;: null,
+        &quot;fee&quot;: 1500,
+        &quot;paymentId&quot;: &quot;payment_1&quot;,
+        &quot;previous&quot;: [
+          {
+            &quot;amount&quot;: 1000,
+            &quot;rate&quot;: 100
+          }
+        ],
+        &quot;total&quot;: 101500
+      }
+    ],
+    &quot;result&quot;: true
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-quote-zero"><i class="no" aria-hidden="true"></i>Комиссия с нулевой суммы — отказ <span class="note">отказ</span></a><a href="#sc-payment-quote-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не рассчитывается — как будто его нет <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-payment-quote-zero" data-search="payment/quote-zero комиссия с нулевой суммы — отказ quotefee quotefee payment">
+<h4><span class="num">6.1.13.</span> Комиссия с нулевой суммы — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Payment · <a href="model.html#quotefee">QuoteFee</a> · <code>payment/quote-zero</code></p>
+<p class="lead">Clerk запрашивает результат «QuoteFee». Payment: payment_1; amount: 0; rate: 150. Ожидается отказ: AmountNotPositive.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-payment-quote-zero-t"><title id="flow-sc-payment-quote-zero-t">Кто: Clerk → Выборка: QuoteFee → Ожидается отказ: AmountNotPositive</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">QuoteFee</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">AmountNotPositive</text></svg><figcaption>Кто: Clerk → Выборка: QuoteFee → Ожидается отказ: AmountNotPositive</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> AmountNotPositive <code>AmountNotPositive</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>amount</em> &gt; 0</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Payment payment_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>payment_1</b></dd></div><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · payment/quote-zero</summary><p class="note">spec/payment.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;payment/quote-zero&quot;,
+  &quot;title&quot;: &quot;Комиссия с нулевой суммы — отказ&quot;,
+  &quot;section&quot;: &quot;payment&quot;,
+  &quot;given&quot;: {
+    &quot;Payment&quot;: [
+      {
+        &quot;id&quot;: &quot;payment_1&quot;,
+        &quot;status&quot;: &quot;Open&quot;
+      }
+    ]
+  },
+  &quot;query&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;amount&quot;: 0,
+      &quot;paymentId&quot;: &quot;payment_1&quot;,
+      &quot;rate&quot;: 150
+    },
+    &quot;view&quot;: &quot;QuoteFee&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;AmountNotPositive&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-quote"><i class="yes" aria-hidden="true"></i>Рассчитать комиссию — один результат, платёж не меняется</a><a href="#sc-payment-quote-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не рассчитывается — как будто его нет <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-payment-quote-done" data-search="payment/quote-done завершённый платёж не рассчитывается — как будто его нет quotefee quotefee payment">
+<h4><span class="num">6.1.14.</span> Завершённый платёж не рассчитывается — как будто его нет</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Payment · <a href="model.html#quotefee">QuoteFee</a> · <code>payment/quote-done</code></p>
+<p class="lead">Clerk запрашивает результат «QuoteFee». Payment: payment_1; amount: 100; rate: 150. Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-payment-quote-done-t"><title id="flow-sc-payment-quote-done-t">Кто: Clerk → Выборка: QuoteFee → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">QuoteFee</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Выборка: QuoteFee → Ожидается отказ: запись не найдена</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Payment payment_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>payment_1</b></dd></div><div><dt>Status</dt><dd><b>Done</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · payment/quote-done</summary><p class="note">spec/payment.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;payment/quote-done&quot;,
+  &quot;title&quot;: &quot;Завершённый платёж не рассчитывается — как будто его нет&quot;,
+  &quot;section&quot;: &quot;payment&quot;,
+  &quot;given&quot;: {
+    &quot;Payment&quot;: [
+      {
+        &quot;id&quot;: &quot;payment_1&quot;,
+        &quot;status&quot;: &quot;Done&quot;
+      }
+    ]
+  },
+  &quot;query&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;amount&quot;: 100,
+      &quot;paymentId&quot;: &quot;payment_1&quot;,
+      &quot;rate&quot;: 150
+    },
+    &quot;view&quot;: &quot;QuoteFee&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;NotFound&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-quote"><i class="yes" aria-hidden="true"></i>Рассчитать комиссию — один результат, платёж не меняется</a><a href="#sc-payment-quote-zero"><i class="no" aria-hidden="true"></i>Комиссия с нулевой суммы — отказ <span class="note">отказ</span></a></nav>
 </article>
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>

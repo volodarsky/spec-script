@@ -37,6 +37,7 @@ export type View = {
   filter?: string;                              // на каждый агрегат: self, его связи, input, actor
   order: { field: string; desc?: boolean; rel?: { field: string; aggregate: string; target: string } }[];   // последний ключ — всегда id
   projection?: { model: string; fields: Record<string, string> };  // результат — модель-проекция, поля — CEL
+  single?: true;                                // один результат, а не список (#25): запись по id из @filter, нет — NotFound
   page?: { size: number; max: number };         // @page: постраничная выдача (after, limit; ответ — items и cursor)
   count?: true;                                 // @count: счётчик (GET …/count)
   sortable?: string[];                          // @sortable: поля сортировки по выбору клиента (параметр sort)
@@ -430,7 +431,7 @@ export type EventExpect = { name: string; data?: Dict };
 export type Query = { view: string; args: Dict; actor: string; as?: string; at?: string; limit?: number; after?: string; count?: true; sort?: string };
 // then запроса: ids — агрегаты по порядку; items — проекции по порядку (сравниваются указанные поля)
 // more — есть ли следующая страница (@page)
-export type QueryThen = { error: string } | { ids: string[]; more?: boolean } | { items: Dict[] } | { count: number } | { rows: Dict[] };
+export type QueryThen = { error: string } | { ids: string[]; more?: boolean } | { items: Dict[]; result?: true } | { count: number } | { rows: Dict[] };
 // Чтение по id: read: { Homework: hw-1, by, as }; then: { Homework: { поля } } или { error }.
 export type Read = { type: string; id: string; actor: string; as?: string; at?: string };
 export type ReadThen = { error: string } | { fields: Dict };
@@ -537,6 +538,7 @@ function parseQuery(o: Dict): Query {
 
 function parseQueryThen(o: Dict): QueryThen {
   if (o.error) return { error: o.error };
+  if (o.result) return { items: [o.result], result: true };   // один результат — список из одной строки
   if (Array.isArray(o.items)) return { items: o.items.map((x: any) => x ?? {}) };
   if (Number.isInteger(o.count)) return { count: o.count };
   if (Array.isArray(o.rows)) return { rows: o.rows.map((x: any) => x ?? {}) };

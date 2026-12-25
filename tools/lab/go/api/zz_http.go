@@ -148,6 +148,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /lots/views/lot-totals
 //	GET  /meters/views/meters-from
 //	GET  /payments/views/payments-from
+//	GET  /payments/views/quote-fee
 //	GET  /dict-case-kinds/views/dict-case-kind-list
 //	GET  /dict-channels/views/dict-channel-list
 //	POST /case-types
@@ -299,6 +300,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /lots/views/lot-totals", viewLotTotals(svc, c))
 	mux.HandleFunc("GET /meters/views/meters-from", viewMetersFrom(svc, c))
 	mux.HandleFunc("GET /payments/views/payments-from", viewPaymentsFrom(svc, c))
+	mux.HandleFunc("GET /payments/views/quote-fee", viewQuoteFee(svc, c))
 	mux.HandleFunc("GET /dict-case-kinds/views/dict-case-kind-list", viewDictCaseKindList(svc, c))
 	mux.HandleFunc("GET /dict-channels/views/dict-channel-list", viewDictChannelList(svc, c))
 	mux.HandleFunc("GET /tasks/views/find-tasks/count", viewFindTasksCount(svc, c))

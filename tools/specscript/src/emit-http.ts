@@ -218,7 +218,8 @@ ${strict.map(p => `  r.${p.field} = (${p.target})(wire.${p.field})`).join('\n')}
 // Обязательность — как у команд (boolean: нет параметра — false, необязательный boolean — nil); лишний параметр — 400.
 // элемент ответа представления: агрегат или проекция (@project)
 const itemOf = (r: { agg: string; view: string }) => ir.aggregates[r.agg].views[r.view].projection?.model ?? ir.aggregates[r.agg].views[r.view].summary?.model ?? r.agg;
-const listAggs = [...new Set(routes.views.map(itemOf))];
+const singleOf = (r: { agg: string; view: string }) => !!ir.aggregates[r.agg].views[r.view].single;   // один результат: объект, а не { items }
+const listAggs = [...new Set(routes.views.filter(r => !singleOf(r)).map(itemOf))];
 // постраничные представления (@page) этого вида: в ответе ещё и курсор следующей страницы
 const pagedOf = (agg: string) => routes.views.some(r => itemOf(r) === agg && ir.aggregates[r.agg].views[r.view].page);
 for (const agg of listAggs)
@@ -413,6 +414,7 @@ for (const r of routes.views) {
     (ALLOWED && !ir.aggregates[r.agg].views[r.view].projection && !ir.aggregates[r.agg].views[r.view].summary
       ? `\t\titems := specrt.Map(xs, ${viewFn(r.agg)})\n\t\tal, err := svc.Allowed${r.agg}(r.Context(), actor, xs...)\n\t\t${fail}` +
         `\t\tfor i := range items {\n\t\t\titems[i].Allowed = al[i]\n\t\t}\n\t\tspecrt.WriteJSON(w, http.StatusOK, ${r.agg}List{Items: items${cur}})\n\t}\n}\n\n`
+      : singleOf(r) ? `\t\tspecrt.WriteJSON(w, http.StatusOK, ${viewFn(itemOf(r))}(xs))\n\t}\n}\n\n`
       : `\t\tspecrt.WriteJSON(w, http.StatusOK, ${itemOf(r)}List{Items: specrt.Map(xs, ${viewFn(itemOf(r))})${cur}})\n\t}\n}\n\n`);
 }
 
@@ -542,7 +544,7 @@ for (const r of routes.views) {
   const errs = [...new Set((v.guards ?? []).map((g: any) => g.error))].sort() as string[];
   paths[r.path] = { get: {
     operationId: lower(r.view), summary: `${r.view}: ${v.filter ?? 'все'}`,
-    description: `Кто может: ${v.actors.filter((x: string) => x !== SYSTEM).join(', ')}. Порядок: ${[...v.order.map((o: any) => (o.desc ? '-' : '') + o.field), 'id'].join(', ')}.`,
+    description: `Кто может: ${v.actors.filter((x: string) => x !== SYSTEM).join(', ')}.${v.single ? ' Один результат: записи нет или она не видна — 404.' : ` Порядок: ${[...v.order.map((o: any) => (o.desc ? '-' : '') + o.field), 'id'].join(', ')}.`}`,
     parameters: [
       ...Object.entries<any>(v.params).map(([n, f]) => ({ name: n, in: 'query', required: queryRequired(f), schema: limitsInto(pSchema(f), f), ...(f.type === 'list' ? { style: 'form', explode: false } : {}) })),
       ...(v.page ? [
@@ -554,9 +556,10 @@ for (const r of routes.views) {
       ] : []),
       ...actorParams],
     responses: {
-      200: { description: `${itemOf(r)} по порядку`, content: { 'application/json': { schema: ref(`${itemOf(r)}List`) } } },
+      200: v.single ? { description: itemOf(r), content: { 'application/json': { schema: ref(view(itemOf(r))) } } }
+        : { description: `${itemOf(r)} по порядку`, content: { 'application/json': { schema: ref(`${itemOf(r)}List`) } } },
       400: err('параметр не соответствует типу или неизвестен'), 401: err('нет участника'), 403: err('представление не разрешено участнику'),
-      404: err('не найден связанный агрегат'),
+      404: err(v.single ? 'записи нет или она не видна' : 'не найден связанный агрегат'),
       ...(errs.length ? { 422: err('отказ по правилу модели', errs) } : {}),
     },
   } };

@@ -226,6 +226,25 @@ func CheckLotTotalsRowIntegers(x LotTotalsRow) error {
 	return nil
 }
 
+// CheckFeeQuoteIntegers проверяет точность целых в FeeQuote.
+func CheckFeeQuoteIntegers(x FeeQuote) error {
+	if !specrt.SafeInteger(x.Fee) {
+		return &specrt.InvariantError{Aggregate: "FeeQuote", ID: "range-fee"}
+	}
+	if !specrt.SafeInteger(x.Total) {
+		return &specrt.InvariantError{Aggregate: "FeeQuote", ID: "range-total"}
+	}
+	for _, item := range x.Previous {
+		if err := CheckFeeIntegers(item); err != nil {
+			return err
+		}
+	}
+	if !specrt.SafeInteger(specrt.Deref(x.Current)) {
+		return &specrt.InvariantError{Aggregate: "FeeQuote", ID: "range-current"}
+	}
+	return nil
+}
+
 // CheckLotShippedIntegers проверяет точность целых в LotShipped.
 func CheckLotShippedIntegers(x LotShipped) error {
 	if !specrt.SafeInteger(x.Tons) {

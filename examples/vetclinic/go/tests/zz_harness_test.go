@@ -245,6 +245,16 @@ func (h *harness) items(actor domain.Actor, path string, direct func() (any, err
 	return body.Items, nil
 }
 
+// result — один результат представления (не список): через HTTP или напрямую; для сравнения — списком из одного.
+func (h *harness) result(actor domain.Actor, path string, direct func() (any, error)) ([]map[string]any, error) {
+	h.t.Helper()
+	x, err := h.read(actor, path, direct)
+	if err != nil {
+		return nil, err
+	}
+	return []map[string]any{x}, nil
+}
+
 // itemsAre сравнивает проекции по порядку: число и перечисленные поля каждой.
 func (h *harness) itemsAre(got []map[string]any, want string) {
 	h.t.Helper()

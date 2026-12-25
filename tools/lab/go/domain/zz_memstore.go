@@ -1142,6 +1142,11 @@ func (r memPaymentRepo) PaymentsFrom(_ context.Context, _ PaymentsFromQuery) ([]
 	return r.all(), false, nil
 }
 
+// QuoteFee: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memPaymentRepo) QuoteFee(_ context.Context, _ QuoteFeeQuery) ([]*Payment, bool, error) {
+	return r.all(), false, nil
+}
+
 // PutPayment кладёт агрегат напрямую для тестов.
 func (m *MemStore) PutPayment(x *Payment) { m.d.Payments[x.ID] = specrt.Clone(x) }
 

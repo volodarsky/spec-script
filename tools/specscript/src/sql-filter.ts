@@ -21,6 +21,18 @@ import { qid, flagRd } from './ddl.ts';
 // выражение CEL без self: Go вычисляет его в Service и передаёт параметром; when — при каком условии оно нужно
 // (`!has(input.q) || …input.q…`: только когда q задан — иначе NULL)
 export type SqlArg = { cel: string; when?: string };
+/** Отбор не больше одной записи: среди условий через && есть self.id == input.<обязательный параметр> (#25). */
+export function oneById(v: { filter?: string; params: Record<string, any> }): boolean {
+  if (!v.filter) return false;
+  const conj = (n: any): any[] => (n.op === '&&' ? n.args.flatMap(conj) : [n]);
+  const path = (n: any): string => (n?.op === '.' && n.args[0]?.op === 'id' ? `${n.args[0].args}.${n.args[1]}` : '');
+  return conj(parse(v.filter).ast).some(n => {
+    if (n.op !== '==') return false;
+    const [a, b] = n.args.map(path), other = a === 'self.id' ? b : b === 'self.id' ? a : '';
+    const p = /^input\.(\w+)$/.exec(other)?.[1];
+    return !!p && !!v.params[p] && !v.params[p].optional;
+  });
+}
 export type SqlFilter = { where: string[]; args: SqlArg[]; exact: boolean; exactIf?: string };
 // ключи: id домена (текст SQL e) -> значение колонки ключа или ссылки (числовой ключ, UUID, суррогатный)
 export type SqlKeys = {

@@ -61,8 +61,9 @@ export function readCall(sc: QueryScenario | ReadScenario) {
         ` : '';
     const list = PG ? `p, err := h.svc.${qv.view}(h.ctx, actor, in${page})
         if err != nil { return parityErr(err) }
-        xs, more := p.Items, p.Cursor != ""` : `xs, err := h.svc.${qv.view}(h.ctx, actor, in)
-        if err != nil { return parityErr(err) }`;
+        xs, more := p.Items, p.Cursor != ""` : `${v.single ? 'one' : 'xs'}, err := h.svc.${qv.view}(h.ctx, actor, in)
+        if err != nil { return parityErr(err) }${v.single ? `
+        xs := []domain.${v.projection.model}{one}` : ''}`;
     const moreOut = PG ? `, "more": more` : '';
     call += `var in domain.${qv.view}Input
         ${Object.keys(qv.args).length ? `h.patch(&in, ${bq(JSON.stringify(qv.args))})` : ''}
