@@ -5,6 +5,7 @@
 // меряется дважды («сама с собой»): разница между этими двумя — разброс машины. Снимок не собрался — причина вместо чисел.
 // Нужны Docker (Postgres), Go и общий node_modules.
 import { execFile, spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { cpus, devNull, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,6 +20,8 @@ const deps = (f: string) => { const p = JSON.parse(readFileSync(join(f, 'package
 const archive = async (tag: string, path: string, to: string) => { mkdirSync(to, { recursive: true }); await exec('bash', ['-c', 'git -C "$1" archive "$2" "$3" | tar -x -C "$4"', '-', REPO, tag, path, to]); };
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 const size = (dir: string): number => !existsSync(dir) ? 0 : statSync(dir).isFile() ? statSync(dir).size : readdirSync(dir).reduce((n, f) => n + size(join(dir, f)), 0);
+
+const postgres = spawnSync('docker', ['exec', 'spec-pg', 'postgres', '-V'], { encoding: 'utf8' }).stdout?.match(/\d+(\.\d+)+/)?.[0] ?? '—';
 
 type Fn = { name: string; complexity: number; nesting: number };
 type Version = { name: string; tools: string; dir: string; skipped?: string; parts?: any; functions?: Fn[]; sql?: number[]; memory?: any[]; gen: number[]; build: number[]; url?: string; bin?: string; ops?: Cost[]; times?: Times; ir?: number; html?: number; runtime?: number };
@@ -109,10 +112,27 @@ async function book(list: Version[]): Promise<string[]> {
   return out;
 }
 
+// отпечаток входов: модель, сценарии, профиль и ручной код снимка — по содержимому
+function inputs(dir: string): string {
+  const h = createHash('sha256');
+  for (const part of ['tsp', 'spec', 'profile.yaml', 'go/impl']) for (const f of !existsSync(join(dir, part)) ? [] : statSync(join(dir, part)).isFile() ? [''] : readdirSync(join(dir, part), { recursive: true, encoding: 'utf8' }).sort()) {
+    const path = join(dir, part, f);
+    if (statSync(path).isFile()) h.update(`${part}/${f}\0`).update(readFileSync(path));
+  }
+  return h.digest('hex').slice(0, 12);
+}
+// сложность по пакетам: у первого и последнего выпуска, если они отличаются — видно, где вырос код
+function packages(good: Version[]): string[] {
+  const by = (v: Version) => { const m = new Map<string, number[]>(); for (const f of v.functions!) { const k = f.name.split(' ')[0].replace(/\/[^/]*$/, ''); (m.get(k) ?? m.set(k, []).get(k)!).push(f.complexity); } return m; };
+  const vs = good.filter(v => v.name !== TWIN), all = vs.map(by), cell = (xs?: number[]) => { if (!xs) return '—'; const s = [...xs].sort((a, b) => a - b); return `${s.length}: ${median(s)} / ${s[Math.floor((s.length - 1) * 0.95)]} / ${s.at(-1)}`; };
+  const names = [...new Set(all.flatMap(m => [...m.keys()]))].sort();
+  return ['', '## Сложность по пакетам', '', 'Функций: медиана / P95 / наибольшая.', '', `| Пакет | ${vs.map(v => v.name).join(' | ')} |`, `|---|${vs.map(() => '---:').join('|')}|`, ...names.map(n => `| ${n} | ${all.map(m => cell(m.get(n))).join(' | ')} |`)];
+}
+
 const range = (xs?: number[]) => !xs?.length ? '—' : Math.min(...xs) === Math.max(...xs) ? `${xs[0]}` : `${median(xs)} (${Math.min(...xs)}–${Math.max(...xs)})`;
 function report(vs: Version[]): string[] {
   const good = vs.filter(v => !v.skipped), ns = good.map(v => v.name), row = (label: string, f: (v: Version) => unknown) => `| ${label} | ${good.map(v => f(v) ?? '—').join(' | ')} |`;
-  const sha = spawnSync('git', ['-C', REPO, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(), out = [`# Выпуски генератора на одном проекте`, '', `Снимок ${o.project} из ${snapshot}; рабочая копия — ${sha}. ${spawnSync('go', ['env', 'GOVERSION'], { encoding: 'utf8' }).stdout.trim()}, Node ${process.version}, ${cpus()[0]?.model}. В скобках — разброс: кругов замера времени — ${rounds}, SQL и память — 3 прогона.`, '',
+  const sha = spawnSync('git', ['-C', REPO, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(), out = [`# Выпуски генератора на одном проекте`, '', `Снимок ${o.project} из ${snapshot} (входы ${inputs(join(root, 'snapshot', o.project))}); рабочая копия — ${sha}. ${spawnSync('go', ['env', 'GOVERSION'], { encoding: 'utf8' }).stdout.trim()}, Node ${process.version}, PostgreSQL ${postgres}, ${cpus()[0]?.model}. В скобках — разброс: кругов замера времени — ${rounds}, SQL и память — 3 прогона.`, '',
     `| | ${ns.join(' | ')} |`, `|---|${ns.map(() => '---:').join('|')}|`];
   for (const [part, label] of [['generated', 'Сгенерировано'], ['generatedTests', 'Тесты из сценариев'], ['handwritten', 'Ручной код']] as const) if (good.some(v => v.parts?.[part])) out.push(row(`${label}: строк`, v => v.parts[part]?.lines));
   out.push(row('Runtime: строк', v => v.runtime), row('Функций генератора', v => v.parts.generated.functions), row('Сложность: медиана / P95 / наибольшая', v => `${median(v.functions!.map(f => f.complexity))} / ${v.parts.generated.complexityP95} / ${v.parts.generated.complexityMax}`),
@@ -145,7 +165,7 @@ try {
   const own = good.find(v => v.name === OWN);
   if (own) { const twin = { ...own, name: TWIN, gen: [], build: [] }; vs.push(twin); good.push(twin); }
   await time(good);
-  const variants = await operations(good), text = [...report(vs), ...opsReport(good, variants), ...(o.book ? await book(good) : [])];
+  const variants = await operations(good), text = [...report(vs), ...packages(good), ...opsReport(good, variants), ...(o.book ? await book(good) : [])];
   console.log(text.join('\n'));
   if (o.out) {
     mkdirSync(o.out, { recursive: true });
