@@ -42,18 +42,18 @@ func (r meterRepo) load(ctx context.Context, id string, lock bool) (*domain.Mete
 	if err != nil {
 		return nil, err
 	}
-	marksRows, err := r.t.tx.Query(ctx, "SELECT meter_id::text, pos, value FROM meter_marks WHERE meter_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY pos", id)
+	marksListRows, err := r.t.tx.Query(ctx, "SELECT meter_id::text, pos, value FROM meter_marks WHERE meter_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY pos", id)
 	if err != nil {
 		return nil, err
 	}
-	marks, err := pgx.CollectRows(marksRows, func(row pgx.CollectableRow) (e MeterMarksRow, err error) {
+	marksList, err := pgx.CollectRows(marksListRows, func(row pgx.CollectableRow) (e MeterMarksRow, err error) {
 		err = row.Scan(&e.MeterID, &e.Pos, &e.Value)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	return meterFromRows(x, marks), nil
+	return meterFromRows(x, marksList), nil
 }
 
 func (r meterRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Meter, error) {
@@ -78,20 +78,20 @@ func (r meterRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Meter,
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	marksRows, err := r.t.tx.Query(ctx, "SELECT meter_id::text, pos, value FROM meter_marks WHERE meter_id IN (SELECT id FROM meter WHERE id = ANY($1::text[]::bigint[])) ORDER BY meter_id, pos", ids)
+	marksListRows, err := r.t.tx.Query(ctx, "SELECT meter_id::text, pos, value FROM meter_marks WHERE meter_id IN (SELECT id FROM meter WHERE id = ANY($1::text[]::bigint[])) ORDER BY meter_id, pos", ids)
 	if err != nil {
 		return nil, err
 	}
-	marksAll, err := pgx.CollectRows(marksRows, func(row pgx.CollectableRow) (e MeterMarksRow, err error) {
+	marksListAll, err := pgx.CollectRows(marksListRows, func(row pgx.CollectableRow) (e MeterMarksRow, err error) {
 		err = row.Scan(&e.MeterID, &e.Pos, &e.Value)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	marks := map[string][]MeterMarksRow{}
-	for _, e := range marksAll {
-		marks[e.MeterID] = append(marks[e.MeterID], e)
+	marksList := map[string][]MeterMarksRow{}
+	for _, e := range marksListAll {
+		marksList[e.MeterID] = append(marksList[e.MeterID], e)
 	}
 	out := make([]*domain.Meter, 0, len(byID))
 	found := map[string]*domain.Meter{}
@@ -100,7 +100,7 @@ func (r meterRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Meter,
 		if x == nil || found[id] != nil {
 			continue
 		}
-		a := meterFromRows(*x, marks[id])
+		a := meterFromRows(*x, marksList[id])
 		found[id] = a
 		out = append(out, a)
 	}
@@ -131,7 +131,7 @@ func (r meterRepo) list(ctx context.Context, query string, args ...any) ([]*doma
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r meterRepo) Save(ctx context.Context, x *domain.Meter) error {
-	row, marks := meterToRows(x)
+	row, marksList := meterToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE meter SET status = $2, serial = $3, reading = $4, tariff = $5, step = $6, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $7", x.ID, row.Status, row.Serial, row.Reading, row.Tariff, row.Step, x.Version)
 	if err != nil {
 		return pgErr(err)
@@ -143,19 +143,19 @@ func (r meterRepo) Save(ctx context.Context, x *domain.Meter) error {
 	if _, err := r.t.tx.Exec(ctx, "DELETE FROM meter_marks WHERE meter_id = $1::bigint", x.ID); err != nil {
 		return err
 	}
-	return insertMeterLists(ctx, r.t.tx, marks)
+	return insertMeterLists(ctx, r.t.tx, marksList)
 }
 
 func (r meterRepo) Create(ctx context.Context, x *domain.Meter) error {
-	row, marks := meterToRows(x)
+	row, marksList := meterToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO meter (id, status, serial, reading, tariff, step, row_version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4, $5, $6, $7)", row.ID, row.Status, row.Serial, row.Reading, row.Tariff, row.Step, row.RowVersion); err != nil {
 		return pgErr(err)
 	}
-	return insertMeterLists(ctx, r.t.tx, marks)
+	return insertMeterLists(ctx, r.t.tx, marksList)
 }
 
-func insertMeterLists(ctx context.Context, tx pgx.Tx, marks []MeterMarksRow) error {
-	for _, e := range marks {
+func insertMeterLists(ctx context.Context, tx pgx.Tx, marksList []MeterMarksRow) error {
+	for _, e := range marksList {
 		if _, err := tx.Exec(ctx, "INSERT INTO meter_marks (meter_id, pos, value) VALUES ($1::bigint, $2, $3)", e.MeterID, e.Pos, e.Value); err != nil {
 			return err
 		}
@@ -181,15 +181,15 @@ type MeterMarksRow struct {
 	Value   int64
 }
 
-func meterToRows(x *domain.Meter) (r MeterRow, marks []MeterMarksRow) {
+func meterToRows(x *domain.Meter) (r MeterRow, marksList []MeterMarksRow) {
 	r = MeterRow{ID: x.ID, Status: string(x.Status), Serial: x.Serial, Reading: x.Reading, Tariff: x.Tariff, Step: x.Step, RowVersion: x.Version}
 	for i, e := range x.Marks {
-		marks = append(marks, MeterMarksRow{MeterID: x.ID, Pos: int32(i), Value: e})
+		marksList = append(marksList, MeterMarksRow{MeterID: x.ID, Pos: int32(i), Value: e})
 	}
 	return
 }
 
-func meterFromRows(r MeterRow, marks []MeterMarksRow) *domain.Meter {
+func meterFromRows(r MeterRow, marksList []MeterMarksRow) *domain.Meter {
 	x := &domain.Meter{}
 	x.ID = r.ID
 	x.Status = domain.MeterStatus(r.Status)
@@ -198,8 +198,8 @@ func meterFromRows(r MeterRow, marks []MeterMarksRow) *domain.Meter {
 	x.Tariff = r.Tariff
 	x.Step = r.Step
 	x.Version = r.RowVersion
-	x.Marks = make([]int64, 0, len(marks))
-	for _, e := range marks {
+	x.Marks = make([]int64, 0, len(marksList))
+	for _, e := range marksList {
 		x.Marks = append(x.Marks, e.Value)
 	}
 	return x

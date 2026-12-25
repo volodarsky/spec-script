@@ -11696,3 +11696,65 @@ scenarios:
   assert.match(run('postgres', 'note?', 'lines: Line[];').out, /Pay\.lines\.reply: необязательная структура Reply/);
   for (const r of [run('postgres', 'note'), run('postgres', 'note', 'lines: Line[];'), run('memory', 'note?')]) assert.ok(r.ok, r.out);
 });
+
+// Имена полей-списков совпадают с переменными хранилища (#23): Go собирается, а строки читаются и пишутся.
+test('Postgres: списки с именами rows, out, keys, ids… не сталкиваются с переменными генератора (#23)', { skip: !HAS_GO }, () => {
+  const names = ['rows', 'out', 'keys', 'ids', 'err', 'found', 'row', 'tx', 'ctx', 'x', 'r', 'e', 'v', 'query', 'lock', 'domain', 'specrt', 'pgx', 'range', 'append', 'string', 'aRows', 'a', 'byID'];
+  const dir = project(`enum Actor { Clerk, System }
+enum St { Open, Done }
+model Fee { rate: int64; }
+model Line { kind: string; fee?: Fee; }
+@aggregate @initial(St.Open) @terminal(St.Done) @sample(#{ id: "d-1", ${names.map(n => `\`${n}\`: #[]`).join(', ')} })
+model Doc { id: string; @status status: St; ${names.map(n => `\`${n}\`: ${n === 'keys' ? 'string' : 'Line'}[];`).join(' ')} }
+@commands(Doc) interface C { @by(Actor.Clerk) @from(St.Open) @to(St.Done) Close(): void; }
+@views(Doc) interface V { @by(Actor.Clerk) @filter("self.status == 'Open'") @orderBy("id") Docs(): Doc[]; }
+`, `title: t
+sections: { s: { title: Раздел } }
+scenarios:
+ - id: s/close
+   section: s
+   title: a
+   given: { Doc: { id: d-1, status: Open, rows: [{ kind: x }, { kind: y, fee: { rate: 1 } }], keys: [k] } }
+   when: { Close: {}, by: Clerk }
+   then: { Doc: { status: Done, rows: [{ kind: x }, { kind: y, fee: { rate: 1 } }], keys: [k] } }
+ - id: s/docs
+   section: s
+   title: b
+   given: { Doc: { id: d-1, status: Open, rows: [{ kind: x }], aRows: [{ kind: z }] } }
+   query: { Docs: {}, by: Clerk }
+   then: { ids: [d-1] }
+`);
+  writeFileSync(join(dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  for (const step of ['check', 'gen']) { const r = specscript(dir, step); assert.ok(r.ok, r.out); }
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const go = sh(join(dir, 'go'), 'go', ['vet', './...']);
+  assert.ok(go.ok, go.out);
+  if (!process.env.SPEC_PG_URL) return;
+  const p = specscript(dir, 'parity', '--include-reads', '--postgres', '--cases', '3', '--seed', '1');
+  assert.ok(p.ok, p.out);
+  assert.match(p.out, /расхождений: 0/);
+});
+
+test('файл сценариев без sections: check и gen называют файл и место, а не падают в книге (#24)', () => {
+  const dir = project(`enum Actor { Clerk, System }
+enum St { Open, Done }
+@aggregate @initial(St.Open) @terminal(St.Done) @sample(#{ id: "d-1" }) model Doc { id: string; @status status: St; }
+@commands(Doc) interface C { @by(Actor.Clerk) @from(St.Open) @to(St.Done) Close(): void; }
+`, `title: t
+scenarios:
+ - { id: s/close, title: a, given: { Doc: { id: d-1, status: Open } }, when: { Close: {}, by: Clerk }, then: { Doc: { status: Done } } }
+`);
+  const fails = (step: string, why: RegExp) => {
+    const r = specscript(dir, step);
+    assert.equal(r.ok, false, step);
+    assert.match(r.out, why, step);
+    assert.doesNotMatch(r.out, /TypeError|\n\s+at /, step);
+  };
+  fails('check', /s\/close: в файле нет разделов/);
+  for (const step of ['gen', 'render']) fails(step, /✖ spec\/main\.scenarios\.yaml:\d+: s\/close: в файле нет разделов/);
+  // раздел с опечаткой: раньше сценарий молча пропадал из книги
+  const path = join(dir, 'spec/main.scenarios.yaml');
+  writeFileSync(path, readFileSync(path, 'utf8').replace('title: t\n', 'title: t\nsections: { s: { title: Раздел } }\n').replace('title: a,', 'section: z, title: a,'));
+  fails('check', /s\/close: нет раздела «z»/);
+  fails('render', /✖ spec\/main\.scenarios\.yaml:\d+: s\/close: нет раздела «z»/);
+});

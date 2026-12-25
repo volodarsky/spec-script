@@ -45,29 +45,29 @@ func (r invoiceRepo) load(ctx context.Context, id string, lock bool) (*domain.In
 	if err != nil {
 		return nil, err
 	}
-	linesRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_lines.invoice_id), pos, service_code, title, price FROM invoice_lines WHERE invoice_id = (SELECT k.id FROM invoice k WHERE k.external_uuid = (CASE WHEN $1::text ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN $1::text::uuid END)) ORDER BY pos", id)
+	linesListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_lines.invoice_id), pos, service_code, title, price FROM invoice_lines WHERE invoice_id = (SELECT k.id FROM invoice k WHERE k.external_uuid = (CASE WHEN $1::text ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN $1::text::uuid END)) ORDER BY pos", id)
 	if err != nil {
 		return nil, err
 	}
-	lines, err := pgx.CollectRows(linesRows, func(row pgx.CollectableRow) (e InvoiceLinesRow, err error) {
+	linesList, err := pgx.CollectRows(linesListRows, func(row pgx.CollectableRow) (e InvoiceLinesRow, err error) {
 		err = row.Scan(&e.InvoiceID, &e.Pos, &e.ServiceCode, &e.Title, &e.Price)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	paymentsRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_payments.invoice_id), pos, method, amount, paid_at FROM invoice_payments WHERE invoice_id = (SELECT k.id FROM invoice k WHERE k.external_uuid = (CASE WHEN $1::text ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN $1::text::uuid END)) ORDER BY pos", id)
+	paymentsListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_payments.invoice_id), pos, method, amount, paid_at FROM invoice_payments WHERE invoice_id = (SELECT k.id FROM invoice k WHERE k.external_uuid = (CASE WHEN $1::text ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN $1::text::uuid END)) ORDER BY pos", id)
 	if err != nil {
 		return nil, err
 	}
-	payments, err := pgx.CollectRows(paymentsRows, func(row pgx.CollectableRow) (e InvoicePaymentsRow, err error) {
+	paymentsList, err := pgx.CollectRows(paymentsListRows, func(row pgx.CollectableRow) (e InvoicePaymentsRow, err error) {
 		err = row.Scan(&e.InvoiceID, &e.Pos, &e.Method, &e.Amount, &e.PaidAt)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	return invoiceFromRows(x, lines, payments), nil
+	return invoiceFromRows(x, linesList, paymentsList), nil
 }
 
 func (r invoiceRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Invoice, error) {
@@ -92,35 +92,35 @@ func (r invoiceRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Invo
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	linesRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_lines.invoice_id), pos, service_code, title, price FROM invoice_lines WHERE invoice_id IN (SELECT id FROM invoice WHERE external_uuid = ANY($1::text[]::uuid[])) ORDER BY invoice_id, pos", ids)
+	linesListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_lines.invoice_id), pos, service_code, title, price FROM invoice_lines WHERE invoice_id IN (SELECT id FROM invoice WHERE external_uuid = ANY($1::text[]::uuid[])) ORDER BY invoice_id, pos", ids)
 	if err != nil {
 		return nil, err
 	}
-	linesAll, err := pgx.CollectRows(linesRows, func(row pgx.CollectableRow) (e InvoiceLinesRow, err error) {
+	linesListAll, err := pgx.CollectRows(linesListRows, func(row pgx.CollectableRow) (e InvoiceLinesRow, err error) {
 		err = row.Scan(&e.InvoiceID, &e.Pos, &e.ServiceCode, &e.Title, &e.Price)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	lines := map[string][]InvoiceLinesRow{}
-	for _, e := range linesAll {
-		lines[e.InvoiceID] = append(lines[e.InvoiceID], e)
+	linesList := map[string][]InvoiceLinesRow{}
+	for _, e := range linesListAll {
+		linesList[e.InvoiceID] = append(linesList[e.InvoiceID], e)
 	}
-	paymentsRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_payments.invoice_id), pos, method, amount, paid_at FROM invoice_payments WHERE invoice_id IN (SELECT id FROM invoice WHERE external_uuid = ANY($1::text[]::uuid[])) ORDER BY invoice_id, pos", ids)
+	paymentsListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_payments.invoice_id), pos, method, amount, paid_at FROM invoice_payments WHERE invoice_id IN (SELECT id FROM invoice WHERE external_uuid = ANY($1::text[]::uuid[])) ORDER BY invoice_id, pos", ids)
 	if err != nil {
 		return nil, err
 	}
-	paymentsAll, err := pgx.CollectRows(paymentsRows, func(row pgx.CollectableRow) (e InvoicePaymentsRow, err error) {
+	paymentsListAll, err := pgx.CollectRows(paymentsListRows, func(row pgx.CollectableRow) (e InvoicePaymentsRow, err error) {
 		err = row.Scan(&e.InvoiceID, &e.Pos, &e.Method, &e.Amount, &e.PaidAt)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	payments := map[string][]InvoicePaymentsRow{}
-	for _, e := range paymentsAll {
-		payments[e.InvoiceID] = append(payments[e.InvoiceID], e)
+	paymentsList := map[string][]InvoicePaymentsRow{}
+	for _, e := range paymentsListAll {
+		paymentsList[e.InvoiceID] = append(paymentsList[e.InvoiceID], e)
 	}
 	out := make([]*domain.Invoice, 0, len(byID))
 	found := map[string]*domain.Invoice{}
@@ -129,7 +129,7 @@ func (r invoiceRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Invo
 		if x == nil || found[id] != nil {
 			continue
 		}
-		a := invoiceFromRows(*x, lines[id], payments[id])
+		a := invoiceFromRows(*x, linesList[id], paymentsList[id])
 		found[id] = a
 		out = append(out, a)
 	}
@@ -228,7 +228,7 @@ func (r invoiceRepo) list(ctx context.Context, query string, args ...any) ([]*do
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r invoiceRepo) Save(ctx context.Context, x *domain.Invoice) error {
-	row, lines, payments := invoiceToRows(x)
+	row, linesList, paymentsList := invoiceToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE invoice SET status = $2, number = $3, visit_id = $4::bigint, clinic_id = $5, pet_id = $6::bigint, owner_id = $7::bigint, total = $8, paid = $9, issued_at = $10, insurance_policy = $11, cancel_reason = $12, refund_reason = $13, version = version + 1, updated_at = now() WHERE external_uuid = $1::uuid AND version = $14", x.ID, row.Status, row.Number, row.VisitID, row.ClinicID, row.PetID, row.OwnerID, row.Total, row.Paid, row.IssuedAt, row.InsurancePolicy, row.CancelReason, row.RefundReason, x.Version)
 	if err != nil {
 		return pgErr(err)
@@ -243,24 +243,24 @@ func (r invoiceRepo) Save(ctx context.Context, x *domain.Invoice) error {
 	if _, err := r.t.tx.Exec(ctx, "DELETE FROM invoice_payments WHERE invoice_id = invoice_key($1::uuid)", x.ID); err != nil {
 		return err
 	}
-	return insertInvoiceLists(ctx, r.t.tx, lines, payments)
+	return insertInvoiceLists(ctx, r.t.tx, linesList, paymentsList)
 }
 
 func (r invoiceRepo) Create(ctx context.Context, x *domain.Invoice) error {
-	row, lines, payments := invoiceToRows(x)
+	row, linesList, paymentsList := invoiceToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO invoice (external_uuid, status, number, visit_id, clinic_id, pet_id, owner_id, total, paid, issued_at, insurance_policy, cancel_reason, refund_reason, version) VALUES ($1::uuid, $2, $3, $4::bigint, $5, $6::bigint, $7::bigint, $8, $9, $10, $11, $12, $13, $14)", row.ExternalUuid, row.Status, row.Number, row.VisitID, row.ClinicID, row.PetID, row.OwnerID, row.Total, row.Paid, row.IssuedAt, row.InsurancePolicy, row.CancelReason, row.RefundReason, row.Version); err != nil {
 		return pgErr(err)
 	}
-	return insertInvoiceLists(ctx, r.t.tx, lines, payments)
+	return insertInvoiceLists(ctx, r.t.tx, linesList, paymentsList)
 }
 
-func insertInvoiceLists(ctx context.Context, tx pgx.Tx, lines []InvoiceLinesRow, payments []InvoicePaymentsRow) error {
-	for _, e := range lines {
+func insertInvoiceLists(ctx context.Context, tx pgx.Tx, linesList []InvoiceLinesRow, paymentsList []InvoicePaymentsRow) error {
+	for _, e := range linesList {
 		if _, err := tx.Exec(ctx, "INSERT INTO invoice_lines (invoice_id, pos, service_code, title, price) VALUES (invoice_key($1::uuid), $2, $3, $4, $5)", e.InvoiceID, e.Pos, e.ServiceCode, e.Title, e.Price); err != nil {
 			return err
 		}
 	}
-	for _, e := range payments {
+	for _, e := range paymentsList {
 		if _, err := tx.Exec(ctx, "INSERT INTO invoice_payments (invoice_id, pos, method, amount, paid_at) VALUES (invoice_key($1::uuid), $2, $3, $4, $5)", e.InvoiceID, e.Pos, e.Method, e.Amount, e.PaidAt); err != nil {
 			return err
 		}
@@ -304,18 +304,18 @@ type InvoicePaymentsRow struct {
 	PaidAt    time.Time
 }
 
-func invoiceToRows(x *domain.Invoice) (r InvoiceRow, lines []InvoiceLinesRow, payments []InvoicePaymentsRow) {
+func invoiceToRows(x *domain.Invoice) (r InvoiceRow, linesList []InvoiceLinesRow, paymentsList []InvoicePaymentsRow) {
 	r = InvoiceRow{ExternalUuid: x.ID, Status: string(x.Status), Number: x.Number, VisitID: x.VisitID, ClinicID: x.ClinicID, PetID: x.PetID, OwnerID: x.OwnerID, Total: x.Total, Paid: x.Paid, IssuedAt: specrt.MomentTime(x.IssuedAt), InsurancePolicy: x.InsurancePolicy, CancelReason: x.CancelReason, RefundReason: x.RefundReason, Version: x.Version}
 	for i, e := range x.Lines {
-		lines = append(lines, InvoiceLinesRow{InvoiceID: x.ID, Pos: int32(i), ServiceCode: e.ServiceCode, Title: e.Title, Price: e.Price})
+		linesList = append(linesList, InvoiceLinesRow{InvoiceID: x.ID, Pos: int32(i), ServiceCode: e.ServiceCode, Title: e.Title, Price: e.Price})
 	}
 	for i, e := range x.Payments {
-		payments = append(payments, InvoicePaymentsRow{InvoiceID: x.ID, Pos: int32(i), Method: string(e.Method), Amount: e.Amount, PaidAt: specrt.MomentTime(e.PaidAt)})
+		paymentsList = append(paymentsList, InvoicePaymentsRow{InvoiceID: x.ID, Pos: int32(i), Method: string(e.Method), Amount: e.Amount, PaidAt: specrt.MomentTime(e.PaidAt)})
 	}
 	return
 }
 
-func invoiceFromRows(r InvoiceRow, lines []InvoiceLinesRow, payments []InvoicePaymentsRow) *domain.Invoice {
+func invoiceFromRows(r InvoiceRow, linesList []InvoiceLinesRow, paymentsList []InvoicePaymentsRow) *domain.Invoice {
 	x := &domain.Invoice{}
 	x.ID = r.ExternalUuid
 	x.Status = domain.InvoiceStatus(r.Status)
@@ -331,12 +331,12 @@ func invoiceFromRows(r InvoiceRow, lines []InvoiceLinesRow, payments []InvoicePa
 	x.CancelReason = r.CancelReason
 	x.RefundReason = r.RefundReason
 	x.Version = r.Version
-	x.Lines = make([]domain.InvoiceLine, 0, len(lines))
-	for _, e := range lines {
+	x.Lines = make([]domain.InvoiceLine, 0, len(linesList))
+	for _, e := range linesList {
 		x.Lines = append(x.Lines, domain.InvoiceLine{ServiceCode: e.ServiceCode, Title: e.Title, Price: e.Price})
 	}
-	x.Payments = make([]domain.Payment, 0, len(payments))
-	for _, e := range payments {
+	x.Payments = make([]domain.Payment, 0, len(paymentsList))
+	for _, e := range paymentsList {
 		x.Payments = append(x.Payments, domain.Payment{Method: domain.PaymentMethod(e.Method), Amount: e.Amount, PaidAt: specrt.Moment(e.PaidAt)})
 	}
 	return x

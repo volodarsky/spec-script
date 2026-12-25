@@ -29,6 +29,7 @@ import { conceptMarkdown, concepts } from './reading/concepts.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
 import { hasNotify } from './cel-go.ts';
 import { commandExpressions, viewExpressions, freeIdentifiers } from './dependencies.ts';
+import { shortInputErrors } from './diagnostics.ts';
 import { readingDocs } from './dictionary-texts.ts';
 import { statusGraph, conditionTrees, outcomes } from './reading/status.ts';
 import { MARK_STATUS, creationConditions } from './reading/model-views.ts';
@@ -633,6 +634,7 @@ return { text: out.join('\n\n') + '\n', missing, noLabel };
 }
 
 if (import.meta.main) {
+shortInputErrors();
 const { text, missing, noLabel } = modelMarkdown(loadIR('out/model.ir.json'), loadProfile());
 writeFileSync('out/model.md', text);
 const noDoc = missing.filter(k => !k.includes('.') || /^[A-Z]\w*\.[A-Z]/.test(k));   // агрегаты, команды, события, ошибки, enum

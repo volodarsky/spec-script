@@ -33,6 +33,11 @@ export class InputError extends Error {
   }
 }
 
+/** Шаг, который запускают отдельным процессом: ошибка во входных файлах — одной строкой, сбой самих инструментов — со стеком. */
+export function shortInputErrors(): void {
+  process.on('uncaughtException', e => { console.error(e instanceof InputError ? `✖ ${e.message}` : e); process.exit(1); });
+}
+
 const COMMON = new Set(['code', 'source', 'severity', 'message', 'location', 'scenario', 'command', 'state', 'branch', 'field']);
 
 export function reportFor(command: 'render' | 'check' | 'lint' | 'quality' | 'fmt' | 'ir' | 'diff' | 'explain' | 'impact' | 'parity' | 'analyze' | 'contexts' | 'mutate' | 'explore' | 'migrate' | 'coverage' | 'play' | 'e2e', json: boolean, strict = false) {

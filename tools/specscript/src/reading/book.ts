@@ -9,6 +9,8 @@ import { loadIR, loadScenarios, ownerOf, viewOwnerOf, idNotation, givenIds, then
 import { useIdNotation } from './facts.ts';
 import { scenarioNames, scAnchor } from '../scenario-names.ts';
 import { loadProfile, type Profile } from '../rel.ts';
+import { InputError } from '../diagnostics.ts';
+import type { SourcePoint } from '../command-ir.ts';
 
 export type SpecFile = { path: string; file: ScenarioFile };
 export type OperationKind = 'command' | 'query' | 'read';
@@ -53,12 +55,28 @@ export const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export function readSpecFiles(root = '.', ir = loadIR(join(root, 'out/model.ir.json'))): SpecFile[] {
   const register = scenarioNames();   // id уникальны во всех файлах: на них ссылаются якоря
   return readdirSync(join(root, 'spec')).filter(f => f.endsWith('.scenarios.yaml')).sort(byName)
-    .map(f => ({ path: `spec/${f}`, file: loadScenarios(join(root, 'spec', f), undefined, register, ir) }));
+    .map(f => {
+      const path = `spec/${f}`, points: SourcePoint[] = [], file = loadScenarios(join(root, 'spec', f), points, register, ir);
+      sectionsExist(path, file, points);
+      return { path, file };
+    });
 }
 
 const anchorPart = (s: string) => s.replace(/[^a-zA-Z0-9-]+/g, '-');
 // якоря главы и раздела — как в scenarios.md 1.8 (ch-<файл>, ch-<файл>-<раздел>)
 export const chapterAnchor = (path: string) => `ch-${anchorPart(path.replace(/^.*\//, '').replace(/\.scenarios\.yaml$/, ''))}`;
+
+/** Страница без раздела в книгу не попадёт: сценарий пропал бы молча. */
+function sectionsExist(path: string, file: ScenarioFile, points: SourcePoint[]): void {
+  const at = [...file.scenarios.map((sc, i) => ({ sc, point: points[i] })), ...(file.flows ?? []).map((sc, i) => ({ sc, point: file.flowPoints?.[i] }))];
+  const lost = at.find(x => !file.sections?.[x.sc.section]);
+  if (!lost) return;
+  const { sc, point } = lost, line = point?.line;
+  const why = !file.sections ? 'в файле нет разделов: добавьте sections: { <ключ>: { title } }, у сценария — section: <ключ>'
+    : sc.section === undefined ? 'не указан раздел (section)' : `нет раздела «${sc.section}» в sections файла`;
+  throw new InputError({ code: 'scenario.section', source: 'scenario', severity: 'error', message: why, scenario: sc.id, location: { file: path, ...(line ? { line } : {}) } },
+    `${path}${line ? `:${line}` : ''}: ${sc.id}: ${why}`);
+}
 
 export function buildBook(ir: IR, files: SpecFile[], profile: Profile | undefined): Book {
   const p: any = profile?.project ?? {};
@@ -74,7 +92,7 @@ export function buildBook(ir: IR, files: SpecFile[], profile: Profile | undefine
       if (fk !== undefined) own.push(flowPage(ir, file.flows![fk], index, path, file.rawFlows?.[fk]));
       else { own.push(pageOf(ir, file.scenarios[k], index, path, file.rawScenarios?.[k])); k++; }
     }
-    const sections = Object.entries(file.sections).map(([key, s]) => ({ key, anchor: `${anchor}-${anchorPart(key)}`, title: s.title,
+    const sections = Object.entries(file.sections ?? {}).map(([key, s]) => ({ key, anchor: `${anchor}-${anchorPart(key)}`, title: s.title,
       ...(s.text ? { text: s.text } : {}), pages: own.filter(x => x.section === key) }));
     chapters.push({ index, key: path.replace(/^.*\//, '').replace(/\.scenarios\.yaml$/, ''), anchor, path, title: file.title,
       ...(file.intro ? { intro: file.intro } : {}), sections, pages: own });

@@ -73,18 +73,18 @@ func (r caseRepo) load(ctx context.Context, id string, lock bool) (*domain.Case,
 	if err != nil {
 		return nil, err
 	}
-	unitIdsRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM kno_case k WHERE k.id = case_unit_ids.case_id), pos, value::text FROM case_unit_ids WHERE case_id = (SELECT k.id FROM kno_case k WHERE k.external_uuid = (CASE WHEN $1::text ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN $1::text::uuid END)) ORDER BY pos", id)
+	unitIdsListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM kno_case k WHERE k.id = case_unit_ids.case_id), pos, value::text FROM case_unit_ids WHERE case_id = (SELECT k.id FROM kno_case k WHERE k.external_uuid = (CASE WHEN $1::text ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN $1::text::uuid END)) ORDER BY pos", id)
 	if err != nil {
 		return nil, err
 	}
-	unitIds, err := pgx.CollectRows(unitIdsRows, func(row pgx.CollectableRow) (e CaseUnitIdsRow, err error) {
+	unitIdsList, err := pgx.CollectRows(unitIdsListRows, func(row pgx.CollectableRow) (e CaseUnitIdsRow, err error) {
 		err = row.Scan(&e.CaseID, &e.Pos, &e.Value)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	return caseFromRows(x, unitIds), nil
+	return caseFromRows(x, unitIdsList), nil
 }
 
 func (r caseRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Case, error) {
@@ -109,20 +109,20 @@ func (r caseRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Case, e
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	unitIdsRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM kno_case k WHERE k.id = case_unit_ids.case_id), pos, value::text FROM case_unit_ids WHERE case_id IN (SELECT id FROM kno_case WHERE external_uuid = ANY($1::text[]::uuid[])) ORDER BY case_id, pos", ids)
+	unitIdsListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM kno_case k WHERE k.id = case_unit_ids.case_id), pos, value::text FROM case_unit_ids WHERE case_id IN (SELECT id FROM kno_case WHERE external_uuid = ANY($1::text[]::uuid[])) ORDER BY case_id, pos", ids)
 	if err != nil {
 		return nil, err
 	}
-	unitIdsAll, err := pgx.CollectRows(unitIdsRows, func(row pgx.CollectableRow) (e CaseUnitIdsRow, err error) {
+	unitIdsListAll, err := pgx.CollectRows(unitIdsListRows, func(row pgx.CollectableRow) (e CaseUnitIdsRow, err error) {
 		err = row.Scan(&e.CaseID, &e.Pos, &e.Value)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	unitIds := map[string][]CaseUnitIdsRow{}
-	for _, e := range unitIdsAll {
-		unitIds[e.CaseID] = append(unitIds[e.CaseID], e)
+	unitIdsList := map[string][]CaseUnitIdsRow{}
+	for _, e := range unitIdsListAll {
+		unitIdsList[e.CaseID] = append(unitIdsList[e.CaseID], e)
 	}
 	out := make([]*domain.Case, 0, len(byID))
 	found := map[string]*domain.Case{}
@@ -131,7 +131,7 @@ func (r caseRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Case, e
 		if x == nil || found[id] != nil {
 			continue
 		}
-		a := caseFromRows(*x, unitIds[id])
+		a := caseFromRows(*x, unitIdsList[id])
 		found[id] = a
 		out = append(out, a)
 	}
@@ -388,7 +388,7 @@ func (r caseRepo) list(ctx context.Context, query string, args ...any) ([]*domai
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r caseRepo) Save(ctx context.Context, x *domain.Case) error {
-	row, unitIds := caseToRows(x)
+	row, unitIdsList := caseToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE kno_case SET status = $2, title = $3, number = $4, unit_id = $5::bigint, previous_id = COALESCE((SELECT k.id FROM kno_case k WHERE k.external_uuid = $6::uuid), (SELECT ('нет записи kno_case ' || $6::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM kno_case k WHERE k.external_uuid = $6::uuid) z WHERE z.n = 0)), board_id = $7::uuid, archived_at = $8, extra = $9, owner_id = COALESCE((SELECT k.id FROM staff k WHERE k.employee_id = $10), (SELECT ('нет записи staff ' || $10::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM staff k WHERE k.employee_id = $10) z WHERE z.n = 0)), last_task_id = $11::bigint, kind = $12, in_channel = $13, tags = $14, out_channels = $15, row_version = row_version + 1, updated_at = now() WHERE external_uuid = $1::uuid AND row_version = $16", x.ID, row.Status, row.Title, row.Number, row.UnitID, row.PreviousID, row.BoardID, row.ArchivedAt, row.Extra, row.OwnerID, row.LastTaskID, row.Kind, row.InChannel, row.Tags, row.OutChannels, x.Version)
 	if err != nil {
 		return pgErr(err)
@@ -400,19 +400,19 @@ func (r caseRepo) Save(ctx context.Context, x *domain.Case) error {
 	if _, err := r.t.tx.Exec(ctx, "DELETE FROM case_unit_ids WHERE case_id = COALESCE((SELECT k.id FROM kno_case k WHERE k.external_uuid = $1::uuid), (SELECT ('нет записи kno_case ' || $1::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM kno_case k WHERE k.external_uuid = $1::uuid) z WHERE z.n = 0))", x.ID); err != nil {
 		return err
 	}
-	return insertCaseLists(ctx, r.t.tx, unitIds)
+	return insertCaseLists(ctx, r.t.tx, unitIdsList)
 }
 
 func (r caseRepo) Create(ctx context.Context, x *domain.Case) error {
-	row, unitIds := caseToRows(x)
+	row, unitIdsList := caseToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO kno_case (external_uuid, status, title, number, unit_id, previous_id, board_id, archived_at, extra, owner_id, last_task_id, kind, in_channel, tags, out_channels, row_version) VALUES ($1::uuid, $2, $3, $4, $5::bigint, COALESCE((SELECT k.id FROM kno_case k WHERE k.external_uuid = $6::uuid), (SELECT ('нет записи kno_case ' || $6::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM kno_case k WHERE k.external_uuid = $6::uuid) z WHERE z.n = 0)), $7::uuid, $8, $9, COALESCE((SELECT k.id FROM staff k WHERE k.employee_id = $10), (SELECT ('нет записи staff ' || $10::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM staff k WHERE k.employee_id = $10) z WHERE z.n = 0)), $11::bigint, $12, $13, $14, $15, $16)", row.ExternalUuid, row.Status, row.Title, row.Number, row.UnitID, row.PreviousID, row.BoardID, row.ArchivedAt, row.Extra, row.OwnerID, row.LastTaskID, row.Kind, row.InChannel, row.Tags, row.OutChannels, row.RowVersion); err != nil {
 		return pgErr(err)
 	}
-	return insertCaseLists(ctx, r.t.tx, unitIds)
+	return insertCaseLists(ctx, r.t.tx, unitIdsList)
 }
 
-func insertCaseLists(ctx context.Context, tx pgx.Tx, unitIds []CaseUnitIdsRow) error {
-	for _, e := range unitIds {
+func insertCaseLists(ctx context.Context, tx pgx.Tx, unitIdsList []CaseUnitIdsRow) error {
+	for _, e := range unitIdsList {
 		if _, err := tx.Exec(ctx, "INSERT INTO case_unit_ids (case_id, pos, value) VALUES (COALESCE((SELECT k.id FROM kno_case k WHERE k.external_uuid = $1::uuid), (SELECT ('нет записи kno_case ' || $1::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM kno_case k WHERE k.external_uuid = $1::uuid) z WHERE z.n = 0)), $2, $3::bigint)", e.CaseID, e.Pos, e.Value); err != nil {
 			return err
 		}
@@ -442,15 +442,15 @@ type CaseRow struct {
 	RowVersion   int64
 }
 
-func caseToRows(x *domain.Case) (r CaseRow, unitIds []CaseUnitIdsRow) {
+func caseToRows(x *domain.Case) (r CaseRow, unitIdsList []CaseUnitIdsRow) {
 	r = CaseRow{ExternalUuid: x.ID, Status: string(x.Status), Title: x.Title, Number: x.Number, UnitID: x.UnitID, PreviousID: x.PreviousID, BoardID: x.BoardID, ArchivedAt: momentPtr(x.ArchivedAt), Extra: caseKeys(x), OwnerID: x.OwnerID, LastTaskID: x.LastTaskID, Kind: string(x.Kind), InChannel: string(x.InChannel), Tags: specrt.Strings(x.Tags), OutChannels: specrt.Strings(x.OutChannels), RowVersion: x.Version}
 	for i, e := range x.UnitIds {
-		unitIds = append(unitIds, CaseUnitIdsRow{CaseID: x.ID, Pos: int32(i), Value: e})
+		unitIdsList = append(unitIdsList, CaseUnitIdsRow{CaseID: x.ID, Pos: int32(i), Value: e})
 	}
 	return
 }
 
-func caseFromRows(r CaseRow, unitIds []CaseUnitIdsRow) *domain.Case {
+func caseFromRows(r CaseRow, unitIdsList []CaseUnitIdsRow) *domain.Case {
 	x := &domain.Case{}
 	x.ID = r.ExternalUuid
 	x.Status = domain.CaseStatus(r.Status)
@@ -477,8 +477,8 @@ func caseFromRows(r CaseRow, unitIds []CaseUnitIdsRow) *domain.Case {
 	x.Tags = specrt.FromStrings[string](r.Tags)
 	x.OutChannels = specrt.FromStrings[domain.OutChannel](r.OutChannels)
 	x.Version = r.RowVersion
-	x.UnitIds = make([]string, 0, len(unitIds))
-	for _, e := range unitIds {
+	x.UnitIds = make([]string, 0, len(unitIdsList))
+	for _, e := range unitIdsList {
 		x.UnitIds = append(x.UnitIds, e.Value)
 	}
 	return x

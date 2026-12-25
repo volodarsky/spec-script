@@ -12,8 +12,10 @@ import { httpEnabled, httpRoutes } from './http.ts';
 import { checkName, fkName, indexName, sqlType, uniqueName } from './ddl.ts';
 import { erEdges, erTables, MARK_ER } from './reading/model-views.ts';
 import { sectionOf, storageNavigation } from './reading/navigation.ts';
+import { shortInputErrors } from './diagnostics.ts';
 import { readdirSync } from 'node:fs';
 
+shortInputErrors();
 const ir: any = loadIR('out/model.ir.json');
 const profile = loadProfile();
 const labels: Record<string, string> = ir.labels ?? {};

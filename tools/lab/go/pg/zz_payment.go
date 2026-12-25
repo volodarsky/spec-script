@@ -43,18 +43,18 @@ func (r paymentRepo) load(ctx context.Context, id string, lock bool) (*domain.Pa
 	if err != nil {
 		return nil, err
 	}
-	historyRows, err := r.t.tx.Query(ctx, "SELECT payment_id::text, pos, attempt_id, fee_rate, fee_amount, reply_code, reply_at, reply_note FROM payment_history WHERE payment_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY pos", id)
+	historyListRows, err := r.t.tx.Query(ctx, "SELECT payment_id::text, pos, attempt_id, fee_rate, fee_amount, reply_code, reply_at, reply_note FROM payment_history WHERE payment_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY pos", id)
 	if err != nil {
 		return nil, err
 	}
-	history, err := pgx.CollectRows(historyRows, func(row pgx.CollectableRow) (e PaymentHistoryRow, err error) {
+	historyList, err := pgx.CollectRows(historyListRows, func(row pgx.CollectableRow) (e PaymentHistoryRow, err error) {
 		err = row.Scan(&e.PaymentID, &e.Pos, &e.AttemptID, &e.FeeRate, &e.FeeAmount, &e.ReplyCode, &e.ReplyAt, &e.ReplyNote)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	return paymentFromRows(x, history), nil
+	return paymentFromRows(x, historyList), nil
 }
 
 func (r paymentRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Payment, error) {
@@ -79,20 +79,20 @@ func (r paymentRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Paym
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	historyRows, err := r.t.tx.Query(ctx, "SELECT payment_id::text, pos, attempt_id, fee_rate, fee_amount, reply_code, reply_at, reply_note FROM payment_history WHERE payment_id IN (SELECT id FROM payment WHERE id = ANY($1::text[]::bigint[])) ORDER BY payment_id, pos", ids)
+	historyListRows, err := r.t.tx.Query(ctx, "SELECT payment_id::text, pos, attempt_id, fee_rate, fee_amount, reply_code, reply_at, reply_note FROM payment_history WHERE payment_id IN (SELECT id FROM payment WHERE id = ANY($1::text[]::bigint[])) ORDER BY payment_id, pos", ids)
 	if err != nil {
 		return nil, err
 	}
-	historyAll, err := pgx.CollectRows(historyRows, func(row pgx.CollectableRow) (e PaymentHistoryRow, err error) {
+	historyListAll, err := pgx.CollectRows(historyListRows, func(row pgx.CollectableRow) (e PaymentHistoryRow, err error) {
 		err = row.Scan(&e.PaymentID, &e.Pos, &e.AttemptID, &e.FeeRate, &e.FeeAmount, &e.ReplyCode, &e.ReplyAt, &e.ReplyNote)
 		return
 	})
 	if err != nil {
 		return nil, err
 	}
-	history := map[string][]PaymentHistoryRow{}
-	for _, e := range historyAll {
-		history[e.PaymentID] = append(history[e.PaymentID], e)
+	historyList := map[string][]PaymentHistoryRow{}
+	for _, e := range historyListAll {
+		historyList[e.PaymentID] = append(historyList[e.PaymentID], e)
 	}
 	out := make([]*domain.Payment, 0, len(byID))
 	found := map[string]*domain.Payment{}
@@ -101,7 +101,7 @@ func (r paymentRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Paym
 		if x == nil || found[id] != nil {
 			continue
 		}
-		a := paymentFromRows(*x, history[id])
+		a := paymentFromRows(*x, historyList[id])
 		found[id] = a
 		out = append(out, a)
 	}
@@ -132,7 +132,7 @@ func (r paymentRepo) list(ctx context.Context, query string, args ...any) ([]*do
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r paymentRepo) Save(ctx context.Context, x *domain.Payment) error {
-	row, history := paymentToRows(x)
+	row, historyList := paymentToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE payment SET status = $2, attempt_attempt_id = $3, attempt_amount = $4, attempt_method = $5, attempt_day = $6, attempt_final = $7, attempt_retries = $8, attempt_fee_rate = $9, attempt_fee_amount = $10, attempt_reply_code = $11, attempt_reply_at = $12, attempt_reply_note = $13, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $14", x.ID, row.Status, row.AttemptAttemptID, row.AttemptAmount, row.AttemptMethod, row.AttemptDay, row.AttemptFinal, row.AttemptRetries, row.AttemptFeeRate, row.AttemptFeeAmount, row.AttemptReplyCode, row.AttemptReplyAt, row.AttemptReplyNote, x.Version)
 	if err != nil {
 		return pgErr(err)
@@ -144,19 +144,19 @@ func (r paymentRepo) Save(ctx context.Context, x *domain.Payment) error {
 	if _, err := r.t.tx.Exec(ctx, "DELETE FROM payment_history WHERE payment_id = $1::bigint", x.ID); err != nil {
 		return err
 	}
-	return insertPaymentLists(ctx, r.t.tx, history)
+	return insertPaymentLists(ctx, r.t.tx, historyList)
 }
 
 func (r paymentRepo) Create(ctx context.Context, x *domain.Payment) error {
-	row, history := paymentToRows(x)
+	row, historyList := paymentToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO payment (id, status, attempt_attempt_id, attempt_amount, attempt_method, attempt_day, attempt_final, attempt_retries, attempt_fee_rate, attempt_fee_amount, attempt_reply_code, attempt_reply_at, attempt_reply_note, row_version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)", row.ID, row.Status, row.AttemptAttemptID, row.AttemptAmount, row.AttemptMethod, row.AttemptDay, row.AttemptFinal, row.AttemptRetries, row.AttemptFeeRate, row.AttemptFeeAmount, row.AttemptReplyCode, row.AttemptReplyAt, row.AttemptReplyNote, row.RowVersion); err != nil {
 		return pgErr(err)
 	}
-	return insertPaymentLists(ctx, r.t.tx, history)
+	return insertPaymentLists(ctx, r.t.tx, historyList)
 }
 
-func insertPaymentLists(ctx context.Context, tx pgx.Tx, history []PaymentHistoryRow) error {
-	for _, e := range history {
+func insertPaymentLists(ctx context.Context, tx pgx.Tx, historyList []PaymentHistoryRow) error {
+	for _, e := range historyList {
 		if _, err := tx.Exec(ctx, "INSERT INTO payment_history (payment_id, pos, attempt_id, fee_rate, fee_amount, reply_code, reply_at, reply_note) VALUES ($1::bigint, $2, $3, $4, $5, $6, $7, $8)", e.PaymentID, e.Pos, e.AttemptID, e.FeeRate, e.FeeAmount, e.ReplyCode, e.ReplyAt, e.ReplyNote); err != nil {
 			return err
 		}
@@ -194,7 +194,7 @@ type PaymentHistoryRow struct {
 	ReplyNote *string
 }
 
-func paymentToRows(x *domain.Payment) (r PaymentRow, history []PaymentHistoryRow) {
+func paymentToRows(x *domain.Payment) (r PaymentRow, historyList []PaymentHistoryRow) {
 	r = PaymentRow{ID: x.ID, Status: string(x.Status), RowVersion: x.Version}
 	if x.Attempt != nil {
 		r.AttemptAttemptID = specrt.Ptr(x.Attempt.AttemptID)
@@ -218,12 +218,12 @@ func paymentToRows(x *domain.Payment) (r PaymentRow, history []PaymentHistoryRow
 			row.ReplyAt = specrt.Ptr(specrt.MomentTime(e.Reply.At))
 			row.ReplyNote = e.Reply.Note
 		}
-		history = append(history, row)
+		historyList = append(historyList, row)
 	}
 	return
 }
 
-func paymentFromRows(r PaymentRow, history []PaymentHistoryRow) *domain.Payment {
+func paymentFromRows(r PaymentRow, historyList []PaymentHistoryRow) *domain.Payment {
 	x := &domain.Payment{}
 	x.ID = r.ID
 	x.Status = domain.PaymentStatus(r.Status)
@@ -245,8 +245,8 @@ func paymentFromRows(r PaymentRow, history []PaymentHistoryRow) *domain.Payment 
 		}
 	}
 	x.Version = r.RowVersion
-	x.History = make([]domain.AttemptLine, 0, len(history))
-	for _, e := range history {
+	x.History = make([]domain.AttemptLine, 0, len(historyList))
+	for _, e := range historyList {
 		var v domain.AttemptLine
 		v.AttemptID = e.AttemptID
 		v.Fee.Rate = int64(e.FeeRate)

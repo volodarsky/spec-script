@@ -652,7 +652,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     const RULES = sim.rules();
     for (const [k, v] of Object.entries(RULES)) if (!(ir as any).rules?.[k] || typeof v !== 'boolean') fail(sc.id, `given.rules.${k} — ${(ir as any).rules?.[k] ? 'true или false' : `нет внешнего правила ${k} (@externalRule)`}`);
     for (const e of IDS.get(sc.id)?.errors ?? []) fail(sc.id, e);
-    if (!file.sections?.[sc.section]) fail(sc.id, `нет раздела «${sc.section}»`, 'scenario.section');
+    if (!file.sections?.[sc.section]) fail(sc.id, !file.sections ? 'в файле нет разделов (sections)' : sc.section === undefined ? 'не указан раздел (section)' : `нет раздела «${sc.section}»`, 'scenario.section');
     if (!results && 'error' in sc.then && !(ir as any).errors.includes(sc.then.error) && !BUILTIN_ERRORS.includes(sc.then.error))
       fail(sc.id, `then.error: нет ошибки ${sc.then.error} (ошибки модели — @error; встроенные: ${BUILTIN_ERRORS.join(', ')})`);
     // роль сценария — из объявленных (enum ролей), иначе Go-тест получил бы несуществующую domain.Role… (R63)

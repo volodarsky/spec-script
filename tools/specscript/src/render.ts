@@ -6,8 +6,10 @@
 
 import { readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { loadBook } from './reading/book.ts';
+import { shortInputErrors } from './diagnostics.ts';
 import { scenariosMarkdown } from './reading/markdown.ts';
 
+shortInputErrors();
 const book = loadBook();
 // прежние файлы по одному на spec/*.scenarios.yaml — больше не пишутся
 for (const f of readdirSync('out').filter(f => f.endsWith('.scenarios.md'))) rmSync(`out/${f}`);
