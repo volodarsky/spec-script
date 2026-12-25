@@ -6,7 +6,7 @@
 import { conditionAxes, type ConditionTrees } from './analyze-conditions.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { canonInt, precisionEdges } from './bigint.ts';
-import { addMonths, atTime, dateOf, scenarioRange, type Command, type Dict, type IR } from './lib.ts';
+import { addMonths, atTime, dateOf, idKinds, idNumber, idPrefixes, nextId, scenarioRange, type Command, type Dict, type IR } from './lib.ts';
 import { HHMM } from './cel-typed.ts';
 import type { World } from './simulator/simulator.ts';
 
@@ -269,6 +269,15 @@ export function givenVariations(ir: IR, type: string, name: string, given: Dict 
   }
   // литералы, с которыми условие сравнивает поле: previous.note != ''
   const literalsOf = (path: string) => [...text.matchAll(new RegExp(`\\b${path.replace('.', '\\.')}\\s*[!=]=\\s*(['"])((?:(?!\\1)[^\\\\])*)\\1`, 'g'))].map(m => m[2]!);
+  // другая запись вида: которая уже есть в мире сценария или копия нынешней с новым id (совпало уникальное поле — вход отпадёт сам)
+  const second = (aggregate: string, id: string) => {
+    const there = Object.keys(ctx.world[aggregate] ?? {}).find(k => k !== id);
+    if (there) { const form = formsOf(aggregate, there); return { id: there, shown: form(given), add: (g: Dict) => g, form }; }
+    if (!wide || !ctx.world[aggregate]?.[id]) return;
+    const kind = idKinds(ir)[aggregate]!, next = kind === 'text' ? `${id}_2` : nextId(kind, Object.keys(ctx.world[aggregate]!)), n = idNumber(kind, next), prefix = idPrefixes(ir)[aggregate];
+    const written = prefix && n ? `${prefix}_${n}` : next, now = formsOf(aggregate, id);
+    return { id: next, shown: written, form: () => written, add: (g: Dict, raw = false): Dict => withCopy(g, aggregate, raw ? now(g) : id, raw ? written : next) };
+  };
   // необязательное поле записи, наличие которого проверяет условие: has(self.closedAt) — без него
   if (wide && typeof selfId === 'string') for (const f of new Set([...text.matchAll(/has\(self\.(\w+)\)/g)].map(m => m[1]))) {
     const cur = ctx.self![f];
@@ -325,19 +334,38 @@ export function givenVariations(ir: IR, type: string, name: string, given: Dict 
     // ссылка — на другую запись того же вида, если она есть в мире сценария (новую не добавляем: уникальные поля образца)
     const target = f.type.startsWith('ref:') ? f.type.slice(4) : undefined;
     const curShown = target && typeof cur === 'string' ? formsOf(target, cur)(given) : cur;
-    const otherId = target ? Object.keys(ctx.world[target] ?? {}).find(k => k !== cur) : undefined;
-    const other = target && otherId ? formsOf(target, otherId)(given) : undefined;
+    const other = target ? second(target, typeof cur === 'string' ? cur : '') : undefined;
     const values: unknown[] = f.type === 'enum' ? (f.values ?? []).filter((v: string) => v !== cur)
       : f.type === 'list' ? (Array.isArray(cur) && cur.length ? [[]] : [])
-      : target ? (other ? [other] : [])
+      : target ? (other ? [other.shown] : [])
       : f.type === 'string' ? [...(cur !== OUTSIDER ? [OUTSIDER] : []), ...(wide ? literalsOf(`${alias}.${field}`).filter(v => v !== cur) : [])]
       : f.type === 'int' && wide ? [...numbers].filter(n => String(n) !== String(cur) && n >= scenarioRange(f)[0] && n <= scenarioRange(f)[1]).map(canonInt) : [];
     for (const v of values) {
-      const patch = (g: Dict, raw = false) => patchGiven(g, rel.aggregate, raw ? shownIn(g) : id as string, field!, target && !raw ? otherId : v);
+      const patch = (g: Dict, raw = false) => patchGiven(other ? other.add(g, raw) : g, rel.aggregate, raw ? shownIn(g) : id as string, field!, target && !raw ? other!.id : v);
       if (patch(given)) out.push({ patch, changed: [{ dim: 'given', key: `${rel.aggregate}.${shown}.${field}`, from: target ? curShown : cur, to: v, why: `условие читает ${alias}.${field}` }] });
     }
   }
+  // смена владельца (план 1.49, M1): ссылка своей записи, по которой условие читает связь или которую сравнивает, — на другую запись
+  if (wide && typeof selfId === 'string') for (const f of new Set([...text.matchAll(/\b([a-z]\w*)\.(\w+)/g)].map(m => m[1] === 'self' ? m[2] : (agg.relations?.[m[1]!] as any)?.field))) {
+    const target = f && agg.fields[f]?.type?.startsWith('ref:') ? agg.fields[f].type.slice(4) as string : undefined, cur = f && ctx.self![f];
+    const other = target && typeof cur === 'string' ? second(target, cur) : undefined;
+    if (!other || ctx.action.args[f] !== undefined) continue;
+    const shownIn = formsOf(type, selfId), patch = (g: Dict, raw = false) => patchGiven(other.add(g, raw), type, raw ? shownIn(g) : selfId, f, raw ? other.form(g) : other.id);
+    if (patch(given)) out.push({ patch, changed: [{ dim: 'given', key: `${type}.${shownIn(given)}.${f}`, from: formsOf(target!, cur)(given), to: other.shown, why: `другая запись ${target}` }] });
+  }
+  // вторая связанная запись: параметр-ссылка — на копию, у которой отличается только id
+  if (wide) for (const [alias, r] of Object.entries((cmd as any).relations ?? {}) as [string, { aggregate: string; param: string }][]) {
+    const cur = ctx.action.args[r.param], other = typeof cur === 'string' && new RegExp(`\\b(?:${alias}|input\\.${r.param})\\b`).test(text) ? second(r.aggregate, cur) : undefined;
+    if (!other) continue;
+    out.push({ patch: (g, raw = false) => other.add(g, raw), action: { args: { ...ctx.action.args, [r.param]: other.id } }, changed: [{ dim: 'param', key: r.param, from: cur, to: other.id, why: `другая запись ${r.aggregate}` }] });
+  }
   return out;
+}
+// given с копией записи под новым id; запись без id — образец вида: чтобы не спутать две, она получает свой id явно
+function withCopy(given: Dict, aggregate: string, id: string, next: string): Dict {
+  const list = [given[aggregate] ?? {}].flat() as Dict[], at = list.findIndex(r => r?.id === id), i = at >= 0 ? at : list.findIndex(r => r?.id === undefined), own = i >= 0 ? list[i]! : {};
+  const named = i >= 0 ? list.with(i, { id, ...own }) : [...list, { id }];
+  return structuredClone({ ...given, [aggregate]: [...named, { ...own, id: next }] });
 }
 // given с изменённым полем записи: запись вида — объект (одна) или список (по id); нет в given — добавляется с id
 export function patchGiven(given: Dict, aggregate: string, id: string, field: string, value: unknown): Dict | undefined {
