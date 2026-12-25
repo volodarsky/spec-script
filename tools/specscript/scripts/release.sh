@@ -176,11 +176,13 @@ tree="$(cd "$T/dist" && GIT_DIR="$R/.git" GIT_WORK_TREE="$T/dist" GIT_INDEX_FILE
 rm -f "$idx"
 commit="$(git commit-tree "$tree" -m "@specdev/specscript $V — сборка из v$V ($(git rev-parse --short HEAD))")"
 git tag "npm-v$V" "$commit"
+# за этой веткой следит OpenCode («update available») и по ней плагин узнаёт о новой версии; истории у неё нет
+git branch -q -f npm-latest "$commit"
 
 echo
-echo "✔ Релиз $V: коммит $(git rev-parse --short HEAD), теги v$V и npm-v$V"
-if [ -n "$PUSH" ]; then git push --atomic origin main "v$V" "npm-v$V"
-else echo "Отправить: git push --atomic origin main v$V npm-v$V"; fi
+echo "✔ Релиз $V: коммит $(git rev-parse --short HEAD), теги v$V и npm-v$V, ветка npm-latest"
+if [ -n "$PUSH" ]; then git push --atomic origin main "v$V" "npm-v$V" +npm-latest
+else echo "Отправить: git push --atomic origin main v$V npm-v$V +npm-latest"; fi
 
 if [ -n "$INSTALL" ]; then
   echo "== Плагины на этой машине -> $V"
@@ -191,8 +193,9 @@ if [ -n "$INSTALL" ]; then
   else echo "Claude Code: команды claude нет — пропущено"; fi
   if command -v opencode >/dev/null; then
     cfg="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.jsonc"
-    old="$(grep -o "github:$REPO#npm-v[0-9.]*" "$cfg" 2>/dev/null | grep -v "#npm-v$V\$" | sort -u || true)"
-    (cd /tmp && opencode plugin add "github:$REPO#npm-v$V" >/dev/null) && echo "OpenCode: github:$REPO#npm-v$V" || echo "✖ OpenCode: плагин не установлен"
+    old="$(grep -o "github:$REPO#npm-v[0-9.]*" "$cfg" 2>/dev/null | sort -u || true)"
+    if grep -q "github:$REPO#npm-latest" "$cfg" 2>/dev/null; then do=update; else do=add; fi
+    (cd /tmp && opencode plugin $do "github:$REPO#npm-latest" >/dev/null) && echo "OpenCode: github:$REPO#npm-latest — $V" || echo "✖ OpenCode: плагин не установлен"
     for o in $old; do (cd /tmp && opencode plugin remove "$o" >/dev/null) && echo "OpenCode: убрана прежняя $o"; done
   else echo "OpenCode: команды opencode нет — пропущено"; fi
 fi

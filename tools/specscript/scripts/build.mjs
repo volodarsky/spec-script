@@ -4,7 +4,7 @@
 // (в разработке проект ссылается на рабочую копию через file: — там исходники .ts выполняются как есть).
 // Что делает: .ts -> .js (только убирает типы, код тот же), ссылки на .ts -> .js; остальное копируется.
 // В пакете: bin, src, tsp, templates, scripts (verify, pg, kafka), runtime (общий Go-код), README и docs/,
-// плагин OpenCode (server.js, opencode/) и скиллы (skills/) — OpenCode ставит плагин этим же пакетом.
+// плагин OpenCode (server.js, tui.js, opencode/) и скиллы (skills/) — OpenCode ставит плагин этим же пакетом.
 
 import { stripTypeScriptTypes } from 'node:module';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
@@ -33,7 +33,7 @@ for (const dir of ['bin', 'src', 'opencode']) {
     if (dir === 'bin') chmodSync(out, 0o755);
   }
 }
-writeFileSync(join(DIST, 'server.js'), toJs(stripTypeScriptTypes(readFileSync(join(ROOT, 'server.ts'), 'utf8'))));
+for (const f of ['server', 'tui']) writeFileSync(join(DIST, `${f}.js`), toJs(stripTypeScriptTypes(readFileSync(join(ROOT, `${f}.ts`), 'utf8'))));   // части плагина OpenCode
 for (const dir of ['tsp', 'templates', 'runtime', 'skills']) cpSync(join(ROOT, dir), join(DIST, dir), { recursive: true });
 writeFileSync(join(DIST, 'tsp', 'specscript.js'), toJs(readFileSync(join(ROOT, 'tsp', 'specscript.js'), 'utf8')));
 // Закреплённые версии линтеров доступны проекту без установки devDependencies инструментов.
@@ -58,7 +58,7 @@ pkg.bin = { specscript: 'bin/specscript.js' };
 pkg.specscript = { release: `${pkg.repository}#npm-v${pkg.version}` };
 writeFileSync(join(DIST, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
 
-const left = [...['src', 'opencode', 'bin'].flatMap(d => modules(d).map(f => f.replace(/\.ts$/, '.js'))), 'server.js']
+const left = [...['src', 'opencode', 'bin'].flatMap(d => modules(d).map(f => f.replace(/\.ts$/, '.js'))), 'server.js', 'tui.js']
   .filter(f => /from '[^']*\.ts'/.test(readFileSync(join(DIST, f), 'utf8')));
 if (left.length) { console.error(`✖ в сборке остались импорты .ts: ${left.join(', ')}`); process.exit(1); }
 console.log(`Собрано: dist/ — @specdev/specscript ${pkg.version}`);

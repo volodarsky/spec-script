@@ -61,11 +61,17 @@ claude plugin install specscript@spec-dev
 В новой сессии доступны скиллы `specscript:new` (новый проект) и `specscript:change` (изменение требований).
 Автообновление сторонних каталогов в Claude Code по умолчанию выключено: версия сама не меняется.
 
-**Плагин для OpenCode** — пакет по тегу:
+**Плагин для OpenCode** — пакет из ветки последнего выпуска (с 1.48.0):
 
 ```
-opencode plugin add github:volodarsky/spec-script#npm-vX.Y.Z
+opencode plugin add github:volodarsky/spec-script#npm-latest
 ```
+
+Сам он не обновляется: OpenCode отмечает в списке плагинов «update available», обновляете вы. Команда
+`/specscript-version` показывает номер установленной версии и последней и предлагает обновить; о новой версии плагин
+сообщает и при запуске (проверка на GitHub — не чаще раза в сутки, отключить — `"options": { "updates": false }` у
+плагина). Рядом с именем плагина OpenCode пишет коммит, а не номер: так он показывает все пакеты из git. Нужна
+определённая версия — `…#npm-vX.Y.Z`: тег не двигается, штатной отметки об обновлении у него не будет.
 
 Команда ставит пакет и добавляет его в `~/.config/opencode/opencode.jsonc` (`"plugins"`). Скиллы — `specscript-new`
 и `specscript-change`, команды — `/specscript-new`, `/specscript-change`. Тексты те же, что у Claude Code: при загрузке
@@ -106,11 +112,12 @@ replace specdev/specscript => ../node_modules/@specdev/specscript/runtime
    claude plugin install specscript@spec-dev
    ```
 
-   В OpenCode — поменять тег у пакета в `"plugins"` (`~/.config/opencode/opencode.jsonc`) или удалить и добавить заново:
+   В OpenCode — команда `/specscript-version` или `opencode plugin update`. Плагин подключён тегом — один раз перейти
+   на ветку последнего выпуска:
 
    ```
    opencode plugin remove github:volodarsky/spec-script#npm-vX.Y.Z      # прежняя
-   opencode plugin add github:volodarsky/spec-script#npm-vX.Y.Z         # новая
+   opencode plugin add github:volodarsky/spec-script#npm-latest
    ```
 
 Версия плагина на машине и версия инструментов в проекте закрепляются отдельно — держите их одинаковыми:

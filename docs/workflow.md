@@ -65,7 +65,7 @@ claude plugin marketplace add volodarsky/spec-script#v<версия>
 claude plugin install specscript@spec-dev
 ```
 
-В OpenCode: `opencode plugin add github:volodarsky/spec-script#npm-v<версия>`.
+В OpenCode: `opencode plugin add github:volodarsky/spec-script#npm-latest` (или `#npm-v<версия>` — закрепить версию).
 
 Версия плагина на машине и версия инструментов в `package.json` проекта должны совпадать: скиллы описывают язык своей версии. Установка, переход на новую версию и выпуск — в [README репозитория](../README.md#версии).
 

@@ -205,5 +205,7 @@ node --input-type=module -e '
   for (const s of ss) if (/\$\{|\{\{|specscript:|CLAUDE_PLUGIN_ROOT/.test(s.content) || !s.path.includes("/node_modules/@specdev/specscript/skills/")) throw new Error("скилл " + s.id);
   const p = (await import(process.argv[1] + "/server.js")).default;
   if (p.id !== "specscript" || typeof p.setup !== "function") throw new Error("server.js: не плагин");
+  const t = (await import(process.argv[1] + "/tui.js")).default;
+  if (t.id !== "specscript" || typeof t.setup !== "function") throw new Error("tui.js: не плагин");
 ' "$W/p/node_modules/@specdev/specscript" || { echo "✖ плагин OpenCode в пакете"; exit 1; }
 printf '\n✔ собранный пакет работает как рабочая копия\n'

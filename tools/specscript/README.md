@@ -726,6 +726,7 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
   `.claude-plugin/marketplace.json` в корне репозитория.
 - **OpenCode** (`server.ts` → `opencode/plugin.ts`): скиллы и команды `specscript-new`, `specscript-change`. Тексты — те же
   `skills/<имя>/SKILL.md`; при загрузке `opencode/skills.ts` подставляет путь к плагину и имена через дефис.
+  Часть для экрана (`tui.ts` → `opencode/tui.ts`) — команда `/specscript-version` и сообщение о новой версии.
 
 ```
 claude plugin marketplace add <путь к spec-script>
