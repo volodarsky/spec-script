@@ -67,6 +67,22 @@ test('e2e --refusals: черновики — настоящие сценарии
 });
 
 const docker = spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0 || !!process.env.SPEC_PG_URL;
+test('coverage --suggest --http: черновик исполняет сервер; ответ не как в модели — ошибка с причиной', { skip: !docker && 'нет Docker и SPEC_PG_URL' }, async t => {
+  const { dir } = project(t), F = join(dir, 'go/domain/invoice/zz_commands.go'), ask = () => run(dir, ['coverage', '--suggest', '--command', 'Invoice.PayByInsurance', '--http']);
+  const good = await ask(), of = (r: any) => r.d.result.suggest.suggestions.find((s: any) => s.shows.some((g: any) => g.written === 'actor.id in clinic.managerIds'));
+  assert.equal(good.code, 0, good.out.slice(0, 2000));
+  assert.deepEqual(of(good).http, { status: 'passed' });
+  // в этой команде Go забыл управляющих: модель разрешает, сервер — нет
+  const src = readFileSync(F, 'utf8'), at = src.indexOf(' || slices.Contains(clinic().ManagerIds, actor.ID)', src.indexOf('PayByInsurance: Issued'));
+  assert.ok(at > 0);
+  writeFileSync(F, src.slice(0, at) + src.slice(at).replace(' || slices.Contains(clinic().ManagerIds, actor.ID)', ''));
+  assert.equal(spawnSync(process.execPath, [join(TOOLS, 'src/generation.ts'), '--write'], { cwd: dir, env }).status, 0);
+  const bad = await ask();
+  assert.equal(bad.code, 1, bad.out.slice(0, 2000));
+  assert.equal(of(bad).http.status, 'failed');
+  assert.ok(bad.d.diagnostics.some((d: any) => d.code === 'e2e.failed' && /сервер отвечает не как модель/.test(d.message)), JSON.stringify(bad.d.diagnostics));
+});
+
 test('e2e --refusals: снятая проверка роли, сдвинутая граница и запись, изменённая при верной ошибке, — найдены; повтор даёт то же; матрица и сводка', { skip: !docker && 'нет Docker и SPEC_PG_URL' }, async t => {
   const { dir, change } = project(t), F = 'go/domain/invoice/zz_commands.go';
   const mark = () => assert.equal(spawnSync(process.execPath, [join(TOOLS, 'src/generation.ts'), '--write'], { cwd: dir, env }).status, 0);
