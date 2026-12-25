@@ -4,6 +4,7 @@
 # идут одновременно и не мешают друг другу.
 #   scripts/pg.sh        — запустить (если ещё не запущен)
 #   scripts/pg.sh stop   — остановить и удалить
+#   scripts/pg.sh drop <каталог>… — удалить базы этих проектов (временный каталог проверки): база живёт дольше каталога
 #   scripts/pg.sh clean  — удалить базы проектов, которыми сейчас никто не пользуется (контейнер остаётся)
 # SPEC_PG_SUFFIX (буквы, цифры, «_») — ещё одна база того же каталога: параллельные процессы тестов (шарды npm test).
 set -euo pipefail
@@ -14,6 +15,20 @@ DB="spec_$(printf %s "$PWD" | cksum | cut -d" " -f1)$SUFFIX"
 URL="postgres://spec:spec@localhost:$PORT/$DB?sslmode=disable"
 
 if [ "${1:-}" = "stop" ]; then docker rm -f "$NAME" >/dev/null 2>&1 || true; exit 0; fi
+if [ "${1:-}" = "drop" ]; then
+  [ -n "$(docker ps -q --filter "name=^${NAME}$" 2>/dev/null)" ] || exit 0
+  for dir in "${@:2}"; do
+    # $PWD проекта — путь как его набрали или настоящий (/var → /private/var)
+    for p in "$dir" "$(cd "$dir" 2>/dev/null && pwd -P)"; do
+      [ -n "$p" ] || continue
+      base="spec_$(printf %s "$p" | cksum | cut -d" " -f1)"
+      for db in $(docker exec "$NAME" psql -U spec -d spec -tAc "SELECT datname FROM pg_database WHERE datname ~ '^$base(_|\$)'"); do
+        docker exec "$NAME" dropdb -U spec --if-exists "$db" || true
+      done
+    done
+  done
+  exit 0
+fi
 if [ "${1:-}" = "clean" ]; then
   for db in $(docker exec "$NAME" psql -U spec -d spec -tAc "SELECT datname FROM pg_database d WHERE datname LIKE 'spec\_%' AND NOT EXISTS (SELECT 1 FROM pg_stat_activity a WHERE a.datname = d.datname)"); do
     docker exec "$NAME" dropdb -U spec "$db" && echo "удалена база $db"

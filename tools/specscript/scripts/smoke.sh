@@ -7,7 +7,7 @@ set -euo pipefail
 T="$(cd "$(dirname "$0")/.." && pwd)"
 EX="$T/../../examples/vetclinic"
 [ -f "$T/dist/package.json" ] || { echo "✖ нет dist/: сначала node scripts/build.mjs"; exit 1; }
-W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
+W="$(mktemp -d)"; trap '"$T/scripts/pg.sh" drop "$W/p" || true; rm -rf "$W"' EXIT
 
 tgz="$(cd "$T/dist" && npm pack --silent --pack-destination "$W")"
 rsync -a --exclude node_modules "$EX/" "$W/p/"

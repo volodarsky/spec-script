@@ -37,6 +37,8 @@ const files = () => readdirSync(dir, { recursive: true, withFileTypes: true }).f
 before(async () => {
   cpSync(VET, real, { recursive: true, filter: p => !/node_modules|\/(web|go)(\/|$)|\/out\/html/.test(p.slice(VET.length - 1)) });
   cpSync(join(VET, 'go/impl'), join(real, 'go/impl'), { recursive: true });
+  // исключение с именем ошибки в адресе — для переименования: в примере такие пробелы закрыты сценариями
+  writeFileSync(join(real, 'mutations.yaml'), readFileSync(join(real, 'mutations.yaml'), 'utf8').trimEnd() + '\n  - true:Appointment.Book.@guard.NotYourPet\n');
   // файл обработчика — вне go/impl: переименование проверяет правку на копии, и он нужен и там
   cpSync(join(real, 'go/impl/effects.go'), join(real, 'go/internal/effects.go'));
   writeFileSync(join(real, 'profile.yaml'), readFileSync(join(real, 'profile.yaml'), 'utf8').replace('file: go/impl/effects.go', 'file: go/internal/effects.go'));

@@ -10,7 +10,7 @@
 set -euo pipefail
 T="$(cd "$(dirname "$0")/.." && pwd)"
 R="$(git -C "$T" rev-parse --show-toplevel)"
-W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
+W="$(mktemp -d)"; trap '"$T/scripts/pg.sh" drop "$W"/*/examples/vetclinic "$W"/*/tools/lab || true; rm -rf "$W"' EXIT
 version="$(node -p 'require(process.argv[1]).version' "$T/package.json")"
 tgz="$W/$(cd "$T/dist" && npm pack --silent --pack-destination "$W")"
 git_() { git -c user.name=Compat -c user.email=compat@invalid "$@"; }
