@@ -25,7 +25,7 @@ const args = process.argv.slice(2).filter(a => a !== '--json');
 const usage = 'specscript coverage [--aggregate <Агрегат>] [--base <ревизия>] [--find [--drafts <файл.yaml>]] [--json]\n' +
   'specscript coverage --conditions [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--base <ревизия>] [--json]\n' +
   'specscript coverage --mcdc [--operation <Агрегат.Операция>] [--role <роль>] [--missing] [--json]\n' +
-  'specscript coverage --suggest [--mcdc] [--command <Агрегат.Команда>] [--seed <n>] [--budget <n>] [--mutations] [--http] [--drafts <новый каталог>] [--json]';
+  'specscript coverage --suggest [--mcdc] [--command <Агрегат.Операция>] [--seed <n>] [--budget <n>] [--mutations] [--http] [--drafts <новый каталог>] [--json]';
 
 // исходы условий — отдельный отчёт: второе вычисление каждого условия по частям
 async function conditions(list: string[], independent = false) {
@@ -112,7 +112,7 @@ async function suggestions(list: string[]) {
   const model = await compileModel(report);
   if (!model) return;
   const ir = parseIR(JSON.stringify(model.ir), 'текущая модель'), [type, name] = (command ?? '').split('.');
-  if (command && !ir.aggregates[type]?.commands[name]) return report.error(`нет команды ${command}`, 'cli', 'cli.option');
+  if (command && !ir.aggregates[type]?.commands[name] && !(ir.aggregates[type] as any)?.views?.[name] && !(ir.aggregates[type] && name === '@readGuard')) return report.error(`нет команды, представления или чтения ${command}`, 'cli', 'cli.option');
   try {
     const files = loadScenarioSet(report, [], ir);
     if (report.summary.errors) return;

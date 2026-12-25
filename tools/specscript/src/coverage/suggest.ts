@@ -11,6 +11,7 @@ import type { Dict, IR } from '../lib.ts';
 import { loadScenarioSet, scenarioEvidence, type LoadedScenarios } from '../check.ts';
 import { reportFor } from '../diagnostics.ts';
 import { answer } from '../explore-confirm.ts';
+import { exampleReads } from '../explore-reads.ts';
 import { draftOf, explore, inputLines, minimize, runSequence, type Candidate } from '../explore.ts';
 import { observed, type ConditionCoverage, type Look } from './conditions.ts';
 import { decisive, type McdcReport } from './mcdc.ts';
@@ -60,14 +61,15 @@ function problemOf(ir: IR, draft: Dict, section: Dict, goals: string[], refused:
 }
 
 export function suggest(ir: IR, files: LoadedScenarios[], search: Search, opt: { seed: number; budget: number; command?: string }, tz: string): Suggestions {
-  const goals = new Map<string, Goal>(), noSearch: Goal[] = [], commands = new Set<string>();
+  const goals = new Map<string, Goal>(), noSearch: Goal[] = [], reading = new Map<string, Map<string, Goal>>(), commands = new Set<string>();
   for (const c of search.targets) {
     const [type, name] = c.operation.split('.');
-    if (opt.command ? c.operation !== opt.command && !(c.kind === 'invariant' && opt.command.startsWith(`${type}.`)) : c.standard) continue;
+    const target = c.kind === 'readGuard' ? `${c.operation}.@readGuard` : c.operation;
+    if (opt.command ? target !== opt.command && !(c.kind === 'invariant' && opt.command.startsWith(`${type}.`)) : c.standard) continue;
     if (name ? ir.aggregates[type].commands[name] : c.kind === 'invariant') {
       goals.set(c.key, c.goal);
       for (const n of name ? [name] : Object.keys(ir.aggregates[type].commands)) if (!opt.command || `${type}.${n}` === opt.command) commands.add(`${type}.${n}`);
-    } else noSearch.push(c.goal);   // представление и чтение по id: explore ищет по командам
+    } else (reading.get(target) ?? reading.set(target, new Map()).get(target)!).set(c.key, c.goal);   // представление и чтение по id: explore ищет по командам
   }
   type Found = { c: Candidate; goals: string[] };
   const best = new Map<string, Found>();
@@ -117,7 +119,25 @@ export function suggest(ir: IR, files: LoadedScenarios[], search: Search, opt: {
       shows: list, ...(stopped ? { stopped } : {}), expected, verified: !problem, ...(problem ? { problem } : {}), draft };
     suggestions.push(one); filledOf.set(one, draftFile(filled, section));
   }
-  return { tried, seed: opt.seed, budget: opt.budget, suggestions, notFound: [...left].map(g => goals.get(g)!), noSearch };
+  // представления и чтение по id — от своих сценариев; нет ни одного — начать не с чего
+  const notFound = [...left].map(g => goals.get(g)!);
+  for (const [target, own] of [...reading].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const [type, name] = target.split('.'), copy = structuredClone(files);
+    const found = exampleReads(ir, name === '@readGuard' ? { type } : { type, view: name }, copy, new Set(own.keys()), opt.budget, run => { const { value, looks } = observed(ir, run, search.vectors); return { value, shown: search.shown(looks) }; });
+    tried += found.tried;
+    const open = new Set(own.keys());
+    for (const x of found.examples) {
+      const want = x.goals.filter(g => open.has(g)), list = want.map(g => own.get(g)!), body = x.body(`${x.scenario}~suggest-${suggestions.length + 1}`), section = files.map(f => (f as any).sections?.[x.section]).find(Boolean) ?? { title: x.section };
+      want.forEach(g => open.delete(g));
+      const problem = problemOf(ir, body, section, want, x.refused, search), expected = body.then as Dict;
+      const stopped = x.refused ? list.find(g => !g.path && !g.decides && g.outcome === 'false')?.address : undefined;
+      const one: Suggestion = { scenario: x.scenario, input: [`отличия от сценария: ${x.edits.join('; ')}`, `запрос: ${x.request}`], outcome: [x.model], shows: list, ...(stopped ? { stopped } : {}), expected, verified: !problem, ...(problem ? { problem } : {}),
+        draft: [`# черновик coverage --suggest: ${list.map(g => goalText(g)).join('; ')}`, `# ответ текущей модели (не требование): ${JSON.stringify(expected)}`, '# решение — человека: верно ли это поведение; then и название — по решению', stringify([{ ...body, then: {} }], { lineWidth: 0 })].join('\n') };
+      suggestions.push(one); filledOf.set(one, draftFile(body, section));
+    }
+    (found.scenarios ? notFound : noSearch).push(...[...open].map(g => own.get(g)!));
+  }
+  return { tried, seed: opt.seed, budget: opt.budget, suggestions, notFound, noSearch };
 }
 
 export function suggestText(x: Suggestions): string[] {
@@ -129,5 +149,5 @@ export function suggestText(x: Suggestions): string[] {
     ...(x.pairs ? ['', `Пар не хватало: ${x.pairs.missing}; с этими черновиками появится ${x.pairs.closed}`] : []),
     ...(x.mutations ? ['', `Изменения команд, которых прежние сценарии не замечают: ${x.mutations.survived}; новые обнаружат ${x.mutations.detected}`, ...x.mutations.left.map(id => `  - останется ${id}`)] : []),
     ...(x.notFound.length ? ['', `Перебор закончен, пример не найден: ${x.notFound.length} (это не значит, что исход недостижим)`, ...x.notFound.map(g => `  - ${goal(g)}`)] : []),
-    ...(x.noSearch.length ? ['', `Поиска нет (представления и чтение по id): ${x.noSearch.length}`, ...x.noSearch.map(g => `  - ${goal(g)}`)] : [])];
+    ...(x.noSearch.length ? ['', `Начать поиск не с чего — у запроса или чтения нет ни одного сценария: ${x.noSearch.length}`, ...x.noSearch.map(g => `  - ${goal(g)}`)] : [])];
 }

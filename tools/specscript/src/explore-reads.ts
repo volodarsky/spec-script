@@ -130,11 +130,68 @@ function thenOf(ir: IR, type: string, view: any, a: Answer, b: Answer): Dict {
   return view.single ? { result: rows[0] } : { rows };
 }
 
+type Case = { sc: ReadCase; raw?: Dict; point?: SourcePoint; f: LoadedScenarios };
+// готовые сценарии запроса или чтения — с них начинается поиск
+function casesOf(ir: IR, { type, view }: { type: string; view?: string }, files: LoadedScenarios[]): Case[] {
+  for (const f of files) resolveScenarioIds(ir, f);   // «visit_1» → настоящий id, на месте
+  return files.flatMap(f => f.scenarios.map((sc, i) => ({ sc: sc as ReadCase, raw: f.rawScenarios?.[i] as Dict | undefined, point: f.points[i] as SourcePoint | undefined, f })))
+    .filter(x => view ? x.sc.query?.view === view && ir.aggregates[type].views[view] && !x.sc.query.count : x.sc.read?.type === type);
+}
+const editsFor = (ir: IR, where: { type: string; view?: string }, x: Case, reads: Reads): Edit[] => {
+  let world: any;
+  try { world = observeRead(ir, structuredClone(x.sc), x.point).world; } catch { return []; }
+  return editsOf(ir, where, x.sc, world, reads);
+};
+// два отличия сразу: порядок не важен, второе — не раньше первого; поле записи и копия этой записи — не пара
+const apart = (a: Edit, b: Edit) => !(a.order >= b.order && !(a.order === 1 && b.order === 1 && a.text < b.text) || a.order === 3 && b.order === 4);
+// черновик: сценарий x, изменённый до sc, с ответом a
+function bodyOf(ir: IR, { type, view }: { type: string; view?: string }, x: Case, sc: ReadCase, then: Dict, a: Answer, id: string): Dict {
+  const act = (sc.query ?? sc.read)!, base = (x.sc.query ?? x.sc.read)!, rawAct = (x.raw?.[view ? 'query' : 'read'] ?? {}) as Dict, touched = !isDeepStrictEqual(sc.given, x.sc.given);
+  const head: Dict = view ? { ...rawAct, [view]: isDeepStrictEqual(act, { ...base, actor: act.actor, as: act.as, at: act.at }) && rawAct[view] !== undefined ? rawAct[view] : (act as any).args } : { ...rawAct };
+  head.by = act.actor;
+  for (const k of ['as', 'at'] as const) if (act[k] !== base[k]) head[k] = act[k];
+  // id записи — как пишет автор: visit_1, а не ключ базы
+  const kinds = idKinds(ir), prefix = idPrefixes(ir), written = (t: string, id: unknown) => { const k = prefix[t] && idNumber(kinds[t], String(id)); return k ? `${prefix[t]}_${k}` : id; };
+  if (then.ids) then.ids = (then.ids as unknown[]).map(i => written(type, i));
+  else if (a.state) (then[type] as Dict).id = written(type, a.state.id);
+  const given = (t: string, r: Dict) => (r.id === undefined ? r : { ...r, id: written(t, r.id) });
+  return { id, section: x.sc.section, title: `Черновик: ${x.sc.title}`,
+    given: touched || !x.raw ? Object.fromEntries(Object.entries(sc.given).map(([t, rs]) => [t, rs.length === 1 ? given(t, rs[0]) : rs.map(r => given(t, r))])) : x.raw.given, [view ? 'query' : 'read']: head, then };
+}
+
+export type ReadExample = { scenario: string; section: string; edits: string[]; request: string; model: string; refused: boolean; goals: string[]; body: (id: string) => Dict };
+/** Входы запроса или чтения, на которых прогон показывает ещё не показанное (coverage --suggest): сначала одно отличие от готового
+ *  сценария, затем два — и только для того, что одним не нашлось. look исполняет чтение и называет показанное. */
+export function exampleReads(ir: IR, where: { type: string; view?: string }, files: LoadedScenarios[], goals: Set<string>, budget: number,
+  look: <T>(run: () => T) => { value: T; shown: Set<string> }): { tried: number; scenarios: number; examples: ReadExample[] } {
+  const a: any = ir.aggregates[where.type], v = where.view ? a.views[where.view] : undefined, cases = casesOf(ir, where, files), left = new Set(goals), examples: ReadExample[] = [];
+  const reads = readsOf(ir, where.type, v, [...(v ? v.guards ?? [] : (a.read?.guards ?? []).map((expr: string) => ({ expr }))).map((g: any) => g.expr), ...(v?.filter ? [v.filter] : [])]);
+  let tried = 0;
+  const attempt = (x: Case, edits: Edit[]) => {
+    const sc = edited(x.sc, edits);
+    tried++;
+    let r: { value: Answer; shown: Set<string> };
+    try { r = look(() => answerOf(observeRead(ir, sc, x.point).out)); } catch { return; }   // данные невозможны — не пример
+    const hit = [...goals].filter(g => r.shown.has(g));
+    if (!hit.some(g => left.has(g))) return;
+    hit.forEach(g => left.delete(g));
+    const act: any = sc.query ?? sc.read;
+    examples.push({ scenario: x.sc.id, section: x.sc.section, edits: edits.map(e => e.text), goals: hit, model: answerText(r.value), refused: !!r.value.error,
+      request: `${where.view ? `${where.view} ${shown(act.args ?? {})}` : `чтение ${where.type} ${shown(act.id)}`} — ${act.actor}${act.as === undefined ? '' : ` (${act.as})`}, ${act.at ?? DEFAULT_AT}`,
+      body: id => bodyOf(ir, where, x, sc, thenOf(ir, where.type, v, r.value, {}), r.value, id) });
+  };
+  const singles = cases.map(x => ({ x, edits: editsFor(ir, where, x, reads) })), limit = budget * 10;
+  for (const { x, edits } of singles) for (const e of edits.slice(0, limit)) if (left.size) attempt(x, [e]);
+  for (const { x, edits } of singles) {
+    const end = tried + limit;
+    for (const a of edits) for (const b of edits) if (left.size && tried < end && apart(a, b)) attempt(x, [a, b]);
+  }
+  return { tried, scenarios: cases.length, examples };
+}
+
 export function searchReads(ir: IR, mutant: IR, where: { type: string; view?: string }, files: LoadedScenarios[], id: string, exprs: string[], budget: number, n: number): ReadSearch {
   const { type, view } = where, v = view ? (ir.aggregates[type] as any).views[view] : undefined;
-  for (const f of files) resolveScenarioIds(ir, f);   // «visit_1» → настоящий id, на месте
-  const cases = files.flatMap(f => f.scenarios.map((sc, i) => ({ sc: sc as ReadCase, raw: f.rawScenarios?.[i] as Dict | undefined, point: f.points[i] as SourcePoint | undefined, f })))
-    .filter(x => view ? x.sc.query?.view === view && ir.aggregates[type].views[view] && !x.sc.query.count : x.sc.read?.type === type);
+  const cases = casesOf(ir, where, files);
   if (!cases.length) return { tried: 0, scenarios: 0, reason: `у ${view ? `${type}.${view}` : `чтения ${type}`} нет сценария: напишите хотя бы один — поиск начнёт с него` };
   const reads = readsOf(ir, type, v, exprs);
   let tried = 0, unconfirmed: string | undefined;
@@ -145,21 +202,10 @@ export function searchReads(ir: IR, mutant: IR, where: { type: string; view?: st
       return isDeepStrictEqual(a, b) ? undefined : { a, b };
     } catch { return; }   // данные невозможны (инвариант, ссылка) или условие не вычисляется — не пример
   };
-  const confirmed = (x: (typeof cases)[number], edits: Edit[]): ReadFinding | undefined => {
+  const confirmed = (x: Case, edits: Edit[]): ReadFinding | undefined => {
     const sc = edited(x.sc, edits), d = run(sc, x.point);
     if (!d) return;
-    const act = (sc.query ?? sc.read)!, base = (x.sc.query ?? x.sc.read)!, rawAct = (x.raw?.[view ? 'query' : 'read'] ?? {}) as Dict, touched = !isDeepStrictEqual(sc.given, x.sc.given);
-    const then = thenOf(ir, type, v, d.a, d.b);
-    const head: Dict = view ? { ...rawAct, [view]: isDeepStrictEqual(act, { ...base, actor: act.actor, as: act.as, at: act.at }) && rawAct[view] !== undefined ? rawAct[view] : (act as any).args } : { ...rawAct };
-    head.by = act.actor;
-    for (const k of ['as', 'at'] as const) if (act[k] !== base[k]) head[k] = act[k];
-    // id записи — как пишет автор: visit_1, а не ключ базы
-    const kinds = idKinds(ir), prefix = idPrefixes(ir), written = (t: string, id: unknown) => { const k = prefix[t] && idNumber(kinds[t], String(id)); return k ? `${prefix[t]}_${k}` : id; };
-    if (then.ids) then.ids = (then.ids as unknown[]).map(i => written(type, i));
-    else if (d.a.state) (then[type] as Dict).id = written(type, d.a.state.id);
-    const given = (t: string, r: Dict) => (r.id === undefined ? r : { ...r, id: written(t, r.id) });
-    const body: Dict = { id: `${x.sc.id}~mutant-${n}`, section: x.sc.section, title: `Черновик: ${x.sc.title}`,
-      given: touched || !x.raw ? Object.fromEntries(Object.entries(sc.given).map(([t, rs]) => [t, rs.length === 1 ? given(t, rs[0]) : rs.map(r => given(t, r))])) : x.raw.given, [view ? 'query' : 'read']: head, then };
+    const act = (sc.query ?? sc.read)!, body = bodyOf(ir, where, x, sc, thenOf(ir, type, v, d.a, d.b), d.a, `${x.sc.id}~mutant-${n}`);
     const section = (x.f as any).sections?.[x.sc.section] ?? { title: x.sc.section };
     const filled = stringify({ title: 'Черновик', sections: { [x.sc.section]: section }, scenarios: [body] }, { lineWidth: 0 });
     // целиком: загрузчик, прогон на модели и на мутации; падать мутация должна на этом сценарии
@@ -173,16 +219,12 @@ export function searchReads(ir: IR, mutant: IR, where: { type: string; view?: st
   };
   // 0: готовый пример уже различает, а then этого не проверяет; затем одно отличие, затем два
   for (const x of cases) if (run(x.sc, x.point)) { const f = confirmed(x, []); if (f) return { tried, scenarios: cases.length, finding: f }; }
-  const singles = cases.map(x => {
-    let world: any = {};
-    try { world = observeRead(ir, structuredClone(x.sc), x.point).world; } catch { return { x, edits: [] as Edit[] }; }
-    return { x, edits: editsOf(ir, where, x.sc, world, reads) };
-  });
+  const singles = cases.map(x => ({ x, edits: editsFor(ir, where, x, reads) }));
   const limit = budget * 10;
   for (const { x, edits } of singles) for (const e of edits.slice(0, limit)) if (run(edited(x.sc, [e]), x.point)) { const f = confirmed(x, [e]); if (f) return { tried, scenarios: cases.length, finding: f }; }
   const end = tried + limit * cases.length;
   for (const { x, edits } of singles) for (const a of edits) for (const b of edits) {
-    if (a.order >= b.order && !(a.order === 1 && b.order === 1 && a.text < b.text) || a.order === 3 && b.order === 4) continue;
+    if (!apart(a, b)) continue;
     if (tried >= end) break;
     if (run(edited(x.sc, [a, b]), x.point)) { const f = confirmed(x, [a, b]); if (f) return { tried, scenarios: cases.length, finding: f }; }
   }
