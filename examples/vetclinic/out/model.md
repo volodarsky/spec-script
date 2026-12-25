@@ -1998,11 +1998,11 @@ stateDiagram-v2
 
 | Правило | В коде | Условие | Где применяется |
 | --- | --- | --- | --- |
-| <a id="rule-invoice-clinicdesk"></a>регистратура или управляющий филиала | `clinicDesk` | **тот, кто выполняет** ∈ `филиал.администраторы регистратуры` **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), правило [свой счёт или регистратура и управляющий филиала](#rule-invoice-cansee) |
+| <a id="rule-invoice-clinicdesk"></a>регистратура или управляющий филиала | `clinicDesk` | **тот, кто выполняет** ∈ `филиал.администраторы регистратуры` **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [К оплате](#unpaidinvoices), правило [свой счёт или регистратура и управляющий филиала](#rule-invoice-cansee) |
 | <a id="rule-invoice-withinchange"></a>переплата не больше 100 ₽ — излишек отдают сдачей | `withinChange` | `оплачено, коп.` + *amount* ≤ `сумма, коп.` + 10000 | [Принять оплату](#pay) |
 | <a id="rule-invoice-coversrest"></a>платёж закрывает остаток | `coversRest` | `оплачено, коп.` + *amount* ≥ `сумма, коп.` | [Принять оплату](#pay) |
-| <a id="rule-invoice-clinicmanager"></a>управляющий филиала | `clinicManager` | **тот, кто выполняет** ∈ `филиал.управляющие` | [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund) |
-| <a id="rule-invoice-cansee"></a>свой счёт или регистратура и управляющий филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе **роль того, кто выполняет** = «администратор сети» **или** [регистратура или управляющий филиала](#rule-invoice-clinicdesk) | [кто видит по id](#read-invoice) |
+| <a id="rule-invoice-clinicmanager"></a>управляющий филиала | `clinicManager` | **тот, кто выполняет** ∈ `филиал.управляющие` | [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Выручка филиала по месяцам](#clinicrevenue) |
+| <a id="rule-invoice-cansee"></a>свой счёт или регистратура и управляющий филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе **роль того, кто выполняет** = «администратор сети» **или** [регистратура или управляющий филиала](#rule-invoice-clinicdesk) | [Мои счета](#invoicesofowner), [кто видит по id](#read-invoice) |
 
 <a id="invoice-commands"></a>
 
@@ -2362,16 +2362,16 @@ stateDiagram-v2
 
 #### Мои счета · `InvoicesOfOwner`
 
-Счета владельца — в приложении, последние первыми.
+Счета владельца, последние первыми: ему в приложении — все, регистратуре и управляющему — счета своего филиала.
 
 - **Кто:** владелец питомца, администратор регистратуры, управляющий филиалом.
 - **Параметры:** *ownerId* (строка).
 - **Проверки:**
    1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-invoice-invoicesofowner-guard-notyourrecord)
-- **Показывает:** счёт, где `владелец` = *ownerId*.
+- **Показывает:** счёт, где `владелец` = *ownerId* **и** [свой счёт или регистратура и управляющий филиала](#rule-invoice-cansee).
 - **Порядок:** `выставлен` по убыванию, `счёт`.
 - **Страницами:** по 20 (не больше 100), следующая — после последней записи.
-- **Примеры:** [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner) · [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum)
+- **Примеры:** [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner) · [Регистратура видит у владельца только счета своего филиала](scenarios.md#sc-inv-of-owner-staff) · [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum)
 - **Отказы:** [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other) (NotYourRecord)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -2379,11 +2379,52 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-invoice-invoicesofowner-guard-notyourrecord"></a><a id="evidence-invoice-invoicesofowner-guard-0"></a>**actor.role \!= 'Owner' \|\| input.ownerId == actor.id → NotYourRecord**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 3**
     - [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner)
     - [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum)
+    - [Регистратура видит у владельца только счета своего филиала](scenarios.md#sc-inv-of-owner-staff)
   - **Отказ на этом условии · 1**
     - [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 3: [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner); [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum); … | 1: [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other) |
+| ↳ actor.role \!= 'Owner' | 1: [Регистратура видит у владельца только счета своего филиала](scenarios.md#sc-inv-of-owner-staff) | 3: [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner); [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum); … |
+| ↳ input.ownerId == actor.id | 2: [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner); [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum) | 1: [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other) |
+
+</details>
+
+<a id="unpaidinvoices"></a>
+
+#### К оплате · `UnpaidInvoices`
+
+Неоплаченные счета филиала — для его регистратуры и управляющего.
+
+- **Кто:** администратор регистратуры, управляющий филиалом.
+- **Параметры:** *clinicId* (ссылка: филиал).
+- **Проверки:**
+   1. [регистратура или управляющий филиала](#rule-invoice-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-invoice-unpaidinvoices-guard-notclinicstaff)
+- **Показывает:** счёт, где `филиал` = *clinicId* **и** `статус` ∈ {«выставлен», «частично оплачен»}.
+- **Порядок:** `выставлен`, `счёт`.
+- **Счётчик:** сколько записей подходит.
+- **Примеры:** [Неоплаченные счета филиала](scenarios.md#sc-inv-unpaid)
+- **Отказы:** [Неоплаченные счета чужого филиала регистратура не видит](scenarios.md#sc-inv-unpaid-other-clinic) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-invoice-unpaidinvoices-guard-notclinicstaff"></a><a id="evidence-invoice-unpaidinvoices-guard-0"></a>**clinicDesk → NotClinicStaff**
+  - **Условие выполнено · 1**
+    - [Неоплаченные счета филиала](scenarios.md#sc-inv-unpaid)
+  - **Отказ на этом условии · 1**
+    - [Неоплаченные счета чужого филиала регистратура не видит](scenarios.md#sc-inv-unpaid-other-clinic)
 
 </details>
 
@@ -2393,31 +2434,22 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 2: [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner); [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum) | 1: [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other) |
-| ↳ actor.role \!= 'Owner' | — | 3: [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner); [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum); … |
-| ↳ input.ownerId == actor.id | 2: [Владелец видит свои счета — последние первыми](scenarios.md#sc-inv-of-owner); [Счета можно упорядочить по сумме — крупные первыми](scenarios.md#sc-inv-of-owner-by-sum) | 1: [Чужие счета владелец не видит](scenarios.md#sc-inv-of-owner-other) |
+| clinicDesk | 1: [Неоплаченные счета филиала](scenarios.md#sc-inv-unpaid) | 1: [Неоплаченные счета чужого филиала регистратура не видит](scenarios.md#sc-inv-unpaid-other-clinic) |
+| ↳ actor.id in clinic.receptionistIds | 1: [Неоплаченные счета филиала](scenarios.md#sc-inv-unpaid) | 1: [Неоплаченные счета чужого филиала регистратура не видит](scenarios.md#sc-inv-unpaid-other-clinic) |
+| ↳ actor.id in clinic.managerIds | — | 1: [Неоплаченные счета чужого филиала регистратура не видит](scenarios.md#sc-inv-unpaid-other-clinic) |
 
 </details>
-
-<a id="unpaidinvoices"></a>
-
-#### К оплате · `UnpaidInvoices`
-
-Неоплаченные счета филиала — для регистратуры.
-
-- **Кто:** администратор регистратуры, управляющий филиалом.
-- **Параметры:** *clinicId* (строка).
-- **Показывает:** счёт, где `филиал` = *clinicId* **и** `статус` ∈ {«выставлен», «частично оплачен»}.
-- **Порядок:** `выставлен`, `счёт`.
-- **Счётчик:** сколько записей подходит.
-- **Примеры:** [Неоплаченные счета филиала](scenarios.md#sc-inv-unpaid)
 
 <a id="clinicrevenue"></a>
 
 #### Выручка филиала по месяцам · `ClinicRevenue`
 
+Выручка филиала — его управляющему и администратору сети.
+
 - **Кто:** управляющий филиалом, администратор сети.
-- **Параметры:** *clinicId* (строка).
+- **Параметры:** *clinicId* (ссылка: филиал).
+- **Проверки:**
+   1. **роль того, кто выполняет** = «администратор сети» **или** [управляющий филиала](#rule-invoice-clinicmanager) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-invoice-clinicrevenue-guard-notclinicstaff)
 - **Показывает:** счёт, где `филиал` = *clinicId* **и** `статус` ∈ {«выставлен», «частично оплачен», «оплачен»}.
 - **Порядок:** `счёт`.
 - **Сводка** (Выручка за месяц) — группы:
@@ -2427,7 +2459,33 @@ stateDiagram-v2
    - счетов `invoices` ← сколько записей
    - выставлено, коп. `billed` ← сумма `сумма, коп.`
    - оплачено, коп. `collected` ← сумма `оплачено, коп.`
-- **Примеры:** [Выручка филиала по месяцам](scenarios.md#sc-inv-revenue)
+- **Примеры:** [Выручка филиала по месяцам](scenarios.md#sc-inv-revenue) · [Администратор сети видит выручку любого филиала](scenarios.md#sc-inv-revenue-admin)
+- **Отказы:** [Выручку чужого филиала управляющий не видит](scenarios.md#sc-inv-revenue-other-clinic) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-invoice-clinicrevenue-guard-notclinicstaff"></a><a id="evidence-invoice-clinicrevenue-guard-0"></a>**actor.role == 'Admin' \|\| clinicManager → NotClinicStaff**
+  - **Условие выполнено · 2**
+    - [Выручка филиала по месяцам](scenarios.md#sc-inv-revenue)
+    - [Администратор сети видит выручку любого филиала](scenarios.md#sc-inv-revenue-admin)
+  - **Отказ на этом условии · 1**
+    - [Выручку чужого филиала управляющий не видит](scenarios.md#sc-inv-revenue-other-clinic)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.role == 'Admin' \|\| clinicManager | 2: [Выручка филиала по месяцам](scenarios.md#sc-inv-revenue); [Администратор сети видит выручку любого филиала](scenarios.md#sc-inv-revenue-admin) | 1: [Выручку чужого филиала управляющий не видит](scenarios.md#sc-inv-revenue-other-clinic) |
+| ↳ actor.role == 'Admin' | 1: [Администратор сети видит выручку любого филиала](scenarios.md#sc-inv-revenue-admin) | 2: [Выручка филиала по месяцам](scenarios.md#sc-inv-revenue); [Выручку чужого филиала управляющий не видит](scenarios.md#sc-inv-revenue-other-clinic) |
+| ↳ clinicManager | 1: [Выручка филиала по месяцам](scenarios.md#sc-inv-revenue) | 1: [Выручку чужого филиала управляющий не видит](scenarios.md#sc-inv-revenue-other-clinic) |
+
+</details>
 
 <a id="invoice-invariants"></a>
 
@@ -2597,7 +2655,7 @@ stateDiagram-v2
 | --- | --- | --- | --- |
 | <a id="rule-visit-clinicvet"></a>врач филиала | `clinicVet` | **тот, кто выполняет** ∈ `филиал.врачи` | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Завершить приём](#complete) |
 | <a id="rule-visit-clinicmedic"></a>врач или медсестра филиала | `clinicMedic` | **тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры` | [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), правило [свой питомец или персонал филиала](#rule-visit-cansee) |
-| <a id="rule-visit-cansee"></a>свой питомец или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе ((**роль того, кто выполняет** = «администратор сети» **или** [врач или медсестра филиала](#rule-visit-clinicmedic)) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [кто видит по id](#read-visit) |
+| <a id="rule-visit-cansee"></a>свой питомец или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе ((**роль того, кто выполняет** = «администратор сети» **или** [врач или медсестра филиала](#rule-visit-clinicmedic)) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Приёмы питомца](#visitsofpet), [кто видит по id](#read-visit) |
 
 <a id="visit-commands"></a>
 
@@ -2972,15 +3030,15 @@ stateDiagram-v2
 
 #### Приёмы питомца · `VisitsOfPet`
 
-История приёмов питомца — от последнего.
+История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала.
 
 - **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
 - **Параметры:** *petId* (ссылка: питомец).
 - **Проверки:**
    1. **роль того, кто выполняет** ≠ «владелец питомца» **или** `petId.владелец` = **тот, кто выполняет** — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-visit-visitsofpet-guard-notyourpet)
-- **Показывает:** приём, где `питомец` = *petId*.
+- **Показывает:** приём, где `питомец` = *petId* **и** [свой питомец или персонал филиала](#rule-visit-cansee).
 - **Порядок:** `начат` по убыванию, `приём`.
-- **Примеры:** [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history)
+- **Примеры:** [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history) · [Врач видит приёмы питомца только в своём филиале](scenarios.md#sc-visit-pet-history-staff)
 - **Отказы:** [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) (NotYourPet) · [Питомец не указан — ошибка ввода, а не «не найдено»](scenarios.md#sc-visit-pet-history-empty) (InvalidInput)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -2988,21 +3046,22 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-visit-visitsofpet-guard-notyourpet"></a><a id="evidence-visit-visitsofpet-guard-0"></a>**actor.role \!= 'Owner' \|\| pet.ownerId == actor.id → NotYourPet**
-  - **Условие выполнено · 1**
+  - **Условие выполнено · 2**
     - [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history)
+    - [Врач видит приёмы питомца только в своём филиале](scenarios.md#sc-visit-pet-history-staff)
   - **Отказ на этом условии · 1**
     - [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+<details class="check-examples"><summary>Исходы условий · 3</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| actor.role \!= 'Owner' \|\| pet.ownerId == actor.id | 1: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history) | 1: [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
-| ↳ actor.role \!= 'Owner' | — | 2: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history); [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
+| actor.role \!= 'Owner' \|\| pet.ownerId == actor.id | 2: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history); [Врач видит приёмы питомца только в своём филиале](scenarios.md#sc-visit-pet-history-staff) | 1: [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
+| ↳ actor.role \!= 'Owner' | 1: [Врач видит приёмы питомца только в своём филиале](scenarios.md#sc-visit-pet-history-staff) | 2: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history); [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
 | ↳ pet.ownerId == actor.id | 1: [Владелец видит приёмы своего питомца](scenarios.md#sc-visit-pet-history) | 1: [Чужого питомца владелец не видит](scenarios.md#sc-visit-pet-history-other) |
 
 </details>
@@ -4004,9 +4063,9 @@ stateDiagram-v2
 
 | Правило | В коде | Условие | Где применяется |
 | --- | --- | --- | --- |
-| <a id="rule-appointment-clinicstaff"></a>сотрудник филиала | `clinicStaff` | ((**тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры`) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | правило [своя запись или персонал филиала](#rule-appointment-cansee) |
+| <a id="rule-appointment-clinicstaff"></a>сотрудник филиала | `clinicStaff` | ((**тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры`) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Расписание филиала на день](#clinicday), правило [своя запись или персонал филиала](#rule-appointment-cansee) |
 | <a id="rule-appointment-clinicdesk"></a>регистратура или управляющий филиала | `clinicDesk` | **тот, кто выполняет** ∈ `филиал.администраторы регистратуры` **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule) |
-| <a id="rule-appointment-cansee"></a>своя запись или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе **роль того, кто выполняет** = «администратор сети» **или** [сотрудник филиала](#rule-appointment-clinicstaff) | [кто видит по id](#read-appointment) |
+| <a id="rule-appointment-cansee"></a>своя запись или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе **роль того, кто выполняет** = «администратор сети» **или** [сотрудник филиала](#rule-appointment-clinicstaff) | [Мои записи](#appointmentsofowner), [кто видит по id](#read-appointment) |
 
 <a id="appointment-commands"></a>
 
@@ -4188,28 +4247,30 @@ stateDiagram-v2
    - переходы: [создание → подтверждена](#appointment-states "fsm-Appointment-create-1")
    - колонки: [`appointment.clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`appointment.pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`appointment.owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.reason`](schema.md#t-appointment "erc-appointment-reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
-- **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty) · [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) (OwnerBlocked) · [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) (PetDeceased) · [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) (ClinicSuspended) · [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) (NotClinicVet)
+- **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty) · [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) (OwnerBlocked) · [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) (PetDeceased) · [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) (ClinicSuspended) · [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) (NotClinicVet) · [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet) (NotYourPet)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 8</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-book-guard-reason-reasonempty"></a><a id="evidence-appointment-book-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
-  - **Условие выполнено · 7**
+  - **Условие выполнено · 8**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
     - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
     - [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic)
+    - [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet)
     - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
     - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
   - **Отказ на этом условии · 1**
     - [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty)
 - <a id="evidence-appointment-book-guard-notclinicstaff"></a><a id="evidence-appointment-book-guard-1"></a>**actor.id in clinic.receptionistIds → NotClinicStaff**
-  - **Условие выполнено · 6**
+  - **Условие выполнено · 7**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
     - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+    - [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet)
     - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
     - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
@@ -4223,7 +4284,8 @@ stateDiagram-v2
     - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
     - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
-  - **Отказ на этом условии · 0** — нет примера
+  - **Отказ на этом условии · 1**
+    - [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet)
 - <a id="evidence-appointment-book-guard-ownerblocked"></a><a id="evidence-appointment-book-guard-3"></a>**owner.status == 'Active' → OwnerBlocked**
   - **Условие выполнено · 5**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
@@ -4262,15 +4324,15 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 8, показаны не полностью · 1</summary>
+<details class="check-examples"><summary>Исходы условий · 8</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| size(input.reason) &gt; 0 | 7: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) |
-| actor.id in clinic.receptionistIds | 6: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) |
-| pet.ownerId == input.ownerId | 6: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | — |
+| size(input.reason) &gt; 0 | 8: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) |
+| actor.id in clinic.receptionistIds | 7: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) |
+| pet.ownerId == input.ownerId | 6: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet) |
 | owner.status == 'Active' | 5: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) |
 | pet.status == 'Alive' | 4: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) |
 | clinic.status == 'Open' | 3: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now); … | 1: [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) |
@@ -4306,26 +4368,28 @@ stateDiagram-v2
    - переходы: [создание → пришёл](#appointment-states "fsm-Appointment-create-2")
    - колонки: [`appointment.clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`appointment.pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`appointment.owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.checked_in_at`](schema.md#t-appointment "erc-appointment-checked_in_at"), [`appointment.reason`](schema.md#t-appointment "erc-appointment-reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
-- **Отказы:** [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) (ReasonEmpty) · [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) (NotClinicStaff) · [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked) (OwnerBlocked) · [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased) (PetDeceased) · [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended) (ClinicSuspended) · [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic) (NotClinicVet)
+- **Отказы:** [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) (ReasonEmpty) · [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) (NotClinicStaff) · [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked) (OwnerBlocked) · [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased) (PetDeceased) · [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended) (ClinicSuspended) · [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic) (NotClinicVet) · [Без записи не принять — питомец другого владельца](scenarios.md#sc-appt-walk-in-other-pet) (NotYourPet)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 7</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-walkin-guard-reason-reasonempty"></a><a id="evidence-appointment-walkin-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
-  - **Условие выполнено · 6**
+  - **Условие выполнено · 7**
     - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
     - [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended)
     - [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic)
+    - [Без записи не принять — питомец другого владельца](scenarios.md#sc-appt-walk-in-other-pet)
     - [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked)
     - [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased)
     - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
   - **Отказ на этом условии · 1**
     - [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty)
 - <a id="evidence-appointment-walkin-guard-notclinicstaff"></a><a id="evidence-appointment-walkin-guard-1"></a>**actor.id in clinic.receptionistIds → NotClinicStaff**
-  - **Условие выполнено · 5**
+  - **Условие выполнено · 6**
     - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
     - [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended)
+    - [Без записи не принять — питомец другого владельца](scenarios.md#sc-appt-walk-in-other-pet)
     - [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked)
     - [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased)
     - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
@@ -4338,7 +4402,8 @@ stateDiagram-v2
     - [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked)
     - [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased)
     - [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic)
-  - **Отказ на этом условии · 0** — нет примера
+  - **Отказ на этом условии · 1**
+    - [Без записи не принять — питомец другого владельца](scenarios.md#sc-appt-walk-in-other-pet)
 - <a id="evidence-appointment-walkin-guard-ownerblocked"></a><a id="evidence-appointment-walkin-guard-3"></a>**owner.status == 'Active' → OwnerBlocked**
   - **Условие выполнено · 4**
     - [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
@@ -4368,15 +4433,15 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 1</summary>
+<details class="check-examples"><summary>Исходы условий · 7</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| size(input.reason) &gt; 0 | 6: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) |
-| actor.id in clinic.receptionistIds | 5: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) |
-| pet.ownerId == input.ownerId | 5: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | — |
+| size(input.reason) &gt; 0 | 7: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) |
+| actor.id in clinic.receptionistIds | 6: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) |
+| pet.ownerId == input.ownerId | 5: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи не принять — питомец другого владельца](scenarios.md#sc-appt-walk-in-other-pet) |
 | owner.status == 'Active' | 4: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked) |
 | pet.status == 'Alive' | 3: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended); … | 1: [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased) |
 | clinic.status == 'Open' | 2: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in); [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic) | 1: [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended) |
@@ -4841,15 +4906,15 @@ stateDiagram-v2
 
 #### Мои записи · `AppointmentsOfOwner`
 
-Записи владельца — в приложении.
+Записи владельца: ему в приложении — все, регистратуре — записи своего филиала.
 
 - **Кто:** владелец питомца, администратор регистратуры.
 - **Параметры:** *ownerId* (строка).
 - **Проверки:**
    1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-appointment-appointmentsofowner-guard-notyourrecord)
-- **Показывает:** запись на приём, где `владелец` = *ownerId*.
+- **Показывает:** запись на приём, где `владелец` = *ownerId* **и** [своя запись или персонал филиала](#rule-appointment-cansee).
 - **Порядок:** `начало`, `запись`.
-- **Примеры:** [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner)
+- **Примеры:** [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) · [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff)
 - **Отказы:** [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) (NotYourRecord)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -4857,21 +4922,22 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-appointmentsofowner-guard-notyourrecord"></a><a id="evidence-appointment-appointmentsofowner-guard-0"></a>**actor.role \!= 'Owner' \|\| input.ownerId == actor.id → NotYourRecord**
-  - **Условие выполнено · 1**
+  - **Условие выполнено · 2**
     - [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner)
+    - [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff)
   - **Отказ на этом условии · 1**
     - [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+<details class="check-examples"><summary>Исходы условий · 3</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 1: [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) | 1: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) |
-| ↳ actor.role \!= 'Owner' | — | 2: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner); [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) |
+| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 2: [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner); [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff) | 1: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) |
+| ↳ actor.role \!= 'Owner' | 1: [Регистратура видит у владельца только записи своего филиала](scenarios.md#sc-appt-of-owner-staff) | 2: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner); [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) |
 | ↳ input.ownerId == actor.id | 1: [Владелец видит свои записи — по времени](scenarios.md#sc-appt-of-owner) | 1: [Чужие записи владелец не видит](scenarios.md#sc-appt-of-other-owner) |
 
 </details>
@@ -4880,10 +4946,12 @@ stateDiagram-v2
 
 #### Расписание филиала на день · `ClinicDay`
 
-Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца.
+Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца. Видит персонал филиала.
 
 - **Кто:** администратор регистратуры, врач, медсестра, управляющий филиалом.
-- **Параметры:** *clinicId* (строка), *day* (дата).
+- **Параметры:** *clinicId* (ссылка: филиал), *day* (дата).
+- **Проверки:**
+   1. [сотрудник филиала](#rule-appointment-clinicstaff) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-clinicday-guard-notclinicstaff)
 - **Показывает:** по одному на каждый «Запись на приём», где `филиал` = *clinicId* **и** date(`начало`) = *day* **и** `статус` ≠ «отменена».
 - **Состав** (Строка расписания):
    - запись `id` ← `запись`
@@ -4895,6 +4963,34 @@ stateDiagram-v2
    - телефон владельца `ownerPhone` ← `владелец.телефон`
 - **Порядок:** `врач → ФИО`, `начало`, `запись`.
 - **Примеры:** [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day) · [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet)
+- **Отказы:** [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-clinicday-guard-notclinicstaff"></a><a id="evidence-appointment-clinicday-guard-0"></a>**clinicStaff → NotClinicStaff**
+  - **Условие выполнено · 2**
+    - [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day)
+    - [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet)
+  - **Отказ на этом условии · 1**
+    - [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 5, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicStaff | 2: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet) | 1: [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) |
+| ↳ actor.id in clinic.vetIds | — | 3: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet); … |
+| ↳ actor.id in clinic.nurseIds | — | 3: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet); … |
+| ↳ actor.id in clinic.receptionistIds | 2: [Расписание филиала на день — с кличкой, врачом и телефоном владельца](scenarios.md#sc-appt-clinic-day); [Расписание дня — по врачам (ФИО), у врача — по времени](scenarios.md#sc-appt-clinic-day-by-vet) | 1: [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) |
+| ↳ actor.id in clinic.managerIds | — | 1: [Расписание чужого филиала сотрудник не видит](scenarios.md#sc-appt-clinic-day-other-clinic) |
+
+</details>
 
 <a id="duereminders"></a>
 
@@ -5801,7 +5897,7 @@ stateDiagram-v2
 | <a id="allergyunknown"></a>AllergyUnknown | `AllergyUnknown` | *пример:* [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) | [Убрать аллергию](#removeallergy) |
 | <a id="startsinpast"></a>StartsInPast | `StartsInPast` | Время приёма уже прошло — выберите будущее время. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
 | <a id="notclinicvet"></a>NotClinicVet | `NotClinicVet` | Врач не работает в этом филиале. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Завершить приём](#complete), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Перенести](#reschedule), [Начать приём](#startvisit) |
-| <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule) |
+| <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday) |
 | <a id="notyourappointment"></a>NotYourAppointment | `NotYourAppointment` | *пример:* [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) | [Отменить](#cancel) |
 | <a id="alreadyconfirmed"></a>AlreadyConfirmed | `AlreadyConfirmed` | Запись уже подтверждена. | [Подтвердить](#confirm), [Отменить неподтверждённую](#expirerequest) |
 | <a id="notconfirmed"></a>NotConfirmed | `NotConfirmed` | Запись ещё не подтверждена. | [Отметить приход](#checkin), [Напомнить](#remind) |

@@ -26,7 +26,7 @@ sections:
     title: Кто что видит
     text: >
       Владелец видит свои счета; регистратура и управляющий — счета своего филиала, неоплаченные — отдельным списком.
-      Управляющий видит выручку филиала по месяцам: сколько выставлено и сколько оплачено.
+      Управляющий видит выручку своего филиала по месяцам: сколько выставлено и сколько оплачено.
 
 fixtures:
   reception:
@@ -539,6 +539,7 @@ scenarios:
     section: access
     title: Владелец видит свои счета — последние первыми
     given:
+      Clinic: { id: msk_center, status: Open }
       Invoice:
         - { id: invoice_1, status: Paid, ownerId: owner_1, issuedAt: 2026-10-01T07:00:00Z }
         - { id: invoice_2, status: Issued, ownerId: owner_1, issuedAt: 2026-11-10T07:00:00Z }
@@ -549,10 +550,27 @@ scenarios:
       as: owner_1
     then: { ids: [invoice_2, invoice_1] }
 
+  - id: inv/of-owner-staff
+    section: access
+    title: Регистратура видит у владельца только счета своего филиала
+    given:
+      Clinic:
+        - { id: msk_center, status: Open, receptionistIds: ["1003"] }
+        - { id: msk_north, status: Open, receptionistIds: ["1005"] }
+      Invoice:
+        - { id: invoice_1, status: Issued, ownerId: owner_1, clinicId: msk_center }
+        - { id: invoice_2, status: Issued, ownerId: owner_1, clinicId: msk_north }
+    query:
+      InvoicesOfOwner: { ownerId: owner_1 }
+      by: Receptionist
+      as: "1003"
+    then: { ids: [invoice_1] }
+
   - id: inv/of-owner-by-sum
     section: access
     title: Счета можно упорядочить по сумме — крупные первыми
     given:
+      Clinic: { id: msk_center, status: Open }
       Invoice:
         - {
             id: invoice_1,
@@ -605,11 +623,24 @@ scenarios:
         - { id: invoice_2, status: PartiallyPaid, issuedAt: 2026-11-10T08:00:00Z }
         - { id: invoice_3, status: Issued, issuedAt: 2026-11-10T07:30:00Z }
         - { id: invoice_4, status: Cancelled, issuedAt: 2026-11-10T06:00:00Z }
+      use: reception
     query:
       UnpaidInvoices: { clinicId: msk_center }
       by: Receptionist
       as: "1003"
     then: { ids: [invoice_3, invoice_2] }
+
+  - id: inv/unpaid-other-clinic
+    section: access
+    title: Неоплаченные счета чужого филиала регистратура не видит
+    given:
+      Invoice: { id: invoice_1, status: Issued }
+      use: reception
+    query:
+      UnpaidInvoices: { clinicId: msk_center }
+      by: Receptionist
+      as: "1099"
+    then: { error: NotClinicStaff }
 
   - id: inv/revenue
     section: access
@@ -621,6 +652,7 @@ scenarios:
         - { id: invoice_3, status: PartiallyPaid, issuedAt: 2026-11-12T07:00:00Z }
         - { id: invoice_4, status: Cancelled, issuedAt: 2026-11-13T07:00:00Z }
         - { id: invoice_5, status: Refunded, issuedAt: 2026-11-14T07:00:00Z }
+      Clinic: { status: Open, managerIds: ["1004"] }
     query:
       ClinicRevenue: { clinicId: msk_center }
       by: Manager
@@ -629,6 +661,32 @@ scenarios:
       rows:
         - { month: "2026-10", invoices: 1, billed: 230000, collected: 230000 }
         - { month: "2026-11", invoices: 2, billed: 460000, collected: 330000 }
+
+  - id: inv/revenue-other-clinic
+    section: access
+    title: Выручку чужого филиала управляющий не видит
+    given:
+      Invoice: { id: invoice_1, status: Paid }
+      Clinic: { status: Open, managerIds: ["1004"] }
+    query:
+      ClinicRevenue: { clinicId: msk_center }
+      by: Manager
+      as: "1099"
+    then: { error: NotClinicStaff }
+
+  - id: inv/revenue-admin
+    section: access
+    title: Администратор сети видит выручку любого филиала
+    given:
+      Invoice: { id: invoice_1, status: Paid, issuedAt: 2026-11-10T07:00:00Z }
+      Clinic: { status: Open, managerIds: ["1004"] }
+    query:
+      ClinicRevenue: { clinicId: msk_center }
+      by: Admin
+      as: "1"
+    then:
+      rows:
+        - { month: "2026-11", invoices: 1, billed: 230000, collected: 230000 }
 
   - id: inv/read-owner
     section: access

@@ -293,9 +293,9 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#paybyinsurance" data-key="Invoice.PayByInsurance" data-name="PayByInsurance"><small>Команда · Счёт</small><b>Оплатить страховкой</b><code>Invoice.PayByInsurance</code><span>Оплата страховкой: страховая подтверждает сумму покрытия, остаток платит владелец.</span></a>
 <a href="#cancelinvoice" data-key="Invoice.CancelInvoice" data-name="CancelInvoice"><small>Команда · Счёт</small><b>Отменить счёт</b><code>Invoice.CancelInvoice</code><span>Отменить неоплаченный счёт — управляющий филиала.</span></a>
 <a href="#refund" data-key="Invoice.Refund" data-name="Refund"><small>Команда · Счёт</small><b>Вернуть оплату</b><code>Invoice.Refund</code><span>Вернуть всё оплаченное (только целиком) — управляющий филиала.</span></a>
-<a href="#invoicesofowner" data-key="Invoice.InvoicesOfOwner" data-name="InvoicesOfOwner"><small>Представление · Счёт</small><b>Мои счета</b><code>Invoice.InvoicesOfOwner</code><span>Счета владельца — в приложении, последние первыми.</span></a>
-<a href="#unpaidinvoices" data-key="Invoice.UnpaidInvoices" data-name="UnpaidInvoices"><small>Представление · Счёт</small><b>К оплате</b><code>Invoice.UnpaidInvoices</code><span>Неоплаченные счета филиала — для регистратуры.</span></a>
-<a href="#clinicrevenue" data-key="Invoice.ClinicRevenue" data-name="ClinicRevenue"><small>Представление · Счёт</small><b>Выручка филиала по месяцам</b><code>Invoice.ClinicRevenue</code></a>
+<a href="#invoicesofowner" data-key="Invoice.InvoicesOfOwner" data-name="InvoicesOfOwner"><small>Представление · Счёт</small><b>Мои счета</b><code>Invoice.InvoicesOfOwner</code><span>Счета владельца, последние первыми: ему в приложении — все, регистратуре и управляющему — счета своего филиала.</span></a>
+<a href="#unpaidinvoices" data-key="Invoice.UnpaidInvoices" data-name="UnpaidInvoices"><small>Представление · Счёт</small><b>К оплате</b><code>Invoice.UnpaidInvoices</code><span>Неоплаченные счета филиала — для его регистратуры и управляющего.</span></a>
+<a href="#clinicrevenue" data-key="Invoice.ClinicRevenue" data-name="ClinicRevenue"><small>Представление · Счёт</small><b>Выручка филиала по месяцам</b><code>Invoice.ClinicRevenue</code><span>Выручка филиала — его управляющему и администратору сети.</span></a>
 <a href="#rule-invoice-clinicdesk" data-key="Invoice.clinicDesk" data-name="clinicDesk"><small>Правило · Счёт</small><b>регистратура или управляющий филиала</b><code>Invoice.clinicDesk</code></a>
 <a href="#rule-invoice-withinchange" data-key="Invoice.withinChange" data-name="withinChange"><small>Правило · Счёт</small><b>переплата не больше 100 ₽ — излишек отдают сдачей</b><code>Invoice.withinChange</code></a>
 <a href="#rule-invoice-coversrest" data-key="Invoice.coversRest" data-name="coversRest"><small>Правило · Счёт</small><b>платёж закрывает остаток</b><code>Invoice.coversRest</code></a>
@@ -308,7 +308,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#removeservice" data-key="Visit.RemoveService" data-name="RemoveService"><small>Команда · Приём</small><b>Убрать услугу</b><code>Visit.RemoveService</code></a>
 <a href="#vaccinate" data-key="Visit.Vaccinate" data-name="Vaccinate"><small>Команда · Приём</small><b>Сделать прививку</b><code>Visit.Vaccinate</code><span>Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.</span></a>
 <a href="#complete" data-key="Visit.Complete" data-name="Complete"><small>Команда · Приём</small><b>Завершить приём</b><code>Visit.Complete</code><span>Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.</span></a>
-<a href="#visitsofpet" data-key="Visit.VisitsOfPet" data-name="VisitsOfPet"><small>Представление · Приём</small><b>Приёмы питомца</b><code>Visit.VisitsOfPet</code><span>История приёмов питомца — от последнего.</span></a>
+<a href="#visitsofpet" data-key="Visit.VisitsOfPet" data-name="VisitsOfPet"><small>Представление · Приём</small><b>Приёмы питомца</b><code>Visit.VisitsOfPet</code><span>История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала.</span></a>
 <a href="#rule-visit-clinicvet" data-key="Visit.clinicVet" data-name="clinicVet"><small>Правило · Приём</small><b>врач филиала</b><code>Visit.clinicVet</code></a>
 <a href="#rule-visit-clinicmedic" data-key="Visit.clinicMedic" data-name="clinicMedic"><small>Правило · Приём</small><b>врач или медсестра филиала</b><code>Visit.clinicMedic</code></a>
 <a href="#rule-visit-cansee" data-key="Visit.canSee" data-name="canSee"><small>Правило · Приём</small><b>свой питомец или персонал филиала</b><code>Visit.canSee</code></a>
@@ -347,8 +347,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#startvisit" data-key="Appointment.StartVisit" data-name="StartVisit"><small>Команда · Запись на приём</small><b>Начать приём</b><code>Appointment.StartVisit</code><span>Врач филиала начинает приём пришедшего питомца — один приём на запись.</span></a>
 <a href="#completevisit" data-key="Appointment.CompleteVisit" data-name="CompleteVisit"><small>Команда · Запись на приём</small><b>Завершить: приём окончен</b><code>Appointment.CompleteVisit</code><span>Приём завершён — запись завершается (вызывает «Завершить приём»).</span></a>
 <a href="#cancelfordeceased" data-key="Appointment.CancelForDeceased" data-name="CancelForDeceased"><small>Команда · Запись на приём</small><b>Отменить: питомец умер</b><code>Appointment.CancelForDeceased</code><span>Питомец умер — его будущие записи отменяются (вызывает «Отметить смерть»).</span></a>
-<a href="#appointmentsofowner" data-key="Appointment.AppointmentsOfOwner" data-name="AppointmentsOfOwner"><small>Представление · Запись на приём</small><b>Мои записи</b><code>Appointment.AppointmentsOfOwner</code><span>Записи владельца — в приложении.</span></a>
-<a href="#clinicday" data-key="Appointment.ClinicDay" data-name="ClinicDay"><small>Представление · Запись на приём</small><b>Расписание филиала на день</b><code>Appointment.ClinicDay</code><span>Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца.</span></a>
+<a href="#appointmentsofowner" data-key="Appointment.AppointmentsOfOwner" data-name="AppointmentsOfOwner"><small>Представление · Запись на приём</small><b>Мои записи</b><code>Appointment.AppointmentsOfOwner</code><span>Записи владельца: ему в приложении — все, регистратуре — записи своего филиала.</span></a>
+<a href="#clinicday" data-key="Appointment.ClinicDay" data-name="ClinicDay"><small>Представление · Запись на приём</small><b>Расписание филиала на день</b><code>Appointment.ClinicDay</code><span>Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца. Видит персонал филиала.</span></a>
 <a href="#duereminders" data-key="Appointment.DueReminders" data-name="DueReminders"><small>Представление · Запись на приём</small><b>Пора напомнить</b><code>Appointment.DueReminders</code><span>Кому пора напомнить: подтверждённые записи, до начала которых меньше суток.</span></a>
 <a href="#noshowcandidates" data-key="Appointment.NoShowCandidates" data-name="NoShowCandidates"><small>Представление · Запись на приём</small><b>Кандидаты в неявку</b><code>Appointment.NoShowCandidates</code><span>Подтверждённые записи, по которым питомец не пришёл за 30 минут.</span></a>
 <a href="#expiredrequests" data-key="Appointment.ExpiredRequests" data-name="ExpiredRequests"><small>Представление · Запись на приём</small><b>Просроченные заявки</b><code>Appointment.ExpiredRequests</code><span>Заявки, время которых наступило, а их не подтвердили.</span></a>
@@ -3557,7 +3557,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="rule-invoice-clinicdesk"></a>регистратура или управляющий филиала</td>
 <td><code>clinicDesk</code></td>
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code> <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
-<td><a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a>, правило <a href="#rule-invoice-cansee">свой счёт или регистратура и управляющий филиала</a></td>
+<td><a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a>, <a href="#unpaidinvoices">К оплате</a>, правило <a href="#rule-invoice-cansee">свой счёт или регистратура и управляющий филиала</a></td>
 </tr>
 <tr>
 <td><a id="rule-invoice-withinchange"></a>переплата не больше 100 ₽ — излишек отдают сдачей</td>
@@ -3575,13 +3575,13 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="rule-invoice-clinicmanager"></a>управляющий филиала</td>
 <td><code>clinicManager</code></td>
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
-<td><a href="#cancelinvoice">Отменить счёт</a>, <a href="#refund">Вернуть оплату</a></td>
+<td><a href="#cancelinvoice">Отменить счёт</a>, <a href="#refund">Вернуть оплату</a>, <a href="#clinicrevenue">Выручка филиала по месяцам</a></td>
 </tr>
 <tr>
 <td><a id="rule-invoice-cansee"></a>свой счёт или регистратура и управляющий филиала</td>
 <td><code>canSee</code></td>
 <td>если <strong>роль того, кто выполняет</strong> = «владелец питомца», то <code>владелец</code> = <strong>тот, кто выполняет</strong>, иначе <strong>роль того, кто выполняет</strong> = «администратор сети» <strong>или</strong> <a href="#rule-invoice-clinicdesk">регистратура или управляющий филиала</a></td>
-<td><a href="#read-invoice">кто видит по id</a></td>
+<td><a href="#invoicesofowner">Мои счета</a>, <a href="#read-invoice">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -4121,7 +4121,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h3 id="invoice-views"><a id="7-5-представления"></a>7.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="invoicesofowner"><a id="мои-счета-invoicesofowner"></a>Мои счета · <code>InvoicesOfOwner</code></h4>
-<p>Счета владельца — в приложении, последние первыми.</p>
+<p>Счета владельца, последние первыми: ему в приложении — все, регистратуре и управляющему — счета своего филиала.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, управляющий филиалом.</li>
 <li><strong>Параметры:</strong> <em>ownerId</em> (строка).</li>
@@ -4129,22 +4129,78 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>роль того, кто выполняет</strong> ≠ «владелец питомца» <strong>или</strong> <em>ownerId</em> = <strong>тот, кто выполняет</strong> — иначе <a href="#notyourrecord">NotYourRecord</a> · <a href="#evidence-invoice-invoicesofowner-guard-notyourrecord">Сценарии</a></li>
 </ol>
 </li>
-<li><strong>Показывает:</strong> счёт, где <code>владелец</code> = <em>ownerId</em>.</li>
+<li><strong>Показывает:</strong> счёт, где <code>владелец</code> = <em>ownerId</em> <strong>и</strong> <a href="#rule-invoice-cansee">свой счёт или регистратура и управляющий филиала</a>.</li>
 <li><strong>Порядок:</strong> <code>выставлен</code> по убыванию, <code>счёт</code>.</li>
 <li><strong>Страницами:</strong> по 20 (не больше 100), следующая — после последней записи.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a> · <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a> · <a href="scenarios.html#sc-inv-of-owner-staff">Регистратура видит у владельца только счета своего филиала</a> · <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-of-owner-other">Чужие счета владелец не видит</a> (NotYourRecord)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-invoice-invoicesofowner-guard-notyourrecord"></a><a id="evidence-invoice-invoicesofowner-guard-0"></a><strong>actor.role != &#39;Owner&#39; || input.ownerId == actor.id → NotYourRecord</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
 <li><a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a></li>
 <li><a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a></li>
+<li><a href="scenarios.html#sc-inv-of-owner-staff">Регистратура видит у владельца только счета своего филиала</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
 <li><a href="scenarios.html#sc-inv-of-owner-other">Чужие счета владелец не видит</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>actor.role != &#39;Owner&#39; || input.ownerId == actor.id</td>
+<td>3: <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a>; <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a>; …</td>
+<td>1: <a href="scenarios.html#sc-inv-of-owner-other">Чужие счета владелец не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>1: <a href="scenarios.html#sc-inv-of-owner-staff">Регистратура видит у владельца только счета своего филиала</a></td>
+<td>3: <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a>; <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a>; …</td>
+</tr>
+<tr>
+<td>↳ input.ownerId == actor.id</td>
+<td>2: <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a>; <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a></td>
+<td>1: <a href="scenarios.html#sc-inv-of-owner-other">Чужие счета владелец не видит</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="unpaidinvoices"><a id="к-оплате-unpaidinvoices"></a>К оплате · <code>UnpaidInvoices</code></h4>
+<p>Неоплаченные счета филиала — для его регистратуры и управляющего.</p>
+<ul>
+<li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
+<li><strong>Параметры:</strong> <em>clinicId</em> (ссылка: филиал).</li>
+<li><strong>Проверки:</strong><ol>
+<li><a href="#rule-invoice-clinicdesk">регистратура или управляющий филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a> · <a href="#evidence-invoice-unpaidinvoices-guard-notclinicstaff">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Показывает:</strong> счёт, где <code>филиал</code> = <em>clinicId</em> <strong>и</strong> <code>статус</code> ∈ {«выставлен», «частично оплачен»}.</li>
+<li><strong>Порядок:</strong> <code>выставлен</code>, <code>счёт</code>.</li>
+<li><strong>Счётчик:</strong> сколько записей подходит.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-unpaid">Неоплаченные счета филиала</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-unpaid-other-clinic">Неоплаченные счета чужого филиала регистратура не видит</a> (NotClinicStaff)</li>
+</ul>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-invoice-unpaidinvoices-guard-notclinicstaff"></a><a id="evidence-invoice-unpaidinvoices-guard-0"></a><strong>clinicDesk → NotClinicStaff</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-inv-unpaid">Неоплаченные счета филиала</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-inv-unpaid-other-clinic">Неоплаченные счета чужого филиала регистратура не видит</a></li>
 </ul>
 </li>
 </ul>
@@ -4160,37 +4216,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </thead>
 <tbody><tr>
-<td>actor.role != &#39;Owner&#39; || input.ownerId == actor.id</td>
-<td>2: <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a>; <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a></td>
-<td>1: <a href="scenarios.html#sc-inv-of-owner-other">Чужие счета владелец не видит</a></td>
+<td>clinicDesk</td>
+<td>1: <a href="scenarios.html#sc-inv-unpaid">Неоплаченные счета филиала</a></td>
+<td>1: <a href="scenarios.html#sc-inv-unpaid-other-clinic">Неоплаченные счета чужого филиала регистратура не видит</a></td>
 </tr>
 <tr>
-<td>↳ actor.role != &#39;Owner&#39;</td>
+<td>↳ actor.id in clinic.receptionistIds</td>
+<td>1: <a href="scenarios.html#sc-inv-unpaid">Неоплаченные счета филиала</a></td>
+<td>1: <a href="scenarios.html#sc-inv-unpaid-other-clinic">Неоплаченные счета чужого филиала регистратура не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.managerIds</td>
 <td>—</td>
-<td>3: <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a>; <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a>; …</td>
-</tr>
-<tr>
-<td>↳ input.ownerId == actor.id</td>
-<td>2: <a href="scenarios.html#sc-inv-of-owner">Владелец видит свои счета — последние первыми</a>; <a href="scenarios.html#sc-inv-of-owner-by-sum">Счета можно упорядочить по сумме — крупные первыми</a></td>
-<td>1: <a href="scenarios.html#sc-inv-of-owner-other">Чужие счета владелец не видит</a></td>
+<td>1: <a href="scenarios.html#sc-inv-unpaid-other-clinic">Неоплаченные счета чужого филиала регистратура не видит</a></td>
 </tr>
 </tbody></table>
 </div>
-</details><h4 id="unpaidinvoices"><a id="к-оплате-unpaidinvoices"></a>К оплате · <code>UnpaidInvoices</code></h4>
-<p>Неоплаченные счета филиала — для регистратуры.</p>
-<ul>
-<li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
-<li><strong>Параметры:</strong> <em>clinicId</em> (строка).</li>
-<li><strong>Показывает:</strong> счёт, где <code>филиал</code> = <em>clinicId</em> <strong>и</strong> <code>статус</code> ∈ {«выставлен», «частично оплачен»}.</li>
-<li><strong>Порядок:</strong> <code>выставлен</code>, <code>счёт</code>.</li>
-<li><strong>Счётчик:</strong> сколько записей подходит.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-unpaid">Неоплаченные счета филиала</a></li>
-</ul>
-<h4 id="clinicrevenue"><a id="выручка-филиала-по-месяцам-clinicrevenue"></a>Выручка филиала по месяцам · <code>ClinicRevenue</code></h4>
+</details><h4 id="clinicrevenue"><a id="выручка-филиала-по-месяцам-clinicrevenue"></a>Выручка филиала по месяцам · <code>ClinicRevenue</code></h4>
+<p>Выручка филиала — его управляющему и администратору сети.</p>
 <ul>
 <li><p><strong>Кто:</strong> управляющий филиалом, администратор сети.</p>
 </li>
-<li><p><strong>Параметры:</strong> <em>clinicId</em> (строка).</p>
+<li><p><strong>Параметры:</strong> <em>clinicId</em> (ссылка: филиал).</p>
+</li>
+<li><p><strong>Проверки:</strong></p>
+<ol>
+<li><strong>роль того, кто выполняет</strong> = «администратор сети» <strong>или</strong> <a href="#rule-invoice-clinicmanager">управляющий филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a> · <a href="#evidence-invoice-clinicrevenue-guard-notclinicstaff">Сценарии</a></li>
+</ol>
 </li>
 <li><p><strong>Показывает:</strong> счёт, где <code>филиал</code> = <em>clinicId</em> <strong>и</strong> <code>статус</code> ∈ {«выставлен», «частично оплачен», «оплачен»}.</p>
 </li>
@@ -4207,10 +4259,53 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>оплачено, коп. <code>collected</code> ← сумма <code>оплачено, коп.</code></li>
 </ul>
 </li>
-<li><p><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-revenue">Выручка филиала по месяцам</a></p>
+<li><p><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-revenue">Выручка филиала по месяцам</a> · <a href="scenarios.html#sc-inv-revenue-admin">Администратор сети видит выручку любого филиала</a></p>
+</li>
+<li><p><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-revenue-other-clinic">Выручку чужого филиала управляющий не видит</a> (NotClinicStaff)</p>
 </li>
 </ul>
-<h3 id="invoice-invariants"><a id="7-6-инварианты"></a>7.6. Инварианты</h3>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-invoice-clinicrevenue-guard-notclinicstaff"></a><a id="evidence-invoice-clinicrevenue-guard-0"></a><strong>actor.role == &#39;Admin&#39; || clinicManager → NotClinicStaff</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-inv-revenue">Выручка филиала по месяцам</a></li>
+<li><a href="scenarios.html#sc-inv-revenue-admin">Администратор сети видит выручку любого филиала</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-inv-revenue-other-clinic">Выручку чужого филиала управляющий не видит</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>actor.role == &#39;Admin&#39; || clinicManager</td>
+<td>2: <a href="scenarios.html#sc-inv-revenue">Выручка филиала по месяцам</a>; <a href="scenarios.html#sc-inv-revenue-admin">Администратор сети видит выручку любого филиала</a></td>
+<td>1: <a href="scenarios.html#sc-inv-revenue-other-clinic">Выручку чужого филиала управляющий не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.role == &#39;Admin&#39;</td>
+<td>1: <a href="scenarios.html#sc-inv-revenue-admin">Администратор сети видит выручку любого филиала</a></td>
+<td>2: <a href="scenarios.html#sc-inv-revenue">Выручка филиала по месяцам</a>; <a href="scenarios.html#sc-inv-revenue-other-clinic">Выручку чужого филиала управляющий не видит</a></td>
+</tr>
+<tr>
+<td>↳ clinicManager</td>
+<td>1: <a href="scenarios.html#sc-inv-revenue">Выручка филиала по месяцам</a></td>
+<td>1: <a href="scenarios.html#sc-inv-revenue-other-clinic">Выручку чужого филиала управляющий не видит</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="invoice-invariants"><a id="7-6-инварианты"></a>7.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4605,7 +4700,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="rule-visit-cansee"></a>свой питомец или персонал филиала</td>
 <td><code>canSee</code></td>
 <td>если <strong>роль того, кто выполняет</strong> = «владелец питомца», то <code>владелец</code> = <strong>тот, кто выполняет</strong>, иначе ((<strong>роль того, кто выполняет</strong> = «администратор сети» <strong>или</strong> <a href="#rule-visit-clinicmedic">врач или медсестра филиала</a>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
-<td><a href="#read-visit">кто видит по id</a></td>
+<td><a href="#visitsofpet">Приёмы питомца</a>, <a href="#read-visit">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -5186,7 +5281,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h3 id="visit-views"><a id="8-5-представления"></a>8.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="visitsofpet"><a id="приёмы-питомца-visitsofpet"></a>Приёмы питомца · <code>VisitsOfPet</code></h4>
-<p>История приёмов питомца — от последнего.</p>
+<p>История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
 <li><strong>Параметры:</strong> <em>petId</em> (ссылка: питомец).</li>
@@ -5194,16 +5289,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>роль того, кто выполняет</strong> ≠ «владелец питомца» <strong>или</strong> <code>petId.владелец</code> = <strong>тот, кто выполняет</strong> — иначе <a href="#notyourpet">NotYourPet</a> · <a href="#evidence-visit-visitsofpet-guard-notyourpet">Сценарии</a></li>
 </ol>
 </li>
-<li><strong>Показывает:</strong> приём, где <code>питомец</code> = <em>petId</em>.</li>
+<li><strong>Показывает:</strong> приём, где <code>питомец</code> = <em>petId</em> <strong>и</strong> <a href="#rule-visit-cansee">свой питомец или персонал филиала</a>.</li>
 <li><strong>Порядок:</strong> <code>начат</code> по убыванию, <code>приём</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a> · <a href="scenarios.html#sc-visit-pet-history-staff">Врач видит приёмы питомца только в своём филиале</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a> (NotYourPet) · <a href="scenarios.html#sc-visit-pet-history-empty">Питомец не указан — ошибка ввода, а не «не найдено»</a> (InvalidInput)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-visitsofpet-guard-notyourpet"></a><a id="evidence-visit-visitsofpet-guard-0"></a><strong>actor.role != &#39;Owner&#39; || pet.ownerId == actor.id → NotYourPet</strong><ul>
-<li><strong>Условие выполнено · 1</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a></li>
+<li><a href="scenarios.html#sc-visit-pet-history-staff">Врач видит приёмы питомца только в своём филиале</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -5213,7 +5309,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -5224,12 +5320,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>actor.role != &#39;Owner&#39; || pet.ownerId == actor.id</td>
-<td>1: <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a></td>
+<td>2: <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a>; <a href="scenarios.html#sc-visit-pet-history-staff">Врач видит приёмы питомца только в своём филиале</a></td>
 <td>1: <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a></td>
 </tr>
 <tr>
 <td>↳ actor.role != &#39;Owner&#39;</td>
-<td>—</td>
+<td>1: <a href="scenarios.html#sc-visit-pet-history-staff">Врач видит приёмы питомца только в своём филиале</a></td>
 <td>2: <a href="scenarios.html#sc-visit-pet-history">Владелец видит приёмы своего питомца</a>; <a href="scenarios.html#sc-visit-pet-history-other">Чужого питомца владелец не видит</a></td>
 </tr>
 <tr>
@@ -6963,7 +7059,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="rule-appointment-clinicstaff"></a>сотрудник филиала</td>
 <td><code>clinicStaff</code></td>
 <td>((<strong>тот, кто выполняет</strong> ∈ <code>филиал.врачи</code> <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.медсёстры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
-<td>правило <a href="#rule-appointment-cansee">своя запись или персонал филиала</a></td>
+<td><a href="#clinicday">Расписание филиала на день</a>, правило <a href="#rule-appointment-cansee">своя запись или персонал филиала</a></td>
 </tr>
 <tr>
 <td><a id="rule-appointment-clinicdesk"></a>регистратура или управляющий филиала</td>
@@ -6975,7 +7071,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="rule-appointment-cansee"></a>своя запись или персонал филиала</td>
 <td><code>canSee</code></td>
 <td>если <strong>роль того, кто выполняет</strong> = «владелец питомца», то <code>владелец</code> = <strong>тот, кто выполняет</strong>, иначе <strong>роль того, кто выполняет</strong> = «администратор сети» <strong>или</strong> <a href="#rule-appointment-clinicstaff">сотрудник филиала</a></td>
-<td><a href="#read-appointment">кто видит по id</a></td>
+<td><a href="#appointmentsofowner">Мои записи</a>, <a href="#read-appointment">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -7240,16 +7336,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-book-reason-empty">Запись — только с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-book-owner-blocked">Записать нельзя — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-book-pet-deceased">Записать нельзя — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-book-vet-other-clinic">Записать нельзя — врач не работает в этом филиале</a> (NotClinicVet)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-book-reason-empty">Запись — только с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-book-owner-blocked">Записать нельзя — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-book-pet-deceased">Записать нельзя — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-book-vet-other-clinic">Записать нельзя — врач не работает в этом филиале</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-book-other-pet">Записать нельзя — питомец другого владельца</a> (NotYourPet)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 8</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-book-guard-reason-reasonempty"></a><a id="evidence-appointment-book-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
-<li><strong>Условие выполнено · 7</strong><ul>
+<li><strong>Условие выполнено · 8</strong><ul>
 <li><a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a></li>
 <li><a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a></li>
 <li><a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a></li>
 <li><a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a></li>
+<li><a href="scenarios.html#sc-appt-book-other-pet">Записать нельзя — питомец другого владельца</a></li>
 <li><a href="scenarios.html#sc-appt-book-owner-blocked">Записать нельзя — владелец заблокирован</a></li>
 <li><a href="scenarios.html#sc-appt-book-pet-deceased">Записать нельзя — питомец умер</a></li>
 <li><a href="scenarios.html#sc-appt-book-vet-other-clinic">Записать нельзя — врач не работает в этом филиале</a></li>
@@ -7262,10 +7359,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="evidence-appointment-book-guard-notclinicstaff"></a><a id="evidence-appointment-book-guard-1"></a><strong>actor.id in clinic.receptionistIds → NotClinicStaff</strong><ul>
-<li><strong>Условие выполнено · 6</strong><ul>
+<li><strong>Условие выполнено · 7</strong><ul>
 <li><a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a></li>
 <li><a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a></li>
 <li><a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a></li>
+<li><a href="scenarios.html#sc-appt-book-other-pet">Записать нельзя — питомец другого владельца</a></li>
 <li><a href="scenarios.html#sc-appt-book-owner-blocked">Записать нельзя — владелец заблокирован</a></li>
 <li><a href="scenarios.html#sc-appt-book-pet-deceased">Записать нельзя — питомец умер</a></li>
 <li><a href="scenarios.html#sc-appt-book-vet-other-clinic">Записать нельзя — врач не работает в этом филиале</a></li>
@@ -7287,7 +7385,10 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="scenarios.html#sc-appt-book-vet-other-clinic">Записать нельзя — врач не работает в этом филиале</a></li>
 </ul>
 </li>
-<li><strong>Отказ на этом условии · 0</strong> — нет примера</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-appt-book-other-pet">Записать нельзя — питомец другого владельца</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li><a id="evidence-appointment-book-guard-ownerblocked"></a><a id="evidence-appointment-book-guard-3"></a><strong>owner.status == &#39;Active&#39; → OwnerBlocked</strong><ul>
@@ -7356,7 +7457,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 8, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 8</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -7367,18 +7468,18 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>size(input.reason) &gt; 0</td>
-<td>7: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
+<td>8: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
 <td>1: <a href="scenarios.html#sc-appt-book-reason-empty">Запись — только с причиной обращения</a></td>
 </tr>
 <tr>
 <td>actor.id in clinic.receptionistIds</td>
-<td>6: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
+<td>7: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
 <td>1: <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a></td>
 </tr>
 <tr>
 <td>pet.ownerId == input.ownerId</td>
 <td>6: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a>; …</td>
-<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-book-other-pet">Записать нельзя — питомец другого владельца</a></td>
 </tr>
 <tr>
 <td>owner.status == &#39;Active&#39;</td>
@@ -7437,15 +7538,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-walk-in-reason-empty">Без записи — тоже с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-walk-in-owner-blocked">Без записи не принять — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-walk-in-pet-deceased">Без записи не принять — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a> (NotClinicVet)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-walk-in-reason-empty">Без записи — тоже с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-walk-in-owner-blocked">Без записи не принять — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-walk-in-pet-deceased">Без записи не принять — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-walk-in-other-pet">Без записи не принять — питомец другого владельца</a> (NotYourPet)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 7</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-walkin-guard-reason-reasonempty"></a><a id="evidence-appointment-walkin-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
-<li><strong>Условие выполнено · 6</strong><ul>
+<li><strong>Условие выполнено · 7</strong><ul>
 <li><a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a></li>
 <li><a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a></li>
 <li><a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a></li>
+<li><a href="scenarios.html#sc-appt-walk-in-other-pet">Без записи не принять — питомец другого владельца</a></li>
 <li><a href="scenarios.html#sc-appt-walk-in-owner-blocked">Без записи не принять — владелец заблокирован</a></li>
 <li><a href="scenarios.html#sc-appt-walk-in-pet-deceased">Без записи не принять — питомец умер</a></li>
 <li><a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a></li>
@@ -7458,9 +7560,10 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="evidence-appointment-walkin-guard-notclinicstaff"></a><a id="evidence-appointment-walkin-guard-1"></a><strong>actor.id in clinic.receptionistIds → NotClinicStaff</strong><ul>
-<li><strong>Условие выполнено · 5</strong><ul>
+<li><strong>Условие выполнено · 6</strong><ul>
 <li><a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a></li>
 <li><a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a></li>
+<li><a href="scenarios.html#sc-appt-walk-in-other-pet">Без записи не принять — питомец другого владельца</a></li>
 <li><a href="scenarios.html#sc-appt-walk-in-owner-blocked">Без записи не принять — владелец заблокирован</a></li>
 <li><a href="scenarios.html#sc-appt-walk-in-pet-deceased">Без записи не принять — питомец умер</a></li>
 <li><a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a></li>
@@ -7481,7 +7584,10 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a></li>
 </ul>
 </li>
-<li><strong>Отказ на этом условии · 0</strong> — нет примера</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-appt-walk-in-other-pet">Без записи не принять — питомец другого владельца</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li><a id="evidence-appointment-walkin-guard-ownerblocked"></a><a id="evidence-appointment-walkin-guard-3"></a><strong>owner.status == &#39;Active&#39; → OwnerBlocked</strong><ul>
@@ -7535,7 +7641,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 7</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -7546,18 +7652,18 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>size(input.reason) &gt; 0</td>
-<td>6: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
+<td>7: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
 <td>1: <a href="scenarios.html#sc-appt-walk-in-reason-empty">Без записи — тоже с причиной обращения</a></td>
 </tr>
 <tr>
 <td>actor.id in clinic.receptionistIds</td>
-<td>5: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
+<td>6: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
 <td>1: <a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a></td>
 </tr>
 <tr>
 <td>pet.ownerId == input.ownerId</td>
 <td>5: <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a>; <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a>; …</td>
-<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-walk-in-other-pet">Без записи не принять — питомец другого владельца</a></td>
 </tr>
 <tr>
 <td>owner.status == &#39;Active&#39;</td>
@@ -8237,7 +8343,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <h3 id="appointment-views"><a id="11-5-представления"></a>11.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="appointmentsofowner"><a id="мои-записи-appointmentsofowner"></a>Мои записи · <code>AppointmentsOfOwner</code></h4>
-<p>Записи владельца — в приложении.</p>
+<p>Записи владельца: ему в приложении — все, регистратуре — записи своего филиала.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
 <li><strong>Параметры:</strong> <em>ownerId</em> (строка).</li>
@@ -8245,16 +8351,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>роль того, кто выполняет</strong> ≠ «владелец питомца» <strong>или</strong> <em>ownerId</em> = <strong>тот, кто выполняет</strong> — иначе <a href="#notyourrecord">NotYourRecord</a> · <a href="#evidence-appointment-appointmentsofowner-guard-notyourrecord">Сценарии</a></li>
 </ol>
 </li>
-<li><strong>Показывает:</strong> запись на приём, где <code>владелец</code> = <em>ownerId</em>.</li>
+<li><strong>Показывает:</strong> запись на приём, где <code>владелец</code> = <em>ownerId</em> <strong>и</strong> <a href="#rule-appointment-cansee">своя запись или персонал филиала</a>.</li>
 <li><strong>Порядок:</strong> <code>начало</code>, <code>запись</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a> · <a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a> (NotYourRecord)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-appointmentsofowner-guard-notyourrecord"></a><a id="evidence-appointment-appointmentsofowner-guard-0"></a><strong>actor.role != &#39;Owner&#39; || input.ownerId == actor.id → NotYourRecord</strong><ul>
-<li><strong>Условие выполнено · 1</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
 <li><a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></li>
+<li><a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -8264,7 +8371,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -8275,12 +8382,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>actor.role != &#39;Owner&#39; || input.ownerId == actor.id</td>
-<td>1: <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></td>
+<td>2: <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a>; <a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a></td>
 <td>1: <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a></td>
 </tr>
 <tr>
 <td>↳ actor.role != &#39;Owner&#39;</td>
-<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-of-owner-staff">Регистратура видит у владельца только записи своего филиала</a></td>
 <td>2: <a href="scenarios.html#sc-appt-of-other-owner">Чужие записи владелец не видит</a>; <a href="scenarios.html#sc-appt-of-owner">Владелец видит свои записи — по времени</a></td>
 </tr>
 <tr>
@@ -8291,10 +8398,14 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 </details><h4 id="clinicday"><a id="расписание-филиала-на-день-clinicday"></a>Расписание филиала на день · <code>ClinicDay</code></h4>
-<p>Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца.</p>
+<p>Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца. Видит персонал филиала.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
-<li><strong>Параметры:</strong> <em>clinicId</em> (строка), <em>day</em> (дата).</li>
+<li><strong>Параметры:</strong> <em>clinicId</em> (ссылка: филиал), <em>day</em> (дата).</li>
+<li><strong>Проверки:</strong><ol>
+<li><a href="#rule-appointment-clinicstaff">сотрудник филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a> · <a href="#evidence-appointment-clinicday-guard-notclinicstaff">Сценарии</a></li>
+</ol>
+</li>
 <li><strong>Показывает:</strong> по одному на каждый «Запись на приём», где <code>филиал</code> = <em>clinicId</em> <strong>и</strong> date(<code>начало</code>) = <em>day</em> <strong>и</strong> <code>статус</code> ≠ «отменена».</li>
 <li><strong>Состав</strong> (Строка расписания):<ul>
 <li>запись <code>id</code> ← <code>запись</code></li>
@@ -8308,8 +8419,60 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Порядок:</strong> <code>врач → ФИО</code>, <code>начало</code>, <code>запись</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a> · <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a> (NotClinicStaff)</li>
 </ul>
-<h4 id="duereminders"><a id="пора-напомнить-duereminders"></a>Пора напомнить · <code>DueReminders</code></h4>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-appointment-clinicday-guard-notclinicstaff"></a><a id="evidence-appointment-clinicday-guard-0"></a><strong>clinicStaff → NotClinicStaff</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a></li>
+<li><a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 5, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>clinicStaff</td>
+<td>2: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a></td>
+<td>1: <a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.vetIds</td>
+<td>—</td>
+<td>3: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a>; …</td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.nurseIds</td>
+<td>—</td>
+<td>3: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a>; …</td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.receptionistIds</td>
+<td>2: <a href="scenarios.html#sc-appt-clinic-day">Расписание филиала на день — с кличкой, врачом и телефоном владельца</a>; <a href="scenarios.html#sc-appt-clinic-day-by-vet">Расписание дня — по врачам (ФИО), у врача — по времени</a></td>
+<td>1: <a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a></td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.managerIds</td>
+<td>—</td>
+<td>1: <a href="scenarios.html#sc-appt-clinic-day-other-clinic">Расписание чужого филиала сотрудник не видит</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="duereminders"><a id="пора-напомнить-duereminders"></a>Пора напомнить · <code>DueReminders</code></h4>
 <p>Кому пора напомнить: подтверждённые записи, до начала которых меньше суток.</p>
 <ul>
 <li><strong>Кто:</strong> система (только изнутри, не по HTTP).</li>
@@ -9776,7 +9939,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="notclinicstaff"></a>NotClinicStaff</td>
 <td><code>NotClinicStaff</code></td>
 <td>Сотрудник не в персонале этого филиала.</td>
-<td><a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a>, <a href="#cancelinvoice">Отменить счёт</a>, <a href="#refund">Вернуть оплату</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a>, <a href="#confirm">Подтвердить</a>, <a href="#cancel">Отменить</a>, <a href="#checkin">Отметить приход</a>, <a href="#reschedule">Перенести</a></td>
+<td><a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a>, <a href="#cancelinvoice">Отменить счёт</a>, <a href="#refund">Вернуть оплату</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a>, <a href="#confirm">Подтвердить</a>, <a href="#cancel">Отменить</a>, <a href="#checkin">Отметить приход</a>, <a href="#reschedule">Перенести</a>, <a href="#unpaidinvoices">К оплате</a>, <a href="#clinicrevenue">Выручка филиала по месяцам</a>, <a href="#clinicday">Расписание филиала на день</a></td>
 </tr>
 <tr>
 <td><a id="notyourappointment"></a>NotYourAppointment</td>

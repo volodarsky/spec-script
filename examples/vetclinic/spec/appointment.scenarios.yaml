@@ -905,6 +905,7 @@ scenarios:
     section: access
     title: Владелец видит свои записи — по времени
     given:
+      Clinic: { id: msk_center, status: Open }
       Appointment:
         - { id: appointment_1, ownerId: owner_1, status: Confirmed, vetId: "1001", startsAt: 2026-11-12T10:00:00+03:00 }
         - { id: appointment_2, ownerId: owner_2, status: Confirmed, vetId: "1002", startsAt: 2026-11-10T10:00:00+03:00 }
@@ -915,11 +916,34 @@ scenarios:
       as: owner_1
     then: { ids: [appointment_3, appointment_1] }
 
+  - id: appt/of-owner-staff
+    section: access
+    title: Регистратура видит у владельца только записи своего филиала
+    given:
+      Clinic:
+        - { id: msk_center, status: Open, receptionistIds: ["1003"] }
+        - { id: msk_north, status: Open, receptionistIds: ["1005"] }
+      Appointment:
+        - { id: appointment_1, ownerId: owner_1, clinicId: msk_center, status: Confirmed }
+        - {
+            id: appointment_2,
+            ownerId: owner_1,
+            clinicId: msk_north,
+            status: Confirmed,
+            vetId: "1002",
+            startsAt: 2026-11-11T10:00:00+03:00,
+          }
+    query:
+      AppointmentsOfOwner: { ownerId: owner_1 }
+      by: Receptionist
+      as: "1003"
+    then: { ids: [appointment_1] }
+
   - id: appt/clinic-day
     section: access
     title: Расписание филиала на день — с кличкой, врачом и телефоном владельца
     given:
-      Clinic: { id: msk_center, status: Open }
+      Clinic: { id: msk_center, status: Open, receptionistIds: ["1003"] }
       Pet: { id: pet_1, ownerId: owner_1, name: Рекс, status: Alive }
       Owner: { id: owner_1, phone: "+79160000001", status: Active }
       Staff: { id: "1001", name: Иванова Анна, status: Active }
@@ -930,6 +954,7 @@ scenarios:
     query:
       ClinicDay: { clinicId: msk_center, day: 2026-11-10 }
       by: Receptionist
+      as: "1003"
     then:
       items:
         [
@@ -947,7 +972,7 @@ scenarios:
     section: access
     title: Расписание дня — по врачам (ФИО), у врача — по времени
     given:
-      Clinic: { id: msk_center, status: Open, vetIds: ["1001", "1002"] }
+      Clinic: { id: msk_center, status: Open, vetIds: ["1001", "1002"], receptionistIds: ["1003"] }
       Pet: { id: pet_1, ownerId: owner_1, name: Рекс, status: Alive }
       Owner: { id: owner_1, phone: "+79160000001", status: Active }
       Staff:
@@ -978,11 +1003,24 @@ scenarios:
     query:
       ClinicDay: { clinicId: msk_center, day: 2026-11-10 }
       by: Receptionist
+      as: "1003"
     then:
       items:
         - { number: ПР-2026-00003, vetName: Иванова Анна }
         - { number: ПР-2026-00002, vetName: Иванова Анна }
         - { number: ПР-2026-00001, vetName: Петров Олег }
+
+  - id: appt/clinic-day-other-clinic
+    section: access
+    title: Расписание чужого филиала сотрудник не видит
+    given:
+      Clinic: { id: msk_center, status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Appointment: { id: appointment_1, status: Confirmed }
+    query:
+      ClinicDay: { clinicId: msk_center, day: 2026-11-10 }
+      by: Vet
+      as: "1099"
+    then: { error: NotClinicStaff }
 
   - id: appt/suspend-with-future
     section: access
@@ -1409,6 +1447,31 @@ scenarios:
       at: 2026-11-05T12:00:00+03:00
     then: { error: NotClinicVet }
 
+  - id: appt/book-other-pet
+    section: request
+    title: Записать нельзя — питомец другого владельца
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner:
+        - { id: owner_1, status: Active }
+        - { id: owner_2, status: Active, phone: "+79160000002" }
+      Pet: { id: pet_1, ownerId: owner_2, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-10T10:00:00+03:00,
+          reason: прививка,
+        }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: NotYourPet }
+
   - id: appt/walk-in-owner-blocked
     section: confirm
     title: Без записи не принять — владелец заблокирован
@@ -1468,3 +1531,20 @@ scenarios:
       as: "1003"
       at: 2026-11-05T12:00:00+03:00
     then: { error: NotClinicVet }
+
+  - id: appt/walk-in-other-pet
+    section: confirm
+    title: Без записи не принять — питомец другого владельца
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
+      Owner:
+        - { id: owner_1, status: Active }
+        - { id: owner_2, status: Active, phone: "+79160000002" }
+      Pet: { id: pet_1, ownerId: owner_2, status: Alive }
+      Staff: { id: "1001", status: Active }
+    when:
+      WalkIn: { clinicId: msk_center, petId: pet_1, ownerId: owner_1, vetId: "1001", reason: порезал лапу }
+      by: Receptionist
+      as: "1003"
+      at: 2026-11-05T12:00:00+03:00
+    then: { error: NotYourPet }

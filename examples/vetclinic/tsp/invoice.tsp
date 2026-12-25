@@ -264,30 +264,33 @@ model RevenueRow {
 
 @views(Invoice)
 interface InvoiceViews {
-  /** Счета владельца — в приложении, последние первыми. */
+  /** Счета владельца, последние первыми: ему в приложении — все, регистратуре и управляющему — счета своего филиала. */
   @label("Мои счета")
   @by(Actor.Owner, Actor.Receptionist, Actor.Manager)
   @guard("actor.role != 'Owner' || input.ownerId == actor.id", NotYourRecord)
-  @filter("self.ownerId == input.ownerId")
+  @filter("self.ownerId == input.ownerId && canSee")
   @orderBy("-issuedAt")
   @page(20, 100)
   @sortable("issuedAt", "total")
   InvoicesOfOwner(ownerId: string): Invoice[];
 
-  /** Неоплаченные счета филиала — для регистратуры. */
+  /** Неоплаченные счета филиала — для его регистратуры и управляющего. */
   @label("К оплате")
   @by(Actor.Receptionist, Actor.Manager)
+  @guard("clinicDesk", NotClinicStaff)
   @filter("self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid']")
   @orderBy("issuedAt")
   @count
-  UnpaidInvoices(clinicId: string): Invoice[];
+  UnpaidInvoices(@ref(Clinic, "clinic") clinicId: string): Invoice[];
 
+  /** Выручка филиала — его управляющему и администратору сети. */
   @label("Выручка филиала по месяцам")
   @by(Actor.Manager, Actor.Admin)
+  @guard("actor.role == 'Admin' || clinicManager", NotClinicStaff)
   @filter("self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid', 'Paid']")
   @groupBy("month(self.issuedAt)")
   @totals(#{ invoices: "count()", billed: "sum(self.total)", collected: "sum(self.paid)" })
-  ClinicRevenue(clinicId: string): RevenueRow[];
+  ClinicRevenue(@ref(Clinic, "clinic") clinicId: string): RevenueRow[];
 }
 
 // ---------- события (бухгалтерия получает их через Kafka) и уведомления владельцу ----------

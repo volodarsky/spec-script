@@ -32,7 +32,9 @@ sections:
       срока прививка просрочена. Когда прививку заменила новая, напоминание о прежней снимается.
   access:
     title: Кто что видит
-    text: Владелец видит приёмы и прививки своих питомцев; персонал — всех.
+    text: >
+      Владелец видит приёмы и прививки своих питомцев. Персонал видит приёмы своего филиала,
+      а прививки — всех питомцев.
 
 scenarios:
   # ---------- начало приёма ----------
@@ -701,6 +703,7 @@ scenarios:
     section: access
     title: Владелец видит приёмы своего питомца
     given:
+      Clinic: { id: msk_center, status: Open }
       Pet:
         - { id: pet_1, status: Alive, ownerId: owner_1 }
         - { id: pet_2, status: Alive, ownerId: owner_2 }
@@ -713,6 +716,23 @@ scenarios:
       by: Owner
       as: owner_1
     then: { ids: [visit_2, visit_1] }
+
+  - id: visit/pet-history-staff
+    section: access
+    title: Врач видит приёмы питомца только в своём филиале
+    given:
+      Clinic:
+        - { id: msk_center, status: Open, vetIds: ["1001"] }
+        - { id: msk_north, status: Open, vetIds: ["1002"] }
+      Pet: { id: pet_1, status: Alive, ownerId: owner_1 }
+      Visit:
+        - { id: visit_1, status: Completed, petId: pet_1, clinicId: msk_center, appointmentId: appointment_1 }
+        - { id: visit_2, status: Completed, petId: pet_1, clinicId: msk_north, appointmentId: appointment_2 }
+    query:
+      VisitsOfPet: { petId: pet_1 }
+      by: Vet
+      as: "1001"
+    then: { ids: [visit_1] }
 
   - id: visit/pet-history-other
     section: access

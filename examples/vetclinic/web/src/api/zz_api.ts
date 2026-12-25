@@ -863,7 +863,7 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /owners/views/find-owners — FindOwners: words(input.q).all(w, (self.name + ' ' + self.phone).lower().contains(w)). Кто может: Receptionist, Vet, Nurse, Manager. Порядок: name, id. */
     findOwners: (query: { q: string; after?: string; limit?: number }, x?: CallOptions): Promise<OwnerList> =>
       call<OwnerList>(o, "GET", `/owners/views/find-owners`, query, undefined, x),
-    /** GET /invoices/views/invoices-of-owner — InvoicesOfOwner: self.ownerId == input.ownerId. Кто может: Owner, Receptionist, Manager. Порядок: -issuedAt, id. */
+    /** GET /invoices/views/invoices-of-owner — InvoicesOfOwner: self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)). Кто может: Owner, Receptionist, Manager. Порядок: -issuedAt, id. */
     invoicesOfOwner: (query: { ownerId: string; after?: string; limit?: number; sort?: string }, x?: CallOptions): Promise<InvoiceList> =>
       call<InvoiceList>(o, "GET", `/invoices/views/invoices-of-owner`, query, undefined, x),
     /** GET /invoices/views/unpaid-invoices — UnpaidInvoices: self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid']. Кто может: Receptionist, Manager. Порядок: issuedAt, id. */
@@ -879,7 +879,7 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /invoices/views/clinic-revenue — ClinicRevenue: self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid', 'Paid']. Кто может: Manager, Admin. Порядок: id. */
     clinicRevenue: (query: { clinicId: string }, x?: CallOptions): Promise<RevenueRowList> =>
       call<RevenueRowList>(o, "GET", `/invoices/views/clinic-revenue`, query, undefined, x),
-    /** GET /visits/views/visits-of-pet — VisitsOfPet: self.petId == input.petId. Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: -startedAt, id. */
+    /** GET /visits/views/visits-of-pet — VisitsOfPet: self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds). Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: -startedAt, id. */
     visitsOfPet: (query: { petId: string }, x?: CallOptions): Promise<VisitList> =>
       call<VisitList>(o, "GET", `/visits/views/visits-of-pet`, query, undefined, x),
     /** GET /vaccinations/views/vaccinations-of-pet — VaccinationsOfPet: self.petId == input.petId && self.status != 'Renewed'. Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: dueOn, id. */
@@ -891,7 +891,7 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /pets/views/pet-by-chip — PetByChip: has(self.chipNumber) && self.chipNumber == input.chipNumber. Кто может: Receptionist, Vet, Nurse. Порядок: id. */
     petByChip: (query: { chipNumber: string }, x?: CallOptions): Promise<PetList> =>
       call<PetList>(o, "GET", `/pets/views/pet-by-chip`, query, undefined, x),
-    /** GET /appointments/views/appointments-of-owner — AppointmentsOfOwner: self.ownerId == input.ownerId. Кто может: Owner, Receptionist. Порядок: startsAt, id. */
+    /** GET /appointments/views/appointments-of-owner — AppointmentsOfOwner: self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)). Кто может: Owner, Receptionist. Порядок: startsAt, id. */
     appointmentsOfOwner: (query: { ownerId: string }, x?: CallOptions): Promise<AppointmentList> =>
       call<AppointmentList>(o, "GET", `/appointments/views/appointments-of-owner`, query, undefined, x),
     /** GET /appointments/views/clinic-day — ClinicDay: self.clinicId == input.clinicId && date(self.startsAt) == input.day && self.status != 'Cancelled'. Кто может: Receptionist, Vet, Nurse, Manager. Порядок: vet.name, startsAt, id. */

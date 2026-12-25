@@ -12,7 +12,7 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
-// InvoicesOfOwner — представление: self.ownerId == input.ownerId; порядок: -issuedAt.
+// InvoicesOfOwner — представление: self.ownerId == input.ownerId && canSee; порядок: -issuedAt.
 // cmpInvoicesOfOwner — порядок InvoicesOfOwner: -issuedAt, id.
 func cmpInvoicesOfOwner(a, b *Invoice) int {
 	if c := cmp.Compare(b.IssuedAt, a.IssuedAt); c != 0 {
@@ -128,7 +128,7 @@ func (s *InvoiceService) invoicesOfOwnerRows(ctx context.Context, actor Actor, i
 			return ErrNotYourRecord
 		}
 		// значения условий для SQL (Postgres): input.ownerId
-		q := InvoicesOfOwnerQuery{In: in, Args: []any{specrt.SQLArg(in.OwnerID)}, Exact: true}
+		q := InvoicesOfOwnerQuery{In: in, Args: []any{specrt.SQLArg(in.OwnerID)}}
 		// страница: после записи из курсора, не больше limit; кандидатов — на одного больше (есть ли следующая)
 		var after *Invoice
 		limit := 0 // 0 — все
@@ -148,15 +148,32 @@ func (s *InvoiceService) invoicesOfOwnerRows(ctx context.Context, actor Actor, i
 			q.After, q.Limit = after, limit+1
 		}
 		cmpK := cmpInvoicesOfOwnerBy(keys)
+		clinicOf := specrt.NewRelated(func(id string) (*Clinic, error) { return st.Clinics().Peek(ctx, id) },
+			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
 		var picked []*Invoice
 		for {
 			xs, more, err := st.Invoices().InvoicesOfOwner(ctx, q)
 			if err != nil {
 				return err
 			}
+			if err := specrt.PrimeOf(clinicOf, xs, func(ids []string, x *Invoice) []string { return append(ids, x.ClinicID) }); err != nil {
+				return err
+			}
 			for _, x := range xs {
-				// self.ownerId == input.ownerId
-				if x.OwnerID == in.OwnerID && (after == nil || cmpK(x, after) > 0) {
+				clinic, err := clinicOf.Get(x.ClinicID)
+				if err != nil {
+					return err
+				}
+				_ = clinic
+				// @rule canSee: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicDesk
+				ruleCanSee := func() bool {
+					if actor.Role == RoleOwner {
+						return x.OwnerID == actor.ID
+					}
+					return (actor.Role == RoleAdmin) || (slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID))
+				}
+				// self.ownerId == input.ownerId && canSee
+				if (x.OwnerID == in.OwnerID) && ruleCanSee() && (after == nil || cmpK(x, after) > 0) {
 					picked = append(picked, x)
 				}
 			}
@@ -193,6 +210,17 @@ func (s *InvoiceService) UnpaidInvoices(ctx context.Context, actor Actor, in Unp
 		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 			return specrt.ErrActorNotAllowed
 		}
+		if in.ClinicID == "" {
+			return specrt.ErrInvalidInput.With("clinicId: поле обязательно")
+		}
+		clinic, err := st.Clinics().Peek(ctx, in.ClinicID)
+		if err != nil {
+			return err
+		}
+		// clinicDesk
+		if !(slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)) {
+			return ErrNotClinicStaff
+		}
 		// значения условий для SQL (Postgres): input.clinicId
 		q := UnpaidInvoicesQuery{In: in, Args: []any{specrt.SQLArg(in.ClinicID)}, Exact: true}
 		var picked []*Invoice
@@ -225,6 +253,17 @@ func (s *InvoiceService) UnpaidInvoicesCount(ctx context.Context, actor Actor, i
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 			return specrt.ErrActorNotAllowed
+		}
+		if in.ClinicID == "" {
+			return specrt.ErrInvalidInput.With("clinicId: поле обязательно")
+		}
+		clinic, err := st.Clinics().Peek(ctx, in.ClinicID)
+		if err != nil {
+			return err
+		}
+		// clinicDesk
+		if !(slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)) {
+			return ErrNotClinicStaff
 		}
 		// значения условий для SQL (Postgres): input.clinicId
 		q := UnpaidInvoicesQuery{In: in, Args: []any{specrt.SQLArg(in.ClinicID)}, Exact: true}
@@ -270,6 +309,17 @@ func (s *InvoiceService) ClinicRevenue(ctx context.Context, actor Actor, in Clin
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleManager, RoleAdmin) {
 			return specrt.ErrActorNotAllowed
+		}
+		if in.ClinicID == "" {
+			return specrt.ErrInvalidInput.With("clinicId: поле обязательно")
+		}
+		clinic, err := st.Clinics().Peek(ctx, in.ClinicID)
+		if err != nil {
+			return err
+		}
+		// actor.role == 'Admin' || clinicManager
+		if !((actor.Role == RoleAdmin) || slices.Contains(clinic.ManagerIds, actor.ID)) {
+			return ErrNotClinicStaff
 		}
 		// значения условий для SQL (Postgres): input.clinicId
 		q := ClinicRevenueQuery{In: in, Args: []any{specrt.SQLArg(in.ClinicID)}, Exact: true}

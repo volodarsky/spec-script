@@ -589,7 +589,7 @@
 
 ### 7.2. GET `/invoices/views/invoices-of-owner` — Мои счета
 
-- **В модели:** [Мои счета](model.md#invoicesofowner) — `InvoicesOfOwner: self.ownerId == input.ownerId`.
+- **В модели:** [Мои счета](model.md#invoicesofowner) — `InvoicesOfOwner: self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))`.
 - **Кто:** владелец питомца, администратор регистратуры, управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`owners`](#auth), [`ownersSession`](#auth), [`dev`](#auth).
 - **Параметры:** `ownerId` (в запросе, строка); `after` (в запросе, строка, необязательный); `limit` (в запросе, целое, необязательный); `sort` (в запросе, строка, необязательный).
@@ -608,7 +608,8 @@
 - **Параметры:** `clinicId` (в запросе, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
 - **Ответ 200:** Invoice по порядку — [InvoiceList](#s-invoicelist).
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [422](#codes).
+- **Отказы по правилам (422):** [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`.
 
 <a id="op-unpaidinvoicescount"></a>
 
@@ -620,7 +621,8 @@
 - **Параметры:** `clinicId` (в запросе, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
 - **Ответ 200:** сколько записей — объект.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [422](#codes).
+- **Отказы по правилам (422):** [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`.
 
 <a id="op-clinicrevenue"></a>
 
@@ -632,7 +634,8 @@
 - **Параметры:** `clinicId` (в запросе, строка).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
 - **Ответ 200:** RevenueRow по порядку — [RevenueRowList](#s-revenuerowlist).
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [422](#codes).
+- **Отказы по правилам (422):** [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`.
 
 <a id="op-pay"></a>
 
@@ -723,7 +726,7 @@
 
 ### 8.2. GET `/visits/views/visits-of-pet` — Приёмы питомца
 
-- **В модели:** [Приёмы питомца](model.md#visitsofpet) — `VisitsOfPet: self.petId == input.petId`.
+- **В модели:** [Приёмы питомца](model.md#visitsofpet) — `VisitsOfPet: self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)`.
 - **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`owners`](#auth), [`ownersSession`](#auth), [`dev`](#auth).
 - **Параметры:** `petId` (в запросе, строка).
@@ -1029,7 +1032,7 @@
 
 ### 11.2. GET `/appointments/views/appointments-of-owner` — Мои записи
 
-- **В модели:** [Мои записи](model.md#appointmentsofowner) — `AppointmentsOfOwner: self.ownerId == input.ownerId`.
+- **В модели:** [Мои записи](model.md#appointmentsofowner) — `AppointmentsOfOwner: self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))`.
 - **Кто:** владелец питомца, администратор регистратуры.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`owners`](#auth), [`ownersSession`](#auth), [`dev`](#auth).
 - **Параметры:** `ownerId` (в запросе, строка).
@@ -1048,7 +1051,8 @@
 - **Параметры:** `clinicId` (в запросе, строка); `day` (в запросе, дата).
 - **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями.
 - **Ответ 200:** AppointmentSlot по порядку — [AppointmentSlotList](#s-appointmentslotlist).
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [422](#codes).
+- **Отказы по правилам (422):** [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`.
 
 <a id="op-request"></a>
 

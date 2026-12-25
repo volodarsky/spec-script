@@ -228,11 +228,11 @@ interface VisitCommands {
 
 @views(Visit)
 interface VisitViews {
-  /** История приёмов питомца — от последнего. */
+  /** История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала. */
   @label("Приёмы питомца")
   @by(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager)
   @guard("actor.role != 'Owner' || pet.ownerId == actor.id", NotYourPet)
-  @filter("self.petId == input.petId")
+  @filter("self.petId == input.petId && canSee")
   @orderBy("-startedAt")
   VisitsOfPet(@ref(Pet, "pet") petId: string): Visit[];
 }

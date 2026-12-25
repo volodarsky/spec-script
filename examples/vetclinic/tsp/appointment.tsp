@@ -371,17 +371,18 @@ interface AppointmentCommands {
 
 @views(Appointment)
 interface AppointmentViews {
-  /** Записи владельца — в приложении. */
+  /** Записи владельца: ему в приложении — все, регистратуре — записи своего филиала. */
   @label("Мои записи")
   @by(Actor.Owner, Actor.Receptionist)
   @guard("actor.role != 'Owner' || input.ownerId == actor.id", NotYourRecord)
-  @filter("self.ownerId == input.ownerId")
+  @filter("self.ownerId == input.ownerId && canSee")
   @orderBy("startsAt")
   AppointmentsOfOwner(ownerId: string): Appointment[];
 
-  /** Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца. */
+  /** Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца. Видит персонал филиала. */
   @label("Расписание филиала на день")
   @by(Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager)
+  @guard("clinicStaff", NotClinicStaff)
   @filter("self.clinicId == input.clinicId && date(self.startsAt) == input.day && self.status != 'Cancelled'")
   @orderBy("vet.name", "startsAt")
   @project(#{
@@ -393,7 +394,7 @@ interface AppointmentViews {
     vetName: "vet.name",
     ownerPhone: "owner.phone",
   })
-  ClinicDay(clinicId: string, day: plainDate): AppointmentSlot[];
+  ClinicDay(@ref(Clinic, "clinic") clinicId: string, day: plainDate): AppointmentSlot[];
 
   /** Кому пора напомнить: подтверждённые записи, до начала которых меньше суток. */
   @label("Пора напомнить")

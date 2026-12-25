@@ -1252,6 +1252,9 @@ func TestScenario_inv_of_owner(t *testing.T) {
 	h := newHarness(t)
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center"}`)
+	h.st.PutClinic(clinic)
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"1","issuedAt":"2026-10-01T07:00:00Z"}`)
 	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
@@ -1275,11 +1278,44 @@ func TestScenario_inv_of_owner(t *testing.T) {
 	h.ids(ids, "00000000-0000-7000-8000-000000000002", "00000000-0000-7000-8000-000000000001")
 }
 
+// Регистратура видит у владельца только счета своего филиала
+func TestScenario_inv_of_owner_staff(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center","receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	clinic2 := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic2, `{"id":"msk_north","receptionistIds":["1005"]}`)
+	h.st.PutClinic(clinic2)
+	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
+	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"1","clinicId":"msk_center"}`)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	h.st.PutInvoice(invoice)
+	invoice2 := domain.SampleInvoice(domain.InvoiceStatusIssued)
+	h.patch(invoice2, `{"id":"00000000-0000-7000-8000-000000000002","ownerId":"1","clinicId":"msk_north"}`)
+	invoice2.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 2)
+	h.st.PutInvoice(invoice2)
+	h.st.SeedNumber("Invoice.number", 2)
+	var in domain.InvoicesOfOwnerInput
+	h.patch(&in, `{"ownerId":"1"}`)
+	ids, _, err := h.page(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/invoices/views/invoices-of-owner?ownerId=1", func() ([]string, string, error) {
+		p, err := h.svc.InvoicesOfOwner(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, in, specrt.Page{})
+		return specrt.Map(p.Items, func(x *domain.Invoice) string { return x.ID }), p.Cursor, err
+	})
+	h.ok(err)
+	h.ids(ids, "00000000-0000-7000-8000-000000000001")
+}
+
 // Счета можно упорядочить по сумме — крупные первыми
 func TestScenario_inv_of_owner_by_sum(t *testing.T) {
 	h := newHarness(t)
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center"}`)
+	h.st.PutClinic(clinic)
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"1","total":230000,"paid":230000,"lines":[{"serviceCode":"exam","title":"Осмотр","price":150000},{"serviceCode":"ear_cleaning","title":"Чистка ушей","price":80000}]}`)
 	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
@@ -1325,18 +1361,21 @@ func TestScenario_inv_unpaid(t *testing.T) {
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","issuedAt":"2026-11-10T07:00:00Z"}`)
 	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
-	h.st.PutInvoice(invoice)
 	invoice2 := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
 	h.patch(invoice2, `{"id":"00000000-0000-7000-8000-000000000002","issuedAt":"2026-11-10T08:00:00Z"}`)
 	invoice2.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 2)
-	h.st.PutInvoice(invoice2)
 	invoice3 := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice3, `{"id":"00000000-0000-7000-8000-000000000003","issuedAt":"2026-11-10T07:30:00Z"}`)
 	invoice3.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 3)
-	h.st.PutInvoice(invoice3)
 	invoice4 := domain.SampleInvoice(domain.InvoiceStatusCancelled)
 	h.patch(invoice4, `{"id":"00000000-0000-7000-8000-000000000004","issuedAt":"2026-11-10T06:00:00Z"}`)
 	invoice4.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 4)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.PutInvoice(invoice2)
+	h.st.PutInvoice(invoice3)
 	h.st.PutInvoice(invoice4)
 	h.st.SeedNumber("Invoice.number", 4)
 	var in domain.UnpaidInvoicesInput
@@ -1349,6 +1388,28 @@ func TestScenario_inv_unpaid(t *testing.T) {
 	h.ids(ids, "00000000-0000-7000-8000-000000000003", "00000000-0000-7000-8000-000000000002")
 }
 
+// Неоплаченные счета чужого филиала регистратура не видит
+func TestScenario_inv_unpaid_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
+	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"receptionistIds":["1003"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	var in domain.UnpaidInvoicesInput
+	h.patch(&in, `{"clinicId":"msk_center"}`)
+	_, err := h.query(domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, "/invoices/views/unpaid-invoices?clinicId=msk_center", func() ([]string, error) {
+		xs, err := h.svc.UnpaidInvoices(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1099"}, in)
+		return specrt.Map(xs, func(x *domain.Invoice) string { return x.ID }), err
+	})
+	h.isErr(err, domain.ErrNotClinicStaff)
+}
+
 // Выручка филиала по месяцам
 func TestScenario_inv_revenue(t *testing.T) {
 	h := newHarness(t)
@@ -1357,22 +1418,25 @@ func TestScenario_inv_revenue(t *testing.T) {
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","issuedAt":"2026-10-20T07:00:00Z"}`)
 	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
-	h.st.PutInvoice(invoice)
 	invoice2 := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice2, `{"id":"00000000-0000-7000-8000-000000000002","issuedAt":"2026-11-10T07:00:00Z"}`)
 	invoice2.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 2)
-	h.st.PutInvoice(invoice2)
 	invoice3 := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
 	h.patch(invoice3, `{"id":"00000000-0000-7000-8000-000000000003","issuedAt":"2026-11-12T07:00:00Z"}`)
 	invoice3.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 3)
-	h.st.PutInvoice(invoice3)
 	invoice4 := domain.SampleInvoice(domain.InvoiceStatusCancelled)
 	h.patch(invoice4, `{"id":"00000000-0000-7000-8000-000000000004","issuedAt":"2026-11-13T07:00:00Z"}`)
 	invoice4.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 4)
-	h.st.PutInvoice(invoice4)
 	invoice5 := domain.SampleInvoice(domain.InvoiceStatusRefunded)
 	h.patch(invoice5, `{"id":"00000000-0000-7000-8000-000000000005","issuedAt":"2026-11-14T07:00:00Z"}`)
 	invoice5.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 5)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"managerIds":["1004"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.PutInvoice(invoice2)
+	h.st.PutInvoice(invoice3)
+	h.st.PutInvoice(invoice4)
 	h.st.PutInvoice(invoice5)
 	h.st.SeedNumber("Invoice.number", 5)
 	var in domain.ClinicRevenueInput
@@ -1382,6 +1446,49 @@ func TestScenario_inv_revenue(t *testing.T) {
 	})
 	h.ok(err)
 	h.itemsAre(items, `[{"month":"2026-10","invoices":1,"billed":230000,"collected":230000},{"month":"2026-11","invoices":2,"billed":460000,"collected":330000}]`)
+}
+
+// Выручку чужого филиала управляющий не видит
+func TestScenario_inv_revenue_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
+	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"managerIds":["1004"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	var in domain.ClinicRevenueInput
+	h.patch(&in, `{"clinicId":"msk_center"}`)
+	_, err := h.items(domain.Actor{Role: domain.RoleManager, ID: "1099"}, "/invoices/views/clinic-revenue?clinicId=msk_center", func() (any, error) {
+		return h.svc.ClinicRevenue(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "1099"}, in)
+	})
+	h.isErr(err, domain.ErrNotClinicStaff)
+}
+
+// Администратор сети видит выручку любого филиала
+func TestScenario_inv_revenue_admin(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
+	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","issuedAt":"2026-11-10T07:00:00Z"}`)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"managerIds":["1004"]}`)
+	h.st.PutClinic(clinic)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	var in domain.ClinicRevenueInput
+	h.patch(&in, `{"clinicId":"msk_center"}`)
+	items, err := h.items(domain.Actor{Role: domain.RoleAdmin, ID: "1"}, "/invoices/views/clinic-revenue?clinicId=msk_center", func() (any, error) {
+		return h.svc.ClinicRevenue(h.ctx, domain.Actor{Role: domain.RoleAdmin, ID: "1"}, in)
+	})
+	h.ok(err)
+	h.itemsAre(items, `[{"month":"2026-11","invoices":1,"billed":230000,"collected":230000}]`)
 }
 
 // Владелец открывает свой счёт

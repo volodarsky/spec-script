@@ -86,7 +86,7 @@ func (r appointmentRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.
 	return r.loadMany(ctx, specrt.OnlyKeys(ids, "bigint"))
 }
 
-// AppointmentsOfOwner: в SQL — всё условие; условие целиком — в Service.
+// AppointmentsOfOwner: в SQL — часть условия; условие целиком — в Service.
 func (r appointmentRepo) AppointmentsOfOwner(ctx context.Context, q domain.AppointmentsOfOwnerQuery) ([]*domain.Appointment, bool, error) {
 	xs, err := r.list(ctx, "SELECT id::text FROM appointment WHERE owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY id", q.Args...)
 	return xs, false, err

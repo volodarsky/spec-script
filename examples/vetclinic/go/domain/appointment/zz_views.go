@@ -12,7 +12,7 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
-// AppointmentsOfOwner — представление: self.ownerId == input.ownerId; порядок: startsAt.
+// AppointmentsOfOwner — представление: self.ownerId == input.ownerId && canSee; порядок: startsAt.
 // cmpAppointmentsOfOwner — порядок AppointmentsOfOwner: startsAt, id.
 func cmpAppointmentsOfOwner(a, b *Appointment) int {
 	if c := cmp.Compare(a.StartsAt, b.StartsAt); c != 0 {
@@ -32,16 +32,33 @@ func (s *AppointmentService) AppointmentsOfOwner(ctx context.Context, actor Acto
 			return ErrNotYourRecord
 		}
 		// значения условий для SQL (Postgres): input.ownerId
-		q := AppointmentsOfOwnerQuery{In: in, Args: []any{specrt.SQLArg(in.OwnerID)}, Exact: true}
+		q := AppointmentsOfOwnerQuery{In: in, Args: []any{specrt.SQLArg(in.OwnerID)}}
+		clinicOf := specrt.NewRelated(func(id string) (*Clinic, error) { return st.Clinics().Peek(ctx, id) },
+			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
 		var picked []*Appointment
 		for {
 			xs, more, err := st.Appointments().AppointmentsOfOwner(ctx, q)
 			if err != nil {
 				return err
 			}
+			if err := specrt.PrimeOf(clinicOf, xs, func(ids []string, x *Appointment) []string { return append(ids, x.ClinicID) }); err != nil {
+				return err
+			}
 			for _, x := range xs {
-				// self.ownerId == input.ownerId
-				if x.OwnerID == in.OwnerID {
+				clinic, err := clinicOf.Get(x.ClinicID)
+				if err != nil {
+					return err
+				}
+				_ = clinic
+				// @rule canSee: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicStaff
+				ruleCanSee := func() bool {
+					if actor.Role == RoleOwner {
+						return x.OwnerID == actor.ID
+					}
+					return (actor.Role == RoleAdmin) || (((slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID))
+				}
+				// self.ownerId == input.ownerId && canSee
+				if (x.OwnerID == in.OwnerID) && ruleCanSee() {
 					picked = append(picked, x)
 				}
 			}
@@ -78,6 +95,17 @@ func (s *AppointmentService) ClinicDay(ctx context.Context, actor Actor, in Clin
 		res = nil // повтор транзакции — заново
 		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
 			return specrt.ErrActorNotAllowed
+		}
+		if in.ClinicID == "" {
+			return specrt.ErrInvalidInput.With("clinicId: поле обязательно")
+		}
+		clinic, err := st.Clinics().Peek(ctx, in.ClinicID)
+		if err != nil {
+			return err
+		}
+		// clinicStaff
+		if !(((slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID)) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID)) {
+			return ErrNotClinicStaff
 		}
 		// значения условий для SQL (Postgres): input.clinicId
 		q := ClinicDayQuery{In: in, Args: []any{specrt.SQLArg(in.ClinicID)}}

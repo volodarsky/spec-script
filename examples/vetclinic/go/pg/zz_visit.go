@@ -164,7 +164,7 @@ func (r visitRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.Visit,
 	return r.loadMany(ctx, specrt.OnlyKeys(ids, "bigint"))
 }
 
-// VisitsOfPet: в SQL — всё условие; условие целиком — в Service.
+// VisitsOfPet: в SQL — часть условия; условие целиком — в Service.
 func (r visitRepo) VisitsOfPet(ctx context.Context, q domain.VisitsOfPetQuery) ([]*domain.Visit, bool, error) {
 	xs, err := r.list(ctx, "SELECT id::text FROM visit WHERE pet_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY id", q.Args...)
 	return xs, false, err

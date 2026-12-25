@@ -140,7 +140,7 @@ func (r invoiceRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.Invo
 	return r.loadMany(ctx, specrt.OnlyKeys(ids, "uuid"))
 }
 
-// InvoicesOfOwner: в SQL — всё условие; условие целиком — в Service.
+// InvoicesOfOwner: в SQL — часть условия; условие целиком — в Service.
 // invoicesOfOwnerSortCols — колонки полей порядка InvoicesOfOwner (@orderBy, @sortable).
 var invoicesOfOwnerSortCols = map[string]specrt.SortCol{
 	"issuedAt": {Expr: "issued_at", Param: "%[1]s::text::timestamptz"},

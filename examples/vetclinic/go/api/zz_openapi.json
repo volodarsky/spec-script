@@ -2200,7 +2200,7 @@
     "/invoices/views/invoices-of-owner": {
       "get": {
         "operationId": "invoicesOfOwner",
-        "summary": "InvoicesOfOwner: self.ownerId == input.ownerId",
+        "summary": "InvoicesOfOwner: self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))",
         "description": "Кто может: Owner, Receptionist, Manager. Порядок: -issuedAt, id.",
         "parameters": [
           {
@@ -2443,6 +2443,29 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "NotClinicStaff"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2549,6 +2572,29 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "NotClinicStaff"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2647,6 +2693,29 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "NotClinicStaff"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2665,7 +2734,7 @@
     "/visits/views/visits-of-pet": {
       "get": {
         "operationId": "visitsOfPet",
-        "summary": "VisitsOfPet: self.petId == input.petId",
+        "summary": "VisitsOfPet: self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)",
         "description": "Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: -startedAt, id.",
         "parameters": [
           {
@@ -3144,7 +3213,7 @@
     "/appointments/views/appointments-of-owner": {
       "get": {
         "operationId": "appointmentsOfOwner",
-        "summary": "AppointmentsOfOwner: self.ownerId == input.ownerId",
+        "summary": "AppointmentsOfOwner: self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))",
         "description": "Кто может: Owner, Receptionist. Порядок: startsAt, id.",
         "parameters": [
           {
@@ -3357,6 +3426,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "NotClinicStaff"
+                          ]
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }

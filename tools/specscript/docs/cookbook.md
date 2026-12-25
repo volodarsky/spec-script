@@ -520,11 +520,11 @@ scenarios:
 ```tsp
 @views(Invoice)
 interface InvoiceViews {
-  /** Счета владельца — в приложении, последние первыми. */
+  /** Счета владельца, последние первыми: ему — все, регистратуре и управляющему — счета своего филиала. */
   @label("Мои счета")
   @by(Actor.Owner, Actor.Receptionist, Actor.Manager)
   @guard("actor.role != 'Owner' || input.ownerId == actor.id", NotYourRecord)   // до выборки
-  @filter("self.ownerId == input.ownerId")                                        // на каждую запись — в SQL
+  @filter("self.ownerId == input.ownerId && canSee")                              // на каждую запись; canSee — то же правило, что у чтения по id
   @orderBy("-issuedAt")
   @page(20, 100)                                    // страницами: after (курсор) и limit
   @sortable("issuedAt", "total")                    // порядок по выбору клиента: ?sort=-total
@@ -532,10 +532,11 @@ interface InvoiceViews {
 
   @label("К оплате")
   @by(Actor.Receptionist, Actor.Manager)
+  @guard("clinicDesk", NotClinicStaff)                // чужому филиалу — отказ, а не пустой список
   @filter("self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid']")
   @orderBy("issuedAt")
   @count                                            // счётчик: GET …/count
-  UnpaidInvoices(clinicId: string): Invoice[];
+  UnpaidInvoices(@ref(Clinic, "clinic") clinicId: string): Invoice[];
 }
 ```
 
@@ -559,7 +560,7 @@ interface InvoiceViews {
 ```tsp
   @orderBy("vet.name", "startsAt")
   @project(#{ number: "self.number", startsAt: "self.startsAt", status: "self.status", petName: "pet.name", vetName: "vet.name", ownerPhone: "owner.phone" })
-  ClinicDay(clinicId: string, day: plainDate): AppointmentSlot[];
+  ClinicDay(@ref(Clinic, "clinic") clinicId: string, day: plainDate): AppointmentSlot[];
 ```
 
 ## 12. Сводка: группы и итоги
@@ -570,10 +571,11 @@ model RevenueRow { month: string; invoices: int64; billed: int64; collected: int
 
   @label("Выручка филиала по месяцам")
   @by(Actor.Manager, Actor.Admin)
+  @guard("actor.role == 'Admin' || clinicManager", NotClinicStaff)
   @filter("self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid', 'Paid']")
   @groupBy("month(self.issuedAt)")
   @totals(#{ invoices: "count()", billed: "sum(self.total)", collected: "sum(self.paid)" })
-  ClinicRevenue(clinicId: string): RevenueRow[];
+  ClinicRevenue(@ref(Clinic, "clinic") clinicId: string): RevenueRow[];
 ```
 
 Ключи и итоги могут быть выражениями над правилами и связями: `"vet=visit.vetId"`,

@@ -2215,7 +2215,7 @@
               "error": "NotYourRecord"
             }
           ],
-          "filter": "self.ownerId == input.ownerId",
+          "filter": "self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))",
           "order": [
             {
               "field": "issuedAt",
@@ -2238,9 +2238,21 @@
           ],
           "params": {
             "clinicId": {
-              "type": "string"
+              "type": "ref:Clinic"
             }
           },
+          "relations": {
+            "clinic": {
+              "aggregate": "Clinic",
+              "param": "clinicId"
+            }
+          },
+          "guards": [
+            {
+              "expr": "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
+              "error": "NotClinicStaff"
+            }
+          ],
           "filter": "self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid']",
           "order": [
             {
@@ -2256,9 +2268,21 @@
           ],
           "params": {
             "clinicId": {
-              "type": "string"
+              "type": "ref:Clinic"
             }
           },
+          "relations": {
+            "clinic": {
+              "aggregate": "Clinic",
+              "param": "clinicId"
+            }
+          },
+          "guards": [
+            {
+              "expr": "actor.role == 'Admin' || (actor.id in clinic.managerIds)",
+              "error": "NotClinicStaff"
+            }
+          ],
           "filter": "self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid', 'Paid']",
           "order": [],
           "summary": {
@@ -2818,7 +2842,7 @@
               "error": "NotYourPet"
             }
           ],
-          "filter": "self.petId == input.petId",
+          "filter": "self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)",
           "order": [
             {
               "field": "startedAt",
@@ -4540,7 +4564,7 @@
               "error": "NotYourRecord"
             }
           ],
-          "filter": "self.ownerId == input.ownerId",
+          "filter": "self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))",
           "order": [
             {
               "field": "startsAt"
@@ -4556,12 +4580,24 @@
           ],
           "params": {
             "clinicId": {
-              "type": "string"
+              "type": "ref:Clinic"
             },
             "day": {
               "type": "plainDate"
             }
           },
+          "relations": {
+            "clinic": {
+              "aggregate": "Clinic",
+              "param": "clinicId"
+            }
+          },
+          "guards": [
+            {
+              "expr": "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
+              "error": "NotClinicStaff"
+            }
+          ],
           "filter": "self.clinicId == input.clinicId && date(self.startsAt) == input.day && self.status != 'Cancelled'",
           "order": [
             {
@@ -6454,6 +6490,11 @@
       "line": 377,
       "column": 3
     },
+    "Appointment.ClinicDay.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 385,
+      "column": 3
+    },
     "Visit.VisitsOfPet.@guard#0": {
       "file": "tsp/visit.tsp",
       "line": 234,
@@ -6467,6 +6508,16 @@
     "Invoice.InvoicesOfOwner.@guard#0": {
       "file": "tsp/invoice.tsp",
       "line": 270,
+      "column": 3
+    },
+    "Invoice.UnpaidInvoices.@guard#0": {
+      "file": "tsp/invoice.tsp",
+      "line": 280,
+      "column": 3
+    },
+    "Invoice.ClinicRevenue.@guard#0": {
+      "file": "tsp/invoice.tsp",
+      "line": 289,
       "column": 3
     }
   },
@@ -6582,9 +6633,12 @@
     "Owner.FindOwners.@guard#0": "size(input.q) > 0",
     "Pet.PetsOfOwner.@guard#0": "actor.role != 'Owner' || input.ownerId == actor.id",
     "Appointment.AppointmentsOfOwner.@guard#0": "actor.role != 'Owner' || input.ownerId == actor.id",
+    "Appointment.ClinicDay.@guard#0": "clinicStaff",
     "Visit.VisitsOfPet.@guard#0": "actor.role != 'Owner' || pet.ownerId == actor.id",
     "Vaccination.VaccinationsOfPet.@guard#0": "actor.role != 'Owner' || pet.ownerId == actor.id",
-    "Invoice.InvoicesOfOwner.@guard#0": "actor.role != 'Owner' || input.ownerId == actor.id"
+    "Invoice.InvoicesOfOwner.@guard#0": "actor.role != 'Owner' || input.ownerId == actor.id",
+    "Invoice.UnpaidInvoices.@guard#0": "clinicDesk",
+    "Invoice.ClinicRevenue.@guard#0": "actor.role == 'Admin' || clinicManager"
   },
   "participant": "Staff",
   "commandSources": {
@@ -7651,12 +7705,15 @@
       "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicDesk",
       "self.paid + input.amount <= self.total + 10000": "withinChange",
       "self.paid + input.amount >= self.total": "coversRest",
-      "actor.id in clinic.managerIds": "clinicManager"
+      "actor.id in clinic.managerIds": "clinicManager",
+      "self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))": "self.ownerId == input.ownerId && canSee",
+      "actor.role == 'Admin' || (actor.id in clinic.managerIds)": "actor.role == 'Admin' || clinicManager"
     },
     "Visit": {
       "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "canSee",
       "actor.id in clinic.vetIds": "clinicVet",
-      "actor.id in clinic.vetIds || actor.id in clinic.nurseIds": "clinicMedic"
+      "actor.id in clinic.vetIds || actor.id in clinic.nurseIds": "clinicMedic",
+      "self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "self.petId == input.petId && canSee"
     },
     "Vaccination": {
       "actor.role != 'Owner' || self.ownerId == actor.id": "canSee"
@@ -7667,7 +7724,9 @@
     "Appointment": {
       "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "canSee",
       "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicDesk",
-      "actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "actor.role == 'Owner' || clinicDesk"
+      "actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "actor.role == 'Owner' || clinicDesk",
+      "self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))": "self.ownerId == input.ownerId && canSee",
+      "actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicStaff"
     },
     "Clinic": {
       "!(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds)": "!onStaff",
@@ -7753,19 +7812,20 @@
     "Owner.FindOwners": "Поиск владельца в регистратуре по словам: часть ФИО и телефона, в любом порядке и регистре («иванов 0001»).",
     "Pet.PetsOfOwner": "Питомцы владельца: владелец — только свои.",
     "Pet.PetByChip": "Найти питомца по номеру чипа (потерявшееся животное).",
-    "Appointment.AppointmentsOfOwner": "Записи владельца — в приложении.",
-    "Appointment.ClinicDay": "Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца.",
+    "Appointment.AppointmentsOfOwner": "Записи владельца: ему в приложении — все, регистратуре — записи своего филиала.",
+    "Appointment.ClinicDay": "Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца. Видит персонал филиала.",
     "AppointmentSlot": "Строка расписания филиала на день.",
     "Appointment.DueReminders": "Кому пора напомнить: подтверждённые записи, до начала которых меньше суток.",
     "Appointment.NoShowCandidates": "Подтверждённые записи, по которым питомец не пришёл за 30 минут.",
     "Appointment.ExpiredRequests": "Заявки, время которых наступило, а их не подтвердили.",
-    "Visit.VisitsOfPet": "История приёмов питомца — от последнего.",
+    "Visit.VisitsOfPet": "История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала.",
     "Vaccination.VaccinationsOfPet": "Прививки питомца — ближайший срок первым.",
     "Vaccination.DueSoonVaccinations": "Кому напомнить за неделю.",
     "Vaccination.DueVaccinations": "Кому напомнить в день срока.",
     "Vaccination.OverdueVaccinations": "Срок прошёл — пора отметить просрочку.",
-    "Invoice.InvoicesOfOwner": "Счета владельца — в приложении, последние первыми.",
-    "Invoice.UnpaidInvoices": "Неоплаченные счета филиала — для регистратуры.",
+    "Invoice.InvoicesOfOwner": "Счета владельца, последние первыми: ему в приложении — все, регистратуре и управляющему — счета своего филиала.",
+    "Invoice.UnpaidInvoices": "Неоплаченные счета филиала — для его регистратуры и управляющего.",
+    "Invoice.ClinicRevenue": "Выручка филиала — его управляющему и администратору сети.",
     "RevenueRow": "Выручка филиала за месяц: сколько выставлено и сколько оплачено (без отменённых и возвращённых).",
     "rule.insuranceCovers": "Страховая компания подтверждает, что покрывает эту сумму по полису (запрос к страховой — в impl/).",
     "DictionaryPeriodInvalid": "У значения справочника «действует по» раньше, чем «действует с».",

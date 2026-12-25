@@ -1426,6 +1426,9 @@ func TestScenario_visit_pet_history(t *testing.T) {
 	h := newHarness(t)
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center"}`)
+	h.st.PutClinic(clinic)
 	pet := domain.SamplePet(domain.PetStatusAlive)
 	h.patch(pet, `{"id":"1","ownerId":"1"}`)
 	h.st.PutPet(pet)
@@ -1449,6 +1452,36 @@ func TestScenario_visit_pet_history(t *testing.T) {
 	})
 	h.ok(err)
 	h.ids(ids, "2", "1")
+}
+
+// Врач видит приёмы питомца только в своём филиале
+func TestScenario_visit_pet_history_staff(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"id":"msk_center","vetIds":["1001"]}`)
+	h.st.PutClinic(clinic)
+	clinic2 := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic2, `{"id":"msk_north","vetIds":["1002"]}`)
+	h.st.PutClinic(clinic2)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","petId":"1","clinicId":"msk_center","appointmentId":"1"}`)
+	h.st.PutVisit(visit)
+	visit2 := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit2, `{"id":"2","petId":"1","clinicId":"msk_north","appointmentId":"2"}`)
+	h.st.PutVisit(visit2)
+	var in domain.VisitsOfPetInput
+	h.patch(&in, `{"petId":"1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/views/visits-of-pet?petId=1", func() ([]string, error) {
+		xs, err := h.svc.VisitsOfPet(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
 }
 
 // Чужого питомца владелец не видит

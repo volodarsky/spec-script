@@ -12,7 +12,7 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
-// VisitsOfPet — представление: self.petId == input.petId; порядок: -startedAt.
+// VisitsOfPet — представление: self.petId == input.petId && canSee; порядок: -startedAt.
 // cmpVisitsOfPet — порядок VisitsOfPet: -startedAt, id.
 func cmpVisitsOfPet(a, b *Visit) int {
 	if c := cmp.Compare(b.StartedAt, a.StartedAt); c != 0 {
@@ -39,16 +39,33 @@ func (s *VisitService) VisitsOfPet(ctx context.Context, actor Actor, in VisitsOf
 			return ErrNotYourPet
 		}
 		// значения условий для SQL (Postgres): input.petId
-		q := VisitsOfPetQuery{In: in, Args: []any{specrt.SQLArg(in.PetID)}, Exact: true}
+		q := VisitsOfPetQuery{In: in, Args: []any{specrt.SQLArg(in.PetID)}}
+		clinicOf := specrt.NewRelated(func(id string) (*Clinic, error) { return st.Clinics().Peek(ctx, id) },
+			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
 		var picked []*Visit
 		for {
 			xs, more, err := st.Visits().VisitsOfPet(ctx, q)
 			if err != nil {
 				return err
 			}
+			if err := specrt.PrimeOf(clinicOf, xs, func(ids []string, x *Visit) []string { return append(ids, x.ClinicID) }); err != nil {
+				return err
+			}
 			for _, x := range xs {
-				// self.petId == input.petId
-				if x.PetID == in.PetID {
+				clinic, err := clinicOf.Get(x.ClinicID)
+				if err != nil {
+					return err
+				}
+				_ = clinic
+				// @rule canSee: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicMedic || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+				ruleCanSee := func() bool {
+					if actor.Role == RoleOwner {
+						return x.OwnerID == actor.ID
+					}
+					return (((actor.Role == RoleAdmin) || (slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID))) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID)
+				}
+				// self.petId == input.petId && canSee
+				if (x.PetID == in.PetID) && ruleCanSee() {
 					picked = append(picked, x)
 				}
 			}
