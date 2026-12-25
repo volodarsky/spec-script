@@ -29,12 +29,13 @@
 //   specscript version   версия инструментов
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
-import { RENDER, GEN } from '../src/steps.ts';
+import { RENDER, GEN, runSteps, startNode } from '../src/steps.ts';
 const src = (f: string) => join(TOOLS, 'src', f);
 
 function run(cmd: string, args: string[], quiet = false): void {
@@ -42,10 +43,22 @@ function run(cmd: string, args: string[], quiet = false): void {
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 const node = (f: string, args: string[] = [], quiet = false) => run(process.execPath, [src(f), ...args], quiet);
-const step = (f: string, quiet = false) => node(f, f === 'vendor-runtime.ts' ? ['--refresh'] : [], quiet);   // копия рантайма — только обновить, если есть
+// Вывод целиком: канал принимает его частями или занят; читатель ушёл (gen | head) — генерация всё равно идёт до конца
+const show = (fd: number, parts: Buffer[]) => {
+  for (let b = Buffer.concat(parts); b.length;) try { b = b.subarray(writeSync(fd, b)); } catch (e: any) {
+    if (e.code !== 'EAGAIN') { if (e.code === 'EPIPE') return; throw e; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+  }
+};
+// независимые шаги — одновременно, но не больше числа ядер (копия рантайма — только обновить, если есть)
+const steps = async (list: string[], quiet = false) => {
+  const start = startNode(src, f => (f === 'vendor-runtime.ts' ? ['--refresh'] : []), { ...process.env, SPEC_TOOLS: TOOLS });
+  const code = await runSteps(list, start, (_, d) => { if (!quiet) show(1, d.out); show(2, d.err); }, availableParallelism());
+  if (code) process.exit(code);
+};
 // полная генерация: отметка (go/zz_generation.json) снимается до шагов и пишется после всех — parity сверяет её
 const clear = (...a: string[]) => { const r = spawnSync(process.execPath, [src('generation.ts'), '--clear', ...a], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'], env: { ...process.env, SPEC_TOOLS: TOOLS } }); if (r.status !== 0) process.exit(r.status ?? 1); return r.stdout.trim(); };
-const gen = (quiet = false) => { const was = clear(); GEN.forEach(f => step(f, quiet)); node('generation.ts', ['--write', was, '--same']); };
+const gen = async (quiet = false) => { const was = clear(); await steps(GEN, quiet); node('generation.ts', ['--write', was, '--same']); };
 // шаг, который после полной генерации меняет сгенерированное (встроенный список миграций): отметка — заново после него (R11);
 // сбой шага оставляет проект без отметки, а не с отметкой успешной генерации
 const regen = (f: string) => { const was = clear('--keep'); node(f, [], true); node('generation.ts', ['--write', was]); };
@@ -67,13 +80,13 @@ switch (cmd) {
   case 'lint': node('lint.ts', args); break;
   case 'quality': node('quality.ts', args); break;
   case 'fmt': node('fmt.ts', args); break;
-  case 'render': node('tsp-to-ir.ts', [], true); RENDER.forEach(f => node(f)); if (args.length) node('render-matrix.ts', args); break;
-  case 'steps': gen(); break;   // все шаги генерации (verify; модель уже собрана)
-  case 'gen': node('tsp-to-ir.ts'); gen(); break;
+  case 'render': node('tsp-to-ir.ts', [], true); await steps(RENDER); if (args.length) node('render-matrix.ts', args); break;
+  case 'steps': await gen(); break;   // все шаги генерации (verify; модель уже собрана)
+  case 'gen': node('tsp-to-ir.ts'); await gen(); break;
   // --write добавляет миграцию в папку миграций: при storage.migrations.embed встроенный список (go/pg/zz_migrations.go) — заново
-  case 'evolve': node('tsp-to-ir.ts', [], true); gen(true); node('evolve.ts', args); if (args[0] === '--write' || args[0] === '--impl') regen('emit-pg.ts'); break;
+  case 'evolve': node('tsp-to-ir.ts', [], true); await gen(true); node('evolve.ts', args); if (args[0] === '--write' || args[0] === '--impl') regen('emit-pg.ts'); break;
   // начальные строки справочников — миграцией (INSERT … ON CONFLICT DO NOTHING); при embed — встроенный список заново
-  case 'seed': node('tsp-to-ir.ts', [], true); gen(true); node('seed.ts', args); if (args.includes('--write')) regen('emit-pg.ts'); break;
+  case 'seed': node('tsp-to-ir.ts', [], true); await gen(true); node('seed.ts', args); if (args.includes('--write')) regen('emit-pg.ts'); break;
   // разовые переходы проекта: отдельно от команд языка
   case 'migrate': {
     const MIGRATIONS: Record<string, string> = { ids: 'migrate-ids.ts', strict: 'migrate-strict.ts', addresses: 'migrate-addresses.ts', decorators: 'migrate-decorators.ts' };
