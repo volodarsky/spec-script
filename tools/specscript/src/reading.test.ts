@@ -52,7 +52,7 @@ test('опись страниц: id, явные якоря, заголовки, 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
   // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 302, 14], ['tools/lab', 'lab', 237, 2]] as const) {
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 302, 14], ['tools/lab', 'lab', 243, 2]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -68,6 +68,8 @@ test('книга: главы, разделы и страницы в авторс
       'ch-payment', 'ch-payment-payment', 'sc-payment-open', 'sc-payment-try-full', 'sc-payment-try', 'sc-payment-try-zero', 'sc-payment-try-twice', 'sc-payment-reject', 'sc-payment-reject-empty', 'sc-payment-finish', 'sc-payment-finish-empty', 'sc-payment-done', 'sc-payment-from', 'sc-payment-quote', 'sc-payment-quote-zero', 'sc-payment-quote-done',
       // право на запись раньше статуса (@guardFirst, 1.63)
       'sc-release-own', 'sc-release-own-closed', 'sc-release-foreign-closed',
+      // записи по списку (createsEach, 1.63)
+      'sc-with-tasks-ok', 'sc-with-tasks-none', 'sc-plan-tasks-ok', 'sc-plan-tasks-closed', 'sc-repeat-tasks-ok', 'sc-repeat-tasks-closed',
       // приём сообщений Kafka (1.45)
       'sc-meter-import',
       'sc-meter-import-basic',

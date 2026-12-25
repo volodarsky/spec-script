@@ -6,6 +6,7 @@
 // Запуск: node src/render-model.ts   (после npm run ir)
 
 import { readdirSync, writeFileSync } from 'node:fs';
+import { elementModel } from './expr-scope.ts';
 import { loadIR, loadScenarios, branchesOf, agentParams, eachesOf, type Scenario, createsOf, sharedRefusals } from './lib.ts';
 import { consumers } from './events-contract.ts';
 import { celText, type CelCtx } from './cel-text.ts';
@@ -426,11 +427,12 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
       for (const cr of createsOf(b)) {
         const ca = ir.aggregates[cr.aggregate];
         // выражения в set считаются по текущему агрегату (self — он)
-        const sets = Object.entries<string>(cr.set ?? {}).map(([f, e]) => `\`${fieldL(cr.aggregate, f)}\` ← ${celText(e, cctx, ca?.fields[f])}`);
-        parts.push(`создаёт: ${L(cr.aggregate, cr.aggregate).toLowerCase()} в статусе «${ca ? stateL(ca, cr.status) : cr.status}» (` +
-          [cr.link ? `ссылка \`${fieldL(cr.aggregate, cr.link)}\`` : '', cr.id ? (cr.id === 'self.id' ? 'тот же id' : `id — ${celText(cr.id, cctx)}`) : '',
+        const x: CelCtx = cr.items === undefined ? cctx : { ...cctx, item: elementModel(ir, name, cn, cr.items) };
+        const sets = Object.entries<string>(cr.set ?? {}).map(([f, e]) => `\`${fieldL(cr.aggregate, f)}\` ← ${celText(e, x, ca?.fields[f])}`);
+        parts.push(`${cr.items === undefined ? 'создаёт' : `для каждого из ${celText(cr.items, cctx)}${cr.when ? `, где ${celText(cr.when, x)}` : ''} создаёт`}: ${L(cr.aggregate, cr.aggregate).toLowerCase()} в статусе «${ca ? stateL(ca, cr.status) : cr.status}» (` +
+          [cr.link ? `ссылка \`${fieldL(cr.aggregate, cr.link)}\`` : '', cr.id ? (cr.id === 'self.id' ? 'тот же id' : `id — ${celText(cr.id, x)}`) : '',
            cr.copy?.length ? `копирует ${cr.copy.map((f: string) => `\`${fieldL(name, f)}\``).join(', ')}` : '',
-           sets.join(', ')].filter(Boolean).join('; ') + ')' + (cr.when ? ` — если ${celText(cr.when, cctx)}` : ''));
+           sets.join(', ')].filter(Boolean).join('; ') + ')' + (cr.when && cr.items === undefined ? ` — если ${celText(cr.when, cctx)}` : ''));
       }
       for (const inv of b.invokes ?? []) {
         const rel = { ...(a.relations ?? {}), ...(c.relations ?? {}) }[inv.relation];

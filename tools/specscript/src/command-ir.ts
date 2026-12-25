@@ -21,6 +21,7 @@ export type Creates = {
   aggregate: string; status: string;
   link?: string; backlink?: string; copy?: string[];
   id?: string; when?: string; as?: string;
+  items?: string;   // createsEach: по записи на элемент списка; when, id и set видят item
   set?: Record<string, string>; emits?: string[];
 };
 export type Invocation = { relation: string; command: string; args?: Record<string, string>; when?: string };

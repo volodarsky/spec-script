@@ -1652,6 +1652,293 @@ func (s *CaseService) takeCase(ctx context.Context, st Store, actor Actor, x *Ca
 	return out, nil
 }
 
+// OpenWithTasks: создаёт Case → Open. Созданный — первый в Outcome.Created.
+func (s *CaseService) OpenWithTasks(ctx context.Context, actor Actor, in OpenWithTasksInput) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if done != nil {
+			if done.Command != "OpenWithTasks" || done.Aggregate != "Case" {
+				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
+			}
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		out, err := s.openWithTasks(ctx, st, actor, in)
+		if err != nil {
+			return err
+		}
+		x, err := st.Cases().Peek(ctx, out.Created[0].ID)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "OpenWithTasks", "Case", x.ID, specrt.Changes(nil, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "OpenWithTasks", "Case", "", err)
+	}
+	return res, err
+}
+
+func (s *CaseService) openWithTasks(ctx context.Context, st Store, actor Actor, in OpenWithTasksInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleSystem) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+	x := &Case{}
+	x.ID = s.IDs.New("Case", "")
+	numNumber, err := st.Numbers().Next(ctx, "Case.number", "КНО-{yyyy}-{seq:5}") // @number
+	if err != nil {
+		return nil, err
+	}
+	x.Number = numNumber
+	x.Tags = []string{}
+	x.OutChannels = []OutChannel{}
+	x.UnitIds = []string{}
+	x.Extra = map[string]any{}
+	out.Created = append(out.Created, specrt.Ref{Aggregate: "Case", ID: x.ID})
+
+	switch {
+	default:
+		var setTitle string = in.Title               // title = input.title
+		var setUnitIds []string = []string{}         // unitIds = []
+		var setTags []string = []string{}            // tags = []
+		var setKind CaseKind = CaseKindRequest       // kind = 'Request'
+		var setInChannel InChannel = InChannelPortal // inChannel = 'Portal'
+		var createdEvents []specrt.Event
+		x.Title = setTitle
+		x.UnitIds = setUnitIds
+		x.Tags = setTags
+		x.Kind = setKind
+		x.InChannel = setInChannel
+		x.Status = CaseStatusOpen
+		for _, item := range in.Tasks { // input.tasks
+			// item.note != ''
+			if !(item.Note != "") {
+				continue
+			}
+			n := &Task{Status: TaskStatusNew}
+			n.ID = s.IDs.New("Task", specrt.NthSource(x.ID, "Task", out.Created[1:]))
+			n.CaseID = x.ID
+			n.Note = item.Note                              // item.note
+			n.DueOn = specrt.EndOfDay(item.DueOn, TimeZone) // endOfDay(item.dueOn)
+			if err := CheckTask(n); err != nil {
+				return nil, err
+			}
+			created = append(created, func() error { return st.Tasks().Create(ctx, n) })
+			out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
+			createdEvents = append(createdEvents, specrt.Event{Name: "TaskAdded", Aggregate: "Task", ID: n.ID, Data: TaskAdded{TaskID: n.ID, CaseID: n.CaseID, Note: n.Note, DueOn: n.DueOn}})
+		}
+		out.Events = append(out.Events, specrt.Event{Name: "CaseOpened", Aggregate: "Case", ID: x.ID, Data: CaseOpened{CaseID: x.ID, Title: x.Title}})
+		out.Events = append(out.Events, createdEvents...)
+	}
+
+	if err := CheckCase(x); err != nil {
+		return nil, err
+	}
+	if err := st.Cases().Create(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// PlanTasks: Open → .
+func (s *CaseService) PlanTasks(ctx context.Context, actor Actor, id string, in PlanTasksInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if done != nil {
+			if done.Command != "PlanTasks" || done.Aggregate != "Case" || done.AggregateID != id {
+				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
+			}
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Cases().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.planTasks(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "PlanTasks", "Case", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "PlanTasks", "Case", id, err)
+	}
+	return res, err
+}
+
+func (s *CaseService) planTasks(ctx context.Context, st Store, actor Actor, x *Case, in PlanTasksInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleClerk) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	switch x.Status {
+	case CaseStatusOpen:
+	case CaseStatusClosed:
+		return nil, ErrCaseNotOpen
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	switch {
+	default:
+		var createdEvents []specrt.Event
+		for _, item := range in.Tasks { // input.tasks
+			n := &Task{Status: TaskStatusNew}
+			n.ID = s.IDs.New("Task", specrt.NthSource(x.ID, "Task", out.Created))
+			n.CaseID = x.ID
+			n.Note = item.Note                              // item.note
+			n.DueOn = specrt.EndOfDay(item.DueOn, TimeZone) // endOfDay(item.dueOn)
+			if err := CheckTask(n); err != nil {
+				return nil, err
+			}
+			created = append(created, func() error { return st.Tasks().Create(ctx, n) })
+			out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
+			createdEvents = append(createdEvents, specrt.Event{Name: "TaskAdded", Aggregate: "Task", ID: n.ID, Data: TaskAdded{TaskID: n.ID, CaseID: n.CaseID, Note: n.Note, DueOn: n.DueOn}})
+		}
+		out.Events = append(out.Events, createdEvents...)
+	}
+
+	if err := CheckCase(x); err != nil {
+		return nil, err
+	}
+	if err := st.Cases().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// RepeatTasks: Open → .
+func (s *CaseService) RepeatTasks(ctx context.Context, actor Actor, id string, in RepeatTasksInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if done != nil {
+			if done.Command != "RepeatTasks" || done.Aggregate != "Case" || done.AggregateID != id {
+				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
+			}
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Cases().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.repeatTasks(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "RepeatTasks", "Case", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "RepeatTasks", "Case", id, err)
+	}
+	return res, err
+}
+
+func (s *CaseService) repeatTasks(ctx context.Context, st Store, actor Actor, x *Case, in RepeatTasksInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
+	if !specrt.OneOf(actor.Role, RoleClerk) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	switch x.Status {
+	case CaseStatusOpen:
+	case CaseStatusClosed:
+		return nil, ErrCaseNotOpen
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	tasks := specrt.Lazy(func() ([]Task, error) { return st.Tasks().ByCaseID(ctx, x.ID) }) // @hasMany: Task.caseId
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	switch {
+	default:
+		var createdEvents []specrt.Event
+		for _, item := range tasks() { // tasks
+			// item.status == 'Done'
+			if !(item.Status == TaskStatusDone) {
+				continue
+			}
+			n := &Task{Status: TaskStatusNew}
+			n.ID = s.IDs.New("Task", specrt.NthSource(x.ID, "Task", out.Created))
+			n.CaseID = x.ID
+			n.Note = "повтор: " + item.Note              // 'повтор: ' + item.note
+			n.DueOn = in.DueOn                           // input.dueOn
+			n.ParentTaskID = specrt.Ptr[string](item.ID) // item.id
+			if err := CheckTask(n); err != nil {
+				return nil, err
+			}
+			created = append(created, func() error { return st.Tasks().Create(ctx, n) })
+			out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
+			createdEvents = append(createdEvents, specrt.Event{Name: "TaskAdded", Aggregate: "Task", ID: n.ID, Data: TaskAdded{TaskID: n.ID, CaseID: n.CaseID, Note: n.Note, DueOn: n.DueOn}})
+		}
+		out.Events = append(out.Events, createdEvents...)
+	}
+
+	if err := CheckCase(x); err != nil {
+		return nil, err
+	}
+	if err := st.Cases().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 // ReleaseCase: Open → статус не меняется.
 func (s *CaseService) ReleaseCase(ctx context.Context, actor Actor, id string, in ReleaseCaseInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome

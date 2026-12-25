@@ -165,7 +165,7 @@ flowchart LR
 - [7. Заявка](#case) — Заявка: её id получают другие системы.
    - [7.1. Статусы](#case-states)
    - [7.2. Что можно в каждом статусе](#case-matrix)
-   - [7.3. Команды](#case-commands): [Open](#open) · [AddTask](#addtask) · [AddTaskTaken](#addtasktaken) · [Remark](#remark) · [Close](#close) · [Plan](#plan) · [Fork](#fork) · [StartReview](#startreview) · [RequestExtension](#requestextension) · [SetKind](#setkind) · [SetChannels](#setchannels) · [Escalate](#escalate) · [Split](#split) · [Archive](#archive) · [SetDeadline](#setdeadline) · [UpdateExtra](#updateextra) · [Retitle](#retitle) · [TakeCase](#takecase) · [ReleaseCase](#releasecase) · [AttachUnit](#attachunit) · [GiveCase](#givecase)
+   - [7.3. Команды](#case-commands): [Open](#open) · [AddTask](#addtask) · [AddTaskTaken](#addtasktaken) · [Remark](#remark) · [Close](#close) · [Plan](#plan) · [Fork](#fork) · [StartReview](#startreview) · [RequestExtension](#requestextension) · [SetKind](#setkind) · [SetChannels](#setchannels) · [Escalate](#escalate) · [Split](#split) · [Archive](#archive) · [SetDeadline](#setdeadline) · [UpdateExtra](#updateextra) · [Retitle](#retitle) · [TakeCase](#takecase) · [OpenWithTasks](#openwithtasks) · [PlanTasks](#plantasks) · [RepeatTasks](#repeattasks) · [ReleaseCase](#releasecase) · [AttachUnit](#attachunit) · [GiveCase](#givecase)
    - [7.4. Представления](#case-views): [CaseFlow](#caseflow) · [Overdue](#overdue) · [HighPriority](#highpriority) · [ClosedSince](#closedsince) · [CasesOfUnit](#casesofunit) · [OwnersOfUnit](#ownersofunit) · [ByOwnerName](#byownername) · [Registry](#registry) · [ByArchived](#byarchived) · [Search](#search) · [NotOwnedBy](#notownedby) · [ByDeadline](#bydeadline)
    - [7.5. Поля](#case-fields)
 - [8. WorkCalendar](#workcalendar) — Производственный календарь года: id — год. L-61: правило с рабочими днями — и в allowed.
@@ -956,7 +956,7 @@ stateDiagram-v2
 
 ### 6.1. Статусы
 
-**Создание:** [Заявка: AddTask](#addtask) (создаёт другой агрегат) → «New»; [Заявка: AddTaskTaken](#addtasktaken) (создаёт другой агрегат) → «New»; [Заявка: Remark](#remark) (создаёт другой агрегат) → «New» — если *urgent*; [Заявка: Plan](#plan) (создаёт другой агрегат) → «New»; [Заявка: Plan](#plan) (создаёт другой агрегат) → «New»; [Заявка: Fork](#fork) (создаёт другой агрегат) → «New»; [Заявка: Escalate](#escalate) (создаёт другой агрегат) → «New» — если `previousId` указан; [Заявка: Escalate](#escalate) (создаёт другой агрегат) → «New» — если иначе; [Заявка: Split](#split) (создаёт другой агрегат) → «New». Объявленный начальный статус (`@initial`) — «New».
+**Создание:** [Заявка: AddTask](#addtask) (создаёт другой агрегат) → «New»; [Заявка: AddTaskTaken](#addtasktaken) (создаёт другой агрегат) → «New»; [Заявка: Remark](#remark) (создаёт другой агрегат) → «New» — если *urgent*; [Заявка: Plan](#plan) (создаёт другой агрегат) → «New»; [Заявка: Plan](#plan) (создаёт другой агрегат) → «New»; [Заявка: Fork](#fork) (создаёт другой агрегат) → «New»; [Заявка: Escalate](#escalate) (создаёт другой агрегат) → «New» — если `previousId` указан; [Заявка: Escalate](#escalate) (создаёт другой агрегат) → «New» — если иначе; [Заявка: Split](#split) (создаёт другой агрегат) → «New»; [Заявка: OpenWithTasks](#openwithtasks) (создаёт другой агрегат) → «New» — если item.`note` ≠ пусто; [Заявка: PlanTasks](#plantasks) (создаёт другой агрегат) → «New»; [Заявка: RepeatTasks](#repeattasks) (создаёт другой агрегат) → «New» — если item.`status` = «Done». Объявленный начальный статус (`@initial`) — «New».
 
 ```mermaid
 stateDiagram-v2
@@ -964,7 +964,7 @@ stateDiagram-v2
   state "New" as New
   state "Done" as Done
   state "Cancelled" as Cancelled
-  [*] --> New: Заявка: AddTask, Заявка: AddTaskTaken, Заявка: Remark, Заявка: Plan, Заявка: Fork, Заявка: Escalate, Заявка: Split
+  [*] --> New: Заявка: AddTask, Заявка: AddTaskTaken, Заявка: Remark, Заявка: Plan, Заявка: Fork, Заявка: Escalate, Заявка: Split, Заявка: OpenWithTasks, Заявка: PlanTasks, Заявка: RepeatTasks
   New --> Done: Finish
   New --> Cancelled: Cancel
   Done --> [*]
@@ -988,6 +988,9 @@ stateDiagram-v2
 | [Заявка: Escalate](#escalate) (создаёт другой агрегат) (ветка 1) | `previousId` указан | New | сценариев: 1 · [примеры](#transition-task-create-case-escalate-same) |
 | [Заявка: Escalate](#escalate) (создаёт другой агрегат) (ветка 2) | иначе | New | сценариев: 1 · [примеры](#transition-task-create-case-escalate-else) |
 | [Заявка: Split](#split) (создаёт другой агрегат) | — | New | сценариев: 2 · [примеры](#transition-task-create-case-split-else) |
+| [Заявка: OpenWithTasks](#openwithtasks) (создаёт другой агрегат) | item.`note` ≠ пусто | New | сценариев: 1 · [примеры](#transition-task-create-case-openwithtasks-else) |
+| [Заявка: PlanTasks](#plantasks) (создаёт другой агрегат) | — | New | сценариев: 1 · [примеры](#transition-task-create-case-plantasks-else) |
+| [Заявка: RepeatTasks](#repeattasks) (создаёт другой агрегат) | item.`status` = «Done» | New | сценариев: 1 · [примеры](#transition-task-create-case-repeattasks-else) |
 
 **Переходы**
 
@@ -1007,6 +1010,9 @@ stateDiagram-v2
 - <a id="transition-task-create-case-escalate-same"></a><a id="transition-task-create-6"></a>Создание → [Заявка: Escalate](#escalate) (ветка 1) → «New»: [Эскалация связанной заявки — подзадача и связь с прежней](scenarios.md#sc-l49-escalate-linked): Clerk
 - <a id="transition-task-create-case-escalate-else"></a><a id="transition-task-create-7"></a>Создание → [Заявка: Escalate](#escalate) (ветка 2) → «New»: [Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)](scenarios.md#sc-l49-escalate): Clerk
 - <a id="transition-task-create-case-split-else"></a><a id="transition-task-create-8"></a>Создание → [Заявка: Split](#split) → «New»: [Список созданных — подзадача и связь, по порядку](scenarios.md#sc-l49-split-linked): Clerk; [Список созданных — связь по условию не создаётся](scenarios.md#sc-l49-split): Clerk
+- <a id="transition-task-create-case-openwithtasks-else"></a><a id="transition-task-create-9"></a>Создание → [Заявка: OpenWithTasks](#openwithtasks) → «New»: [Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)](scenarios.md#sc-with-tasks-ok): System
+- <a id="transition-task-create-case-plantasks-else"></a><a id="transition-task-create-10"></a>Создание → [Заявка: PlanTasks](#plantasks) → «New»: [Подзадачи списком](scenarios.md#sc-plan-tasks-ok): Clerk
+- <a id="transition-task-create-case-repeattasks-else"></a><a id="transition-task-create-11"></a>Создание → [Заявка: RepeatTasks](#repeattasks) → «New»: [Повторяются только выполненные подзадачи](scenarios.md#sc-repeat-tasks-ok): Clerk
 - <a id="transition-task-new-finish-else"></a><a id="transition-task-0"></a>«New» → [Finish](#finish) → «Done»: [Завершить подзадачу открытой заявки](scenarios.md#sc-finish-ok): Clerk; [(проверка инструмента) нечисловой id отклоняется](scenarios.md#sc-given-bad-id): Clerk; [Заявка ссылается на подзадачу, подзадача — на заявку](scenarios.md#sc-l34-cycle): Clerk; [Две подзадачи одной заявки, сама заявка — после них](scenarios.md#sc-l34-dangling-then-given): Clerk; [Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)](scenarios.md#sc-key-case-refs): Clerk; [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие](scenarios.md#sc-l112-case-flow): [шаг 3](scenarios.md#sc-l112-case-flow.3) — Clerk; [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged](scenarios.md#sc-l113-flow-guarantees): [шаг 1](scenarios.md#sc-l113-flow-guarantees.1) — Clerk
 - <a id="transition-task-new-cancel-else"></a><a id="transition-task-1"></a>«New» → [Cancel](#cancel) → «Cancelled»: [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok): вложенный вызов (инициатор — Clerk); [Подзадача ссылается на заявку, которой нет в given](scenarios.md#sc-l34-dangling): System; [(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи](scenarios.md#sc-l113-close-guarantees): вложенный вызов (инициатор — Clerk)
 
@@ -1014,7 +1020,7 @@ stateDiagram-v2
 
 <a id="task-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
 
-- Точки анализа: объявленный начальный «New»; [Заявка: AddTask](#addtask) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: AddTaskTaken](#addtasktaken) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Remark](#remark) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Plan](#plan) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Fork](#fork) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Escalate](#escalate) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Split](#split) (создаёт другой агрегат — если достижим его исходный статус).
+- Точки анализа: объявленный начальный «New»; [Заявка: AddTask](#addtask) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: AddTaskTaken](#addtasktaken) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Remark](#remark) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Plan](#plan) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Fork](#fork) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Escalate](#escalate) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: Split](#split) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: OpenWithTasks](#openwithtasks) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: PlanTasks](#plantasks) (создаёт другой агрегат — если достижим его исходный статус); [Заявка: RepeatTasks](#repeattasks) (создаёт другой агрегат — если достижим его исходный статус).
 - От создания достижимы все статусы: «New», «Done», «Cancelled».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
 - Условия зависят от данных и разобраны не полностью у [Finish](#finish): их ветки остаются в графе, переход возможен, но не доказан.
@@ -1184,14 +1190,14 @@ stateDiagram-v2
 
 ### 7.1. Статусы
 
-**Создание:** [Open](#open) → «Open». Объявленный начальный статус (`@initial`) — «Open».
+**Создание:** [Open](#open) → «Open»; [OpenWithTasks](#openwithtasks) → «Open». Объявленный начальный статус (`@initial`) — «Open».
 
 ```mermaid
 stateDiagram-v2
   %% specscript:status Case
   state "Open" as Open
   state "Closed" as Closed
-  [*] --> Open: Open
+  [*] --> Open: Open, OpenWithTasks
   Open --> Closed: Close
   Closed --> [*]
 ```
@@ -1205,6 +1211,7 @@ stateDiagram-v2
 | Действие | Условие | В статус | Подтверждено |
 | --- | --- | --- | --- |
 | [Open](#open) | — | Open | сценариев: 4 · [примеры](#transition-case-create-case-open-else) |
+| [OpenWithTasks](#openwithtasks) | — | Open | сценариев: 2 · [примеры](#transition-case-create-case-openwithtasks-else) |
 
 **Переходы**
 
@@ -1215,13 +1222,14 @@ stateDiagram-v2
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
 - <a id="transition-case-create-case-open-else"></a><a id="transition-case-create-0"></a>Создание → [Open](#open) → «Open»: [Открыть заявку — id выдаёт код (UUID)](scenarios.md#sc-open-ok): Clerk; [Номера заявок из given заняты — новая получает следующий](scenarios.md#sc-l34-number-next): Clerk; [Повтор — фабрика создаёт связь, если указано предыдущее обращение](scenarios.md#sc-l36-repeat): Clerk; [Без предыдущего обращения связи нет](scenarios.md#sc-l36-no-repeat): Clerk
+- <a id="transition-case-create-case-openwithtasks-else"></a><a id="transition-case-create-1"></a>Создание → [OpenWithTasks](#openwithtasks) → «Open»: [Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)](scenarios.md#sc-with-tasks-ok): System; [Пустой список — только заявка](scenarios.md#sc-with-tasks-none): System
 - <a id="transition-case-open-close-else"></a><a id="transition-case-0"></a>«Open» → [Close](#close) → «Closed»: [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok): Clerk; [Момент закрытия — время команды (в поясе сценария)](scenarios.md#sc-time-close-at): Clerk; [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие](scenarios.md#sc-l112-case-flow): [шаг 5](scenarios.md#sc-l112-case-flow.5) — Clerk; [(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи](scenarios.md#sc-l113-close-guarantees): Clerk; [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged](scenarios.md#sc-l113-flow-guarantees): [шаг 2](scenarios.md#sc-l113-flow-guarantees.2) — Clerk
 
 </details>
 
 <a id="case-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
 
-- Точки анализа: объявленный начальный «Open»; [Open](#open) → «Open».
+- Точки анализа: объявленный начальный «Open»; [Open](#open) → «Open»; [OpenWithTasks](#openwithtasks) → «Open».
 - От создания достижимы все статусы: «Open», «Closed».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
 - Условия зависят от данных и разобраны не полностью у [Close](#close), [RequestExtension](#requestextension), [SetKind](#setkind), [SetChannels](#setchannels), [Archive](#archive), [UpdateExtra](#updateextra), [ReleaseCase](#releasecase), [AttachUnit](#attachunit): их ветки остаются в графе, переход возможен, но не доказан.
@@ -1231,10 +1239,10 @@ stateDiagram-v2
 
 ### 7.2. Что можно в каждом статусе
 
-| Статус | [AddTask](#addtask) | [AddTaskTaken](#addtasktaken) | [Remark](#remark) | [Close](#close) | [Plan](#plan) | [Fork](#fork) | [StartReview](#startreview) | [RequestExtension](#requestextension) | [SetKind](#setkind) | [SetChannels](#setchannels) | [Escalate](#escalate) | [Split](#split) | [Archive](#archive) | [SetDeadline](#setdeadline) | [UpdateExtra](#updateextra) | [Retitle](#retitle) | [TakeCase](#takecase) | [ReleaseCase](#releasecase) | [AttachUnit](#attachunit) | [GiveCase](#givecase) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Open | ✓ | ✓ | ✓ | → Closed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ CaseNotClosed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Closed | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✓ | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ CaseNotOpen | ✗ CaseNotOpen | ✗ RecordClosed (конечный) |
+| Статус | [AddTask](#addtask) | [AddTaskTaken](#addtasktaken) | [Remark](#remark) | [Close](#close) | [Plan](#plan) | [Fork](#fork) | [StartReview](#startreview) | [RequestExtension](#requestextension) | [SetKind](#setkind) | [SetChannels](#setchannels) | [Escalate](#escalate) | [Split](#split) | [Archive](#archive) | [SetDeadline](#setdeadline) | [UpdateExtra](#updateextra) | [Retitle](#retitle) | [TakeCase](#takecase) | [PlanTasks](#plantasks) | [RepeatTasks](#repeattasks) | [ReleaseCase](#releasecase) | [AttachUnit](#attachunit) | [GiveCase](#givecase) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open | ✓ | ✓ | ✓ | → Closed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ CaseNotClosed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Closed | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✓ | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ RecordClosed (конечный) | ✗ CaseNotOpen | ✗ CaseNotOpen | ✗ CaseNotOpen | ✗ CaseNotOpen | ✗ RecordClosed (конечный) |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
@@ -1652,6 +1660,52 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`kno_case.owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
 - **Примеры:** [Участник берёт заявку себе — сотрудника нет в given](scenarios.md#sc-l44-take)
+
+<a id="openwithtasks"></a>
+
+#### OpenWithTasks
+
+Заявка сразу с подзадачами: по одной на строку списка, в той же транзакции (createsEach у фабрики; без маршрута).
+
+- **Кто:** система.
+- **Параметры:** *title* (строка), *tasks* (список: PlannedTask).
+- **Создаёт:** «Заявка» в статусе «Open»; id — новый.
+- **Меняет:** `название` ← *title*; `unitIds` ← пусто; `tags` ← пусто; `kind` ← «Запрос»; `inChannel` ← «Портал»; для каждого из *tasks*, где `plannedtask.note` ≠ пусто создаёт: task в статусе «New» (ссылка `caseId`; `note` ← `plannedtask.note`, `срок` ← endOfDay(`plannedtask.dueOn`)).
+- **События:** [CaseOpened](#caseopened), [TaskAdded](#taskadded) (о созданном).
+- **Где это видно:**
+   - переходы: [создание → Open](#case-states "fsm-Case-create-1")
+   - колонки: [`kno_case.title`](schema.md#t-kno_case "erc-kno_case-title"), [`case_unit_ids.value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value"), [`kno_case.tags`](schema.md#t-kno_case "erc-kno_case-tags"), [`kno_case.kind`](schema.md#t-kno_case "erc-kno_case-kind"), [`kno_case.in_channel`](schema.md#t-kno_case "erc-kno_case-in_channel"), [`kno_case.status`](schema.md#t-kno_case "erc-kno_case-status")
+- **Примеры:** [Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)](scenarios.md#sc-with-tasks-ok) · [Пустой список — только заявка](scenarios.md#sc-with-tasks-none)
+
+<a id="plantasks"></a>
+
+#### PlanTasks
+
+Добавить подзадачи списком: список структур в теле запроса.
+
+- **Кто:** Clerk.
+- **Параметры:** *tasks* (список: PlannedTask).
+- **Когда:** «Open» — статус не меняется.
+- **Отказ по статусу:** «Closed» — [CaseNotOpen](#casenotopen).
+- **Меняет:** для каждого из *tasks* создаёт: task в статусе «New» (ссылка `caseId`; `note` ← `plannedtask.note`, `срок` ← endOfDay(`plannedtask.dueOn`)).
+- **События:** [TaskAdded](#taskadded) (о созданном).
+- **Примеры:** [Подзадачи списком](scenarios.md#sc-plan-tasks-ok)
+- **Отказы:** [К закрытой заявке подзадачи не добавить](scenarios.md#sc-plan-tasks-closed) (CaseNotOpen)
+
+<a id="repeattasks"></a>
+
+#### RepeatTasks
+
+Повторить выполненные подзадачи: новая на каждую (createsEach по связи).
+
+- **Кто:** Clerk.
+- **Параметры:** *dueOn* (момент (дата и время)).
+- **Когда:** «Open» — статус не меняется.
+- **Отказ по статусу:** «Closed» — [CaseNotOpen](#casenotopen).
+- **Меняет:** для каждого из `tasks`, где `task.status` = «Done» создаёт: task в статусе «New» (ссылка `caseId`; `note` ← "повтор: `task.note`", `срок` ← *dueOn*, `parentTaskId` ← `task.id`).
+- **События:** [TaskAdded](#taskadded) (о созданном).
+- **Примеры:** [Повторяются только выполненные подзадачи](scenarios.md#sc-repeat-tasks-ok)
+- **Отказы:** [У закрытой заявки повторять нельзя](scenarios.md#sc-repeat-tasks-closed) (CaseNotOpen)
 
 <a id="releasecase"></a>
 
@@ -4793,7 +4847,7 @@ stateDiagram-v2
 ### CaseOpened
 
 - **Поля:** заявка — `caseId` (строка), название — `title` (строка).
-- **Публикуют:** [Open](#open).
+- **Публикуют:** [Open](#open), [OpenWithTasks](#openwithtasks).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="taskadded"></a>
@@ -4801,7 +4855,7 @@ stateDiagram-v2
 ### TaskAdded
 
 - **Поля:** task — `taskId` (строка), заявка — `caseId` (строка), вывод — `note` (строка), срок — `dueOn` (момент (дата и время)).
-- **Публикуют:** [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Plan](#plan), [Escalate](#escalate), [Split](#split).
+- **Публикуют:** [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Plan](#plan), [Escalate](#escalate), [Split](#split), [OpenWithTasks](#openwithtasks), [PlanTasks](#plantasks), [RepeatTasks](#repeattasks).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="taskcancelled"></a>
@@ -4894,7 +4948,7 @@ stateDiagram-v2
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
-| <a id="casenotopen"></a>CaseNotOpen | `CaseNotOpen` | *пример:* [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) | [Finish](#finish), [Close](#close), [ReleaseCase](#releasecase), [AttachUnit](#attachunit), [RenamePeriod](#renameperiod) |
+| <a id="casenotopen"></a>CaseNotOpen | `CaseNotOpen` | *пример:* [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) | [Finish](#finish), [Close](#close), [PlanTasks](#plantasks), [RepeatTasks](#repeattasks), [ReleaseCase](#releasecase), [AttachUnit](#attachunit), [RenamePeriod](#renameperiod) |
 | <a id="reviewexists"></a>ReviewExists | `ReviewExists` | *пример:* [Вторую проверку той же заявки не начать](scenarios.md#sc-l66-start-review-twice) |  |
 | <a id="recordclosed"></a>RecordClosed | `RecordClosed` | *пример:* [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3](scenarios.md#sc-l113-flow-guarantees.3) | [FinishReview](#finishreview), [Rescore](#rescore), [Annotate](#annotate), [Finish](#finish), [Cancel](#cancel), [AddTask](#addtask), [AddTaskTaken](#addtasktaken), [Remark](#remark), [Close](#close), [Plan](#plan), [Fork](#fork), [StartReview](#startreview), [RequestExtension](#requestextension), [SetKind](#setkind), [SetChannels](#setchannels), [Escalate](#escalate), [Split](#split), [SetDeadline](#setdeadline), [UpdateExtra](#updateextra), [Retitle](#retitle), [TakeCase](#takecase), [GiveCase](#givecase), [Allocate](#allocate), [Remind](#remind), [RemindLater](#remindlater), [ShiftDeadline](#shiftdeadline), [CloseTicket](#closeticket) |
 | <a id="duplicatecase"></a>DuplicateCase | `DuplicateCase` | *пример:* [Такая заявка подразделения уже есть — отказ (длинное имя индекса)](scenarios.md#sc-l34-duplicate) |  |

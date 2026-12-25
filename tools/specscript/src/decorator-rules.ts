@@ -54,7 +54,7 @@ const INSTEAD: Record<string, string> = {
 const CREATES = ['link', 'backlink', 'copy', 'set', 'id', 'when', 'as', 'emits'];
 const CALL = ['command', 'when', 'args'];
 const KEYS: Record<string, string[]> = {
-  branch: ['name', 'when', 'to', 'emits', 'set', 'invokes', 'args', 'invokesEach', 'creates'],
+  branch: ['name', 'when', 'to', 'emits', 'set', 'invokes', 'args', 'invokesEach', 'creates', 'createsEach'],
   creates: CREATES, invariant: ['database'], factory: ['id'], timer: ['view', 'every', 'at'], dictionaryLabels: ['title', 'create', 'update', 'active'],
 };
 const OPTIONS_AT: Record<string, number> = { branch: 0, creates: 2, invariant: 2, factory: 0, timer: 0, dictionaryLabels: 0 };
@@ -167,6 +167,7 @@ export function decoratorProblems(program: Program, report: Report) {
     const at = (key: string) => top.find(e => e.key === key);
     const each = (key: string, keys: string[]) => { const v = at(key)?.value; for (const c of itemsOf(v) ?? [v]) check(c, keys, `@branch, ${key}`); };
     each('creates', ['aggregate', 'status', ...CREATES]);
+    each('createsEach', ['aggregate', 'status', 'items', ...CREATES.filter(k => k !== 'as' && k !== 'backlink')]);
     each('invokes', CALL); each('invokesEach', CALL);
     if (at('args') && at('invokes')?.value.valueKind !== 'StringValue')
       report(`${title}: @branch — args ветки действует только вместе с invokes строкой; у вызова из списка свои args: [{ command, args }]`, at('args')!.node ?? d.node);

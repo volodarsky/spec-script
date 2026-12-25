@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { createCelGo, pascal, withInputs, goEnum, hasNotify, type T } from './cel-go.ts';
 import { bigList, bigOne } from './bigint.ts';
 import { consumers } from './events-contract.ts';
-import { branchesOf, loadIR } from './lib.ts';
+import { intRange, branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
 const PROJECT = projectOf();
 import { ref, objectOf as objectOfSchema, intSchema, enumValues } from './schema.ts';
@@ -122,8 +122,9 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
 // Поле обязательно, если оно обязательно в модели; исключение — boolean: отсутствие = false.
 // Формат проверяется здесь (дата), допустимость значения — в домене (enum, guards).
 
+const itemReq = (model: string) => `${model}RequestItem`;
 function reqType(f: any): string {
-  const why = requestProblem(f);   // check сообщает это раньше, с местом в модели
+  const why = requestProblem(f, ir.types);   // check сообщает это раньше, с местом в модели
   if (why) throw new Error(`HTTP: ${why}`);
   switch (f.type) {
     case 'string': case 'plainDate': case 'utcDateTime': case 'enum': return '*string';
@@ -131,8 +132,9 @@ function reqType(f: any): string {
     case 'int': return '*int64';
     case 'boolean': return '*bool';
     case 'list': {
-      // список простых значений (id, строки, числа); список структур через HTTP пока не принимается
+      // список простых значений (id, строки, числа) или структур из простых значений
       const e = f.of;
+      if (e.type === 'model') return `*[]${itemReq(e.model)}`;
       return bigList(f) ? '*specrt.BigInts' : '*[]' + (e.type === 'int' ? 'int64' : 'string');
     }
     default: return '*string';   // ссылка
@@ -140,20 +142,44 @@ function reqType(f: any): string {
 }
 
 // Одинаковая проверка даты и приведение момента к UTC для тела POST и параметров GET.
-function timeInput(n: string, f: { type: string; optional?: boolean }, result: string) {
+// at — имя поля в ответе об ошибке (выражение Go): у элемента списка — с номером
+function timeInput(n: string, f: { type: string; optional?: boolean }, result: string, at = q(n)) {
   const field = 'in.' + pascal(n);
   if (f.type === 'plainDate') return f.optional
-    ? `\tif ${field} != nil {\n\t\tif err = specrt.Date(${q(n)}, *${field}); err != nil {\n\t\t\treturn ${result}, err\n\t\t}\n\t}\n`
-    : `\tif err = specrt.Date(${q(n)}, ${field}); err != nil {\n\t\treturn ${result}, err\n\t}\n`;
+    ? `\tif ${field} != nil {\n\t\tif err = specrt.Date(${at}, *${field}); err != nil {\n\t\t\treturn ${result}, err\n\t\t}\n\t}\n`
+    : `\tif err = specrt.Date(${at}, ${field}); err != nil {\n\t\treturn ${result}, err\n\t}\n`;
   if (f.type === 'utcDateTime') return f.optional
-    ? `\tif ${field} != nil {\n\t\tm, err := specrt.ParseMoment(${q(n)}, *${field})\n\t\tif err != nil {\n\t\t\treturn ${result}, err\n\t\t}\n\t\t${field} = &m\n\t}\n`
-    : `\tif ${field}, err = specrt.ParseMoment(${q(n)}, ${field}); err != nil {\n\t\treturn ${result}, err\n\t}\n`;
+    ? `\tif ${field} != nil {\n\t\tm, err := specrt.ParseMoment(${at}, *${field})\n\t\tif err != nil {\n\t\t\treturn ${result}, err\n\t\t}\n\t\t${field} = &m\n\t}\n`
+    : `\tif ${field}, err = specrt.ParseMoment(${at}, ${field}); err != nil {\n\t\treturn ${result}, err\n\t}\n`;
   return '';
+}
+
+// Элемент списка структур в теле команды. Простой параметр проверяет домен; значение внутри структуры он не проверяет —
+// поэтому здесь: обязательность, значения enum, диапазон int32/int16, формат даты и момента. Место — «lines[1].code».
+function requestItem(model: string): string {
+  const R = itemReq(model), fields = Object.entries<any>(ir.types[model]);
+  let s = `// ${R} — элемент списка ${model} в теле команды.\ntype ${R} struct {\n${fields.map(([n, f]) => `\t${pascal(n)} ${reqType(f)} ${tag(n)}`).join('\n')}\n}\n\n` +
+    `func (r ${R}) input(at string) (in domain.${model}, err error) {\n`;
+  for (const [n, f] of fields) {
+    const P = pascal(n), at = `at+${q(`.${n}`)}`, v = f.optional ? `*in.${P}` : `in.${P}`, set = f.optional ? `in.${P} != nil && ` : '';
+    const fail = (cond: string, why: string) => `\tif ${set}${cond} {\n\t\treturn in, specrt.Invalid(${at}, ${why})\n\t}\n`;
+    const from = f.type === 'enum' ? `(*domain.${goEnum(ir, f.enum)})(r.${P})` : `r.${P}`;
+    if (f.optional) s += `\tin.${P} = ${from}\n`;
+    else if (f.type === 'boolean') s += `\tin.${P} = specrt.Deref(r.${P}) // нет поля — false\n`;
+    else s += `\tif in.${P}, err = specrt.Required(${at}, ${from}); err != nil {\n\t\treturn in, err\n\t}\n`;
+    if (f.type === 'enum') s += fail(`!specrt.OneOf(${v}, ${f.values.map((x: string) => `domain.${goEnum(ir, f.enum)}${x}`).join(', ')})`, `"oneOf", ${q(f.values.join(', '))}`);
+    const range = f.type === 'int' ? intRange(f.bits) : undefined;
+    if (range) s += fail(`${f.optional ? '(' : ''}${v} < ${range[0]} || ${v} > ${range[1]}${f.optional ? ')' : ''}`, `"range", ${q(`int${f.bits}`)}`);
+    s += timeInput(n, f, 'in', at);
+  }
+  return s + `\treturn in, nil\n}\n\n`;
 }
 
 // команды, которые вызывает сообщение Kafka (профиль: events.consume): маршрута может и не быть, а данные разбираются так же
 const consumed = [...new Set(consumers(ir, loadProfile()).map(c => `${c.aggregate}.${c.command}`))].map(x => { const [agg, cmd] = x.split('.'); return { agg, cmd }; });
-for (const r of [...routes.commands, ...consumed.filter(c => !routes.commands.some(r => r.agg === c.agg && r.cmd === c.cmd))] as { agg: string; cmd: string; path?: string }[]) {
+const requests = [...routes.commands, ...consumed.filter(c => !routes.commands.some(r => r.agg === c.agg && r.cmd === c.cmd))] as { agg: string; cmd: string; path?: string }[];
+for (const model of new Set(requests.flatMap(r => Object.values<any>(ir.aggregates[r.agg].commands[r.cmd].params)).filter(f => f.type === 'list' && f.of.type === 'model').map(f => f.of.model as string))) dto += requestItem(model);
+for (const r of requests) {
   const c = ir.aggregates[r.agg].commands[r.cmd];
   const params = Object.entries<any>(c.params);
   const R = `${r.cmd}Request`;
@@ -161,7 +187,7 @@ for (const r of [...routes.commands, ...consumed.filter(c => !routes.commands.so
   // Строгий разбор при чтении без изменения публичных типов DTO и тегов записи.
   // Список @bigint уже разбирается через specrt.BigInts.
   const strict = params.flatMap(([n, f]) => {
-    const decoder = bigOne(f) ? 'specrt.BigInt' : f.type === 'list' && !bigList(f)
+    const decoder = bigOne(f) ? 'specrt.BigInt' : f.type === 'list' && f.of.type !== 'model' && !bigList(f)
       ? `specrt.InputList[${f.of.type === 'int' ? 'int64' : 'string'}]` : undefined;
     return decoder ? [{ field: pascal(n), key: tag(n), decoder, target: reqType(f) }] : [];
   });
@@ -197,6 +223,9 @@ ${strict.map(p => `  r.${p.field} = (${p.target})(wire.${p.field})`).join('\n')}
       dto += `\tin.${P} = specrt.Deref(r.${P}) // нет поля — false\n`;
     } else if (!bodyRequired(f)) {   // Record<unknown>
       dto += `\tin.${P} = r.${P}\n\tif in.${P} == nil { // нет поля — пустой набор\n\t\tin.${P} = map[string]any{}\n\t}\n`;
+    } else if (f.type === 'list' && f.of.type === 'model') {
+      dto += `\tif r.${P} == nil {\n\t\treturn in, specrt.Invalid(${q(n)}, "required")\n\t}\n` +
+        `\tin.${P} = make([]domain.${f.of.model}, len(*r.${P}))\n\tfor i, e := range *r.${P} {\n\t\tif in.${P}[i], err = e.input(fmt.Sprintf(${q(`${n}[%d]`)}, i)); err != nil {\n\t\t\treturn in, err\n\t\t}\n\t}\n`;
     } else if (f.type === 'list' && f.of.type === 'enum') {
       dto += `\tif r.${P} == nil {\n\t\treturn in, specrt.Invalid(${q(n)}, "required")\n\t}\n` +
         `\tin.${P} = specrt.FromStrings[domain.${goEnum(ir, f.of.enum)}](*r.${P})\n`;

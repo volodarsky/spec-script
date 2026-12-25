@@ -117,11 +117,12 @@ test('то, что Postgres или HTTP не примет, называет chec
   assert.equal(list.ok, false);
   assert.match(list.out, /Pay\.r\.tags: список внутри структуры R/);
   assert.ok(spec(project(pay('b: int64; tags: string[];'), 'memory'), 'check').ok, 'в памяти список внутри структуры хранится');
-  const params = (cmd: string, view = '') => spec(project(`model R { b: int64; }\n${AGG} @sample(#{ id: "pay_1" })\nmodel Pay { id: string; @status status: St; b: int64; }
+  const params = (cmd: string, view = '') => spec(project(`model R { b: int64; }\nmodel Deep { n: int64; r: R; }\n${AGG} @sample(#{ id: "pay_1" })\nmodel Pay { id: string; @status status: St; b: int64; }
 @commands(Pay) interface C { @by(Actor.Clerk) @from(St.Open) @to(St.Done) Close(${cmd}): void; }
 @views(Pay) interface V { @by(Actor.Clerk) @filter("self.b > 0") @orderBy("id") L(${view}): Pay[]; }\n`, 'memory'), 'check').out;
   assert.match(params('r?: R'), /tsp\/main\.tsp:\d+:\d+: Pay\.Close\(r\): структура R параметром в запросе не поддержана/);
-  assert.match(params('rs: R[]'), /Pay\.Close\(rs\): список структур/);
+  assert.doesNotMatch(params('rs: R[]'), /список структур/, 'список структур из простых значений — в теле команды (1.63)');
+  assert.match(params('rs: Deep[]'), /Pay\.Close\(rs\): список структур Deep: поле «r»/);
   assert.match(params('ns?: string[]'), /Pay\.Close\(ns\): необязательный список/);
   assert.match(params('', 'r: R'), /Pay\.L\(r\): структура R в строке запроса/);
   assert.match(params('', 'ns: int64[]'), /Pay\.L\(ns\): в строке запроса — только список строк/);

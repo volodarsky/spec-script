@@ -4,7 +4,7 @@
 import { parse, SyntaxKind, visitChildren } from '@typespec/compiler/ast';
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Pair } from 'yaml';
 import { withInputs, type Scope, type T } from './cel-go.ts';
-import { commandScopes, eventFieldType, itemScope, notifyScope, recordScope, viewScopes } from './expr-scope.ts';
+import { elementScope, commandScopes, eventFieldType, itemScope, notifyScope, recordScope, viewScopes } from './expr-scope.ts';
 import { createEditorCel, type CelContext, type Option } from './editor-cel.ts';
 import { paramField } from './scenario-ids.ts';
 
@@ -76,8 +76,9 @@ function content(text: string, node: any): { value: string; at: (i: number) => n
 }
 
 const KEYS: Record<string, Record<string, string>> = {
-  branch: { name: 'имя ветки', when: 'условие (CEL)', to: 'статус после', emits: 'события', set: 'поля: значения (CEL)', invokes: 'команды связанных', args: 'параметры вызова', invokesEach: 'команда каждого из связи', creates: 'новые записи' },
+  branch: { name: 'имя ветки', when: 'условие (CEL)', to: 'статус после', emits: 'события', set: 'поля: значения (CEL)', invokes: 'команды связанных', args: 'параметры вызова', invokesEach: 'команда каждого из связи', creates: 'новые записи', createsEach: 'новая запись на каждый элемент списка' },
   creates: { as: 'имя созданного', when: 'условие (CEL)', aggregate: 'вид записи', status: 'статус', link: 'поле новой записи со ссылкой на эту', backlink: 'поле этой записи, куда писать id новой', copy: 'поля как есть', set: 'поля: значения (CEL)', id: 'id новой записи (CEL)', emits: 'события о созданной' },
+  createsEach: { items: 'список: параметр, связь или поле (CEL)', when: 'какие элементы (CEL, item)', aggregate: 'вид записи', status: 'статус', link: 'поле новой записи со ссылкой на эту', copy: 'поля как есть', set: 'поля: значения (CEL, item)', id: 'id новой записи (CEL, item)', emits: 'события о созданной' },
   invoke: { command: 'связь.Команда', when: 'условие (CEL)', args: 'параметры (CEL)' },
   notify: { to: 'кому (CEL)', text: 'текст (CEL)', when: 'условие (CEL)', link: 'куда ведёт (CEL)', key: 'ключ для снятия (CEL)', class: 'класс уведомления' },
   unnotify: { key: 'ключ уведомления (CEL)', when: 'условие (CEL)' },
@@ -177,11 +178,13 @@ export function createIndexer(ir0: any, sources: Sources) {
         const x = ctx(eachOf ? { ...sc.command, ...(t?.target ? itemScope(t.target) : {}) } : sc.created);
         object(n, keys('invoke'), (k, v) => { if (k === 'when') expression(v, { ...x, want: { k: 'bool' } }); if (k === 'args') args0(v, t, x); });
       };
-      const creates = (n: any, given?: string) => {
+      const creates = (n: any, given?: string, eachOf = false) => {
         const prop = (k: string) => (n?.kind === SyntaxKind.ObjectLiteral ? n.properties.find((p: any) => p.id?.sv === k)?.value : undefined);
-        const target = given ?? prop('aggregate')?.value ?? idText(prop('aggregate')), x = ctx({ ...sc.created, ...named0 });
+        const target = given ?? prop('aggregate')?.value ?? idText(prop('aggregate')), outer = ctx({ ...sc.created, ...named0 });
+        const x = eachOf ? ctx({ ...sc.created, ...named0, ...elementScope(ir, prop('items')?.value, { ...sc.created, ...named0 }) }) : outer;
         const status = aggregate(target)?.fields[aggregate(target)?.stateField]?.enum;
-        object(n, keys('creates'), (k, v) => {
+        object(n, keys(eachOf ? 'createsEach' : 'creates'), (k, v) => {
+          if (k === 'items') expression(v, outer);
           if (k === 'aggregate') named(v, a => `type:${a}`, () => Object.keys(ir.aggregates).map(a => ({ label: a, kind: 'type', detail: label(a), symbol: `type:${a}` })));
           if (k === 'status') named(v, s => status && `member:${status}.${s}`, () => values(status));
           if (k === 'when') expression(v, { ...x, want: { k: 'bool' } });
@@ -219,6 +222,7 @@ export function createIndexer(ir0: any, sources: Sources) {
             if (k === 'invokes') each(v, x => invoke(x, false, outer));
             if (k === 'invokesEach') each(v, x => invoke(x, true));
             if (k === 'creates') each(v, x => creates(x));
+            if (k === 'createsEach') each(v, x => creates(x, undefined, true));
           });
         }
       }

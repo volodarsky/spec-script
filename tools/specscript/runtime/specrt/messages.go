@@ -17,6 +17,8 @@ var Messages = map[string]string{
 	"integerRange": "ожидается целое от -9007199254740991 до 9007199254740991",
 	"bool":         "ожидается true или false",
 	"unknownParam": "неизвестный параметр",
+	"oneOf":        "ожидается одно из: %s",
+	"range":        "вне диапазона %s",
 	"limitMin":     "не меньше 1",
 	"notNegative":  "after, before и limit — не меньше 0",
 	"oneOrder":     "after и before — только одно: порядок выбирается одним курсором",

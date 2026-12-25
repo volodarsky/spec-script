@@ -62,6 +62,18 @@ export function viewScopes(ir: any, an: string, vn: string): { guard: Scope; rec
   return { guard: { ...base, ...relScope({}, '', a.views[vn]) }, record: { ...base, ...selfOf(an), ...readScope(a, an) } };
 }
 export const itemScope = (aggregate: string): Scope => ({ item: { go: 'item', type: { k: 'model', name: aggregate }, kind: 'item' } });
+// item в createsEach — элемент списка items. Список с ошибкой — без item: о ней скажет проверка самого списка (ir.ts)
+export function elementScope(ir: any, items: string | undefined, scope: Scope, assume?: string): Scope {
+  try {
+    const { type } = createCelTyped(ir).resolve(items!, scope, undefined, assume);
+    return type.k === 'list' ? { item: { go: 'item', type: type.of, kind: 'item' } } : {};
+  } catch { return {}; }
+}
+// вид элемента createsEach (агрегат или структура) — для подписей; у списка значений вида нет
+export function elementModel(ir0: IR, an: string, cn: string, items: string): string | undefined {
+  const ir = withInputs(ir0), t = elementScope(ir, items, commandScopes(ir, an, cn).created).item?.type;
+  return t?.k === 'model' ? t.name : undefined;
+}
 export const notifyScope = (ir: any, event: string): Scope => ({ ...eventScope(ir, event), ...NOW });
 
 export function scopedExpressions(ir0: IR): ScopedExpr[] {
@@ -121,7 +133,9 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
         // созданные раньше в ветке — по имени (as)
         const named: Scope = {};
         createsOf(b).forEach((cr: any, ci: number) => {
-          const cw = allOf(b.when, cr.when), s: Scope = { ...csc, ...named }, o = owner({ branch: bi, create: ci });
+          const cw = allOf(b.when, cr.when), o = owner({ branch: bi, create: ci }), base: Scope = { ...csc, ...named };
+          add(`${br}.creates#${ci}.items`, cr.items, base, o, undefined, bw);
+          const s: Scope = cr.items === undefined ? base : { ...base, ...elementScope(ir, cr.items, base, bw) };
           for (const [f, e] of Object.entries(cr.set ?? {})) add(`${br}.creates#${ci}.set.${f}`, e, s, o, fieldT(ir.aggregates[cr.aggregate]?.fields[f]), cw);
           add(`${br}.creates#${ci}.id`, cr.id, s, o, { k: 'string' }, cw);
           add(`${br}.creates#${ci}.when`, cr.when, s, o, { k: 'bool' }, bw);

@@ -638,7 +638,7 @@ for (const [name, a] of aggs) {
       // создаваемые — по порядку записи; переменные первого — n, doCreate (как при одном), следующих — n2, doCreate2…
       const crs = createsOf(b), nv = (k: number) => `n${k ? k + 1 : ''}`, dv = (k: number) => `doCreate${k ? k + 1 : ''}`;
       // события о созданных по условию копятся по порядку создания и идут после событий самого агрегата
-      const buffered = crs.some(cr => cr.when && cr.emits?.length);
+      const buffered = crs.some(cr => (cr.when || cr.items !== undefined) && cr.emits?.length);
       let bufferedDone = false;
       const bufferedVar = () => { if (buffered && !bufferedDone) { bufferedDone = true; o += `${indent}var createdEvents []${RT}.Event\n`; } };
       // creates.when: у обычной команды — по состоянию ДО команды; у фабрики — по новому агрегату после set.
@@ -728,9 +728,15 @@ for (const [name, a] of aggs) {
           bufferedVar();
           const k = p.index!, cr = crs[k], T = cr.aggregate, tgt = ir.aggregates[T], n = nv(k);
           outerOf[k] = indent;
-          if (cr.when) { o += `${indent}if ${deferred[k] ? boolExpr(cr.when, crAt(k, 'when', cr.when), b.when) : dv(k)} {\n`; indent += '\t'; }
+          if (cr.items !== undefined) {
+            // createsEach: по записи на элемент; закрывает цикл check-created. Элемент без чтений — без переменной
+            const uses = dependencies([cr.id, cr.when, ...Object.values(cr.set ?? {})]).roots.has('item');
+            o += `${indent}for ${uses ? '_, item := ' : ''}range ${cg.translate(cr.items, crAt(k, 'items', cr.items), undefined, b.when).code} { // ${written(cr.items)}\n`;
+            indent += '\t';
+            if (cr.when) o += `${indent}// ${written(cr.when)}\n${indent}if ${negatedBoolExpr(cr.when, crAt(k, 'when', cr.when), b.when)} {\n${indent}\tcontinue\n${indent}}\n`;
+          } else if (cr.when) { o += `${indent}if ${deferred[k] ? boolExpr(cr.when, crAt(k, 'when', cr.when), b.when) : dv(k)} {\n`; indent += '\t'; }
           o += `${indent}${n} := &${T}{${pascal(tgt.stateField)}: ${enumConst(tgt.fields[tgt.stateField].enum!, cr.status)}}\n`;
-          o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crAt(k, 'id', cr.id), undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = s.IDs.New(${q(T)}, x.ID)\n`;
+          o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crAt(k, 'id', cr.id), undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = s.IDs.New(${q(T)}, ${cr.items === undefined ? 'x.ID' : `${RT}.NthSource(x.ID, ${q(T)}, out.Created${F ? '[1:]' : ''})`})\n`;
           o += numbersGo(T, n, indent, [...cr.copy ?? [], ...Object.keys(cr.set ?? {})]);
           // списки — пустые, а не nil: так же, как после чтения из хранилища (JSON [] и в памяти, и в Postgres, и по HTTP)
           for (const [f, fd] of Object.entries<any>(tgt.fields)) if (fd.type === 'list' || fd.type === 'json') o += `${indent}${n}.${pascal(f)} = ${goType(fd)}{}\n`;
@@ -763,7 +769,8 @@ for (const [name, a] of aggs) {
           o += `${indent}out.Created = append(out.Created, ${RT}.Ref{Aggregate: ${q(T)}, ID: ${n}.ID})\n`;
           // события о созданном — только если создан; копятся по порядку создания (после — события самого агрегата, как в симуляторе)
           if (buffered) for (const e of cr.emits ?? []) o += appendEvent(indent, 'createdEvents', e, T, c, n);
-          if (cr.when) {
+          if (cr.items !== undefined) { indent = outerOf[k]; o += `${indent}}\n`; }
+          else if (cr.when) {
             // не создан — эффект агента всё равно вызывается, с nil
             indent = outerOf[k]; o += `${indent}}${needsHook(c) ? ` else if err := s.Fx.${name}.${cn}(x, nil, in); err != nil {\n${indent}\treturn nil, err\n${indent}}` : ''}\n`;
           }

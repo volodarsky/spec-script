@@ -157,9 +157,9 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 237, из них отказов 56. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 243, из них отказов 58. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (120, из них отказов 22)<ul><li><a href="#ch-case-main">1.1. Основное</a> (120, из них отказов 22)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-payment">6. Необязательная структура</a> (14, из них отказов 7)<ul><li><a href="#ch-payment-payment">6.1. Платёж</a> (14, из них отказов 7)</li></ul></li><li><a href="#ch-probe">7. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">8. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">8.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (126, из них отказов 24)<ul><li><a href="#ch-case-main">1.1. Основное</a> (126, из них отказов 24)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-payment">6. Необязательная структура</a> (14, из них отказов 7)<ul><li><a href="#ch-payment-payment">6.1. Платёж</a> (14, из них отказов 7)</li></ul></li><li><a href="#ch-probe">7. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">8. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">8.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -2654,8 +2654,359 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
   }
 }</pre></details>
 </article>
+<article class="card" id="sc-with-tasks-ok" data-search="with-tasks/ok заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createseach) openwithtasks openwithtasks заявка">
+<h4><span class="num">1.1.55.</span> Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#openwithtasks">OpenWithTasks</a> · <code>with-tasks/ok</code></p>
+<p class="lead">System выбирает действие «OpenWithTasks». Название: Переезд; tasks: note: позвонить · dueOn: 20.11.2026; note: пустая строка («») · dueOn: 20.11.2026; note: написать · dueOn: 21.11.2026. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-with-tasks-ok-t"><title id="flow-sc-with-tasks-ok-t">Кто: System → Создание: OpenWithTasks → Новая запись: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">System</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">OpenWithTasks</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Open</text></svg><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-with-tasks-ok-ev1-t"><title id="flow-sc-with-tasks-ok-ev1-t">События в записи сценария (очерёдность не проверяется): CaseOpened, TaskAdded, TaskAdded</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Событие</text><text x="90" y="42" text-anchor="middle">CaseOpened</text><rect class="node" x="216" y="1" width="180" height="53" rx="8"/><text class="small" x="306" y="22" text-anchor="middle">Событие</text><text x="306" y="42" text-anchor="middle">TaskAdded</text><rect class="node" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Событие</text><text x="522" y="42" text-anchor="middle">TaskAdded</text></svg><figcaption>Кто: System → Создание: OpenWithTasks → Новая запись: Open<br>События в записи сценария (очерёдность не проверяется): CaseOpened, TaskAdded, TaskAdded</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Заявка»</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div><div><dt>Название</dt><dd><b>Переезд</b></dd></div></dl></section><section class="part"><h6>Новая запись «Task»</h6><dl class="kv"><div><dt>Status</dt><dd><b>New</b></dd></div><div><dt>Note</dt><dd><b>позвонить</b></dd></div><div><dt>Срок</dt><dd><b>20.11.2026 23:59:59</b></dd></div></dl></section><section class="part"><h6>Новая запись «Task» №2</h6><dl class="kv"><div><dt>Status</dt><dd><b>New</b></dd></div><div><dt>Note</dt><dd><b>написать</b></dd></div><div><dt>Срок</dt><dd><b>21.11.2026 23:59:59</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>CaseOpened</dt><dd><b>поля не проверяются</b> <span class="note">CaseOpened</span></dd></div><div><dt>TaskAdded</dt><dd><b>note: позвонить</b> <span class="note">TaskAdded</span></dd></div><div><dt>TaskAdded</dt><dd><b>note: написать</b> <span class="note">TaskAdded</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · with-tasks/ok</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;with-tasks/ok&quot;,
+  &quot;title&quot;: &quot;Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)&quot;,
+  &quot;section&quot;: &quot;main&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;tasks&quot;: [
+        {
+          &quot;dueOn&quot;: &quot;2026-11-20&quot;,
+          &quot;note&quot;: &quot;позвонить&quot;
+        },
+        {
+          &quot;dueOn&quot;: &quot;2026-11-20&quot;,
+          &quot;note&quot;: &quot;&quot;
+        },
+        {
+          &quot;dueOn&quot;: &quot;2026-11-21&quot;,
+          &quot;note&quot;: &quot;написать&quot;
+        }
+      ],
+      &quot;title&quot;: &quot;Переезд&quot;
+    },
+    &quot;command&quot;: &quot;OpenWithTasks&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;status&quot;: &quot;Open&quot;,
+          &quot;title&quot;: &quot;Переезд&quot;
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Case&quot;
+      },
+      {
+        &quot;data&quot;: {
+          &quot;dueOn&quot;: &quot;2026-11-20T20:59:59Z&quot;,
+          &quot;note&quot;: &quot;позвонить&quot;,
+          &quot;status&quot;: &quot;New&quot;
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Task&quot;
+      },
+      {
+        &quot;data&quot;: {
+          &quot;dueOn&quot;: &quot;2026-11-21T20:59:59Z&quot;,
+          &quot;note&quot;: &quot;написать&quot;,
+          &quot;status&quot;: &quot;New&quot;
+        },
+        &quot;nth&quot;: 1,
+        &quot;type&quot;: &quot;Task&quot;
+      }
+    ],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;CaseOpened&quot;
+      },
+      {
+        &quot;data&quot;: {
+          &quot;note&quot;: &quot;позвонить&quot;
+        },
+        &quot;name&quot;: &quot;TaskAdded&quot;
+      },
+      {
+        &quot;data&quot;: {
+          &quot;note&quot;: &quot;написать&quot;
+        },
+        &quot;name&quot;: &quot;TaskAdded&quot;
+      }
+    ],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-with-tasks-none"><i class="yes" aria-hidden="true"></i>Пустой список — только заявка</a></nav>
+</article>
+<article class="card" id="sc-with-tasks-none" data-search="with-tasks/none пустой список — только заявка openwithtasks openwithtasks заявка">
+<h4><span class="num">1.1.56.</span> Пустой список — только заявка</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#openwithtasks">OpenWithTasks</a> · <code>with-tasks/none</code></p>
+<p class="lead">System выбирает действие «OpenWithTasks». Название: Переезд; tasks: пустой список. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-with-tasks-none-t"><title id="flow-sc-with-tasks-none-t">Кто: System → Создание: OpenWithTasks → Новая запись: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">System</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">OpenWithTasks</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>Кто: System → Создание: OpenWithTasks → Новая запись: Open</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Заявка»</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div><div><dt>Название</dt><dd><b>Переезд</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>CaseOpened</dt><dd><b>поля не проверяются</b> <span class="note">CaseOpened</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · with-tasks/none</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;with-tasks/none&quot;,
+  &quot;title&quot;: &quot;Пустой список — только заявка&quot;,
+  &quot;section&quot;: &quot;main&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;System&quot;,
+    &quot;args&quot;: {
+      &quot;tasks&quot;: [],
+      &quot;title&quot;: &quot;Переезд&quot;
+    },
+    &quot;command&quot;: &quot;OpenWithTasks&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;status&quot;: &quot;Open&quot;,
+          &quot;title&quot;: &quot;Переезд&quot;
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Case&quot;
+      }
+    ],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;CaseOpened&quot;
+      }
+    ],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-with-tasks-ok"><i class="yes" aria-hidden="true"></i>Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)</a></nav>
+</article>
+<article class="card" id="sc-plan-tasks-ok" data-search="plan-tasks/ok подзадачи списком plantasks plantasks заявка">
+<h4><span class="num">1.1.57.</span> Подзадачи списком</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#plantasks">PlanTasks</a> · <code>plan-tasks/ok</code></p>
+<p class="lead">Заявка case_1: Open. Clerk выбирает действие «PlanTasks». Tasks: note: позвонить · dueOn: 20.11.2026; note: написать · dueOn: 21.11.2026. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-plan-tasks-ok-t"><title id="flow-sc-plan-tasks-ok-t">До действия: Open → Действие: PlanTasks → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">PlanTasks</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-plan-tasks-ok-ev1-t"><title id="flow-sc-plan-tasks-ok-ev1-t">События в записи сценария (очерёдность не проверяется): TaskAdded, TaskAdded</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Событие</text><text x="90" y="42" text-anchor="middle">TaskAdded</text><rect class="node" x="216" y="1" width="180" height="53" rx="8"/><text class="small" x="306" y="22" text-anchor="middle">Событие</text><text x="306" y="42" text-anchor="middle">TaskAdded</text></svg><figcaption>До действия: Open → Действие: PlanTasks → Ожидается: Open<br>События в записи сценария (очерёдность не проверяется): TaskAdded, TaskAdded</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Id записи «Заявка» в сценарии не задан: case_1 — из образца модели</li></ul></details>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Заявка case_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Заявка case_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div></dl></section><section class="part"><h6>Новая запись «Task»</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_1</b></dd></div><div><dt>Note</dt><dd><b>позвонить</b></dd></div></dl></section><section class="part"><h6>Новая запись «Task» №2</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_2</b></dd></div><div><dt>Note</dt><dd><b>написать</b></dd></div><div><dt>Срок</dt><dd><b>21.11.2026 23:59:59</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>TaskAdded</dt><dd><b>поля не проверяются</b> <span class="note">TaskAdded</span></dd></div><div><dt>TaskAdded</dt><dd><b>поля не проверяются</b> <span class="note">TaskAdded</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · plan-tasks/ok</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;plan-tasks/ok&quot;,
+  &quot;title&quot;: &quot;Подзадачи списком&quot;,
+  &quot;section&quot;: &quot;main&quot;,
+  &quot;given&quot;: {
+    &quot;Case&quot;: [
+      {
+        &quot;status&quot;: &quot;Open&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;tasks&quot;: [
+        {
+          &quot;dueOn&quot;: &quot;2026-11-20&quot;,
+          &quot;note&quot;: &quot;позвонить&quot;
+        },
+        {
+          &quot;dueOn&quot;: &quot;2026-11-21&quot;,
+          &quot;note&quot;: &quot;написать&quot;
+        }
+      ]
+    },
+    &quot;command&quot;: &quot;PlanTasks&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;id&quot;: &quot;task_1&quot;,
+          &quot;note&quot;: &quot;позвонить&quot;
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Task&quot;
+      },
+      {
+        &quot;data&quot;: {
+          &quot;id&quot;: &quot;task_2&quot;,
+          &quot;dueOn&quot;: &quot;2026-11-21T20:59:59Z&quot;,
+          &quot;note&quot;: &quot;написать&quot;
+        },
+        &quot;nth&quot;: 1,
+        &quot;type&quot;: &quot;Task&quot;
+      }
+    ],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;TaskAdded&quot;
+      },
+      {
+        &quot;name&quot;: &quot;TaskAdded&quot;
+      }
+    ],
+    &quot;states&quot;: {
+      &quot;Case&quot;: [
+        {
+          &quot;status&quot;: &quot;Open&quot;
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-plan-tasks-closed"><i class="no" aria-hidden="true"></i>К закрытой заявке подзадачи не добавить <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-plan-tasks-closed" data-search="plan-tasks/closed к закрытой заявке подзадачи не добавить plantasks plantasks заявка">
+<h4><span class="num">1.1.58.</span> К закрытой заявке подзадачи не добавить</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#plantasks">PlanTasks</a> · <code>plan-tasks/closed</code></p>
+<p class="lead">Заявка case_1: Closed. Clerk пытается выполнить действие «PlanTasks». Tasks: note: позвонить · dueOn: 20.11.2026. Ожидается отказ: CaseNotOpen.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-plan-tasks-closed-t"><title id="flow-sc-plan-tasks-closed-t">До действия: Closed → Действие: PlanTasks → Ожидается отказ: CaseNotOpen</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Closed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">PlanTasks</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">CaseNotOpen</text></svg><figcaption>До действия: Closed → Действие: PlanTasks → Ожидается отказ: CaseNotOpen</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Id записи «Заявка» в сценарии не задан: case_1 — из образца модели</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> CaseNotOpen <code>CaseNotOpen</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус «Closed»</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Заявка case_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Closed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · plan-tasks/closed</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;plan-tasks/closed&quot;,
+  &quot;title&quot;: &quot;К закрытой заявке подзадачи не добавить&quot;,
+  &quot;section&quot;: &quot;main&quot;,
+  &quot;given&quot;: {
+    &quot;Case&quot;: [
+      {
+        &quot;status&quot;: &quot;Closed&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;tasks&quot;: [
+        {
+          &quot;dueOn&quot;: &quot;2026-11-20&quot;,
+          &quot;note&quot;: &quot;позвонить&quot;
+        }
+      ]
+    },
+    &quot;command&quot;: &quot;PlanTasks&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;CaseNotOpen&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-plan-tasks-ok"><i class="yes" aria-hidden="true"></i>Подзадачи списком</a></nav>
+</article>
+<article class="card" id="sc-repeat-tasks-ok" data-search="repeat-tasks/ok повторяются только выполненные подзадачи repeattasks repeattasks заявка">
+<h4><span class="num">1.1.59.</span> Повторяются только выполненные подзадачи</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#repeattasks">RepeatTasks</a> · <code>repeat-tasks/ok</code></p>
+<p class="lead">Заявка case_1: Open. Clerk выбирает действие «RepeatTasks». DueOn: 01.12.2026 13:00. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-repeat-tasks-ok-t"><title id="flow-sc-repeat-tasks-ok-t">До действия: Open → Действие: RepeatTasks → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RepeatTasks</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-repeat-tasks-ok-ev1-t"><title id="flow-sc-repeat-tasks-ok-ev1-t">События в записи сценария (очерёдность не проверяется): TaskAdded, TaskAdded</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Событие</text><text x="90" y="42" text-anchor="middle">TaskAdded</text><rect class="node" x="216" y="1" width="180" height="53" rx="8"/><text class="small" x="306" y="22" text-anchor="middle">Событие</text><text x="306" y="42" text-anchor="middle">TaskAdded</text></svg><figcaption>До действия: Open → Действие: RepeatTasks → Ожидается: Open<br>События в записи сценария (очерёдность не проверяется): TaskAdded, TaskAdded</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Id записи «Заявка» в сценарии не задан: case_1 — из образца модели</li></ul></details>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Заявка case_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Task task_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_1</b></dd></div><div><dt>Note</dt><dd><b>позвонить</b></dd></div><div><dt>Status</dt><dd><b>Done</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Task task_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_2</b></dd></div><div><dt>Note</dt><dd><b>ждать</b></dd></div><div><dt>Status</dt><dd><b>New</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Task task_3</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_3</b></dd></div><div><dt>Note</dt><dd><b>написать</b></dd></div><div><dt>Status</dt><dd><b>Done</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Заявка case_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div></dl></section><section class="part"><h6>Новая запись «Task»</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_4</b></dd></div><div><dt>Status</dt><dd><b>New</b></dd></div><div><dt>Note</dt><dd><b>повтор: позвонить</b></dd></div><div><dt>ParentTaskId</dt><dd><b>task_1</b></dd></div></dl></section><section class="part"><h6>Новая запись «Task» №2</h6><dl class="kv"><div><dt>Id</dt><dd><b>task_5</b></dd></div><div><dt>Status</dt><dd><b>New</b></dd></div><div><dt>Note</dt><dd><b>повтор: написать</b></dd></div><div><dt>ParentTaskId</dt><dd><b>task_3</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>TaskAdded</dt><dd><b>поля не проверяются</b> <span class="note">TaskAdded</span></dd></div><div><dt>TaskAdded</dt><dd><b>поля не проверяются</b> <span class="note">TaskAdded</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · repeat-tasks/ok</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;repeat-tasks/ok&quot;,
+  &quot;title&quot;: &quot;Повторяются только выполненные подзадачи&quot;,
+  &quot;section&quot;: &quot;main&quot;,
+  &quot;given&quot;: {
+    &quot;Case&quot;: [
+      {
+        &quot;status&quot;: &quot;Open&quot;
+      }
+    ],
+    &quot;Task&quot;: [
+      {
+        &quot;id&quot;: &quot;task_1&quot;,
+        &quot;note&quot;: &quot;позвонить&quot;,
+        &quot;status&quot;: &quot;Done&quot;
+      },
+      {
+        &quot;id&quot;: &quot;task_2&quot;,
+        &quot;note&quot;: &quot;ждать&quot;,
+        &quot;status&quot;: &quot;New&quot;
+      },
+      {
+        &quot;id&quot;: &quot;task_3&quot;,
+        &quot;note&quot;: &quot;написать&quot;,
+        &quot;status&quot;: &quot;Done&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;dueOn&quot;: &quot;2026-12-01T10:00:00Z&quot;
+    },
+    &quot;command&quot;: &quot;RepeatTasks&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;id&quot;: &quot;task_4&quot;,
+          &quot;note&quot;: &quot;повтор: позвонить&quot;,
+          &quot;parentTaskId&quot;: &quot;task_1&quot;,
+          &quot;status&quot;: &quot;New&quot;
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Task&quot;
+      },
+      {
+        &quot;data&quot;: {
+          &quot;id&quot;: &quot;task_5&quot;,
+          &quot;note&quot;: &quot;повтор: написать&quot;,
+          &quot;parentTaskId&quot;: &quot;task_3&quot;,
+          &quot;status&quot;: &quot;New&quot;
+        },
+        &quot;nth&quot;: 1,
+        &quot;type&quot;: &quot;Task&quot;
+      }
+    ],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;TaskAdded&quot;
+      },
+      {
+        &quot;name&quot;: &quot;TaskAdded&quot;
+      }
+    ],
+    &quot;states&quot;: {
+      &quot;Case&quot;: [
+        {
+          &quot;status&quot;: &quot;Open&quot;
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-repeat-tasks-closed"><i class="no" aria-hidden="true"></i>У закрытой заявки повторять нельзя <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-repeat-tasks-closed" data-search="repeat-tasks/closed у закрытой заявки повторять нельзя repeattasks repeattasks заявка">
+<h4><span class="num">1.1.60.</span> У закрытой заявки повторять нельзя</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#repeattasks">RepeatTasks</a> · <code>repeat-tasks/closed</code></p>
+<p class="lead">Заявка case_1: Closed. Clerk пытается выполнить действие «RepeatTasks». DueOn: 01.12.2026 13:00. Ожидается отказ: CaseNotOpen.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-repeat-tasks-closed-t"><title id="flow-sc-repeat-tasks-closed-t">До действия: Closed → Действие: RepeatTasks → Ожидается отказ: CaseNotOpen</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Closed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RepeatTasks</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">CaseNotOpen</text></svg><figcaption>До действия: Closed → Действие: RepeatTasks → Ожидается отказ: CaseNotOpen</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Id записи «Заявка» в сценарии не задан: case_1 — из образца модели</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> CaseNotOpen <code>CaseNotOpen</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус «Closed»</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Заявка case_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Closed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · repeat-tasks/closed</summary><p class="note">spec/case.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;repeat-tasks/closed&quot;,
+  &quot;title&quot;: &quot;У закрытой заявки повторять нельзя&quot;,
+  &quot;section&quot;: &quot;main&quot;,
+  &quot;given&quot;: {
+    &quot;Case&quot;: [
+      {
+        &quot;status&quot;: &quot;Closed&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;dueOn&quot;: &quot;2026-12-01T10:00:00Z&quot;
+    },
+    &quot;command&quot;: &quot;RepeatTasks&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;CaseNotOpen&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-repeat-tasks-ok"><i class="yes" aria-hidden="true"></i>Повторяются только выполненные подзадачи</a></nav>
+</article>
 <article class="card" id="sc-release-own" data-search="release/own сотрудник отказывается от своей заявки releasecase releasecase заявка">
-<h4><span class="num">1.1.55.</span> Сотрудник отказывается от своей заявки</h4>
+<h4><span class="num">1.1.61.</span> Сотрудник отказывается от своей заявки</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#releasecase">ReleaseCase</a> · <code>release/own</code></p>
 <p class="lead">Заявка case_1: Open. Clerk emp-5 выбирает действие «ReleaseCase». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-release-own-t"><title id="flow-sc-release-own-t">До действия: Open → Действие: ReleaseCase → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">ReleaseCase</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: ReleaseCase → Ожидается: Open</figcaption></figure>
@@ -2697,7 +3048,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-release-own-closed"><i class="no" aria-hidden="true"></i>Своя закрытая заявка — отказ по статусу <span class="note">отказ</span></a><a href="#sc-release-foreign-closed"><i class="no" aria-hidden="true"></i>Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst) <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-release-own-closed" data-search="release/own-closed своя закрытая заявка — отказ по статусу releasecase releasecase заявка">
-<h4><span class="num">1.1.56.</span> Своя закрытая заявка — отказ по статусу</h4>
+<h4><span class="num">1.1.62.</span> Своя закрытая заявка — отказ по статусу</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#releasecase">ReleaseCase</a> · <code>release/own-closed</code></p>
 <p class="lead">Заявка case_1: Closed. Clerk emp-5 пытается выполнить действие «ReleaseCase». Ожидается отказ: CaseNotOpen.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-release-own-closed-t"><title id="flow-sc-release-own-closed-t">До действия: Closed → Действие: ReleaseCase → Ожидается отказ: CaseNotOpen</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Closed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">ReleaseCase</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">CaseNotOpen</text></svg><figcaption>До действия: Closed → Действие: ReleaseCase → Ожидается отказ: CaseNotOpen</figcaption></figure>
@@ -2730,7 +3081,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-release-own"><i class="yes" aria-hidden="true"></i>Сотрудник отказывается от своей заявки</a><a href="#sc-release-foreign-closed"><i class="no" aria-hidden="true"></i>Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst) <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-release-foreign-closed" data-search="release/foreign-closed чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardfirst) releasecase releasecase заявка">
-<h4><span class="num">1.1.57.</span> Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)</h4>
+<h4><span class="num">1.1.63.</span> Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#releasecase">ReleaseCase</a> · <code>release/foreign-closed</code></p>
 <p class="lead">Заявка case_1: Closed. Clerk emp-5 пытается выполнить действие «ReleaseCase». Ожидается отказ: Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).</p>
 <figure class="flow"><svg viewBox="0 0 612 123" role="img" aria-labelledby="flow-sc-release-foreign-closed-t"><title id="flow-sc-release-foreign-closed-t">До действия: Closed → Действие: ReleaseCase → Ожидается отказ: Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).</title><rect class="node" x="0" y="1" width="180" height="121" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Closed</text><path class="arrow" d="M184 61.5H210M204 56.5L210 61.5L204 66.5"/><rect class="act" x="216" y="1" width="180" height="121" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">ReleaseCase</text><path class="arrow" d="M400 61.5H426M420 56.5L426 61.5L420 66.5"/><rect class="bad" x="432" y="1" width="180" height="121" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Запись в конечном</text><text x="522" y="59" text-anchor="middle">статусе больше не</text><text x="522" y="76" text-anchor="middle">меняется (общая</text><text x="522" y="93" text-anchor="middle">ошибка конечного</text><text x="522" y="110" text-anchor="middle">статуса lab).</text></svg><figcaption>До действия: Closed → Действие: ReleaseCase → Ожидается отказ: Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).</figcaption></figure>
@@ -2763,7 +3114,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-release-own"><i class="yes" aria-hidden="true"></i>Сотрудник отказывается от своей заявки</a><a href="#sc-release-own-closed"><i class="no" aria-hidden="true"></i>Своя закрытая заявка — отказ по статусу <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l44-take" data-search="l44/take участник берёт заявку себе — сотрудника нет в given takecase takecase заявка">
-<h4><span class="num">1.1.58.</span> Участник берёт заявку себе — сотрудника нет в given</h4>
+<h4><span class="num">1.1.64.</span> Участник берёт заявку себе — сотрудника нет в given</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#takecase">TakeCase</a> · <code>l44/take</code></p>
 <p class="lead">Заявка case_1: Open. Clerk emp-5 выбирает действие «TakeCase». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l44-take-t"><title id="flow-sc-l44-take-t">До действия: Open → Действие: TakeCase → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">TakeCase</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: TakeCase → Ожидается: Open</figcaption></figure>
@@ -2801,7 +3152,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l44-give" data-search="l44/give отдать заявку сотруднику из параметра — его нет в given givecase givecase заявка">
-<h4><span class="num">1.1.59.</span> Отдать заявку сотруднику из параметра — его нет в given</h4>
+<h4><span class="num">1.1.65.</span> Отдать заявку сотруднику из параметра — его нет в given</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#givecase">GiveCase</a> · <code>l44/give</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «GiveCase». OwnerId: exp-8. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l44-give-t"><title id="flow-sc-l44-give-t">До действия: Open → Действие: GiveCase → Ожидается: изменено: ownerid</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">GiveCase</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">изменено: ownerid</text></svg><figcaption>До действия: Open → Действие: GiveCase → Ожидается: изменено: ownerid</figcaption></figure>
@@ -2840,7 +3191,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l46-create-set" data-search="l46/create-set срок подзадачи — конец дня по москве, а не дата из параметра addtask addtask заявка">
-<h4><span class="num">1.1.60.</span> Срок подзадачи — конец дня по Москве, а не дата из параметра</h4>
+<h4><span class="num">1.1.66.</span> Срок подзадачи — конец дня по Москве, а не дата из параметра</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#addtask">AddTask</a> · <code>l46/create-set</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «AddTask». Note: сверить; dueOn: 12.11.2026. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l46-create-set-t"><title id="flow-sc-l46-create-set-t">До действия: Open → Действие: AddTask → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">AddTask</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: AddTask → Ожидается: Open</figcaption></figure>
@@ -2894,7 +3245,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-add-task-ok"><i class="yes" aria-hidden="true"></i>Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a><a href="#sc-l77-add-task-urgent"><i class="yes" aria-hidden="true"></i>(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a><a href="#sc-l35-dict-copy"><i class="yes" aria-hidden="true"></i>Подзадача получает тип заявки — значения справочника в given нет</a><a href="#sc-l112-case-flow.1"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-l46-items-moment" data-search="l46/items-moment момент в элементах проекции — в любом поясе taskdues taskdues task">
-<h4><span class="num">1.1.61.</span> Момент в элементах проекции — в любом поясе</h4>
+<h4><span class="num">1.1.67.</span> Момент в элементах проекции — в любом поясе</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Task · <a href="model.html#taskdues">TaskDues</a> · <code>l46/items-moment</code></p>
 <p class="lead">Clerk запрашивает список «TaskDues». CaseId: case_1. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l46-items-moment-t"><title id="flow-sc-l46-items-moment-t">Кто: Clerk → Выборка: TaskDues → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">TaskDues</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: TaskDues → Ожидается: строк: 1</figcaption></figure>
@@ -2936,7 +3287,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l46-remark-urgent" data-search="l46/remark-urgent срочное замечание создаёт подзадачу remark remark заявка">
-<h4><span class="num">1.1.62.</span> Срочное замечание создаёт подзадачу</h4>
+<h4><span class="num">1.1.68.</span> Срочное замечание создаёт подзадачу</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#remark">Remark</a> · <code>l46/remark-urgent</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Remark». Urgent: да; remark: позвонить. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l46-remark-urgent-t"><title id="flow-sc-l46-remark-urgent-t">До действия: Open → Действие: Remark → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Remark</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Remark → Ожидается: Open</figcaption></figure>
@@ -2986,7 +3337,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l46-remark-plain"><i class="yes" aria-hidden="true"></i>Обычное замечание — без подзадачи</a></nav>
 </article>
 <article class="card" id="sc-l46-remark-plain" data-search="l46/remark-plain обычное замечание — без подзадачи remark remark заявка">
-<h4><span class="num">1.1.63.</span> Обычное замечание — без подзадачи</h4>
+<h4><span class="num">1.1.69.</span> Обычное замечание — без подзадачи</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#remark">Remark</a> · <code>l46/remark-plain</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Remark». Urgent: нет; remark: позвонить. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l46-remark-plain-t"><title id="flow-sc-l46-remark-plain-t">До действия: Open → Действие: Remark → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Remark</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Remark → Ожидается: Open</figcaption></figure>
@@ -3027,7 +3378,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l46-remark-urgent"><i class="yes" aria-hidden="true"></i>Срочное замечание создаёт подзадачу</a></nav>
 </article>
 <article class="card" id="sc-l47-archive" data-search="l47/archive закрытую больше 30 дней назад заявку можно перенести в архив archive archive заявка">
-<h4><span class="num">1.1.64.</span> Закрытую больше 30 дней назад заявку можно перенести в архив</h4>
+<h4><span class="num">1.1.70.</span> Закрытую больше 30 дней назад заявку можно перенести в архив</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#archive">Archive</a> · <code>l47/archive</code></p>
 <p class="lead">Заявка case_1: Closed. Clerk выбирает действие «Archive». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l47-archive-t"><title id="flow-sc-l47-archive-t">До действия: Closed → Действие: Archive → Ожидается: Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Closed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Archive</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><figcaption>До действия: Closed → Действие: Archive → Ожидается: Closed</figcaption></figure>
@@ -3070,7 +3421,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l47-archive-open"><i class="no" aria-hidden="true"></i>Открытую заявку в архив не перенести <span class="note">отказ</span></a><a href="#sc-l47-too-early"><i class="no" aria-hidden="true"></i>Раньше 30 дней после закрытия — в архив нельзя <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l47-archive-open" data-search="l47/archive-open открытую заявку в архив не перенести archive archive заявка">
-<h4><span class="num">1.1.65.</span> Открытую заявку в архив не перенести</h4>
+<h4><span class="num">1.1.71.</span> Открытую заявку в архив не перенести</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#archive">Archive</a> · <code>l47/archive-open</code></p>
 <p class="lead">Заявка case_1: Open. Clerk пытается выполнить действие «Archive». Ожидается отказ: CaseNotClosed.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l47-archive-open-t"><title id="flow-sc-l47-archive-open-t">До действия: Open → Действие: Archive → Ожидается отказ: CaseNotClosed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Archive</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">CaseNotClosed</text></svg><figcaption>До действия: Open → Действие: Archive → Ожидается отказ: CaseNotClosed</figcaption></figure>
@@ -3100,7 +3451,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l47-archive"><i class="yes" aria-hidden="true"></i>Закрытую больше 30 дней назад заявку можно перенести в архив</a><a href="#sc-l47-too-early"><i class="no" aria-hidden="true"></i>Раньше 30 дней после закрытия — в архив нельзя <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l47-too-early" data-search="l47/too-early раньше 30 дней после закрытия — в архив нельзя archive archive заявка">
-<h4><span class="num">1.1.66.</span> Раньше 30 дней после закрытия — в архив нельзя</h4>
+<h4><span class="num">1.1.72.</span> Раньше 30 дней после закрытия — в архив нельзя</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#archive">Archive</a> · <code>l47/too-early</code></p>
 <p class="lead">Заявка case_1: Closed. Clerk пытается выполнить действие «Archive». Ожидается отказ: TooEarlyToArchive.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l47-too-early-t"><title id="flow-sc-l47-too-early-t">До действия: Closed → Действие: Archive → Ожидается отказ: TooEarlyToArchive</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Closed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Archive</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">TooEarlyToArchive</text></svg><figcaption>До действия: Closed → Действие: Archive → Ожидается отказ: TooEarlyToArchive</figcaption></figure>
@@ -3133,7 +3484,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l47-archive"><i class="yes" aria-hidden="true"></i>Закрытую больше 30 дней назад заявку можно перенести в архив</a><a href="#sc-l47-archive-open"><i class="no" aria-hidden="true"></i>Открытую заявку в архив не перенести <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l49-escalate-linked" data-search="l49/escalate-linked эскалация связанной заявки — подзадача и связь с прежней escalate escalate заявка">
-<h4><span class="num">1.1.67.</span> Эскалация связанной заявки — подзадача и связь с прежней</h4>
+<h4><span class="num">1.1.73.</span> Эскалация связанной заявки — подзадача и связь с прежней</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#escalate">Escalate</a> · <code>l49/escalate-linked</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Escalate». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l49-escalate-linked-t"><title id="flow-sc-l49-escalate-linked-t">До действия: Open → Действие: Escalate → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Escalate</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Escalate → Ожидается: Open</figcaption></figure>
@@ -3209,7 +3560,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l49-escalate"><i class="yes" aria-hidden="true"></i>Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)</a></nav>
 </article>
 <article class="card" id="sc-l49-escalate" data-search="l49/escalate эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке) escalate escalate заявка">
-<h4><span class="num">1.1.68.</span> Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)</h4>
+<h4><span class="num">1.1.74.</span> Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#escalate">Escalate</a> · <code>l49/escalate</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Escalate». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l49-escalate-t"><title id="flow-sc-l49-escalate-t">До действия: Open → Действие: Escalate → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Escalate</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Escalate → Ожидается: Open</figcaption></figure>
@@ -3261,7 +3612,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l49-escalate-linked"><i class="yes" aria-hidden="true"></i>Эскалация связанной заявки — подзадача и связь с прежней</a></nav>
 </article>
 <article class="card" id="sc-l49-split-linked" data-search="l49/split-linked список созданных — подзадача и связь, по порядку split split заявка">
-<h4><span class="num">1.1.69.</span> Список созданных — подзадача и связь, по порядку</h4>
+<h4><span class="num">1.1.75.</span> Список созданных — подзадача и связь, по порядку</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#split">Split</a> · <code>l49/split-linked</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Split». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l49-split-linked-t"><title id="flow-sc-l49-split-linked-t">До действия: Open → Действие: Split → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Split</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Split → Ожидается: Open</figcaption></figure>
@@ -3330,7 +3681,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l49-split"><i class="yes" aria-hidden="true"></i>Список созданных — связь по условию не создаётся</a></nav>
 </article>
 <article class="card" id="sc-l49-split" data-search="l49/split список созданных — связь по условию не создаётся split split заявка">
-<h4><span class="num">1.1.70.</span> Список созданных — связь по условию не создаётся</h4>
+<h4><span class="num">1.1.76.</span> Список созданных — связь по условию не создаётся</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#split">Split</a> · <code>l49/split</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Split». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l49-split-t"><title id="flow-sc-l49-split-t">До действия: Open → Действие: Split → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Split</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Split → Ожидается: Open</figcaption></figure>
@@ -3381,7 +3732,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l49-split-linked"><i class="yes" aria-hidden="true"></i>Список созданных — подзадача и связь, по порядку</a></nav>
 </article>
 <article class="card" id="sc-l48-channels" data-search="l48/channels каналы ответа — список значений, по порядку setchannels setchannels заявка">
-<h4><span class="num">1.1.71.</span> Каналы ответа — список значений, по порядку</h4>
+<h4><span class="num">1.1.77.</span> Каналы ответа — список значений, по порядку</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#setchannels">SetChannels</a> · <code>l48/channels</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «SetChannels». Каналы ответа: СМС; Электронная почта. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l48-channels-t"><title id="flow-sc-l48-channels-t">До действия: Open → Действие: SetChannels → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetChannels</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: SetChannels → Ожидается: Open</figcaption></figure>
@@ -3428,7 +3779,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l55-fields-missing"><i class="no" aria-hidden="true"></i>Внешнее правило по всей заявке не выполнено — отказ <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l50-kind-up" data-search="l50/kind-up вид заявки — только на уровень не ниже (уровни из справочника) setkind setkind заявка">
-<h4><span class="num">1.1.72.</span> Вид заявки — только на уровень не ниже (уровни из справочника)</h4>
+<h4><span class="num">1.1.78.</span> Вид заявки — только на уровень не ниже (уровни из справочника)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#setkind">SetKind</a> · <code>l50/kind-up</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «SetKind». DictCaseKind: Жалоба. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l50-kind-up-t"><title id="flow-sc-l50-kind-up-t">До действия: Open → Действие: SetKind → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetKind</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: SetKind → Ожидается: Open</figcaption></figure>
@@ -3470,7 +3821,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l50-kind-down"><i class="no" aria-hidden="true"></i>Ниже по уровню — нельзя <span class="note">отказ</span></a><a href="#sc-l50-kind-edited-level"><i class="yes" aria-hidden="true"></i>Уровень, изменённый администратором, действует в правилах</a></nav>
 </article>
 <article class="card" id="sc-l50-kind-down" data-search="l50/kind-down ниже по уровню — нельзя setkind setkind заявка">
-<h4><span class="num">1.1.73.</span> Ниже по уровню — нельзя</h4>
+<h4><span class="num">1.1.79.</span> Ниже по уровню — нельзя</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#setkind">SetKind</a> · <code>l50/kind-down</code></p>
 <p class="lead">Заявка case_1: Open. Clerk пытается выполнить действие «SetKind». DictCaseKind: Запрос. Ожидается отказ: KindLevelDown.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l50-kind-down-t"><title id="flow-sc-l50-kind-down-t">До действия: Open → Действие: SetKind → Ожидается отказ: KindLevelDown</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetKind</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">KindLevelDown</text></svg><figcaption>До действия: Open → Действие: SetKind → Ожидается отказ: KindLevelDown</figcaption></figure>
@@ -3503,7 +3854,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l50-kind-up"><i class="yes" aria-hidden="true"></i>Вид заявки — только на уровень не ниже (уровни из справочника)</a><a href="#sc-l50-kind-edited-level"><i class="yes" aria-hidden="true"></i>Уровень, изменённый администратором, действует в правилах</a></nav>
 </article>
 <article class="card" id="sc-l50-kind-edited-level" data-search="l50/kind-edited-level уровень, изменённый администратором, действует в правилах setkind setkind заявка">
-<h4><span class="num">1.1.74.</span> Уровень, изменённый администратором, действует в правилах</h4>
+<h4><span class="num">1.1.80.</span> Уровень, изменённый администратором, действует в правилах</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#setkind">SetKind</a> · <code>l50/kind-edited-level</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «SetKind». DictCaseKind: Запрос. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l50-kind-edited-level-t"><title id="flow-sc-l50-kind-edited-level-t">До действия: Open → Действие: SetKind → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetKind</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: SetKind → Ожидается: Open</figcaption></figure>
@@ -3555,7 +3906,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l50-kind-up"><i class="yes" aria-hidden="true"></i>Вид заявки — только на уровень не ниже (уровни из справочника)</a><a href="#sc-l50-kind-down"><i class="no" aria-hidden="true"></i>Ниже по уровню — нельзя <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l51-plan" data-search="l51/plan работа и её проверка — проверка ссылается на работу, созданную в той же ветке plan plan заявка">
-<h4><span class="num">1.1.75.</span> Работа и её проверка — проверка ссылается на работу, созданную в той же ветке</h4>
+<h4><span class="num">1.1.81.</span> Работа и её проверка — проверка ссылается на работу, созданную в той же ветке</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#plan">Plan</a> · <code>l51/plan</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Plan». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l51-plan-t"><title id="flow-sc-l51-plan-t">До действия: Open → Действие: Plan → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Plan</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Plan → Ожидается: Open</figcaption></figure>
@@ -3612,7 +3963,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l54-level-range" data-search="l54/level-range уровень вне диапазона smallint — отказ ввода исправить значение updatedictcasekind dictcasekind">
-<h4><span class="num">1.1.76.</span> Уровень вне диапазона smallint — отказ ввода</h4>
+<h4><span class="num">1.1.82.</span> Уровень вне диапазона smallint — отказ ввода</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> DictCaseKind · <a href="model.html#updatedictcasekind">Исправить значение</a> · <code>l54/level-range</code></p>
 <p class="lead">DictCaseKind Complaint: действует. Clerk пытается выполнить действие «Исправить значение». Название: Жалоба; порядок: 1; level: 40000. Ожидается отказ: Ошибка ввода.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l54-level-range-t"><title id="flow-sc-l54-level-range-t">До действия: действует → Действие: Исправить значение → Ожидается отказ: ошибка ввода</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">действует</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Исправить значение</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ошибка ввода</text></svg><figcaption>До действия: действует → Действие: Исправить значение → Ожидается отказ: ошибка ввода</figcaption></figure>
@@ -3652,7 +4003,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-sysdict-update"><i class="yes" aria-hidden="true"></i>У системного значения меняется название и порядок</a></nav>
 </article>
 <article class="card" id="sc-l55-fields-missing" data-search="l55/fields-missing внешнее правило по всей заявке не выполнено — отказ setchannels setchannels заявка">
-<h4><span class="num">1.1.77.</span> Внешнее правило по всей заявке не выполнено — отказ</h4>
+<h4><span class="num">1.1.83.</span> Внешнее правило по всей заявке не выполнено — отказ</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#setchannels">SetChannels</a> · <code>l55/fields-missing</code></p>
 <p class="lead">Заявка case_1: Open. Clerk пытается выполнить действие «SetChannels». Каналы ответа: СМС. Ожидается отказ: FieldsMissing.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l55-fields-missing-t"><title id="flow-sc-l55-fields-missing-t">До действия: Open → Действие: SetChannels → Ожидается отказ: FieldsMissing</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetChannels</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">FieldsMissing</text></svg><figcaption>До действия: Open → Действие: SetChannels → Ожидается отказ: FieldsMissing</figcaption></figure>
@@ -3689,7 +4040,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l48-channels"><i class="yes" aria-hidden="true"></i>Каналы ответа — список значений, по порядку</a></nav>
 </article>
 <article class="card" id="sc-l57-retitle" data-search="l57/retitle новое название — в заявку, прежнее — в заметки подзадач (всё по состоянию до команды) retitle retitle заявка">
-<h4><span class="num">1.1.78.</span> Новое название — в заявку, прежнее — в заметки подзадач (всё по состоянию до команды)</h4>
+<h4><span class="num">1.1.84.</span> Новое название — в заявку, прежнее — в заметки подзадач (всё по состоянию до команды)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#retitle">Retitle</a> · <code>l57/retitle</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Retitle». Название: Новое. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l57-retitle-t"><title id="flow-sc-l57-retitle-t">До действия: Open → Действие: Retitle → Ожидается: изменено: название</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Retitle</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">изменено: название</text></svg><figcaption>До действия: Open → Действие: Retitle → Ожидается: изменено: название</figcaption></figure>
@@ -3747,7 +4098,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l56-extra-reserved" data-search="l56/extra-reserved настраиваемое поле с ключом, занятым полем модели, — отказ updateextra updateextra заявка">
-<h4><span class="num">1.1.79.</span> Настраиваемое поле с ключом, занятым полем модели, — отказ</h4>
+<h4><span class="num">1.1.85.</span> Настраиваемое поле с ключом, занятым полем модели, — отказ</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#updateextra">UpdateExtra</a> · <code>l56/extra-reserved</code></p>
 <p class="lead">Заявка case_1: Open. Clerk пытается выполнить действие «UpdateExtra». Настраиваемые поля: closed_at: 2026-11-01T00:00:00Z. Ожидается отказ: Ошибка ввода.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l56-extra-reserved-t"><title id="flow-sc-l56-extra-reserved-t">До действия: Open → Действие: UpdateExtra → Ожидается отказ: ошибка ввода</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">UpdateExtra</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ошибка ввода</text></svg><figcaption>До действия: Open → Действие: UpdateExtra → Ожидается отказ: ошибка ввода</figcaption></figure>
@@ -3782,7 +4133,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-extra-update"><i class="yes" aria-hidden="true"></i>Настраиваемые поля — слияние, null удаляет ключ</a><a href="#sc-extra-invalid"><i class="no" aria-hidden="true"></i>Профиль полей не выполнен — отказ (заглушка внешнего правила) <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l59-fork" data-search="l59/fork два @creates — создаются оба, по порядку fork fork заявка">
-<h4><span class="num">1.1.80.</span> Два @creates — создаются оба, по порядку</h4>
+<h4><span class="num">1.1.86.</span> Два @creates — создаются оба, по порядку</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#fork">Fork</a> · <code>l59/fork</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Fork». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l59-fork-t"><title id="flow-sc-l59-fork-t">До действия: Open → Действие: Fork → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Fork</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Fork → Ожидается: Open</figcaption></figure>
@@ -3844,7 +4195,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l61-extension" data-search="l61/extension продление — за рабочий день до срока; срок +10 рабочих дней requestextension requestextension заявка">
-<h4><span class="num">1.1.81.</span> Продление — за рабочий день до срока; срок +10 рабочих дней</h4>
+<h4><span class="num">1.1.87.</span> Продление — за рабочий день до срока; срок +10 рабочих дней</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#requestextension">RequestExtension</a> · <code>l61/extension</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «RequestExtension». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l61-extension-t"><title id="flow-sc-l61-extension-t">До действия: Open → Действие: RequestExtension → Ожидается: изменено: срок ответа</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RequestExtension</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">изменено: срок ответа</text></svg><figcaption>До действия: Open → Действие: RequestExtension → Ожидается: изменено: срок ответа</figcaption></figure>
@@ -3894,7 +4245,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l61-extension-late"><i class="no" aria-hidden="true"></i>В последний рабочий день продлить нельзя <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l61-extension-late" data-search="l61/extension-late в последний рабочий день продлить нельзя requestextension requestextension заявка">
-<h4><span class="num">1.1.82.</span> В последний рабочий день продлить нельзя</h4>
+<h4><span class="num">1.1.88.</span> В последний рабочий день продлить нельзя</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#requestextension">RequestExtension</a> · <code>l61/extension-late</code></p>
 <p class="lead">Заявка case_1: Open. Clerk пытается выполнить действие «RequestExtension». Ожидается отказ: ExtensionTooLate.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l61-extension-late-t"><title id="flow-sc-l61-extension-late-t">До действия: Open → Действие: RequestExtension → Ожидается отказ: ExtensionTooLate</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RequestExtension</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ExtensionTooLate</text></svg><figcaption>До действия: Open → Действие: RequestExtension → Ожидается отказ: ExtensionTooLate</figcaption></figure>
@@ -3936,7 +4287,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l61-extension"><i class="yes" aria-hidden="true"></i>Продление — за рабочий день до срока; срок +10 рабочих дней</a></nav>
 </article>
 <article class="card" id="sc-l65-publish-year" data-search="l65/publish-year календарь года — даты и целые колонками-массивами, по порядку publishyear publishyear workcalendar">
-<h4><span class="num">1.1.83.</span> Календарь года — даты и целые колонками-массивами, по порядку</h4>
+<h4><span class="num">1.1.89.</span> Календарь года — даты и целые колонками-массивами, по порядку</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> WorkCalendar · <a href="model.html#publishyear">PublishYear</a> · <code>l65/publish-year</code></p>
 <p class="lead">Clerk выбирает действие «PublishYear». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l65-publish-year-t"><title id="flow-sc-l65-publish-year-t">Кто: Clerk → Создание: PublishYear → Новая запись: создана</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">PublishYear</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">создана</text></svg><figcaption>Кто: Clerk → Создание: PublishYear → Новая запись: создана</figcaption></figure>
@@ -3992,7 +4343,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l66-start-review" data-search="l66/start-review проверка заявки — одна на заявку startreview startreview заявка">
-<h4><span class="num">1.1.84.</span> Проверка заявки — одна на заявку</h4>
+<h4><span class="num">1.1.90.</span> Проверка заявки — одна на заявку</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#startreview">StartReview</a> · <code>l66/start-review</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «StartReview». Score: 5. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l66-start-review-t"><title id="flow-sc-l66-start-review-t">До действия: Open → Действие: StartReview → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">StartReview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: StartReview → Ожидается: Open</figcaption></figure>
@@ -4048,7 +4399,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l66-start-review-twice"><i class="no" aria-hidden="true"></i>Вторую проверку той же заявки не начать <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l66-start-review-twice" data-search="l66/start-review-twice вторую проверку той же заявки не начать startreview startreview заявка">
-<h4><span class="num">1.1.85.</span> Вторую проверку той же заявки не начать</h4>
+<h4><span class="num">1.1.91.</span> Вторую проверку той же заявки не начать</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#startreview">StartReview</a> · <code>l66/start-review-twice</code></p>
 <p class="lead">Заявка case_1: Open. Clerk пытается выполнить действие «StartReview». Score: 3. Ожидается отказ: ReviewExists.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l66-start-review-twice-t"><title id="flow-sc-l66-start-review-twice-t">До действия: Open → Действие: StartReview → Ожидается отказ: ReviewExists</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">StartReview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ReviewExists</text></svg><figcaption>До действия: Open → Действие: StartReview → Ожидается отказ: ReviewExists</figcaption></figure>
@@ -4090,7 +4441,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l66-start-review"><i class="yes" aria-hidden="true"></i>Проверка заявки — одна на заявку</a></nav>
 </article>
 <article class="card" id="sc-l66-finish-review" data-search="l66/finish-review завершить проверку finishreview finishreview review">
-<h4><span class="num">1.1.86.</span> Завершить проверку</h4>
+<h4><span class="num">1.1.92.</span> Завершить проверку</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Review · <a href="model.html#finishreview">FinishReview</a> · <code>l66/finish-review</code></p>
 <p class="lead">Review review_1: Open. Clerk выбирает действие «FinishReview». Вывод: замечаний нет. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l66-finish-review-t"><title id="flow-sc-l66-finish-review-t">До действия: Open → Действие: FinishReview → Ожидается: Done</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">FinishReview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Done</text></svg><figcaption>До действия: Open → Действие: FinishReview → Ожидается: Done</figcaption></figure>
@@ -4138,7 +4489,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l66-rescore" data-search="l66/rescore переоценить проверку rescore rescore review">
-<h4><span class="num">1.1.87.</span> Переоценить проверку</h4>
+<h4><span class="num">1.1.93.</span> Переоценить проверку</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Review · <a href="model.html#rescore">Rescore</a> · <code>l66/rescore</code></p>
 <p class="lead">Review review_1: Open. Clerk выбирает действие «Rescore». Оценка: 7. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l66-rescore-t"><title id="flow-sc-l66-rescore-t">До действия: Open → Действие: Rescore → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Rescore</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Rescore → Ожидается: Open</figcaption></figure>
@@ -4186,7 +4537,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l66-reviews-done" data-search="l66/reviews-done завершённые проверки reviewsdone reviewsdone review">
-<h4><span class="num">1.1.88.</span> Завершённые проверки</h4>
+<h4><span class="num">1.1.94.</span> Завершённые проверки</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Review · <a href="model.html#reviewsdone">ReviewsDone</a> · <code>l66/reviews-done</code></p>
 <p class="lead">Clerk запрашивает список «ReviewsDone». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l66-reviews-done-t"><title id="flow-sc-l66-reviews-done-t">Кто: Clerk → Выборка: ReviewsDone → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">ReviewsDone</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: ReviewsDone → Ожидается: строк: 2</figcaption></figure>
@@ -4246,7 +4597,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l67-registry-first" data-search="l67/registry-first реестр — первая страница — по названию от конца алфавита registry registry заявка">
-<h4><span class="num">1.1.89.</span> Реестр — первая страница — по названию от конца алфавита</h4>
+<h4><span class="num">1.1.95.</span> Реестр — первая страница — по названию от конца алфавита</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l67/registry-first</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l67-registry-first-t"><title id="flow-sc-l67-registry-first-t">Кто: Clerk → Выборка: Registry → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: строк: 2</figcaption></figure>
@@ -4308,7 +4659,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l67-registry-next" data-search="l67/registry-next реестр — следующая страница — после последней записи; одинаковые названия — по id registry registry заявка">
-<h4><span class="num">1.1.90.</span> Реестр — следующая страница — после последней записи; одинаковые названия — по id</h4>
+<h4><span class="num">1.1.96.</span> Реестр — следующая страница — после последней записи; одинаковые названия — по id</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l67/registry-next</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l67-registry-next-t"><title id="flow-sc-l67-registry-next-t">Кто: Clerk → Выборка: Registry → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: строк: 2</figcaption></figure>
@@ -4372,7 +4723,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l67-registry-last" data-search="l67/registry-last реестр — последняя страница registry registry заявка">
-<h4><span class="num">1.1.91.</span> Реестр — последняя страница</h4>
+<h4><span class="num">1.1.97.</span> Реестр — последняя страница</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l67/registry-last</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l67-registry-last-t"><title id="flow-sc-l67-registry-last-t">Кто: Clerk → Выборка: Registry → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: строк: 1</figcaption></figure>
@@ -4435,7 +4786,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l67-registry-limit" data-search="l67/registry-limit реестр — больше наибольшего размера страницы не отдаётся registry registry заявка">
-<h4><span class="num">1.1.92.</span> Реестр — больше наибольшего размера страницы не отдаётся</h4>
+<h4><span class="num">1.1.98.</span> Реестр — больше наибольшего размера страницы не отдаётся</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l67/registry-limit</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l67-registry-limit-t"><title id="flow-sc-l67-registry-limit-t">Кто: Clerk → Выборка: Registry → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: строк: 3</figcaption></figure>
@@ -4500,7 +4851,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l67-registry-filter" data-search="l67/registry-filter реестр — открытые с «альфа» в названии registry registry заявка">
-<h4><span class="num">1.1.93.</span> Реестр — открытые с «альфа» в названии</h4>
+<h4><span class="num">1.1.99.</span> Реестр — открытые с «альфа» в названии</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l67/registry-filter</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Status: Open; q: альфа. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l67-registry-filter-t"><title id="flow-sc-l67-registry-filter-t">Кто: Clerk → Выборка: Registry → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: строк: 1</figcaption></figure>
@@ -4564,7 +4915,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l67-registry-count" data-search="l67/registry-count реестр — сколько открытых registry registry заявка">
-<h4><span class="num">1.1.94.</span> Реестр — сколько открытых</h4>
+<h4><span class="num">1.1.100.</span> Реестр — сколько открытых</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l67/registry-count</code></p>
 <p class="lead">Clerk запрашивает число записей «Registry». Status: Open. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l67-registry-count-t"><title id="flow-sc-l67-registry-count-t">Кто: Clerk → Выборка: Registry → Ожидается: записей: 4</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">записей: 4</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: записей: 4</figcaption></figure>
@@ -4625,7 +4976,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l67-archived" data-search="l67/archived по дате архива — пустые — в конце, страница после пустой byarchived byarchived заявка">
-<h4><span class="num">1.1.95.</span> По дате архива — пустые — в конце, страница после пустой</h4>
+<h4><span class="num">1.1.101.</span> По дате архива — пустые — в конце, страница после пустой</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#byarchived">ByArchived</a> · <code>l67/archived</code></p>
 <p class="lead">Clerk запрашивает список «ByArchived». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l67-archived-t"><title id="flow-sc-l67-archived-t">Кто: Clerk → Выборка: ByArchived → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">ByArchived</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: ByArchived → Ожидается: строк: 3</figcaption></figure>
@@ -4690,7 +5041,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l67-deadline" data-search="l67/deadline по сроку (ключ jsonb) — открытые, без срока — в конце bydeadline bydeadline заявка">
-<h4><span class="num">1.1.96.</span> По сроку (ключ jsonb) — открытые, без срока — в конце</h4>
+<h4><span class="num">1.1.102.</span> По сроку (ключ jsonb) — открытые, без срока — в конце</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#bydeadline">ByDeadline</a> · <code>l67/deadline</code></p>
 <p class="lead">Clerk запрашивает список «ByDeadline». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l67-deadline-t"><title id="flow-sc-l67-deadline-t">Кто: Clerk → Выборка: ByDeadline → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">ByDeadline</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: ByDeadline → Ожидается: строк: 2</figcaption></figure>
@@ -4753,7 +5104,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l68-not-owned-by-unknown" data-search="l68/not-owned-by-unknown не принадлежащие сотруднику, которого нет, — все открытые notownedby notownedby заявка">
-<h4><span class="num">1.1.97.</span> Не принадлежащие сотруднику, которого нет, — все открытые</h4>
+<h4><span class="num">1.1.103.</span> Не принадлежащие сотруднику, которого нет, — все открытые</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#notownedby">NotOwnedBy</a> · <code>l68/not-owned-by-unknown</code></p>
 <p class="lead">Clerk запрашивает список «NotOwnedBy». Who: nobody. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l68-not-owned-by-unknown-t"><title id="flow-sc-l68-not-owned-by-unknown-t">Кто: Clerk → Выборка: NotOwnedBy → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">NotOwnedBy</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: NotOwnedBy → Ожидается: строк: 2</figcaption></figure>
@@ -4803,7 +5154,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l68-not-owned-by"><i class="yes" aria-hidden="true"></i>Не принадлежащие сотруднику — без его заявок</a></nav>
 </article>
 <article class="card" id="sc-l68-not-owned-by" data-search="l68/not-owned-by не принадлежащие сотруднику — без его заявок notownedby notownedby заявка">
-<h4><span class="num">1.1.98.</span> Не принадлежащие сотруднику — без его заявок</h4>
+<h4><span class="num">1.1.104.</span> Не принадлежащие сотруднику — без его заявок</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#notownedby">NotOwnedBy</a> · <code>l68/not-owned-by</code></p>
 <p class="lead">Clerk запрашивает список «NotOwnedBy». Who: exp-1. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l68-not-owned-by-t"><title id="flow-sc-l68-not-owned-by-t">Кто: Clerk → Выборка: NotOwnedBy → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">NotOwnedBy</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: NotOwnedBy → Ожидается: строк: 1</figcaption></figure>
@@ -4848,7 +5199,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l68-not-owned-by-unknown"><i class="yes" aria-hidden="true"></i>Не принадлежащие сотруднику, которого нет, — все открытые</a></nav>
 </article>
 <article class="card" id="sc-l69-search-ci" data-search="l69/search-ci поиск без учёта регистра (кириллица) search search заявка">
-<h4><span class="num">1.1.99.</span> Поиск без учёта регистра (кириллица)</h4>
+<h4><span class="num">1.1.105.</span> Поиск без учёта регистра (кириллица)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#search">Search</a> · <code>l69/search-ci</code></p>
 <p class="lead">Clerk запрашивает список «Search». Q: списание. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l69-search-ci-t"><title id="flow-sc-l69-search-ci-t">Кто: Clerk → Выборка: Search → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Search</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: Search → Ожидается: строк: 2</figcaption></figure>
@@ -4920,7 +5271,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l69-search-key"><i class="yes" aria-hidden="true"></i>Отбор по ключу настраиваемых полей</a><a href="#sc-l69-search-key-value"><i class="yes" aria-hidden="true"></i>Отбор по значению настраиваемого поля</a><a href="#sc-l69-search-owner"><i class="yes" aria-hidden="true"></i>Поиск по началу имени ответственного (необязательная ссылка)</a><a href="#sc-l69-count-sql"><i class="yes" aria-hidden="true"></i>Счётчик — без условия только для Go</a><a href="#sc-l69-count-go"><i class="yes" aria-hidden="true"></i>Счётчик — с условием только для Go (срок)</a><a href="#sc-l70-extra-bool-as-string"><i class="yes" aria-hidden="true"></i>Значение настраиваемого поля «да/нет» и число — строкой, как в Go и базе</a><a href="#sc-l70-extra-number-as-string"><i class="yes" aria-hidden="true"></i>Число в настраиваемом поле — без экспоненты</a></nav>
 </article>
 <article class="card" id="sc-l69-search-key" data-search="l69/search-key отбор по ключу настраиваемых полей search search заявка">
-<h4><span class="num">1.1.100.</span> Отбор по ключу настраиваемых полей</h4>
+<h4><span class="num">1.1.106.</span> Отбор по ключу настраиваемых полей</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#search">Search</a> · <code>l69/search-key</code></p>
 <p class="lead">Clerk запрашивает список «Search». Key: color. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l69-search-key-t"><title id="flow-sc-l69-search-key-t">Кто: Clerk → Выборка: Search → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Search</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: Search → Ожидается: строк: 2</figcaption></figure>
@@ -4992,7 +5343,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l69-search-ci"><i class="yes" aria-hidden="true"></i>Поиск без учёта регистра (кириллица)</a><a href="#sc-l69-search-key-value"><i class="yes" aria-hidden="true"></i>Отбор по значению настраиваемого поля</a><a href="#sc-l69-search-owner"><i class="yes" aria-hidden="true"></i>Поиск по началу имени ответственного (необязательная ссылка)</a><a href="#sc-l69-count-sql"><i class="yes" aria-hidden="true"></i>Счётчик — без условия только для Go</a><a href="#sc-l69-count-go"><i class="yes" aria-hidden="true"></i>Счётчик — с условием только для Go (срок)</a><a href="#sc-l70-extra-bool-as-string"><i class="yes" aria-hidden="true"></i>Значение настраиваемого поля «да/нет» и число — строкой, как в Go и базе</a><a href="#sc-l70-extra-number-as-string"><i class="yes" aria-hidden="true"></i>Число в настраиваемом поле — без экспоненты</a></nav>
 </article>
 <article class="card" id="sc-l69-search-key-value" data-search="l69/search-key-value отбор по значению настраиваемого поля search search заявка">
-<h4><span class="num">1.1.101.</span> Отбор по значению настраиваемого поля</h4>
+<h4><span class="num">1.1.107.</span> Отбор по значению настраиваемого поля</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#search">Search</a> · <code>l69/search-key-value</code></p>
 <p class="lead">Clerk запрашивает список «Search». Key: color; value: red. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l69-search-key-value-t"><title id="flow-sc-l69-search-key-value-t">Кто: Clerk → Выборка: Search → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Search</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: Search → Ожидается: строк: 1</figcaption></figure>
@@ -5064,7 +5415,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l69-search-ci"><i class="yes" aria-hidden="true"></i>Поиск без учёта регистра (кириллица)</a><a href="#sc-l69-search-key"><i class="yes" aria-hidden="true"></i>Отбор по ключу настраиваемых полей</a><a href="#sc-l69-search-owner"><i class="yes" aria-hidden="true"></i>Поиск по началу имени ответственного (необязательная ссылка)</a><a href="#sc-l69-count-sql"><i class="yes" aria-hidden="true"></i>Счётчик — без условия только для Go</a><a href="#sc-l69-count-go"><i class="yes" aria-hidden="true"></i>Счётчик — с условием только для Go (срок)</a><a href="#sc-l70-extra-bool-as-string"><i class="yes" aria-hidden="true"></i>Значение настраиваемого поля «да/нет» и число — строкой, как в Go и базе</a><a href="#sc-l70-extra-number-as-string"><i class="yes" aria-hidden="true"></i>Число в настраиваемом поле — без экспоненты</a></nav>
 </article>
 <article class="card" id="sc-l69-search-owner" data-search="l69/search-owner поиск по началу имени ответственного (необязательная ссылка) search search заявка">
-<h4><span class="num">1.1.102.</span> Поиск по началу имени ответственного (необязательная ссылка)</h4>
+<h4><span class="num">1.1.108.</span> Поиск по началу имени ответственного (необязательная ссылка)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#search">Search</a> · <code>l69/search-owner</code></p>
 <p class="lead">Clerk запрашивает список «Search». Owner: ИВ. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l69-search-owner-t"><title id="flow-sc-l69-search-owner-t">Кто: Clerk → Выборка: Search → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Search</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: Search → Ожидается: строк: 1</figcaption></figure>
@@ -5135,7 +5486,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l69-search-ci"><i class="yes" aria-hidden="true"></i>Поиск без учёта регистра (кириллица)</a><a href="#sc-l69-search-key"><i class="yes" aria-hidden="true"></i>Отбор по ключу настраиваемых полей</a><a href="#sc-l69-search-key-value"><i class="yes" aria-hidden="true"></i>Отбор по значению настраиваемого поля</a><a href="#sc-l69-count-sql"><i class="yes" aria-hidden="true"></i>Счётчик — без условия только для Go</a><a href="#sc-l69-count-go"><i class="yes" aria-hidden="true"></i>Счётчик — с условием только для Go (срок)</a><a href="#sc-l70-extra-bool-as-string"><i class="yes" aria-hidden="true"></i>Значение настраиваемого поля «да/нет» и число — строкой, как в Go и базе</a><a href="#sc-l70-extra-number-as-string"><i class="yes" aria-hidden="true"></i>Число в настраиваемом поле — без экспоненты</a></nav>
 </article>
 <article class="card" id="sc-l69-count-sql" data-search="l69/count-sql счётчик — без условия только для go search search заявка">
-<h4><span class="num">1.1.103.</span> Счётчик — без условия только для Go</h4>
+<h4><span class="num">1.1.109.</span> Счётчик — без условия только для Go</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#search">Search</a> · <code>l69/count-sql</code></p>
 <p class="lead">Clerk запрашивает число записей «Search». Q: СПИС. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l69-count-sql-t"><title id="flow-sc-l69-count-sql-t">Кто: Clerk → Выборка: Search → Ожидается: записей: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Search</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">записей: 2</text></svg><figcaption>Кто: Clerk → Выборка: Search → Ожидается: записей: 2</figcaption></figure>
@@ -5204,7 +5555,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l69-search-ci"><i class="yes" aria-hidden="true"></i>Поиск без учёта регистра (кириллица)</a><a href="#sc-l69-search-key"><i class="yes" aria-hidden="true"></i>Отбор по ключу настраиваемых полей</a><a href="#sc-l69-search-key-value"><i class="yes" aria-hidden="true"></i>Отбор по значению настраиваемого поля</a><a href="#sc-l69-search-owner"><i class="yes" aria-hidden="true"></i>Поиск по началу имени ответственного (необязательная ссылка)</a><a href="#sc-l69-count-go"><i class="yes" aria-hidden="true"></i>Счётчик — с условием только для Go (срок)</a><a href="#sc-l70-extra-bool-as-string"><i class="yes" aria-hidden="true"></i>Значение настраиваемого поля «да/нет» и число — строкой, как в Go и базе</a><a href="#sc-l70-extra-number-as-string"><i class="yes" aria-hidden="true"></i>Число в настраиваемом поле — без экспоненты</a></nav>
 </article>
 <article class="card" id="sc-l69-count-go" data-search="l69/count-go счётчик — с условием только для go (срок) search search заявка">
-<h4><span class="num">1.1.104.</span> Счётчик — с условием только для Go (срок)</h4>
+<h4><span class="num">1.1.110.</span> Счётчик — с условием только для Go (срок)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#search">Search</a> · <code>l69/count-go</code></p>
 <p class="lead">Clerk запрашивает число записей «Search». DueBefore: 15.11.2026 03:00. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l69-count-go-t"><title id="flow-sc-l69-count-go-t">Кто: Clerk → Выборка: Search → Ожидается: записей: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Search</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">записей: 1</text></svg><figcaption>Кто: Clerk → Выборка: Search → Ожидается: записей: 1</figcaption></figure>
@@ -5273,7 +5624,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l69-search-ci"><i class="yes" aria-hidden="true"></i>Поиск без учёта регистра (кириллица)</a><a href="#sc-l69-search-key"><i class="yes" aria-hidden="true"></i>Отбор по ключу настраиваемых полей</a><a href="#sc-l69-search-key-value"><i class="yes" aria-hidden="true"></i>Отбор по значению настраиваемого поля</a><a href="#sc-l69-search-owner"><i class="yes" aria-hidden="true"></i>Поиск по началу имени ответственного (необязательная ссылка)</a><a href="#sc-l69-count-sql"><i class="yes" aria-hidden="true"></i>Счётчик — без условия только для Go</a><a href="#sc-l70-extra-bool-as-string"><i class="yes" aria-hidden="true"></i>Значение настраиваемого поля «да/нет» и число — строкой, как в Go и базе</a><a href="#sc-l70-extra-number-as-string"><i class="yes" aria-hidden="true"></i>Число в настраиваемом поле — без экспоненты</a></nav>
 </article>
 <article class="card" id="sc-l70-extra-bool-as-string" data-search="l70/extra-bool-as-string значение настраиваемого поля «да/нет» и число — строкой, как в go и базе search search заявка">
-<h4><span class="num">1.1.105.</span> Значение настраиваемого поля «да/нет» и число — строкой, как в Go и базе</h4>
+<h4><span class="num">1.1.111.</span> Значение настраиваемого поля «да/нет» и число — строкой, как в Go и базе</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#search">Search</a> · <code>l70/extra-bool-as-string</code></p>
 <p class="lead">Clerk запрашивает список «Search». Key: claimFiled; value: false. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l70-extra-bool-as-string-t"><title id="flow-sc-l70-extra-bool-as-string-t">Кто: Clerk → Выборка: Search → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Search</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: Search → Ожидается: строк: 1</figcaption></figure>
@@ -5323,7 +5674,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l69-search-ci"><i class="yes" aria-hidden="true"></i>Поиск без учёта регистра (кириллица)</a><a href="#sc-l69-search-key"><i class="yes" aria-hidden="true"></i>Отбор по ключу настраиваемых полей</a><a href="#sc-l69-search-key-value"><i class="yes" aria-hidden="true"></i>Отбор по значению настраиваемого поля</a><a href="#sc-l69-search-owner"><i class="yes" aria-hidden="true"></i>Поиск по началу имени ответственного (необязательная ссылка)</a><a href="#sc-l69-count-sql"><i class="yes" aria-hidden="true"></i>Счётчик — без условия только для Go</a><a href="#sc-l69-count-go"><i class="yes" aria-hidden="true"></i>Счётчик — с условием только для Go (срок)</a><a href="#sc-l70-extra-number-as-string"><i class="yes" aria-hidden="true"></i>Число в настраиваемом поле — без экспоненты</a></nav>
 </article>
 <article class="card" id="sc-l70-extra-number-as-string" data-search="l70/extra-number-as-string число в настраиваемом поле — без экспоненты search search заявка">
-<h4><span class="num">1.1.106.</span> Число в настраиваемом поле — без экспоненты</h4>
+<h4><span class="num">1.1.112.</span> Число в настраиваемом поле — без экспоненты</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#search">Search</a> · <code>l70/extra-number-as-string</code></p>
 <p class="lead">Clerk запрашивает список «Search». Key: sum; value: 1000000. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l70-extra-number-as-string-t"><title id="flow-sc-l70-extra-number-as-string-t">Кто: Clerk → Выборка: Search → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Search</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: Search → Ожидается: строк: 1</figcaption></figure>
@@ -5371,7 +5722,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l69-search-ci"><i class="yes" aria-hidden="true"></i>Поиск без учёта регистра (кириллица)</a><a href="#sc-l69-search-key"><i class="yes" aria-hidden="true"></i>Отбор по ключу настраиваемых полей</a><a href="#sc-l69-search-key-value"><i class="yes" aria-hidden="true"></i>Отбор по значению настраиваемого поля</a><a href="#sc-l69-search-owner"><i class="yes" aria-hidden="true"></i>Поиск по началу имени ответственного (необязательная ссылка)</a><a href="#sc-l69-count-sql"><i class="yes" aria-hidden="true"></i>Счётчик — без условия только для Go</a><a href="#sc-l69-count-go"><i class="yes" aria-hidden="true"></i>Счётчик — с условием только для Go (срок)</a><a href="#sc-l70-extra-bool-as-string"><i class="yes" aria-hidden="true"></i>Значение настраиваемого поля «да/нет» и число — строкой, как в Go и базе</a></nav>
 </article>
 <article class="card" id="sc-l73-sort-archived" data-search="l73/sort-archived реестр по дате архива — пустые в конце registry registry заявка">
-<h4><span class="num">1.1.107.</span> Реестр по дате архива — пустые в конце</h4>
+<h4><span class="num">1.1.113.</span> Реестр по дате архива — пустые в конце</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l73/sort-archived</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l73-sort-archived-t"><title id="flow-sc-l73-sort-archived-t">Кто: Clerk → Выборка: Registry → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: строк: 2</figcaption></figure>
@@ -5435,7 +5786,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l73-sort-archived-next" data-search="l73/sort-archived-next реестр по дате архива — следующая страница registry registry заявка">
-<h4><span class="num">1.1.108.</span> Реестр по дате архива — следующая страница</h4>
+<h4><span class="num">1.1.114.</span> Реестр по дате архива — следующая страница</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l73/sort-archived-next</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l73-sort-archived-next-t"><title id="flow-sc-l73-sort-archived-next-t">Кто: Clerk → Выборка: Registry → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: строк: 3</figcaption></figure>
@@ -5502,7 +5853,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l73-sort-deadline-desc" data-search="l73/sort-deadline-desc реестр по сроку (ключ jsonb), по убыванию registry registry заявка">
-<h4><span class="num">1.1.109.</span> Реестр по сроку (ключ jsonb), по убыванию</h4>
+<h4><span class="num">1.1.115.</span> Реестр по сроку (ключ jsonb), по убыванию</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l73/sort-deadline-desc</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l73-sort-deadline-desc-t"><title id="flow-sc-l73-sort-deadline-desc-t">Кто: Clerk → Выборка: Registry → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: строк: 2</figcaption></figure>
@@ -5566,7 +5917,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l73-sort-two-keys" data-search="l73/sort-two-keys реестр по статусу, затем по названию от конца registry registry заявка">
-<h4><span class="num">1.1.110.</span> Реестр по статусу, затем по названию от конца</h4>
+<h4><span class="num">1.1.116.</span> Реестр по статусу, затем по названию от конца</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l73/sort-two-keys</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l73-sort-two-keys-t"><title id="flow-sc-l73-sort-two-keys-t">Кто: Clerk → Выборка: Registry → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается: строк: 3</figcaption></figure>
@@ -5632,7 +5983,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-unknown"><i class="no" aria-hidden="true"></i>Реестр — сортировка по полю не из списка <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-l73-sort-unknown" data-search="l73/sort-unknown реестр — сортировка по полю не из списка registry registry заявка">
-<h4><span class="num">1.1.111.</span> Реестр — сортировка по полю не из списка</h4>
+<h4><span class="num">1.1.117.</span> Реестр — сортировка по полю не из списка</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Заявка · <a href="model.html#registry">Registry</a> · <code>l73/sort-unknown</code></p>
 <p class="lead">Clerk запрашивает список «Registry». Ожидается отказ: Ошибка ввода.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l73-sort-unknown-t"><title id="flow-sc-l73-sort-unknown-t">Кто: Clerk → Выборка: Registry → Ожидается отказ: ошибка ввода</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Registry</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ошибка ввода</text></svg><figcaption>Кто: Clerk → Выборка: Registry → Ожидается отказ: ошибка ввода</figcaption></figure>
@@ -5692,7 +6043,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-l67-registry-first"><i class="yes" aria-hidden="true"></i>Реестр — первая страница — по названию от конца алфавита</a><a href="#sc-l67-registry-next"><i class="yes" aria-hidden="true"></i>Реестр — следующая страница — после последней записи; одинаковые названия — по id</a><a href="#sc-l67-registry-last"><i class="yes" aria-hidden="true"></i>Реестр — последняя страница</a><a href="#sc-l67-registry-limit"><i class="yes" aria-hidden="true"></i>Реестр — больше наибольшего размера страницы не отдаётся</a><a href="#sc-l67-registry-filter"><i class="yes" aria-hidden="true"></i>Реестр — открытые с «альфа» в названии</a><a href="#sc-l67-registry-count"><i class="yes" aria-hidden="true"></i>Реестр — сколько открытых</a><a href="#sc-l73-sort-archived"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — пустые в конце</a><a href="#sc-l73-sort-archived-next"><i class="yes" aria-hidden="true"></i>Реестр по дате архива — следующая страница</a><a href="#sc-l73-sort-deadline-desc"><i class="yes" aria-hidden="true"></i>Реестр по сроку (ключ jsonb), по убыванию</a><a href="#sc-l73-sort-two-keys"><i class="yes" aria-hidden="true"></i>Реестр по статусу, затем по названию от конца</a></nav>
 </article>
 <article class="card" id="sc-l74-case-flow" data-search="l74/case-flow сводка заявок по виду и месяцу архива caseflow caseflow заявка">
-<h4><span class="num">1.1.112.</span> Сводка заявок по виду и месяцу архива</h4>
+<h4><span class="num">1.1.118.</span> Сводка заявок по виду и месяцу архива</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#caseflow">CaseFlow</a> · <code>l74/case-flow</code></p>
 <p class="lead">Clerk запрашивает сводку «CaseFlow». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l74-case-flow-t"><title id="flow-sc-l74-case-flow-t">Кто: Clerk → Выборка: CaseFlow → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">CaseFlow</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: CaseFlow → Ожидается: строк: 3</figcaption></figure>
@@ -5759,7 +6110,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l74-review-stats" data-search="l74/review-stats сводка проверок — количество, сумма, лучшая и худшая оценка reviewstats reviewstats review">
-<h4><span class="num">1.1.113.</span> Сводка проверок — количество, сумма, лучшая и худшая оценка</h4>
+<h4><span class="num">1.1.119.</span> Сводка проверок — количество, сумма, лучшая и худшая оценка</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Review · <a href="model.html#reviewstats">ReviewStats</a> · <code>l74/review-stats</code></p>
 <p class="lead">Clerk запрашивает сводку «ReviewStats». Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l74-review-stats-t"><title id="flow-sc-l74-review-stats-t">Кто: Clerk → Выборка: ReviewStats → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">ReviewStats</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: Clerk → Выборка: ReviewStats → Ожидается: строк: 2</figcaption></figure>
@@ -5833,7 +6184,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-unit-create-attach" data-search="unit/create-attach новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы) createunit createunit unit">
-<h4><span class="num">1.1.114.</span> Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</h4>
+<h4><span class="num">1.1.120.</span> Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Unit · <a href="model.html#createunit">CreateUnit</a> · <code>unit/create-attach</code></p>
 <p class="lead">Clerk выбирает действие «CreateUnit». Name: Новый; заявка: case_1. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-unit-create-attach-t"><title id="flow-sc-unit-create-attach-t">Кто: Clerk → Создание: CreateUnit → Новая запись: Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateUnit</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Active</text></svg><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-unit-create-attach-ev1-t"><title id="flow-sc-unit-create-attach-ev1-t">События в записи сценария (очерёдность не проверяется): UnitAttached, UnitCreated</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Событие</text><text x="90" y="42" text-anchor="middle">UnitAttached</text><rect class="node" x="216" y="1" width="180" height="53" rx="8"/><text class="small" x="306" y="22" text-anchor="middle">Событие</text><text x="306" y="42" text-anchor="middle">UnitCreated</text></svg><figcaption>Кто: Clerk → Создание: CreateUnit → Новая запись: Active<br>События в записи сценария (очерёдность не проверяется): UnitAttached, UnitCreated</figcaption></figure>
@@ -5903,7 +6254,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-unit-create"><i class="yes" aria-hidden="true"></i>Создать подразделение</a><a href="#sc-unit-create-no-case"><i class="no" aria-hidden="true"></i>Заявки нет — отдел не создаётся <span class="note">отказ</span></a><a href="#sc-unit-create-empty-case"><i class="no" aria-hidden="true"></i>Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0) <span class="note">отказ</span></a><a href="#sc-unit-create-closed-case"><i class="no" aria-hidden="true"></i>Заявка закрыта — вызванная команда отказывает, отдел не создаётся <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-unit-create-no-case" data-search="unit/create-no-case заявки нет — отдел не создаётся createunit createunit unit">
-<h4><span class="num">1.1.115.</span> Заявки нет — отдел не создаётся</h4>
+<h4><span class="num">1.1.121.</span> Заявки нет — отдел не создаётся</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Unit · <a href="model.html#createunit">CreateUnit</a> · <code>unit/create-no-case</code></p>
 <p class="lead">Clerk пытается выполнить действие «CreateUnit». Name: Новый; заявка: case_9. Ожидается отказ: Запись не найдена.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-unit-create-no-case-t"><title id="flow-sc-unit-create-no-case-t">Кто: Clerk → Создание: CreateUnit → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateUnit</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Создание: CreateUnit → Ожидается отказ: запись не найдена</figcaption></figure>
@@ -5928,7 +6279,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-unit-create"><i class="yes" aria-hidden="true"></i>Создать подразделение</a><a href="#sc-unit-create-attach"><i class="yes" aria-hidden="true"></i>Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a><a href="#sc-unit-create-empty-case"><i class="no" aria-hidden="true"></i>Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0) <span class="note">отказ</span></a><a href="#sc-unit-create-closed-case"><i class="no" aria-hidden="true"></i>Заявка закрыта — вызванная команда отказывает, отдел не создаётся <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-unit-create-empty-case" data-search="unit/create-empty-case пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0) createunit createunit unit">
-<h4><span class="num">1.1.116.</span> Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)</h4>
+<h4><span class="num">1.1.122.</span> Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Unit · <a href="model.html#createunit">CreateUnit</a> · <code>unit/create-empty-case</code></p>
 <p class="lead">Clerk пытается выполнить действие «CreateUnit». Name: Новый; заявка: пустая строка («»). Ожидается отказ: Ошибка ввода.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-unit-create-empty-case-t"><title id="flow-sc-unit-create-empty-case-t">Кто: Clerk → Создание: CreateUnit → Ожидается отказ: ошибка ввода</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateUnit</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ошибка ввода</text></svg><figcaption>Кто: Clerk → Создание: CreateUnit → Ожидается отказ: ошибка ввода</figcaption></figure>
@@ -5953,7 +6304,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-unit-create"><i class="yes" aria-hidden="true"></i>Создать подразделение</a><a href="#sc-unit-create-attach"><i class="yes" aria-hidden="true"></i>Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a><a href="#sc-unit-create-no-case"><i class="no" aria-hidden="true"></i>Заявки нет — отдел не создаётся <span class="note">отказ</span></a><a href="#sc-unit-create-closed-case"><i class="no" aria-hidden="true"></i>Заявка закрыта — вызванная команда отказывает, отдел не создаётся <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-unit-create-closed-case" data-search="unit/create-closed-case заявка закрыта — вызванная команда отказывает, отдел не создаётся createunit createunit unit">
-<h4><span class="num">1.1.117.</span> Заявка закрыта — вызванная команда отказывает, отдел не создаётся</h4>
+<h4><span class="num">1.1.123.</span> Заявка закрыта — вызванная команда отказывает, отдел не создаётся</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Unit · <a href="model.html#createunit">CreateUnit</a> · <code>unit/create-closed-case</code></p>
 <p class="lead">Clerk пытается выполнить действие «CreateUnit». Name: Новый; заявка: case_1. Ожидается отказ: CaseNotOpen.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-unit-create-closed-case-t"><title id="flow-sc-unit-create-closed-case-t">Кто: Clerk → Создание: CreateUnit → Ожидается отказ: CaseNotOpen</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateUnit</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">CaseNotOpen</text></svg><figcaption>Кто: Clerk → Создание: CreateUnit → Ожидается отказ: CaseNotOpen</figcaption></figure>
@@ -5986,7 +6337,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-unit-create"><i class="yes" aria-hidden="true"></i>Создать подразделение</a><a href="#sc-unit-create-attach"><i class="yes" aria-hidden="true"></i>Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a><a href="#sc-unit-create-no-case"><i class="no" aria-hidden="true"></i>Заявки нет — отдел не создаётся <span class="note">отказ</span></a><a href="#sc-unit-create-empty-case"><i class="no" aria-hidden="true"></i>Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0) <span class="note">отказ</span></a></nav>
 </article>
 <article class="card flow" id="sc-l112-case-flow" data-search="l112/case-flow (проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие addtask tasksofcase finish read close">
-<h4><span class="num">1.1.118.</span> (проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</h4>
+<h4><span class="num">1.1.124.</span> (проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие</h4>
 <p class="meta"><span class="tag ok">Шагов: 5</span> <code>l112/case-flow</code></p>
 <p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
 <ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk exp-1, 10.11.2026 09:00</span><a class="step-link" href="#sc-l112-case-flow.1"><b>1</b>Подзадача</a><a class="operation" href="model.html#addtask">Заявка · AddTask</a></div><div class="outcome ok">Ожидается: создано записей: 1</div></li><li><div><span class="note">Clerk, 10.11.2026 09:00</span><a class="step-link" href="#sc-l112-case-flow.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#tasksofcase">Task · TasksOfCase</a></div><div class="outcome ok">Ожидается: строк: 1</div></li><li><div><span class="note">Clerk exp-2, 10.11.2026 10:00</span><a class="step-link" href="#sc-l112-case-flow.3"><b>3</b>Другой сотрудник завершает подзадачу позже</a><a class="operation" href="model.html#finish">Task · Finish</a></div><div class="outcome ok">Ожидается: Done</div></li><li><div><span class="note">Clerk, 10.11.2026 10:00</span><a class="step-link" href="#sc-l112-case-flow.4"><b>4</b>Подробности шага</a><a class="operation" href="model.html#read-task">Task · Открыть по id</a></div><div class="outcome ok">Status — Done</div></li><li><div><span class="note">Clerk exp-1, 11.11.2026 09:00</span><a class="step-link" href="#sc-l112-case-flow.5"><b>5</b>Закрыть — момент закрытия — время шага</a><a class="operation" href="model.html#close">Заявка · Close</a></div><div class="outcome ok">Ожидается: Closed</div></li></ol>
@@ -6046,7 +6397,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
       }
     ]
   },
-  &quot;index&quot;: 117,
+  &quot;index&quot;: 123,
   &quot;steps&quot;: [
     {
       &quot;then&quot;: {
@@ -6169,7 +6520,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-l113-close-guarantees" data-search="l113/close-guarantees (проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи close close заявка">
-<h4><span class="num">1.1.119.</span> (проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</h4>
+<h4><span class="num">1.1.125.</span> (проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Заявка · <a href="model.html#close">Close</a> · <code>l113/close-guarantees</code></p>
 <p class="lead">Заявка case_1: Open. Clerk выбирает действие «Close». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l113-close-guarantees-t"><title id="flow-sc-l113-close-guarantees-t">До действия: Open → Действие: Close → Ожидается: Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Close</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-l113-close-guarantees-ev1-t"><title id="flow-sc-l113-close-guarantees-ev1-t">События — в этом порядке: TaskCancelled → CaseClosed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Событие</text><text x="90" y="42" text-anchor="middle">TaskCancelled</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="node" x="216" y="1" width="180" height="53" rx="8"/><text class="small" x="306" y="22" text-anchor="middle">Событие</text><text x="306" y="42" text-anchor="middle">CaseClosed</text></svg><figcaption>До действия: Open → Действие: Close → Ожидается: Closed<br>События — в этом порядке: TaskCancelled → CaseClosed</figcaption></figure>
@@ -6257,7 +6608,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-close-ok"><i class="yes" aria-hidden="true"></i>Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a><a href="#sc-close-previous-open"><i class="no" aria-hidden="true"></i>Предыдущая заявка открыта — отказ <span class="note">отказ</span></a><a href="#sc-time-close-at"><i class="yes" aria-hidden="true"></i>Момент закрытия — время команды (в поясе сценария)</a><a href="#sc-l112-case-flow.5"><i class="yes" aria-hidden="true"></i>(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a><a href="#sc-l113-flow-guarantees.2"><i class="yes" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a><a href="#sc-l113-flow-guarantees.3"><i class="no" aria-hidden="true"></i>(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3 <span class="note">отказ</span></a></nav>
 </article>
 <article class="card flow" id="sc-l113-flow-guarantees" data-search="l113/flow-guarantees (проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged finish close close">
-<h4><span class="num">1.1.120.</span> (проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</h4>
+<h4><span class="num">1.1.126.</span> (проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged</h4>
 <p class="meta"><span class="tag ok">Шагов: 3</span> <span class="tag warn">ожидаемых отказов: 1</span> <code>l113/flow-guarantees</code></p>
 <p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
 <ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-l113-flow-guarantees.1"><b>1</b>Подробности шага</a><a class="operation" href="model.html#finish">Task · Finish</a></div><div class="outcome ok">Ожидается: Done</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-l113-flow-guarantees.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#close">Заявка · Close</a></div><div class="outcome ok">Ожидается: Closed</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-l113-flow-guarantees.3"><b>3</b>Подробности шага</a><a class="operation" href="model.html#close">Заявка · Close</a></div><div class="outcome warn">отказ «RecordClosed»</div></li></ol>
@@ -6306,7 +6657,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
       }
     ]
   },
-  &quot;index&quot;: 119,
+  &quot;index&quot;: 125,
   &quot;steps&quot;: [
     {
       &quot;then&quot;: {

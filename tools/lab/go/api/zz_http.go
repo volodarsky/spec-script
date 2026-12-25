@@ -179,6 +179,8 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /cases/{id}/update-extra
 //	POST /cases/{id}/retitle
 //	POST /cases/{id}/take
+//	POST /cases/{id}/plan-tasks
+//	POST /cases/{id}/repeat-tasks
 //	POST /cases/{id}/release
 //	POST /cases/{id}/give
 //	POST /work-calendars
@@ -337,6 +339,8 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /cases/{id}/update-extra", cmdUpdateExtra(svc, c))
 	mux.HandleFunc("POST /cases/{id}/retitle", cmdRetitle(svc, c))
 	mux.HandleFunc("POST /cases/{id}/take", cmdTakeCase(svc, c))
+	mux.HandleFunc("POST /cases/{id}/plan-tasks", cmdPlanTasks(svc, c))
+	mux.HandleFunc("POST /cases/{id}/repeat-tasks", cmdRepeatTasks(svc, c))
 	mux.HandleFunc("POST /cases/{id}/release", cmdReleaseCase(svc, c))
 	mux.HandleFunc("POST /cases/{id}/give", cmdGiveCase(svc, c))
 	mux.HandleFunc("POST /work-calendars", cmdPublishYear(svc, c))

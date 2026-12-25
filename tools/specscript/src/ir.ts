@@ -625,7 +625,9 @@ export function buildIR(program: Program, source = 'tsp') {
         // строка "связь.Команда" — без условия и параметров; eachArgs и eachWhen убраны (0.15)
         ...(b.invokesEach ? { invokesEach: eachOf(b) } : {}),
         // creates — один #{ … } или список #[ … ]: создаются по порядку записи
-        ...(b.creates ? { creates: [b.creates].flat().map((x: any) => ({ ...x, status: enumVal(x?.status), ...(x?.set && { set: { ...x.set } }) })) } : {}),
+        // createsEach — те же creates со списком items: после одиночных, по записи на элемент
+        ...(b.creates || b.createsEach ? { creates: [...[b.creates ?? []].flat(), ...[b.createsEach ?? []].flat().map((x: any) => ({ ...x, items: String(x?.items ?? '') }))]
+          .map((x: any) => ({ ...x, status: enumVal(x?.status), ...(x?.set && { set: { ...x.set } }) })) } : {}),
       }));
 
       // --- структурные проверки ---
@@ -687,8 +689,9 @@ export function buildIR(program: Program, source = 'tsp') {
         }
         if (new Set(names).size !== names.length) report(`${where}: creates.as — имена созданных в ветке повторяются`, branchNode(b));
         // один вид несколько раз — у каждого имя (в then.created — списком, по порядку создания)
+        for (const cr of createsOf(b)) if (cr.items === '') report(`${where}: createsEach — нужен список: items: "input.<параметр>", связь или поле-список`, branchNode(b));
         const kinds = createsOf(b).map(cr => cr.aggregate), twice = [...new Set(kinds.filter((k, i) => kinds.indexOf(k) !== i))];
-        for (const k of twice) if (createsOf(b).some(cr => cr.aggregate === k && !cr.as))
+        for (const k of twice) if (createsOf(b).filter(cr => cr.aggregate === k && !cr.as && cr.items === undefined).length > (createsOf(b).some(cr => cr.aggregate === k && cr.items !== undefined) ? 1 : 0))
           report(`${where}: ветка создаёт ${k} несколько раз — дайте каждому имя (as: "…"); в then.created — ${k}: [ … ] по порядку`, branchNode(b));
       }
       agg.commands[opName] = plan;
@@ -1041,7 +1044,7 @@ export function buildIR(program: Program, source = 'tsp') {
       for (const b of c.branches) {
         for (const { event: e, created } of branchEmissions(aName, b)) if (!ir.events[e])
           report(`${aName}.${cName}: неизвестное событие ${e}`,
-            simple ? decNode(op, created ? 'creates' : 'emits') : decNode(op, 'branch', ([o]) => o?.emits?.includes(e) || [o?.creates].flat().some((x: any) => x?.emits?.includes(e))));
+            simple ? decNode(op, created ? 'creates' : 'emits') : decNode(op, 'branch', ([o]) => o?.emits?.includes(e) || [o?.creates, o?.createsEach].flat().some((x: any) => x?.emits?.includes(e))));
         for (const inv of b.invokes ?? []) {
           const rel = { ...(a.relations ?? {}), ...(c.relations ?? {}) }[inv.relation];
           if (rel && ir.aggregates[rel.aggregate] && !ir.aggregates[rel.aggregate].commands[inv.command])
@@ -1323,6 +1326,15 @@ export function buildIR(program: Program, source = 'tsp') {
           const conditional = new Set<string>();
           for (const [ci, cr] of createsOf(b).entries()) {
             const cs = `${br}.creates#${ci}`;
+            if (cr.items !== undefined) {
+              // список — первым: без его типа о item сказать нечего
+              const n = problems.length, s = at(`${cs}.items`, cr.items);
+              celAt(s, node);
+              if (problems.length > n) continue;
+              const t = cg.translate(s.expr, s.scope, undefined, s.assume).type;
+              if (t.k !== 'list') { report(`${aName}.${cName}: createsEach — items «${orig(cr.items)}» не список`, node); continue; }
+              if (agentParams(c).length) { report(`${aName}.${cName}: createsEach у команды с эффектом агента (impl/: параметры ${agentParams(c).join(', ')}) — порт принимает одного созданного: задайте эти поля в set или разделите команду`, node); continue; }
+            }
             for (const [f, e] of Object.entries<string>(cr.set ?? {})) {
               const field = ir.aggregates[cr.aggregate]?.fields[f];
               if (!field) report(`${aName}.${cName}: у ${cr.aggregate} нет поля «${f}»`, node);

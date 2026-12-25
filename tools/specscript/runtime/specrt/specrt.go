@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -164,6 +165,21 @@ func (DerivedIDs) New(aggregate, source string) string {
 		return strings.ToLower(aggregate) + "-new"
 	}
 	return source + "-r"
+}
+
+// NthSource — источник id для очередной записи createsEach: у первой созданной этого вида — сама запись, дальше — с номером,
+// чтобы детерминированные id (DerivedIDs) не совпали.
+func NthSource(source, aggregate string, made []Ref) string {
+	n := 1
+	for _, r := range made {
+		if r.Aggregate == aggregate {
+			n++
+		}
+	}
+	if n == 1 {
+		return source
+	}
+	return source + "-" + strconv.Itoa(n)
 }
 
 // ---------- функции для оттранслированного CEL ----------

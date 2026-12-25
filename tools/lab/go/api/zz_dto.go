@@ -156,6 +156,8 @@ func View(x any) any {
 		return bankReplyView(v)
 	case domain.AttemptLine:
 		return attemptLineView(v)
+	case domain.PlannedTask:
+		return plannedTaskView(v)
 	case domain.ReviewStatsRow:
 		return reviewStatsRowView(v)
 	case domain.TaskDue:

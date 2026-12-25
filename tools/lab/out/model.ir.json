@@ -1811,6 +1811,140 @@
             }
           ]
         },
+        "OpenWithTasks": {
+          "actors": [
+            "System"
+          ],
+          "from": [],
+          "params": {
+            "title": {
+              "type": "string"
+            },
+            "tasks": {
+              "type": "list",
+              "of": {
+                "type": "model",
+                "model": "PlannedTask"
+              }
+            }
+          },
+          "factory": {},
+          "branches": [
+            {
+              "to": "Open",
+              "set": {
+                "title": "input.title",
+                "unitIds": "[]",
+                "tags": "[]",
+                "kind": "'Request'",
+                "inChannel": "'Portal'"
+              },
+              "emits": [
+                "CaseOpened"
+              ],
+              "creates": [
+                {
+                  "items": "input.tasks",
+                  "when": "item.note != ''",
+                  "aggregate": "Task",
+                  "status": "New",
+                  "link": "caseId",
+                  "set": {
+                    "note": "item.note",
+                    "dueOn": "endOfDay(item.dueOn)"
+                  },
+                  "emits": [
+                    "TaskAdded"
+                  ]
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "PlanTasks": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Open"
+          ],
+          "params": {
+            "tasks": {
+              "type": "list",
+              "of": {
+                "type": "model",
+                "model": "PlannedTask"
+              }
+            }
+          },
+          "forbidden": {
+            "Closed": "CaseNotOpen"
+          },
+          "branches": [
+            {
+              "emits": [],
+              "creates": [
+                {
+                  "items": "input.tasks",
+                  "aggregate": "Task",
+                  "status": "New",
+                  "link": "caseId",
+                  "set": {
+                    "note": "item.note",
+                    "dueOn": "endOfDay(item.dueOn)"
+                  },
+                  "emits": [
+                    "TaskAdded"
+                  ]
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "RepeatTasks": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Open"
+          ],
+          "params": {
+            "dueOn": {
+              "type": "utcDateTime"
+            }
+          },
+          "forbidden": {
+            "Closed": "CaseNotOpen"
+          },
+          "branches": [
+            {
+              "emits": [],
+              "creates": [
+                {
+                  "items": "tasks",
+                  "when": "item.status == 'Done'",
+                  "aggregate": "Task",
+                  "status": "New",
+                  "link": "caseId",
+                  "set": {
+                    "note": "'повтор: ' + item.note",
+                    "dueOn": "input.dueOn",
+                    "parentTaskId": "item.id"
+                  },
+                  "emits": [
+                    "TaskAdded"
+                  ]
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
         "ReleaseCase": {
           "actors": [
             "Clerk"
@@ -5331,6 +5465,14 @@
         "optional": true
       }
     },
+    "PlannedTask": {
+      "note": {
+        "type": "string"
+      },
+      "dueOn": {
+        "type": "plainDate"
+      }
+    },
     "ReviewStatsRow": {
       "status": {
         "type": "enum",
@@ -5847,14 +5989,14 @@
     "Review.FinishReview": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 163,
+        "line": 166,
         "column": 3
       },
       "branches": [],
       "effects": {
         "note": {
           "file": "tsp/main.tsp",
-          "line": 162,
+          "line": 165,
           "column": 3
         }
       }
@@ -5862,14 +6004,14 @@
     "Review.Rescore": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 169,
+        "line": 172,
         "column": 3
       },
       "branches": [],
       "effects": {
         "score": {
           "file": "tsp/main.tsp",
-          "line": 168,
+          "line": 171,
           "column": 3
         }
       }
@@ -5877,13 +6019,13 @@
     "WorkCalendar.PublishYear": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 208,
+        "line": 211,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 207,
+          "line": 210,
           "column": 3
         }
       ]
@@ -5891,13 +6033,13 @@
     "Staff.CreateStaff": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 249,
+        "line": 252,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 248,
+          "line": 251,
           "column": 3
         }
       ]
@@ -5905,13 +6047,13 @@
     "Board.CreateBoard": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 257,
+        "line": 260,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 256,
+          "line": 259,
           "column": 3
         }
       ]
@@ -5919,13 +6061,13 @@
     "Board.AddExpert": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 262,
+        "line": 265,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 261,
+          "line": 264,
           "column": 3
         }
       ]
@@ -5933,13 +6075,13 @@
     "Case.Open": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 309,
+        "line": 312,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 307,
+          "line": 310,
           "column": 3
         }
       ]
@@ -5947,14 +6089,14 @@
     "Case.AddTask": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 315,
+        "line": 318,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 314,
+          "line": 317,
           "column": 3
         }
       ]
@@ -5962,14 +6104,14 @@
     "Case.AddTaskTaken": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 322,
+        "line": 325,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 321,
+          "line": 324,
           "column": 3
         }
       ]
@@ -5977,18 +6119,18 @@
     "Case.Remark": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 328,
+        "line": 331,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 326,
+          "line": 329,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 327,
+          "line": 330,
           "column": 3
         }
       ]
@@ -5996,13 +6138,13 @@
     "Case.Close": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 334,
+        "line": 337,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 333,
+          "line": 336,
           "column": 3
         }
       ]
@@ -6010,13 +6152,13 @@
     "Case.Plan": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 343,
+        "line": 346,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 339,
+          "line": 342,
           "column": 3
         }
       ]
@@ -6024,19 +6166,19 @@
     "Case.Fork": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 351,
+        "line": 354,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 349,
+          "line": 352,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 350,
+          "line": 353,
           "column": 3
         }
       ]
@@ -6044,14 +6186,14 @@
     "Case.StartReview": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 358,
+        "line": 361,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 357,
+          "line": 360,
           "column": 3
         }
       ]
@@ -6059,13 +6201,13 @@
     "Case.RequestExtension": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 365,
+        "line": 368,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 364,
+          "line": 367,
           "column": 3
         }
       ]
@@ -6073,14 +6215,14 @@
     "Case.SetKind": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 373,
+        "line": 376,
         "column": 3
       },
       "branches": [],
       "effects": {
         "kind": {
           "file": "tsp/main.tsp",
-          "line": 372,
+          "line": 375,
           "column": 3
         }
       }
@@ -6088,14 +6230,14 @@
     "Case.SetChannels": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 381,
+        "line": 384,
         "column": 3
       },
       "branches": [],
       "effects": {
         "outChannels": {
           "file": "tsp/main.tsp",
-          "line": 380,
+          "line": 383,
           "column": 3
         }
       }
@@ -6103,25 +6245,25 @@
     "Case.Escalate": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 389,
+        "line": 392,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 387,
+          "line": 390,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 388,
+          "line": 391,
           "column": 3
         }
       ],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 386,
+          "line": 389,
           "column": 3
         }
       ]
@@ -6129,13 +6271,13 @@
     "Case.Split": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 398,
+        "line": 401,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 394,
+          "line": 397,
           "column": 3
         }
       ]
@@ -6143,19 +6285,19 @@
     "Case.Archive": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 408,
+        "line": 411,
         "column": 3
       },
       "branches": [],
       "effects": {
         "archivedAt": {
           "file": "tsp/main.tsp",
-          "line": 406,
+          "line": 409,
           "column": 3
         },
         "closedMinutes": {
           "file": "tsp/main.tsp",
-          "line": 407,
+          "line": 410,
           "column": 3
         }
       }
@@ -6163,14 +6305,14 @@
     "Case.SetDeadline": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 414,
+        "line": 417,
         "column": 3
       },
       "branches": [],
       "effects": {
         "deadlineAt": {
           "file": "tsp/main.tsp",
-          "line": 413,
+          "line": 416,
           "column": 3
         }
       }
@@ -6178,14 +6320,14 @@
     "Case.UpdateExtra": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 421,
+        "line": 424,
         "column": 3
       },
       "branches": [],
       "effects": {
         "extra": {
           "file": "tsp/main.tsp",
-          "line": 420,
+          "line": 423,
           "column": 3
         }
       }
@@ -6193,13 +6335,13 @@
     "Case.Retitle": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 427,
+        "line": 430,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 426,
+          "line": 429,
           "column": 3
         }
       ]
@@ -6207,37 +6349,36 @@
     "Case.TakeCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 433,
+        "line": 436,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 432,
+          "line": 435,
           "column": 3
         }
       }
     },
-    "Case.ReleaseCase": {
+    "Case.OpenWithTasks": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 442,
+        "line": 444,
         "column": 3
       },
-      "branches": [],
-      "effects": {
-        "ownerId": {
+      "branches": [
+        {
           "file": "tsp/main.tsp",
           "line": 441,
           "column": 3
         }
-      }
+      ]
     },
-    "Case.AttachUnit": {
+    "Case.PlanTasks": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 451,
+        "line": 452,
         "column": 3
       },
       "branches": [
@@ -6248,17 +6389,60 @@
         }
       ]
     },
-    "Case.GiveCase": {
+    "Case.RepeatTasks": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 457,
+        "line": 460,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 458,
+          "column": 3
+        }
+      ]
+    },
+    "Case.ReleaseCase": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 469,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 456,
+          "line": 468,
+          "column": 3
+        }
+      }
+    },
+    "Case.AttachUnit": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 478,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/main.tsp",
+          "line": 477,
+          "column": 3
+        }
+      ]
+    },
+    "Case.GiveCase": {
+      "declaration": {
+        "file": "tsp/main.tsp",
+        "line": 484,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "ownerId": {
+          "file": "tsp/main.tsp",
+          "line": 483,
           "column": 3
         }
       }
@@ -6266,14 +6450,14 @@
     "Task.Annotate": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 468,
+        "line": 495,
         "column": 3
       },
       "branches": [],
       "effects": {
         "note": {
           "file": "tsp/main.tsp",
-          "line": 467,
+          "line": 494,
           "column": 3
         }
       }
@@ -6281,7 +6465,7 @@
     "Task.Finish": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 474,
+        "line": 501,
         "column": 3
       },
       "branches": []
@@ -6289,26 +6473,26 @@
     "Task.Cancel": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 480,
+        "line": 507,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/main.tsp",
-        "line": 479,
+        "line": 506,
         "column": 3
       }
     },
     "Region.CreateRegion": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 514,
+        "line": 541,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 513,
+          "line": 540,
           "column": 3
         }
       ]
@@ -6316,13 +6500,13 @@
     "Period.OpenPeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 522,
+        "line": 549,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 521,
+          "line": 548,
           "column": 3
         }
       ]
@@ -6330,13 +6514,13 @@
     "Period.RenamePeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 528,
+        "line": 555,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 527,
+          "line": 554,
           "column": 3
         }
       ]
@@ -6344,13 +6528,13 @@
     "Unit.CreateUnit": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 545,
+        "line": 572,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 543,
+          "line": 570,
           "column": 3
         }
       ]
@@ -6813,52 +6997,52 @@
   "checkSources": {
     "Case.Close.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 332,
+      "line": 335,
       "column": 3
     },
     "Case.RequestExtension.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 363,
+      "line": 366,
       "column": 3
     },
     "Case.SetKind.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 371,
+      "line": 374,
       "column": 3
     },
     "Case.SetChannels.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 379,
+      "line": 382,
       "column": 3
     },
     "Case.Archive.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 405,
+      "line": 408,
       "column": 3
     },
     "Case.UpdateExtra.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 419,
+      "line": 422,
       "column": 3
     },
     "Case.ReleaseCase.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 437,
+      "line": 464,
       "column": 3
     },
     "Case.AttachUnit.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 449,
+      "line": 476,
       "column": 3
     },
     "Task.Finish.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 472,
+      "line": 499,
       "column": 3
     },
     "Period.RenamePeriod.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 526,
+      "line": 553,
       "column": 3
     },
     "Label.CreateLabel.@guard#0": {
@@ -7148,6 +7332,10 @@
     "AttemptLine": "Строка истории: вложенная структура есть всегда, ответ — если был.",
     "DictCaseKind": "Виды заявок — системный справочник.",
     "DictChannel": "Каналы связи с заявителем.",
+    "Case.OpenWithTasks": "Заявка сразу с подзадачами: по одной на строку списка, в той же транзакции (createsEach у фабрики; без маршрута).",
+    "PlannedTask": "Подзадача в списке при открытии заявки.",
+    "Case.PlanTasks": "Добавить подзадачи списком: список структур в теле запроса.",
+    "Case.RepeatTasks": "Повторить выполненные подзадачи: новая на каждую (createsEach по связи).",
     "Case.ReleaseCase": "Отказаться от заявки: чужой сотрудник узнаёт только то, что заявка не его, а не её статус.",
     "Pool.Load": "Привезли вагоны — свободного больше; поле wagons параметр не трогает.",
     "Deal.CreateDeal": "Сделка берёт из обоих складов меньшее из свободного — по состоянию до сделки.",

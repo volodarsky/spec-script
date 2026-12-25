@@ -1431,6 +1431,171 @@ func TestScenario_extra_high_priority(t *testing.T) {
 	h.ids(ids, "00000000-0000-7000-8000-000000000001")
 }
 
+// Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)
+func TestScenario_with_tasks_ok(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(nil)
+	var in domain.OpenWithTasksInput
+	h.patch(&in, `{"title":"Переезд","tasks":[{"note":"позвонить","dueOn":"2026-11-20"},{"note":"","dueOn":"2026-11-20"},{"note":"написать","dueOn":"2026-11-21"}]}`)
+	_, err := h.svc.OpenWithTasks(h.ctx, domain.ActorSystem, in)
+	h.ok(err)
+	h.journaled("OpenWithTasks", "ok", "", "System")
+	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"status":"Open","title":"Переезд"}`)
+	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"status":"Open","title":"Переезд"}`)
+	h.expect(h.st.Task("1"), `{"status":"New","note":"позвонить","dueOn":"2026-11-20T20:59:59Z"}`)
+	h.view(h.st.Task("1"), `{"status":"New","note":"позвонить","dueOn":"2026-11-20T20:59:59Z"}`)
+	h.expect(h.st.Task("2"), `{"status":"New","note":"написать","dueOn":"2026-11-21T20:59:59Z"}`)
+	h.view(h.st.Task("2"), `{"status":"New","note":"написать","dueOn":"2026-11-21T20:59:59Z"}`)
+	h.events("CaseOpened", "TaskAdded", "TaskAdded")
+	h.event("TaskAdded", 0, `{"note":"позвонить"}`)
+	h.event("TaskAdded", 1, `{"note":"написать"}`)
+}
+
+// Пустой список — только заявка
+func TestScenario_with_tasks_none(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(nil)
+	var in domain.OpenWithTasksInput
+	h.patch(&in, `{"title":"Переезд","tasks":[]}`)
+	_, err := h.svc.OpenWithTasks(h.ctx, domain.ActorSystem, in)
+	h.ok(err)
+	h.journaled("OpenWithTasks", "ok", "", "System")
+	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"status":"Open","title":"Переезд"}`)
+	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"status":"Open","title":"Переезд"}`)
+	h.events("CaseOpened")
+}
+
+// Подзадачи списком
+func TestScenario_plan_tasks_ok(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusOpen)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	h.st.SeedNumber("Case.number", 1)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 1})
+	var in domain.PlanTasksInput
+	h.patch(&in, `{"tasks":[{"note":"позвонить","dueOn":"2026-11-20"},{"note":"написать","dueOn":"2026-11-21"}]}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedCase(h.ctx, domain.ActorClerk, case_) })
+	err := h.call(domain.ActorClerk, "/cases/"+case_.ID+"/plan-tasks", `{"tasks":[{"note":"позвонить","dueOn":"2026-11-20"},{"note":"написать","dueOn":"2026-11-21"}]}`, func() error {
+		_, err := h.svc.PlanTasks(h.ctx, domain.ActorClerk, case_.ID, in)
+		return err
+	})
+	h.allowedAgrees("PlanTasks", allowed, err, false)
+	h.ok(err)
+	h.journaled("PlanTasks", "ok", "", "Clerk")
+	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
+	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
+	h.expect(h.st.Task("1"), `{"id":"1","note":"позвонить"}`)
+	h.view(h.st.Task("1"), `{"id":"1","note":"позвонить"}`)
+	h.expect(h.st.Task("2"), `{"id":"2","note":"написать","dueOn":"2026-11-21T20:59:59Z"}`)
+	h.view(h.st.Task("2"), `{"id":"2","note":"написать","dueOn":"2026-11-21T20:59:59Z"}`)
+	h.events("TaskAdded", "TaskAdded")
+}
+
+// К закрытой заявке подзадачи не добавить
+func TestScenario_plan_tasks_closed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusClosed)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	h.st.SeedNumber("Case.number", 1)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 1})
+	var in domain.PlanTasksInput
+	h.patch(&in, `{"tasks":[{"note":"позвонить","dueOn":"2026-11-20"}]}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedCase(h.ctx, domain.ActorClerk, case_) })
+	before := h.frozen()
+	err := h.call(domain.ActorClerk, "/cases/"+case_.ID+"/plan-tasks", `{"tasks":[{"note":"позвонить","dueOn":"2026-11-20"}]}`, func() error {
+		_, err := h.svc.PlanTasks(h.ctx, domain.ActorClerk, case_.ID, in)
+		return err
+	})
+	h.allowedAgrees("PlanTasks", allowed, err, true)
+	h.isErr(err, domain.ErrCaseNotOpen)
+	h.untouched(before)
+	h.journaled("PlanTasks", "CaseNotOpen", "", "Clerk")
+}
+
+// Повторяются только выполненные подзадачи
+func TestScenario_repeat_tasks_ok(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusOpen)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	task := domain.SampleTask(domain.TaskStatusDone)
+	h.patch(task, `{"id":"1","note":"позвонить"}`)
+	h.st.PutTask(task)
+	task2 := domain.SampleTask(domain.TaskStatusNew)
+	h.patch(task2, `{"id":"2","note":"ждать"}`)
+	h.st.PutTask(task2)
+	task3 := domain.SampleTask(domain.TaskStatusDone)
+	h.patch(task3, `{"id":"3","note":"написать"}`)
+	h.st.PutTask(task3)
+	h.st.SeedNumber("Case.number", 1)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 1, "Task": 3})
+	var in domain.RepeatTasksInput
+	h.patch(&in, `{"dueOn":"2026-12-01T10:00:00Z"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedCase(h.ctx, domain.ActorClerk, case_) })
+	err := h.call(domain.ActorClerk, "/cases/"+case_.ID+"/repeat-tasks", `{"dueOn":"2026-12-01T10:00:00Z"}`, func() error {
+		_, err := h.svc.RepeatTasks(h.ctx, domain.ActorClerk, case_.ID, in)
+		return err
+	})
+	h.allowedAgrees("RepeatTasks", allowed, err, false)
+	h.ok(err)
+	h.journaled("RepeatTasks", "ok", "", "Clerk")
+	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
+	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
+	h.expect(h.st.Task("4"), `{"id":"4","status":"New","note":"повтор: позвонить","parentTaskId":"1"}`)
+	h.view(h.st.Task("4"), `{"id":"4","status":"New","note":"повтор: позвонить","parentTaskId":"1"}`)
+	h.expect(h.st.Task("5"), `{"id":"5","status":"New","note":"повтор: написать","parentTaskId":"3"}`)
+	h.view(h.st.Task("5"), `{"id":"5","status":"New","note":"повтор: написать","parentTaskId":"3"}`)
+	h.events("TaskAdded", "TaskAdded")
+}
+
+// У закрытой заявки повторять нельзя
+func TestScenario_repeat_tasks_closed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	case_ := domain.SampleCase(domain.CaseStatusClosed)
+	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	h.st.PutCase(case_)
+	h.st.SeedNumber("Case.number", 1)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Case": 1})
+	var in domain.RepeatTasksInput
+	h.patch(&in, `{"dueOn":"2026-12-01T10:00:00Z"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedCase(h.ctx, domain.ActorClerk, case_) })
+	before := h.frozen()
+	err := h.call(domain.ActorClerk, "/cases/"+case_.ID+"/repeat-tasks", `{"dueOn":"2026-12-01T10:00:00Z"}`, func() error {
+		_, err := h.svc.RepeatTasks(h.ctx, domain.ActorClerk, case_.ID, in)
+		return err
+	})
+	h.allowedAgrees("RepeatTasks", allowed, err, true)
+	h.isErr(err, domain.ErrCaseNotOpen)
+	h.untouched(before)
+	h.journaled("RepeatTasks", "CaseNotOpen", "", "Clerk")
+}
+
 // Сотрудник отказывается от своей заявки
 func TestScenario_release_own(t *testing.T) {
 	h := newHarness(t)

@@ -30,6 +30,7 @@ export function exprSites(ir: IR): ExprSite[] {
         add(`${br}.when`, b.when);
         rec(`${br}.set`, b.set);
         (b.creates ?? []).forEach((cr: any, ci: number) => {
+          add(`${br}.creates#${ci}.items`, cr.items);
           add(`${br}.creates#${ci}.when`, cr.when);
           add(`${br}.creates#${ci}.id`, cr.id);
           rec(`${br}.creates#${ci}.set`, cr.set);

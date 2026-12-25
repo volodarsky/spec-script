@@ -114,6 +114,8 @@ function contextEdges(ir: IR, targets: Targets, position: (node: DiagnosticTarge
         for (const [i, cr] of b.creates.entries()) {
           emit({ source, command, branch, target: cr.aggregate, action: 'create', path: [command, cr.aggregate],
             location: points?.creates?.[i] ?? at });
+          if (cr.items !== undefined) reads(source, command, sites(o => o.aggregate === source && o.kind === 'command' && o.name === name && o.branch === branch && o.create === i),
+            at, command, { item: cr.items });
         }
         for (const inv of [...b.invokes, ...b.invokesEach]) {
           const rel = relOrMany(agg, cmd, inv.relation)!;

@@ -657,6 +657,78 @@ scenarios:
       by: Clerk
     then: { ids: [case_1] }
 
+  - id: with-tasks/ok
+    section: main
+    title: Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)
+    when:
+      OpenWithTasks: { title: Переезд, tasks: [{ note: позвонить, dueOn: 2026-11-20 }, { note: "", dueOn: 2026-11-20 }, { note: написать, dueOn: 2026-11-21 }] }
+      by: System
+    then:
+      created:
+        Case: { status: Open, title: Переезд }
+        Task: [{ status: New, note: позвонить, dueOn: 2026-11-20T20:59:59Z }, { status: New, note: написать, dueOn: 2026-11-21T20:59:59Z }]
+      events: [CaseOpened, { TaskAdded: { note: позвонить } }, { TaskAdded: { note: написать } }]
+
+  - id: with-tasks/none
+    section: main
+    title: Пустой список — только заявка
+    when:
+      OpenWithTasks: { title: Переезд, tasks: [] }
+      by: System
+    then:
+      created:
+        Case: { status: Open, title: Переезд }
+      events: [CaseOpened]
+
+  - id: plan-tasks/ok
+    section: main
+    title: Подзадачи списком
+    given:
+      Case: { status: Open }
+    when:
+      PlanTasks: { tasks: [{ note: позвонить, dueOn: 2026-11-20 }, { note: написать, dueOn: 2026-11-21 }] }
+      by: Clerk
+    then:
+      Case: { status: Open }
+      created:
+        Task: [{ id: task_1, note: позвонить }, { id: task_2, note: написать, dueOn: 2026-11-21T20:59:59Z }]
+      events: [TaskAdded, TaskAdded]
+
+  - id: plan-tasks/closed
+    section: main
+    title: К закрытой заявке подзадачи не добавить
+    given:
+      Case: { status: Closed }
+    when:
+      PlanTasks: { tasks: [{ note: позвонить, dueOn: 2026-11-20 }] }
+      by: Clerk
+    then: { error: CaseNotOpen }
+
+  - id: repeat-tasks/ok
+    section: main
+    title: Повторяются только выполненные подзадачи
+    given:
+      Case: { status: Open }
+      Task: [{ id: task_1, status: Done, note: позвонить }, { id: task_2, status: New, note: ждать }, { id: task_3, status: Done, note: написать }]
+    when:
+      RepeatTasks: { dueOn: 2026-12-01T10:00:00Z }
+      by: Clerk
+    then:
+      Case: { status: Open }
+      created:
+        Task: [{ id: task_4, status: New, note: "повтор: позвонить", parentTaskId: task_1 }, { id: task_5, status: New, note: "повтор: написать", parentTaskId: task_3 }]
+      events: [TaskAdded, TaskAdded]
+
+  - id: repeat-tasks/closed
+    section: main
+    title: У закрытой заявки повторять нельзя
+    given:
+      Case: { status: Closed }
+    when:
+      RepeatTasks: { dueOn: 2026-12-01T10:00:00Z }
+      by: Clerk
+    then: { error: CaseNotOpen }
+
   - id: release/own
     section: main
     title: Сотрудник отказывается от своей заявки

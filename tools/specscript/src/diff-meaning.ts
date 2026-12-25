@@ -63,7 +63,7 @@ function values(ir: IR) {
   for (const [an, a] of Object.entries<any>(ir.aggregates)) {
     for (const [f, e] of Object.entries<string>(a.derived ?? {})) put(out, `${an}.${f}|`, canon(e), [written(ir, an, e), e]);
     for (const [cn, c] of Object.entries<any>(a.commands)) {
-      type Write = { expr: string; when?: string; as?: string };
+      type Write = { expr: string; when?: string; as?: string; items?: string };
       const bs = branchesOf(c) as any[], writes = new Map<string, Write[][]>(), from = c.factory ? null : [...c.from].sort();
       const add = (field: string, role: string, i: number, w: Write) => {
         const key = `${field}|${role}`, list = writes.get(key) ?? bs.map((): Write[] => []);
@@ -73,19 +73,19 @@ function values(ir: IR) {
         for (const [f, e] of Object.entries<string>(b.set ?? {})) add(`${an}.${f}`, 'set', i, { expr: e });
         const made = createsOf(b) as any[];
         for (const x of made) {
-          const at = { ...(x.when ? { when: x.when } : {}), ...(x.as && made.filter(y => y.aggregate === x.aggregate).length > 1 ? { as: x.as } : {}) };
+          const at = { ...(x.items !== undefined ? { items: x.items } : {}), ...(x.when ? { when: x.when } : {}), ...(x.as && made.filter(y => y.aggregate === x.aggregate).length > 1 ? { as: x.as } : {}) };
           for (const f of x.copy ?? []) add(`${x.aggregate}.${f}`, 'new', i, { expr: `self.${f}`, ...at });
           for (const [f, e] of Object.entries<string>(x.set ?? {})) add(`${x.aggregate}.${f}`, 'new', i, { expr: e, ...at });
         }
       });
       for (const [key, perBranch] of writes) {
-        const [field, role] = key.split('|'), ids = (w: Write) => [canon(w.expr), w.when ? canon(w.when) : null, w.as ?? null];
+        const [field, role] = key.split('|'), ids = (w: Write) => [canon(w.expr), w.when ? canon(w.when) : null, w.as ?? null, ...(w.items !== undefined ? [canon(w.items)] : [])];
         const same = perBranch.map(ws => (ws.length ? JSON.stringify(ws.map(ids)) : ''));
         perBranch.forEach((ws, i) => {
           if (!ws.length) return;
           const way = wayOf(ir, an, c, bs, same, i);
           for (const w of ws) {
-            const text = (tail: string, show: (e: string) => string) => `${show(w.expr)}${tail}${w.when ? `${tail ? ' и' : ', если'} ${show(w.when)}` : ''}${w.as ? ` (создаётся ${w.as})` : ''}`;
+            const text = (tail: string, show: (e: string) => string) => `${show(w.expr)}${tail}${w.when ? `${tail ? ' и' : ', если'} ${show(w.when)}` : ''}${w.as ? ` (создаётся ${w.as})` : ''}${w.items !== undefined ? ` (для каждого из ${show(w.items)})` : ''}`;
             const show = (e: string) => written(ir, an, e, c), raw = text(way.raw, e => e);
             put(out, `${field}|${an}.${cn}`, JSON.stringify([role, from, way.id, ...ids(w)]), [text(way.short, show), text(way.long, show), raw, `${from?.join(', ') ?? 'создание'}: ${raw}`], i);
           }

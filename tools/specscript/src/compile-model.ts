@@ -75,7 +75,7 @@ export async function compileModel(report: Report, main?: string, out?: string, 
     // параметр, который не передать в запросе: место — сам параметр, а не общая ошибка gen
     if (!report.summary.errors && httpEnabled(profile)) {
       const routes = httpRoutes(ir);
-      const params = [...routes.commands.map(r => ({ key: `${r.agg}.${r.cmd}`, op: targets.commands.get(`${r.agg}.${r.cmd}`), params: ir.aggregates[r.agg].commands[r.cmd].params, problem: requestProblem })),
+      const params = [...routes.commands.map(r => ({ key: `${r.agg}.${r.cmd}`, op: targets.commands.get(`${r.agg}.${r.cmd}`), params: ir.aggregates[r.agg].commands[r.cmd].params, problem: (f: any) => requestProblem(f, ir.types) })),
         ...routes.views.map(r => ({ key: `${r.agg}.${r.view}`, op: targets.views.get(`${r.agg}.${r.view}`), params: ir.aggregates[r.agg].views[r.view].params, problem: queryProblem }))];
       for (const { key, op, params: ps, problem } of params) for (const [n, f] of Object.entries<any>(ps ?? {})) {
         const why = problem(f);

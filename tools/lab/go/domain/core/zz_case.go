@@ -114,6 +114,19 @@ type RetitleInput struct {
 type TakeCaseInput struct {
 }
 
+type OpenWithTasksInput struct {
+	Title string        `json:"title"`
+	Tasks []PlannedTask `json:"tasks"`
+}
+
+type PlanTasksInput struct {
+	Tasks []PlannedTask `json:"tasks"`
+}
+
+type RepeatTasksInput struct {
+	DueOn string `json:"dueOn"`
+}
+
 type ReleaseCaseInput struct {
 }
 

@@ -5336,6 +5336,145 @@ interface Notes {
   assert.equal(b.doc.diagnostics[0].code, 'mutate.baseline');
 });
 
+test('createsEach (#36): по записи на элемент — параметр у фабрики, связь и список значений у команды; when, события, откат; Go и parity совпадают; ошибки модели', () => {
+  const model = (extra = '') => `
+enum Actor { Client }
+enum OS { New, Copied }
+enum LS { New, Done }
+@error model LinesEmpty {}
+model NewLine { code: string; amount: int64; note?: string; }
+@event model LineAdded { lineId: string; code: string; amount: int64; }
+@event model OrderOpened { orderId: string; }
+@event model OrderCopied { orderId: string; }
+@aggregate @initial(OS.New) @terminal(OS.Copied) @sample(#{ id: "o-1", customerId: "c1" }) @hasMany("lines", Line, "orderId")
+model Order { id: string; @status status: OS; customerId: string; tags: string[]; }
+@aggregate @initial(LS.New) @terminal(LS.Done) @sample(#{ id: "l-1", orderId: "o-1", code: "a", amount: 1 }) @invariant("small", "self.amount <= 100")
+model Line { id: string; @status status: LS; @ref(Order, "order") orderId: string; code: string; amount: int64; note?: string; }
+@aggregate @initial(LS.New) @terminal(LS.Done) @sample(#{ id: "m-1", orderId: "o-1", text: "x" })
+model Mark { id: string; @status status: LS; @ref(Order, "order") orderId: string; text: string; }
+@commands(Order) interface OrderCommands {
+  @by(Actor.Client) @factory
+  @branch(#{ to: OS.New, set: #{ customerId: "input.customerId" }, emits: #["OrderOpened"],
+    createsEach: #{ items: "input.lines", when: "item.amount > 0", aggregate: "Line", status: LS.New,
+      set: #{ orderId: "self.id", code: "item.code", amount: "item.amount", note: "has(item.note) ? item.note : null" }, emits: #["LineAdded"] } })
+  Open(customerId: string, lines: NewLine[]): void;
+  @by(Actor.Client) @from(OS.New)
+  @branch(#{ to: OS.Copied, emits: #["OrderCopied"],
+    creates: #{ aggregate: "Mark", status: LS.New, link: "orderId", set: #{ text: "'всего'" } },
+    createsEach: #[
+      #{ items: "input.marks", aggregate: "Mark", status: LS.New, link: "orderId", id: "self.id + ':' + item", set: #{ text: "item" } },
+      #{ items: "lines", when: "item.order.customerId == self.customerId", aggregate: "Line", status: LS.Done, link: "orderId", set: #{ code: "item.code", amount: "item.amount * 2" } }] })
+  Copy(marks: string[]): void;
+${extra}
+}
+`;
+  const open = (id: string, lines: string, then: string) => ` - id: o/${id}
+   section: s
+   title: ${id}
+   when: { Open: { customerId: c1, lines: ${lines} }, by: Client }
+   then: ${then}
+`;
+  const L = 'lines: [], ';
+  const scen = SCEN([
+    open('two', '[{ code: a, amount: 3 }, { code: z, amount: 0 }, { code: b, amount: 5, note: да }]', '{ created: { Order: { status: New, customerId: c1 }, Line: [{ status: New, orderId: order-new, code: a, amount: 3 }, { code: b, amount: 5, note: да }] }, events: [OrderOpened, { LineAdded: { code: a } }, { LineAdded: { code: b, amount: 5 } }] }'),
+    open('none', '[]', '{ created: { Order: { status: New } }, events: [OrderOpened] }'),
+    ` - id: o/copy
+   section: s
+   title: copy
+   given: { Order: { status: New }, Line: [{ id: l-1, status: New, code: a, amount: 3 }, { id: l-2, status: New, code: b, amount: 50 }] }
+   when: { Copy: { marks: [x, y] }, by: Client }
+   then: { Order: { status: Copied }, created: { Mark: [{ text: всего }, { id: "o-1:x", text: x }, { id: "o-1:y", text: y }], Line: [{ status: Done, code: a, amount: 6 }, { code: b, amount: 100 }] }, events: [OrderCopied] }
+`].join(''));
+  const dir = project(model(), scen), ck = jsonCLI(dir, 'check');
+  assert.equal(ck.ok, true, JSON.stringify(ck.diagnostics));
+  const gen = specscript(dir, 'gen');
+  assert.equal(gen.ok, true, gen.out);
+  goTest(dir);
+  if (HAS_GO) { const p = jsonCLI(dir, 'parity', '--cases', '60', '--seed', '7'); assert.equal(p.ok, true, JSON.stringify(p.diagnostics)); }
+  const go = goText(dir);
+  assert.match(go, /for _, item := range in\.Lines \{/);
+  assert.match(readFileSync(join(dir, 'out/model.md'), 'utf8'), /для каждого из .* создаёт/);
+  assert.match(specscript(dir, 'explain', 'Order.Open').out, /Для каждого из input\.lines создать Line/);
+  // ответ — сама запись, а не одна из созданных
+  assert.doesNotMatch(readFileSync(join(dir, 'out/api.md'), 'utf8'), /создан Mark|создан Line/);
+  // нарушение у второй записи откатывает команду целиком
+  const broken = jsonCLI(project(model(), SCEN(open('big', '[{ code: a, amount: 3 }, { code: b, amount: 500 }]', '{ created: { Order: { status: New }, Line: [{ code: a }, { code: b }] }, events: [OrderOpened, LineAdded, LineAdded] }'))), 'check');
+  assert.equal(broken.ok, false);
+  assert.match(JSON.stringify(broken.diagnostics), /small/);
+  const wrong = (each: string, params = 'xs: NewLine[]') => jsonCLI(project(model(`  @by(Actor.Client) @from(OS.New) @branch(#{ to: OS.New, emits: #[], createsEach: #{ aggregate: "Mark", status: LS.New, link: "orderId", ${each} } }) Bad(${params}): void;`), scen), 'check')
+    .diagnostics.filter((d: any) => d.severity === 'error').map((d: any) => d.message).join('\n');
+  assert.match(wrong('set: #{ text: "\'x\'" }'), /createsEach — нужен список/);
+  assert.match(wrong('items: "input.n", set: #{ text: "\'x\'" }', 'n: int64'), /items «input\.n» не список/);
+  assert.match(wrong('items: "input.xs", set: #{ text: "item.name" }'), /у NewLine нет поля «name»/);
+  assert.match(wrong('items: "input.xs", as: "mark", set: #{ text: "item.code" }'), /неизвестный ключ «as»/);
+  assert.match(wrong('items: "input.xs", set: #{ text: "item.code" }', 'xs: NewLine[], extra: string'), /createsEach у команды с эффектом агента/);
+});
+
+test('список структур в теле команды (#35, #36): сценарии через HTTP, проверка значений внутри элемента с номером, схема запроса', { skip: !HAS_GO }, () => {
+  const dir = project(`
+enum Actor { Client }
+enum S { New }
+enum Kind { Goods, Service }
+model Row { productId: string; kind: Kind; amount: int32; on: plainDate; at?: utcDateTime; gift: boolean; note?: string; }
+@aggregate @initial(S.New) @terminal() @sample(#{ id: "d-1", rows: #[] })
+model Doc { id: string; @status status: S; rows: Row[]; }
+@commands(Doc) interface DocCommands {
+  @by(Actor.Client) @factory @branch(#{ to: S.New, set: #{ rows: "input.rows" }, emits: #[] }) Open(rows: Row[]): void;
+}
+`, SCEN(` - id: d/open
+   section: s
+   title: open
+   when: { Open: { rows: [{ productId: p-1, kind: Goods, amount: 3, on: 2026-03-04, at: 2026-03-04T10:00:00Z, gift: true, note: да }, { productId: p-2, kind: Service, amount: 4, on: 2026-03-05, gift: false }] }, by: Client }
+   then: { created: { Doc: { rows: [{ productId: p-1, kind: Goods, amount: 3, on: 2026-03-04, at: 2026-03-04T10:00:00Z, gift: true, note: да }, { productId: p-2, kind: Service, amount: 4, on: 2026-03-05, gift: false }] } } }
+ - id: d/empty
+   section: s
+   title: empty
+   when: { Open: { rows: [] }, by: Client }
+   then: { created: { Doc: { rows: [] } } }
+`));
+  const gen = specscript(dir, 'gen');
+  assert.equal(gen.ok, true, gen.out);
+  const row = '"productId":"p-1","kind":"Goods","amount":3,"on":"2026-03-04"';
+  const bad: [string, string][] = [['{}', 'rows'], ['{"rows":[null]}', 'rows[0].productId'], [`{"rows":[{${row}},{${row.replace('Goods', 'Gold')}}]}`, 'rows[1].kind'],
+    [`{"rows":[{${row.replace(':3', ':3000000000')}}]}`, 'rows[0].amount'],
+    [`{"rows":[{${row.replace('03-04', '13-04')}}]}`, 'rows[0].on'], [`{"rows":[{${row},"at":"вчера"}]}`, 'rows[0].at'], [`{"rows":[{${row},"extra":1}]}`, 'extra']];
+  writeFileSync(join(dir, 'go/items_test.go'), `package t
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"specdev/t/api"
+	"specdev/t/domain"
+	"specdev/t/impl"
+	"specdev/specscript/specrt"
+)
+
+func TestItems(t *testing.T) {
+	h := api.New(domain.NewService(domain.NewMemStore(), specrt.DerivedIDs{}, impl.Effects()))
+	for _, c := range [][2]string{${bad.map(([b, at]) => `{\`${b}\`, \`${at}\`}`).join(', ')}, {\`{"rows":[{${row}}]}\`, ""}} {
+		r := httptest.NewRequest("POST", "/docs", strings.NewReader(c[0]))
+		r.Header.Set("X-Actor", "Client")
+		r.Header.Set("X-Actor-Id", "c-1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if c[1] == "" {
+			if w.Code != http.StatusCreated {
+				t.Errorf("%s: %d %s", c[0], w.Code, w.Body)
+			}
+		} else if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), c[1]) {
+			t.Errorf("%s: %d %s, нужно 400 с %s", c[0], w.Code, w.Body, c[1])
+		}
+	}
+}
+`);
+  spawnSync('go', ['mod', 'tidy'], { cwd: join(dir, 'go'), env: { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' } });
+  const r = spawnSync('go', ['test', '-count=1', './...'], { cwd: join(dir, 'go'), encoding: 'utf8', env: { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod', SPEC_VIA: 'http' } });
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+});
+
 test('@guardFirst (#38): право на запись проверяется до статуса и формы ввода, с чтением связи; Go и parity совпадают; у фабрики и представления — ошибка', () => {
   const model = (extra = '') => `
 enum Actor { Owner }

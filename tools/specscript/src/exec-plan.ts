@@ -80,6 +80,7 @@ export type Snapshot = {
 export type Op = {
   kind: OpKind;
   branch?: number;
+  each?: boolean;           // create: по записи на элемент списка (createsEach); when — внутри, по элементу
   index?: number;           // guard, invoke, invokesEach, creates — номер в своём списке
   name?: string;            // поле (set), «Событие.поле» (event-field), id постусловия, параметры (input), статусы (status)
   at?: SourcePoint;
@@ -181,14 +182,14 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
     const deferred = crs.map((cr, k) => crs.slice(0, k).some(prev => prev.as && index.site(`${br}.creates#${k}.when`).roots.has(prev.as)));
     const cSees: Sees = F ? 'new' : 'before';
     crs.forEach((cr, k) => {
-      if (cr.when && !deferred[k]) ops.push(mk('create-when', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites: [`${br}.creates#${k}.when`], when: bw, sees: cSees, writes: { to: 'do-create', index: k } }));
+      if (cr.when && !deferred[k] && cr.items === undefined) ops.push(mk('create-when', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites: [`${br}.creates#${k}.when`], when: bw, sees: cSees, writes: { to: 'do-create', index: k } }));
     });
     const hook = agentParams(c).length > 0;
     crs.forEach((cr, k) => {
-      const cw = [...bw, ...(cr.when ? [cr.when] : [])];
-      if (cr.when && deferred[k]) ops.push(mk('create-when', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites: [`${br}.creates#${k}.when`], when: bw, sees: cSees, writes: { to: 'do-create', index: k }, whenSite: `${br}.creates#${k}.when`, deferred: true }));
-      const sites = [...(cr.id ? [`${br}.creates#${k}.id`] : []), ...Object.keys(cr.set ?? {}).map(f => `${br}.creates#${k}.set.${f}`)];
-      ops.push(mk('create', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites, when: cw, sees: cSees,
+      const each = cr.items !== undefined, cw = [...bw, ...(cr.when && !each ? [cr.when] : [])];
+      if (cr.when && deferred[k] && !each) ops.push(mk('create-when', { branch: bi, index: k, name: cr.aggregate, at: src?.creates?.[k], sites: [`${br}.creates#${k}.when`], when: bw, sees: cSees, writes: { to: 'do-create', index: k }, whenSite: `${br}.creates#${k}.when`, deferred: true }));
+      const sites = [...(each ? [`${br}.creates#${k}.items`, ...(cr.when ? [`${br}.creates#${k}.when`] : [])] : []), ...(cr.id ? [`${br}.creates#${k}.id`] : []), ...Object.keys(cr.set ?? {}).map(f => `${br}.creates#${k}.set.${f}`)];
+      ops.push(mk('create', { branch: bi, index: k, ...(each ? { each } : {}), name: cr.aggregate, at: src?.creates?.[k], sites, when: cw, sees: cSees,
         writes: { to: 'created', aggregate: cr.aggregate, index: k, fields: ['id', ...(cr.link ? [cr.link] : []), ...(cr.copy ?? []), ...Object.keys(cr.set ?? {})] } }));
       if (hook) ops.push(mk('agent-hook', { branch: bi, index: k, name: cr.aggregate, when: cw, writes: { to: 'hook', created: { aggregate: cr.aggregate, index: k } }, fails: ['impl'] }));
       if (cr.backlink) ops.push(mk('backlink', { branch: bi, index: k, name: cr.backlink, when: cw, writes: { to: 'backlink', field: cr.backlink, index: k } }));
@@ -283,7 +284,7 @@ const snapText = (s: Snapshot): string[] => [...new Set([
 
 export function renderPlan(p: CommandPlan): string {
   const line = (o: Op) => {
-    const head = `${o.kind}${o.index !== undefined ? `#${o.index}` : ''}${o.name ? ` ${o.name}` : ''}${o.deferred ? (o.kind === 'invoke' ? ` (ветка #${o.branch}, после записи)` : ' (при построении)') : ''}`;
+    const head = `${o.kind}${o.index !== undefined ? `#${o.index}` : ''}${o.name ? ` ${o.name}` : ''}${o.each ? ' (каждый)' : ''}${o.deferred ? (o.kind === 'invoke' ? ` (ветка #${o.branch}, после записи)` : ' (при построении)') : ''}`;
     const parts = [
       o.when.length ? `если ${o.when.join(' && ')}` : '',
       o.sees ? `видит ${o.sees}` : '',
@@ -481,7 +482,7 @@ export function structureProblems(ir: IR, p: CommandPlan): string[] {
     exactly(part, ops, 'set', Object.keys(b.set ?? {}).map(f => `set ${f}`));
     exactly(part, ops, 'event-field', [...new Set(b.emits ?? [])].flatMap(e => Object.keys(c.eventSet?.[e] ?? {}).map(f => `event-field ${e}.${f}`)));
     exactly(part, ops, 'invoke-when', F ? [] : idx('invoke-when', inv.length, i => !!inv[i].when));
-    exactly(part, ops, 'create-when', idx('create-when', crs.length, k => !!crs[k].when));
+    exactly(part, ops, 'create-when', idx('create-when', crs.length, k => !!crs[k].when && crs[k].items === undefined));
     exactly(part, ops, 'create', idx('create', crs.length));
     exactly(part, ops, 'agent-hook', !hook ? [] : crs.length ? idx('agent-hook', crs.length) : ['agent-hook']);
     exactly(part, ops, 'backlink', idx('backlink', crs.length, k => !!crs[k].backlink));
@@ -506,7 +507,8 @@ export function structureProblems(ir: IR, p: CommandPlan): string[] {
       order(part, ops, o => ['agent-hook', 'backlink'].includes(o.kind) && o.index === k, at('check-created', k));
       if (k) order(part, ops, at('check-created', k - 1), at('create', k));
       for (const o of ops.filter(o => o.index === k && ['create', 'agent-hook', 'backlink', 'check-created'].includes(o.kind)))
-        if (cr.when && !o.when.includes(cr.when)) out.push(`${part}: ${tag(o)} — без условия creates.when`);
+        if (cr.when && cr.items === undefined && !o.when.includes(cr.when)) out.push(`${part}: ${tag(o)} — без условия creates.when`);
+      for (const o of ops.filter(at('create', k))) if (!!o.each !== (cr.items !== undefined)) out.push(`${part}: ${tag(o)} — ${o.each ? 'по списку, а в команде — одна запись' : 'одна запись, а в команде — по списку'}`);
     });
     inv.forEach((iv, i) => order(part, ops, at('invoke-when', i), at('invoke', i)));
     each.forEach((_, j) => order(part, ops, at('each-ids', j), at('invoke-each', j)));

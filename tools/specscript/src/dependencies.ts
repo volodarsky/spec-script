@@ -153,6 +153,7 @@ export function visitCommand(c: Command, visit: Visitor) {
     field(b, 'when');
     record(b.set);
     for (const cr of b.creates) {
+      field(cr, 'items');
       field(cr, 'when');
       field(cr, 'id');
       record(cr.set);

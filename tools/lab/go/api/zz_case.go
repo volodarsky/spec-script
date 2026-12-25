@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"specdev/lab/domain"
@@ -366,6 +367,39 @@ type TakeCaseRequest struct {
 }
 
 func (r TakeCaseRequest) input() (in domain.TakeCaseInput, err error) {
+	return in, nil
+}
+
+// PlanTasksRequest — тело POST /cases/{id}/plan-tasks.
+type PlanTasksRequest struct {
+	Tasks *[]PlannedTaskRequestItem `json:"tasks"`
+}
+
+func (r PlanTasksRequest) input() (in domain.PlanTasksInput, err error) {
+	if r.Tasks == nil {
+		return in, specrt.Invalid("tasks", "required")
+	}
+	in.Tasks = make([]domain.PlannedTask, len(*r.Tasks))
+	for i, e := range *r.Tasks {
+		if in.Tasks[i], err = e.input(fmt.Sprintf("tasks[%d]", i)); err != nil {
+			return in, err
+		}
+	}
+	return in, nil
+}
+
+// RepeatTasksRequest — тело POST /cases/{id}/repeat-tasks.
+type RepeatTasksRequest struct {
+	DueOn *string `json:"dueOn"`
+}
+
+func (r RepeatTasksRequest) input() (in domain.RepeatTasksInput, err error) {
+	if in.DueOn, err = specrt.Required("dueOn", r.DueOn); err != nil {
+		return in, err
+	}
+	if in.DueOn, err = specrt.ParseMoment("dueOn", in.DueOn); err != nil {
+		return in, err
+	}
 	return in, nil
 }
 
@@ -1635,6 +1669,72 @@ func cmdTakeCase(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		_, err = svc.TakeCase(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+	}
+}
+
+// cmdPlanTasks: POST /cases/{id}/plan-tasks -> PlanTasks.
+func cmdPlanTasks(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req PlanTasksRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.PlanTasks(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+	}
+}
+
+// cmdRepeatTasks: POST /cases/{id}/repeat-tasks -> RepeatTasks.
+func cmdRepeatTasks(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req RepeatTasksRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.RepeatTasks(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return

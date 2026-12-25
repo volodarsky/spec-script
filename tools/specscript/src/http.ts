@@ -221,9 +221,13 @@ function invokedCreates(ir: any, agg: string, cmd: string, seen = new Set<string
 }
 
 /** Чем параметр не подходит для запроса; пусто — подходит. Одно правило для check и генератора. */
-export function requestProblem(f: any): string | undefined {
+export function requestProblem(f: any, types: Record<string, Record<string, any>> = {}): string | undefined {
   const plain = (x: any) => ['string', 'int', 'enum', 'plainDate', 'utcDateTime'].includes(x.type) || String(x.type).startsWith('ref:');
-  if (f.type === 'list') return !plain(f.of) ? 'список структур параметром в запросе не поддержан — передайте простые списки или отдельные команды'
+  if (f.type === 'list' && f.of.type === 'model' && !f.optional) {   // список структур (#36): в элементе — простые значения
+    const bad = Object.entries<any>(types[f.of.model] ?? {}).find(([, x]) => !(plain(x) || x.type === 'boolean') || x.big);
+    return bad ? `список структур ${f.of.model}: поле «${bad[0]}» — в запросе у элемента только простые значения (без списков, вложенных структур, Record<unknown> и @bigint)` : undefined;
+  }
+  if (f.type === 'list') return !plain(f.of) && f.of.type !== 'model' ? 'список таких значений параметром в запросе не поддержан — передайте простые списки или отдельные команды'
     : f.optional ? 'необязательный список параметром в запросе не поддержан — сделайте список обязательным: «нет» — пустой' : undefined;
   if (f.type === 'model') return `структура ${f.model} параметром в запросе не поддержана — передайте её поля отдельными параметрами`;
   return plain(f) || f.type === 'boolean' || f.type === 'json' ? undefined : `параметр типа ${f.type} в запросе не поддержан`;
@@ -263,7 +267,7 @@ export function httpRoutes(ir: any): Routes {
       // создаёт несколько видов — ответ как у обычной команды (200, сам агрегат); 201 и Location — когда созданный один
       // своего creates нет — созданный вызванной командой (invokes, invokesEach), если тип один
       const viaInvoked = made.length ? [] : invokedCreates(ir, agg, cmd);
-      commands.push({ agg, cmd, path: `${base}/{id}/${seg}`, creates: made.length === 1 && branchesOf(c).every(b => createsOf(b).length <= 1) ? made[0] : !made.length && viaInvoked.length === 1 ? viaInvoked[0] : undefined, ...(c.httpImpl ? { impl: true } : {}) });
+      commands.push({ agg, cmd, path: `${base}/{id}/${seg}`, creates: made.length === 1 && branchesOf(c).every(b => createsOf(b).length <= 1 && createsOf(b).every(cr => cr.items === undefined)) ? made[0] : !made.length && viaInvoked.length === 1 ? viaInvoked[0] : undefined, ...(c.httpImpl ? { impl: true } : {}) });
     }
     for (const [view, v] of Object.entries<any>(a.views ?? {}))
       if (v.actors.some((x: string) => x !== SYSTEM)) views.push({ agg, view, path: `${base}/views/${kebab(view)}` });

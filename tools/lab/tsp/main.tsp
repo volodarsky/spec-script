@@ -79,6 +79,9 @@ model Case {
   outChannel?: OutChannel;
 }
 
+/** Подзадача в списке при открытии заявки. */
+model PlannedTask { note: string; dueOn: plainDate; }
+
 /** Подзадача заявки. */
 model TaskDue {
   note: string;
@@ -431,6 +434,30 @@ interface CaseCommands {
   @keepStatus
   @effect("ownerId", "actor.id")
   TakeCase(): void;
+
+  /** Заявка сразу с подзадачами: по одной на строку списка, в той же транзакции (createsEach у фабрики; без маршрута). */
+  @by(Actor.System)
+  @factory(#{})
+  @branch(#{ set: #{ title: "input.title", unitIds: "[]", tags: "[]", kind: "'Request'", inChannel: "'Portal'" }, emits: #["CaseOpened"],
+             createsEach: #{ items: "input.tasks", when: "item.note != ''", aggregate: "Task", status: TaskStatus.New, link: "caseId",
+                             set: #{ note: "item.note", dueOn: "endOfDay(item.dueOn)" }, emits: #["TaskAdded"] } })
+  OpenWithTasks(title: string, tasks: PlannedTask[]): void;
+
+  /** Добавить подзадачи списком: список структур в теле запроса. */
+  @by(Actor.Clerk)
+  @from(CaseStatus.Open)
+  @forbidden(CaseStatus.Closed, CaseNotOpen)
+  @branch(#{ emits: #[], createsEach: #{ items: "input.tasks", aggregate: "Task", status: TaskStatus.New, link: "caseId",
+             set: #{ note: "item.note", dueOn: "endOfDay(item.dueOn)" }, emits: #["TaskAdded"] } })
+  PlanTasks(tasks: PlannedTask[]): void;
+
+  /** Повторить выполненные подзадачи: новая на каждую (createsEach по связи). */
+  @by(Actor.Clerk)
+  @from(CaseStatus.Open)
+  @forbidden(CaseStatus.Closed, CaseNotOpen)
+  @branch(#{ emits: #[], createsEach: #{ items: "tasks", when: "item.status == 'Done'", aggregate: "Task", status: TaskStatus.New, link: "caseId",
+             set: #{ note: "'повтор: ' + item.note", dueOn: "input.dueOn", parentTaskId: "item.id" }, emits: #["TaskAdded"] } })
+  RepeatTasks(dueOn: utcDateTime): void;
 
   /** Отказаться от заявки: чужой сотрудник узнаёт только то, что заявка не его, а не её статус. */
   @by(Actor.Clerk)

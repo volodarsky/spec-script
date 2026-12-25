@@ -330,6 +330,9 @@ var commandLabels = map[string]string{
 	"UpdateExtra":           "UpdateExtra",
 	"Retitle":               "Retitle",
 	"TakeCase":              "TakeCase",
+	"OpenWithTasks":         "OpenWithTasks",
+	"PlanTasks":             "PlanTasks",
+	"RepeatTasks":           "RepeatTasks",
 	"ReleaseCase":           "ReleaseCase",
 	"AttachUnit":            "AttachUnit",
 	"GiveCase":              "GiveCase",
@@ -790,6 +793,10 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "attemptId", Label: "attemptId"},
 		{Name: "fee", Label: "fee"},
 		{Name: "reply", Label: "reply", Optional: true},
+	},
+	"PlannedTask": {
+		{Name: "note", Label: "note"},
+		{Name: "dueOn", Label: "dueOn"},
 	},
 	"ReviewStatsRow": {
 		{Name: "status", Label: "status"},

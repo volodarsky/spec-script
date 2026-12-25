@@ -221,6 +221,11 @@ type AttemptLine struct {
 	Reply     *BankReply `json:"reply,omitempty"`
 }
 
+type PlannedTask struct {
+	Note  string `json:"note"`
+	DueOn string `json:"dueOn"`
+}
+
 type ReviewStatsRow struct {
 	Status      ReviewStatus `json:"status"`
 	Reviews     int64        `json:"reviews"`

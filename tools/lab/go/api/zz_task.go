@@ -10,6 +10,18 @@ import (
 	"specdev/specscript/specrt"
 )
 
+type PlannedTaskView struct {
+	Note  string `json:"note"`
+	DueOn string `json:"dueOn"`
+}
+
+func plannedTaskView(x domain.PlannedTask) PlannedTaskView {
+	return PlannedTaskView{
+		Note:  x.Note,
+		DueOn: x.DueOn,
+	}
+}
+
 type TaskDueView struct {
 	Note  string `json:"note"`
 	DueOn string `json:"dueOn"`
@@ -49,6 +61,25 @@ func taskView(x *domain.Task) TaskView {
 		ParentTaskID: x.ParentTaskID,
 		ReviewID:     x.ReviewID,
 	}
+}
+
+// PlannedTaskRequestItem — элемент списка PlannedTask в теле команды.
+type PlannedTaskRequestItem struct {
+	Note  *string `json:"note"`
+	DueOn *string `json:"dueOn"`
+}
+
+func (r PlannedTaskRequestItem) input(at string) (in domain.PlannedTask, err error) {
+	if in.Note, err = specrt.Required(at+".note", r.Note); err != nil {
+		return in, err
+	}
+	if in.DueOn, err = specrt.Required(at+".dueOn", r.DueOn); err != nil {
+		return in, err
+	}
+	if err = specrt.Date(at+".dueOn", in.DueOn); err != nil {
+		return in, err
+	}
+	return in, nil
 }
 
 // FinishRequest — тело POST /tasks/{id}/finish.

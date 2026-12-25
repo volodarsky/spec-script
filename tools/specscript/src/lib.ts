@@ -350,6 +350,8 @@ export const givenNumberSeq = (kind: IdKind, id: string, index: number): number 
 // Числовой ключ и @idKey("uuid"): следующий по порядку после id этого вида, которые уже есть (specrt.ScenarioIDs):
 // в given kno_case_1 и kno_case_2 — созданная будет kno_case_3; UUID — из того же числа.
 export const derivedId = (type: string, source: string): string => (source ? `${source}-r` : `${type.toLowerCase()}-new`);
+// createsEach: n-й созданный этого вида от одной записи — свой источник id (как NthSource в specrt); первый — сама запись
+export const nthSource = (source: string, n: number): string => (n ? `${source}-${n + 1}` : source);
 export function nextId(kind: IdKind, existing: Iterable<string>, made = 0): string {
   let max = 0;
   for (const id of existing) max = Math.max(max, idNumber(kind, String(id)) ?? 0);
@@ -400,10 +402,13 @@ export function createdIdOf(ir: IR, sc: CommandScenario, type: string, crType: s
   const taken = (t: string) => (world ? Object.keys(world[t] ?? {}) : givenIds(ir, sc.given, t));
   const auto = (t: string, source: string, made = 0) => (idKind(ir, t) === 'text' ? derivedId(t, source) : nextId(idKind(ir, t), taken(t), made));
   const mainId: string = F ? (cmd.factory.id ? String(celValue(cmd.factory.id, ctx)) : auto(type, '')) : self!.id;
-  if (F && crType === type) return mainId;
-  // n-й созданный этого вида — в ветке, где их не меньше n+1
-  const def = branchesOf(cmd).map(b => createsOf(b).filter(x => x.aggregate === crType)).find(l => l.length > nth)?.[nth];
-  if (!def?.id) return auto(crType, mainId, nth);
+  const own = F && crType === type ? 1 : 0;   // фабрика: первый этого вида — её собственная запись
+  if (own && !nth) return mainId;
+  // n-й созданный этого вида — в ветке, где их не меньше n+1; createsEach (последние в ветке) — сколько угодно
+  const at = nth - own, lists = branchesOf(cmd).map(b => createsOf(b).filter(x => x.aggregate === crType));
+  const def = lists.find(l => l.slice(0, at + 1).every(x => x.items === undefined) && l.length > at)?.[at] ?? lists.flatMap(l => l.find(x => x.items !== undefined) ?? [])[0];
+  if (!def?.id) return auto(crType, def?.items === undefined ? mainId : nthSource(mainId, at), nth);
+  if (def.items !== undefined) throw new Error(`id созданного ${crType} считается по элементу списка (${def.id}) — укажите id в then.created`);
   try { return String(celValue(def.id, { ...ctx, self: F ? { id: mainId } : self })); }
   catch { throw new Error(`id созданного ${crType} не вычислить по given (${def.id}) — укажите id в then.created`); }
 }

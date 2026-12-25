@@ -5,7 +5,7 @@ import { tracer } from '../trace.ts';
 import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
   cel, modelValues, transitionSources, givenProblems, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
-  eachesOf, idKinds, idLooksLike, derivedId, nextId, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, NoWorkCalendarError,
+  eachesOf, idKinds, idLooksLike, derivedId, nthSource, nextId, idPrefixes, idNumber, formatNumber, DEFAULT_AT, givenNumberSeq, NoWorkCalendarError,
   setWorkCalendar, agentParams, Missing, MissingRecord, ArithmeticError, INT_OVERFLOW, INT_DIV_ZERO, refParams,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
@@ -571,7 +571,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     let cc: Dict = cx;   // фабрика: после assign — с новым агрегатом (self)
     const events: Ev[] = [], callEvents: Ev[] = [];
     const created: Created[] = [];
-    const slots = new Map<number, number>();   // своё созданное (номер в creates) → место в created
+    type Made = Created & { emits: string[] };
+    const slots = new Map<Made, number>();   // своё созданное → место в created
     // созданные вложенными вызовами: уже записаны (в мире их нет — они в списке созданных)
     const byCalls = () => created.filter((_, i) => ![...slots.values()].includes(i));
     // что видит следующий вложенный вызов (R49): мир транзакции и уже записанные вложенными вызовами новые записи — как
@@ -592,7 +593,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     // поля созданной записи, которые может заполнить хук (impl/ получает вход и созданную запись): одноимённые
     // параметрам команды, у которой есть хук (R24) — их неявные проверки — в Go-тестах
     const hookFills = (t: string) => new Set(agentArgs.size ? Object.keys(cmd.params ?? {}).filter(p => ir.aggregates[t].fields[p]) : []);
-    const made: (Created & { emits: string[] } | undefined)[] = [];
+    const made: Made[][] = [];   // по номеру в creates: одна запись, у createsEach — сколько элементов
     const named: Dict = {};
     const callWhen: boolean[] = [], doCreate: boolean[] = [];
     const eachList: string[][] = [];                // списки id циклов — по записи до команды (each-ids)
@@ -601,7 +602,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const halt = (extra: Partial<{ broken: string[]; invalid: Violation }>): Outcome => {
       next[type][id!] = me;
       if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
-      created.push(...made.filter(m => m).map(m => ({ type: m!.type, state: m!.state })));
+      created.push(...made.flat().map(m => ({ type: m.type, state: m.state })));
       return { world: next, created, events, branches, cells, facts, ...extra };
     };
     const call = (sub: Outcome, into: Ev[]): Outcome | undefined => {
@@ -641,6 +642,46 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       return call(run(w, r.aggregate, subId, inv.command, subArgs), factory ? callEvents : events);
     };
 
+    // запись, создаваемая creates #k: x — область выражений (у createsEach — с item)
+    const build = (o: Op, k: number, ccr: Dict): Made => {
+      const cr = createsOf(branch)[k], target = ir.aggregates[cr.aggregate];
+      // copy — из той версии записи, что видит создание по плану: у фабрики — новая (после set), у обычной — до команды (R30)
+      const from = o.sees === 'new' ? me : state;
+      const copied = Object.fromEntries((cr.copy ?? []).map(f => [f, from[f]]));
+      const same = made.flat().filter(m => m.type === cr.aggregate);
+      const nid = cr.id ? String(celValue(cr.id, ccr)) : KINDS[cr.aggregate] === 'text' ? derivedId(cr.aggregate, cr.items === undefined ? state.id : nthSource(state.id, same.length))
+        : issued(cr.aggregate, nextId(KINDS[cr.aggregate], [...Object.keys(next[cr.aggregate] ?? {}), ...same.map(m => String(m.state.id)),
+          ...PENDING.filter(p => p.type === cr.aggregate).map(p => p.id), ...(BURNED[cr.aggregate] ?? [])]));
+      // как в Go: нулевые значения, затем копия, ссылка, set (не образец)
+      const s: Dict = { ...zeroState(target), ...structuredClone(copied), id: nid, [target.stateField]: cr.status, ...(cr.link ? { [cr.link]: state.id } : {}) };
+      for (const [f, e] of Object.entries(cr.set ?? {})) {
+        let v: unknown;
+        try { v = celValue(e, ccr); } catch (err: unknown) {
+          if (target.fields[f]?.optional && /^[\w.]+$/.test(e) && /No such key/.test(String((err as Error)?.message))) v = undefined; else throw err;
+        }
+        if (v == null) delete s[f]; else s[f] = v;   // null — поля нет
+      }
+      // одноимённый параметр — только параметр эффекта агента, если поле не задано в creates.set (R17)
+      if (!factory) for (const [f, v] of Object.entries(args)) if (target.fields[f] && !(f in (cr.set ?? {})) && agentArgs.has(f)) s[f] = v;
+      const m: Made = { type: cr.aggregate, state: numbered(cr.aggregate, s, [...cr.copy ?? [], ...Object.keys(cr.set ?? {})]), emits: cr.emits ?? [] };
+      made[k].push(m);
+      facts.push({ kind: 'creates', aggregate: type, command: cmdName, branch: bi, index: k, target: cr.aggregate, status: cr.status, depth: 0 });
+      PENDING.push({ type: cr.aggregate, id: nid });
+      return m;
+    };
+    // инварианты созданной; место в списке созданных — здесь, как out.Created в Go: свои созданные — до созданных вызовами (R32)
+    const checkMade = (m: Made): Outcome | undefined => {
+      const bad = violated(ir.aggregates[m.type], m.state, hookFills(m.type));
+      if (bad?.length) return halt({ invalid: { aggregate: m.type, invariant: bad[0].id, created: true } });
+      slots.set(m, created.length); created.push({ type: m.type, state: m.state });
+    };
+    // элементы списка createsEach: путь — самими значениями (записи связи остаются со своими связями), иначе — вычислением
+    const listOf = (items: string, x: Dict): unknown[] => {
+      const v = /^\w+(\.\w+)*$/.test(items) ? items.split('.').reduce((o: any, f) => (o instanceof Missing ? o : o?.[f]), x) : celValue(items, x);
+      if (v instanceof Missing) celValue(items, x);   // записи нет — тот же отказ, что у любого выражения
+      return Array.isArray(v) ? v : [];
+    };
+
     // ---------- ветка ----------
     for (const o of plan.branches[bi].ops) {
       switch (o.kind) {
@@ -669,30 +710,18 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         case 'create-when': doCreate[o.index!] = !!celValue(createsOf(branch)[o.index!].when!, { ...cc, ...named }); break;
         case 'create': {
           const k = o.index!, cr = createsOf(branch)[k];
-          if (cr.when && !doCreate[k]) break;
-          const ccr = { ...cc, ...named };
-          const target = ir.aggregates[cr.aggregate];
-          // copy — из той версии записи, что видит создание по плану: у фабрики — новая (после set), у обычной — до команды (R30)
-          const from = o.sees === 'new' ? me : state;
-          const copied = Object.fromEntries((cr.copy ?? []).map(f => [f, from[f]]));
-          const nid = cr.id ? String(celValue(cr.id, ccr)) : KINDS[cr.aggregate] === 'text' ? derivedId(cr.aggregate, state.id)
-            : issued(cr.aggregate, nextId(KINDS[cr.aggregate], [...Object.keys(next[cr.aggregate] ?? {}), ...made.filter(m => m?.type === cr.aggregate).map(m => String(m!.state.id)),
-              ...PENDING.filter(p => p.type === cr.aggregate).map(p => p.id), ...(BURNED[cr.aggregate] ?? [])]));
-          // как в Go: нулевые значения, затем копия, ссылка, set (не образец)
-          const s: Dict = { ...zeroState(target), ...structuredClone(copied), id: nid, [target.stateField]: cr.status, ...(cr.link ? { [cr.link]: state.id } : {}) };
-          for (const [f, e] of Object.entries(cr.set ?? {})) {
-            let v: unknown;
-            try { v = celValue(e, ccr); } catch (err: unknown) {
-              if (target.fields[f]?.optional && /^[\w.]+$/.test(e) && /No such key/.test(String((err as Error)?.message))) v = undefined; else throw err;
-            }
-            if (v == null) delete s[f]; else s[f] = v;   // null — поля нет
+          made[k] = [];
+          if (cr.items === undefined) {
+            if (!cr.when || doCreate[k]) { const m = build(o, k, { ...cc, ...named }); if (cr.as) named[cr.as] = m.state; }
+            break;
           }
-          // одноимённый параметр — только параметр эффекта агента, если поле не задано в creates.set (R17)
-          if (!factory) for (const [f, v] of Object.entries(args)) if (target.fields[f] && !(f in (cr.set ?? {})) && agentArgs.has(f)) s[f] = v;
-          made[k] = { type: cr.aggregate, state: numbered(cr.aggregate, s, [...cr.copy ?? [], ...Object.keys(cr.set ?? {})]), emits: cr.emits ?? [] };
-          facts.push({ kind: 'creates', aggregate: type, command: cmdName, branch: bi, index: k, target: cr.aggregate, status: cr.status, depth: 0 });
-          PENDING.push({ type: cr.aggregate, id: nid });
-          if (cr.as) named[cr.as] = s;
+          // createsEach: по записи на элемент, по порядку; элемент целиком (условие, поля, проверка) — до следующего, как в Go
+          for (const item of listOf(cr.items, { ...cc, ...named })) {
+            const x = { ...cc, ...named, item };
+            if (cr.when && !celValue(cr.when, x)) continue;
+            const bad = checkMade(build(o, k, x));
+            if (bad) return bad;
+          }
           break;
         }
         case 'agent-hook':
@@ -703,15 +732,16 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           }
           break;
         case 'backlink': {
-          const m = made[o.index!];
+          const [m] = made[o.index!];
           if (m) me[o.name!] = agg.fields[o.name!].type === 'list' ? [...(me[o.name!] as any[] ?? []), m.state.id] : m.state.id;
           break;
         }
-        case 'check-created': { const m = made[o.index!], bad = m && violated(ir.aggregates[m.type], m.state, hookFills(m.type));
-          if (bad?.length) return halt({ invalid: { aggregate: m!.type, invariant: bad[0].id, created: true } });
-          // место в списке созданных — здесь, как out.Created в Go: свои созданные — до созданных вызовами (R32)
-          if (m) { slots.set(o.index!, created.length); created.push({ type: m.type, state: m.state }); }
-          break; }
+        case 'check-created': {
+          if (createsOf(branch)[o.index!].items !== undefined) break;   // проверены при построении
+          const [m] = made[o.index!], bad = m && checkMade(m);
+          if (bad) return bad;
+          break;
+        }
         case 'snapshot':
           // связь, которая может указывать на запись, меняемую вызовом, читается до первого вызова (21, R01)
           // условие — из плана: только циклы — если один из них не пуст (R22); путь через self — по частям (self.team —
@@ -758,9 +788,10 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           // события — по порядку плана: свои (явные поля — посчитанные до команды, остальные — по записи после команды),
           // затем о созданных; по записи в памяти, как в Go (хранится — как прочитает хранилище, R42)
           const t = o.writes as Extract<Target, { to: 'events' }>;
-          for (const e of [...t.own, ...t.about.filter(x => made[x.index]).map(x => x.event)]) TRACE.add('event', e);
+          const about = made.flat().flatMap(m => m.emits.map(e => ({ e, m })));
+          for (const e of [...t.own, ...about.map(x => x.e)]) TRACE.add('event', e);
           for (const e of t.own) events.push({ name: e, data: eventData(e, type, cmd, me, cx.input, evFields[e] ?? {}) });
-          for (const x of t.about) { const m = made[x.index]; if (m) events.push({ name: x.event, data: eventData(x.event, m.type, cmd, m.state, cx.input) }); }
+          for (const { e, m } of about) events.push({ name: e, data: eventData(e, m.type, cmd, m.state, cx.input) });
           break;
         }
         default: throw new Error(`план ${op}: ${o.kind} в ветке`);
@@ -770,7 +801,6 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     // ---------- завершение ----------
     const ensuresAt = (res: Dict, ids: string[]): string[] => (cmd.ensures ?? []).filter(e => ids.includes(e.id) && !cel(e.expr, {
       ...(factory ? {} : { self: withDerived(agg, state) }), result: withDerived(agg, res), input: cx.input, actor, now: NOW })).map(e => `${op}:${e.id}`);
-    const madeList = () => made.filter(m => m) as (Created & { emits: string[] })[];
     const own: string[] = [];
     const savedNow: { type: string; state: Dict }[] = [];   // свои созданные, уже записанные в этой транзакции
     for (const o of plan.finish) {
@@ -803,7 +833,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         case 'save-created':
           // созданные — по порядку записи: занятый id (в мире, своя запись, уже записанные в этой транзакции — R32) и
           // уникальность против уже записанных (R31)
-          for (const m of madeList()) {
+          for (const m of made.flat()) {
             const st = stored(ir.aggregates[m.type], m.state), mid = String(st.id);
             const written = [...savedNow, ...byCalls()].filter(x => x.type === m.type);
             if (next[m.type]?.[mid] || (m.type === type && String(id) === mid) || written.some(x => String(x.state.id) === mid)) return { error: 'AlreadyExists', data: true };
@@ -812,7 +842,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
             savedNow.push({ type: m.type, state: st });
             TRACE.add('create', m.type);
           }
-          for (const [k, at] of slots) created[at] = { type: made[k]!.type, state: stored(ir.aggregates[made[k]!.type], made[k]!.state) };
+          for (const [m, at] of slots) created[at] = { type: m.type, state: stored(ir.aggregates[m.type], m.state) };
           break;
         default: throw new Error(`план ${op}: ${o.kind} в завершении`);
       }

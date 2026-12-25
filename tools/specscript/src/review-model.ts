@@ -115,8 +115,8 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
     for (const inv of b.invokes) result.push(`  Вызвать ${inv.relation}.${inv.command} ${JSON.stringify(inv.args ?? {})}${inv.when ? ` если ${inv.when}` : ''}`);
     for (const inv of b.invokesEach) result.push(`  Для каждого ${inv.relation}: ${inv.command} ${JSON.stringify(inv.args ?? {})}${inv.when ? ` если ${inv.when}` : ''}`);
     for (const cr of b.creates) {
-      const { aggregate, status, when, ...details } = cr;
-      result.push(`  Создать ${aggregate} → ${status}${when ? ` если ${when}` : ''} ${JSON.stringify(details)}`);
+      const { aggregate, status, when, items, ...details } = cr;
+      result.push(`  ${items === undefined ? 'Создать' : `Для каждого из ${items} создать`} ${aggregate} → ${status}${when ? ` если ${when}` : ''} ${JSON.stringify(details)}`);
     }
     if (b.emits.length) result.push(`  События: ${b.emits.join(', ')}`);
     return result;

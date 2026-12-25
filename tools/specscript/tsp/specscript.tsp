@@ -393,7 +393,7 @@ extern dec httpImpl(target: Operation, body?: Model);
  * invokes в ветке фабрики — по связи параметра (@ref на параметре; связей самого агрегата у фабрики нет), when и args видят
  * self после set: `invokes: #[#{ command: "clinic.AssignStaff", when: "has(input.clinicId)", args: #{ staffId: "self.id" } }]`.
  * Вызов — в той же транзакции после записи нового агрегата (self.id — настоящий, и ключ из базы): вызванная команда может
- * сослаться на него; события вызванных — перед событиями нового агрегата. invokesEach у фабрики нет.
+ * сослаться на него; события вызванных — перед событиями нового агрегата. invokesEach у фабрики нет; записи по списку — createsEach.
  * Если агрегат с таким id уже есть — AlreadyExists (HTTP 409). HTTP: POST /<агрегаты> → 201 + Location.
  */
 extern dec factory(target: Operation, opts?: valueof unknown);
@@ -413,7 +413,8 @@ extern dec creates(target: Operation, aggregate: Model, state: EnumMember, opts:
  * opts: { name?, when?, to, emits, set?: { поле: CEL }, invokes?: "связь.Команда" | [{ command: "связь.Команда", args? }], args?: { параметр: CEL },
  *         invokesEach?: { command: "связь.Команда", when?, args? } (или список таких) — команда каждого из связи @refs или @hasMany; в when
  *           (каким из них) и args — item, текущий агрегат. Короче: invokesEach: "связь.Команда" (без условия и параметров),
- *         creates?: { aggregate, status, link?, backlink?, copy?, set?, id?, emits? } }
+ *         creates?: { aggregate, status, link?, backlink?, copy?, set?, id?, emits? },
+ *         createsEach?: { aggregate, status, items, when?, link?, copy?, set?, id?, emits? } (или список таких) — по записи на элемент списка }
  * name — имя ветки: адрес для ссылок и mutations.yaml; без имени — статус to, same (статус прежний) или else (без условия).
  * emits — события о самом агрегате, creates.emits — о созданном. Поля события заполняются по имени:
  * <агрегат>Id — ID, иначе поле агрегата после команды (в том числе вычисляемое), иначе параметр команды;
@@ -433,6 +434,10 @@ extern dec creates(target: Operation, aggregate: Model, state: EnumMember, opts:
  * Имя у созданного — as: следующие creates ветки читают его (set, id, when): #[#{ as: "newVisit", aggregate: "Visit", … },
  *   #{ aggregate: "Invoice", set: #{ visitId: "newVisit.id" } }]; только созданного раньше и без when (иначе его может не быть).
  * Один вид несколько раз в ветке — у каждого имя (в сценарии then.created: Вид: [ … ] по порядку создания).
+ * createsEach — по записи на каждый элемент списка items (параметр, поле-список, связь @refs или @hasMany), по порядку, в той же
+ *   транзакции, после записей creates: createsEach: #{ items: "input.lines", when: "item.amount > 0", aggregate: "OrderLine", status: …,
+ *   set: #{ orderId: "self.id", amount: "item.amount" } }. item — текущий элемент (в when, set, id); пустой список — ничего не создаётся,
+ *   отказ любой записи откатывает команду. В сценарии then.created: OrderLine: [ … ] по порядку. as и backlink — только у creates.
  * @creates на команде вместе с @branch — создаётся в каждой ветке, перед собственными creates ветки.
  */
 extern dec branch(target: Operation, opts: valueof unknown);
