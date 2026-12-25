@@ -115,6 +115,28 @@ func part(path string) string {
 	return "handwritten"
 }
 
+// Тип получателя с точкой: у разных типов методы называются одинаково.
+func receiver(fn *ast.FuncDecl) string {
+	if fn.Recv == nil || len(fn.Recv.List) == 0 {
+		return ""
+	}
+	t := fn.Recv.List[0].Type
+	for {
+		switch x := t.(type) {
+		case *ast.StarExpr:
+			t = x.X
+		case *ast.IndexExpr:
+			t = x.X
+		case *ast.IndexListExpr:
+			t = x.X
+		case *ast.Ident:
+			return x.Name + "."
+		default:
+			return ""
+		}
+	}
+}
+
 func scan(dir string) (metrics, error) {
 	return scanPart(dir, func(path string) bool {
 		name := path[strings.LastIndex(path, "/")+1:]
@@ -154,7 +176,7 @@ func scanPart(dir string, want func(path string) bool) (metrics, error) {
 			if !ok || fn.Body == nil {
 				continue
 			}
-			where := fmt.Sprintf("%s:%d %s", path, set.Position(fn.Pos()).Line, fn.Name)
+			where := fmt.Sprintf("%s:%d %s", path, set.Position(fn.Pos()).Line, receiver(fn)+fn.Name.Name)
 			cc, statements := measure(fn.Body)
 			m.functions = append(m.functions, function{where, cc, nesting(fn.Body)})
 			if statements < 10 {
@@ -209,6 +231,26 @@ func printJSON(dir string) error {
 	return json.NewEncoder(os.Stdout).Encode(out)
 }
 
+// Функции генератора поимённо, без номеров строк: так их сравнивают между выпусками.
+func printFunctions(dir string) error {
+	m, err := scan(dir)
+	if err != nil {
+		return err
+	}
+	type item struct {
+		Name       string `json:"name"`
+		Complexity int    `json:"complexity"`
+		Nesting    int    `json:"nesting"`
+	}
+	out := []item{}
+	for _, f := range m.functions {
+		place, name, _ := strings.Cut(f.where, " ")
+		file, _, _ := strings.Cut(place, ":")
+		out = append(out, item{file + " " + name, f.complexity, f.nesting})
+	}
+	return json.NewEncoder(os.Stdout).Encode(out)
+}
+
 // Функции генератора за порогом (0 — порога нет).
 func exceeding(dir string, complexity, nesting int) ([]string, error) {
 	m, err := scan(dir)
@@ -233,6 +275,12 @@ func exceeding(dir string, complexity, nesting int) ([]string, error) {
 func main() {
 	if len(os.Args) == 3 && os.Args[1] == "--json" {
 		if err := printJSON(os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if len(os.Args) == 3 && os.Args[1] == "--functions" {
+		if err := printFunctions(os.Args[2]); err != nil {
 			log.Fatal(err)
 		}
 		return

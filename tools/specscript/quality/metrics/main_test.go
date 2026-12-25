@@ -80,3 +80,23 @@ func TestPart(t *testing.T) {
 		}
 	}
 }
+
+// Методы разных типов с одним именем не сливаются, в том числе у обобщённых типов.
+func TestReceiver(t *testing.T) {
+	dir := t.TempDir()
+	src := "package probe\ntype A struct{}\ntype B[T any] struct{}\nfunc (A) input() {}\nfunc (*B[T]) input() {}\nfunc input() {}\n"
+	if err := os.WriteFile(filepath.Join(dir, "zz_a.go"), []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	m, err := scan(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, f := range m.functions {
+		got[f.where[strings.LastIndex(f.where, " ")+1:]] = true
+	}
+	if !got["A.input"] || !got["B.input"] || !got["input"] {
+		t.Fatal(got)
+	}
+}
