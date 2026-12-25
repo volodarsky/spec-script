@@ -147,4 +147,18 @@ test('e2e --tests и --merge: прежние тесты Go не запускаю
   const forged = merge('forged');
   assert.equal(forged.code, 1);
   assert.match(JSON.stringify(forged.diagnostics), /forged.*inv\/pay-part, шаг 1: статус «passed» не сходится с наблюдениями: по ним «failed»/);
+
+  // R2: прогон остановлен до сценариев, причины в файле стёрты — раньше матрица была зелёной
+  const lost = e2e('--ui', 'web/e2e/нет.ts', ...pay, '--report-dir', 'lost');
+  assert.deepEqual([lost.code, lost.result.outcome.status], [1, 'failed']);
+  const file = join(dir, 'lost/e2e.json'), blank = JSON.parse(readFileSync(file, 'utf8'));
+  blank.outcome.reasons = []; writeFileSync(file, JSON.stringify(blank));
+  const both = merge('lost', 'rep');
+  assert.deepEqual([both.code, both.result.outcome.status, both.result.runs.length], [1, 'failed', 1]);   // годный отчёт показан
+  assert.match(JSON.stringify(both.result.absent), /lost: outcome\.reasons: нет причины «e2e\.environment · prepare»/);
+  assert.match(readFileSync(join(dir, 'sum/e2e.html'), 'utf8'), /<title>[^<]*итог: не пройден/);
+  assert.equal(e2e('--replay', 'lost').code, 1);
+  // тот же прогон с другими результатами
+  const other = structuredClone(good); other.run.durationMs++; mkdirSync(join(dir, 'twin')); writeFileSync(join(dir, 'twin/e2e.json'), JSON.stringify(other));
+  assert.match(JSON.stringify(merge('rep', 'twin').result.absent), /run\.id — тот же прогон/);
 });

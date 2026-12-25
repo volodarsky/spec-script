@@ -4,19 +4,20 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { RaceInfo } from './e2e-races.ts';
 import type { Refusal } from './e2e-refusals.ts';
+import { sourceProblem, type Source } from './e2e-source.ts';
 import { scenarioStatus, stepStatus, STATUSES, summarize, type LayerSummary, type ScenarioResult, type StepResult } from './e2e-plan.ts';
 
 export type Phase = 'prepare' | 'selection' | 'scenario' | 'access' | 'delivery' | 'tests' | 'run' | 'cleanup';
-export type Reason = { code: 'e2e.failed' | 'e2e.environment' | 'e2e.incomplete' | 'e2e.emptySelection'; phase: Phase; message: string; scenario?: string };
+export type Reason = { code: 'e2e.failed' | 'e2e.environment' | 'e2e.incomplete' | 'e2e.emptySelection'; phase: Phase; message: string; scenario?: string; check?: string };   // check — какая общая проверка (с 1.50); message — только для людей
 export type Outcome = { status: 'passed' | 'failed' | 'incomplete'; strict?: boolean; reasons: Reason[] };
 export type Stopped = { phase: Phase; message: string };
-type Checked = { check: string; status: string; reason?: string };
+type Checked = { check: string; status: string; reason?: string; scheme?: string };
 type CleanupResult = { status: string; reason?: string };
 export type RunFacts = { full: boolean; scenarios: ScenarioResult[]; access?: Checked[]; delivery?: Checked[]; tests?: Checked[]; stopped?: Stopped; interrupted: boolean; cleanup: CleanupResult };
 
 export type RunReport = { schemaVersion: number; model: string; scenariosHash: string; tools: string; environment: Record<string, any>;
   run: { id: string; startedAt: string; durationMs: number; interrupted: boolean; revision?: string; dirty?: boolean; args?: string[];
-    cleanup?: CleanupResult; stopped?: Stopped; code?: string; replayOf?: string };
+    cleanup?: CleanupResult; stopped?: Stopped; code?: string; replayOf?: string; source?: Source };   // source — с 1.50
   selection?: { full: boolean; ids?: string[] }; outcome?: Outcome;   // с формата 2
   layers: Record<string, LayerSummary | Record<string, number>>; scenarios: ScenarioResult[]; access?: any[]; delivery?: any[]; tests?: any[]; refusals?: Refusal[]; races?: RaceInfo[] };
 export const layerOf = (r: RunReport) => (r.layers.ui ?? r.layers.http ?? r.layers.tests ?? r.layers.model) as LayerSummary;
@@ -30,6 +31,10 @@ const whyOf = (r: ScenarioResult) => {
   return o ? `не совпало: ${o.expectation}` : step?.reason ?? r.reason ?? 'нет проверенных ожиданий';
 };
 
+// Общая проверка: в отчёте — как записана, для людей — с названием вида. Одно место: и для прогона, и для прочитанного отчёта
+export const checkName = (phase: 'access' | 'delivery' | 'tests', c: Checked) => phase === 'access' ? `вход ${c.scheme ? `${c.scheme}: ` : ''}${c.check}` : `${phase === 'delivery' ? 'доставка:' : 'тест'} ${c.check}`;
+const checkId = (c: Checked) => c.scheme ? `${c.scheme}: ${c.check}` : c.check;
+
 export function verdict(x: RunFacts): Outcome {
   const bad: Reason[] = [], gaps: Reason[] = [];
   // остановка на сценарии уже видна в нём самом
@@ -42,9 +47,9 @@ export function verdict(x: RunFacts): Outcome {
     else if ((r.status === 'partial' || r.status === 'skipped') && r.required) gaps.push({ code: 'e2e.incomplete', ...at });
   }
   for (const phase of ['access', 'delivery', 'tests'] as const) for (const c of x[phase] ?? []) {
-    if (c.status === 'failed') bad.push({ code: 'e2e.failed', phase, message: c.check });
+    if (c.status === 'failed') bad.push({ code: 'e2e.failed', phase, check: checkId(c), message: checkName(phase, c) });
     // у выборки пропуск проверки — её следствие, у полного прогона — пробел
-    if (c.status === 'skipped' && x.full && phase !== 'tests') gaps.push({ code: 'e2e.incomplete', phase, message: `${c.check} — ${c.reason ?? 'не проверено'}` });
+    if (c.status === 'skipped' && x.full && phase !== 'tests') gaps.push({ code: 'e2e.incomplete', phase, check: checkId(c), message: `${checkName(phase, c)} — ${c.reason ?? 'не проверено'}` });
   }
   if (x.cleanup.status === 'failed') bad.push({ code: 'e2e.environment', phase: 'cleanup', message: `уборка: ${x.cleanup.reason ?? 'не удалась'}` });
   const runnable = x.scenarios.filter(r => r.status !== 'not_applicable');
@@ -64,7 +69,34 @@ export function factsOf(r: RunReport): RunFacts {
     : lost && r.environment.events === 'kafka' && !r.delivery ? { phase: 'delivery', message: 'проверки доставки не выполнены' } : undefined;
   return { ...common, full: r.scenarios.length === layerOf(r).catalog, stopped };
 }
-export const outcomeOf = (r: RunReport): Outcome => r.outcome ?? verdict(factsOf(r));
+// Итог всегда считается по фактам; записанному в файле верим только в строгости — это условие прогона, а не вывод
+export const outcomeOf = (r: RunReport): Outcome => ({ ...verdict(factsOf(r)), ...(r.outcome?.strict !== undefined && { strict: r.outcome.strict }) });
+
+// Записанные причины против вычисленных: код, фаза и о чём причина, с учётом повторов. Текст и порядок не важны
+function reasonsProblem(told: any[], real: Reason[]): string | undefined {
+  const odd = told.findIndex(x => !x || typeof x !== 'object' || typeof x.code !== 'string' || typeof x.phase !== 'string');
+  if (odd >= 0) return `outcome.reasons[${odd}]: причина записана неверно`;
+  // до 1.50 общая проверка в причине не названа — сверяется число
+  const common = (x: any) => ['access', 'delivery', 'tests'].includes(x.phase), old = told.some(common) && !told.some(x => common(x) && x.check !== undefined);
+  const key = (x: any) => [x.code, x.phase, x.scenario ?? (old ? '' : x.check) ?? ''].join(' · ').replace(/( · )+$/, '');
+  const left = new Map<string, number>();
+  for (const x of real) left.set(key(x), (left.get(key(x)) ?? 0) + 1);
+  for (const [i, x] of told.entries()) { const k = key(x), n = left.get(k) ?? 0; if (!n) return `outcome.reasons[${i}]: причина «${k}» не следует из результатов прогона`; left.set(k, n - 1); }
+  const lost = [...left].find(([, n]) => n > 0)?.[0];
+  if (lost) return `outcome.reasons: нет причины «${lost}», хотя она следует из результатов прогона`;
+}
+// Что обязательно было бы записано, дойди прогон до конца; нет этого и нет причины остановки — отчёт неполон
+function missingFacts(r: any, applicable: number): string | undefined {
+  const { stopped, cleanup, interrupted } = r.run;
+  if (typeof interrupted !== 'boolean') return 'run.interrupted: не записано, прерван ли прогон';
+  if (!['done', 'failed'].includes(cleanup.status)) return `run.cleanup.status: «${cleanup.status}» — неизвестно, убрал ли прогон за собой`;
+  if (stopped !== undefined && !(stopped && PHASES.has(stopped.phase) && typeof stopped.message === 'string')) return 'run.stopped: причина остановки записана неверно';
+  if (!applicable || interrupted || stopped) return;
+  if (r.environment.auth === 'oidc' && !r.access) return 'access: проверки входа не записаны, а прогон не остановлен';
+  if (r.environment.events === 'kafka' && !r.delivery) return 'delivery: проверки доставки не записаны, а прогон не остановлен';
+  if (r.selection.full && r.layers.tests && !r.tests) return 'tests: другие тесты пакета не записаны, а прогон не остановлен';
+}
+const PHASES = new Set<string>(['prepare', 'selection', 'scenario', 'access', 'delivery', 'tests', 'run', 'cleanup'] satisfies Phase[]);
 
 const SOURCES = new Set(['response', 'api', 'database', 'outbox', 'broker', 'timer', 'model', 'ui', 'simulator', 'test']), RESULTS = new Set(['passed', 'failed', 'skipped']);
 const TRANSPORTS = new Set(['network', 'browser', 'timer', 'direct', 'broker', 'call', 'handler', 'model']);
@@ -114,19 +146,31 @@ export function reportProblem(r: any): string | undefined {
   if (real.selected > real.catalog) return 'сводка не сходится со сценариями: в прогоне их больше, чем в каталоге';
   if (r.selection?.full && real.selected !== real.catalog) return 'выборка и результаты расходятся: прогон назван полным, а сценариев в нём меньше, чем в каталоге';
   for (const k of ['access', 'delivery']) if (r[k] && isObject(r.layers[k])) for (const [status, n] of Object.entries(r.layers[k])) if (r[k].filter((c: any) => c.status === status).length !== n) return `сводка проверок ${k} не сходится с ними`;
-  const status = verdict(factsOf(r as RunReport)).status;
-  if (r.schemaVersion === 2 && r.outcome.status !== status) return `итог «${r.outcome.status}» не сходится с деталями: по ним «${status}»`;
+  if (r.schemaVersion === 1) return;
+  let lost = missingFacts(r, real.applicable);
+  const { status, reasons } = verdict(factsOf(r as RunReport));
+  if (lost ?? (lost = sourceProblem(r.run.source))) return lost;
+  if (r.outcome.status !== status) return `outcome.status: итог «${r.outcome.status}» не сходится с деталями: по ним «${status}»`;
+  return reasonsProblem(r.outcome.reasons, reasons);
 }
 
 // Другая модель, другие сценарии, другой код или другие инструменты — отчёт не об этом кандидате; условия (вход, Kafka,
 // экраны) у прогонов разные намеренно. unsure — сравнить нечем
 export type Candidate = { model: string; scenarios: string; tools: string; code?: string };
 export function mismatch(r: RunReport, now: Candidate): { stale?: string; unsure?: string } {
+  if (r.run.source?.kind === 'files') return { stale: `прогон на внешних файлах (${r.run.source.files.map(f => f.name).join(', ')}), а не на сценариях проекта` };
   if (r.model !== now.model) return { stale: 'отчёт снят с другой модели' };
   if (r.scenariosHash !== now.scenarios) return { stale: 'с тех пор изменились сценарии' };
   if (r.tools !== now.tools) return { stale: `отчёт записан инструментами ${r.tools}, сейчас ${now.tools}` };
   if (!r.run.code || !now.code) return { unsure: 'неизвестно, тот же ли это код проекта: отпечаток считается только в git' };
   return r.run.code === now.code ? {} : { stale: 'с тех пор изменился код проекта' };
+}
+
+/** Почему прогон не повторить: сам набор сценариев уже найден (e2e-source.ts), код проекта мог измениться. */
+export function replayProblem(r: RunReport, now: Candidate): string | undefined {
+  if (r.tools !== now.tools) return `отчёт записан инструментами ${r.tools}, сейчас ${now.tools}`;
+  if (r.model !== now.model) return 'отчёт снят с другой модели';
+  if (r.scenariosHash !== now.scenarios) return r.run.source ? 'с тех пор изменились сценарии' : 'с тех пор изменились сценарии, или прогон шёл на внешних файлах (--scenarios): до 1.50 это не записывалось';
 }
 
 // Что повторить: ids — выборка (нет — весь каталог, как в исходном прогоне); left — что не убрал исходный прогон

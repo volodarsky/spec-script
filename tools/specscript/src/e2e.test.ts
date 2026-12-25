@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -106,6 +106,38 @@ test('e2e: отчёт при чтении — противоречия, повт
   assert.deepEqual(replayOf(v1), {});
   const quiet = { ...rest, schemaVersion: 1, environment: { transport: 'tcp', auth: 'oidc' }, scenarios: [ok], layers: { http: summarize(1, [ok]) } } as RunReport;
   assert.deepEqual([replayOf(quiet), replayOf({ ...quiet, access: [] })], [{}, { none: true }]);   // вход должен был проверяться, но не проверен
+});
+
+// R2 плана 1.49: записанным причинам не верим — они сверяются с фактами
+test('e2e: причины итога при чтении вычисляются заново; удалённая, подменённая и повторённая причина — противоречие с путём', () => {
+  const skip = { check: 'срок', status: 'skipped', reason: 'нет сценария' }, no = { check: 'подпись', status: 'failed' };
+  const good = saved(facts([ok, result('b', 'failed'), result('c', 'failed')], { access: [{ ...no, scheme: 'jwt' }, { ...skip, scheme: 'jwt' }], delivery: [no, no] }), { environment: { transport: 'tcp', auth: 'oidc', events: 'kafka' } });
+  const wrong = (edit: (r: any) => void) => { const r = structuredClone(good); edit(r); return reportProblem(r) ?? 'принят'; };
+  assert.equal(reportProblem(good), undefined);
+  // порядок и текст — не смысл
+  assert.equal(wrong(r => { r.outcome.reasons.reverse(); for (const x of r.outcome.reasons) x.message = 'other words'; }), 'принят');
+  assert.match(wrong(r => { r.outcome.reasons = []; }), /outcome\.reasons: нет причины «e2e\.failed · scenario · b»/);
+  assert.match(wrong(r => { r.outcome.reasons = r.outcome.reasons.filter((x: any) => x.scenario !== 'c'); }), /нет причины «e2e\.failed · scenario · c»/);
+  assert.match(wrong(r => { r.outcome.reasons.splice(r.outcome.reasons.findIndex((x: any) => x.phase === 'delivery'), 1); }), /нет причины «e2e\.failed · delivery · подпись»/);   // две одинаковых — обе нужны
+  assert.match(wrong(r => { r.outcome.reasons.push(r.outcome.reasons[0]); }), /reasons\[\d+\]: причина «e2e\.failed · scenario · b» не следует/);
+  assert.match(wrong(r => { r.outcome.reasons[0].phase = 'cleanup'; }), /reasons\[0\]: причина «e2e\.failed · cleanup · b» не следует/);
+  assert.match(wrong(r => { r.outcome.reasons[0].scenario = 'z'; }), /«e2e\.failed · scenario · z» не следует/);
+  assert.match(wrong(r => { r.outcome.reasons.find((x: any) => x.phase === 'access').check = 'другая'; }), /access · другая» не следует/);
+  assert.match(wrong(r => { r.outcome.reasons[0] = null; }), /reasons\[0\]: причина записана неверно/);
+  // факты: подменённая доставка, оборванная уборка, пропавшие проверки
+  assert.match(wrong(r => { r.delivery[0].status = 'passed'; }), /outcome\.reasons|сводка/);
+  assert.match(wrong(r => { r.run.cleanup = {}; }), /run\.cleanup\.status/);
+  assert.match(wrong(r => { delete r.access; }), /access: проверки входа не записаны/);
+  assert.match(wrong(r => { delete r.delivery; }), /delivery: проверки доставки не записаны/);
+  assert.match(wrong(r => { r.run.stopped = { phase: 'обед', message: 'x' }; }), /run\.stopped/);
+  // остановленный прогон: причина стёрта, факт остался
+  const halted = saved(facts([halt('a', 'окружение не запустилось')], { full: false, stopped: { phase: 'prepare', message: 'нет адаптера' } }));
+  assert.match(reportProblem({ ...halted, outcome: { status: 'failed', reasons: [] } })!, /нет причины «e2e\.environment · prepare»/);
+  // отчёт 1.35–1.49: общая проверка в причинах не названа — сверяется число
+  const old = structuredClone(good); for (const x of old.outcome!.reasons) delete x.check;
+  assert.equal(reportProblem(old), undefined);
+  old.outcome!.reasons.pop();
+  assert.match(reportProblem(old)!, /outcome\.reasons: нет причины/);
 });
 
 test('e2e: отчёт о другом кандидате — модель, сценарии, инструменты или код; условия прогона не в счёт (T1)', () => {
@@ -361,9 +393,9 @@ test('e2e --merge: матрица отчётов — числа из JSON, ус�
     base.layers.http = summarize(base.scenarios.length, base.scenarios);
     delete base.run.stopped;
     const settled = (r: any) => ({ ...r, outcome: verdict({ full: r.selection.full, scenarios: r.scenarios, interrupted: false, cleanup: r.run.cleanup }) });
-    const save = (name: string, r: any) => { mkdirSync(join(dir, name), { recursive: true }); writeFileSync(join(dir, name, 'e2e.json'), JSON.stringify(r.schemaVersion === 2 ? settled(r) : r)); };
+    const save = (name: string, r: any) => { mkdirSync(join(dir, name), { recursive: true }); writeFileSync(join(dir, name, 'e2e.json'), JSON.stringify(settled({ ...r, run: { ...r.run, id: name } }))); };
     save('a', base);
-    save('oidc', { ...base, environment: { ...base.environment, auth: 'oidc' }, selection: { full: false, ids: base.scenarios.slice(1, 3).map((s: any) => s.id) },
+    save('oidc', { ...base, environment: { ...base.environment, auth: 'oidc' }, access: [], selection: { full: false, ids: base.scenarios.slice(1, 3).map((s: any) => s.id) },
       scenarios: base.scenarios.slice(1, 3), layers: { http: summarize(base.scenarios.length, base.scenarios.slice(1, 3)) } });
     save('old', { ...base, scenariosHash: 'другой' });
     const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--strict', '--json', ...['a', 'oidc', 'old'].flatMap(x => ['--merge', join(dir, x)]), '--report-dir', join(dir, 'm')], { cwd: VET, encoding: 'utf8', env });
@@ -410,7 +442,7 @@ test('e2e: сбой запуска виден при объединении и �
     // те же файлы, разные итоги: успешный отчёт, неполный, прежний формат, другой код
     const base = JSON.parse(readFileSync(join(at('failed'), 'e2e.json'), 'utf8')), done = result('inv/pay-part', 'passed');
     const save = (name: string, x: RunFacts, extra: Partial<RunReport> = {}) => { mkdirSync(at(name), { recursive: true }); const { access: _a, delivery: _d, ...r } = saved(x);
-      writeFileSync(join(at(name), 'e2e.json'), JSON.stringify({ ...r, model: base.model, scenariosHash: base.scenariosHash, tools: base.tools, ...(x.delivery && { delivery: x.delivery }), run: { ...r.run, code: base.run.code }, ...extra })); };
+      writeFileSync(join(at(name), 'e2e.json'), JSON.stringify({ ...r, model: base.model, scenariosHash: base.scenariosHash, tools: base.tools, ...(x.delivery && { delivery: x.delivery }), run: { ...r.run, id: name, code: base.run.code }, ...extra })); };
     const part = { full: false };
     save('good', facts([done], part)); save('kafka', facts([done], { ...part, delivery: [{ check: 'авария', status: 'failed' }] })); save('leak', facts([done], { ...part, cleanup: { status: 'failed', reason: 'база' } }));
     save('gap', facts([result('inv/pay-part', 'partial')], part)); save('old', facts([done], part), { model: 'другая' });
@@ -430,5 +462,54 @@ test('e2e: сбой запуска виден при объединении и �
     const [again, fine, own, bare] = await Promise.all([run(['--replay', at('failed'), '--report-dir', at('again')]), run(['--replay', at('good')]), run(['--replay', at('failed'), '--report-dir', at('failed')]), run(['--replay', at('internal')])]);
     assert.deepEqual([again.code, again.d.strict, again.d.result.selection, again.d.result.run.replayOf], [1, true, { full: false, ids: ['inv/pay-part'] }, base.run.id]);
     assert.deepEqual([fine.code, fine.d.result.replayed, codes(own), codes(bare)], [0, 0, ['cli.option'], ['e2e.emptySelection']]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// R3 плана 1.49: набор из внешнего файла повторяется тем же файлом, а не набором проекта с теми же id
+test('e2e --replay: внешние сценарии — тот же файл по содержимому, копия рядом с отчётом, подмена и потеря названы; база не нужна', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-source-')), at = (...x: string[]) => join(dir, ...x);
+  const run = (...args: string[]) => new Promise<{ code: number | null; d: any }>(res => {
+    const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', ...args, '--json'], { cwd: VET, env: { ...env, SPEC_PG_URL: 'postgres://u:p@127.0.0.1:1/x' } }); let out = '';
+    p.stdout.on('data', d => { out += d; }); p.stderr.resume(); p.on('close', code => res({ code, d: JSON.parse(out) }));
+  });
+  const why = (x: { d: any }) => x.d.diagnostics[0]?.message as string, lost = ['--scenario', 'inv/pay-part', '--ui', './нет-адаптера.mjs'];
+  try {
+    for (const d of ['x', 'y', 'moved']) mkdirSync(at(d));
+    const text = readFileSync(join(VET, 'spec/invoice.scenarios.yaml'), 'utf8'), draft = at('x', 'draft.scenarios.yaml');
+    writeFileSync(draft, text);
+    // второй файл с тем же именем и другими id
+    writeFileSync(at('y', 'draft.scenarios.yaml'), readFileSync(join(VET, 'spec/owner.scenarios.yaml'), 'utf8'));
+    const [one, two] = await Promise.all([run('--scenarios', draft, ...lost, '--report-dir', at('one')),
+      run('--scenarios', draft, '--scenarios', at('y', 'draft.scenarios.yaml'), ...lost, '--keep-scenarios', '--report-dir', at('two'))]);
+    assert.deepEqual([one.code, one.d.result.run.source.files.map((f: any) => f.name), two.d.result.run.source.files.map((f: any) => f.name)], [1, ['draft.scenarios.yaml'], ['draft.scenarios.yaml', 'draft.scenarios.yaml~2']]);
+    // ни пути, ни содержимого внешнего файла в отчёте нет
+    const saved = readFileSync(at('one', 'e2e.json'), 'utf8');
+    assert.ok(!saved.includes(dir), 'путь на машине автора');
+    assert.match(one.d.result.scenarios[0].repeat, /--scenarios draft\.scenarios\.yaml --scenario inv\/pay-part/);
+    // перенос: файл — под другим именем, отчёт — в другом каталоге
+    cpSync(draft, at('moved', 'other.yaml')); cpSync(at('two'), at('moved', 'two'), { recursive: true });
+    const [auto, bound, kept, spec, noFile, project] = await Promise.all([run('--replay', at('one')), run('--replay', at('one'), '--scenarios', at('moved', 'other.yaml'), '--report-dir', at('again')),
+      run('--replay', at('moved', 'two')), run('--replay', at('one'), '--scenarios', 'spec/owner.scenarios.yaml'), run('--replay', at('one'), '--scenarios', at('нет.yaml')), run('--merge', at('one'), '--report-dir', at('m'))]);
+    assert.match(why(auto), /прогон шёл на внешних файлах \(draft\.scenarios\.yaml\) — укажите их: .*--scenarios <draft\.scenarios\.yaml>/);
+    // тот же сбой адаптера, что в исходном прогоне
+    for (const x of [bound, kept]) assert.deepEqual([x.code, x.d.result?.outcome.reasons[0].phase, x.d.result?.selection], [1, 'prepare', { full: false, ids: ['inv/pay-part'] }], why(x));
+    assert.equal(bound.d.result.run.replayOf, one.d.result.run.id);
+    assert.equal(bound.d.result.scenariosHash, one.d.result.scenariosHash);
+    assert.match(why(spec), /содержимое изменилось с тех пор: spec\/owner\.scenarios\.yaml — не draft/);
+    assert.match(why(noFile), /нет файла/);
+    // к покрытию сценариев проекта внешний прогон не прибавляется, хотя id совпадают
+    assert.match(JSON.stringify(project.d.diagnostics), /прогон на внешних файлах \(draft\.scenarios\.yaml\), а не на сценариях проекта/);
+    assert.equal(project.d.result.passed, 0);
+    // изменённый файл, испорченная копия, отчёт без сведений, набор проекта
+    writeFileSync(draft, text + '\n# правка\n'); writeFileSync(at('moved', 'two', two.d.result.run.source.files[0].copy), 'другое');
+    const old = JSON.parse(saved); delete old.run.source; mkdirSync(at('old')); writeFileSync(at('old', 'e2e.json'), JSON.stringify(old));
+    mkdirSync(at('evil')); writeFileSync(at('evil', 'e2e.json'), JSON.stringify({ ...JSON.parse(saved), run: { ...JSON.parse(saved).run, source: { kind: 'files', files: [{ ...one.d.result.run.source.files[0], copy: '../../secret' }] } } }));
+    const [edited, torn, before, own, evil] = await Promise.all([run('--replay', at('one'), '--scenarios', draft), run('--replay', at('moved', 'two')), run('--replay', at('old')),
+      run(...lost, '--report-dir', at('own')).then(() => run('--replay', at('own'), '--scenarios', at('moved', 'other.yaml'))), run('--replay', at('evil'))]);
+    assert.match(why(edited), /содержимое изменилось/);
+    assert.match(why(torn), /копия сценариев рядом с отчётом изменилась: scenarios\/01-draft/);
+    assert.match(why(before), /до 1\.50 это не записывалось/);
+    assert.match(why(own), /прогон шёл на сценариях проекта/);
+    assert.match(why(evil), /run\.source/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

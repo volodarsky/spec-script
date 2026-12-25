@@ -21,7 +21,7 @@ export type Suggestion = {
   shows: Goal[]; stopped?: string;       // новые исходы; адрес проверки, на которой остановилось
   expected: Dict; verified: boolean; problem?: string;   // expected — ответ текущей модели, а не требование
   kills?: string[];                                       // --mutations: выжившие изменения модели, которые этот сценарий обнаружит
-  http?: { status: string; reason?: string };             // --http: итог черновика через сервер
+  http?: { status: string; reason?: string; repeat?: string };             // --http: итог черновика через сервер
   draft: string;
 };
 // черновики с ответом модели вместо ожиданий: их можно загрузить и прогнать; в JSON не входят

@@ -49,7 +49,7 @@ async function conditions(list: string[]) {
 }
 
 // Чего стоит черновик: какие изменения модели он обнаружит, а прежние сценарии — нет, и что ответит настоящий сервер.
-function check(ir: IR, files: LoadedScenarios[], found: Suggestions, mutations: boolean, http: boolean, command?: string) {
+function check(ir: IR, files: LoadedScenarios[], found: Suggestions, mutations: boolean, http: boolean, again: string, command?: string) {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-suggest-'));
   try {
     const list = found.suggestions.filter(s => s.verified).map((s, i) => { const path = join(dir, `${i + 1}.scenarios.yaml`); writeFileSync(path, filledOf.get(s)!); return { s, path, loaded: loadScenarioSet(reportFor('coverage', true), [path], ir) }; });
@@ -73,8 +73,8 @@ function check(ir: IR, files: LoadedScenarios[], found: Suggestions, mutations: 
         const id = x.loaded[0].scenarios[0]?.id ?? x.loaded[0].flows![0].id, got = runs.get(id), bad = got?.steps?.flatMap((st: any) => st.observations).find((o: any) => o.status === 'failed');
         const reason = bad ? `${bad.expectation}: ожидалось ${JSON.stringify(bad.expected)}, получено ${JSON.stringify(bad.actual)}` : got?.reason ?? got?.steps?.find((st: any) => st.reason)?.reason;
         const status: string = got?.status ?? 'skipped';
-        x.s.http = { status, ...(got?.status !== 'passed' && reason && { reason }) };
-        const message = `черновик от ${x.s.scenario}: ${status === 'failed' ? 'сервер отвечает не как модель' : `через сервер не проверен (${status})`}${reason ? ` — ${reason}` : ''}`;
+        x.s.http = { status, ...(status !== 'passed' && { ...(reason && { reason }), repeat: again }) };   // файл черновика временный: повтор — тем же подбором
+        const message = `черновик от ${x.s.scenario}: ${status === 'failed' ? 'сервер отвечает не как модель' : `через сервер не проверен (${status})`}${reason ? ` — ${reason}` : ''}${status === 'passed' ? '' : `; повторить: ${again}`}`;
         if (status === 'failed') report.add({ code: 'e2e.failed', source: 'e2e', severity: 'error', scenario: x.s.scenario, message });
         else if (status === 'error') report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', scenario: x.s.scenario, message });
         else if (status !== 'passed') report.add({ code: 'e2e.incomplete', source: 'e2e', severity: 'warning', scenario: x.s.scenario, message });
@@ -102,7 +102,7 @@ async function suggestions(list: string[]) {
     const ev = scenarioEvidence(ir, files, undefined, true);
     if (ev.failed.length) return report.error(`сценарии не проходят (${ev.failed.slice(0, 3).join(', ')}): сначала specscript check`, 'scenario', 'check.execution');
     const found = suggest(ir, files, conditionCoverage(ir, ev.looks), { seed, budget, ...(command ? { command } : {}) }, loadProfile().project?.timezone ?? 'UTC');
-    if (mutations || http) check(ir, files, found, mutations, http, command);
+    if (mutations || http) check(ir, files, found, mutations, http, `npx specscript coverage --suggest --http --seed ${seed} --budget ${budget}${command ? ` --command ${command}` : ''}`, command);
     for (const line of suggestText(found)) report.log(line);
     if (drafts && found.suggestions.length) {
       mkdirSync(drafts, { recursive: true });

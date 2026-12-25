@@ -77,6 +77,11 @@ jobs:
           secure="$(scripts/kafka.sh secure)"
           (cd runtime && SPEC_KAFKA_SECURE="$secure" go test -count=1 -v -run TestSecureBroker ./kafkart) | tee "$RUNNER_TEMP/kafka.txt"
           grep -q '^--- PASS: TestSecureBroker' "$RUNNER_TEMP/kafka.txt" || { echo '✖ Kafka со входом не проверена'; exit 1; }
+      # --tests --affected против полного прогона пакета; режим memory — в ci.yml
+      - name: Выборка тестов Go
+        if: matrix.set == 'tests'
+        working-directory: tools/specscript
+        run: node scripts/affected-check.mjs --only 'тесты http*,тесты postgres*' --jobs 3
       # масштаб, темы и отметки исполнения на страницах книги; части независимы
       - name: Страницы книги
         if: matrix.set == 'tests'

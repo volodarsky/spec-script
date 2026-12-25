@@ -135,6 +135,9 @@ export function matrixProblem(m: any): string | undefined {
   const twice = (xs: unknown[]) => xs.find((x, i) => xs.indexOf(x) !== i);
   const again = twice(m.scenarios.map((s: any) => s.id)) ?? twice(m.runs.map((r: any) => r.id)) ?? twice(m.layers.map((l: any) => l.layer));
   if (again !== undefined) return `«${again}» записан дважды`;
+  // итог матрицы не лучше итогов её прогонов
+  const worst = m.runs.filter((r: any) => !r.stale).map((r: any) => r.outcome);
+  if (m.outcome && (worst.includes('failed') && m.outcome.status !== 'failed' || worst.includes('incomplete') && m.outcome.status === 'passed')) return `итог матрицы «${m.outcome.status}» не сходится с итогами прогонов`;
   const runs = new Map<string, any>(m.runs.map((r: any) => [r.id, r])), layers = new Set(m.layers.map((l: any) => l.layer)), rows = new Map<string, any>(m.scenarios.map((s: any) => [s.id, s]));
   for (const s of m.scenarios) for (const l of Object.keys(s.layers)) if (!layers.has(l)) return `сценарий ${s.id}: слоя ${l} нет`;
   for (const l of m.layers) {

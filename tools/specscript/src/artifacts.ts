@@ -31,6 +31,7 @@ export function artifactsOf(files: Iterable<string>): Set<string> {
     if (KNOWN[name] ? valid(f)
       : name === 'e2e.html' || name === 'refusals.yaml' ? run(f)
       : /(^|\/)ui\/[^/]+\.png$/.test(f) ? valid(f.replace(/ui\/[^/]+$/, 'e2e.json'))
+      : /(^|\/)scenarios\/\d{2,}-[^/]+$/.test(f) ? valid(f.replace(/scenarios\/[^/]+$/, 'e2e.json'))   // e2e --keep-scenarios
       : /^(report\.html|(diff|quality|coverage|impact-.+)\.json)$/.test(name) ? valid(inDir(f, 'report.json'))
       : name.endsWith('.html') && existsSync(f) && readFileSync(f, 'utf8').slice(0, 2000).includes(BOOK_MARK)) out.add(f);
   }

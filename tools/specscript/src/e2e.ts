@@ -9,6 +9,7 @@
 //   --refusals             вместо сценариев — отказы, выведенные из модели: одно изменение успешного сценария и он сам
 //   --races                вместо сценариев — два запроса сразу: заявленные гарантии одновременной работы и повтора
 //   --events               с брокером: доставка событий из outbox в темы Kafka и аварии
+//   --scenarios файл       сценарии из файла вместо spec/ (можно несколько раз); --keep-scenarios — копия рядом с отчётом
 //   --strict               обязательные сценарии — проверены полностью; частичный, пропущенный или пустой прогон — ошибка
 //   --affected --base рев. только сценарии, которых касаются изменения с этой ревизии; влияние неизвестно — все
 //   --report-dir каталог   отчёт файлами: e2e.json и страница e2e.html
@@ -35,9 +36,10 @@ import { constructsOf, NAMES, planE2E, redact, summarize, type E2EScenario, type
 import type { Cleanup } from './e2e-env.ts';
 import { e2ePage, type Column } from './e2e-page.ts';
 import { candidateOf, revision } from './e2e-candidate.ts';
+import { bindSource, keepCopies, sourceOf, type Source } from './e2e-source.ts';
 import { MODES, otherTests, packageFailure, runTests, scenarioOf, type Mode } from './e2e-tests.ts';
 import { buildMatrix, columnName, derivedRun, modelRun, rowsOf, type Matrix } from './matrix.ts';
-import { HALTED, layerOf, mismatch, outcomeOf, reportProblem, replayOf, verdict, type Outcome, type Reason, type RunReport, type Stopped } from './e2e-verdict.ts';
+import { checkName, HALTED, layerOf, mismatch, outcomeOf, reportProblem, replayOf, replayProblem, verdict, type Outcome, type Reason, type RunReport, type Stopped } from './e2e-verdict.ts';
 import { affectedText } from './e2e-affected.ts';
 import type { Now } from './e2e-changes.ts';
 import type { Ui } from './e2e-ui.ts';
@@ -53,10 +55,12 @@ async function main() {
   let opt;
   try {
     ({ values: opt } = parseArgs({ args: argv, options: { json: { type: 'boolean' }, strict: { type: 'boolean' }, list: { type: 'boolean' }, http: { type: 'boolean' },
-      scenario: { type: 'string', multiple: true }, scenarios: { type: 'string', multiple: true }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' }, refusals: { type: 'boolean' }, values: { type: 'string' }, races: { type: 'boolean' }, trace: { type: 'boolean' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' }, affected: { type: 'boolean' }, base: { type: 'string' } } }));
+      scenario: { type: 'string', multiple: true }, scenarios: { type: 'string', multiple: true }, 'keep-scenarios': { type: 'boolean' }, 'report-dir': { type: 'string' }, main: { type: 'string' }, auth: { type: 'string' }, events: { type: 'boolean' }, ui: { type: 'string' }, tests: { type: 'string' }, refusals: { type: 'boolean' }, values: { type: 'string' }, races: { type: 'boolean' }, trace: { type: 'boolean' }, merge: { type: 'string', multiple: true }, replay: { type: 'string' }, affected: { type: 'boolean' }, base: { type: 'string' } } }));
   } catch (e) { return invalid((e as Error).message); }
   // черновики вне spec/: до решения человека сценарием проекта они не становятся
-  if (opt.scenarios && (opt.affected || opt.merge || opt.replay !== undefined || opt.tests)) invalid('--scenarios берёт сценарии из файлов вместо spec/: с --affected, --merge, --replay и --tests не сочетается');
+  if (opt.scenarios && (opt.affected || opt.merge || opt.tests)) invalid('--scenarios берёт сценарии из файлов вместо spec/: с --affected, --merge и --tests не сочетается');
+  if (opt['keep-scenarios'] && !(opt.scenarios || opt.replay !== undefined)) invalid('--keep-scenarios сохраняет рядом с отчётом файлы из --scenarios: без них не нужен');
+  if (opt['keep-scenarios'] && !opt['report-dir']) invalid('--keep-scenarios: укажите --report-dir — куда сохранить');
   if (!opt.affected !== (opt.base === undefined)) invalid('--affected и --base <ревизия> указываются вместе');
   if (opt.affected && (opt.scenario || opt.merge || opt.replay !== undefined)) invalid('--affected сам выбирает сценарии: с --scenario, --merge и --replay не сочетается');
   // план выбора зависит от условий прогона, поэтому с --affected их можно указать и для --list
@@ -68,6 +72,9 @@ async function main() {
     const from = readReport('--replay', opt.replay);
     replay = { path: opt.replay, report: from.report };
     if (opt['report-dir'] && resolve(opt['report-dir']) === resolve(dirname(from.file))) invalid('--report-dir: новый отчёт заменил бы исходный — укажите другой каталог');
+    const bound = bindSource(from.report.run.source, opt.scenarios, from.file);
+    if ('problem' in bound) throw new InputError({ code: 'e2e.snapshot', source: 'e2e', severity: 'error', message: `--replay ${opt.replay}: ${bound.problem}` });
+    opt.scenarios = bound.paths;
     if (from.report.outcome?.strict) report.strict = true;   // исходный прогон требовал полной проверки
     const { args } = replay.report.run, bad = `--replay ${opt.replay}: в отчёте нет условий прогона (run.args): он снят до 1.30.0`;
     if (!Array.isArray(args)) return invalid(bad);
@@ -133,10 +140,15 @@ async function main() {
     if (opt.scenario) opt.scenario = [...new Set(opt.scenario.flatMap(id => { const own = catalog.filter(x => x.id === id || x.race!.from === id).map(x => x.id); return own.length ? own : invalid(`--races: из сценария ${id} проверка не выведена (список — --list)`); }))];
   }
   for (const id of opt.scenario ?? []) if (!catalog.some(x => x.id === id)) invalid(`нет сценария ${id}`);
-  const candidate = candidateOf(ir, files.map(f => f.path));
+  const was = replay?.report.run.source;   // файлы те же (bindSource), имена — исходного прогона
+  let source: Source = was?.kind === 'files' ? { kind: 'files', files: was.files.map(({ copy: _, ...f }) => f) } : sourceOf(opt.scenarios);
+  // имя вместо пути: в отчёт не попадает, где файл лежал; на экране — как есть
+  const local = new Map<string, string>();
+  if (source.kind === 'files') for (const [i, f] of source.files.entries()) { local.set(f.name, opt.scenarios![i]); for (const x of catalog) if (x.file === opt.scenarios![i]) x.file = f.name; }
+  const candidate = candidateOf(ir, files.map(f => f.path), source);
   if (replay) {
     // код проекта мог измениться: повтор после исправления — для этого он и нужен
-    const { code: _, ...now } = candidate, why = mismatch(replay.report, now).stale;
+    const { code: _, ...now } = candidate, why = replayProblem(replay.report, now);
     if (why) throw new InputError({ code: 'e2e.snapshot', source: 'e2e', severity: 'error', message: `--replay ${replay.path}: ${why}; повторите прогон без --replay` });
     const plan = replayOf(replay.report);
     if ('none' in plan) { report.log('Повторять нечего: исходный прогон прошёл'); return { schemaVersion: 2, replayed: 0 }; }
@@ -173,7 +185,8 @@ async function main() {
   const environment: Record<string, unknown> = tests ? { transport: needs.http ? 'handler' : 'call', storage: needs.pg ? 'postgres' : 'memory', auth: 'none', events: 'outbox', server: 'test', clock: 'controlled', ids: 'scenario', background: 'off' } : { transport: opt.ui ? 'browser' : 'tcp', storage: 'postgres', auth: oidc ? 'oidc' : 'headers', ...(oidc && { provider: 'keycloak' }), events: opt.events ? 'kafka' : 'outbox',
     ...(opt.refusals && { cases: 'refusals' }), ...(opt.races && { cases: 'races' }), ...(opt.trace && { trace: true }), ...(main ? { server: 'project', main: main.pkg, clock: 'system', ids: 'database', background: opt.events ? 'timers, relay' : 'timers' } : { server: 'test', clock: 'controlled', ids: 'scenario', background: opt.events ? 'relay' : 'off' }) };
   const args = [...(tests ? ['--tests', tests] : []), ...(opt.ui ? ['--ui', opt.ui] : []), ...(main ? ['--main', main.pkg] : []), ...(oidc ? ['--auth', 'oidc'] : []), ...(opt.events ? ['--events'] : []), ...(opt.trace ? ['--trace'] : []), ...(values.size ? ['--values', [...values].join(',')] : []), ...(opt.refusals ? ['--refusals'] : []), ...(opt.races ? ['--races'] : [])];
-  const repeat = (id: string) => `npx specscript e2e ${[...(opt.ui || tests ? [] : ['--http']), ...args].join(' ')} --scenario ${id}`;
+  const own = source.kind === 'files' ? source.files.flatMap(f => ['--scenarios', f.name]) : [];
+  const repeat = (id: string) => `npx specscript e2e ${[...(opt.ui || tests ? [] : ['--http']), ...args, ...own].join(' ')} --scenario ${id}`;
   const runnable = selected.filter(x => x.applicable);
   let stopped: Stopped | undefined, checks: AccessCheck[] | undefined, delivery: Check[] | undefined, others: Check[] | undefined, ui: Ui | undefined;
   try {
@@ -217,7 +230,7 @@ async function main() {
     if (fatal) report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', message: fatal }, `✖ ${fatal}`);
   } finally { await ui?.close().catch(() => { /* браузер уже закрыт */ }); if (close) cleanup = await close(); }
   // окружение не запустилось: выбранные сценарии остаются в отчёте и в знаменателе
-  for (const x of selected.slice(results.length)) results.push({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.required, repeat: '', durationMs: 0, steps: [],
+  for (const x of selected.slice(results.length)) results.push({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, required: x.required, repeat: x.applicable ? repeat(x.id) : '', durationMs: 0, steps: [],
     ...(x.applicable ? { status: 'skipped', reason: interrupted ? HALTED.interrupted : HALTED.prepare } : { status: 'not_applicable', reason: x.reason }) });
   process.off('SIGINT', stop); process.off('SIGTERM', stop);
 
@@ -228,19 +241,20 @@ async function main() {
   const summary = summarize(catalog.length, results), full = !opt.scenario;
   if (cleanup.reason) cleanup = { ...cleanup, reason: redact(cleanup.reason) };
   if (fatal && !stopped) stopped = { phase: 'scenario', message: fatal };
-  const total: Outcome = { ...verdict({ full, scenarios: results, access: checks?.map(c => ({ ...c, check: `вход ${c.scheme}: ${c.check}` })), delivery: delivery?.map(c => ({ ...c, check: `доставка: ${c.check}` })), tests: others?.map(c => ({ ...c, check: `тест ${c.check}` })), stopped, interrupted, cleanup }), strict: report.strict };
+  const total: Outcome = { ...verdict({ full, scenarios: results, access: checks, delivery, tests: others, stopped, interrupted, cleanup }), strict: report.strict };
+  if (opt['keep-scenarios'] && opt['report-dir']) source = keepCopies(source, opt.scenarios ?? [], opt['report-dir']);
   const result = {
     schemaVersion: 2, outcome: total, selection: { full, ...(!full && { ids: opt.scenario }), ...(choice && { affected: choice }) },
-    run: { id, startedAt: started.toISOString(), durationMs: Math.round(performance.now() - began), interrupted, ...(stopped && { stopped }), cleanup, args, ...(replay && { replayOf: replay.report.run.id }), ...revision(), ...(candidate.code && { code: candidate.code }) },
+    run: { id, startedAt: started.toISOString(), durationMs: Math.round(performance.now() - began), interrupted, ...(stopped && { stopped }), cleanup, args, source, ...(replay && { replayOf: replay.report.run.id }), ...revision(), ...(candidate.code && { code: candidate.code }) },
     model: candidate.model, scenariosHash: candidate.scenarios, tools: candidate.tools, environment,
     layers: { [tests ? 'tests' : opt.ui ? 'ui' : 'http']: summary, ...(checks && { access: checkSummary(checks) }), ...(delivery && { delivery: checkSummary(delivery) }) },
     ...(checks && { access: checks }), ...(delivery && { delivery }), ...(others && { tests: others }), ...(refusals && { refusals: refusals.list.map(x => x.refusal).filter(y => results.some(r => r.id === y.id)) }), ...(races && { races: selected.map(x => raceInfo(x.race!)) }), scenarios: results,
   };
-  checksOutcome((checks ?? []).map(c => ({ ...c, check: `вход ${c.scheme}: ${c.check}` })), full);
-  checksOutcome((others ?? []).filter(c => c.status === 'failed').map(c => ({ ...c, check: `тест ${c.check}` })), full);
-  checksOutcome((delivery ?? []).map(c => ({ ...c, check: `доставка: ${c.check}` })), full);
+  checksOutcome((checks ?? []).map(c => ({ ...c, check: checkName('access', c) })), full);
+  checksOutcome((others ?? []).filter(c => c.status === 'failed').map(c => ({ ...c, check: checkName('tests', c) })), full);
+  checksOutcome((delivery ?? []).map(c => ({ ...c, check: checkName('delivery', c) })), full);
   reportDir = opt['report-dir'];
-  outcome(results, cleanup, interrupted, !!fatal);
+  outcome(results, cleanup, interrupted, !!fatal, local);
   for (const x of total.reasons) if (x.phase === 'selection') selectionOutcome(x);
   if (!full) for (const x of results) if (x.status === 'not_applicable' && total.reasons[0]?.code !== 'e2e.emptySelection') report.log(`○ ${x.id} — ${x.reason}`);
   report.log(`\nСценариев: ${summary.selected} из ${summary.catalog}; ${opt.ui ? 'на экранах' : tests ? columnName({ environment }) : 'через сервер'}: ${summary.applicable}; полностью прошли: ${summary.statuses.passed}` +
@@ -299,7 +313,9 @@ function checksOutcome(xs: Check[], full: boolean) {
 const big = (_: string, x: unknown) => typeof x === 'bigint' ? String(x) : x;
 
 // Замечания и ошибки по итогам: первое расхождение сценария, где он записан, как повторить.
-function outcome(results: ScenarioResult[], cleanup: Cleanup, interrupted: boolean, stopped: boolean) {
+function outcome(shown: ScenarioResult[], cleanup: Cleanup, interrupted: boolean, stopped: boolean, local: ReadonlyMap<string, string>) {
+  // внешний файл сценариев: в отчёте — имя, здесь — путь, по которому его открыли
+  const results = !local.size ? shown : shown.map(r => ({ ...r, source: { ...r.source, file: local.get(r.source.file) ?? r.source.file }, repeat: [...local].reduce((s, [name, path]) => s.replace(`--scenarios ${name} `, () => `--scenarios ${path} `), r.repeat) }));
   const common = new Map<string, number>();
   // --values: разрешённые поля, которые изменил шаг
   for (const r of results) for (const s of r.steps) for (const c of s.data?.changes ?? []) for (const [f, v] of Object.entries(c.values ?? {}))
@@ -369,12 +385,15 @@ function merge(paths: string[], dir: string, now: Parameters<typeof mismatch>[1]
     try {
       const { file, report: r } = readReport('--merge', p), from = relative(resolve(dir), resolve(dirname(file)));
       if (found.some(c => isDeepStrictEqual(c.report, r))) { report.log(`${p}: тот же прогон указан повторно`); continue; }
+      const twin = found.find(c => c.report.run.id === r.run.id);
+      if (twin) invalid(`--merge ${p}: run.id — тот же прогон, что в ${twin.path}, а результаты другие`);
       found.push({ path: p, report: r, dir: from ? url(from) + '/' : '', total: outcomeOf(r), ...mismatch(r, now) });
     } catch (e) { first ??= e; absent.push((e as Error).message.replace(/^--merge /, '')); }
   }
   if (!found.length) throw first;   // показывать нечего
   const reasons: Reason[] = [], warn = (message: string) => report.add({ code: 'e2e.incomplete', source: 'e2e', severity: 'warning', message }, `⚠ ${message}`);
-  const fail = (code: 'e2e.environment' | 'e2e.failed' | 'e2e.strict' | 'e2e.emptySelection' | 'e2e.snapshot', message: string) => report.add({ code, source: 'e2e', severity: 'error', message }, `✖ ${code === 'e2e.strict' ? '--strict: ' : ''}${message}`);
+  const fail = (code: 'e2e.environment' | 'e2e.failed' | 'e2e.strict' | 'e2e.emptySelection' | 'e2e.snapshot', message: string) => { if (code !== 'e2e.strict') broken = true; report.add({ code, source: 'e2e', severity: 'error', message }, `✖ ${code === 'e2e.strict' ? '--strict: ' : ''}${message}`); };
+  let broken = false;
   for (const message of absent) { reasons.push({ code: 'e2e.environment', phase: 'prepare', message: `нет отчёта: ${message}` }); fail('e2e.environment', `нет отчёта: ${message}`); }
   for (const c of found) if (c.stale ?? c.unsure) warn(`${c.path}: ${c.stale ? `${c.stale}, в матрице не учтён` : c.unsure}`);
   const live = found.filter(c => !c.stale), layered = live.filter(c => !derivedRun(c.report)), bad: string[] = [];
@@ -401,7 +420,8 @@ function merge(paths: string[], dir: string, now: Parameters<typeof mismatch>[1]
   if (report.strict && open.length) fail('e2e.strict', `проверено не полностью: ${open.join(', ')}`);
   const at = new Date(), began = performance.now(), { rows: steps, evidence } = rowsOf(ir, catalog, files), model = modelRun(catalog, evidence, now, at.toISOString(), Math.round(performance.now() - began));
   if (model.outcome!.status !== 'passed') { const message = `на модели не проходят: ${evidence.failed.join(', ')}`; reasons.push({ code: 'e2e.failed', phase: 'scenario', message }); fail('e2e.failed', message); }
-  const failed = reasons.some(x => x.code !== 'e2e.incomplete');
+  // ошибка любого входа — не зелёный заголовок, даже если список причин о ней молчит
+  const failed = broken || reasons.some(x => x.code !== 'e2e.incomplete');
   const total: Outcome = { status: failed ? 'failed' : reasons.length || live.length < found.length ? 'incomplete' : 'passed', strict: report.strict, reasons };
   mkdirSync(dir, { recursive: true });
   const matrix = buildMatrix({ project: projectOf(loadProfile()).name, now, revision: revision(), args: ['e2e', ...paths.flatMap(p => ['--merge', p]), '--report-dir', dir], outcome: total, rows: steps, runs: [{ report: model }, ...found] });

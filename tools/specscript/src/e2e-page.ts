@@ -2,7 +2,7 @@
 // внешних ресурсов. Статусы — из отчётов и матрицы (matrix.ts); числа слоёв — сколько таких статусов среди показанных строк, поэтому
 // с фильтром по операции они те же, что в operations матрицы и в сводке diff. Адрес #scenario=<id>&step=<n>&run=<id> открывает ячейку.
 import { NAMES, STATUSES } from './e2e-plan.ts';
-import { layerOf, OUTCOMES, outcomeOf, type Outcome, type RunReport } from './e2e-verdict.ts';
+import { checkName, layerOf, OUTCOMES, outcomeOf, type Outcome, type RunReport } from './e2e-verdict.ts';
 import { RACES } from './e2e-races.ts';
 import { columnName, layerId, worst, type Matrix } from './matrix.ts';
 
@@ -13,7 +13,7 @@ export function e2ePage(title: string, columns: Column[], matrix: Matrix, links:
   const data = {
     names: NAMES, statuses: STATUSES, outcomes: OUTCOMES, links, layers: matrix.layers, rows: matrix.scenarios, refusals: refusalRows(matrix), races: caseRows(matrix, (matrix.races ?? []).map(r => ({ ...r, name: RACES[r.kind] }))),
     columns: columns.map(c => ({ name: columnName(c.report), layer_: layerId(c.report), dir: c.dir, stale: c.stale, environment: c.report.environment, run: c.report.run, tools: c.report.tools,
-      format: c.report.schemaVersion, outcome: outcomeOf(c.report), layer: layerOf(c.report), checks: [...(c.report.access ?? []).map(x => ({ ...x, check: `вход ${x.scheme}: ${x.check}` })), ...(c.report.delivery ?? []).map(x => ({ ...x, check: `доставка: ${x.check}` })), ...(c.report.tests ?? []).map(x => ({ ...x, check: `тест ${x.check}` }))],
+      format: c.report.schemaVersion, outcome: outcomeOf(c.report), layer: layerOf(c.report), checks: [...(c.report.access ?? []).map(x => ({ ...x, check: checkName('access', x) })), ...(c.report.delivery ?? []).map(x => ({ ...x, check: checkName('delivery', x) })), ...(c.report.tests ?? []).map(x => ({ ...x, check: checkName('tests', x) }))],
       scenarios: c.report.scenarios })),
   };
   const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
