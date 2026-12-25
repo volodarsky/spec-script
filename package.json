@@ -1,0 +1,29 @@
+{
+  "name": "@specdev/specscript",
+  "repository": "github:volodarsky/spec-script",
+  "version": "1.56.0",
+  "private": true,
+  "type": "module",
+  "description": "SpecScript: сценарии + модель TypeSpec/CEL -> детерминированный Go и читаемый вид; плагин для Claude Code и OpenCode",
+  "bin": {
+    "specscript": "bin/specscript.js"
+  },
+  "tspMain": "tsp/main.tsp",
+  "dependencies": {
+    "@dagrejs/dagre": "3.1.5",
+    "@marcbachmann/cel-js": "8.0.0",
+    "@typespec/compiler": "1.17.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "libpg-query": "18.3.0",
+    "marked": "18.2.1",
+    "parse5": "8.1.1",
+    "prettier": "3.10.1",
+    "vscode-languageserver": "10.1.2",
+    "vscode-languageserver-textdocument": "1.0.16",
+    "yaml": "2.9.1"
+  },
+  "specscript": {
+    "release": "github:volodarsky/spec-script#npm-v1.56.0"
+  }
+}
