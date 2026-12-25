@@ -10201,6 +10201,14 @@ test('explore (F03, M5): --mutants — выжившие мутации моде�
     assert.equal(by(id).sequence.length, 1);
   }
   assert.ok(doc.diagnostics.some((d: any) => d.code === 'explore.finding' && /^inv\/insurance: мутант отличим/.test(d.message)));
+  // черновики проверены прогоном: на модели проходят, на своей мутации падают; вместе их набор обнаруживает все три
+  assert.deepEqual(ids.slice(0, 3).map(id => [by(id).verified, by(id).problem]), ids.slice(0, 3).map(() => [true, undefined]));
+  assert.deepEqual([...new Set(doc.result.set.flatMap((x: any) => x.kills))].sort(), ids.slice(0, 3).sort());
+  const drafts = join(dir, 'drafts');
+  assert.ok(jsonCLI(dir, 'explore', '--mutants', '--only', ids.slice(0, 3).join(','), '--drafts', 'drafts').result.set.length > 0);
+  for (const f of readdirSync(drafts)) cpSync(join(drafts, f), join(dir, 'spec', f));
+  // штатный mutate подтверждает: с набором черновиков выживших среди них нет
+  assert.deepEqual(jsonCLI(dir, 'mutate', '--only', ids.slice(0, 3).join(',')).result.mutations.filter((m: any) => m.status !== 'killed').map((m: any) => m.id), []);
   const replay = jsonCLI(dir, 'explore', '--replay', 'mut.json');
   assert.deepEqual(replay.result.findings.map((f: any) => [f.guarantee.id, f.mutant]), [[ids[0], ['отказ AmountInvalid']]]);
   const code = (...a: string[]) => jsonCLI(dir, 'explore', ...a).diagnostics.map((d: any) => d.code);

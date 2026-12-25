@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import type { Dict, IR } from '../lib.ts';
-import type { Step } from '../simulator/simulator.ts';
 
 import { loadScenarioSet, scenarioEvidence, type LoadedScenarios } from '../check.ts';
 import { reportFor } from '../diagnostics.ts';
+import { answer } from '../explore-confirm.ts';
 import { draftOf, explore, inputLines, minimize, runSequence, type Candidate } from '../explore.ts';
 import { observed, type ConditionCoverage, type Look } from './conditions.ts';
 import { decisive, type McdcReport } from './mcdc.ts';
@@ -41,17 +41,6 @@ export const outcomes = (coverage: ConditionCoverage[]): Search => ({ vectors: f
 export const halves = (ir: IR, r: McdcReport): Search => ({ vectors: true, shown: looks => decisive(ir, looks),
   targets: r.influences.filter(i => i.status === 'missing').flatMap(i => (['true', 'false'] as const).filter(o => !i.decisive!.includes(o)).map(o => (
     { key: goalKey(i.site, i.paths[0], `${o}!`), goal: { address: i.address, path: i.paths[0], written: i.written, outcome: o, decides: true as const }, operation: i.operation, kind: i.kind }))) });
-
-// ответ модели как then сценария: отказ или статус записи и события
-function answer(ir: IR, type: string, step: Step, target?: string): Dict {
-  if (step.error) return { error: step.error };
-  const records = Object.entries<Dict>(step.states[type] ?? {}), self = records.find(([id]) => id === target) ?? records.at(-1);
-  const field = ir.aggregates[type].stateField, events = step.events.map((e: any) => e.name ?? e);
-  // созданное: вид и статус (сколько и чего), поля — решение человека
-  const created: Dict = {};
-  for (const c of step.created) (created[c.type] ??= []).push({ [ir.aggregates[c.type].stateField]: c.state[ir.aggregates[c.type].stateField] });
-  return { ...(self && field && !step.created.some(c => c.type === type && c.state.id === self[0]) ? { [type]: { ...(records.length > 1 ? { id: self[0] } : {}), [field]: self[1][field] } } : {}), ...(step.created.length ? { created } : {}), ...(events.length ? { events } : {}) };
-}
 
 const draftFile = (draft: Dict, section: Dict) => stringify({ title: 'Черновик', sections: { [draft.section]: section }, scenarios: [draft] });
 

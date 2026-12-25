@@ -13,7 +13,7 @@ import { DEFAULT_AT, idKinds, idNumber, idPrefixes, nextId, resolveScenarioIds, 
 
 type ReadCase = QueryScenario | ReadScenario;
 type Edit = { text: string; order: number; apply: (sc: ReadCase) => void };
-export type ReadFinding = { scenario: string; action: { command: string; args: Dict; actor: string; as?: string; at: string }; input: string[]; model: string; mutant: string; weakThen?: true; draft: string; filled: string };
+export type ReadFinding = { scenario: string; action: { command: string; args: Dict; actor: string; as?: string; at: string }; input: string[]; model: string; mutant: string; weakThen?: true; draft: string; filled: string; id: string; loaded: LoadedScenarios[] };
 export type ReadSearch = { tried: number; scenarios: number; finding?: ReadFinding; reason?: string };
 
 /** Где мутация: представление (view) или правило чтения вида. */
@@ -169,7 +169,7 @@ export function searchReads(ir: IR, mutant: IR, where: { type: string; view?: st
     if (!scenarioFailures(mutant, loaded).includes(body.id as string)) { unconfirmed = 'различие не выражается ожиданиями сценария'; return; }
     const draft = [`# черновик explore: мутант отличим: ${id}`, `# модель: ${answerText(d.a)}`, `# мутант: ${answerText(d.b)}`, '# then — ответ текущей модели, а не требование: верно ли это поведение, решает человек', stringify([body], { lineWidth: 0 })].join('\n');
     const action = { command: view ?? '@readGuard', args: view ? ((act as any).args ?? {}) as Dict : { id: (act as any).id }, actor: act.actor, ...(act.as !== undefined ? { as: act.as } : {}), at: act.at ?? DEFAULT_AT };
-    return { scenario: x.sc.id, action, input: edits.map(e => e.text), model: answerText(d.a), mutant: answerText(d.b), ...(edits.length ? {} : { weakThen: true as const }), draft, filled };
+    return { scenario: x.sc.id, action, input: edits.map(e => e.text), model: answerText(d.a), mutant: answerText(d.b), ...(edits.length ? {} : { weakThen: true as const }), draft, filled, id: body.id as string, loaded };
   };
   // 0: готовый пример уже различает, а then этого не проверяет; затем одно отличие, затем два
   for (const x of cases) if (run(x.sc, x.point)) { const f = confirmed(x, []); if (f) return { tried, scenarios: cases.length, finding: f }; }

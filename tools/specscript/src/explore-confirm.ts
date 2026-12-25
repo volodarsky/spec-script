@@ -1,0 +1,82 @@
+// Черновик находки explore --mutants по команде — проверенный (M1 плана 1.49): then записан по ответу модели, включая поля, в
+// которых мутация отличается; файл проходит загрузчик и прогон на модели, а на мутации падает. Иначе — причина. Из проверенных
+// выбирается небольшой набор: каждый следующий черновик обнаруживает больше всего ещё не обнаруженных мутаций.
+import { isDeepStrictEqual } from 'node:util';
+import { parse, stringify } from 'yaml';
+import { loadScenarioSet, scenarioFailures, type LoadedScenarios } from './check.ts';
+import { reportFor } from './diagnostics.ts';
+import type { Dict, IR } from './lib.ts';
+import type { Step } from './simulator/simulator.ts';
+
+export type Confirmed = { id: string; body: Dict; filled: string; loaded: LoadedScenarios[] };
+const load = (ir: IR, text: string) => {
+  const path = 'draft.scenarios.yaml', inner = reportFor('coverage', true), loaded = loadScenarioSet(inner, [path], ir, new Map([[path, text]]));
+  return { loaded, bad: inner.diagnostics.find(d => d.severity === 'error')?.message };
+};
+// как пишут в сценарии: дробное — с запятой на месте, отсутствие значения — null
+const plain = (f: any, v: unknown) => (v === undefined ? null : f?.scale && typeof v === 'number' ? v / 10 ** f.scale : v);
+const differing = (fields: Dict, a: Dict, b: Dict | undefined) => Object.fromEntries(Object.keys({ ...a, ...b }).filter(k => k !== 'id' && fields?.[k] && !isDeepStrictEqual(a[k], b?.[k])).map(k => [k, plain(fields[k], a[k])]));
+
+// ответ модели как then сценария: отказ или статус записи и события
+export function answer(ir: IR, type: string, step: Step, target?: string): Dict {
+  if (step.error) return { error: step.error };
+  const records = Object.entries<Dict>(step.states[type] ?? {}), self = records.find(([id]) => id === target) ?? records.at(-1);
+  const field = ir.aggregates[type].stateField, events = step.events.map((e: any) => e.name ?? e);
+  // созданное: вид и статус (сколько и чего), поля — решение человека
+  const created: Dict = {};
+  for (const c of step.created) (created[c.type] ??= []).push({ [ir.aggregates[c.type].stateField]: c.state[ir.aggregates[c.type].stateField] });
+  return { ...(self && field && !step.created.some(c => c.type === type && c.state.id === self[0]) ? { [type]: { ...(records.length > 1 ? { id: self[0] } : {}), [field]: self[1][field] } } : {}), ...(step.created.length ? { created } : {}), ...(events.length ? { events } : {}) };
+}
+
+/** Ожидание шага: ответ модели и всё, чем ответ мутации от него отличается. */
+export function expectation(ir: IR, type: string, a: Step, b: Step | undefined, target?: string): Dict {
+  const then = answer(ir, type, a, target);
+  if (a.error || !b || b.error) return then;
+  for (const [t, records] of Object.entries<Dict>(a.states)) for (const [id, r] of Object.entries<Dict>(records)) {
+    const d = differing(ir.aggregates[t].fields, r, (b.states[t] as any)?.[id]);
+    if (!Object.keys(d).length) continue;
+    const list = then[t] === undefined ? [] : [then[t]].flat() as Dict[], several = Object.keys(records).length > 1, own = list.find(x => x.id === undefined || x.id === id);
+    if (own) Object.assign(own, d); else list.push({ ...(several ? { id } : {}), ...d });
+    then[t] = list.length === 1 ? list[0] : list;
+  }
+  const seen = new Map<string, number>();
+  for (const [i, c] of a.created.entries()) {
+    const n = seen.get(c.type) ?? 0, d = differing(ir.aggregates[c.type].fields, c.state, b.created[i]?.type === c.type ? b.created[i].state : undefined);
+    seen.set(c.type, n + 1);
+    if (isDeepStrictEqual(a.created, b.created)) continue;
+    Object.assign((then.created as any)[c.type][n], d);
+  }
+  if (!isDeepStrictEqual(a.events, b.events)) then.events = a.events.map((e: any, i) => {
+    const x: any = b.events[i], d = x?.name === e.name ? differing((ir.events as any)[e.name], e.data ?? {}, x.data) : {};
+    return Object.keys(d).length ? { [e.name]: d } : e.name;
+  });
+  if (!isDeepStrictEqual(a.notified, b.notified)) then.notified = a.notified.map((n: any) => ({ to: n.to, text: n.text }));
+  return then;
+}
+
+/** draft — черновик explore с пустыми then; steps — ответы модели и мутации по шагам последовательности. */
+export function confirm(ir: IR, mutant: IR, draft: string, files: LoadedScenarios[], types: string[], targets: (string | undefined)[], model: Step[] | undefined, other: Step[] | undefined): Confirmed | { problem: string } {
+  if (!model) return { problem: 'модель на этом входе нарушает гарантию или не решает' };
+  const [body] = parse(draft) as Dict[], then = (i: number) => expectation(ir, types[i], model[i], other?.[i], targets[i]);
+  if (body.steps) (body.steps as Dict[]).forEach((st, i) => { if (st.when && st.then && !Object.keys(st.then).length) st.then = then(i); });
+  else body.then = then(0);
+  const section = files.map(f => (f as any).sections?.[body.section as string]).find(Boolean) ?? { title: body.section };
+  const filled = stringify({ title: 'Черновик', sections: { [body.section as string]: section }, scenarios: [body] }, { lineWidth: 0 }), { loaded, bad } = load(ir, filled);
+  if (bad) return { problem: bad };
+  if (scenarioFailures(ir, loaded).length) return { problem: 'черновик не проходит на модели' };
+  if (!scenarioFailures(mutant, loaded).includes(body.id as string)) return { problem: 'различие не выражается ожиданиями сценария' };
+  return { id: body.id as string, body, filled, loaded };
+}
+
+/** Небольшой набор черновиков, который обнаруживает всё, что обнаруживают они вместе. Жадный: наименьший не обещан. */
+export function smallSet(drafts: { id: string; loaded: LoadedScenarios[]; size: number }[], mutants: { id: string; ir: IR }[]): { id: string; kills: string[] }[] {
+  const kills = drafts.map(d => ({ d, ids: new Set(mutants.filter(m => { try { return scenarioFailures(m.ir, d.loaded).includes(d.id); } catch { return false; } }).map(m => m.id)) }));   // сбой прогона — не обнаружение
+  const left = new Set(kills.flatMap(k => [...k.ids])), out: { id: string; kills: string[] }[] = [];
+  while (left.size) {
+    const fresh = (k: (typeof kills)[number]) => [...k.ids].filter(id => left.has(id)).length;
+    const best = kills.reduce((a, b) => (fresh(b) > fresh(a) || fresh(b) === fresh(a) && b.d.size < a.d.size ? b : a));
+    out.push({ id: best.d.id, kills: [...best.ids].sort() });
+    best.ids.forEach(id => left.delete(id));
+  }
+  return out;
+}

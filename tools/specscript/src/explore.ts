@@ -5,7 +5,7 @@
 // другое поведение. Находка сокращается (D4), к ней — отличия от сценария, команда повтора и черновик сценария (D5–D6);
 // в spec/ ничего не пишется.
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
@@ -51,8 +51,12 @@ export type Finding = {
   steps?: [Step, Step];   // мутант с key (diff): шаг различия у модели и мутанта
   data?: PropertyData; // --property: записи до цепочки и после нарушения
   read?: { input: string[]; filled: string };   // --mutants: представление или чтение по id — отличия от сценария и готовый файл черновика
+  verified?: boolean; problem?: string;   // --mutants: черновик загружен, проходит на модели и падает на мутации; иначе — почему нет
   given?: Dict;        // связанные записи (план 1.17, D6): given сценария с изменённым полем — как в файле
 };
+
+// на чём найдена находка мутанта: по этому черновик подтверждается прогоном
+const contexts = new WeakMap<Finding, { sc: CommandScenario; point?: SourcePoint; target?: string }>();
 
 // ожидание шага цепочки: в наблюдении шагов (traceFlow) then не сверяется — пустой успех для формы
 const NO_THEN = { states: {}, created: [], events: [] } as any;
@@ -391,6 +395,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
           step: dd.step, changed: min.changed, sequence: min.sequence, outcome: again.outcome, mutant: dd.mutant, differ: dd.text,
           also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}), ...(m.key ? { kind, steps: dd.steps } : {}) };
         f.draft = draftOf(ir, raw, sc, f.sequence, f, m.n ?? 1, target, flowStep);
+        contexts.set(f, { sc, point, target });
         if (prior) findings[findings.indexOf(prior)] = f; else findings.push(f);
         seen.set(key, f);
         continue;
@@ -433,6 +438,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
         const f: Finding = { scenario: sc.id, command: `${type}.${sc.when.command}`, guarantee: { kind: 'mutant', id: m.id, text: `мутант отличим: ${m.description} (${m.id})` },
           step: d.step, changed: v.changed, sequence: seq, outcome: r.outcome, mutant: d.mutant, differ: d.text, also: 0, draft: '', given: rawGiven, ...(m.key ? { kind, steps: d.steps } : {}) };
         f.draft = draftOf(ir, raw2, sc2, seq, f, m.n ?? 1, target);
+        contexts.set(f, { sc: sc2, point, target });
         findings.push(f); seen.set(key, f);
         continue;
       }
@@ -612,6 +618,8 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
   if (opt.command) ms = ms.filter(m => { const c = mutantCommand(ir, m.id); return c && `${c.type}.${c.command}` === opt.command; });
   const results = runModel(ir, structuredClone(files), ms, loadExceptions());
   const mutants: MutantResult[] = [], findings: Finding[] = [], skipped: { scenario: string; reason: string }[] = [];
+  const { confirm, smallSet } = await import('./explore-confirm.ts');
+  const drafts: { id: string; loaded: LoadedScenarios[]; size: number; filled: string }[] = [], irs: { id: string; ir: IR }[] = [];
   let tried = 0, scenarios = 0;
   for (const res of results) {
     const base = { id: res.id, description: res.description, ...(res.known ? { known: true } : {}), ...(res.status === 'equivalent' ? { equivalent: res.why } : {}) };
@@ -626,7 +634,8 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
     if (read) {
       const r = searchReads(ir, mut, read, structuredClone(files), res.id, [m.expr!], opt.budget, mutants.length + 1), f = r.finding;
       tried += r.tried; scenarios += r.scenarios;
-      if (f) findings.push({ scenario: f.scenario, command: `${read.type}.${read.view ?? '@readGuard'}`, guarantee: { kind: 'mutant', id: res.id, text: `мутант отличим: ${res.description}` }, step: 1, changed: [], sequence: [f.action],
+      if (f) { drafts.push({ id: f.id, loaded: f.loaded, size: f.filled.length, filled: f.filled }); irs.push({ id: res.id, ir: mut }); }
+      if (f) findings.push({ verified: true, scenario: f.scenario, command: `${read.type}.${read.view ?? '@readGuard'}`, guarantee: { kind: 'mutant', id: res.id, text: `мутант отличим: ${res.description}` }, step: 1, changed: [], sequence: [f.action],
         outcome: [f.model], also: 0, draft: f.draft, mutant: [f.mutant], differ: f.weakThen ? 'исходный сценарий уже различает — then этого не проверяет' : f.input.join('; '), read: { input: f.input, filled: f.filled } });
       mutants.push({ ...base, status: f ? 'distinguished' : 'not-distinguished', tried: r.tried, ...(r.reason ? { reason: r.reason } : {}) });
       continue;
@@ -638,12 +647,20 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
     if (!r.scenarios && opt.scenario === undefined) r = explore(ir, structuredClone(files), { ...opt, command: undefined, type: where.type, mutant }, tz);
     tried += r.tried; scenarios += r.scenarios;
     for (const s of r.skipped) if (!skipped.some(x => x.scenario === s.scenario)) skipped.push(s);
+    for (const f of r.findings) {
+      const at = contexts.get(f)!, own = ownerOf(ir, at.sc.when.command), types = f.sequence.map(m => ownerOf(ir, m.command)!);
+      const x = confirm(ir, mut, f.draft, files, types, f.sequence.map((m, i) => m.on ?? (types[i] === own && m.step === undefined ? at.target : undefined)), runSequence(ir, at.sc, at.point, f.sequence).steps, runSequence(mut, at.sc, at.point, f.sequence).steps);
+      f.verified = !('problem' in x);
+      if ('problem' in x) { f.problem = x.problem; continue; }
+      drafts.push({ id: x.id, loaded: x.loaded, size: x.filled.length, filled: x.filled }); irs.push({ id: res.id, ir: mut });
+      f.draft = [...f.draft.split('\n').filter(l => /^# (черновик|модель|мутант)/.test(l)), '# then — ответ текущей модели, а не требование: верно ли это поведение, решает человек', stringifyYaml([x.body], { lineWidth: 0 })].join('\n');
+    }
     findings.push(...r.findings);
     mutants.push({ ...base, status: r.findings.length ? 'distinguished' : 'not-distinguished', tried: r.tried,
       // у команды нет своего сценария: поиск — только цепочками из сценариев агрегата, а для них нужен пример команды
       ...(!r.findings.length && !own && opt.scenario === undefined ? { reason: `у ${where.type}.${where.command} нет сценария: напишите хотя бы один — поиск начнёт с него` } : {}) });
   }
-  return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), truncated: [] as string[], mutants, text: (f: Finding) => findingText(ir, f, tz) };
+  return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), truncated: [] as string[], mutants, set: smallSet(drafts, irs), files: new Map(drafts.map(d => [d.id, d.filled])), text: (f: Finding) => findingText(ir, f, tz) };
 }
 
 async function main(report: Report, argv: string[], dir: string) {
@@ -652,10 +669,11 @@ async function main(report: Report, argv: string[], dir: string) {
     ({ values: o } = parseArgs({ args: argv, options: {
       json: { type: 'boolean' }, scenario: { type: 'string' }, command: { type: 'string' }, seed: { type: 'string' },
       budget: { type: 'string' }, depth: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
-      go: { type: 'boolean' }, postgres: { type: 'boolean' }, mutants: { type: 'boolean' }, only: { type: 'string' },
+      go: { type: 'boolean' }, postgres: { type: 'boolean' }, mutants: { type: 'boolean' }, only: { type: 'string' }, drafts: { type: 'string' },
       property: { type: 'string', multiple: true }, properties: { type: 'boolean' } } }));
   } catch (e) { throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: (e as Error).message }); }
   if (o.only !== undefined && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--only — вместе с --mutants' });
+  if (o.drafts !== undefined && (!o.mutants || existsSync(o.drafts))) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: o.mutants ? `--drafts ${o.drafts}: уже есть — нужен новый каталог` : '--drafts — вместе с --mutants' });
   if (o.mutants && (o.go || o.postgres || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--mutants — только модель (мутации Go — specscript mutate --go); повтор находки мутанта — explore --replay без --mutants' });
   if (o.property && (o.go || o.postgres || o.mutants || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--property — поиск по модели: без --go, --postgres, --mutants и --replay' });
   if (o.properties && (o.property || o.go || o.postgres || o.mutants || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `--properties — согласованные свойства из ${PROPERTIES}: без --property, --go, --postgres, --mutants и --replay` });
@@ -761,8 +779,8 @@ async function main(report: Report, argv: string[], dir: string) {
   const files = loadScenarioSet(report, [], ir);
   if (report.summary.errors) return;
   if (opt.command && !ownerOf(ir, opt.command.split('.')[1] ?? '')) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет команды ${opt.command}` });
-  let mutants: MutantResult[] | undefined;
-  const r = o.mutants ? await exploreMutants(report, ir, files, opt, o.only, tz).then(x => ((mutants = x.mutants), x)) : explore(ir, files, opt, tz);
+  let mutants: MutantResult[] | undefined, set: { id: string; kills: string[] }[] = [], filled = new Map<string, string>();
+  const r = o.mutants ? await exploreMutants(report, ir, files, opt, o.only, tz).then(x => ((mutants = x.mutants), (set = x.set), (filled = x.files), x)) : explore(ir, files, opt, tz);
   if (opt.scenario !== undefined && !r.scenarios && !r.skipped.length && !o.mutants
     && !(opt.properties && files.some(f => [...f.scenarios, ...f.flows ?? []].some(s => s.id === opt.scenario)))) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет сценария команды ${opt.scenario}` });
   // согласованные свойства — только их находки: остальные гарантии ищет обычный explore, часть его находок уже принята
@@ -782,7 +800,7 @@ async function main(report: Report, argv: string[], dir: string) {
   for (const f of r.findings) {
     const eq = mutants?.find(m => m.id === f.guarantee.id)?.equivalent;
     const agreedName = nameOf(f.guarantee.id);
-    const message = (agreedName ? `${agreedName}\n  ` : '') + r.text(f) + (eq ? `\n  в mutations.yaml мутация отмечена эквивалентной («${eq}»): этот вход показывает обратное` : '');
+    const message = (agreedName ? `${agreedName}\n  ` : '') + r.text(f) + (f.problem ? `\n  черновик не подтверждён: ${f.problem}` : '') + (eq ? `\n  в mutations.yaml мутация отмечена эквивалентной («${eq}»): этот вход показывает обратное` : '');
     report.add({ code: 'explore.finding', source: 'explore', severity: 'error', scenario: f.scenario, command: f.command, message }, `✖ ${message}\n${f.draft.replace(/^/gm, '    ')}`);
   }
   const saved = r.findings.find(f => !f.read);   // черновик запроса — уже готовый файл: повтор — mutate --only
@@ -802,7 +820,13 @@ async function main(report: Report, argv: string[], dir: string) {
     else if (m.status !== 'distinguished') report.log(`Не искали: ${m.id} — ${m.reason}`);
     const n = (s: string) => mutants!.filter(m => m.status === s).length;
     report.log(`Мутаций: ${mutants.length}; отличено: ${n('distinguished')}; не отличено: ${n('not-distinguished')}; последовательностей: ${r.tried}; seed ${opt.seed}`);
-    return { seed: opt.seed, budget: opt.budget, depth: opt.depth, model: hash, scenarios: r.scenarios, tried: r.tried, findings: r.findings, skipped: r.skipped, mutants };
+    if (set.length) report.log(`Черновиков, которые обнаружат их вместе: ${set.length} из ${filled.size} — ${set.map(x => `${x.id} (${x.kills.length})`).join(', ')}`);
+    if (o.drafts && set.length) {
+      mkdirSync(o.drafts, { recursive: true });
+      for (const [i, x] of set.entries()) writeFileSync(join(o.drafts, `${String(i + 1).padStart(2, '0')}-${x.id.replace(/[^\p{L}\p{N}]+/gu, '-')}.scenarios.yaml`), filled.get(x.id)!);
+      report.log(`Черновики: ${o.drafts} — then записан по ответу модели, решение за человеком`);
+    }
+    return { seed: opt.seed, budget: opt.budget, depth: opt.depth, model: hash, scenarios: r.scenarios, tried: r.tried, findings: r.findings, skipped: r.skipped, mutants, set };
   }
   const properties: PropertyResult[] | undefined = opt.properties?.results;
   for (const p of properties ?? []) {

@@ -374,7 +374,8 @@
               "status": { "enum": ["distinguished", "not-distinguished", "not-searched", "killed", "invalid", "error"] },
               "known": { "type": "boolean" }, "equivalent": { "type": "string" }, "reason": { "type": "string" }
             }
-          } }
+          } },
+          "set": { "type": "array", "items": { "type": "object", "required": ["id", "kills"], "properties": { "id": { "type": "string" }, "kills": { "$ref": "#/definitions/strings" } } } }
         }
       } } }
     },
