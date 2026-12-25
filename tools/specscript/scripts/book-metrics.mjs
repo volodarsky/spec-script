@@ -31,25 +31,27 @@ try {
       const own = resolve(project, 'out/html', `${name}.html`);
       if (!existsSync(own)) { console.log(`  ${name}: страницы нет`); continue; }
       const path = times > 1 ? enlarged(own, name) : own;
-      const open = [], find = [];
-      let nodes = 0, field;
-      for (let i = 0; i < RUNS; i++) {
-        const page = await browser.newPage({ viewport: { width: 1360, height: 900 }, offline: true });
-        await page.goto(pathToFileURL(path).href, { waitUntil: 'load' });
-        open.push(await page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd)));
-        nodes = await page.evaluate(() => document.getElementsByTagName('*').length);
-        // первое поле поиска страницы: ввод и перерисовка до следующего кадра
-        const t = await page.evaluate(() => {
-          const input = [...document.querySelectorAll('input')].find(x => /search|text/.test(x.type) && x.offsetParent);
-          if (!input) return null;
-          const from = performance.now();
-          input.value = 'о'; input.dispatchEvent(new Event('input', { bubbles: true }));
-          return new Promise(done => requestAnimationFrame(() => setTimeout(() => done({ ms: Math.round(performance.now() - from), id: input.id || input.placeholder }))));
-        });
-        if (t) { find.push(t.ms); field = t.id; }
-        await page.close();
+      for (const width of [1360, 390]) {
+        const open = [], find = [];
+        let nodes = 0, field;
+        for (let i = 0; i < RUNS; i++) {
+          const page = await browser.newPage({ viewport: { width, height: 900 }, offline: true });
+          await page.goto(pathToFileURL(path).href, { waitUntil: 'load' });
+          open.push(await page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd)));
+          nodes = await page.evaluate(() => document.getElementsByTagName('*').length);
+          // первое поле поиска страницы: ввод и перерисовка до следующего кадра
+          const t = await page.evaluate(() => {
+            const input = [...document.querySelectorAll('input')].find(x => /search|text/.test(x.type) && x.offsetParent);
+            if (!input) return null;
+            const from = performance.now();
+            input.value = 'о'; input.dispatchEvent(new Event('input', { bubbles: true }));
+            return new Promise(done => requestAnimationFrame(() => setTimeout(() => done({ ms: Math.round(performance.now() - from), id: input.id || input.placeholder }))));
+          });
+          if (t) { find.push(t.ms); field = t.id; }
+          await page.close();
+        }
+        console.log(`  ${name}, ширина ${width}: ${(statSync(path).size / 1024).toFixed(0)} КБ, элементов ${nodes}, открытие ${ms(open)}${find.length ? `, поиск «${field}» ${ms(find)}` : ''}`);
       }
-      console.log(`  ${name}: ${(statSync(path).size / 1024).toFixed(0)} КБ, элементов ${nodes}, открытие ${ms(open)}${find.length ? `, поиск «${field}» ${ms(find)}` : ''}`);
     }
   }
 } finally { await browser.close(); rmSync(temp, { recursive: true, force: true }); }

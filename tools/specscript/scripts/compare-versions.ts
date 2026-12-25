@@ -1,5 +1,5 @@
 // Сравнение выпусков генератора на одном снимке проекта (M5 плана 1.49): размер и сложность Go, запросы SQL, память, время.
-//   node scripts/compare-versions.ts <тег>… [--project examples/vetclinic] [--snapshot <тег>] [--out <каталог>]
+//   node scripts/compare-versions.ts <тег>… [--project examples/vetclinic] [--snapshot <тег>] [--out <каталог>] [--book]
 // Последней всегда идёт рабочая копия. Снимок — проект из --snapshot (по умолчанию первый тег): модель и сценарии у всех одни,
 // у каждого выпуска свой генератор и runtime; счётчики — одни, из рабочей копии. Время чередуется по версиям, а рабочая копия
 // меряется дважды («сама с собой»): разница между этими двумя — разброс машины. Снимок не собрался — причина вместо чисел.
@@ -9,10 +9,11 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { cpus, devNull, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
+import { buildOps, countOps, timeOps, type Cost, type Times } from './measure-ops.ts';
 
 const TOOLS = resolve(import.meta.dirname, '..'), REPO = resolve(TOOLS, '../..'), exec = promisify(execFile), OWN = 'рабочая копия', TWIN = 'она же ещё раз';
-const { values: o, positionals: tags } = parseArgs({ allowPositionals: true, options: { project: { type: 'string', default: 'examples/vetclinic' }, snapshot: { type: 'string' }, out: { type: 'string' }, rounds: { type: 'string', default: '3' } } });
-if (!tags.length) { console.log('compare-versions.ts <тег>… [--project <каталог>] [--snapshot <тег>] [--out <каталог>] [--rounds N]'); process.exit(1); }
+const { values: o, positionals: tags } = parseArgs({ allowPositionals: true, options: { book: { type: 'boolean' }, project: { type: 'string', default: 'examples/vetclinic' }, snapshot: { type: 'string' }, out: { type: 'string' }, rounds: { type: 'string', default: '3' } } });
+if (!tags.length) { console.log('compare-versions.ts <тег>… [--project <каталог>] [--snapshot <тег>] [--out <каталог>] [--rounds N] [--book]'); process.exit(1); }
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'specscript-versions-'))), snapshot = o.snapshot ?? tags[0], rounds = Number(o.rounds);
 const deps = (f: string) => { const p = JSON.parse(readFileSync(join(f, 'package.json'), 'utf8')); return JSON.stringify([p.dependencies, p.devDependencies]); };
 const archive = async (tag: string, path: string, to: string) => { mkdirSync(to, { recursive: true }); await exec('bash', ['-c', 'git -C "$1" archive "$2" "$3" | tar -x -C "$4"', '-', REPO, tag, path, to]); };
@@ -20,7 +21,7 @@ const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 const size = (dir: string): number => !existsSync(dir) ? 0 : statSync(dir).isFile() ? statSync(dir).size : readdirSync(dir).reduce((n, f) => n + size(join(dir, f)), 0);
 
 type Fn = { name: string; complexity: number; nesting: number };
-type Version = { name: string; tools: string; dir: string; skipped?: string; parts?: any; functions?: Fn[]; sql?: number[]; memory?: any[]; gen: number[]; build: number[]; ir?: number; html?: number; runtime?: number };
+type Version = { name: string; tools: string; dir: string; skipped?: string; parts?: any; functions?: Fn[]; sql?: number[]; memory?: any[]; gen: number[]; build: number[]; url?: string; bin?: string; ops?: Cost[]; times?: Times; ir?: number; html?: number; runtime?: number };
 async function prepare(name: string): Promise<Version> {
   const own = name === OWN, tools = own ? TOOLS : join(root, name, 'tools/specscript'), v: Version = { name, tools, dir: join(root, 'p', name.replaceAll(' ', '-')), gen: [], build: [] };
   try {
@@ -49,6 +50,7 @@ async function count(v: Version) {
   v.functions = JSON.parse((await exec('go', ['run', main, '--functions', '.'], { cwd: go, maxBuffer: 1 << 26 })).stdout);
   // прогон сценариев: у каждой версии своя база; счёт, а не время — версии друг другу не мешают
   const url = (await exec('bash', [join(TOOLS, 'scripts/pg.sh')], { cwd: v.dir })).stdout.trim();
+  v.url = url;
   const code = `import { measureRuns } from ${JSON.stringify(join(TOOLS, 'src/quality-run.ts'))}; const m = await measureRuns('go', process.argv[1], true, process.argv[2]); console.log(JSON.stringify(m));`;
   const module = (await exec('go', ['list', '-m'], { cwd: go })).stdout.trim();
   const m = JSON.parse((await exec(process.execPath, ['--input-type=module', '-e', code, module, url], { cwd: v.dir, maxBuffer: 1 << 26 })).stdout);
@@ -66,10 +68,51 @@ async function time(list: Version[]) {
   }
 }
 
+// цена операции: счёт у каждой версии в своей базе, время — по одной и с чередованием; трасса и контроль — на рабочей копии
+const TRACED = 'с трассой', EXTRA = 'с лишним запросом';
+async function operations(list: Version[]) {
+  const work = (v: Version) => join(root, 'ops', v.name.replaceAll(' ', '-')), built = list.filter(v => v.name !== TWIN), own = list.find(v => v.name === OWN), twin = list.find(v => v.name === TWIN);
+  await Promise.all(built.map(async v => { v.bin = await buildOps(v.dir, work(v)); v.ops = await countOps(v.bin, v.dir, work(v), v.url!); v.times = new Map(); }));
+  if (!own || !twin) return [];
+  Object.assign(twin, { url: own.url, bin: own.bin, ops: own.ops, times: new Map() });
+  const variant = async (name: string, how: Parameters<typeof buildOps>[2]): Promise<Version> => { const v: Version = { ...own, name, times: new Map() }; v.bin = await buildOps(v.dir, work(v), how); v.ops = await countOps(v.bin, v.dir, work(v), v.url!); return v; };
+  const traced = await variant(TRACED, { trace: true }), extra = await variant(EXTRA, { extra: true }), all = [...list, traced];
+  for (let i = 0; i < rounds; i++) for (const v of i % 2 ? all : [...all].reverse()) await timeOps(v.bin!, v.dir, work(v), v.url!, 1, v.times!);
+  return [traced, extra];
+}
+const total = (v: Version, f: (c: Cost) => number) => v.ops!.reduce((n, c) => n + f(c), 0), mid = (v: Version, key: string) => median(v.times!.get(key)!);
+// общие операции: тот же шаг того же сценария с тем же кодом ответа
+const common = (a: Version, b: Version) => { const was = new Map(a.ops!.map(c => [c.key, c])); return b.ops!.flatMap(c => { const x = was.get(c.key); return x && x.code === c.code ? [{ a: x, b: c }] : []; }); };
+const shift = (a: Version, b: Version) => { const xs = common(a, b).map(p => mid(b, p.b.key) / mid(a, p.a.key)); return `${((median(xs) - 1) * 100).toFixed(1).replace('.', ',').replace('-', '−')} %`; };
+function opsReport(vs: Version[], [traced, extra]: Version[]): string[] {
+  const all = [...vs, ...(traced ? [traced] : [])], row = (label: string, f: (v: Version) => unknown) => `| ${label} | ${all.map(v => f(v)).join(' | ')} |`, own = vs.find(v => v.name === OWN)!, twin = vs.find(v => v.name === TWIN)!;
+  const at = (v: Version, q: number) => { const xs = v.ops!.map(c => mid(v, c.key)).sort((a, b) => a - b); return (xs[Math.floor((xs.length - 1) * q)] / 1000).toFixed(2).replace('.', ','); };
+  const out = ['', '## Цена операции', '', `Запросы HTTP из тестов по сценариям, на Postgres, без подготовки данных. Замеров времени на операцию — ${rounds}, берётся медиана; строки — возвращённые или изменённые, а не просмотренные базой.`, '',
+    `| | ${all.map(v => v.name).join(' | ')} |`, `|---|${all.map(() => '---:').join('|')}|`, row('Операций', v => v.ops!.length), row('Запросов SQL на все', v => total(v, c => c.sql.total)), row('из них чтение / запись / транзакции', v => `${total(v, c => c.sql.reads)} / ${total(v, c => c.sql.writes)} / ${total(v, c => c.sql.transactions)}`),
+    row('Строк ответа базы', v => total(v, c => c.rows)), row('Выделений памяти на операцию, медиана', v => median(v.ops!.map(c => c.objects))), row('Время операции, мс: медиана', v => at(v, 0.5)), row('9 из 10 не дольше, мс', v => at(v, 0.9))];
+  if (own && twin) out.push('', `Сдвиг времени операции (медиана по операциям): рабочая копия «сама с собой» — ${shift(own, twin)}${traced ? `, с трассой — ${shift(own, traced)}` : ''}.`);
+  if (extra) out.push(`Контроль: лишний запрос в транзакции замечен у ${common(own, extra).filter(p => p.b.sql.total > p.a.sql.total).length} операций из ${own.ops!.length} (запросов ${total(own, c => c.sql.total)} → ${total(extra, c => c.sql.total)}).`);
+  for (let i = 1; i < vs.length; i++) {
+    const [a, b] = [vs[i - 1], vs[i]];
+    if (b === twin) continue;
+    const pairs = common(a, b), sql = pairs.filter(p => p.a.sql.total !== p.b.sql.total || p.a.rows !== p.b.rows);
+    out.push('', `${a.name} → ${b.name}: общих операций ${pairs.length}, время — ${shift(a, b)}, другое число запросов или строк — у ${sql.length}.`, ...sql.slice(0, 8).map(p => `- ${p.b.op} (${p.b.key}): запросов ${p.a.sql.total} → ${p.b.sql.total}, строк ${p.a.rows} → ${p.b.rows}`));
+  }
+  const slow = [...own.ops!].sort((x, y) => mid(own, y.key) - mid(own, x.key)), names = new Set<string>();
+  out.push('', 'Дольше всех (рабочая копия):', ...slow.filter(c => !names.has(c.op) && names.add(c.op)).slice(0, 6).map(c => `- ${c.op}: ${(mid(own, c.key) / 1000).toFixed(2).replace('.', ',')} мс, запросов ${c.sql.total}, строк ${c.rows}`));
+  return out;
+}
+// книга каждой версии в Chrome — по одной
+async function book(list: Version[]): Promise<string[]> {
+  const out = ['', '## Книга в браузере', ''];
+  for (const v of list.filter(v => v.name !== TWIN)) { const { stdout } = await exec(process.execPath, [join(TOOLS, 'scripts/book-metrics.mjs'), v.dir], { cwd: TOOLS }); out.push(`${v.name}:`, ...stdout.trim().split('\n').slice(1).map(l => `- ${l.trim()}`), ''); }
+  return out;
+}
+
 const range = (xs?: number[]) => !xs?.length ? '—' : Math.min(...xs) === Math.max(...xs) ? `${xs[0]}` : `${median(xs)} (${Math.min(...xs)}–${Math.max(...xs)})`;
 function report(vs: Version[]): string[] {
   const good = vs.filter(v => !v.skipped), ns = good.map(v => v.name), row = (label: string, f: (v: Version) => unknown) => `| ${label} | ${good.map(v => f(v) ?? '—').join(' | ')} |`;
-  const sha = spawnSync('git', ['-C', REPO, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(), out = [`# Выпуски генератора на одном проекте`, '', `Снимок ${o.project} из ${snapshot}; рабочая копия — ${sha}. ${spawnSync('go', ['env', 'GOVERSION'], { encoding: 'utf8' }).stdout.trim()}, Node ${process.version}, ${cpus()[0]?.model}. В скобках — разброс: время — ${rounds} круга, SQL и память — 3 прогона.`, '',
+  const sha = spawnSync('git', ['-C', REPO, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim(), out = [`# Выпуски генератора на одном проекте`, '', `Снимок ${o.project} из ${snapshot}; рабочая копия — ${sha}. ${spawnSync('go', ['env', 'GOVERSION'], { encoding: 'utf8' }).stdout.trim()}, Node ${process.version}, ${cpus()[0]?.model}. В скобках — разброс: кругов замера времени — ${rounds}, SQL и память — 3 прогона.`, '',
     `| | ${ns.join(' | ')} |`, `|---|${ns.map(() => '---:').join('|')}|`];
   for (const [part, label] of [['generated', 'Сгенерировано'], ['generatedTests', 'Тесты из сценариев'], ['handwritten', 'Ручной код']] as const) if (good.some(v => v.parts?.[part])) out.push(row(`${label}: строк`, v => v.parts[part]?.lines));
   out.push(row('Runtime: строк', v => v.runtime), row('Функций генератора', v => v.parts.generated.functions), row('Сложность: медиана / P95 / наибольшая', v => `${median(v.functions!.map(f => f.complexity))} / ${v.parts.generated.complexityP95} / ${v.parts.generated.complexityMax}`),
@@ -100,12 +143,12 @@ try {
   const own = good.find(v => v.name === OWN);
   if (own) { const twin = { ...own, name: TWIN, gen: [], build: [] }; vs.push(twin); good.push(twin); }
   await time(good);
-  const text = report(vs);
+  const variants = await operations(good), text = [...report(vs), ...opsReport(good, variants), ...(o.book ? await book(good) : [])];
   console.log(text.join('\n'));
   if (o.out) {
     mkdirSync(o.out, { recursive: true });
     writeFileSync(join(o.out, 'versions.md'), text.join('\n') + '\n');
-    writeFileSync(join(o.out, 'versions.json'), JSON.stringify(vs.map(({ tools: _, dir: __, ...v }) => v), null, 1) + '\n');   // исходные замеры
+    writeFileSync(join(o.out, 'versions.json'), JSON.stringify([...vs, ...variants].map(({ tools: _, dir: __, url: ___, bin: ____, ...v }) => ({ ...v, times: v.times && Object.fromEntries(v.times) })), null, 1) + '\n');   // исходные замеры
   }
 } finally {
   spawnSync('bash', [join(TOOLS, 'scripts/pg.sh'), 'drop', ...[...tags, OWN].map(n => join(root, 'p', n.replaceAll(' ', '-')))]);
