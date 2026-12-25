@@ -35,6 +35,10 @@ var (
 	ErrReadingWentBack         = &specrt.DomainError{Code: "ReadingWentBack"}
 	ErrTooManyMarks            = &specrt.DomainError{Code: "TooManyMarks"}
 	ErrFromFuture              = &specrt.DomainError{Code: "FromFuture"}
+	ErrPaymentDone             = &specrt.DomainError{Code: "PaymentDone"}
+	ErrAttemptExists           = &specrt.DomainError{Code: "AttemptExists"}
+	ErrNoAttempt               = &specrt.DomainError{Code: "NoAttempt"}
+	ErrAmountNotPositive       = &specrt.DomainError{Code: "AmountNotPositive"}
 	ErrDictionaryPeriodInvalid = &specrt.DomainError{Code: "DictionaryPeriodInvalid"}
 	ErrDictionaryCodeInvalid   = &specrt.DomainError{Code: "DictionaryCodeInvalid"}
 )

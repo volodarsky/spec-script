@@ -13,7 +13,7 @@ import { relative, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pascal, goEnum, goName as goLocal } from './cel-go.ts';
 import { writeTemplates } from './templates.ts';
-import { buildRel, loadProfile, migrationsOf, projectOf, RUNTIME, keyOf, stubPlan, pkColumn, type Column, type Table, type KeySpec, type SqlKind, goPath } from './rel.ts';
+import { buildRel, loadProfile, migrationsOf, projectOf, RUNTIME, keyOf, stubPlan, pkColumn, type Column, type Table, type KeySpec, type SqlKind, optionalStructs, type OptionalStruct, goPath } from './rel.ts';
 const MOD = projectOf().module;
 import { goPlural } from './cel-go.ts';
 import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, flagRd, notesTable, sqlName, qid } from './ddl.ts';
@@ -94,14 +94,45 @@ function fromRow(c: Column, r: string): string {
   if (c.path.length && (c.kind === 'int' || c.kind === 'smallint')) return c.nullable ? `widen(${x})` : `int64(${x})`;
   return x;
 }
-for (const t of rel.tables) for (const c of t.columns)
-  if (c.path.length > 1 && c.nullable && !ir.aggregates[t.aggregate]) throw new Error(`${t.name}.${c.name}: необязательная вложенная структура пока не поддержана`);
+// необязательные структуры (attempt?: Attempt) — указатель в домене: их колонки пишутся и читаются внутри проверки на nil
+const within = (path: string[], c: Column) => c.path.length > path.length && path.every((p, i) => c.path[i] === p);
+const structsOf = (t: Table, cols: Column[]) => t.role === 'list' ? (t.elem!.model ? optionalStructs(ir, ir.types[t.elem!.model], cols) : []) : optionalStructs(ir, ir.aggregates[t.aggregate].fields, cols);
+const plainCols = (cols: Column[], xs: OptionalStruct[]) => cols.filter(c => !xs.some(s => within(s.path, c)));
+/** Колонка обязательна в самой структуре, а NULL — только когда структуры нет. */
+const ownNullable = (t: Table, c: Column) => {
+  let fields: Record<string, any> | undefined = t.role === 'list' ? ir.types[t.elem!.model!] : ir.aggregates[t.aggregate].fields, f: any;
+  for (const p of c.path) { f = fields![p]; fields = f.type === 'model' ? ir.types[f.model] : undefined; }
+  return !!f.optional;
+};
+/** Поля одной структуры — без её вложенных необязательных, и сами эти вложенные. */
+const level = (s: OptionalStruct, xs: OptionalStruct[], cols: Column[]) => {
+  const under = xs.filter(x => x.path.length > s.path.length && s.path.every((p, i) => x.path[i] === p));
+  return { cols: plainCols(cols.filter(c => within(s.path, c)), under), nested: under.filter(x => !under.some(y => y !== x && y.path.length < x.path.length && y.path.every((p, i) => x.path[i] === p))) };
+};
+const outer = (xs: OptionalStruct[]) => xs.filter(x => !xs.some(y => y !== x && y.path.length < x.path.length && y.path.every((p, i) => x.path[i] === p)));
+function structToRow(t: Table, s: OptionalStruct, xs: OptionalStruct[], cols: Column[], v: string, r: string): string {
+  const l = level(s, xs, cols);
+  return `if ${[v, ...s.path.map(pascal)].join('.')} != nil {\n` + l.cols.map(c => {
+    const own = ownNullable(t, c), x = toRow({ ...c, nullable: own }, v);
+    return `${r}.${goName(c.name)} = ${own || c.json ? x : `specrt.Ptr(${x})`}\n`;
+  }).join('') + l.nested.map(n => structToRow(t, n, xs, cols, v, r)).join('') + `}\n`;
+}
+function structFromRow(t: Table, s: OptionalStruct, xs: OptionalStruct[], cols: Column[], v: string, r: string): string {
+  const l = level(s, xs, cols), at = [v, ...s.path.map(pascal)].join('.');
+  return `if ${r}.${goName(s.presence!.name)} != nil {\n${at} = &domain.${s.model}{}\n` + l.cols.map(c => {
+    if (c.json) return `fromJSON(${r}.${goName(c.name)}, &${access(v, c)})\n`;
+    if (ownNullable(t, c)) return `${access(v, c)} = ${fromRow(c, r)}\n`;
+    // значение обязательно в структуре: NULL в нём — нулевое значение, а не паника
+    const local = `specrt.Deref(${r}.${goName(c.name)})`;
+    return `${access(v, c)} = ${fromRow({ ...c, nullable: false }, r).replace(`${r}.${goName(c.name)}`, () => local)}\n`;
+  }).join('') + l.nested.map(n => structFromRow(t, n, xs, cols, v, r)).join('') + `}\n`;
+}
 
 const usesTime = rel.tables.some(t => mapped(t).some(c => c.kind === 'date' || c.kind === 'timestamptz'));   // time.Time в строках: даты и моменты
 // specrt — перевод моментов (utcDateTime); неиспользуемый импорт убирает pruneImports
 let rows = `package pg\n\nimport (\n${usesTime ? '\t"time"\n\n' : ''}\t"${MOD}/domain"\n\t"${RUNTIME}/specrt"\n)\n\n`;
 // целые домена (int64) <-> колонки integer/smallint (int32, int16 в модели)
-if (rel.tables.some(t => t.columns.some(c => c.path.length && c.nullable && (c.kind === 'int' || c.kind === 'smallint'))))
+if (rel.tables.some(t => t.columns.some(c => c.path.length && c.nullable && (c.kind === 'int' || c.kind === 'smallint') && ownNullable(t, c))))
   rows += `func narrow[T int16 | int32](p *int64) *T {\n\tif p == nil {\n\t\treturn nil\n\t}\n\tv := T(*p)\n\treturn &v\n}\n\n` +
     `func widen[T int16 | int32](p *T) *int64 {\n\tif p == nil {\n\t\treturn nil\n\t}\n\tv := int64(*p)\n\treturn &v\n}\n\n`;
 // строки Go — у корня и списков; членство читается и пишется отдельно (membersGo)
@@ -117,19 +148,23 @@ for (const t of roots) {
   const A = t.aggregate, lists = listsOf(A);
   // домен -> строки
   rows += `func ${lowerFirst(A)}ToRows(x *domain.${A}) (r ${A}Row${lists.map(l => `, ${goLocal(lowerFirst(pascal(l.field!)))} []${rowType(l)}`).join('')}) {\n`;
+  const structs = structsOf(t, rowCols(t));
   const store = (c: Column) => !!t.jsonKeys && c.name === t.jsonKeys.column;   // колонка набора с полями модели ключами
-  rows += `\tr = ${A}Row{${rowCols(t).map(c => `${goName(c.name)}: ${store(c) ? `${lowerFirst(A)}Keys(x)` : toRow(c, 'x')}`).join(', ')}, ${verGo(t)}: x.Version}\n`;
+  rows += `\tr = ${A}Row{${plainCols(rowCols(t), structs).map(c => `${goName(c.name)}: ${store(c) ? `${lowerFirst(A)}Keys(x)` : toRow(c, 'x')}`).join(', ')}, ${verGo(t)}: x.Version}\n` +
+    outer(structs).map(s => structToRow(t, s, structs, rowCols(t), 'x', 'r')).join('');
   for (const l of lists) {
     const v = goLocal(lowerFirst(pascal(l.field!)));
     // список целых int32, int16: в домене — int64, в колонке — по её ширине (диапазон проверил домен, R43)
     const elemRow = (c: Column) => !l.elem!.model && (c.kind === 'int' || c.kind === 'smallint') ? `${c.kind === 'int' ? 'int32' : 'int16'}(e)` : toRow(c, 'e');
-    rows += `\tfor i, e := range x.${pascal(l.field!)} {\n\t\t${v} = append(${v}, ${rowType(l)}{${goName(l.parentColumn!)}: x.ID, Pos: int32(i), ` +
-      mapped(l).map(c => `${goName(c.name)}: ${elemRow(c)}`).join(', ') + `})\n\t}\n`;
+    const inner = structsOf(l, mapped(l)), row = `${rowType(l)}{${goName(l.parentColumn!)}: x.ID, Pos: int32(i), ${plainCols(mapped(l), inner).map(c => `${goName(c.name)}: ${elemRow(c)}`).join(', ')}}`;
+    rows += `\tfor i, e := range x.${pascal(l.field!)} {\n` + (inner.length
+      ? `row := ${row}\n${outer(inner).map(s => structToRow(l, s, inner, mapped(l), 'e', 'row')).join('')}${v} = append(${v}, row)\n\t}\n`
+      : `\t\t${v} = append(${v}, ${row})\n\t}\n`);
   }
   rows += `\treturn\n}\n\n`;
   // строки -> домен
   rows += `func ${lowerFirst(A)}FromRows(r ${A}Row${lists.map(l => `, ${goLocal(lowerFirst(pascal(l.field!)))} []${rowType(l)}`).join('')}) *domain.${A} {\n\tx := &domain.${A}{}\n`;
-  for (const c of rowCols(t)) {
+  for (const c of plainCols(rowCols(t), structs)) {
     if (store(c)) {
       // поля модели — из своих ключей; в наборе домена остаются только настраиваемые
       if (c.path.length) rows += `\tfromJSON(r.${goName(c.name)}, &${access('x', c)})\n\tfor _, k := range domain.${A}ExtraKeys {\n\t\tdelete(${access('x', c)}, k)\n\t}\n`;
@@ -139,13 +174,18 @@ for (const t of roots) {
     }
     rows += c.json ? `\tfromJSON(r.${goName(c.name)}, &${access('x', c)})\n` : `\t${access('x', c)} = ${fromRow(c, 'r')}\n`;
   }
+  rows += outer(structs).map(s => structFromRow(t, s, structs, rowCols(t), 'x', 'r')).join('');
   rows += `\tx.Version = r.${verGo(t)}\n`;
   for (const l of lists) {
     const v = goLocal(lowerFirst(pascal(l.field!))), F = pascal(l.field!);
     const narrow = !l.elem!.model && (l.columns[0].kind === 'int' || l.columns[0].kind === 'smallint');   // int32, int16 → int64 домена (R43)
     const elem = l.elem!.model ? `domain.${l.elem!.model}{${l.columns.map(c => `${c.path.map(pascal).join('.')}: ${fromRow(c, 'e')}`).join(', ')}}` : narrow ? `int64(${fromRow(l.columns[0], 'e')})` : fromRow(l.columns[0], 'e');
     const elemType = l.elem!.model ? `domain.${l.elem!.model}` : l.elem!.enum ? `domain.${goEnum(ir, l.elem!.enum)}` : l.columns[0].kind === 'date' ? 'string' : narrow ? 'int64' : rowGo(l.columns[0]);   // список дат — строки ГГГГ-ММ-ДД, как в домене
-    rows += `\tx.${F} = make([]${elemType}, 0, len(${v}))\n\tfor _, e := range ${v} {\n\t\tx.${F} = append(x.${F}, ${elem})\n\t}\n`;
+    // вложенная структура в элементе: её поля в литерал не записать — по одному, необязательная — внутри проверки
+    const inner = structsOf(l, mapped(l)), deep = mapped(l).some(c => c.path.length > 1);
+    const item = deep ? `var v ${elemType}\n${plainCols(mapped(l), inner).map(c => c.json ? `fromJSON(e.${goName(c.name)}, &${access('v', c)})\n` : `${access('v', c)} = ${fromRow(c, 'e')}\n`).join('')}` +
+      outer(inner).map(s => structFromRow(l, s, inner, mapped(l), 'v', 'e')).join('') : '';
+    rows += `\tx.${F} = make([]${elemType}, 0, len(${v}))\n\tfor _, e := range ${v} {\n${item}\t\tx.${F} = append(x.${F}, ${deep ? 'v' : elem})\n\t}\n`;
   }
   rows += `\treturn x\n}\n\n`;
   if (t.jsonKeys) {

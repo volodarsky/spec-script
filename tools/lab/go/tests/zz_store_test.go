@@ -56,6 +56,8 @@ type store interface {
 	Lot(id string) *domain.Lot
 	PutMeter(*domain.Meter)
 	Meter(id string) *domain.Meter
+	PutPayment(*domain.Payment)
+	Payment(id string) *domain.Payment
 	PutDictCaseKind(*domain.DictCaseKind)
 	DictCaseKind(id string) *domain.DictCaseKind
 	PutDictChannel(*domain.DictChannel)
@@ -128,6 +130,9 @@ func (h *harness) snapshot() snapshot {
 	for _, id := range h.st.IDs("Meter") {
 		w.put("Meter", id, h.st.Meter(id))
 	}
+	for _, id := range h.st.IDs("Payment") {
+		w.put("Payment", id, h.st.Payment(id))
+	}
 	for _, id := range h.st.IDs("DictCaseKind") {
 		w.put("DictCaseKind", id, h.st.DictCaseKind(id))
 	}
@@ -166,7 +171,7 @@ func (h *harness) journaled(command, outcome, actorID, role string) {
 	}
 }
 
-var testIDs = specrt.NewScenarioIDs(map[string]string{"Unit": specrt.IDNumber, "Board": specrt.IDUUID, "Review": specrt.IDNumber, "Task": specrt.IDNumber, "Case": specrt.IDUUID, "Link": specrt.IDNumber, "Period": specrt.IDNumber, "Probe": specrt.IDNumber, "Label": specrt.IDNumber, "Pool": specrt.IDNumber, "DealExtra": specrt.IDNumber, "Deal": specrt.IDNumber, "Ticket": specrt.IDNumber, "Lot": specrt.IDNumber, "Meter": specrt.IDNumber})
+var testIDs = specrt.NewScenarioIDs(map[string]string{"Unit": specrt.IDNumber, "Board": specrt.IDUUID, "Review": specrt.IDNumber, "Task": specrt.IDNumber, "Case": specrt.IDUUID, "Link": specrt.IDNumber, "Period": specrt.IDNumber, "Probe": specrt.IDNumber, "Label": specrt.IDNumber, "Pool": specrt.IDNumber, "DealExtra": specrt.IDNumber, "Deal": specrt.IDNumber, "Ticket": specrt.IDNumber, "Lot": specrt.IDNumber, "Meter": specrt.IDNumber, "Payment": specrt.IDNumber})
 
 // testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.
 type testRules map[string]bool

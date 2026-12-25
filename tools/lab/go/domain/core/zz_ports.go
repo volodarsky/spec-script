@@ -443,6 +443,20 @@ type MeterRepo interface {
 	MetersFrom(ctx context.Context, q MetersFromQuery) ([]*Meter, bool, error)
 }
 
+type PaymentRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*Payment, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*Payment, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*Payment, error)
+	Save(ctx context.Context, x *Payment) error
+	Create(ctx context.Context, x *Payment) error
+	// PaymentsFrom — кандидаты для представления PaymentsFrom: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	PaymentsFrom(ctx context.Context, q PaymentsFromQuery) ([]*Payment, bool, error)
+}
+
 type DictCaseKindRepo interface {
 	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
 	Get(ctx context.Context, id string) (*DictCaseKind, error)
@@ -527,6 +541,7 @@ type Store interface {
 	Tickets() TicketRepo
 	Lots() LotRepo
 	Meters() MeterRepo
+	Payments() PaymentRepo
 	DictCaseKinds() DictCaseKindRepo
 	DictChannels() DictChannelRepo
 	Outbox() Outbox
@@ -870,6 +885,22 @@ func (s *Base) GetMeter(ctx context.Context, id string) (*Meter, error) {
 	})
 	if err == nil {
 		if err := CheckMeterIntegers(x); err != nil {
+			return nil, err
+		}
+	}
+	return x, err
+}
+
+// GetPayment читает агрегат (для API).
+func (s *Base) GetPayment(ctx context.Context, id string) (*Payment, error) {
+	var x *Payment
+	err := s.UOW.Do(ctx, func(st Store) error {
+		var err error
+		x, err = st.Payments().Peek(ctx, id)
+		return err
+	})
+	if err == nil {
+		if err := CheckPaymentIntegers(x); err != nil {
 			return nil, err
 		}
 	}

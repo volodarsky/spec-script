@@ -1879,6 +1879,237 @@
       "comment": "Meter: отметки"
     },
     {
+      "name": "payment",
+      "comment": "Платёж: действующая попытка — необязательная структура (#22), прежние — списком.",
+      "aggregate": "Payment",
+      "role": "root",
+      "id": {
+        "sql": "bigint",
+        "column": "id",
+        "issued": "db"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "idOf": "Payment",
+          "comment": "id"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Open",
+            "Done"
+          ],
+          "enum": "PaymentStatus",
+          "comment": "status"
+        },
+        {
+          "name": "attempt_attempt_id",
+          "path": [
+            "attempt",
+            "attemptId"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "идентификатор"
+        },
+        {
+          "name": "attempt_amount",
+          "path": [
+            "attempt",
+            "amount"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "comment": "сумма, коп."
+        },
+        {
+          "name": "attempt_method",
+          "path": [
+            "attempt",
+            "method"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "check": [
+            "Card",
+            "Cash"
+          ],
+          "enum": "PayMethod",
+          "comment": "method"
+        },
+        {
+          "name": "attempt_day",
+          "path": [
+            "attempt",
+            "day"
+          ],
+          "nullable": true,
+          "kind": "date",
+          "comment": "day"
+        },
+        {
+          "name": "attempt_final",
+          "path": [
+            "attempt",
+            "final"
+          ],
+          "nullable": true,
+          "kind": "boolean",
+          "comment": "final"
+        },
+        {
+          "name": "attempt_retries",
+          "path": [
+            "attempt",
+            "retries"
+          ],
+          "nullable": true,
+          "kind": "int",
+          "comment": "retries"
+        },
+        {
+          "name": "attempt_fee_rate",
+          "path": [
+            "attempt",
+            "fee",
+            "rate"
+          ],
+          "nullable": true,
+          "kind": "int",
+          "comment": "rate"
+        },
+        {
+          "name": "attempt_fee_amount",
+          "path": [
+            "attempt",
+            "fee",
+            "amount"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "comment": "сумма, коп."
+        },
+        {
+          "name": "attempt_reply_code",
+          "path": [
+            "attempt",
+            "reply",
+            "code"
+          ],
+          "nullable": true,
+          "kind": "int",
+          "comment": "code"
+        },
+        {
+          "name": "attempt_reply_at",
+          "path": [
+            "attempt",
+            "reply",
+            "at"
+          ],
+          "nullable": true,
+          "kind": "timestamptz",
+          "comment": "at"
+        },
+        {
+          "name": "attempt_reply_note",
+          "path": [
+            "attempt",
+            "reply",
+            "note"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "note"
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "name": "payment_history",
+      "aggregate": "Payment",
+      "role": "list",
+      "field": "history",
+      "elem": {
+        "model": "AttemptLine"
+      },
+      "parentColumn": "payment_id",
+      "columns": [
+        {
+          "name": "attempt_id",
+          "path": [
+            "attemptId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "attemptId"
+        },
+        {
+          "name": "fee_rate",
+          "path": [
+            "fee",
+            "rate"
+          ],
+          "nullable": false,
+          "kind": "int",
+          "comment": "rate"
+        },
+        {
+          "name": "fee_amount",
+          "path": [
+            "fee",
+            "amount"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "сумма, коп."
+        },
+        {
+          "name": "reply_code",
+          "path": [
+            "reply",
+            "code"
+          ],
+          "nullable": true,
+          "kind": "int",
+          "comment": "code"
+        },
+        {
+          "name": "reply_at",
+          "path": [
+            "reply",
+            "at"
+          ],
+          "nullable": true,
+          "kind": "timestamptz",
+          "comment": "at"
+        },
+        {
+          "name": "reply_note",
+          "path": [
+            "reply",
+            "note"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "note"
+        }
+      ],
+      "indexes": [],
+      "comment": "Payment: прежние попытки"
+    },
+    {
       "name": "dict_case_kind",
       "comment": "Виды заявок — системный справочник.",
       "aggregate": "DictCaseKind",

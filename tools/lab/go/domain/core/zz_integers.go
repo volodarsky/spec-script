@@ -6,6 +6,57 @@ import (
 	"specdev/specscript/specrt"
 )
 
+// CheckAttemptIntegers проверяет точность целых в Attempt.
+func CheckAttemptIntegers(x Attempt) error {
+	if !specrt.SafeInteger(x.Amount) {
+		return &specrt.InvariantError{Aggregate: "Attempt", ID: "range-amount"}
+	}
+	if !specrt.SafeInteger(specrt.Deref(x.Retries)) {
+		return &specrt.InvariantError{Aggregate: "Attempt", ID: "range-retries"}
+	}
+	if err := CheckFeeIntegers(x.Fee); err != nil {
+		return err
+	}
+	if x.Reply != nil {
+		if err := CheckBankReplyIntegers(*x.Reply); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CheckFeeIntegers проверяет точность целых в Fee.
+func CheckFeeIntegers(x Fee) error {
+	if !specrt.SafeInteger(x.Rate) {
+		return &specrt.InvariantError{Aggregate: "Fee", ID: "range-rate"}
+	}
+	if !specrt.SafeInteger(x.Amount) {
+		return &specrt.InvariantError{Aggregate: "Fee", ID: "range-amount"}
+	}
+	return nil
+}
+
+// CheckBankReplyIntegers проверяет точность целых в BankReply.
+func CheckBankReplyIntegers(x BankReply) error {
+	if !specrt.SafeInteger(x.Code) {
+		return &specrt.InvariantError{Aggregate: "BankReply", ID: "range-code"}
+	}
+	return nil
+}
+
+// CheckAttemptLineIntegers проверяет точность целых в AttemptLine.
+func CheckAttemptLineIntegers(x AttemptLine) error {
+	if err := CheckFeeIntegers(x.Fee); err != nil {
+		return err
+	}
+	if x.Reply != nil {
+		if err := CheckBankReplyIntegers(*x.Reply); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // CheckReviewStatsRowIntegers проверяет точность целых в ReviewStatsRow.
 func CheckReviewStatsRowIntegers(x ReviewStatsRow) error {
 	if !specrt.SafeInteger(x.Reviews) {
@@ -194,6 +245,16 @@ func CheckMeterReadIntegers(x MeterRead) error {
 	return nil
 }
 
+// CheckPaymentTriedIntegers проверяет точность целых в PaymentTried.
+func CheckPaymentTriedIntegers(x PaymentTried) error {
+	if x.Attempt != nil {
+		if err := CheckAttemptIntegers(*x.Attempt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // CheckCaseTypeIntegers проверяет точность целых в CaseType.
 func CheckCaseTypeIntegers(x *CaseType) error {
 	if !specrt.SafeInteger(x.SortOrder) {
@@ -307,6 +368,21 @@ func CheckLotIntegers(x *Lot) error {
 func CheckMeterIntegers(x *Meter) error {
 	if !specrt.SafeInteger(x.Step) {
 		return &specrt.InvariantError{Aggregate: "Meter", ID: "range-step"}
+	}
+	return nil
+}
+
+// CheckPaymentIntegers проверяет точность целых в Payment.
+func CheckPaymentIntegers(x *Payment) error {
+	if x.Attempt != nil {
+		if err := CheckAttemptIntegers(*x.Attempt); err != nil {
+			return err
+		}
+	}
+	for _, item := range x.History {
+		if err := CheckAttemptLineIntegers(item); err != nil {
+			return err
+		}
 	}
 	return nil
 }

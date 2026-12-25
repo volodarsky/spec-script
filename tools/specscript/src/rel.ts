@@ -240,6 +240,21 @@ export const RUNTIME = 'specdev/specscript';
 
 export const plural = (s: string) => (/[^aeiou]y$/.test(s) ? s.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(s) ? s + 'es' : s + 's');
 
+// Необязательная структура поля (attempt?: Attempt): своей колонки у неё нет, колонки её полей допускают NULL.
+// Есть ли она — видно по любому её обязательному полю (presence); без таких полей «нет структуры» не отличить от пустой.
+export type OptionalStruct = { path: string[]; model: string; presence?: Column };
+export function optionalStructs(ir: any, fields: Record<string, any>, cols: Column[], prefix: string[] = []): OptionalStruct[] {
+  return Object.entries<any>(fields).filter(([, f]) => f.type === 'model').flatMap(([n, f]) => {
+    const path = [...prefix, n], inner = ir.types[f.model];
+    const always = (c: Column) => {
+      if (c.json || c.path.length <= path.length || !path.every((p, i) => c.path[i] === p)) return false;
+      let fs = inner;
+      return c.path.slice(path.length).every(p => { const d = fs?.[p]; fs = d?.type === 'model' ? ir.types[d.model] : undefined; return !!d && !d.optional; });
+    };
+    return [...(f.optional ? [{ path, model: f.model, presence: cols.find(always) }] : []), ...optionalStructs(ir, inner, cols, path)];
+  });
+}
+
 export function buildRel(ir: any, profile: Profile): Rel {
   const over = profile.storage?.tables ?? {};
   const problems: string[] = [];
@@ -699,6 +714,12 @@ export function buildRel(ir: any, profile: Profile): Rel {
   for (const g of tables.filter(t => t.hosted)) {
     const host = tables.find(t => t.role === 'root' && t.aggregate === g.hosted!.host)!, taken = new Set(host.columns.map(c => c.name));
     for (const c of g.columns.filter(c => !c.hostKey)) if (taken.has(c.name)) problems.push(`${g.aggregate} в ${host.name}: колонка ${c.name} уже есть у ${host.aggregate} — задайте другой prefix (storage.tables.${g.aggregate}.hostedIn)`);
+  }
+  for (const [agg, a] of Object.entries<any>(ir.aggregates)) {
+    const own = tables.filter(t => t.aggregate === agg), lists = own.filter(t => t.role === 'list' && t.elem?.model);
+    for (const [where, fields, cols] of [[agg, a.fields, own.filter(t => t.role !== 'list').flatMap(t => t.columns)], ...lists.map(t => [`${agg}.${t.field}`, ir.types[t.elem!.model!], t.columns])] as [string, any, Column[]][])
+      for (const s of optionalStructs(ir, fields, cols)) if (!s.presence)
+        problems.push(`${where}.${s.path.join('.')}: необязательная структура ${s.model} — без обязательного простого поля: в таблице «нет значения» не отличить от пустой структуры. Сделайте одно из её полей обязательным или само поле ${s.path.at(-1)} — обязательным`);
   }
   if (problems.length) throw new Error(problems.join('\n'));
   const notifications = hasNotify(ir);

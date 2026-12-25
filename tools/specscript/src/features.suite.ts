@@ -11668,3 +11668,31 @@ interface NoteCommands {
   assert.doesNotMatch(out, /panic|FAIL: TestScenario_r_1/);
   assert.match(out, /--- FAIL: TestScenario_i_1/);
 });
+
+// Необязательная структура в Postgres (#22): «нет значения» видно по обязательному полю структуры. Нет такого поля —
+// ошибка модели с местом и обходом, а не Go, который не собирается. Сам путь туда и обратно — lab, Payment.
+test('необязательная структура без обязательных полей: check называет место, в памяти — можно (#22)', () => {
+  const model = (note: string, list = '') => `enum Actor { Clerk, System }
+enum St { Open, Done }
+model Reply { ${note}: string; }
+model Line { code: string; reply?: Reply; }
+@aggregate @initial(St.Open) @terminal(St.Done) @sample(#{ id: "p-1"${list ? ', lines: #[]' : ''} })
+model Pay { id: string; @status status: St; ${list || 'reply?: Reply;'} }
+@commands(Pay) interface C { @by(Actor.Clerk) @from(St.Open) @to(St.Done) Close(): void; }
+`;
+  const scenarios = `title: t
+sections: { s: { title: Раздел } }
+scenarios:
+ - { id: s/close, section: s, title: a, given: { Pay: { id: p-1, status: Open } }, when: { Close: {}, by: Clerk }, then: { Pay: { status: Done } } }
+`;
+  const run = (kind: string, ...m: [string, string?]) => {
+    const dir = project(model(...m), scenarios);
+    writeFileSync(join(dir, 'profile.yaml'), `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: ${kind} }\napi: { kind: http }\n`);
+    return specscript(dir, 'check');
+  };
+  const own = run('postgres', 'note?');
+  assert.equal(own.ok, false, own.out);
+  assert.match(own.out, /Pay\.reply: необязательная структура Reply — без обязательного простого поля.*Сделайте одно из её полей обязательным/);
+  assert.match(run('postgres', 'note?', 'lines: Line[];').out, /Pay\.lines\.reply: необязательная структура Reply/);
+  for (const r of [run('postgres', 'note'), run('postgres', 'note', 'lines: Line[];'), run('memory', 'note?')]) assert.ok(r.ok, r.out);
+});

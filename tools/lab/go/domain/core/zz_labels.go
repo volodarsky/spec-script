@@ -206,6 +206,28 @@ func (v MeterStatus) Label() string {
 	return string(v)
 }
 
+// Label — подпись значения PaymentStatus из модели (@label); нет — само значение.
+func (v PaymentStatus) Label() string {
+	switch v {
+	case PaymentStatusOpen:
+		return "Open"
+	case PaymentStatusDone:
+		return "Done"
+	}
+	return string(v)
+}
+
+// Label — подпись значения PayMethod из модели (@label); нет — само значение.
+func (v PayMethod) Label() string {
+	switch v {
+	case PayMethodCard:
+		return "Card"
+	case PayMethodCash:
+		return "Cash"
+	}
+	return string(v)
+}
+
 // Label — подпись значения DictCaseKindStatus из модели (@label); нет — само значение.
 func (v DictCaseKindStatus) Label() string {
 	switch v {
@@ -271,6 +293,7 @@ var aggregateLabels = map[string]string{
 	"Ticket":       "Обращение",
 	"Lot":          "Lot",
 	"Meter":        "Meter",
+	"Payment":      "Payment",
 	"DictCaseKind": "DictCaseKind",
 	"DictChannel":  "Канал связи",
 }
@@ -334,6 +357,10 @@ var commandLabels = map[string]string{
 	"Report":                "Report",
 	"ImportMeter":           "ImportMeter",
 	"Seal":                  "Seal",
+	"OpenPayment":           "OpenPayment",
+	"Try":                   "Try",
+	"Reject":                "Reject",
+	"Settle":                "Settle",
 	"UpdateDictCaseKind":    "Исправить значение",
 	"SetDictCaseKindActive": "Действует / не действует",
 	"UpdateDictChannel":     "Исправить значение",
@@ -399,6 +426,7 @@ var viewLabels = map[string]string{
 	"HeavyLots":             "HeavyLots",
 	"LotTotals":             "LotTotals",
 	"MetersFrom":            "MetersFrom",
+	"PaymentsFrom":          "PaymentsFrom",
 	"DictCaseKindList":      "DictCaseKindList",
 	"DictChannelList":       "DictChannelList",
 }
@@ -433,6 +461,10 @@ var errorLabels = map[string]string{
 	"ReadingWentBack":         "ReadingWentBack",
 	"TooManyMarks":            "TooManyMarks",
 	"FromFuture":              "FromFuture",
+	"PaymentDone":             "PaymentDone",
+	"AttemptExists":           "AttemptExists",
+	"NoAttempt":               "NoAttempt",
+	"AmountNotPositive":       "AmountNotPositive",
 	"DictionaryPeriodInvalid": "DictionaryPeriodInvalid",
 	"DictionaryCodeInvalid":   "DictionaryCodeInvalid",
 }
@@ -511,6 +543,10 @@ func EnumLabel(enum, value string) string {
 		return LotStatus(value).Label()
 	case "MeterStatus":
 		return MeterStatus(value).Label()
+	case "PaymentStatus":
+		return PaymentStatus(value).Label()
+	case "PayMethod":
+		return PayMethod(value).Label()
 	case "DictCaseKindStatus":
 		return DictCaseKindStatus(value).Label()
 	case "DictChannelStatus":
@@ -702,6 +738,12 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "marks", Label: "отметки"},
 		{Name: "step", Label: "шаг"},
 	},
+	"Payment": {
+		{Name: "id", Label: "id"},
+		{Name: "status", Label: "status"},
+		{Name: "attempt", Label: "действующая попытка", Optional: true},
+		{Name: "history", Label: "прежние попытки"},
+	},
 	"DictCaseKind": {
 		{Name: "id", Label: "код"},
 		{Name: "status", Label: "действует"},
@@ -721,6 +763,30 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "description", Label: "описание", Optional: true},
 		{Name: "validFrom", Label: "действует с", Optional: true},
 		{Name: "validTo", Label: "действует по", Optional: true},
+	},
+	"Attempt": {
+		{Name: "attemptId", Label: "идентификатор"},
+		{Name: "amount", Label: "сумма, коп."},
+		{Name: "method", Label: "method"},
+		{Name: "day", Label: "day"},
+		{Name: "final", Label: "final"},
+		{Name: "retries", Label: "retries", Optional: true},
+		{Name: "fee", Label: "fee"},
+		{Name: "reply", Label: "reply", Optional: true},
+	},
+	"Fee": {
+		{Name: "rate", Label: "rate"},
+		{Name: "amount", Label: "сумма, коп."},
+	},
+	"BankReply": {
+		{Name: "code", Label: "code"},
+		{Name: "at", Label: "at"},
+		{Name: "note", Label: "note", Optional: true},
+	},
+	"AttemptLine": {
+		{Name: "attemptId", Label: "attemptId"},
+		{Name: "fee", Label: "fee"},
+		{Name: "reply", Label: "reply", Optional: true},
 	},
 	"ReviewStatsRow": {
 		{Name: "status", Label: "status"},

@@ -2,7 +2,7 @@
 
 # Сценарии
 
-Бизнес-сценарии — источник истины для поведения: 220, из них отказов 47. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — [model.md](model.md).
+Бизнес-сценарии — источник истины для поведения: 231, из них отказов 52. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — [model.md](model.md).
 
 <a id="содержание"></a>
 
@@ -18,10 +18,12 @@
    - [4.1. Партия груза](#ch-lot-lot) (9, из них отказов 3)
 - [5. Целые во весь int64 (@bigint)](#ch-meter) (21, из них отказов 9)
    - [5.1. Счётчик](#ch-meter-meter) (21, из них отказов 9)
-- [6. Сверка условий — симулятор, Go в памяти, Postgres](#ch-probe) (33)
-   - [6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях](#ch-probe-probe) (33)
-- [7. Сверка симулятора и Go — вызовы и параметры](#ch-sim) (7, из них отказов 2)
-   - [7.1. Параметры, которые читает модель, и вызовы фабрики](#ch-sim-sim) (7, из них отказов 2)
+- [6. Необязательная структура](#ch-payment) (11, из них отказов 5)
+   - [6.1. Платёж](#ch-payment-payment) (11, из них отказов 5)
+- [7. Сверка условий — симулятор, Go в памяти, Postgres](#ch-probe) (33)
+   - [7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях](#ch-probe-probe) (33)
+- [8. Сверка симулятора и Go — вызовы и параметры](#ch-sim) (7, из них отказов 2)
+   - [8.1. Параметры, которые читает модель, и вызовы фабрики](#ch-sim-sim) (7, из них отказов 2)
 
 <a id="ch-case"></a>
 
@@ -7863,54 +7865,495 @@ System → **ImportMeter** → отказ: FromFuture
 
 [↑ к содержанию](#содержание)
 
+<a id="ch-payment"></a>
+
+## 6. Необязательная структура
+
+*Источник: `spec/payment.scenarios.yaml`*
+
+Попытка оплаты — структура, которой может не быть: в базе её поля лежат колонками платежа, и «попытки нет» отличается от попытки с пустыми полями. Ответ банка вложен в неё и тоже необязателен.
+
+- **6.1. Платёж**
+   - [6.1.1. Открыть платёж — попытки ещё нет](#sc-payment-open)
+   - [6.1.2. Попытка с ответом банка](#sc-payment-try-full)
+   - [6.1.3. Попытка с нулевой комиссией — ответа банка ещё нет](#sc-payment-try)
+   - [6.1.4. Попытка на ноль у открытого платежа — отказ](#sc-payment-try-zero) — отказ «AmountNotPositive»
+   - [6.1.5. Вторая попытка при действующей — отказ](#sc-payment-try-twice) — отказ «AttemptExists»
+   - [6.1.6. Отказ банка — попытка снята и записана в историю с ответом](#sc-payment-reject)
+   - [6.1.7. Отказ банка без попытки](#sc-payment-reject-empty) — отказ «NoAttempt»
+   - [6.1.8. Завершить платёж — попытка сохраняется](#sc-payment-finish)
+   - [6.1.9. Завершить платёж без попытки нельзя](#sc-payment-finish-empty) — отказ «NoAttempt»
+   - [6.1.10. Завершённый платёж не меняется](#sc-payment-done) — отказ «PaymentDone»
+   - [6.1.11. Платежи с попыткой от суммы — без попытки в список не попадают](#sc-payment-from)
+
+<a id="ch-payment-payment"></a>
+
+### 6.1. Платёж
+
+<a id="sc-payment-open"></a>
+
+#### 6.1.1. Открыть платёж — попытки ещё нет
+
+*Ожидаемый успех* · Payment · [OpenPayment](model.md#openpayment) · `payment/open`
+
+Clerk выбирает действие «OpenPayment». Ожидается успех.
+
+Clerk → **OpenPayment** → Open
+
+**Новая запись «Payment»**
+
+- Status: **Open**
+- Действующая попытка: **нет значения**
+- Прежние попытки: **пустой список**
+
+<a id="sc-payment-try-full"></a>
+
+#### 6.1.2. Попытка с ответом банка
+
+*Ожидаемый успех* · Payment · [Try](model.md#try) · `payment/try-full`
+
+Payment payment\_1: Open. Clerk выбирает действие «Try». Ожидается успех.
+
+Open → **Try** → события: PaymentTried
+
+- Время действия: 10.11.2026 10:00 (Europe/Moscow; записано: 2026-11-10T10:00:00+03:00)
+
+**Данные действия**
+
+- AttemptId: **a-1**
+- Amount: **100000**
+- Method: **Card**
+- Rate: **150**
+- Retries: **2**
+- Code: **5**
+- Note: **лимит**
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1 — цель действия*
+
+- Id: **payment\_1**
+- Status: **Open**
+
+Остальные поля — из образца модели.
+
+</details>
+
+**Payment payment\_1 (цель действия) после действия**
+
+- Действующая попытка: **идентификатор: a-1 · сумма, коп.: 100000 · method: Card · day: 10.11.2026 · final: да · retries: 2 · fee: rate: 150 · сумма, коп.: 1500 · reply: code: 5 · at: 10.11.2026 10:00 · note: лимит**
+
+**События в записи сценария**
+
+- PaymentTried: **Payment: payment\_1** — PaymentTried
+
+Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.
+
+**Другие примеры этого действия:** [Попытка с нулевой комиссией — ответа банка ещё нет](#sc-payment-try) · [Попытка на ноль у открытого платежа — отказ](#sc-payment-try-zero) (отказ) · [Вторая попытка при действующей — отказ](#sc-payment-try-twice) (отказ) · [Завершённый платёж не меняется](#sc-payment-done) (отказ)
+
+<a id="sc-payment-try"></a>
+
+#### 6.1.3. Попытка с нулевой комиссией — ответа банка ещё нет
+
+*Ожидаемый успех* · Payment · [Try](model.md#try) · `payment/try`
+
+Payment payment\_1: Open. Clerk выбирает действие «Try». Ожидается успех.
+
+Open → **Try** → Open
+
+- Время действия: 10.11.2026 10:00 (Europe/Moscow; записано: 2026-11-10T10:00:00+03:00)
+
+**Данные действия**
+
+- AttemptId: **a-1**
+- Amount: **1**
+- Method: **Cash**
+- Rate: **0**
+- Retries: **0**
+- Note: **пустая строка («»)**
+
+**Сравнить:** [Попытка на ноль у открытого платежа — отказ](#sc-payment-try-zero) — Amount: 0 — отказ (здесь 1; разница 1). Различаются также: время действия.
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1 — цель действия*
+
+- Id: **payment\_1**
+- Status: **Open**
+
+Остальные поля — из образца модели.
+
+</details>
+
+**Payment payment\_1 (цель действия) после действия**
+
+- Status: **Open**
+- Действующая попытка: **идентификатор: a-1 · сумма, коп.: 1 · method: Cash · day: 10.11.2026 · final: нет · retries: нет значения · fee: rate: 0 · сумма, коп.: 0 · reply: нет значения**
+
+**События в записи сценария**
+
+- PaymentTried: **поля не проверяются** — PaymentTried
+
+Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.
+
+**Другие примеры этого действия:** [Попытка с ответом банка](#sc-payment-try-full) · [Попытка на ноль у открытого платежа — отказ](#sc-payment-try-zero) (отказ) · [Вторая попытка при действующей — отказ](#sc-payment-try-twice) (отказ) · [Завершённый платёж не меняется](#sc-payment-done) (отказ)
+
+<a id="sc-payment-try-zero"></a>
+
+#### 6.1.4. Попытка на ноль у открытого платежа — отказ · отказ
+
+*Ожидаемый отказ* · Payment · [Try](model.md#try) · `payment/try-zero`
+
+Payment payment\_1: Open. Clerk пытается выполнить действие «Try». Ожидается отказ: AmountNotPositive.
+
+Open → **Try** → отказ: AmountNotPositive
+
+**Данные действия**
+
+- AttemptId: **a-1**
+- Amount: **0**
+- Method: **Cash**
+- Rate: **0**
+- Retries: **0**
+- Note: **пустая строка («»)**
+
+**Сравнить:** [Попытка с нулевой комиссией — ответа банка ещё нет](#sc-payment-try) — Amount: 1 — успех (здесь 0; разница 1). Различаются также: время действия.
+
+**Причина отказа:** AmountNotPositive (`AmountNotPositive`)
+
+Этот код дают проверки модели (какая сработала — не утверждается):
+
+- *amount* > 0
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1 — цель действия*
+
+- Id: **payment\_1**
+- Status: **Open**
+
+Остальные поля — из образца модели.
+
+</details>
+
+**Другие примеры этого действия:** [Попытка с ответом банка](#sc-payment-try-full) · [Попытка с нулевой комиссией — ответа банка ещё нет](#sc-payment-try) · [Вторая попытка при действующей — отказ](#sc-payment-try-twice) (отказ) · [Завершённый платёж не меняется](#sc-payment-done) (отказ)
+
+<a id="sc-payment-try-twice"></a>
+
+#### 6.1.5. Вторая попытка при действующей — отказ · отказ
+
+*Ожидаемый отказ* · Payment · [Try](model.md#try) · `payment/try-twice`
+
+Payment payment\_1: Open. Clerk пытается выполнить действие «Try». Ожидается отказ: AttemptExists.
+
+Open → **Try** → отказ: AttemptExists
+
+**Данные действия**
+
+- AttemptId: **a-2**
+- Amount: **100**
+- Method: **Card**
+- Rate: **0**
+- Retries: **0**
+- Note: **пустая строка («»)**
+
+**Что читает действие**
+
+- Действующая попытка: **идентификатор: a-1 · сумма, коп.: 100 · method: Card · day: 10.11.2026 · final: нет · fee: rate: 0 · сумма, коп.: 0**
+
+**Причина отказа:** AttemptExists (`AttemptExists`)
+
+Этот код дают проверки модели (какая сработала — не утверждается):
+
+- `действующая попытка` не указан
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1 — цель действия*
+
+- Id: **payment\_1**
+- Status: **Open**
+- Действующая попытка: **идентификатор: a-1 · сумма, коп.: 100 · method: Card · day: 10.11.2026 · final: нет · fee: rate: 0 · сумма, коп.: 0**
+
+Остальные поля — из образца модели; значения, которые читает действие, — выше.
+
+</details>
+
+**Другие примеры этого действия:** [Попытка с ответом банка](#sc-payment-try-full) · [Попытка с нулевой комиссией — ответа банка ещё нет](#sc-payment-try) · [Попытка на ноль у открытого платежа — отказ](#sc-payment-try-zero) (отказ) · [Завершённый платёж не меняется](#sc-payment-done) (отказ)
+
+<a id="sc-payment-reject"></a>
+
+#### 6.1.6. Отказ банка — попытка снята и записана в историю с ответом
+
+*Ожидаемый успех* · Payment · [Reject](model.md#reject) · `payment/reject`
+
+Payment payment\_1: Open. Clerk выбирает действие «Reject». AttemptId: a-2; rate: 150; code: 51. Ожидается успех.
+
+Open → **Reject** → события: PaymentTried
+
+- Время действия: 10.11.2026 10:00 (Europe/Moscow; записано: 2026-11-10T10:00:00+03:00)
+
+**Что читает действие**
+
+- Прежние попытки: **attemptId: a-1 · fee: rate: 100 · сумма, коп.: 1000**
+- Действующая попытка: **идентификатор: a-2 · сумма, коп.: 100000 · method: Card · day: 10.11.2026 · final: нет · fee: rate: 150 · сумма, коп.: 1500**
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1 — цель действия*
+
+- Id: **payment\_1**
+- Прежние попытки: **attemptId: a-1 · fee: rate: 100 · сумма, коп.: 1000**
+- Status: **Open**
+- Действующая попытка: **идентификатор: a-2 · сумма, коп.: 100000 · method: Card · day: 10.11.2026 · final: нет · fee: rate: 150 · сумма, коп.: 1500**
+
+Остальные поля — из образца модели; значения, которые читает действие, — выше.
+
+</details>
+
+**Payment payment\_1 (цель действия) после действия**
+
+- Действующая попытка: **нет значения**
+- Прежние попытки: **attemptId: a-1 · fee: rate: 100 · сумма, коп.: 1000 · reply: нет значения; attemptId: a-2 · fee: rate: 150 · сумма, коп.: 1500 · reply: code: 51 · at: 10.11.2026 10:00 · note: нет значения**
+
+   | attemptId | fee | reply |
+   | --- | --- | --- |
+   | a-1 | rate: 100 · сумма, коп.: 1000 | нет значения |
+   | a-2 | rate: 150 · сумма, коп.: 1500 | code: 51 · at: 10.11.2026 10:00 · note: нет значения |
+
+
+**События в записи сценария**
+
+- PaymentTried: **поля не проверяются** — PaymentTried
+
+Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.
+
+**Другие примеры этого действия:** [Отказ банка без попытки](#sc-payment-reject-empty) (отказ)
+
+<a id="sc-payment-reject-empty"></a>
+
+#### 6.1.7. Отказ банка без попытки · отказ
+
+*Ожидаемый отказ* · Payment · [Reject](model.md#reject) · `payment/reject-empty`
+
+Payment payment\_1: Open. Clerk пытается выполнить действие «Reject». AttemptId: a-1; rate: 0; code: 51. Ожидается отказ: NoAttempt.
+
+Open → **Reject** → отказ: NoAttempt
+
+**Что читает действие**
+
+- Прежние попытки: **пустой список** — из образца модели
+
+**Причина отказа:** NoAttempt (`NoAttempt`)
+
+Этот код дают проверки модели (какая сработала — не утверждается):
+
+- `действующая попытка` указан
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1 — цель действия*
+
+- Id: **payment\_1**
+- Status: **Open**
+
+Остальные поля — из образца модели; значения, которые читает действие, — выше.
+
+</details>
+
+**Другие примеры этого действия:** [Отказ банка — попытка снята и записана в историю с ответом](#sc-payment-reject)
+
+<a id="sc-payment-finish"></a>
+
+#### 6.1.8. Завершить платёж — попытка сохраняется
+
+*Ожидаемый успех* · Payment · [Settle](model.md#settle) · `payment/finish`
+
+Payment payment\_1: Open. Clerk выбирает действие «Settle». Ожидается успех.
+
+Open → **Settle** → Done
+
+**Что читает действие**
+
+- Действующая попытка: **идентификатор: a-1 · сумма, коп.: 100 · method: Card · day: 10.11.2026 · final: да · fee: rate: 0 · сумма, коп.: 0**
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1 — цель действия*
+
+- Id: **payment\_1**
+- Status: **Open**
+- Действующая попытка: **идентификатор: a-1 · сумма, коп.: 100 · method: Card · day: 10.11.2026 · final: да · fee: rate: 0 · сумма, коп.: 0**
+
+Остальные поля — из образца модели; значения, которые читает действие, — выше.
+
+</details>
+
+**Payment payment\_1 (цель действия) после действия**
+
+- Status: **Done**
+- Действующая попытка: **идентификатор: a-1 · сумма, коп.: 100 · method: Card · day: 10.11.2026 · final: да · fee: rate: 0 · сумма, коп.: 0**
+
+**Другие примеры этого действия:** [Завершить платёж без попытки нельзя](#sc-payment-finish-empty) (отказ)
+
+<a id="sc-payment-finish-empty"></a>
+
+#### 6.1.9. Завершить платёж без попытки нельзя · отказ
+
+*Ожидаемый отказ* · Payment · [Settle](model.md#settle) · `payment/finish-empty`
+
+Payment payment\_1: Open. Clerk пытается выполнить действие «Settle». Ожидается отказ: NoAttempt.
+
+Open → **Settle** → отказ: NoAttempt
+
+**Причина отказа:** NoAttempt (`NoAttempt`)
+
+Этот код дают проверки модели (какая сработала — не утверждается):
+
+- `действующая попытка` указан
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1 — цель действия*
+
+- Id: **payment\_1**
+- Status: **Open**
+
+Остальные поля — из образца модели.
+
+</details>
+
+**Другие примеры этого действия:** [Завершить платёж — попытка сохраняется](#sc-payment-finish)
+
+<a id="sc-payment-done"></a>
+
+#### 6.1.10. Завершённый платёж не меняется · отказ
+
+*Ожидаемый отказ* · Payment · [Try](model.md#try) · `payment/done`
+
+Payment payment\_1: Done. Clerk пытается выполнить действие «Try». Ожидается отказ: PaymentDone.
+
+Done → **Try** → отказ: PaymentDone
+
+**Данные действия**
+
+- AttemptId: **a-1**
+- Amount: **1**
+- Method: **Cash**
+- Rate: **0**
+- Retries: **0**
+- Note: **пустая строка («»)**
+
+**Причина отказа:** PaymentDone (`PaymentDone`)
+
+Этот код дают проверки модели (какая сработала — не утверждается):
+
+- конечный статус (Done)
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1 — цель действия*
+
+- Id: **payment\_1**
+- Status: **Done**
+
+Остальные поля — из образца модели.
+
+</details>
+
+**Другие примеры этого действия:** [Попытка с ответом банка](#sc-payment-try-full) · [Попытка с нулевой комиссией — ответа банка ещё нет](#sc-payment-try) · [Попытка на ноль у открытого платежа — отказ](#sc-payment-try-zero) (отказ) · [Вторая попытка при действующей — отказ](#sc-payment-try-twice) (отказ)
+
+<a id="sc-payment-from"></a>
+
+#### 6.1.11. Платежи с попыткой от суммы — без попытки в список не попадают
+
+*Ожидаемый успех* · Payment · [PaymentsFrom](model.md#paymentsfrom) · `payment/from`
+
+Clerk запрашивает список «PaymentsFrom». From: 100. Ожидается результат ниже.
+
+Clerk → **PaymentsFrom** → строк: 1
+
+<details><summary>Исходные условия</summary>
+
+*Payment payment\_1*
+
+- Id: **payment\_1**
+- Status: **Open**
+
+Остальные поля — из образца модели.
+
+*Payment payment\_2*
+
+- Id: **payment\_2**
+- Status: **Open**
+- Действующая попытка: **идентификатор: a-2 · сумма, коп.: 99 · method: Card · day: 10.11.2026 · final: нет · fee: rate: 0 · сумма, коп.: 0**
+
+Остальные поля — из образца модели.
+
+*Payment payment\_3*
+
+- Id: **payment\_3**
+- Status: **Open**
+- Действующая попытка: **идентификатор: a-3 · сумма, коп.: 100 · method: Card · day: 10.11.2026 · final: нет · fee: rate: 0 · сумма, коп.: 0**
+
+Остальные поля — из образца модели.
+
+</details>
+
+**Записи по порядку**
+
+payment\_3
+
+[↑ к содержанию](#содержание)
+
 <a id="ch-probe"></a>
 
-## 6. Сверка условий — симулятор, Go в памяти, Postgres
+## 7. Сверка условий — симулятор, Go в памяти, Postgres
 
 *Источник: `spec/probe.scenarios.yaml`*
 
-- **6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях**
-   - [6.1.1. P01NoteNot s = x](#sc-probe-p01)
-   - [6.1.2. P02NotNoteEq s = x](#sc-probe-p02)
-   - [6.1.3. P03NoMOrLe k = 4](#sc-probe-p03)
-   - [6.1.4. P04KindIn kinds = \[Complaint\]](#sc-probe-p04)
-   - [6.1.5. P05KindNotIn](#sc-probe-p05)
-   - [6.1.6. P06Search s = АЛЬФА](#sc-probe-p06)
-   - [6.1.7. P07ExtraHas s = tag](#sc-probe-p07)
-   - [6.1.8. P08ExtraNot](#sc-probe-p08)
-   - [6.1.9. P09OwnerNot s = exp-1](#sc-probe-p09a)
-   - [6.1.10. P09OwnerNot s = nobody](#sc-probe-p09b)
-   - [6.1.11. P10NotOpenCase](#sc-probe-p10)
-   - [6.1.12. P11OptParam k = 2](#sc-probe-p11a)
-   - [6.1.13. P11OptParam s = бета, k = 1](#sc-probe-p11b)
-   - [6.1.14. P12DayFlag d = 2026-11-01, b = true](#sc-probe-p12)
-   - [6.1.15. P13Past](#sc-probe-p13)
-   - [6.1.16. P14NotPrefix s = альфа](#sc-probe-p14)
-   - [6.1.17. P15OptFlag b = false](#sc-probe-p15)
-   - [6.1.18. P15OptFlag без b — все](#sc-probe-p15-none)
-   - [6.1.19. P16FlaggedChild — @hasMany по необязательной ссылке (пробы без parentId ничьи)](#sc-probe-p16)
-   - [6.1.20. P17NotMine — участник есть в staff](#sc-probe-p17)
-   - [6.1.21. P17NotMine — у участника нет строки staff (L-68)](#sc-probe-p17-nostaff)
-   - [6.1.22. P18Mine — участник есть в staff](#sc-probe-p18)
-   - [6.1.23. P18Mine — у участника нет строки staff (L-68)](#sc-probe-p18-nostaff)
-   - [6.1.24. P19Suffix s = -2](#sc-probe-p19)
-   - [6.1.25. P20LowerStart](#sc-probe-p20)
-   - [6.1.26. P21Ascii s = gamma](#sc-probe-p21)
-   - [6.1.27. P22WorkDays k = 20 на 2026-11-30](#sc-probe-p22)
-   - [6.1.28. P23AllChildrenFlagged — у всех детей флаг (бездетные не в счёт)](#sc-probe-p23)
-   - [6.1.29. S01Stats — ключи и итоги-выражения (Go), часть фильтра только для Go](#sc-probe-s01)
-   - [6.1.30. S02Weeks — ISO-неделя момента в поясе проекта; без момента — пустой ключ](#sc-probe-s02)
-   - [6.1.31. S03Days — неделя и квартал даты целиком в SQL](#sc-probe-s03)
-   - [6.1.32. S04Notes — пустой ключ ("") — последней группой; обязательный ключ в необязательном поле строки](#sc-probe-s04)
-   - [6.1.33. S05Owners — ключи-ссылки (сотрудник по табельному номеру, заявка) — сводка в базе](#sc-probe-s05)
+- **7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях**
+   - [7.1.1. P01NoteNot s = x](#sc-probe-p01)
+   - [7.1.2. P02NotNoteEq s = x](#sc-probe-p02)
+   - [7.1.3. P03NoMOrLe k = 4](#sc-probe-p03)
+   - [7.1.4. P04KindIn kinds = \[Complaint\]](#sc-probe-p04)
+   - [7.1.5. P05KindNotIn](#sc-probe-p05)
+   - [7.1.6. P06Search s = АЛЬФА](#sc-probe-p06)
+   - [7.1.7. P07ExtraHas s = tag](#sc-probe-p07)
+   - [7.1.8. P08ExtraNot](#sc-probe-p08)
+   - [7.1.9. P09OwnerNot s = exp-1](#sc-probe-p09a)
+   - [7.1.10. P09OwnerNot s = nobody](#sc-probe-p09b)
+   - [7.1.11. P10NotOpenCase](#sc-probe-p10)
+   - [7.1.12. P11OptParam k = 2](#sc-probe-p11a)
+   - [7.1.13. P11OptParam s = бета, k = 1](#sc-probe-p11b)
+   - [7.1.14. P12DayFlag d = 2026-11-01, b = true](#sc-probe-p12)
+   - [7.1.15. P13Past](#sc-probe-p13)
+   - [7.1.16. P14NotPrefix s = альфа](#sc-probe-p14)
+   - [7.1.17. P15OptFlag b = false](#sc-probe-p15)
+   - [7.1.18. P15OptFlag без b — все](#sc-probe-p15-none)
+   - [7.1.19. P16FlaggedChild — @hasMany по необязательной ссылке (пробы без parentId ничьи)](#sc-probe-p16)
+   - [7.1.20. P17NotMine — участник есть в staff](#sc-probe-p17)
+   - [7.1.21. P17NotMine — у участника нет строки staff (L-68)](#sc-probe-p17-nostaff)
+   - [7.1.22. P18Mine — участник есть в staff](#sc-probe-p18)
+   - [7.1.23. P18Mine — у участника нет строки staff (L-68)](#sc-probe-p18-nostaff)
+   - [7.1.24. P19Suffix s = -2](#sc-probe-p19)
+   - [7.1.25. P20LowerStart](#sc-probe-p20)
+   - [7.1.26. P21Ascii s = gamma](#sc-probe-p21)
+   - [7.1.27. P22WorkDays k = 20 на 2026-11-30](#sc-probe-p22)
+   - [7.1.28. P23AllChildrenFlagged — у всех детей флаг (бездетные не в счёт)](#sc-probe-p23)
+   - [7.1.29. S01Stats — ключи и итоги-выражения (Go), часть фильтра только для Go](#sc-probe-s01)
+   - [7.1.30. S02Weeks — ISO-неделя момента в поясе проекта; без момента — пустой ключ](#sc-probe-s02)
+   - [7.1.31. S03Days — неделя и квартал даты целиком в SQL](#sc-probe-s03)
+   - [7.1.32. S04Notes — пустой ключ ("") — последней группой; обязательный ключ в необязательном поле строки](#sc-probe-s04)
+   - [7.1.33. S05Owners — ключи-ссылки (сотрудник по табельному номеру, заявка) — сводка в базе](#sc-probe-s05)
 
 <a id="ch-probe-probe"></a>
 
-### 6.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях
+### 7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях
 
 <a id="sc-probe-p01"></a>
 
-#### 6.1.1. P01NoteNot s = x
+#### 7.1.1. P01NoteNot s = x
 
 *Ожидаемый успех* · Probe · [P01NoteNot](model.md#p01notenot) · `probe/p01`
 
@@ -8021,7 +8464,7 @@ probe\_3
 
 <a id="sc-probe-p02"></a>
 
-#### 6.1.2. P02NotNoteEq s = x
+#### 7.1.2. P02NotNoteEq s = x
 
 *Ожидаемый успех* · Probe · [P02NotNoteEq](model.md#p02notnoteeq) · `probe/p02`
 
@@ -8132,7 +8575,7 @@ probe\_2 → probe\_3
 
 <a id="sc-probe-p03"></a>
 
-#### 6.1.3. P03NoMOrLe k = 4
+#### 7.1.3. P03NoMOrLe k = 4
 
 *Ожидаемый успех* · Probe · [P03NoMOrLe](model.md#p03nomorle) · `probe/p03`
 
@@ -8243,7 +8686,7 @@ probe\_2 → probe\_3
 
 <a id="sc-probe-p04"></a>
 
-#### 6.1.4. P04KindIn kinds = \[Complaint\]
+#### 7.1.4. P04KindIn kinds = \[Complaint\]
 
 *Ожидаемый успех* · Probe · [P04KindIn](model.md#p04kindin) · `probe/p04`
 
@@ -8354,7 +8797,7 @@ probe\_2 → probe\_4
 
 <a id="sc-probe-p05"></a>
 
-#### 6.1.5. P05KindNotIn
+#### 7.1.5. P05KindNotIn
 
 *Ожидаемый успех* · Probe · [P05KindNotIn](model.md#p05kindnotin) · `probe/p05`
 
@@ -8465,7 +8908,7 @@ probe\_2 → probe\_4
 
 <a id="sc-probe-p06"></a>
 
-#### 6.1.6. P06Search s = АЛЬФА
+#### 7.1.6. P06Search s = АЛЬФА
 
 *Ожидаемый успех* · Probe · [P06Search](model.md#p06search) · `probe/p06`
 
@@ -8576,7 +9019,7 @@ probe\_1 → probe\_3
 
 <a id="sc-probe-p07"></a>
 
-#### 6.1.7. P07ExtraHas s = tag
+#### 7.1.7. P07ExtraHas s = tag
 
 *Ожидаемый успех* · Probe · [P07ExtraHas](model.md#p07extrahas) · `probe/p07`
 
@@ -8687,7 +9130,7 @@ probe\_1 → probe\_3
 
 <a id="sc-probe-p08"></a>
 
-#### 6.1.8. P08ExtraNot
+#### 7.1.8. P08ExtraNot
 
 *Ожидаемый успех* · Probe · [P08ExtraNot](model.md#p08extranot) · `probe/p08`
 
@@ -8798,7 +9241,7 @@ probe\_2 → probe\_3
 
 <a id="sc-probe-p09a"></a>
 
-#### 6.1.9. P09OwnerNot s = exp-1
+#### 7.1.9. P09OwnerNot s = exp-1
 
 *Ожидаемый успех* · Probe · [P09OwnerNot](model.md#p09ownernot) · `probe/p09a`
 
@@ -8911,7 +9354,7 @@ probe\_2 → probe\_3
 
 <a id="sc-probe-p09b"></a>
 
-#### 6.1.10. P09OwnerNot s = nobody
+#### 7.1.10. P09OwnerNot s = nobody
 
 *Ожидаемый успех* · Probe · [P09OwnerNot](model.md#p09ownernot) · `probe/p09b`
 
@@ -9024,7 +9467,7 @@ probe\_1 → probe\_2 → probe\_3 → probe\_4
 
 <a id="sc-probe-p10"></a>
 
-#### 6.1.11. P10NotOpenCase
+#### 7.1.11. P10NotOpenCase
 
 *Ожидаемый успех* · Probe · [P10NotOpenCase](model.md#p10notopencase) · `probe/p10`
 
@@ -9135,7 +9578,7 @@ probe\_2 → probe\_3 → probe\_4
 
 <a id="sc-probe-p11a"></a>
 
-#### 6.1.12. P11OptParam k = 2
+#### 7.1.12. P11OptParam k = 2
 
 *Ожидаемый успех* · Probe · [P11OptParam](model.md#p11optparam) · `probe/p11a`
 
@@ -9248,7 +9691,7 @@ probe\_2 → probe\_3 → probe\_4
 
 <a id="sc-probe-p11b"></a>
 
-#### 6.1.13. P11OptParam s = бета, k = 1
+#### 7.1.13. P11OptParam s = бета, k = 1
 
 *Ожидаемый успех* · Probe · [P11OptParam](model.md#p11optparam) · `probe/p11b`
 
@@ -9361,7 +9804,7 @@ probe\_2
 
 <a id="sc-probe-p12"></a>
 
-#### 6.1.14. P12DayFlag d = 2026-11-01, b = true
+#### 7.1.14. P12DayFlag d = 2026-11-01, b = true
 
 *Ожидаемый успех* · Probe · [P12DayFlag](model.md#p12dayflag) · `probe/p12`
 
@@ -9472,7 +9915,7 @@ probe\_2
 
 <a id="sc-probe-p13"></a>
 
-#### 6.1.15. P13Past
+#### 7.1.15. P13Past
 
 *Ожидаемый успех* · Probe · [P13Past](model.md#p13past) · `probe/p13`
 
@@ -9585,7 +10028,7 @@ probe\_1
 
 <a id="sc-probe-p14"></a>
 
-#### 6.1.16. P14NotPrefix s = альфа
+#### 7.1.16. P14NotPrefix s = альфа
 
 *Ожидаемый успех* · Probe · [P14NotPrefix](model.md#p14notprefix) · `probe/p14`
 
@@ -9696,7 +10139,7 @@ probe\_1 → probe\_2 → probe\_4
 
 <a id="sc-probe-p15"></a>
 
-#### 6.1.17. P15OptFlag b = false
+#### 7.1.17. P15OptFlag b = false
 
 *Ожидаемый успех* · Probe · [P15OptFlag](model.md#p15optflag) · `probe/p15`
 
@@ -9809,7 +10252,7 @@ probe\_2 → probe\_4
 
 <a id="sc-probe-p15-none"></a>
 
-#### 6.1.18. P15OptFlag без b — все
+#### 7.1.18. P15OptFlag без b — все
 
 *Ожидаемый успех* · Probe · [P15OptFlag](model.md#p15optflag) · `probe/p15-none`
 
@@ -9922,7 +10365,7 @@ probe\_1 → probe\_2 → probe\_3 → probe\_4
 
 <a id="sc-probe-p16"></a>
 
-#### 6.1.19. P16FlaggedChild — @hasMany по необязательной ссылке (пробы без parentId ничьи)
+#### 7.1.19. P16FlaggedChild — @hasMany по необязательной ссылке (пробы без parentId ничьи)
 
 *Ожидаемый успех* · Probe · [P16FlaggedChild](model.md#p16flaggedchild) · `probe/p16`
 
@@ -10008,7 +10451,7 @@ probe\_1
 
 <a id="sc-probe-p17"></a>
 
-#### 6.1.20. P17NotMine — участник есть в staff
+#### 7.1.20. P17NotMine — участник есть в staff
 
 *Ожидаемый успех* · Probe · [P17NotMine](model.md#p17notmine) · `probe/p17`
 
@@ -10123,7 +10566,7 @@ probe\_2 → probe\_3
 
 <a id="sc-probe-p17-nostaff"></a>
 
-#### 6.1.21. P17NotMine — у участника нет строки staff (L-68)
+#### 7.1.21. P17NotMine — у участника нет строки staff (L-68)
 
 *Ожидаемый успех* · Probe · [P17NotMine](model.md#p17notmine) · `probe/p17-nostaff`
 
@@ -10238,7 +10681,7 @@ probe\_1 → probe\_2 → probe\_3 → probe\_4
 
 <a id="sc-probe-p18"></a>
 
-#### 6.1.22. P18Mine — участник есть в staff
+#### 7.1.22. P18Mine — участник есть в staff
 
 *Ожидаемый успех* · Probe · [P18Mine](model.md#p18mine) · `probe/p18`
 
@@ -10353,7 +10796,7 @@ probe\_1 → probe\_4
 
 <a id="sc-probe-p18-nostaff"></a>
 
-#### 6.1.23. P18Mine — у участника нет строки staff (L-68)
+#### 7.1.23. P18Mine — у участника нет строки staff (L-68)
 
 *Ожидаемый успех* · Probe · [P18Mine](model.md#p18mine) · `probe/p18-nostaff`
 
@@ -10468,7 +10911,7 @@ Clerk exp-9 → **P18Mine** → строк: 0
 
 <a id="sc-probe-p19"></a>
 
-#### 6.1.24. P19Suffix s = -2
+#### 7.1.24. P19Suffix s = -2
 
 *Ожидаемый успех* · Probe · [P19Suffix](model.md#p19suffix) · `probe/p19`
 
@@ -10581,7 +11024,7 @@ probe\_3
 
 <a id="sc-probe-p20"></a>
 
-#### 6.1.25. P20LowerStart
+#### 7.1.25. P20LowerStart
 
 *Ожидаемый успех* · Probe · [P20LowerStart](model.md#p20lowerstart) · `probe/p20`
 
@@ -10694,7 +11137,7 @@ probe\_2 → probe\_3
 
 <a id="sc-probe-p21"></a>
 
-#### 6.1.26. P21Ascii s = gamma
+#### 7.1.26. P21Ascii s = gamma
 
 *Ожидаемый успех* · Probe · [P21Ascii](model.md#p21ascii) · `probe/p21`
 
@@ -10807,7 +11250,7 @@ probe\_4
 
 <a id="sc-probe-p22"></a>
 
-#### 6.1.27. P22WorkDays k = 20 на 2026-11-30
+#### 7.1.27. P22WorkDays k = 20 на 2026-11-30
 
 *Ожидаемый успех* · Probe · [P22WorkDays](model.md#p22workdays) · `probe/p22`
 
@@ -10929,7 +11372,7 @@ probe\_1 → probe\_4
 
 <a id="sc-probe-p23"></a>
 
-#### 6.1.28. P23AllChildrenFlagged — у всех детей флаг (бездетные не в счёт)
+#### 7.1.28. P23AllChildrenFlagged — у всех детей флаг (бездетные не в счёт)
 
 *Ожидаемый успех* · Probe · [P23AllChildrenFlagged](model.md#p23allchildrenflagged) · `probe/p23`
 
@@ -11015,7 +11458,7 @@ probe\_1
 
 <a id="sc-probe-s01"></a>
 
-#### 6.1.29. S01Stats — ключи и итоги-выражения (Go), часть фильтра только для Go
+#### 7.1.29. S01Stats — ключи и итоги-выражения (Go), часть фильтра только для Go
 
 *Ожидаемый успех* · Probe · [S01Stats](model.md#s01stats) · `probe/s01`
 
@@ -11129,7 +11572,7 @@ Clerk → **S01Stats** → строк: 2
 
 <a id="sc-probe-s02"></a>
 
-#### 6.1.30. S02Weeks — ISO-неделя момента в поясе проекта; без момента — пустой ключ
+#### 7.1.30. S02Weeks — ISO-неделя момента в поясе проекта; без момента — пустой ключ
 
 *Ожидаемый успех* · Probe · [S02Weeks](model.md#s02weeks) · `probe/s02`
 
@@ -11244,7 +11687,7 @@ Clerk → **S02Weeks** → строк: 3
 
 <a id="sc-probe-s03"></a>
 
-#### 6.1.31. S03Days — неделя и квартал даты целиком в SQL
+#### 7.1.31. S03Days — неделя и квартал даты целиком в SQL
 
 *Ожидаемый успех* · Probe · [S03Days](model.md#s03days) · `probe/s03`
 
@@ -11360,7 +11803,7 @@ Clerk → **S03Days** → строк: 4
 
 <a id="sc-probe-s04"></a>
 
-#### 6.1.32. S04Notes — пустой ключ ("") — последней группой; обязательный ключ в необязательном поле строки
+#### 7.1.32. S04Notes — пустой ключ ("") — последней группой; обязательный ключ в необязательном поле строки
 
 *Ожидаемый успех* · Probe · [S04Notes](model.md#s04notes) · `probe/s04`
 
@@ -11475,7 +11918,7 @@ Clerk → **S04Notes** → строк: 3
 
 <a id="sc-probe-s05"></a>
 
-#### 6.1.33. S05Owners — ключи-ссылки (сотрудник по табельному номеру, заявка) — сводка в базе
+#### 7.1.33. S05Owners — ключи-ссылки (сотрудник по табельному номеру, заявка) — сводка в базе
 
 *Ожидаемый успех* · Probe · [S05Owners](model.md#s05owners) · `probe/s05`
 
@@ -11593,26 +12036,26 @@ Clerk → **S05Owners** → строк: 4
 
 <a id="ch-sim"></a>
 
-## 7. Сверка симулятора и Go — вызовы и параметры
+## 8. Сверка симулятора и Go — вызовы и параметры
 
 *Источник: `spec/sim.scenarios.yaml`*
 
-- **7.1. Параметры, которые читает модель, и вызовы фабрики**
-   - [7.1.1. Параметр wagons, который читает эффект, не перезаписывает поле wagons](#sc-sim-param-read)
-   - [7.1.2. Фабрика вызывает две команды — args второй по состоянию до команды](#sc-sim-factory-two-invokes)
-   - [7.1.3. Вызванная отказала — сделки нет, склады не тронуты](#sc-sim-factory-invoke-refused) — отказ «NothingFree»
-   - [7.1.4. Обычная команда передаёт id сделки в необязательный параметр вызванной](#sc-sim-invoke-optional-param)
-   - [7.1.5. Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](#sc-sim-factory-same-pool) — отказ «NotEnough»
-   - [7.1.6. Сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки](#sc-sim-deal-stats)
-   - [7.1.7. Сводка за период — по кварталам](#sc-sim-deal-year)
+- **8.1. Параметры, которые читает модель, и вызовы фабрики**
+   - [8.1.1. Параметр wagons, который читает эффект, не перезаписывает поле wagons](#sc-sim-param-read)
+   - [8.1.2. Фабрика вызывает две команды — args второй по состоянию до команды](#sc-sim-factory-two-invokes)
+   - [8.1.3. Вызванная отказала — сделки нет, склады не тронуты](#sc-sim-factory-invoke-refused) — отказ «NothingFree»
+   - [8.1.4. Обычная команда передаёт id сделки в необязательный параметр вызванной](#sc-sim-invoke-optional-param)
+   - [8.1.5. Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](#sc-sim-factory-same-pool) — отказ «NotEnough»
+   - [8.1.6. Сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки](#sc-sim-deal-stats)
+   - [8.1.7. Сводка за период — по кварталам](#sc-sim-deal-year)
 
 <a id="ch-sim-sim"></a>
 
-### 7.1. Параметры, которые читает модель, и вызовы фабрики
+### 8.1. Параметры, которые читает модель, и вызовы фабрики
 
 <a id="sc-sim-param-read"></a>
 
-#### 7.1.1. Параметр wagons, который читает эффект, не перезаписывает поле wagons
+#### 8.1.1. Параметр wagons, который читает эффект, не перезаписывает поле wagons
 
 *Ожидаемый успех* · Pool · [Load](model.md#load) · `sim/param-read`
 
@@ -11644,7 +12087,7 @@ Open → **Load** → изменено: free
 
 <a id="sc-sim-factory-two-invokes"></a>
 
-#### 7.1.2. Фабрика вызывает две команды — args второй по состоянию до команды
+#### 8.1.2. Фабрика вызывает две команды — args второй по состоянию до команды
 
 *Ожидаемый успех* · Deal · [CreateDeal](model.md#createdeal) · `sim/factory-two-invokes`
 
@@ -11699,7 +12142,7 @@ Clerk → **CreateDeal** → создана
 
 <a id="sc-sim-factory-invoke-refused"></a>
 
-#### 7.1.3. Вызванная отказала — сделки нет, склады не тронуты · отказ
+#### 8.1.3. Вызванная отказала — сделки нет, склады не тронуты · отказ
 
 *Ожидаемый отказ* · Deal · [CreateDeal](model.md#createdeal) · `sim/factory-invoke-refused`
 
@@ -11735,7 +12178,7 @@ Clerk → **CreateDeal** → отказ: NothingFree
 
 <a id="sc-sim-invoke-optional-param"></a>
 
-#### 7.1.4. Обычная команда передаёт id сделки в необязательный параметр вызванной
+#### 8.1.4. Обычная команда передаёт id сделки в необязательный параметр вызванной
 
 *Ожидаемый успех* · Deal · [Touch](model.md#touch) · `sim/invoke-optional-param`
 
@@ -11777,7 +12220,7 @@ Open → **Touch** → успех
 
 <a id="sc-sim-factory-same-pool"></a>
 
-#### 7.1.5. Один склад в обеих ролях — второй вызов видит изменения первого и отказывает · отказ
+#### 8.1.5. Один склад в обеих ролях — второй вызов видит изменения первого и отказывает · отказ
 
 *Ожидаемый отказ* · Deal · [CreateDeal](model.md#createdeal) · `sim/factory-same-pool`
 
@@ -11805,7 +12248,7 @@ Clerk → **CreateDeal** → отказ: NotEnough
 
 <a id="sc-sim-deal-stats"></a>
 
-#### 7.1.6. Сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки
+#### 8.1.6. Сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки
 
 *Ожидаемый успех* · Deal · [DealStatsByLevel](model.md#dealstatsbylevel) · `sim/deal-stats`
 
@@ -11904,7 +12347,7 @@ Clerk → **DealStatsByLevel** → строк: 3
 
 <a id="sc-sim-deal-year"></a>
 
-#### 7.1.7. Сводка за период — по кварталам
+#### 8.1.7. Сводка за период — по кварталам
 
 *Ожидаемый успех* · Deal · [DealYear](model.md#dealyear) · `sim/deal-year`
 

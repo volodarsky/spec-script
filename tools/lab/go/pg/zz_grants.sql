@@ -5,8 +5,8 @@
 
 -- права рабочей учётной записи: удаление — кроме @noDelete, журнал — только чтение и добавление
 SELECT format('GRANT USAGE ON SCHEMA %I TO %I', current_schema(), :'app_role') \gexec
-GRANT SELECT, INSERT, UPDATE ON dict_case_type, unit, staff, board, board_member, board_role, kno_case, task, case_unit_ids, work_calendar, link, region, period, probe, label, pool, deal_extra, deal, ticket, lot, meter, meter_marks, dict_case_kind, dict_channel, outbox, notification TO :"app_role";
-GRANT DELETE ON unit, staff, board, board_member, board_role, kno_case, task, case_unit_ids, work_calendar, link, region, period, probe, label, pool, deal_extra, deal, ticket, lot, meter, meter_marks, outbox, notification TO :"app_role";
+GRANT SELECT, INSERT, UPDATE ON dict_case_type, unit, staff, board, board_member, board_role, kno_case, task, case_unit_ids, work_calendar, link, region, period, probe, label, pool, deal_extra, deal, ticket, lot, meter, meter_marks, payment, payment_history, dict_case_kind, dict_channel, outbox, notification TO :"app_role";
+GRANT DELETE ON unit, staff, board, board_member, board_role, kno_case, task, case_unit_ids, work_calendar, link, region, period, probe, label, pool, deal_extra, deal, ticket, lot, meter, meter_marks, payment, payment_history, outbox, notification TO :"app_role";
 REVOKE DELETE, TRUNCATE ON dict_case_type, dict_case_kind, dict_channel FROM :"app_role";
 GRANT SELECT, INSERT ON journal TO :"app_role";
 REVOKE UPDATE, DELETE, TRUNCATE ON journal FROM :"app_role";

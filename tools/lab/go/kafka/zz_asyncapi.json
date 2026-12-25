@@ -64,6 +64,15 @@
         }
       }
     },
+    "payment": {
+      "address": "lab.payment",
+      "description": "события Payment; ключ — ID агрегата",
+      "messages": {
+        "PaymentTried": {
+          "$ref": "#/components/messages/PaymentTried"
+        }
+      }
+    },
     "consume_meter_readings": {
       "address": "gateway.readings",
       "description": "приём: ReadingArrived вызывает Meter.Report",
@@ -189,6 +198,17 @@
       "messages": [
         {
           "$ref": "#/channels/meter/messages/MeterRead"
+        }
+      ]
+    },
+    "sendPaymentEvents": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/payment"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/payment/messages/PaymentTried"
         }
       ]
     },
@@ -508,6 +528,36 @@
             }
           ]
         }
+      },
+      "PaymentTried": {
+        "name": "PaymentTried",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "PaymentTried"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "PaymentTried"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/PaymentTried"
+                }
+              }
+            }
+          ]
+        }
       }
     },
     "schemas": {
@@ -716,6 +766,29 @@
           }
         }
       },
+      "PaymentTried": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "paymentId",
+          "attempt"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "attempt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Attempt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "ReadingArrived": {
         "type": "object",
         "additionalProperties": true,
@@ -773,6 +846,106 @@
           "takenAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Attempt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attemptId",
+          "amount",
+          "method",
+          "day",
+          "final",
+          "retries",
+          "fee",
+          "reply"
+        ],
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "Card",
+              "Cash"
+            ]
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "final": {
+            "type": "boolean"
+          },
+          "retries": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "fee": {
+            "$ref": "#/components/schemas/Fee"
+          },
+          "reply": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BankReply"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "BankReply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "at",
+          "note"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Fee": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rate",
+          "amount"
+        ],
+        "properties": {
+          "rate": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

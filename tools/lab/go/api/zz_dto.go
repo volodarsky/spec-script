@@ -7,6 +7,82 @@ import (
 	"specdev/specscript/specrt"
 )
 
+type AttemptView struct {
+	AttemptID string         `json:"attemptId"`
+	Amount    int64          `json:"amount"`
+	Method    string         `json:"method"`
+	Day       string         `json:"day"`
+	Final     bool           `json:"final"`
+	Retries   *int64         `json:"retries"`
+	Fee       FeeView        `json:"fee"`
+	Reply     *BankReplyView `json:"reply"`
+}
+
+func attemptView(x domain.Attempt) AttemptView {
+	return AttemptView{
+		AttemptID: x.AttemptID,
+		Amount:    x.Amount,
+		Method:    string(x.Method),
+		Day:       x.Day,
+		Final:     x.Final,
+		Retries:   x.Retries,
+		Fee:       feeView(x.Fee),
+		Reply: func() *BankReplyView {
+			if x.Reply == nil {
+				return nil
+			}
+			r := bankReplyView(*x.Reply)
+			return &r
+		}(),
+	}
+}
+
+type FeeView struct {
+	Rate   int64 `json:"rate"`
+	Amount int64 `json:"amount"`
+}
+
+func feeView(x domain.Fee) FeeView {
+	return FeeView{
+		Rate:   x.Rate,
+		Amount: x.Amount,
+	}
+}
+
+type BankReplyView struct {
+	Code int64   `json:"code"`
+	At   string  `json:"at"`
+	Note *string `json:"note"`
+}
+
+func bankReplyView(x domain.BankReply) BankReplyView {
+	return BankReplyView{
+		Code: x.Code,
+		At:   x.At,
+		Note: x.Note,
+	}
+}
+
+type AttemptLineView struct {
+	AttemptID string         `json:"attemptId"`
+	Fee       FeeView        `json:"fee"`
+	Reply     *BankReplyView `json:"reply"`
+}
+
+func attemptLineView(x domain.AttemptLine) AttemptLineView {
+	return AttemptLineView{
+		AttemptID: x.AttemptID,
+		Fee:       feeView(x.Fee),
+		Reply: func() *BankReplyView {
+			if x.Reply == nil {
+				return nil
+			}
+			r := bankReplyView(*x.Reply)
+			return &r
+		}(),
+	}
+}
+
 // View — представление значения домена в API (агрегат — с вычисляемыми полями). Для тестов.
 func View(x any) any {
 	switch v := x.(type) {
@@ -48,10 +124,20 @@ func View(x any) any {
 		return lotView(v)
 	case *domain.Meter:
 		return meterView(v)
+	case *domain.Payment:
+		return paymentView(v)
 	case *domain.DictCaseKind:
 		return dictCaseKindView(v)
 	case *domain.DictChannel:
 		return dictChannelView(v)
+	case domain.Attempt:
+		return attemptView(v)
+	case domain.Fee:
+		return feeView(v)
+	case domain.BankReply:
+		return bankReplyView(v)
+	case domain.AttemptLine:
+		return attemptLineView(v)
 	case domain.ReviewStatsRow:
 		return reviewStatsRowView(v)
 	case domain.TaskDue:

@@ -158,6 +158,20 @@ const (
 	MeterStatusSealed MeterStatus = "Sealed"
 )
 
+type PaymentStatus string
+
+const (
+	PaymentStatusOpen PaymentStatus = "Open"
+	PaymentStatusDone PaymentStatus = "Done"
+)
+
+type PayMethod string
+
+const (
+	PayMethodCard PayMethod = "Card"
+	PayMethodCash PayMethod = "Cash"
+)
+
 type DictCaseKindStatus string
 
 const (
@@ -178,6 +192,34 @@ const (
 	MeterKindBasic MeterKind = "Basic"
 	MeterKindSmart MeterKind = "Smart"
 )
+
+type Attempt struct {
+	AttemptID string     `json:"attemptId"`
+	Amount    int64      `json:"amount"`
+	Method    PayMethod  `json:"method"`
+	Day       string     `json:"day"`
+	Final     bool       `json:"final"`
+	Retries   *int64     `json:"retries,omitempty"`
+	Fee       Fee        `json:"fee"`
+	Reply     *BankReply `json:"reply,omitempty"`
+}
+
+type Fee struct {
+	Rate   int64 `json:"rate"`
+	Amount int64 `json:"amount"`
+}
+
+type BankReply struct {
+	Code int64   `json:"code"`
+	At   string  `json:"at"`
+	Note *string `json:"note,omitempty"`
+}
+
+type AttemptLine struct {
+	AttemptID string     `json:"attemptId"`
+	Fee       Fee        `json:"fee"`
+	Reply     *BankReply `json:"reply,omitempty"`
+}
 
 type ReviewStatsRow struct {
 	Status      ReviewStatus `json:"status"`
@@ -687,6 +729,21 @@ type Meter struct {
 
 // JournalRefs — ссылки Meter на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
 func (x *Meter) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	return out
+}
+
+// Payment — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type Payment struct {
+	ID      string        `json:"id"`
+	Status  PaymentStatus `json:"status"`
+	Attempt *Attempt      `json:"attempt,omitempty"`
+	History []AttemptLine `json:"history"`
+	Version int64         `json:"version"`
+}
+
+// JournalRefs — ссылки Payment на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *Payment) JournalRefs() []specrt.Ref {
 	var out []specrt.Ref
 	return out
 }

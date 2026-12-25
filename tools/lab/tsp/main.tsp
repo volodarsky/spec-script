@@ -5,6 +5,7 @@ import "./sim.tsp";
 import "./hours.tsp";
 import "./lot.tsp";
 import "./meter.tsp";
+import "./payment.tsp";
 
 using SpecScript;
 

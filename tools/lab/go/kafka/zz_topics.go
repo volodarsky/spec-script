@@ -9,11 +9,12 @@ const Source = "lab"
 
 // Topics — тема для событий агрегата. Ключ сообщения — ID агрегата: события одного агрегата в одной партиции, по порядку.
 var Topics = map[string]string{
-	"Unit":  "lab.unit",  // UnitCreated
-	"Task":  "lab.task",  // TaskCancelled, TaskAdded, TaskTaken
-	"Case":  "lab.case",  // CaseOpened, CaseClosed, UnitAttached
-	"Lot":   "lab.lot",   // LotShipped
-	"Meter": "lab.meter", // MeterRead
+	"Unit":    "lab.unit",    // UnitCreated
+	"Task":    "lab.task",    // TaskCancelled, TaskAdded, TaskTaken
+	"Case":    "lab.case",    // CaseOpened, CaseClosed, UnitAttached
+	"Lot":     "lab.lot",     // LotShipped
+	"Meter":   "lab.meter",   // MeterRead
+	"Payment": "lab.payment", // PaymentTried
 }
 
 // Routes — сообщения отдельных событий (профиль: events.topics.<Агрегат>.<Событие>).

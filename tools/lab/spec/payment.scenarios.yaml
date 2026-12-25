@@ -1,0 +1,197 @@
+title: Необязательная структура
+intro: >
+  Попытка оплаты — структура, которой может не быть: в базе её поля лежат колонками платежа, и «попытки нет»
+  отличается от попытки с пустыми полями. Ответ банка вложен в неё и тоже необязателен.
+sections:
+  payment: { title: Платёж }
+
+scenarios:
+  - id: payment/open
+    section: payment
+    title: Открыть платёж — попытки ещё нет
+    given: {}
+    when:
+      OpenPayment: {}
+      by: Clerk
+    then:
+      created:
+        Payment: { status: Open, attempt: null, history: [] }
+
+  - id: payment/try-full
+    section: payment
+    title: Попытка с ответом банка
+    given:
+      Payment: { id: payment_1, status: Open }
+    when:
+      Try: { attemptId: a-1, amount: 100000, method: Card, rate: 150, retries: 2, code: 5, note: лимит }
+      by: Clerk
+      at: 2026-11-10T10:00:00+03:00
+    then:
+      Payment:
+        attempt:
+          attemptId: a-1
+          amount: 100000
+          method: Card
+          day: 2026-11-10
+          final: true
+          retries: 2
+          fee: { rate: 150, amount: 1500 }
+          reply: { code: 5, at: 2026-11-10T07:00:00Z, note: лимит }
+      events: [{ PaymentTried: { paymentId: payment_1 } }]
+
+  - id: payment/try
+    section: payment
+    title: Попытка с нулевой комиссией — ответа банка ещё нет
+    given:
+      Payment: { id: payment_1, status: Open }
+    when:
+      Try: { attemptId: a-1, amount: 1, method: Cash, rate: 0, retries: 0, note: "" }
+      by: Clerk
+      at: 2026-11-10T10:00:00+03:00
+    then:
+      Payment:
+        status: Open
+        attempt:
+          attemptId: a-1
+          amount: 1
+          method: Cash
+          day: 2026-11-10
+          final: false
+          retries: null
+          fee: { rate: 0, amount: 0 }
+          reply: null
+      events: [PaymentTried]
+
+  - id: payment/try-zero
+    section: payment
+    title: Попытка на ноль у открытого платежа — отказ
+    given:
+      Payment: { id: payment_1, status: Open }
+    when:
+      Try: { attemptId: a-1, amount: 0, method: Cash, rate: 0, retries: 0, note: "" }
+      by: Clerk
+    then: { error: AmountNotPositive }
+
+  - id: payment/try-twice
+    section: payment
+    title: Вторая попытка при действующей — отказ
+    given:
+      Payment:
+        {
+          id: payment_1,
+          status: Open,
+          attempt:
+            { attemptId: a-1, amount: 100, method: Card, day: 2026-11-10, final: false, fee: { rate: 0, amount: 0 } },
+        }
+    when:
+      Try: { attemptId: a-2, amount: 100, method: Card, rate: 0, retries: 0, note: "" }
+      by: Clerk
+    then: { error: AttemptExists }
+
+  - id: payment/reject
+    section: payment
+    title: Отказ банка — попытка снята и записана в историю с ответом
+    given:
+      Payment:
+        id: payment_1
+        status: Open
+        attempt:
+          {
+            attemptId: a-2,
+            amount: 100000,
+            method: Card,
+            day: 2026-11-10,
+            final: false,
+            fee: { rate: 150, amount: 1500 },
+          }
+        history: [{ attemptId: a-1, fee: { rate: 100, amount: 1000 } }]
+    when:
+      Reject: { attemptId: a-2, rate: 150, code: 51 }
+      by: Clerk
+      at: 2026-11-10T10:00:00+03:00
+    then:
+      Payment:
+        attempt: null
+        history:
+          - { attemptId: a-1, fee: { rate: 100, amount: 1000 }, reply: null }
+          - {
+              attemptId: a-2,
+              fee: { rate: 150, amount: 1500 },
+              reply: { code: 51, at: 2026-11-10T07:00:00Z, note: null },
+            }
+      events: [PaymentTried]
+
+  - id: payment/reject-empty
+    section: payment
+    title: Отказ банка без попытки
+    given:
+      Payment: { id: payment_1, status: Open }
+    when:
+      Reject: { attemptId: a-1, rate: 0, code: 51 }
+      by: Clerk
+    then: { error: NoAttempt }
+
+  - id: payment/finish
+    section: payment
+    title: Завершить платёж — попытка сохраняется
+    given:
+      Payment:
+        {
+          id: payment_1,
+          status: Open,
+          attempt:
+            { attemptId: a-1, amount: 100, method: Card, day: 2026-11-10, final: true, fee: { rate: 0, amount: 0 } },
+        }
+    when:
+      Settle: {}
+      by: Clerk
+    then:
+      Payment:
+        {
+          status: Done,
+          attempt:
+            { attemptId: a-1, amount: 100, method: Card, day: 2026-11-10, final: true, fee: { rate: 0, amount: 0 } },
+        }
+
+  - id: payment/finish-empty
+    section: payment
+    title: Завершить платёж без попытки нельзя
+    given:
+      Payment: { id: payment_1, status: Open }
+    when:
+      Settle: {}
+      by: Clerk
+    then: { error: NoAttempt }
+
+  - id: payment/done
+    section: payment
+    title: Завершённый платёж не меняется
+    given:
+      Payment: { id: payment_1, status: Done }
+    when:
+      Try: { attemptId: a-1, amount: 1, method: Cash, rate: 0, retries: 0, note: "" }
+      by: Clerk
+    then: { error: PaymentDone }
+
+  - id: payment/from
+    section: payment
+    title: Платежи с попыткой от суммы — без попытки в список не попадают
+    given:
+      Payment:
+        - { id: payment_1, status: Open }
+        - {
+            id: payment_2,
+            status: Open,
+            attempt:
+              { attemptId: a-2, amount: 99, method: Card, day: 2026-11-10, final: false, fee: { rate: 0, amount: 0 } },
+          }
+        - {
+            id: payment_3,
+            status: Open,
+            attempt:
+              { attemptId: a-3, amount: 100, method: Card, day: 2026-11-10, final: false, fee: { rate: 0, amount: 0 } },
+          }
+    query:
+      PaymentsFrom: { from: 100 }
+      by: Clerk
+    then: { ids: [payment_3] }

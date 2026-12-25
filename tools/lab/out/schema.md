@@ -31,11 +31,13 @@
 - [21. lot](#t-lot) — Lot — `Lot`
 - [22. meter](#t-meter) — Meter — `Meter`
 - [23. meter_marks](#t-meter_marks) — Meter: список «отметки» — `Meter.marks`
-- [24. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
-- [25. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
-- [26. outbox](#t-outbox) — служебная: события до отправки
+- [24. payment](#t-payment) — Payment — `Payment`
+- [25. payment_history](#t-payment_history) — Payment: список «прежние попытки» — `Payment.history`
+- [26. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
+- [27. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
+- [28. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
-- [27. notifications](#t-notifications) — служебная: уведомления участникам
+- [29. notifications](#t-notifications) — служебная: уведомления участникам
 
 **Связи:**
 
@@ -72,6 +74,7 @@ erDiagram
   pool ||--o{ deal : "a_id"
   pool ||--o{ deal : "b_id"
   meter ||--o{ meter_marks : "отметки"
+  payment ||--o{ payment_history : "прежние попытки"
   dict_case_type {
     text code PK
     boolean is_active
@@ -310,6 +313,36 @@ erDiagram
     bigint meter_id PK, FK
     integer pos PK
     bigint value
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  payment {
+    bigint id PK
+    text status
+    text attempt_attempt_id
+    bigint attempt_amount
+    text attempt_method
+    date attempt_day
+    boolean attempt_final
+    integer attempt_retries
+    integer attempt_fee_rate
+    bigint attempt_fee_amount
+    integer attempt_reply_code
+    timestamptz attempt_reply_at
+    text attempt_reply_note
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  payment_history {
+    bigint payment_id PK, FK
+    integer pos PK
+    text attempt_id
+    integer fee_rate
+    bigint fee_amount
+    integer reply_code
+    timestamptz reply_at
+    text reply_note
     timestamptz created_at
     timestamptz updated_at
   }
@@ -877,9 +910,57 @@ erDiagram
 
 [↑ к содержанию](#содержание)
 
+<a id="t-payment"></a>
+
+## 24. `payment` — Payment — `Payment`
+
+Агрегат — [Payment](model.md#payment)
+
+`row_version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | id `id` | **первичный ключ** |
+| `status` | text | нет | status `status` | одно из: «Open» `Open`, «Done» `Done` — `payment_status_check` |
+| `attempt_attempt_id` | text | да | действующая попытка `attempt.attemptId` |  |
+| `attempt_amount` | bigint | да | действующая попытка `attempt.amount` |  |
+| `attempt_method` | text | да | действующая попытка `attempt.method` | одно из: «Card» `Card`, «Cash» `Cash` — `payment_attempt_method_check` |
+| `attempt_day` | date | да | действующая попытка `attempt.day` |  |
+| `attempt_final` | boolean | да | действующая попытка `attempt.final` |  |
+| `attempt_retries` | integer | да | действующая попытка `attempt.retries` |  |
+| `attempt_fee_rate` | integer | да | действующая попытка `attempt.fee.rate` |  |
+| `attempt_fee_amount` | bigint | да | действующая попытка `attempt.fee.amount` |  |
+| `attempt_reply_code` | integer | да | действующая попытка `attempt.reply.code` |  |
+| `attempt_reply_at` | timestamptz | да | действующая попытка `attempt.reply.at` |  |
+| `attempt_reply_note` | text | да | действующая попытка `attempt.reply.note` |  |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+[↑ к содержанию](#содержание)
+
+<a id="t-payment_history"></a>
+
+## 25. `payment_history` — Payment: список «прежние попытки» — `Payment.history`
+
+Агрегат — [Payment](model.md#payment)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([payment](#t-payment)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `attempt_id` | text | нет | attemptId `attemptId` |  |
+| `fee_rate` | integer | нет | fee `fee.rate` |  |
+| `fee_amount` | bigint | нет | fee `fee.amount` |  |
+| `reply_code` | integer | да | reply `reply.code` |  |
+| `reply_at` | timestamptz | да | reply `reply.at` |  |
+| `reply_note` | text | да | reply `reply.note` |  |
+| `payment_id` | bigint | нет | — | ссылка → [payment](#t-payment), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
 <a id="t-dict_case_kind"></a>
 
-## 24. `dict_case_kind` — DictCaseKind — `DictCaseKind`
+## 26. `dict_case_kind` — DictCaseKind — `DictCaseKind`
 
 Агрегат — [DictCaseKind](model.md#dictcasekind)
 
@@ -910,7 +991,7 @@ ON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external`
 
 <a id="t-dict_channel"></a>
 
-## 25. `dict_channel` — Канал связи — `DictChannel`
+## 27. `dict_channel` — Канал связи — `DictChannel`
 
 Агрегат — [Канал связи · `DictChannel`](model.md#dictchannel)
 
@@ -940,7 +1021,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-outbox"></a>
 
-## 26. `outbox` — служебная
+## 28. `outbox` — служебная
 
 События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: `id` bigserial, `name` — имя события, `aggregate`, `aggregate_id`, `data` jsonb, `created_at`. Ещё одна служебная — `schema_migrations` (применённые миграции). Таблицы `impl/` — в миграциях с `-- impl:`, модель их не описывает.
 
@@ -956,7 +1037,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 27. `notification` — служебная
+## 29. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

@@ -64,6 +64,12 @@ type MeterRead struct {
 	Step    int64  `json:"step"`
 }
 
+// PaymentTried — данные события (поле Data у Event).
+type PaymentTried struct {
+	PaymentID string   `json:"paymentId"`
+	Attempt   *Attempt `json:"attempt,omitempty"`
+}
+
 // Subscribers — обработчики событий внутри процесса (без брокера): поле на каждое событие модели.
 // Publish — specrt.Publisher для Relay (outbox): доставка «хотя бы один раз», обработчик идемпотентен,
 // ошибку возвращает, только если повтор может помочь (подробнее — specrt.Deliver).
@@ -77,6 +83,7 @@ type Subscribers struct {
 	UnitAttached  []func(context.Context, UnitAttached) error
 	LotShipped    []func(context.Context, LotShipped) error
 	MeterRead     []func(context.Context, MeterRead) error
+	PaymentTried  []func(context.Context, PaymentTried) error
 	// Bad — данные события не разобрать (повтор не поможет) или событие этой версии неизвестно (specrt.ErrUnknownEvent): оно пропускается. По умолчанию — молча.
 	Bad func(e specrt.Envelope, err error)
 }
@@ -104,6 +111,8 @@ func (s *Subscribers) Publish(ctx context.Context, events []specrt.Envelope) err
 			err = specrt.Deliver(ctx, e, s.LotShipped, s.Bad)
 		case "MeterRead":
 			err = specrt.Deliver(ctx, e, s.MeterRead, s.Bad)
+		case "PaymentTried":
+			err = specrt.Deliver(ctx, e, s.PaymentTried, s.Bad)
 		default:
 			if s.Bad != nil {
 				s.Bad(e, specrt.ErrUnknownEvent)

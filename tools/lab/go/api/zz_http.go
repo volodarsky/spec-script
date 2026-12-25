@@ -82,6 +82,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /tickets/{id}
 //	GET  /lots/{id}
 //	GET  /meters/{id}
+//	GET  /payments/{id}
 //	GET  /dict-case-kinds/{id}
 //	GET  /dict-channels/{id}
 //	GET  /case-types/views/case-type-list
@@ -146,6 +147,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /lots/views/heavy-lots
 //	GET  /lots/views/lot-totals
 //	GET  /meters/views/meters-from
+//	GET  /payments/views/payments-from
 //	GET  /dict-case-kinds/views/dict-case-kind-list
 //	GET  /dict-channels/views/dict-channel-list
 //	POST /case-types
@@ -196,6 +198,10 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /meters
 //	POST /meters/{id}/read
 //	POST /meters/{id}/seal
+//	POST /payments
+//	POST /payments/{id}/try
+//	POST /payments/{id}/reject
+//	POST /payments/{id}/settle
 //	POST /dict-case-kinds/{id}/update
 //	POST /dict-case-kinds/{id}/set-dict-case-kind-active
 //	POST /dict-channels/{id}/update
@@ -232,6 +238,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /tickets/{id}", getTicket(svc, c))
 	mux.HandleFunc("GET /lots/{id}", getLot(svc, c))
 	mux.HandleFunc("GET /meters/{id}", getMeter(svc, c))
+	mux.HandleFunc("GET /payments/{id}", getPayment(svc, c))
 	mux.HandleFunc("GET /dict-case-kinds/{id}", getDictCaseKind(svc, c))
 	mux.HandleFunc("GET /dict-channels/{id}", getDictChannel(svc, c))
 	mux.HandleFunc("GET /case-types/views/case-type-list", viewCaseTypeList(svc, c))
@@ -291,6 +298,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /lots/views/heavy-lots", viewHeavyLots(svc, c))
 	mux.HandleFunc("GET /lots/views/lot-totals", viewLotTotals(svc, c))
 	mux.HandleFunc("GET /meters/views/meters-from", viewMetersFrom(svc, c))
+	mux.HandleFunc("GET /payments/views/payments-from", viewPaymentsFrom(svc, c))
 	mux.HandleFunc("GET /dict-case-kinds/views/dict-case-kind-list", viewDictCaseKindList(svc, c))
 	mux.HandleFunc("GET /dict-channels/views/dict-channel-list", viewDictChannelList(svc, c))
 	mux.HandleFunc("GET /tasks/views/find-tasks/count", viewFindTasksCount(svc, c))
@@ -346,6 +354,10 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /meters", cmdInstallMeter(svc, c))
 	mux.HandleFunc("POST /meters/{id}/read", cmdRead(svc, c))
 	mux.HandleFunc("POST /meters/{id}/seal", cmdSeal(svc, c))
+	mux.HandleFunc("POST /payments", cmdOpenPayment(svc, c))
+	mux.HandleFunc("POST /payments/{id}/try", cmdTry(svc, c))
+	mux.HandleFunc("POST /payments/{id}/reject", cmdReject(svc, c))
+	mux.HandleFunc("POST /payments/{id}/settle", cmdSettle(svc, c))
 	mux.HandleFunc("POST /dict-case-kinds/{id}/update", cmdUpdateDictCaseKind(svc, c))
 	mux.HandleFunc("POST /dict-case-kinds/{id}/set-dict-case-kind-active", cmdSetDictCaseKindActive(svc, c))
 	mux.HandleFunc("POST /dict-channels/{id}/update", cmdUpdateDictChannel(svc, c))

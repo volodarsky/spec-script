@@ -34,8 +34,9 @@ flowchart LR
   a16["Ticket"]
   a17["Lot"]
   a18["Meter"]
-  a19["DictCaseKind"]
-  a20["DictChannel"]
+  a19["Payment"]
+  a20["DictCaseKind"]
+  a21["DictChannel"]
   a3 -->|"×2"| a2
   a4 -->|"1"| a6
   a4 -->|"0..1"| a2
@@ -49,14 +50,14 @@ flowchart LR
   a6 -->|"0..1"| a2
   a6 -->|"0..1"| a0
   a6 -->|"0..1"| a5
-  a6 -->|"1"| a19
+  a6 -->|"1"| a20
   a8 -->|"×2"| a6
   a10 -->|"0..1"| a9
   a10 -->|"0..1"| a10
   a11 -->|"0..1"| a2
   a11 -->|"0..1"| a6
   a11 -->|"0..1"| a11
-  a13 -->|"1"| a19
+  a13 -->|"1"| a20
   a14 -->|"1"| a15
   a15 -->|"×2"| a13
 ```
@@ -113,6 +114,8 @@ flowchart LR
 - <a id="links-lot"></a>**[Lot](#lot)** · [Статусы](#lot-states) · [`lot`](schema.md#t-lot)
   - Нет исходящих ссылок
 - <a id="links-meter"></a>**[Meter](#meter)** · [Статусы](#meter-states) · [`meter`](schema.md#t-meter) · [`meter_marks`](schema.md#t-meter_marks) (отметки)
+  - Нет исходящих ссылок
+- <a id="links-payment"></a>**[Payment](#payment)** · [Статусы](#payment-states) · [`payment`](schema.md#t-payment) · [`payment_history`](schema.md#t-payment_history) (прежние попытки)
   - Нет исходящих ссылок
 - <a id="links-dictcasekind"></a>**[DictCaseKind](#dictcasekind)** · [Статусы](#dictcasekind-states) · [`dict_case_kind`](schema.md#t-dict_case_kind)
   - Нет исходящих ссылок
@@ -236,22 +239,29 @@ flowchart LR
    - [19.4. Представления](#meter-views): [MetersFrom](#metersfrom)
    - [19.5. Инварианты](#meter-invariants)
    - [19.6. Поля](#meter-fields)
-- [20. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
-   - [20.1. Статусы](#dictcasekind-states)
-   - [20.2. Что можно в каждом статусе](#dictcasekind-matrix)
-   - [20.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
-   - [20.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
-   - [20.5. Поля](#dictcasekind-fields)
-- [21. Канал связи](#dictchannel) — Каналы связи с заявителем.
-   - [21.1. Статусы](#dictchannel-states)
-   - [21.2. Что можно в каждом статусе](#dictchannel-matrix)
-   - [21.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
-   - [21.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
-   - [21.5. Поля](#dictchannel-fields)
-- [22. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread)
-- [23. Уведомления](#уведомления)
-- [24. Ошибки](#ошибки)
-- [25. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus) · [MeterKind](#meterkind)
+- [20. Payment](#payment) — Платёж: действующая попытка — необязательная структура (#22), прежние — списком.
+   - [20.1. Статусы](#payment-states)
+   - [20.2. Что можно в каждом статусе](#payment-matrix)
+   - [20.3. Команды](#payment-commands): [OpenPayment](#openpayment) · [Try](#try) · [Reject](#reject) · [Settle](#settle)
+   - [20.4. Представления](#payment-views): [PaymentsFrom](#paymentsfrom)
+   - [20.5. Инварианты](#payment-invariants)
+   - [20.6. Поля](#payment-fields)
+- [21. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
+   - [21.1. Статусы](#dictcasekind-states)
+   - [21.2. Что можно в каждом статусе](#dictcasekind-matrix)
+   - [21.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
+   - [21.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
+   - [21.5. Поля](#dictcasekind-fields)
+- [22. Канал связи](#dictchannel) — Каналы связи с заявителем.
+   - [22.1. Статусы](#dictchannel-states)
+   - [22.2. Что можно в каждом статусе](#dictchannel-matrix)
+   - [22.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
+   - [22.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
+   - [22.5. Поля](#dictchannel-fields)
+- [23. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread) · [PaymentTried](#paymenttried)
+- [24. Уведомления](#уведомления)
+- [25. Ошибки](#ошибки)
+- [26. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [PaymentStatus](#paymentstatus) · [PayMethod](#paymethod) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus) · [MeterKind](#meterkind)
 
 <a id="casetype"></a>
 
@@ -4064,9 +4074,274 @@ stateDiagram-v2
 
 [↑ к содержанию](#содержание)
 
+<a id="payment"></a>
+
+## 20. Payment
+
+Платёж: действующая попытка — необязательная структура (#22), прежние — списком.
+
+**Хранение** — [`payment`](schema.md#t-payment) · [`payment_history`](schema.md#t-payment_history) (прежние попытки)
+
+Статус — `status`: начальный «Open», конечные «Done».
+
+<a id="read-payment"></a>
+
+**Кто видит по id:** Clerk (правила чтения нет).
+
+<details class="check-examples"><summary>Исходы условий · 4</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(self.attempt) \|\| self.attempt.amount &gt; 0 | 5: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open); … | не требуется |
+| ↳ \!has(self.attempt) | 2: [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open); [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject) | 3: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); … |
+| ↳ ↳ has(self.attempt) | 3: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); … | 2: [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open); [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject) |
+| ↳ self.attempt.amount &gt; 0 | 3: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); … | не требуется |
+
+</details>
+
+<a id="payment-states"></a>
+
+### 20.1. Статусы
+
+**Создание:** [OpenPayment](#openpayment) → «Open». Объявленный начальный статус (`@initial`) — «Open».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status Payment
+  state "Open" as Open
+  state "Done" as Done
+  [*] --> Open: OpenPayment
+  Open --> Done: Settle
+  Done --> [*]
+```
+
+Не меняют статус: [Reject](#reject).
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [OpenPayment](#openpayment) | — | Open | сценариев: 1 · [примеры](#transition-payment-create-payment-openpayment-else) |
+
+**Переходы**
+
+| Из статуса | Действие | Условие ветки | В статус | Подтверждено |
+| --- | --- | --- | --- | --- |
+| Open | [Settle](#settle) | — | Done | сценариев: 1 · [примеры](#transition-payment-open-settle-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-payment-create-payment-openpayment-else"></a><a id="transition-payment-create-0"></a>Создание → [OpenPayment](#openpayment) → «Open»: [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open): Clerk
+- <a id="transition-payment-open-settle-else"></a><a id="transition-payment-0"></a>«Open» → [Settle](#settle) → «Done»: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish): Clerk
+
+</details>
+
+<a id="payment-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «Open»; [OpenPayment](#openpayment) → «Open».
+- От создания достижимы все статусы: «Open», «Done».
+- Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="payment-matrix"></a>
+
+### 20.2. Что можно в каждом статусе
+
+| Статус | [Try](#try) | [Reject](#reject) | [Settle](#settle) |
+| --- | --- | --- | --- |
+| Open | ✓ | ✓ | → Done |
+| Done | ✗ PaymentDone (конечный) | ✗ PaymentDone (конечный) | ✗ PaymentDone (конечный) |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="payment-commands"></a>
+
+### 20.3. Команды
+
+<a id="openpayment"></a>
+
+#### OpenPayment
+
+- **Кто:** Clerk.
+- **Создаёт:** «Payment» в статусе «Open»; id — новый.
+- **Меняет:** `прежние попытки` ← пусто.
+- **Где это видно:**
+   - переходы: [создание → Open](#payment-states "fsm-Payment-create-0")
+   - колонки: [`payment_history.attempt_id`](schema.md#t-payment_history "erc-payment_history-attempt_id"), [`payment_history.fee_rate`](schema.md#t-payment_history "erc-payment_history-fee_rate"), [`payment_history.fee_amount`](schema.md#t-payment_history "erc-payment_history-fee_amount"), [`payment_history.reply_code`](schema.md#t-payment_history "erc-payment_history-reply_code"), [`payment_history.reply_at`](schema.md#t-payment_history "erc-payment_history-reply_at"), [`payment_history.reply_note`](schema.md#t-payment_history "erc-payment_history-reply_note"), [`payment.status`](schema.md#t-payment "erc-payment-status")
+- **Примеры:** [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open)
+
+<a id="try"></a>
+
+#### Try
+
+- **Кто:** Clerk.
+- **Параметры:** *attemptId* (строка), *amount* (целое), *method* ([PayMethod](#paymethod)), *rate* (целое), *retries* (целое), *note* (строка), *code* (целое, необязательное).
+- **Когда:** «Open».
+- **Отказ по статусу:** «Done» — [PaymentDone](#paymentdone) (конечные).
+- **Проверки:**
+   1. `действующая попытка` не указан — иначе [AttemptExists](#attemptexists) · [Сценарии](#evidence-payment-try-guard-attemptexists)
+   2. *amount* > 0 — иначе [AmountNotPositive](#amountnotpositive) · [Сценарии](#evidence-payment-try-guard-amountnotpositive)
+- **Варианты** (первый подходящий):
+   1. если *code* указан → статус не меняется: `действующая попытка` ← {attemptId: *attemptId*, amount: *amount*, method: *method*, day: date(now), final: да, retries: *retries*, fee: {rate: *rate*, amount: *rate* × 10}, reply: {code: *code*, at: now, note: *note*}}; события: [PaymentTried](#paymenttried)
+   2. иначе → статус не меняется: `действующая попытка` ← {attemptId: *attemptId*, amount: *amount*, method: *method*, day: date(now), final: нет, fee: {rate: *rate*, amount: *rate* × 10}}; события: [PaymentTried](#paymenttried)
+- **Где это видно:**
+   - колонки: [`payment.attempt_attempt_id`](schema.md#t-payment "erc-payment-attempt_attempt_id"), [`payment.attempt_amount`](schema.md#t-payment "erc-payment-attempt_amount"), [`payment.attempt_method`](schema.md#t-payment "erc-payment-attempt_method"), [`payment.attempt_day`](schema.md#t-payment "erc-payment-attempt_day"), [`payment.attempt_final`](schema.md#t-payment "erc-payment-attempt_final"), [`payment.attempt_retries`](schema.md#t-payment "erc-payment-attempt_retries"), [`payment.attempt_fee_rate`](schema.md#t-payment "erc-payment-attempt_fee_rate"), [`payment.attempt_fee_amount`](schema.md#t-payment "erc-payment-attempt_fee_amount"), [`payment.attempt_reply_code`](schema.md#t-payment "erc-payment-attempt_reply_code"), [`payment.attempt_reply_at`](schema.md#t-payment "erc-payment-attempt_reply_at"), [`payment.attempt_reply_note`](schema.md#t-payment "erc-payment-attempt_reply_note")
+- **Примеры:** [Попытка с ответом банка](scenarios.md#sc-payment-try-full) · [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try)
+- **Отказы:** [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) (AmountNotPositive) · [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) (AttemptExists) · [Завершённый платёж не меняется](scenarios.md#sc-payment-done) (PaymentDone)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-payment-try-guard-attemptexists"></a><a id="evidence-payment-try-guard-0"></a>**\!has(self.attempt) → AttemptExists**
+  - **Условие выполнено · 3**
+    - [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try)
+    - [Попытка с ответом банка](scenarios.md#sc-payment-try-full)
+    - [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero)
+  - **Отказ на этом условии · 1**
+    - [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice)
+- <a id="evidence-payment-try-guard-amountnotpositive"></a><a id="evidence-payment-try-guard-1"></a>**input.amount &gt; 0 → AmountNotPositive**
+  - **Условие выполнено · 2**
+    - [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try)
+    - [Попытка с ответом банка](scenarios.md#sc-payment-try-full)
+  - **Отказ на этом условии · 1**
+    - [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 5</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(self.attempt) | 3: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); [Попытка с ответом банка](scenarios.md#sc-payment-try-full); … | 1: [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) |
+| ↳ has(self.attempt) | 1: [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) | 3: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); [Попытка с ответом банка](scenarios.md#sc-payment-try-full); … |
+| input.amount &gt; 0 | 2: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); [Попытка с ответом банка](scenarios.md#sc-payment-try-full) | 1: [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) |
+| has(input.code) | 1: [Попытка с ответом банка](scenarios.md#sc-payment-try-full) | 1: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try) |
+| иначе | 1: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try) | не требуется |
+
+</details>
+
+<a id="reject"></a>
+
+#### Reject
+
+- **Кто:** Clerk.
+- **Параметры:** *attemptId* (строка), *rate* (целое), *code* (целое).
+- **Когда:** «Open» — статус не меняется.
+- **Отказ по статусу:** «Done» — [PaymentDone](#paymentdone) (конечные).
+- **Проверки:**
+   1. `действующая попытка` указан — иначе [NoAttempt](#noattempt) · [Сценарии](#evidence-payment-reject-guard-noattempt)
+- **Меняет:** `прежние попытки` ← `прежние попытки` + {{attemptId: *attemptId*, fee: {rate: *rate*, amount: *rate* × 10}, reply: {code: *code*, at: now}}}; `действующая попытка` ← нет значения.
+- **События:** [PaymentTried](#paymenttried).
+- **Где это видно:**
+   - колонки: [`payment_history.attempt_id`](schema.md#t-payment_history "erc-payment_history-attempt_id"), [`payment_history.fee_rate`](schema.md#t-payment_history "erc-payment_history-fee_rate"), [`payment_history.fee_amount`](schema.md#t-payment_history "erc-payment_history-fee_amount"), [`payment_history.reply_code`](schema.md#t-payment_history "erc-payment_history-reply_code"), [`payment_history.reply_at`](schema.md#t-payment_history "erc-payment_history-reply_at"), [`payment_history.reply_note`](schema.md#t-payment_history "erc-payment_history-reply_note"), [`payment.attempt_attempt_id`](schema.md#t-payment "erc-payment-attempt_attempt_id"), [`payment.attempt_amount`](schema.md#t-payment "erc-payment-attempt_amount"), [`payment.attempt_method`](schema.md#t-payment "erc-payment-attempt_method"), [`payment.attempt_day`](schema.md#t-payment "erc-payment-attempt_day"), [`payment.attempt_final`](schema.md#t-payment "erc-payment-attempt_final"), [`payment.attempt_retries`](schema.md#t-payment "erc-payment-attempt_retries"), [`payment.attempt_fee_rate`](schema.md#t-payment "erc-payment-attempt_fee_rate"), [`payment.attempt_fee_amount`](schema.md#t-payment "erc-payment-attempt_fee_amount"), [`payment.attempt_reply_code`](schema.md#t-payment "erc-payment-attempt_reply_code"), [`payment.attempt_reply_at`](schema.md#t-payment "erc-payment-attempt_reply_at"), [`payment.attempt_reply_note`](schema.md#t-payment "erc-payment-attempt_reply_note")
+- **Примеры:** [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject)
+- **Отказы:** [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty) (NoAttempt)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-payment-reject-guard-noattempt"></a><a id="evidence-payment-reject-guard-0"></a>**has(self.attempt) → NoAttempt**
+  - **Условие выполнено · 1**
+    - [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject)
+  - **Отказ на этом условии · 1**
+    - [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| has(self.attempt) | 1: [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject) | 1: [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty) |
+
+</details>
+
+<a id="settle"></a>
+
+#### Settle
+
+- **Кто:** Clerk.
+- **Когда:** «Open» → «Done».
+- **Отказ по статусу:** «Done» — [PaymentDone](#paymentdone) (конечные).
+- **Проверки:**
+   1. `действующая попытка` указан — иначе [NoAttempt](#noattempt) · [Сценарии](#evidence-payment-settle-guard-noattempt)
+- **Где это видно:**
+   - переходы: [Open → Done](#payment-states "fsm-Payment-edge-0")
+   - колонки: [`payment.status`](schema.md#t-payment "erc-payment-status")
+- **Примеры:** [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish)
+- **Отказы:** [Завершить платёж без попытки нельзя](scenarios.md#sc-payment-finish-empty) (NoAttempt)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-payment-settle-guard-noattempt"></a><a id="evidence-payment-settle-guard-0"></a>**has(self.attempt) → NoAttempt**
+  - **Условие выполнено · 1**
+    - [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish)
+  - **Отказ на этом условии · 1**
+    - [Завершить платёж без попытки нельзя](scenarios.md#sc-payment-finish-empty)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| has(self.attempt) | 1: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish) | 1: [Завершить платёж без попытки нельзя](scenarios.md#sc-payment-finish-empty) |
+
+</details>
+
+<a id="payment-views"></a>
+
+### 20.4. Представления
+
+Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
+
+<a id="paymentsfrom"></a>
+
+#### PaymentsFrom
+
+- **Кто:** Clerk.
+- **Параметры:** *from* (целое).
+- **Показывает:** payment, где `действующая попытка` указан **и** `действующая попытка`.`amount` ≥ *from*.
+- **Порядок:** `id`, `id`.
+- **Примеры:** [Платежи с попыткой от суммы — без попытки в список не попадают](scenarios.md#sc-payment-from)
+
+<a id="payment-invariants"></a>
+
+### 20.5. Инварианты
+
+| Всегда верно | В коде |
+| --- | --- |
+| `действующая попытка` не указан **или** `действующая попытка`.`amount` > 0 | `попытка — на положительную сумму` |
+
+<a id="payment-fields"></a>
+
+### 20.6. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| действующая попытка | `attempt` | Attempt, необязательное |  |
+| прежние попытки | `history` | список: AttemptLine |  |
+
+[↑ к содержанию](#содержание)
+
 <a id="dictcasekind"></a>
 
-## 20. DictCaseKind
+## 21. DictCaseKind
 
 Виды заявок — системный справочник.
 
@@ -4084,7 +4359,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-states"></a>
 
-### 20.1. Статусы
+### 21.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -4129,7 +4404,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-matrix"></a>
 
-### 20.2. Что можно в каждом статусе
+### 21.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictcasekind) | [Действует / не действует](#setdictcasekindactive) |
 | --- | --- | --- |
@@ -4140,7 +4415,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-commands"></a>
 
-### 20.3. Команды
+### 21.3. Команды
 
 <a id="updatedictcasekind"></a>
 
@@ -4216,7 +4491,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-views"></a>
 
-### 20.4. Представления
+### 21.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -4233,7 +4508,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-fields"></a>
 
-### 20.5. Поля
+### 21.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -4250,7 +4525,7 @@ stateDiagram-v2
 
 <a id="dictchannel"></a>
 
-## 21. Канал связи · `DictChannel`
+## 22. Канал связи · `DictChannel`
 
 Каналы связи с заявителем.
 
@@ -4268,7 +4543,7 @@ stateDiagram-v2
 
 <a id="dictchannel-states"></a>
 
-### 21.1. Статусы
+### 22.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -4311,7 +4586,7 @@ stateDiagram-v2
 
 <a id="dictchannel-matrix"></a>
 
-### 21.2. Что можно в каждом статусе
+### 22.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictchannel) | [Используется / не используется](#setdictchannelactive) |
 | --- | --- | --- |
@@ -4322,7 +4597,7 @@ stateDiagram-v2
 
 <a id="dictchannel-commands"></a>
 
-### 21.3. Команды
+### 22.3. Команды
 
 <a id="updatedictchannel"></a>
 
@@ -4396,7 +4671,7 @@ stateDiagram-v2
 
 <a id="dictchannel-views"></a>
 
-### 21.4. Представления
+### 22.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -4413,7 +4688,7 @@ stateDiagram-v2
 
 <a id="dictchannel-fields"></a>
 
-### 21.5. Поля
+### 22.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -4428,7 +4703,7 @@ stateDiagram-v2
 
 <a id="события"></a>
 
-## 22. События
+## 23. События
 
 <a id="caseopened"></a>
 
@@ -4506,9 +4781,17 @@ stateDiagram-v2
 - **Публикуют:** [Read](#read), [Report](#report).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
+<a id="paymenttried"></a>
+
+### PaymentTried
+
+- **Поля:** payment — `paymentId` (строка), действующая попытка — `attempt` (Attempt, необязательное).
+- **Публикуют:** [Try](#try), [Reject](#reject).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
 <a id="уведомления"></a>
 
-## 23. Уведомления
+## 24. Уведомления
 
 Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом `GET /notifications?after=<курсор>`.
 
@@ -4524,7 +4807,7 @@ stateDiagram-v2
 
 <a id="ошибки"></a>
 
-## 24. Ошибки
+## 25. Ошибки
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
@@ -4556,12 +4839,16 @@ stateDiagram-v2
 | <a id="readingwentback"></a>ReadingWentBack | `ReadingWentBack` | *пример:* [Показание меньше прежнего — отказ](scenarios.md#sc-meter-report-back) | [Report](#report) |
 | <a id="toomanymarks"></a>TooManyMarks | `TooManyMarks` | *пример:* [Отметок больше трёх — отказ](scenarios.md#sc-meter-report-many) | [Report](#report) |
 | <a id="fromfuture"></a>FromFuture | `FromFuture` | *пример:* [Показание за завтра — отказ](scenarios.md#sc-meter-report-future) | [Report](#report), [ImportMeter](#importmeter) |
+| <a id="paymentdone"></a>PaymentDone | `PaymentDone` | *пример:* [Завершённый платёж не меняется](scenarios.md#sc-payment-done) | [Try](#try), [Reject](#reject), [Settle](#settle) |
+| <a id="attemptexists"></a>AttemptExists | `AttemptExists` | *пример:* [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) | [Try](#try) |
+| <a id="noattempt"></a>NoAttempt | `NoAttempt` | *пример:* [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty) | [Reject](#reject), [Settle](#settle) |
+| <a id="amountnotpositive"></a>AmountNotPositive | `AmountNotPositive` | *пример:* [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) | [Try](#try) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |
 
 <a id="перечисления"></a>
 
-## 25. Перечисления
+## 26. Перечисления
 
 <a id="casetypestatus"></a>
 
@@ -4708,6 +4995,20 @@ stateDiagram-v2
 
 - «Active» — `Active`
 - «Sealed» — `Sealed`
+
+<a id="paymentstatus"></a>
+
+### PaymentStatus
+
+- «Open» — `Open`
+- «Done» — `Done`
+
+<a id="paymethod"></a>
+
+### PayMethod
+
+- «Card» — `Card`
+- «Cash» — `Cash`
 
 <a id="dictcasekindstatus"></a>
 

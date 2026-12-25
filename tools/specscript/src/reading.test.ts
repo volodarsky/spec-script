@@ -49,7 +49,7 @@ test('опись страниц: id, явные якоря, заголовки, 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
   // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 301, 14], ['tools/lab', 'lab', 220, 2]] as const) {
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 301, 14], ['tools/lab', 'lab', 231, 2]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -61,6 +61,8 @@ test('книга: главы, разделы и страницы в авторс
     // и сценарии ветклиники после 1.15.1 и 1.17 (S2.1–S2.3), закрывшие пробелы контрольных изменений; счётчик lab (@bigint, S3)
     // напоминание позже и отбор по дню (1.42: atTime, addMinutes, startOfDay, @otherwise)
     const later = new Set(['sc-hours-remind-later', 'sc-hours-remind-later-quiet', 'sc-hours-remind-later-new', 'sc-hours-remind-later-zero', 'sc-hours-remind-later-too-far', 'sc-hours-remind-later-minute', 'sc-hours-remind-later-day', 'sc-hours-allocated-on', 'sc-l113-close-guarantees', 'ch-meter', 'ch-meter-meter',
+      // необязательная структура (#22)
+      'ch-payment', 'ch-payment-payment', 'sc-payment-open', 'sc-payment-try-full', 'sc-payment-try', 'sc-payment-try-zero', 'sc-payment-try-twice', 'sc-payment-reject', 'sc-payment-reject-empty', 'sc-payment-finish', 'sc-payment-finish-empty', 'sc-payment-done', 'sc-payment-from',
       // приём сообщений Kafka (1.45)
       'sc-meter-import',
       'sc-meter-import-basic',

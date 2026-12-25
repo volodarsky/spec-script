@@ -1,7 +1,7 @@
 {
   "_comment": "Состояние модели после последней миграции. Пишет specscript evolve --write.",
   "format": 1,
-  "migration": 28,
+  "migration": 29,
   "rel": {
     "tables": [
       {
@@ -1882,6 +1882,237 @@
         "comment": "Meter: отметки"
       },
       {
+        "name": "payment",
+        "comment": "Платёж: действующая попытка — необязательная структура (#22), прежние — списком.",
+        "aggregate": "Payment",
+        "role": "root",
+        "id": {
+          "sql": "bigint",
+          "column": "id",
+          "issued": "db"
+        },
+        "columns": [
+          {
+            "name": "id",
+            "path": [
+              "id"
+            ],
+            "nullable": false,
+            "kind": "bigint",
+            "idOf": "Payment",
+            "comment": "id"
+          },
+          {
+            "name": "status",
+            "path": [
+              "status"
+            ],
+            "nullable": false,
+            "kind": "text",
+            "check": [
+              "Open",
+              "Done"
+            ],
+            "enum": "PaymentStatus",
+            "comment": "status"
+          },
+          {
+            "name": "attempt_attempt_id",
+            "path": [
+              "attempt",
+              "attemptId"
+            ],
+            "nullable": true,
+            "kind": "text",
+            "comment": "идентификатор"
+          },
+          {
+            "name": "attempt_amount",
+            "path": [
+              "attempt",
+              "amount"
+            ],
+            "nullable": true,
+            "kind": "bigint",
+            "comment": "сумма, коп."
+          },
+          {
+            "name": "attempt_method",
+            "path": [
+              "attempt",
+              "method"
+            ],
+            "nullable": true,
+            "kind": "text",
+            "check": [
+              "Card",
+              "Cash"
+            ],
+            "enum": "PayMethod",
+            "comment": "method"
+          },
+          {
+            "name": "attempt_day",
+            "path": [
+              "attempt",
+              "day"
+            ],
+            "nullable": true,
+            "kind": "date",
+            "comment": "day"
+          },
+          {
+            "name": "attempt_final",
+            "path": [
+              "attempt",
+              "final"
+            ],
+            "nullable": true,
+            "kind": "boolean",
+            "comment": "final"
+          },
+          {
+            "name": "attempt_retries",
+            "path": [
+              "attempt",
+              "retries"
+            ],
+            "nullable": true,
+            "kind": "int",
+            "comment": "retries"
+          },
+          {
+            "name": "attempt_fee_rate",
+            "path": [
+              "attempt",
+              "fee",
+              "rate"
+            ],
+            "nullable": true,
+            "kind": "int",
+            "comment": "rate"
+          },
+          {
+            "name": "attempt_fee_amount",
+            "path": [
+              "attempt",
+              "fee",
+              "amount"
+            ],
+            "nullable": true,
+            "kind": "bigint",
+            "comment": "сумма, коп."
+          },
+          {
+            "name": "attempt_reply_code",
+            "path": [
+              "attempt",
+              "reply",
+              "code"
+            ],
+            "nullable": true,
+            "kind": "int",
+            "comment": "code"
+          },
+          {
+            "name": "attempt_reply_at",
+            "path": [
+              "attempt",
+              "reply",
+              "at"
+            ],
+            "nullable": true,
+            "kind": "timestamptz",
+            "comment": "at"
+          },
+          {
+            "name": "attempt_reply_note",
+            "path": [
+              "attempt",
+              "reply",
+              "note"
+            ],
+            "nullable": true,
+            "kind": "text",
+            "comment": "note"
+          }
+        ],
+        "indexes": []
+      },
+      {
+        "name": "payment_history",
+        "aggregate": "Payment",
+        "role": "list",
+        "field": "history",
+        "elem": {
+          "model": "AttemptLine"
+        },
+        "parentColumn": "payment_id",
+        "columns": [
+          {
+            "name": "attempt_id",
+            "path": [
+              "attemptId"
+            ],
+            "nullable": false,
+            "kind": "text",
+            "comment": "attemptId"
+          },
+          {
+            "name": "fee_rate",
+            "path": [
+              "fee",
+              "rate"
+            ],
+            "nullable": false,
+            "kind": "int",
+            "comment": "rate"
+          },
+          {
+            "name": "fee_amount",
+            "path": [
+              "fee",
+              "amount"
+            ],
+            "nullable": false,
+            "kind": "bigint",
+            "comment": "сумма, коп."
+          },
+          {
+            "name": "reply_code",
+            "path": [
+              "reply",
+              "code"
+            ],
+            "nullable": true,
+            "kind": "int",
+            "comment": "code"
+          },
+          {
+            "name": "reply_at",
+            "path": [
+              "reply",
+              "at"
+            ],
+            "nullable": true,
+            "kind": "timestamptz",
+            "comment": "at"
+          },
+          {
+            "name": "reply_note",
+            "path": [
+              "reply",
+              "note"
+            ],
+            "nullable": true,
+            "kind": "text",
+            "comment": "note"
+          }
+        ],
+        "indexes": [],
+        "comment": "Payment: прежние попытки"
+      },
+      {
         "name": "dict_case_kind",
         "comment": "Виды заявок — системный справочник.",
         "aggregate": "DictCaseKind",
@@ -3718,6 +3949,97 @@
                 "application/json": {
                   "schema": {
                     "$ref": "#/components/schemas/MeterView"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "роль не читает этот агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден или не виден участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/payments/{id}": {
+        "get": {
+          "operationId": "getPayment",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "description": "Кто видит: Clerk.",
+          "x-read": {
+            "roles": [
+              "Clerk"
+            ]
+          },
+          "responses": {
+            "200": {
+              "description": "Payment",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PaymentView"
                   }
                 }
               }
@@ -9497,6 +9819,96 @@
                 "application/json": {
                   "schema": {
                     "$ref": "#/components/schemas/MeterReadingList"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "параметр не соответствует типу или неизвестен",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "представление не разрешено участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден связанный агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/payments/views/payments-from": {
+        "get": {
+          "operationId": "paymentsFrom",
+          "summary": "PaymentsFrom: has(self.attempt) && self.attempt.amount >= input.from",
+          "description": "Кто может: Clerk. Порядок: id, id.",
+          "parameters": [
+            {
+              "name": "from",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Payment по порядку",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PaymentList"
                   }
                 }
               }
@@ -17002,6 +17414,624 @@
           }
         }
       },
+      "/payments": {
+        "post": {
+          "operationId": "openPayment",
+          "summary": "OpenPayment: создаёт Payment → Open",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenPaymentRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "создан Payment",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Location": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PaymentView"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден связанный агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "агрегат с таким id уже есть",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "PaymentDone"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/payments/{id}/try": {
+        "post": {
+          "operationId": "try",
+          "summary": "Try: Open → ",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TryRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Payment после команды",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PaymentView"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "AmountNotPositive",
+                              "AttemptExists",
+                              "PaymentDone"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/payments/{id}/reject": {
+        "post": {
+          "operationId": "reject",
+          "summary": "Reject: Open → статус не меняется",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Payment после команды",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PaymentView"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "NoAttempt",
+                              "PaymentDone"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/payments/{id}/settle": {
+        "post": {
+          "operationId": "settle",
+          "summary": "Settle: Open → Done",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettleRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Payment после команды",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PaymentView"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "NoAttempt",
+                              "PaymentDone"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "/dict-case-kinds/{id}/update": {
         "post": {
           "operationId": "updateDictCaseKind",
@@ -17805,6 +18835,133 @@
     },
     "components": {
       "schemas": {
+        "AttemptView": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attemptId",
+            "amount",
+            "method",
+            "day",
+            "final",
+            "retries",
+            "fee",
+            "reply"
+          ],
+          "properties": {
+            "attemptId": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "Card",
+                "Cash"
+              ]
+            },
+            "day": {
+              "type": "string",
+              "format": "date"
+            },
+            "final": {
+              "type": "boolean"
+            },
+            "retries": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            },
+            "fee": {
+              "$ref": "#/components/schemas/FeeView"
+            },
+            "reply": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/BankReplyView"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "FeeView": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rate",
+            "amount"
+          ],
+          "properties": {
+            "rate": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "amount": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "BankReplyView": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "at",
+            "note"
+          ],
+          "properties": {
+            "code": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "AttemptLineView": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attemptId",
+            "fee",
+            "reply"
+          ],
+          "properties": {
+            "attemptId": {
+              "type": "string"
+            },
+            "fee": {
+              "$ref": "#/components/schemas/FeeView"
+            },
+            "reply": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/BankReplyView"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
         "ReviewStatsRowView": {
           "type": "object",
           "additionalProperties": false,
@@ -19537,6 +20694,59 @@
             }
           }
         },
+        "PaymentView": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "status",
+            "attempt",
+            "history",
+            "allowed"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "Open",
+                "Done"
+              ]
+            },
+            "attempt": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AttemptView"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/AttemptLineView"
+              }
+            },
+            "allowed": {
+              "type": "array",
+              "readOnly": true,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Try",
+                  "Reject",
+                  "Settle"
+                ]
+              },
+              "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
+            }
+          }
+        },
         "DictCaseKindView": {
           "type": "object",
           "additionalProperties": false,
@@ -20462,6 +21672,86 @@
           "required": [],
           "properties": {}
         },
+        "OpenPaymentRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "TryRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attemptId",
+            "amount",
+            "method",
+            "rate",
+            "retries",
+            "note"
+          ],
+          "properties": {
+            "attemptId": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "Card",
+                "Cash"
+              ]
+            },
+            "rate": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "retries": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "note": {
+              "type": "string"
+            },
+            "code": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        },
+        "RejectRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attemptId",
+            "rate",
+            "code"
+          ],
+          "properties": {
+            "attemptId": {
+              "type": "string"
+            },
+            "rate": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "code": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "SettleRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
         "UpdateDictCaseKindRequest": {
           "type": "object",
           "additionalProperties": false,
@@ -20909,6 +22199,20 @@
             }
           }
         },
+        "PaymentList": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PaymentView"
+              }
+            }
+          }
+        },
         "DictCaseKindList": {
           "type": "object",
           "required": [
@@ -21075,6 +22379,15 @@
           }
         }
       },
+      "payment": {
+        "address": "lab.payment",
+        "description": "события Payment; ключ — ID агрегата",
+        "messages": {
+          "PaymentTried": {
+            "$ref": "#/components/messages/PaymentTried"
+          }
+        }
+      },
       "consume_meter_readings": {
         "address": "gateway.readings",
         "description": "приём: ReadingArrived вызывает Meter.Report",
@@ -21200,6 +22513,17 @@
         "messages": [
           {
             "$ref": "#/channels/meter/messages/MeterRead"
+          }
+        ]
+      },
+      "sendPaymentEvents": {
+        "action": "send",
+        "channel": {
+          "$ref": "#/channels/payment"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/payment/messages/PaymentTried"
           }
         ]
       },
@@ -21519,6 +22843,36 @@
               }
             ]
           }
+        },
+        "PaymentTried": {
+          "name": "PaymentTried",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "PaymentTried"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "PaymentTried"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/PaymentTried"
+                  }
+                }
+              }
+            ]
+          }
         }
       },
       "schemas": {
@@ -21727,6 +23081,29 @@
             }
           }
         },
+        "PaymentTried": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "paymentId",
+            "attempt"
+          ],
+          "properties": {
+            "paymentId": {
+              "type": "string"
+            },
+            "attempt": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Attempt"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
         "ReadingArrived": {
           "type": "object",
           "additionalProperties": true,
@@ -21784,6 +23161,106 @@
             "takenAt": {
               "type": "string",
               "format": "date-time"
+            }
+          }
+        },
+        "Attempt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attemptId",
+            "amount",
+            "method",
+            "day",
+            "final",
+            "retries",
+            "fee",
+            "reply"
+          ],
+          "properties": {
+            "attemptId": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "Card",
+                "Cash"
+              ]
+            },
+            "day": {
+              "type": "string",
+              "format": "date"
+            },
+            "final": {
+              "type": "boolean"
+            },
+            "retries": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            },
+            "fee": {
+              "$ref": "#/components/schemas/Fee"
+            },
+            "reply": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/BankReply"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "BankReply": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "at",
+            "note"
+          ],
+          "properties": {
+            "code": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "Fee": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rate",
+            "amount"
+          ],
+          "properties": {
+            "rate": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "amount": {
+              "type": "integer",
+              "format": "int64"
             }
           }
         }
