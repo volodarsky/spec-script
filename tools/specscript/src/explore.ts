@@ -52,6 +52,7 @@ export type Finding = {
   steps?: [Step, Step];   // мутант с key (diff): шаг различия у модели и мутанта
   data?: PropertyData; // --property: записи до цепочки и после нарушения
   read?: { input: string[]; filled: string };   // --mutants: представление или чтение по id — отличия от сценария и готовый файл черновика
+  repeat?: string;                        // --mutants: команда, которая найдёт это снова
   verified?: boolean; problem?: string;   // --mutants: черновик загружен, проходит на модели и падает на мутации; иначе — почему нет
   given?: Dict;        // связанные записи (план 1.17, D6): given сценария с изменённым полем — как в файле
 };
@@ -659,7 +660,12 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
       // у команды нет своего сценария: поиск — только цепочками из сценариев агрегата, а для них нужен пример команды
       ...(!r.findings.length && !own && opt.scenario === undefined ? { reason: `у ${where.type}.${where.command} нет сценария: напишите хотя бы один — поиск начнёт с него` } : {}) });
   }
-  return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), truncated: [] as string[], mutants, set: smallSet(drafts, irs), files: new Map(drafts.map(d => [d.id, d.filled])), text: (f: Finding) => findingText(ir, f, tz) };
+  // повтор — той же мутацией и тем же поиском; версия и модель — чтобы узнать, тот же ли это ответ
+  const tools = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version as string, model = modelHash(ir).slice(0, 12);
+  const repeat = (id: string) => `npx specscript explore --mutants --only '${id.replaceAll("'", "'\\''")}' --seed ${opt.seed} --budget ${opt.budget} --depth ${opt.depth}${opt.scenario === undefined ? '' : ` --scenario '${opt.scenario}'`}`;
+  const mark = (id: string) => `# повтор: ${repeat(id)}\n# specscript ${tools}, модель ${model}\n`;
+  for (const f of findings) { f.repeat = repeat(f.guarantee.id); f.draft = f.draft.replace('\n', () => `\n${mark(f.guarantee.id)}`); }
+  return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), truncated: [] as string[], mutants, set: smallSet(drafts, irs), files: new Map(drafts.map((d, i) => [d.id, mark(irs[i].id) + d.filled])), text: (f: Finding) => findingText(ir, f, tz) };
 }
 
 async function main(report: Report, argv: string[], dir: string) {

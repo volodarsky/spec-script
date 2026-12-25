@@ -33,6 +33,8 @@ test('граница времени и параметра, роль, участ�
       const f = found.get(id)!;
       assert.match(f.read.input.join('; '), input, id);
       assert.match(f.draft, /^# черновик explore: мутант отличим: /);
+      assert.equal(f.repeat, `npx specscript explore --mutants --only '${id}' --seed 1 --budget 60 --depth 3`);
+      assert.ok(f.draft.split('\n')[1] === `# повтор: ${f.repeat}`, f.draft);
       // независимо от поиска: файл черновика загружается, проходит на модели и падает на этой мутации
       process.chdir(cwd);
       try {
