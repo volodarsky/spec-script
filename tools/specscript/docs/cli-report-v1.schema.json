@@ -276,6 +276,7 @@
         "type": "object", "required": ["services", "routes", "unfed", "unread"],
         "properties": {
           "services": { "$ref": "#/definitions/strings" }, "unfed": { "type": "array" }, "unread": { "type": "array" },
+          "manual": { "type": "array", "items": { "type": "object", "required": ["service", "event", "topic", "file"], "properties": { "changes": { "$ref": "#/definitions/strings" }, "note": { "type": "string" } } } },
           "routes": { "type": "array", "items": { "type": "object", "required": ["from", "to", "topic", "status", "problems", "notes"],
             "properties": { "status": { "enum": ["ok", "mismatch", "skipped"] }, "problems": { "$ref": "#/definitions/strings" }, "notes": { "$ref": "#/definitions/strings" } } } }
         }

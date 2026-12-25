@@ -1,13 +1,18 @@
 // Маршруты событий между сервисами (specscript routes, M4 плана 1.49): дойдёт ли сообщение одного до команды другого. Источник —
 // контракты zz_asyncapi.json: модель чужого сервиса не нужна. Одной темы мало: сверяются тип, формат, поля, их значения и
 // ключ. Это статическая связь — что сообщение на самом деле прошло, показывает прогон (e2e --events).
+import type { Handler } from './handlers.ts';
+
 type Schema = Record<string, any>;
-export type Contract = { service: string; doc: any };
+// handlers — ручные обработчики событий из profile.yaml: в контракте их нет, известны только у проекта, заданного каталогом
+export type Contract = { service: string; doc: any; handlers?: Handler[] };
+export type Manual = { service: string; event: string; topic: string; file: string; changes?: string[]; note?: string };
 export type Route = { from: { service: string; event: string }; to: { service: string; consumer: string; command: string; group: string }; topic: string;
   status: 'ok' | 'mismatch' | 'skipped'; problems: string[]; notes: string[] };
 export type Routes = { services: string[]; routes: Route[];
   unfed: { service: string; consumer: string; topic: string; command: string }[];      // отправителя среди переданных контрактов нет
-  unread: { service: string; event: string; topic: string }[] };                       // получателя среди них нет
+  unread: { service: string; event: string; topic: string }[];                         // получателя среди них нет
+  manual: Manual[] };                                                                  // событие берёт код impl/: со слов профиля, не проверено
 
 const at = (doc: any, x: any): any => {
   for (let n = 0; x?.$ref && n < 10; n++) x = String(x.$ref).replace(/^#\//, '').split('/').reduce((o: any, k) => o?.[k.replace(/~1/g, '/').replace(/~0/g, '~')], doc);
@@ -78,7 +83,8 @@ export function eventRoutes(contracts: Contract[]): Routes {
   const live = (r: Route) => r.status !== 'skipped';
   return { services: contracts.map(c => c.service), routes,
     unfed: taken.filter(t => !routes.some(r => live(r) && r.to.service === t.service && r.to.consumer === t.consumer)).map(t => ({ service: t.service, consumer: t.consumer, topic: t.topic, command: t.command })),
-    unread: sent.filter(s => !routes.some(r => live(r) && r.from.service === s.service && r.from.event === s.event && r.topic === s.topic)).map(s => ({ service: s.service, event: s.event, topic: s.topic })) };
+    unread: sent.filter(s => !routes.some(r => live(r) && r.from.service === s.service && r.from.event === s.event && r.topic === s.topic)).map(s => ({ service: s.service, event: s.event, topic: s.topic })),
+    manual: contracts.flatMap(c => sentBy(c).flatMap(s => (c.handlers ?? []).filter(h => h.on === s.event).map((h): Manual => ({ service: s.service, event: s.event, topic: s.topic, file: h.file, ...(h.changes ? { changes: h.changes } : {}), ...(h.note ? { note: h.note } : {}) })))) };
 }
 
 export function routesText(x: Routes): string[] {
@@ -89,6 +95,8 @@ export function routesText(x: Routes): string[] {
     for (const p of r.notes) out.push(`    ⚠ ${p}`);
   }
   if (x.unfed.length) out.push('', 'Отправителя нет среди этих сервисов:', ...x.unfed.map(t => `  ${t.service}: ${t.topic} → ${t.command}`));
+  if (x.manual.length) out.push('', 'Обрабатывает код проекта (profile.yaml: handlers; что он делает, не проверено):',
+    ...x.manual.map(m => `  ${m.service}: ${m.event} → ${m.file}${m.changes ? `; меняет: ${m.changes.join(', ')}` : ''}${m.note ? `; ${m.note}` : ''}`));
   if (x.unread.length) out.push('', `Получателя нет среди этих сервисов: ${x.unread.length}`, ...x.unread.map(t => `  ${t.service}: ${t.event} → ${t.topic}`));
   return out;
 }

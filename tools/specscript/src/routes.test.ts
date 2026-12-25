@@ -3,10 +3,10 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Ajv } from 'ajv';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { eventRoutes } from './event-routes.ts';
+import { dirname, join } from 'node:path';
+import { eventRoutes, routesText } from './event-routes.ts';
 
 const LAB = new URL('../../lab/', import.meta.url).pathname, lab = () => JSON.parse(readFileSync(join(LAB, 'go/kafka/zz_asyncapi.json'), 'utf8'));
 const dir = mkdtempSync(join(tmpdir(), 'specscript-routes-'));
@@ -64,6 +64,25 @@ test('совпадения темы мало: формат, поля, типы, 
   assert.match(key.notes[0], /порядок сообщений одной записи не гарантирован/);
   // другая тема — маршрута нет, получатель без отправителя
   assert.deepEqual(routes(d => { d.channels.b.address = 'other'; }).unfed.map(u => u.command), ['Meter.Report']);
+});
+
+test('ручные обработчики из profile.yaml: событие берёт код проекта; команды и чужой контракт в список не попадают, устаревшая запись — ошибка', () => {
+  const x = eventRoutes([{ service: 'registry', doc: sender(), handlers: [{ on: 'MeterLost', file: 'go/impl/lost.go', changes: ['письмо дежурному'], note: 'раз в день' }] }, { service: 'lab', doc: lab() }]);
+  assert.deepEqual(x.manual, [{ service: 'registry', event: 'MeterLost', topic: 'registry.meter', file: 'go/impl/lost.go', changes: ['письмо дежурному'], note: 'раз в день' }]);
+  assert.ok(x.unread.some(u => u.event === 'MeterLost'));   // другой сервис его по-прежнему не берёт
+  assert.match(routesText(x).join('\n'), /не проверено\):\n  registry: MeterLost → go\/impl\/lost\.go; меняет: письмо дежурному; раз в день/);
+  assert.deepEqual(routes().manual, []);
+  // проект целиком: запись о событии — из профиля, запись о команде — нет
+  const own = join(dir, 'own'), event = Object.keys(JSON.parse(readFileSync(join(LAB, 'out/model.ir.json'), 'utf8')).events)[0], profile = readFileSync(join(LAB, 'profile.yaml'), 'utf8');
+  for (const f of ['out/model.ir.json', 'go/kafka/zz_asyncapi.json', 'go/impl/effects.go']) { mkdirSync(join(own, dirname(f)), { recursive: true }); copyFileSync(join(LAB, f), join(own, f)); }
+  const run = (on: string) => {
+    writeFileSync(join(own, 'profile.yaml'), profile.replace(/^handlers:\n/m, `handlers:\n  - { on: ${on}, file: go/impl/effects.go }\n`));
+    return JSON.parse(spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', '--json'], { cwd: own, encoding: 'utf8' }).stdout);
+  };
+  assert.deepEqual(run(event).result.manual.map((m: any) => [m.service, m.event, m.file]), [['lab', event, 'go/impl/effects.go']]);
+  const old = run('NoSuchEvent');
+  assert.equal(old.ok, false);
+  assert.match(old.diagnostics[0].message, /нет события NoSuchEvent/);
 });
 
 test('команда routes: код выхода, код диагностики, ошибки аргументов', () => {

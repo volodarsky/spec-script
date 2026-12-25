@@ -4,6 +4,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { reportFor } from './diagnostics.ts';
 import { eventRoutes, routesText, type Contract } from './event-routes.ts';
+import { checkHandlers } from './handlers.ts';
+import { parseIR } from './lib.ts';
 import { loadProfile } from './rel.ts';
 
 const report = reportFor('routes', process.argv.includes('--json')), args = process.argv.slice(2).filter(a => a !== '--json');
@@ -14,7 +16,15 @@ function contract(path: string): Contract | undefined {
   let doc: any;
   try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return bad(`${file}: ${(e as Error).message}`); }
   if (typeof doc?.asyncapi !== 'string' || !doc.channels || !doc.operations) return bad(`${file}: не контракт AsyncAPI 3 с channels и operations`);
-  return { service: String(doc.info?.title ?? path).replace(/ events$/, ''), doc };
+  let handlers: Contract['handlers'];
+  if (dir) try {
+    const list = loadProfile(join(path, 'profile.yaml')).handlers, ir = join(path, 'out/model.ir.json');
+    if (list?.length) {
+      if (!existsSync(ir)) return bad(`${path}: нет ${ir} — нужен npm run gen`);
+      handlers = checkHandlers(parseIR(readFileSync(ir, 'utf8'), ir), list, path).filter(h => !h.on.includes('.'));
+    }
+  } catch (e) { return bad(`${path}: ${(e as Error).message}`); }
+  return { ...(handlers?.length ? { handlers } : {}), service: String(doc.info?.title ?? path).replace(/ events$/, ''), doc };
 }
 let result;
 if (args.some(a => a.startsWith('-'))) report.error(`неизвестный аргумент: ${args.find(a => a.startsWith('-'))} (specscript routes [<каталог проекта | asyncapi.json> …] [--json])`, 'cli', 'cli.option');
