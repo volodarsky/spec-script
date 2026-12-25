@@ -51,6 +51,7 @@ export type Finding = {
   kind?: string;       // мутант с key (diff): вид различия — ключ находки
   steps?: [Step, Step];   // мутант с key (diff): шаг различия у модели и мутанта
   data?: PropertyData; // --property: записи до цепочки и после нарушения
+  weakThen?: true;     // --mutants, команда: различает уже сам сценарий — его then этого не проверяет
   read?: { input: string[]; filled: string };   // --mutants: представление или чтение по id — отличия от сценария и готовый файл черновика
   repeat?: string;                        // --mutants: команда, которая найдёт это снова
   verified?: boolean; problem?: string;   // --mutants: черновик загружен, проходит на модели и падает на мутации; иначе — почему нет
@@ -337,9 +338,11 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
   let tried = 0, scenarios = 0;
   const truncated: string[] = [];   // --property: цепочек больше бюджета — проверены первые
   const seen = new Map<string, Finding>(), props = opt.properties;
+  // нашёлся готовый сценарий, который различает мутацию сам, — новый вход не лучше (с key ищутся различия разных видов)
+  const enough = () => findings.length > 0 && (!!opt.first || !!opt.mutant && !opt.mutant.key && findings.some(f => f.weakThen));
   // поиск от одного действия: sc — сценарий (у сценария с шагами — его шаг-команда), prefix — шаги до него
   const search = (sc: CommandScenario, raw: Dict | undefined, point: SourcePoint | undefined, prefix: Move[], flowStep?: number, legend?: Map<string, Set<string>>) => {
-    if (opt.first && findings.length) return;
+    if (enough()) return;
     if (props && !props.affects(sc.when.command)) return;   // команда не меняет записей свойства
     const type = ownerOf(ir, sc.when.command)!, t0 = ir.aggregates[type];
     let initial: Dict | undefined, world: Dict = {}, base: Run;
@@ -363,6 +366,9 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
     scenarios++;
     const target = initial?.id as string | undefined;
     const sequences = sequencesOf(ir, files, sc, base, initial, world, opt, prefix);
+    const own: Move = { command: sc.when.command, args: sc.when.args, actor: sc.when.actor, as: sc.when.as, at: sc.when.at ?? DEFAULT_AT };
+    // сам сценарий: различие уже есть, а then его не проверяет — новый вход не нужен
+    if (opt.mutant && !opt.first) sequences.unshift({ sequence: [...prefix, own], changed: [] });
     if (props) {
       const action = { command: sc.when.command, args: sc.when.args, actor: sc.when.actor, as: sc.when.as, at: sc.when.at ?? DEFAULT_AT, ...(target ? { on: target } : {}) };
       const as = (xs: Move[]) => [...prefix, ...xs];
@@ -378,7 +384,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       }
     }
     for (const { sequence, changed } of sequences) {
-      if (opt.first && findings.length) return;
+      if (enough()) return;
       tried++;
       if (opt.observe) { opt.observe({ sc, raw, point, sequence, changed, target, flowStep }); continue; }
       const r = runSequence(ir, sc, point, sequence, props);
@@ -388,12 +394,14 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
         if (!d) continue;
         const kind = m.key?.(d, sequence) ?? '';
         const key = `mutant\u0000${m.id}\u0000${kind}`, prior = seen.get(key);
-        if (prior && prior.sequence.length <= sequence.length) { prior.also++; continue; }
+        // готовый сценарий, который различает сам, лучше нового входа, найденного раньше
+        const itself = !changed.length && isDeepStrictEqual(sequence, [...prefix, own]);
+        if (prior && !(itself && !prior.weakThen) && prior.sequence.length <= sequence.length) { prior.also++; continue; }
         const min = minimize(sequence, changed, x => { const y = mutantDiff(ir, m, sc, point, x); return !!y && (m.key?.(y, x) ?? '') === kind; });
         const again = runSequence(ir, sc, point, min.sequence), dd = mutantDiff(ir, m, sc, point, min.sequence, again)!;
         const at = min.sequence[dd.step - 1];
         const f: Finding = { scenario: sc.id, command: `${ownerOf(ir, at.command)}.${at.command}`, guarantee: { kind: 'mutant', id: m.id, text: `мутант отличим: ${m.description} (${m.id})` },
-          step: dd.step, changed: min.changed, sequence: min.sequence, outcome: again.outcome, mutant: dd.mutant, differ: dd.text,
+          step: dd.step, changed: min.changed, sequence: min.sequence, outcome: again.outcome, mutant: dd.mutant, differ: dd.text, ...(itself ? { weakThen: true as const } : {}),
           also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}), ...(m.key ? { kind, steps: dd.steps } : {}) };
         f.draft = draftOf(ir, raw, sc, f.sequence, f, m.n ?? 1, target, flowStep);
         contexts.set(f, { sc, point, target });
@@ -422,7 +430,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
     if (prefix.length) return;
     const action: Move = { command: sc.when.command, args: sc.when.args, actor: sc.when.actor, as: sc.when.as, at: sc.when.at ?? DEFAULT_AT };
     for (const v of givenVariations(ir, type, sc.when.command, sc.given as Dict, { self: initial, world: world as any, action }, legend, opt.pairs, opt.pairs || !!opt.mutant)) {
-      if (opt.first && findings.length) return;
+      if (enough()) return;
       const given = v.patch(sc.given as Dict), rawGiven = raw?.given ? v.patch(raw.given, true) : given;
       if (!given || !rawGiven) continue;
       tried++;
@@ -510,6 +518,7 @@ function findingText(ir: IR, f: Finding, tz: string) {
   const data = (title: string, w: PropertyData['before']) => [`  ${title}:`, ...Object.entries(w).flatMap(([t, rs]) => Object.entries(rs).map(([id, r]) =>
     `    ${labelOf(ir, t, t)} ${id}: ${Object.entries(r).map(([k, v]) => `${moneyLabel(labelOf(ir, `${t}.${k}`, k), ir.aggregates[t].fields[k])} — ${shownValue(ir, ir.aggregates[t].fields[k], v, { timezone: tz })}`).join(', ')}`))];
   return [`${f.scenario}${f.flowStep ? `, шаг ${f.flowStep}` : ''}: ${f.guarantee.text}`,
+    ...(f.weakThen ? ['  исходный сценарий уже различает: усильте then — новый не нужен'] : []),
     ...(f.data ? data('исходные данные', f.data.before) : []), ...inputLines(ir, f, tz).map(s => `  ${s}`), ...(f.data ? data(`после шага ${f.step}`, f.data.after) : []),
     `  модель: ${f.outcome.join(' → ')}`, ...(f.mutant ? [`  мутант: ${f.mutant.join(' → ')}`, `  различие: ${f.differ}`] : []), ...(f.go ? [`  Go (${f.backend === 'postgres' ? 'Postgres' : 'память'}): ${f.go.join(' → ')}`] : []), ...(f.also ? [`  ещё входов ${f.mutant ? 'отличают мутанта' : 'с той же гарантией'}: ${f.also}`] : [])].join('\n');
 }

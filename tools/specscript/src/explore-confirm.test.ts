@@ -1,6 +1,8 @@
 // node --test: проверенные черновики мутаций команд и набор из них (explore --mutants, M1 плана 1.49).
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { written } from './explore-confirm.ts';
@@ -17,4 +19,25 @@ test('lab: дробный параметр у границы и id, которы
   const r = JSON.parse(out).result;
   assert.deepEqual(r.findings.map((f: any) => [f.guarantee.id, f.verified, f.problem]), ids.map(id => [id, true, undefined]));
   assert.deepEqual(r.set.flatMap((x: any) => x.kills).sort(), ids);
+});
+
+test('сценарий уже различает мутацию, а then её не проверяет: совет — усилить then, и у того сценария, который различает сам', () => {
+  const root = mkdtempSync(join(tmpdir(), 'specscript-weak-')), vet = resolve(TOOLS, '../../examples/vetclinic'), dir = join(root, 'p');
+  try {
+    cpSync(vet, dir, { recursive: true, filter: f => !/\/(web|migrations|domain|tests)$/.test(f) });
+    // сумму в событии оплаты сценарии больше не проверяют — только само событие
+    const spec = join(dir, 'spec/invoice.scenarios.yaml'), text = readFileSync(spec, 'utf8'), weak = text.replace(/\{ PaymentReceived: \{(?:[^{}]|\{[^}]*\})*\} \}/g, 'PaymentReceived');
+    assert.notEqual(weak, text);
+    writeFileSync(spec, weak);
+    const ids = ['then', 'else'].map(x => `${x}:Invoice.Pay.@eventField.PaymentReceived.amount:0`);
+    const run = (...a: string[]) => spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'explore', '--mutants', '--only', ids.join(','), ...a], { cwd: dir, encoding: 'utf8', maxBuffer: 64 << 20 }).stdout;
+    const doc = JSON.parse(run('--json')), r = doc.result;
+    assert.ok(r, JSON.stringify(doc.diagnostics.slice(0, 3)));
+    const by = (id: string) => r.findings.find((f: any) => f.guarantee.id === id);
+    for (const id of ids) assert.deepEqual([by(id).weakThen, by(id).changed, by(id).sequence.length, by(id).verified], [true, [], 1, true], id);
+    // «всегда внесённое» отличима только там, где внесли больше остатка: такой сценарий уже есть
+    assert.match(by(ids[1]).scenario, /^inv\/pay-change/);
+    assert.match(by(ids[0]).differ, /events\[\d\]\.data\.amount/);
+    assert.match(run(), /исходный сценарий уже различает: усильте then — новый не нужен/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
