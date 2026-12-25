@@ -14,7 +14,7 @@ import { loadScenarioSet, traceCommand, stepDetail, traceFlow, type LoadedScenar
 import { compileModel } from './compile-model.ts';
 import { CODES } from './codes.ts';
 import { InputError, reportFor, type Report } from './diagnostics.ts';
-import { confirm, smallSet, written } from './explore-confirm.ts';
+import { confirm, smallSet, unseen, UNSEEN, written } from './explore-confirm.ts';
 import { mutantRead, searchReads } from './explore-reads.ts';
 import { givenVariations, nextCommands, OUTSIDER, stepVariations, type Action, type Change, type Variation } from './explore-inputs.ts';
 import { labelOf, momentText, moneyLabel, shownValue } from './labels.ts';
@@ -223,7 +223,8 @@ export function draftOf(ir: IR, raw: Dict | undefined, sc: CommandScenario, seq:
 // всего вида (у команды мутации своих сценариев нет: её достигают цепочки)
 // names — как назвать две модели в тексте различия (diff: «текущая», «база»), flip — мутант в тексте первым; key — различия, которые считаются разными
 // находками (diff: команда, исходы шага и место записи), без key — одна находка на мутанта
-export type Mutant = { id: string; description: string; ir: IR; n?: number; names?: [string, string]; flip?: boolean; key?: (d: MutantDifference, seq: Move[]) => string };
+export type Mutant = { id: string; description: string; ir: IR; n?: number; names?: [string, string]; flip?: boolean; key?: (d: MutantDifference, seq: Move[]) => string;
+  accept?: (f: Finding) => boolean; tired?: boolean };   // accept — годится ли находка; нет — поиск идёт дальше, пока не tired
 // steps — сам шаг различия у модели и у мутанта, если он выполнен в обеих
 export type MutantDifference = { step: number; text: string; mutant: string[]; model: string[]; path?: string; steps?: [Step, Step] };
 export type Options = { observe?: (c: Candidate) => void; pairs?: true; seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string;
@@ -339,7 +340,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
   const truncated: string[] = [];   // --property: цепочек больше бюджета — проверены первые
   const seen = new Map<string, Finding>(), props = opt.properties;
   // нашёлся готовый сценарий, который различает мутацию сам, — новый вход не лучше (с key ищутся различия разных видов)
-  const enough = () => findings.length > 0 && (!!opt.first || !!opt.mutant && !opt.mutant.key && findings.some(f => f.weakThen));
+  const enough = () => !!opt.mutant?.tired || findings.length > 0 && (!!opt.first || !!opt.mutant && !opt.mutant.key && findings.some(f => f.weakThen));
   // поиск от одного действия: sc — сценарий (у сценария с шагами — его шаг-команда), prefix — шаги до него
   const search = (sc: CommandScenario, raw: Dict | undefined, point: SourcePoint | undefined, prefix: Move[], flowStep?: number, legend?: Map<string, Set<string>>) => {
     if (enough()) return;
@@ -405,6 +406,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
           also: prior ? prior.also + 1 : 0, draft: '', ...(flowStep ? { flowStep } : {}), ...(m.key ? { kind, steps: dd.steps } : {}) };
         f.draft = draftOf(ir, raw, sc, f.sequence, f, m.n ?? 1, target, flowStep);
         contexts.set(f, { sc, point, target });
+        if (opt.mutant.accept?.(f) === false) continue;
         if (prior) findings[findings.indexOf(prior)] = f; else findings.push(f);
         seen.set(key, f);
         continue;
@@ -448,6 +450,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
           step: d.step, changed: v.changed, sequence: seq, outcome: r.outcome, mutant: d.mutant, differ: d.text, also: 0, draft: '', given: rawGiven, ...(m.key ? { kind, steps: d.steps } : {}) };
         f.draft = draftOf(ir, raw2, sc2, seq, f, m.n ?? 1, target);
         contexts.set(f, { sc: sc2, point, target });
+        if (opt.mutant.accept?.(f) === false) continue;
         findings.push(f); seen.set(key, f);
         continue;
       }
@@ -651,16 +654,29 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
     }
     if (!where) { mutants.push({ ...base, status: 'not-searched', tried: 0, reason: 'мутация не в команде, представлении или правиле чтения' }); continue; }
     const mutant: Mutant = { id: res.id, description: res.description, ir: mut, n: mutants.length + 1 };
+    // then видит не каждое различие (пустая строка и нет значения для него одно): такой вход пропускаем и ищем дальше;
+    // не нашли лучше — остаётся первый, с причиной
+    const check = (f: Finding) => {
+      const at = contexts.get(f)!, own = ownerOf(ir, at.sc.when.command), types = f.sequence.map(m => ownerOf(ir, m.command)!);
+      const x = confirm(ir, mut, f.draft, files, types, f.sequence.map((m, i) => m.on ?? (types[i] === own && m.step === undefined ? at.target : undefined)), runSequence(ir, at.sc, at.point, f.sequence).steps, runSequence(mut, at.sc, at.point, f.sequence).steps);
+      return x;
+    };
+    let blind: Finding | undefined, hidden = 0;
+    mutant.accept = f => {
+      if ((check(f) as { problem?: string }).problem !== UNSEEN) return true;
+      blind ??= f; mutant.tired = ++hidden >= 30;
+      return false;
+    };
     let r = explore(ir, structuredClone(files), { ...opt, command: `${where.type}.${where.command}`, mutant }, tz);
     const own = r.scenarios > 0;
     if (!r.scenarios && opt.scenario === undefined) r = explore(ir, structuredClone(files), { ...opt, command: undefined, type: where.type, mutant }, tz);
     tried += r.tried; scenarios += r.scenarios;
     for (const s of r.skipped) if (!skipped.some(x => x.scenario === s.scenario)) skipped.push(s);
+    if (!r.findings.length && blind) r.findings.push(blind);
     for (const f of r.findings) {
-      const at = contexts.get(f)!, own = ownerOf(ir, at.sc.when.command), types = f.sequence.map(m => ownerOf(ir, m.command)!);
-      const x = confirm(ir, mut, f.draft, files, types, f.sequence.map((m, i) => m.on ?? (types[i] === own && m.step === undefined ? at.target : undefined)), runSequence(ir, at.sc, at.point, f.sequence).steps, runSequence(mut, at.sc, at.point, f.sequence).steps);
+      const x = check(f);
       f.verified = !('problem' in x);
-      if ('problem' in x) { f.problem = x.problem; continue; }
+      if ('problem' in x) { f.problem = f === blind ? unseen(mutantDiff(ir, mutant, contexts.get(f)!.sc, contexts.get(f)!.point, f.sequence)?.path) : x.problem; continue; }
       drafts.push({ id: x.id, loaded: x.loaded, size: x.filled.length, filled: x.filled }); irs.push({ id: res.id, ir: mut });
       f.draft = [...f.draft.split('\n').filter(l => /^# (черновик|модель|мутант)/.test(l)), '# then — ответ текущей модели, а не требование: верно ли это поведение, решает человек', stringifyYaml([x.body], { lineWidth: 0 })].join('\n');
     }

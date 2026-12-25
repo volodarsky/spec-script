@@ -8,6 +8,8 @@ import { reportFor } from './diagnostics.ts';
 import type { Dict, IR } from './lib.ts';
 import type { Step } from './simulator/simulator.ts';
 
+/** Черновик верен, но мутация его тоже проходит: различие есть, а then его не видит. */
+export const UNSEEN = 'различие не выражается ожиданиями сценария';
 export type Confirmed = { id: string; body: Dict; filled: string; loaded: LoadedScenarios[] };
 const load = (ir: IR, text: string) => {
   const path = 'draft.scenarios.yaml', inner = reportFor('coverage', true), loaded = loadScenarioSet(inner, [path], ir, new Map([[path, text]]));
@@ -34,7 +36,7 @@ export function expectation(ir: IR, type: string, a: Step, b: Step | undefined, 
   const then = answer(ir, type, a, target);
   if (a.error || !b || b.error) return then;
   for (const [t, records] of Object.entries<Dict>(a.states)) for (const [id, r] of Object.entries<Dict>(records)) {
-    const d = differing(ir.aggregates[t].fields, r, (b.states[t] as any)?.[id]);
+    const d = differing({ ...ir.aggregates[t].fields, ...ir.aggregates[t].derived }, r, (b.states[t] as any)?.[id]);
     if (!Object.keys(d).length) continue;
     const list = then[t] === undefined ? [] : [then[t]].flat() as Dict[], several = Object.keys(records).length > 1, own = list.find(x => x.id === undefined || x.id === id);
     if (own) Object.assign(own, d); else list.push({ ...(several ? { id } : {}), ...d });
@@ -42,7 +44,7 @@ export function expectation(ir: IR, type: string, a: Step, b: Step | undefined, 
   }
   const seen = new Map<string, number>();
   for (const [i, c] of a.created.entries()) {
-    const n = seen.get(c.type) ?? 0, d = differing(ir.aggregates[c.type].fields, c.state, b.created[i]?.type === c.type ? b.created[i].state : undefined);
+    const n = seen.get(c.type) ?? 0, d = differing({ ...ir.aggregates[c.type].fields, ...ir.aggregates[c.type].derived }, c.state, b.created[i]?.type === c.type ? b.created[i].state : undefined);
     seen.set(c.type, n + 1);
     if (isDeepStrictEqual(a.created, b.created)) continue;
     Object.assign((then.created as any)[c.type][n], d);
@@ -51,8 +53,20 @@ export function expectation(ir: IR, type: string, a: Step, b: Step | undefined, 
     const x: any = b.events[i], d = x?.name === e.name ? differing((ir.events as any)[e.name], e.data ?? {}, x.data) : {};
     return Object.keys(d).length ? { [e.name]: d } : e.name;
   });
-  if (!isDeepStrictEqual(a.notified, b.notified)) then.notified = a.notified.map((n: any) => ({ to: n.to, text: n.text }));
+  // те же события в другом порядке: сами имена порядка не проверяют
+  const names = (s: Step) => s.events.map((e: any) => e.name as string);
+  if (!isDeepStrictEqual(names(a), names(b)) && isDeepStrictEqual(names(a).sort(), names(b).sort())) then.eventsInOrder = true;
+  if (!isDeepStrictEqual(a.notified, b.notified)) then.notified = a.notified.map((n: any) => Object.fromEntries(['to', 'text', 'link', 'key'].filter(k => n[k] !== undefined && n[k] !== null).map(k => [k, n[k]])));
+  const keys = (s: Step) => [...new Set(s.withdrawn)].sort();
+  if (!isDeepStrictEqual(keys(a), keys(b))) then.withdrawn = keys(a);
   return then;
+}
+
+/** Что различается, если then этого не проверяет: по месту первого различия (states.…, created[…], events[…]). */
+export function unseen(path: string | undefined): string {
+  const part = /^\w+/.exec(path ?? '')?.[0];
+  return `then это различие не проверяет: ${part === 'created' ? 'порядок созданных записей разных видов или их внутренние поля' : part === 'events' ? 'порядок или устройство данных событий' : part === 'notified' || part === 'withdrawn' ? 'порядок или состав уведомлений'
+    : part === 'states' ? 'внутреннее поле записи' : part === 'ensures' ? 'постусловие (@ensures)' : 'оно внутри модели'}`;
 }
 
 /** draft — черновик explore с пустыми then; steps — ответы модели и мутации по шагам последовательности. */
@@ -66,7 +80,7 @@ export function confirm(ir: IR, mutant: IR, draft: string, files: LoadedScenario
     const filled = stringify({ title: 'Черновик', sections: { [body.section as string]: section }, scenarios: [body] }, { lineWidth: 0 }), { loaded, bad } = load(ir, filled);
     if (bad) return { problem: bad };
     if (scenarioFailures(ir, loaded).length) return { problem: 'черновик не проходит на модели' };
-    if (!scenarioFailures(mutant, loaded).includes(body.id as string)) return { problem: 'различие не выражается ожиданиями сценария' };
+    if (!scenarioFailures(mutant, loaded).includes(body.id as string)) return { problem: UNSEEN };
     return { id: body.id as string, body, filled, loaded };
   };
   const first = attempt();

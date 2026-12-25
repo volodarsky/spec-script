@@ -5,7 +5,11 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writ
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { written } from './explore-confirm.ts';
+import { loadScenarioSet } from './check.ts';
+import { reportFor } from './diagnostics.ts';
+import { expectation, unseen, written } from './explore-confirm.ts';
+import { explore, type Mutant } from './explore.ts';
+import { parseIR } from './lib.ts';
 
 const TOOLS = resolve(import.meta.dirname, '..');
 
@@ -98,4 +102,44 @@ test('смена владельца и вторая связанная запи�
     assert.deepEqual([second?.verified, second?.changed.map((c: any) => c.why)], [true, ['другая запись Doc']], JSON.stringify(doc.result.mutants));
     assert.match(second.draft, /copyId: doc-1_2/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('вход, который не принят (then его различия не видит), пропускается: поиск идёт дальше и останавливается по пределу', () => {
+  const dir = resolve(TOOLS, '../../examples/vetclinic'), ir = parseIR(readFileSync(join(dir, 'out/model.ir.json'), 'utf8'), 'модель'), mut = structuredClone(ir);
+  // мутация: сумма к оплате не ограничена остатком
+  mut.aggregates.Invoice.commands.Pay.guards = [];
+  const was = process.cwd();
+  process.chdir(dir);
+  try {
+    const search = (accept?: Mutant['accept'], stop?: (m: Mutant) => void) => {
+      const m: Mutant = { id: 'm', description: 'проба', ir: mut, ...(accept && { accept: f => { stop?.(m); return accept(f); } }) };
+      return explore(ir, loadScenarioSet(reportFor('coverage', true), ['spec/invoice.scenarios.yaml'], ir), { seed: 1, budget: 20, depth: 1, command: 'Invoice.Pay', mutant: m }, 'Europe/Moscow');
+    };
+    const first = search().findings[0]!;
+    assert.ok(first);
+    const refused: string[] = [], other = search(f => { const k = JSON.stringify(f.sequence, (_, v) => (typeof v === 'bigint' ? String(v) : v)); if (refused.length < 3) { refused.push(k); return false; } return true; });
+    assert.equal(refused.length, 3);
+    assert.equal(other.findings.length, 1);
+    let asked = 0;
+    const none = search(() => { asked++; return false; }, m => { m.tired = asked >= 4; });
+    assert.deepEqual([none.findings.length, asked], [0, 5]);
+  } finally { process.chdir(was); }
+});
+
+test('чего then не видит — названо по месту различия', () => {
+  assert.match(unseen('created[1].type'), /порядок созданных записей/);
+  assert.match(unseen('states.Doc.doc-1.meta'), /внутреннее поле записи/);
+  assert.match(unseen(undefined), /внутри модели/);
+});
+
+test('then черновика записывает порядок событий, снятые уведомления, ссылку уведомления и вычисляемое поле', () => {
+  const ir: any = { aggregates: { Doc: { stateField: 'status', fields: { id: { type: 'string' }, status: { type: 'enum' } }, derived: { late: { type: 'boolean' } } } }, events: { A: {}, B: {} } };
+  const step = (o: any) => ({ states: { Doc: { d: { id: 'd', status: 'Open', late: false } } }, created: [], events: [], notified: [], withdrawn: [], ...o });
+  const then = (a: any, b: any) => expectation(ir, 'Doc', step(a), step(b), 'd');
+  assert.equal(then({ events: [{ name: 'A' }, { name: 'B' }] }, { events: [{ name: 'B' }, { name: 'A' }] }).eventsInOrder, true);
+  assert.equal(then({ events: [{ name: 'A' }] }, { events: [] }).eventsInOrder, undefined);
+  assert.deepEqual(then({ withdrawn: ['b', 'a', 'a'] }, {}).withdrawn, ['a', 'b']);
+  assert.deepEqual(then({}, { withdrawn: ['a'] }).withdrawn, []);
+  assert.deepEqual(then({ notified: [{ to: 'u', text: 't', link: '/x', key: 'k' }] }, {}).notified, [{ to: 'u', text: 't', link: '/x', key: 'k' }]);
+  assert.equal((then({}, { states: { Doc: { d: { id: 'd', status: 'Open', late: true } } } }).Doc as any).late, false);
 });
