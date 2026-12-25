@@ -9,11 +9,11 @@ import { loadScenarioSet, observeRead, scenarioFailures, type LoadedScenarios } 
 import type { SourcePoint } from './command-ir.ts';
 import { reportFor } from './diagnostics.ts';
 import { OUTSIDER } from './explore-inputs.ts';
-import { idKinds, nextId, resolveScenarioIds, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
+import { DEFAULT_AT, idKinds, idNumber, idPrefixes, nextId, resolveScenarioIds, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
 
 type ReadCase = QueryScenario | ReadScenario;
 type Edit = { text: string; order: number; apply: (sc: ReadCase) => void };
-export type ReadFinding = { scenario: string; input: string[]; model: string; mutant: string; weakThen?: true; draft: string; filled: string };
+export type ReadFinding = { scenario: string; action: { command: string; args: Dict; actor: string; as?: string; at: string }; input: string[]; model: string; mutant: string; weakThen?: true; draft: string; filled: string };
 export type ReadSearch = { tried: number; scenarios: number; finding?: ReadFinding; reason?: string };
 
 /** Где мутация: представление (view) или правило чтения вида. */
@@ -153,8 +153,13 @@ export function searchReads(ir: IR, mutant: IR, where: { type: string; view?: st
     const head: Dict = view ? { ...rawAct, [view]: isDeepStrictEqual(act, { ...base, actor: act.actor, as: act.as, at: act.at }) && rawAct[view] !== undefined ? rawAct[view] : (act as any).args } : { ...rawAct };
     head.by = act.actor;
     for (const k of ['as', 'at'] as const) if (act[k] !== base[k]) head[k] = act[k];
+    // id записи — как пишет автор: visit_1, а не ключ базы
+    const kinds = idKinds(ir), prefix = idPrefixes(ir), written = (t: string, id: unknown) => { const k = prefix[t] && idNumber(kinds[t], String(id)); return k ? `${prefix[t]}_${k}` : id; };
+    if (then.ids) then.ids = (then.ids as unknown[]).map(i => written(type, i));
+    else if (d.a.state) (then[type] as Dict).id = written(type, d.a.state.id);
+    const given = (t: string, r: Dict) => (r.id === undefined ? r : { ...r, id: written(t, r.id) });
     const body: Dict = { id: `${x.sc.id}~mutant-${n}`, section: x.sc.section, title: `Черновик: ${x.sc.title}`,
-      given: touched || !x.raw ? Object.fromEntries(Object.entries(sc.given).map(([t, rs]) => [t, rs.length === 1 ? rs[0] : rs])) : x.raw.given, [view ? 'query' : 'read']: head, then };
+      given: touched || !x.raw ? Object.fromEntries(Object.entries(sc.given).map(([t, rs]) => [t, rs.length === 1 ? given(t, rs[0]) : rs.map(r => given(t, r))])) : x.raw.given, [view ? 'query' : 'read']: head, then };
     const section = (x.f as any).sections?.[x.sc.section] ?? { title: x.sc.section };
     const filled = stringify({ title: 'Черновик', sections: { [x.sc.section]: section }, scenarios: [body] }, { lineWidth: 0 });
     // целиком: загрузчик, прогон на модели и на мутации; падать мутация должна на этом сценарии
@@ -162,8 +167,9 @@ export function searchReads(ir: IR, mutant: IR, where: { type: string; view?: st
     if (bad) { unconfirmed = bad.message; return; }
     if (scenarioFailures(ir, loaded).length) { unconfirmed = 'черновик не проходит на модели'; return; }
     if (!scenarioFailures(mutant, loaded).includes(body.id as string)) { unconfirmed = 'различие не выражается ожиданиями сценария'; return; }
-    const draft = [`# черновик explore: мутация ${id}`, `# модель: ${answerText(d.a)}`, `# мутант: ${answerText(d.b)}`, '# then — ответ текущей модели, а не требование: верно ли это поведение, решает человек', stringify([body], { lineWidth: 0 })].join('\n');
-    return { scenario: x.sc.id, input: edits.map(e => e.text), model: answerText(d.a), mutant: answerText(d.b), ...(edits.length ? {} : { weakThen: true as const }), draft, filled };
+    const draft = [`# черновик explore: мутант отличим: ${id}`, `# модель: ${answerText(d.a)}`, `# мутант: ${answerText(d.b)}`, '# then — ответ текущей модели, а не требование: верно ли это поведение, решает человек', stringify([body], { lineWidth: 0 })].join('\n');
+    const action = { command: view ?? '@readGuard', args: view ? ((act as any).args ?? {}) as Dict : { id: (act as any).id }, actor: act.actor, ...(act.as !== undefined ? { as: act.as } : {}), at: act.at ?? DEFAULT_AT };
+    return { scenario: x.sc.id, action, input: edits.map(e => e.text), model: answerText(d.a), mutant: answerText(d.b), ...(edits.length ? {} : { weakThen: true as const }), draft, filled };
   };
   // 0: готовый пример уже различает, а then этого не проверяет; затем одно отличие, затем два
   for (const x of cases) if (run(x.sc, x.point)) { const f = confirmed(x, []); if (f) return { tried, scenarios: cases.length, finding: f }; }

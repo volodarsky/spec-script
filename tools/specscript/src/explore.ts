@@ -626,7 +626,7 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
     if (read) {
       const r = searchReads(ir, mut, read, structuredClone(files), res.id, [m.expr!], opt.budget, mutants.length + 1), f = r.finding;
       tried += r.tried; scenarios += r.scenarios;
-      if (f) findings.push({ scenario: f.scenario, command: `${read.type}.${read.view ?? '@readGuard'}`, guarantee: { kind: 'mutant', id: res.id, text: `мутант отличим: ${res.description}` }, step: 1, changed: [], sequence: [],
+      if (f) findings.push({ scenario: f.scenario, command: `${read.type}.${read.view ?? '@readGuard'}`, guarantee: { kind: 'mutant', id: res.id, text: `мутант отличим: ${res.description}` }, step: 1, changed: [], sequence: [f.action],
         outcome: [f.model], also: 0, draft: f.draft, mutant: [f.mutant], differ: f.weakThen ? 'исходный сценарий уже различает — then этого не проверяет' : f.input.join('; '), read: { input: f.input, filled: f.filled } });
       mutants.push({ ...base, status: f ? 'distinguished' : 'not-distinguished', tried: r.tried, ...(r.reason ? { reason: r.reason } : {}) });
       continue;

@@ -351,6 +351,7 @@
               "also": { "$ref": "#/definitions/count" }, "draft": { "type": "string" },
               "flowStep": { "$ref": "#/definitions/count" }, "backend": { "enum": ["memory", "postgres"] }, "go": { "$ref": "#/definitions/strings" },
               "mutant": { "$ref": "#/definitions/strings" }, "differ": { "type": "string" },
+              "read": { "type": "object", "required": ["input", "filled"], "properties": { "input": { "$ref": "#/definitions/strings" }, "filled": { "type": "string" } } },
               "data": { "type": "object", "required": ["record", "before", "after"], "properties": { "record": { "type": "string" }, "before": { "type": "object" }, "after": { "type": "object" } } }
             }
           } },
