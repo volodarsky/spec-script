@@ -69,9 +69,9 @@ test('совпадения темы мало: формат, поля, типы, 
 test('команда routes: код выхода, код диагностики, ошибки аргументов', () => {
   const run = (...a: string[]) => { const r = spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', ...a, '--json'], { cwd: LAB, encoding: 'utf8' }); return { status: r.status, d: JSON.parse(r.stdout) }; };
   const file = (name: string, doc: unknown) => { const f = join(dir, name); writeFileSync(f, typeof doc === 'string' ? doc : JSON.stringify(doc)); return f; };
-  const good: { status: number | null; d: any } = run(file('ok.json', sender()));
+  const good = run(file('ok.json', sender()));
   const validate = new Ajv().compile(JSON.parse(readFileSync(new URL('../docs/cli-report-v1.schema.json', import.meta.url), 'utf8')));
-  assert.ok(validate(good.d), JSON.stringify(validate.errors));
+  assert.equal(validate(good.d) as boolean, true, JSON.stringify(validate.errors));
   assert.deepEqual([good.status, good.d.result.services, good.d.diagnostics], [0, ['lab', 'registry'], []]);
   const bad = run(file('bad.json', sender(d => { delete d.components.schemas.Sent.properties.reading; })));
   assert.deepEqual([bad.status, bad.d.diagnostics.map((x: any) => x.code)], [1, ['routes.mismatch']]);
