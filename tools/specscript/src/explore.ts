@@ -421,7 +421,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
     // связанные записи (план 1.17, D6): то же действие при изменённом поле записи по ссылке в given; черновик — с этим given
     if (prefix.length) return;
     const action: Move = { command: sc.when.command, args: sc.when.args, actor: sc.when.actor, as: sc.when.as, at: sc.when.at ?? DEFAULT_AT };
-    for (const v of givenVariations(ir, type, sc.when.command, sc.given as Dict, { self: initial, world: world as any, action }, legend, opt.pairs)) {
+    for (const v of givenVariations(ir, type, sc.when.command, sc.given as Dict, { self: initial, world: world as any, action }, legend, opt.pairs, opt.pairs || !!opt.mutant)) {
       if (opt.first && findings.length) return;
       const given = v.patch(sc.given as Dict), rawGiven = raw?.given ? v.patch(raw.given, true) : given;
       if (!given || !rawGiven) continue;

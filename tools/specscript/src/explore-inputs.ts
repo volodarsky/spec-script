@@ -150,12 +150,21 @@ export function stepVariations(ir: IR, type: string, name: string, ctx: StepCont
     const day = dateOf(ctx.action.at), clocks = [...text.matchAll(/["'](\d\d:\d\d)["']/g)].map(m => m[1]).filter(t => HHMM.test(t));
     if (/\bstartOfDay\(/.test(text)) clocks.push('00:00');
     if (/\b(atTime|startOfDay)\(/.test(text)) for (const t of new Set(clocks)) for (const d of [-1000, 0]) moved(Date.parse(atTime(day, t)) + d, `граница ${t}`);
-    // срок в месяцах — день границы и соседние, день месяца — само число и соседние
-    for (const m of text.matchAll(/addMonths\(self\.(\w+), (-?\d+)\)/g)) {
-      const from = self[m[1]!];
+    // срок от поля записи в днях или месяцах — день границы и соседние; рабочие дни — ещё и дни рядом: календарь здесь неизвестен
+    for (const m of text.matchAll(/(addDays|addMonths|addWorkDays)\((?:self\.(\w+)|date\(self\.(\w+)\)), (-?\d+)\)/g)) {
+      const from = self[(m[2] ?? m[3])!], n = Number(m[4]);
       if (typeof from !== 'string') continue;
-      let edge = ''; try { edge = addMonths(from, BigInt(m[2]!)); } catch { continue; }   // вне 0001–9999 годов
-      for (const d of [-1, 0, 1]) moved(Date.parse(atTime(edge, '12:00')) + d * 1440 * MIN, `граница ${m[0]}`);
+      const start = m[3] ? dateOf(from) : from;
+      let edge = start;
+      if (m[1] === 'addMonths') try { edge = addMonths(start, BigInt(n)); } catch { continue; }   // вне 0001–9999 годов
+      const noon = Date.parse(atTime(edge, '12:00')) + (m[1] === 'addMonths' ? 0 : n * 1440 * MIN);
+      const near = m[1] === 'addWorkDays' ? [-4, -3, -2, -1, 0, 1, 2, 3, 4] : [-1, 0, 1];
+      for (const d of near) moved(noon + d * 1440 * MIN, `граница ${m[0]}`);
+    }
+    // рабочие часы от момента записи — у границы и после ночи или выходных
+    for (const m of text.matchAll(/workHoursBetween\(self\.(\w+), now\)\s*(?:<=|>=|<|>|==|!=)\s*(\d+)/g)) {
+      const from = Date.parse(self[m[1]!]), n = Number(m[2]);
+      if (Number.isFinite(from)) for (const h of [n - 1, n, n + 1, n + 24, n + 72]) moved(from + h * 60 * MIN, `граница ${m[0]}`);
     }
     for (const m of text.matchAll(/dayOfMonth\(date\(now\)\)\s*(?:<=|>=|<|>|==|!=)\s*(?:self\.(\w+)|(\d+))/g)) {
       const n = Number(m[1] ? self[m[1]] : m[2]);
@@ -235,7 +244,7 @@ export function nextCommands(ir: IR, type: string, status: string): { name: stri
 // patch — правка given: и разобранного (записи вида — список), и записанного в файле (объект или список)
 // raw — given из файла: id — как в сценарии (по легенде «id домена → запись в сценарии»); иначе — разобранный, id домена
 export type GivenVariation = { action?: Partial<Action>; patch: (given: Dict, raw?: boolean) => Dict | undefined; changed: Change[] };
-export function givenVariations(ir: IR, type: string, name: string, given: Dict | undefined, ctx: StepContext, legend?: Map<string, Set<string>>, pairs = false): GivenVariation[] {
+export function givenVariations(ir: IR, type: string, name: string, given: Dict | undefined, ctx: StepContext, legend?: Map<string, Set<string>>, pairs = false, wide = pairs): GivenVariation[] {
   if (!given || typeof given !== 'object' || 'use' in given) return [];
   const agg = ir.aggregates[type], cmd = agg.commands[name];
   // условия и эффекты (staff.position == 'Vet' ? … в set): что читает команда
@@ -257,6 +266,15 @@ export function givenVariations(ir: IR, type: string, name: string, given: Dict 
     const patch = (g: Dict, raw = false) => Object.entries(set).reduce<Dict | undefined>((acc, [f, val]) => acc && patchGiven(acc, type, raw ? shownIn(acc) : selfId, f, val), g);
     if (patch(given)) out.push({ patch, changed: Object.entries(set).filter(([f, val]) => JSON.stringify(val) !== JSON.stringify(ctx.self![f]))
       .map(([f, val]) => ({ dim: 'given', key: `${type}.${shownIn(given)}.${f}`, from: ctx.self![f], to: val, why: `input.${key} — только в self.${L}` })) });
+  }
+  // литералы, с которыми условие сравнивает поле: previous.note != ''
+  const literalsOf = (path: string) => [...text.matchAll(new RegExp(`\\b${path.replace('.', '\\.')}\\s*[!=]=\\s*(['"])((?:(?!\\1)[^\\\\])*)\\1`, 'g'))].map(m => m[2]!);
+  // необязательное поле записи, наличие которого проверяет условие: has(self.closedAt) — без него
+  if (wide && typeof selfId === 'string') for (const f of new Set([...text.matchAll(/has\(self\.(\w+)\)/g)].map(m => m[1]))) {
+    const cur = ctx.self![f];
+    if (cur === undefined || cur === null || !agg.fields[f]?.optional) continue;
+    const shownIn = formsOf(type, selfId), patch = (g: Dict, raw = false) => patchGiven(g, type, raw ? shownIn(g) : selfId, f, null);
+    if (patch(given)) out.push({ patch, changed: [{ dim: 'given', key: `${type}.${shownIn(given)}.${f}`, from: cur, to: null, why: `has(self.${f})` }] });
   }
   // участник — только в одном из списков, которые читает условие (actor.id in clinic.managerIds), и в каждой роли из @by:
   // одной ролью или одной записью такого исхода не получить
@@ -280,6 +298,13 @@ export function givenVariations(ir: IR, type: string, name: string, given: Dict 
         .map(([f, val]): Change => ({ dim: 'given', key: `${at.aggregate}.${shownIn(given)}.${f}`, from: at.record[f], to: val, why: `участник — только в ${alias}.${L}` }));
       for (const actor of cmd.actors) if (actor !== 'System') out.push({ patch, action: { actor }, changed: [...lists, ...(actor !== ctx.action.actor ? [{ dim: 'role' as const, from: ctx.action.actor, to: actor, why: 'роль из @by' }] : [])] });
     }
+  }
+  // числа связанных записей, которые читает команда: их сравнивают между собой (a.free < b.free) — границы у каждого
+  const numbers = new Set<bigint>();
+  const relatedId = (alias: string) => { const c = (cmd as any).relations?.[alias], r = agg.relations?.[alias] as any; return c ? { aggregate: c.aggregate, id: ctx.action.args[c.param] } : r?.field && !r.many ? { aggregate: r.aggregate, id: ctx.action.args[r.field] ?? ctx.self?.[r.field] } : undefined; };
+  if (wide) for (const [, alias, field] of text.matchAll(/\b([a-z]\w*)\.(\w+)\b(?!\s*\()/g)) {
+    const at = relatedId(alias!), v = at && ir.aggregates[at.aggregate]?.fields[field!]?.type === 'int' ? ctx.world[at.aggregate]?.[at.id as string]?.[field!] : undefined;
+    if (typeof v === 'bigint' || Number.isSafeInteger(v)) for (const d of [-1n, 0n, 1n]) numbers.add(BigInt(v as number) + d);
   }
   for (const m of text.matchAll(/\b([a-z]\w*)\.(\w+)\b(?!\s*\()/g)) {
     const [, alias, field] = m;
@@ -305,7 +330,8 @@ export function givenVariations(ir: IR, type: string, name: string, given: Dict 
     const values: unknown[] = f.type === 'enum' ? (f.values ?? []).filter((v: string) => v !== cur)
       : f.type === 'list' ? (Array.isArray(cur) && cur.length ? [[]] : [])
       : target ? (other ? [other] : [])
-      : f.type === 'string' ? (cur !== OUTSIDER ? [OUTSIDER] : []) : [];
+      : f.type === 'string' ? [...(cur !== OUTSIDER ? [OUTSIDER] : []), ...(wide ? literalsOf(`${alias}.${field}`).filter(v => v !== cur) : [])]
+      : f.type === 'int' && wide ? [...numbers].filter(n => String(n) !== String(cur) && n >= scenarioRange(f)[0] && n <= scenarioRange(f)[1]).map(canonInt) : [];
     for (const v of values) {
       const patch = (g: Dict, raw = false) => patchGiven(g, rel.aggregate, raw ? shownIn(g) : id as string, field!, target && !raw ? otherId : v);
       if (patch(given)) out.push({ patch, changed: [{ dim: 'given', key: `${rel.aggregate}.${shown}.${field}`, from: target ? curShown : cur, to: v, why: `условие читает ${alias}.${field}` }] });
@@ -319,7 +345,7 @@ export function patchGiven(given: Dict, aggregate: string, id: string, field: st
   if (cur === undefined) { g[aggregate] = { id, [field]: value }; return g; }
   if (Array.isArray(cur)) {
     let i = cur.findIndex((r: Dict) => r?.id === id);
-    if (i < 0 && cur.length === 1 && cur[0]?.id === undefined) i = 0;   // запись без id — образец вида с этим id
+    if (i < 0 && cur.filter((r: Dict) => r?.id === undefined).length === 1) i = cur.findIndex((r: Dict) => r?.id === undefined);   // запись без id — образец вида с этим id
     if (i < 0) { cur.push({ id, [field]: value }); return g; }
     cur[i] = { ...cur[i], [field]: value };
     return g;

@@ -142,6 +142,27 @@ test('explore: для @bigint доступны оба предела и сосе
     assert.ok(values.includes(n), String(n));
 });
 
+test('explore, входы: границы срока в днях, рабочих днях и рабочих часах; необязательное поле — без него', () => {
+  const at = (type: string, name: string, self: any, now: string) => to(stepVariations(lab, type, name, { self, world: {} as any, action: { args: {}, actor: 'Clerk', at: now } }), 'at');
+  const archive = at('Case', 'Archive', { id: 'c', closedAt: '2026-10-01T09:00:00Z' }, '2026-11-05T09:00:00Z');
+  for (const d of ['2026-10-30', '2026-10-31', '2026-11-01']) assert.ok(archive.some(x => String(x).startsWith(d)), `${d}: ${archive}`);
+  const extension = at('Case', 'RequestExtension', { id: 'c', deadlineAt: '2026-11-13T20:59:59Z' }, '2026-11-02T07:00:00Z');
+  for (const d of ['2026-11-12', '2026-11-13']) assert.ok(extension.some(x => String(x).startsWith(d)), `${d}: ${extension}`);
+  assert.ok(at('Ticket', 'Remind', { id: 't', remindedAt: '2026-11-06T07:00:00Z' }, '2026-11-09T07:00:00Z').includes('2026-11-06T11:00:00Z'));
+  const given = { Case: { status: 'Closed' } }, self = { id: 'c', closedAt: '2026-10-01T09:00:00Z' }, ctx = { self, world: { Case: { c: self } } as any, action: { args: {}, actor: 'Clerk' } };
+  const without = (pairs: boolean) => givenVariations(lab, 'Case', 'Archive', given, ctx, undefined, pairs).find(v => v.changed[0].why === 'has(self.closedAt)');
+  // связанная запись: литерал условия (previous.note != '') и числа рядом с теми, с которыми её сравнивают; запись без id — рядом с другой
+  const p6 = { id: 'period_2026', previousId: 'period_2025' }, p5 = { id: 'period_2025', note: 'год' }, periods = { Period: [{ status: 'Active', previousId: 'period_2025' }, { id: 'period_2025' }] };
+  const rename = givenVariations(lab, 'Period', 'RenamePeriod', periods, { self: p6, world: { Period: { period_2026: p6, period_2025: p5 } } as any, action: { args: { note: 'x' }, actor: 'Clerk' } }, undefined, false, true);
+  const patched = (k: string, to: unknown) => rename.find(v => v.changed[0].key === k && v.changed[0].to === to)?.patch(periods);
+  assert.deepEqual(patched('Period.period_2025.note', ''), { Period: [{ status: 'Active', previousId: 'period_2025' }, { id: 'period_2025', note: '' }] });
+  assert.deepEqual(patched('Period.period_2026.previousId', null), { Period: [{ status: 'Active', previousId: null }, { id: 'period_2025' }] });
+  const pools = { Pool: [{ id: 'pool_1', free: 10 }, { id: 'pool_2', free: 6 }] };
+  const deal = givenVariations(lab, 'Deal', 'CreateDeal', pools, { world: { Pool: { pool_1: pools.Pool[0], pool_2: pools.Pool[1] } } as any, action: { args: { aId: 'pool_1', bId: 'pool_2' }, actor: 'Clerk' } }, undefined, false, true);
+  assert.deepEqual(deal.filter(v => v.changed[0].key === 'Pool.pool_1.free').map(v => v.changed[0].to), [9, 11, 5, 6, 7]);
+  assert.deepEqual([without(false), without(true)!.patch(given)], [undefined, { Case: { status: 'Closed', closedAt: null } }]);
+});
+
 test('explore, входы: время — у границы срока в месяцах и у дня месяца (#27)', () => {
   // настоящая модель с подменёнными условиями: Appointment.Cancel ветклиники и поля срока
   const ir: any = structuredClone(vet), a = ir.aggregates.Appointment;
