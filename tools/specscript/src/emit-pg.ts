@@ -122,7 +122,7 @@ function structToRow(t: Table, s: OptionalStruct, xs: OptionalStruct[], cols: Co
 }
 function structFromRow(t: Table, s: OptionalStruct, xs: OptionalStruct[], cols: Column[], v: string, r: string): string {
   const l = level(s, xs, cols), at = [v, ...s.path.map(pascal)].join('.');
-  return `if ${r}.${goName(s.presence!.name)} != nil {\n${at} = &domain.${s.model}{}\n` + l.cols.map(c => {
+  return `if ${s.presence.map(c => `${r}.${goName(c.name)} != nil`).join(' || ')} {\n${at} = &domain.${s.model}{}\n` + l.cols.map(c => {
     if (c.json) return `fromJSON(${r}.${goName(c.name)}, &${access(v, c)})\n`;
     if (ownNullable(t, c)) return `${access(v, c)} = ${fromRow(c, r)}\n`;
     // значение обязательно в структуре: NULL в нём — нулевое значение, а не паника

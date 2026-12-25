@@ -30,6 +30,7 @@ export type Column = {
   array?: true;                 // список — колонкой-массивом (text[], date[], bigint[]…), а не таблицей (storage.tables.<А>.arrays)
   jsonStore?: true;             // служебная колонка jsonb для полей модели ключами (storage.tables.<А>.extra), поля набора в модели нет
   hostKey?: true;               // гость (hostedIn): поле-ссылка на хозяина — это ключ строки хозяина, отдельно не пишется
+  struct?: string;              // обязательное поле необязательной структуры (её путь): NULL — только когда структуры нет; evolve спросит значение
   hostRequired?: true;          // гость: обязательное поле — NULL допустим, пока гостя нет (CHECK по статусу гостя)
 };
 // Ключ агрегата в базе. sql — тип колонки с id домена; column — эта колонка; surrogate — первичный ключ отдельный
@@ -241,8 +242,9 @@ export const RUNTIME = 'specdev/specscript';
 export const plural = (s: string) => (/[^aeiou]y$/.test(s) ? s.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(s) ? s + 'es' : s + 's');
 
 // Необязательная структура поля (attempt?: Attempt): своей колонки у неё нет, колонки её полей допускают NULL.
-// Есть ли она — видно по любому её обязательному полю (presence); без таких полей «нет структуры» не отличить от пустой.
-export type OptionalStruct = { path: string[]; model: string; presence?: Column };
+// Есть ли она — видно по её обязательным полям (presence): заполнено хотя бы одно. По одному полю судить нельзя: добавленное
+// позже у прежних записей пусто, и вся структура прочлась бы как отсутствующая. Без таких полей «нет» не отличить от пустой.
+export type OptionalStruct = { path: string[]; model: string; presence: Column[] };
 export function optionalStructs(ir: any, fields: Record<string, any>, cols: Column[], prefix: string[] = []): OptionalStruct[] {
   return Object.entries<any>(fields).filter(([, f]) => f.type === 'model').flatMap(([n, f]) => {
     const path = [...prefix, n], inner = ir.types[f.model];
@@ -251,7 +253,7 @@ export function optionalStructs(ir: any, fields: Record<string, any>, cols: Colu
       let fs = inner;
       return c.path.slice(path.length).every(p => { const d = fs?.[p]; fs = d?.type === 'model' ? ir.types[d.model] : undefined; return !!d && !d.optional; });
     };
-    return [...(f.optional ? [{ path, model: f.model, presence: cols.find(always) }] : []), ...optionalStructs(ir, inner, cols, path)];
+    return [...(f.optional ? [{ path, model: f.model, presence: cols.filter(always) }] : []), ...optionalStructs(ir, inner, cols, path)];
   });
 }
 
@@ -380,7 +382,11 @@ export function buildRel(ir: any, profile: Profile): Rel {
   function columns(fields: Record<string, any>, names: Record<string, string>, where: string, prefix: string[] = [], owner = where): Column[] {
     const out: Column[] = [];
     for (const [fname, f] of Object.entries<any>(fields)) {
-      if (f.type === 'list') continue;
+      if (f.type === 'list') {
+        // список агрегата — своя таблица; у списка внутри структуры таблицы нет: значение пропало бы молча
+        if (prefix.length) problems.push(`${where}.${[...prefix, fname].join('.')}: список внутри структуры ${owner} в таблице хранить негде — сделайте его полем агрегата или храните структуру целиком в jsonb (@json в явной таблице)`);
+        continue;
+      }
       const path = [...prefix, fname];
       const name = names[fname] ?? snake(path.join('_'));
       if (f.type === 'model') {
@@ -718,7 +724,8 @@ export function buildRel(ir: any, profile: Profile): Rel {
   for (const [agg, a] of Object.entries<any>(ir.aggregates)) {
     const own = tables.filter(t => t.aggregate === agg), lists = own.filter(t => t.role === 'list' && t.elem?.model);
     for (const [where, fields, cols] of [[agg, a.fields, own.filter(t => t.role !== 'list').flatMap(t => t.columns)], ...lists.map(t => [`${agg}.${t.field}`, ir.types[t.elem!.model!], t.columns])] as [string, any, Column[]][])
-      for (const s of optionalStructs(ir, fields, cols)) if (!s.presence)
+      for (const s of optionalStructs(ir, fields, cols)) if (s.presence.length) for (const c of s.presence) c.struct = s.path.join('.');
+      else
         problems.push(`${where}.${s.path.join('.')}: необязательная структура ${s.model} — без обязательного простого поля: в таблице «нет значения» не отличить от пустой структуры. Сделайте одно из её полей обязательным или само поле ${s.path.at(-1)} — обязательным`);
   }
   if (problems.length) throw new Error(problems.join('\n'));

@@ -15,16 +15,19 @@ export const pascal = (s: string) => {
 
 // Имя из модели как локальное имя Go: ключевые слова и предопределённые имена Go (case, type, len, string) и имена,
 // которые занимает сгенерированный код (x — агрегат команды, in — параметры, ctx, err, …), — с «_» в конце.
+// Полноту списка проверяет тест «имена из сгенерированного Go» (boundaries.test.ts): каждое локальное имя — именем связи и @let.
+const VIEW_LOCALS = 'q picked cmpK after k0 k1 k2 k3 err_ res_';   // представления и обёртка команды
 const GO_RESERVED = new Set(('break case chan const continue default defer else fallthrough for func go goto if import interface map package range ' +
   'return select struct switch type var any bool byte comparable complex64 complex128 error float32 float64 int int8 int16 int32 int64 rune string ' +
   'uint uint8 uint16 uint32 uint64 uintptr true false iota nil append cap clear close complex copy delete imag len make max min new panic print ' +
-  'println real recover x in ctx st s out err actor item r rid sub n created res ev e errors specrt strings slices cmp maps time strconv json utf8 domain rules').split(' '));
+  'println real recover x in ctx st s out err actor item r rid sub n created res ev e errors specrt strings slices cmp maps time strconv json utf8 domain rules ' +
+  VIEW_LOCALS).split(' '));
 // производственный календарь в области видимости CEL (команды и представления — там он читается в транзакции)
 export const WCAL = '$workCalendar';
 export const calScope = (ir: any): Scope => (ir.workCalendar ? { [WCAL]: { go: 'wcal', type: { k: 'bool' } } } : {});
-export const goName = (s: string) => (GO_RESERVED.has(s) ? s + '_' : s);
+export const goName = (s: string): string => (GO_RESERVED.has(s) ? goName(s + '_') : s);   // err_ и res_ — результат в обёртке команды: err — «err__»
 // переменная лямбды (.map(s, …)) видна только в теле выражения: занятые там — ключевые слова Go и то, что выражения читают
-const LAMBDA_TAKEN = new Set([...GO_RESERVED].filter(w => !['s', 'out', 'err', 'r', 'rid', 'sub', 'n', 'created', 'res', 'e', 'st', 'ctx'].includes(w)));
+const LAMBDA_TAKEN = new Set([...GO_RESERVED].filter(w => !['s', 'out', 'err', 'r', 'rid', 'sub', 'n', 'created', 'res', 'e', 'st', 'ctx', ...VIEW_LOCALS.split(' ')].includes(w)));
 const lambdaName = (s: string) => (LAMBDA_TAKEN.has(s) ? s + '_' : s);
 
 // Параметры команд как типы `<Команда>Input` — чтобы CEL видел input.amount и т. п.

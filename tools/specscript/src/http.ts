@@ -220,6 +220,22 @@ function invokedCreates(ir: any, agg: string, cmd: string, seen = new Set<string
   return [...out].sort();
 }
 
+/** Чем параметр не подходит для запроса; пусто — подходит. Одно правило для check и генератора. */
+export function requestProblem(f: any): string | undefined {
+  const plain = (x: any) => ['string', 'int', 'enum', 'plainDate', 'utcDateTime'].includes(x.type) || String(x.type).startsWith('ref:');
+  if (f.type === 'list') return !plain(f.of) ? 'список структур параметром в запросе не поддержан — передайте простые списки или отдельные команды'
+    : f.optional ? 'необязательный список параметром в запросе не поддержан — сделайте список обязательным: «нет» — пустой' : undefined;
+  if (f.type === 'model') return `структура ${f.model} параметром в запросе не поддержана — передайте её поля отдельными параметрами`;
+  return plain(f) || f.type === 'boolean' || f.type === 'json' ? undefined : `параметр типа ${f.type} в запросе не поддержан`;
+}
+
+/** То же для параметра представления: он приходит в строке запроса. */
+export function queryProblem(f: any): string | undefined {
+  const text = (x: any) => ['string', 'enum'].includes(x?.type) || String(x?.type).startsWith('ref:');
+  if (f.type === 'boolean' || f.type === 'list' && text(f.of) || text(f) || ['int', 'plainDate', 'utcDateTime'].includes(f.type)) return undefined;
+  return f.type === 'list' ? 'в строке запроса — только список строк, значений enum или ссылок' : `${f.type === 'model' ? `структура ${f.model}` : `параметр типа ${f.type}`} в строке запроса не поддерживается — передайте простые значения отдельными параметрами`;
+}
+
 export function httpRoutes(ir: any): Routes {
   const bases: Record<string, string> = {};
   const commands: CmdRoute[] = [];

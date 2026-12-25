@@ -6,6 +6,7 @@ import { builtinErrorLabels } from './builtin-errors.ts';
 import { checkHandlers } from './handlers.ts';
 import { consumers, eventMessages } from './events-contract.ts';
 import { buildRel, loadProfile, projectOf, retiredKeys, type Profile } from './rel.ts';
+import { httpEnabled, httpRoutes, queryProblem, requestProblem } from './http.ts';
 import { checkContexts } from './contexts.ts';
 import { serviceNameProblems, storeNameProblems } from './go-names.ts';
 import { dualReads } from './cel-dual.ts';
@@ -70,6 +71,19 @@ export async function compileModel(report: Report, main?: string, out?: string, 
       const location = node ? position(node) : undefined;
       report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message: p.message, location },
         `✖ ${location ? `${location.file}:${location.line}:${location.column}: ` : ''}${p.message}`);
+    }
+    // параметр, который не передать в запросе: место — сам параметр, а не общая ошибка gen
+    if (!report.summary.errors && httpEnabled(profile)) {
+      const routes = httpRoutes(ir);
+      const params = [...routes.commands.map(r => ({ key: `${r.agg}.${r.cmd}`, op: targets.commands.get(`${r.agg}.${r.cmd}`), params: ir.aggregates[r.agg].commands[r.cmd].params, problem: requestProblem })),
+        ...routes.views.map(r => ({ key: `${r.agg}.${r.view}`, op: targets.views.get(`${r.agg}.${r.view}`), params: ir.aggregates[r.agg].views[r.view].params, problem: queryProblem }))];
+      for (const { key, op, params: ps, problem } of params) for (const [n, f] of Object.entries<any>(ps ?? {})) {
+        const why = problem(f);
+        if (!why) continue;
+        const node = op?.kind === 'Operation' ? op.parameters.properties.get(n) ?? op : op, location = node ? position(node) : undefined, message = `${key}(${n}): ${why}`;
+        report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message, location },
+          `✖ ${location ? `${location.file}:${location.line}:${location.column}: ` : ''}${message}`);
+      }
     }
     if (!report.summary.errors) for (const p of databaseProblems(ir as IR, profile)) {
       const m = targets.aggregates.get(p.aggregate) as any;

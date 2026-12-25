@@ -353,7 +353,7 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
           `\t\tfor _, x := range picked {\n` + LR.per +
           relOrd.map((o: any, i: number) => {
             const opt = ir.aggregates[o.rel.aggregate].fields[o.rel.target].optional, F = pascal(o.rel.target);
-            return `\t\t\tif ${o.rel.name} != nil {\n` + (opt ? `\t\t\t\tk${i}[x.ID] = ${o.rel.name}.${F}\n` : `\t\t\t\tv := ${o.rel.name}.${F}\n\t\t\t\tk${i}[x.ID] = &v\n`) + `\t\t\t}\n`;
+            return `\t\t\tif ${goName(o.rel.name)} != nil {\n` + (opt ? `\t\t\t\tk${i}[x.ID] = ${goName(o.rel.name)}.${F}\n` : `\t\t\t\tv := ${goName(o.rel.name)}.${F}\n\t\t\t\tk${i}[x.ID] = &v\n`) + `\t\t\t}\n`;
           }).join('') + `\t\t}\n` +
           `\t\tslices.SortFunc(picked, func(a, b *${T}) int { return ${cmpFn}(a, b${relOrd.map((_: any, i: number) => `, k${i}`).join('')}) })\n`;
       }

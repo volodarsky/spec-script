@@ -1921,7 +1921,8 @@
           ],
           "nullable": true,
           "kind": "text",
-          "comment": "идентификатор"
+          "comment": "идентификатор",
+          "struct": "attempt"
         },
         {
           "name": "attempt_amount",
@@ -1931,7 +1932,8 @@
           ],
           "nullable": true,
           "kind": "bigint",
-          "comment": "сумма, коп."
+          "comment": "сумма, коп.",
+          "struct": "attempt"
         },
         {
           "name": "attempt_method",
@@ -1946,7 +1948,8 @@
             "Cash"
           ],
           "enum": "PayMethod",
-          "comment": "method"
+          "comment": "method",
+          "struct": "attempt"
         },
         {
           "name": "attempt_day",
@@ -1956,7 +1959,8 @@
           ],
           "nullable": true,
           "kind": "date",
-          "comment": "day"
+          "comment": "day",
+          "struct": "attempt"
         },
         {
           "name": "attempt_final",
@@ -1966,7 +1970,8 @@
           ],
           "nullable": true,
           "kind": "boolean",
-          "comment": "final"
+          "comment": "final",
+          "struct": "attempt"
         },
         {
           "name": "attempt_retries",
@@ -1987,7 +1992,8 @@
           ],
           "nullable": true,
           "kind": "int",
-          "comment": "rate"
+          "comment": "rate",
+          "struct": "attempt"
         },
         {
           "name": "attempt_fee_amount",
@@ -1998,7 +2004,8 @@
           ],
           "nullable": true,
           "kind": "bigint",
-          "comment": "сумма, коп."
+          "comment": "сумма, коп.",
+          "struct": "attempt"
         },
         {
           "name": "attempt_reply_code",
@@ -2009,7 +2016,8 @@
           ],
           "nullable": true,
           "kind": "int",
-          "comment": "code"
+          "comment": "code",
+          "struct": "attempt.reply"
         },
         {
           "name": "attempt_reply_at",
@@ -2020,7 +2028,8 @@
           ],
           "nullable": true,
           "kind": "timestamptz",
-          "comment": "at"
+          "comment": "at",
+          "struct": "attempt.reply"
         },
         {
           "name": "attempt_reply_note",
@@ -2083,7 +2092,8 @@
           ],
           "nullable": true,
           "kind": "int",
-          "comment": "code"
+          "comment": "code",
+          "struct": "reply"
         },
         {
           "name": "reply_at",
@@ -2093,7 +2103,8 @@
           ],
           "nullable": true,
           "kind": "timestamptz",
-          "comment": "at"
+          "comment": "at",
+          "struct": "reply"
         },
         {
           "name": "reply_note",

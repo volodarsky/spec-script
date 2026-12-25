@@ -233,7 +233,7 @@ func paymentFromRows(r PaymentRow, historyList []PaymentHistoryRow) *domain.Paym
 	x := &domain.Payment{}
 	x.ID = r.ID
 	x.Status = domain.PaymentStatus(r.Status)
-	if r.AttemptAttemptID != nil {
+	if r.AttemptAttemptID != nil || r.AttemptAmount != nil || r.AttemptMethod != nil || r.AttemptDay != nil || r.AttemptFinal != nil || r.AttemptFeeRate != nil || r.AttemptFeeAmount != nil {
 		x.Attempt = &domain.Attempt{}
 		x.Attempt.AttemptID = specrt.Deref(r.AttemptAttemptID)
 		x.Attempt.Amount = specrt.Deref(r.AttemptAmount)
@@ -243,7 +243,7 @@ func paymentFromRows(r PaymentRow, historyList []PaymentHistoryRow) *domain.Paym
 		x.Attempt.Retries = widen(r.AttemptRetries)
 		x.Attempt.Fee.Rate = int64(specrt.Deref(r.AttemptFeeRate))
 		x.Attempt.Fee.Amount = specrt.Deref(r.AttemptFeeAmount)
-		if r.AttemptReplyCode != nil {
+		if r.AttemptReplyCode != nil || r.AttemptReplyAt != nil {
 			x.Attempt.Reply = &domain.BankReply{}
 			x.Attempt.Reply.Code = int64(specrt.Deref(r.AttemptReplyCode))
 			x.Attempt.Reply.At = specrt.Moment(specrt.Deref(r.AttemptReplyAt))
@@ -257,7 +257,7 @@ func paymentFromRows(r PaymentRow, historyList []PaymentHistoryRow) *domain.Paym
 		v.AttemptID = e.AttemptID
 		v.Fee.Rate = int64(e.FeeRate)
 		v.Fee.Amount = e.FeeAmount
-		if e.ReplyCode != nil {
+		if e.ReplyCode != nil || e.ReplyAt != nil {
 			v.Reply = &domain.BankReply{}
 			v.Reply.Code = int64(specrt.Deref(e.ReplyCode))
 			v.Reply.At = specrt.Moment(specrt.Deref(e.ReplyAt))

@@ -17,7 +17,7 @@ import { branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
 const PROJECT = projectOf();
 import { ref, objectOf as objectOfSchema, intSchema, enumValues } from './schema.ts';
-import { httpRoutes, httpEnabled, actorAuth, authSchemes, commandErrors, allowedEnabled, allowedPlan, SYSTEM, bodyRequired, queryRequired, type AuthScheme, type CmdRoute, type Setting } from './http.ts';
+import { httpRoutes, requestProblem, httpEnabled, actorAuth, authSchemes, commandErrors, allowedEnabled, allowedPlan, SYSTEM, bodyRequired, queryRequired, type AuthScheme, type CmdRoute, type Setting } from './http.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
 const ir = loadIR(process.argv[2] ?? 'out/model.ir.json');
@@ -123,6 +123,8 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
 // Формат проверяется здесь (дата), допустимость значения — в домене (enum, guards).
 
 function reqType(f: any): string {
+  const why = requestProblem(f);   // check сообщает это раньше, с местом в модели
+  if (why) throw new Error(`HTTP: ${why}`);
   switch (f.type) {
     case 'string': case 'plainDate': case 'utcDateTime': case 'enum': return '*string';
     case 'json': return 'map[string]any';
@@ -130,13 +132,10 @@ function reqType(f: any): string {
     case 'boolean': return '*bool';
     case 'list': {
       // список простых значений (id, строки, числа); список структур через HTTP пока не принимается
-      const e = f.of, ok = ['string', 'int', 'enum', 'plainDate', 'utcDateTime'].includes(e.type) || String(e.type).startsWith('ref:');
-      if (!ok || f.optional) throw new Error(`HTTP: параметр-список ${JSON.stringify(f)} не поддержан в запросе`);
+      const e = f.of;
       return bigList(f) ? '*specrt.BigInts' : '*[]' + (e.type === 'int' ? 'int64' : 'string');
     }
-    default:
-      if (String(f.type).startsWith('ref:')) return '*string';
-      throw new Error(`HTTP: параметр типа ${f.type} не поддержан в запросе`);
+    default: return '*string';   // ссылка
   }
 }
 

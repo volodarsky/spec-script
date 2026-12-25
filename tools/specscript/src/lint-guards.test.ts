@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..'), dirs: string[] = [];
 after(() => dirs.forEach(d => rmSync(d, { recursive: true, force: true })));
 
-function lint(guards: string, more = '') {
+function lint(guards: string, more = '', types = '') {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-lint-'));
   dirs.push(dir);
   for (const d of ['tsp', 'node_modules/@specdev']) mkdirSync(join(dir, d), { recursive: true });
@@ -23,7 +23,7 @@ enum Actor { Clerk }
 enum St { Open, Done }
 @error model Bad {}
 @error model Late {}
-@aggregate @initial(St.Open) @terminal(St.Done) @label("Счёт")
+${types}@aggregate @initial(St.Open) @terminal(St.Done) @label("Счёт")
 @rule("positive", "input.sum > 0")
 model Bill { id: string; @status status: St; total: int64; note: string; }
 @commands(Bill) interface C {
@@ -33,6 +33,9 @@ ${guards}
   Pay(sum: int64, code: string): void;
 ${more}
 }
+@aggregate @initial(St.Open) @terminal(St.Done) @label("Акт")
+model Act { id: string; @status status: St; total: int64; }
+@commands(Act) interface D { @by(Actor.Clerk) @from(St.Open) @to(St.Done) @label("Закрыть") Close(): void; }
 `);
   const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'lint', '--json'], { cwd: dir, encoding: 'utf8' }), d = JSON.parse(r.stdout);
   assert.ok(d.ok, r.stdout);
@@ -63,4 +66,37 @@ test('повтор условия: другая запись — повтор, �
   const g = '  @guard("self.total > 3 && input.sum == input.sum", Bad)';
   assert.equal(lint(g, other('sum: int64', '(self.total>3) && input.sum==input.sum'))('lint.repeated-condition').length, 1);
   assert.equal(lint(g, other('sum: string', 'self.total > 3 && input.sum == input.sum'))('lint.repeated-condition').length, 0);
+});
+
+// R4 плана 1.49: сравнивается то, что условие действительно читает, а не вид параметра «enum»
+test('повтор условия: перечисления, структуры, единицы, связи и @let — по самому типу, а не по общей категории', () => {
+  const types = `enum Currency { Default, USD }\nenum Method { Default, Card }\nmodel One { code: Currency; n: int64; }\nmodel Two { code: Method; n: int64; }\nmodel Three { code: Currency; other: string; }
+@unit("kopeck") scalar Money extends int64;\n@unit("kg") scalar Mass extends int64;\n`;
+  const pair = (expr: string, a: string, b: string, let_ = ['', '']) => {
+    const op = (n: string, p: string, l: string) => `  @by(Actor.Clerk) @from(St.Open) @label("${n}") ${l}\n  @guard("${expr}", Bad)\n  @branch(#{ to: St.Done, emits: #[] })\n  ${n}(${p}): void;`;
+    return lint('', `${op('A', a, let_[0])}\n${op('B', b, let_[1])}`, types)('lint.repeated-condition');
+  };
+  const cases: [string, string, string, number][] = [
+    ["input.code != 'Default'", 'code: Currency', 'code: Method', 0],
+    ["input.code != 'Default'", 'code: Currency', 'code: Currency', 1],
+    ["input.code != 'Default'", 'code: Currency, extra: string', 'code: Currency, extra: int64', 1],        // не читается — не мешает
+    ["input.s.code != 'Default'", 's: One', 's: Two', 0],
+    ["input.s.code != 'Default'", 's: One', 's: Three', 1],                                                    // структуры разные, прочитанное — одно
+    ["input.xs.exists(x, x == 'Default')", 'xs: Currency[]', 'xs: Method[]', 0],
+    ["input.xs.exists(x, x == 'Default')", 'xs: Currency[]', 'xs: Currency[]', 1],
+    ['input.sum > 3', 'sum: Money', 'sum: Mass', 0],
+    ['input.sum > 3', 'sum: Money', 'sum: Money', 1],
+    ["self.note != 'input.code' && self.total > 1", 'code: Currency', 'code: Method', 1],                      // слова в литерале — не чтение
+    ['has(input.code)', 'code?: Currency', 'code?: Method', 0],
+    ['other.total > 1', '@ref(Bill, "other") a: string', '@ref(Act, "other") a: string', 0],
+    ['other.total > 1', '@ref(Bill, "other") a: string', '@ref(Bill, "other") a: string', 1],
+  ];
+  for (const [expr, a, b, n] of cases) {
+    const found = pair(expr, a, b);
+    assert.equal(found.length, n, `${expr}: ${a} / ${b}`);
+    if (n) assert.deepEqual([found[0].command, found[0].id ?? found[0].message.slice(0, 7)], ['Bill.B', found[0].id ?? 'Bill.B:']);
+  }
+  const lets = ['@let("rest", "self.total - 1", "остаток")', '@let("rest", "self.total - 2", "остаток")'];
+  assert.equal(pair('rest > 3', '', '', lets).length, 0, 'одно имя, разные формулы');
+  assert.equal(pair('rest > 3', '', '', [lets[0], lets[0]]).length, 1);
 });

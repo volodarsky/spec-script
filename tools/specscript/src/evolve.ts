@@ -367,6 +367,9 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
     B.removeCols.push(...og.columns.filter(c => !c.hostKey).map(c => `ALTER TABLE ${h.name} DROP COLUMN ${qid(c.name)};`), `ALTER TABLE ${h.name} DROP COLUMN ${og.hosted!.version};`,
       ...(og.hosted!.seq ? [`DROP SEQUENCE IF EXISTS ${og.hosted!.seq};`] : []));
   };
+  // необязательная структура c.struct у записи есть: заполнена хотя бы одна из прежних её колонок (имена — после переименований)
+  const present = (c: Column, ot: Table, t: Table) => c.struct && ot.columns.filter(o => o.path.length && `${o.path.join('.')}.`.startsWith(`${c.struct}.`))
+    .map(o => `${qid(t.columns.find(x => colKey(x) === colKey(o))?.name ?? o.name)} IS NOT NULL`).join(' OR ');
   for (const [key, t] of curBy) {
     const ot = oldBy.get(key);
     // гость (hostedIn): новый — колонками в строке хозяина; переход отдельная таблица ⇄ колонки хозяина — с данными
@@ -411,6 +414,15 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
           B.alter.push(`ALTER TABLE ${t.name} ALTER COLUMN ${col} SET NOT NULL;`);
           continue;
         }
+        // обязательное поле структуры, которая у записей уже есть: колонка допускает NULL, но без значения структура неполна
+        const had = present(c, ot, t);
+        if (had) {
+          B.add.push(`ALTER TABLE ${t.name} ADD COLUMN ${qid(c.name)} ${sqlType(c)};`);
+          const v = want('backfill', k);
+          if (v === undefined) { problems.push(`новое обязательное поле ${k} структуры ${c.struct}: какое значение у записей, где она есть? → backfill: { ${k}: <SQL> }`); skipped.add(`${t.name}.${c.name}`); continue; }
+          B.data.push(`UPDATE ${t.name} SET ${qid(c.name)} = ${v} WHERE ${qid(c.name)} IS NULL AND (${had});`);
+          continue;
+        }
         if (c.default !== undefined || c.nullable) B.add.push(`ALTER TABLE ${t.name} ADD COLUMN ${qid(c.name)} ${sqlType(c)}${c.default !== undefined ? ` NOT NULL DEFAULT ${c.default}` : ''};`);
         else {
           const v = want('backfill', k);
@@ -436,6 +448,12 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
         const v = want('backfill', k);
         if (v === undefined) problems.push(`${k} стало обязательным: какое значение там, где его нет? → backfill: { ${k}: <SQL> }`);
         else { B.data.push(`UPDATE ${t.name} SET ${qid(c.name)} = ${v} WHERE ${qid(c.name)} IS NULL;`); B.alter.push(`ALTER TABLE ${t.name} ALTER COLUMN ${qid(c.name)} SET NOT NULL;`); }
+      }
+      // поле стало обязательным внутри необязательной структуры; снимок прежних версий этого не различает — там не спрашиваем
+      if (c.struct && oc2.nullable && !oc2.struct && ot.columns.some(x => x.struct === c.struct)) {
+        const v = want('backfill', k);
+        if (v === undefined) problems.push(`${k} стало обязательным в структуре ${c.struct}: какое значение там, где структура есть, а его нет? → backfill: { ${k}: <SQL> }`);
+        else B.data.push(`UPDATE ${t.name} SET ${qid(c.name)} = ${v} WHERE ${qid(c.name)} IS NULL AND (${present(c, ot, t)});`);
       }
       if (!oc2.nullable && c.nullable && !t.hosted) B.alter.push(`ALTER TABLE ${t.name} ALTER COLUMN ${qid(c.name)} DROP NOT NULL;`);
       if (oc2.sqlDefault !== c.sqlDefault && c.default === undefined) B.alter.push(`ALTER TABLE ${t.name} ALTER COLUMN ${qid(c.name)} ${c.sqlDefault !== undefined ? `SET DEFAULT ${c.sqlDefault}` : 'DROP DEFAULT'};`);
@@ -885,7 +903,11 @@ export function plan(): Plan & { first: boolean; same: boolean; unrecorded?: boo
       }
     }
   }
-  const same = (['rel', 'openapi', 'events'] as const).every(k => JSON.stringify(canon(noDoc(snap[k]))) === JSON.stringify(canon(noDoc(cur[k]))));
+  // отметки обязательных полей структуры (1.49.1): в прежнем снимке их нет — сами по себе это не изменение модели
+  const marks = (r: any) => r?.tables.flatMap((t: Table) => t.columns).filter((c: Column) => c.struct) ?? [];
+  const unmarked = !marks(snap.rel).length && marks(cur.rel).length, relOf = structuredClone(cur.rel);
+  if (unmarked) for (const c of marks(relOf)) delete c.struct;
+  const same = (['rel', 'openapi', 'events'] as const).every(k => JSON.stringify(canon(noDoc(snap[k]))) === JSON.stringify(canon(noDoc(k === 'rel' ? relOf : cur[k]))));
   const schema = snap.rel && cur.rel ? planSchema(snap.rel, cur.rel, decisions) : { sql: [], problems: [] };
   const http = planApi(snap.openapi, cur.openapi), events = planEvents(snap.events, cur.events);
   const api = { breaking: [...http.breaking, ...events.breaking], compatible: [...http.compatible, ...events.compatible] };

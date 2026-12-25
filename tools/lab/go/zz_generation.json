@@ -124,7 +124,7 @@
     "pg/zz_meter.go": "eebf73c90492157725ca21cab04e53c91193718d88eb33502c49fcd2c9a3205c",
     "pg/zz_migrate_test.go": "6fb4052340d7ab80b143cf9c8962accee7398a6e509868045f2211a086e31b02",
     "pg/zz_migset_test.go": "d7db2a482d77109d5e1427ed5f5ba41d87d20772a3210b98fcc030bff3f6ebc8",
-    "pg/zz_payment.go": "0a24642b700795aa52ecb49b57190266f7e5b48a16bb149695ae56443ca6ebff",
+    "pg/zz_payment.go": "8effc7af8cfc3645b1694c6021c318b92fdc0ae0b312e02ed7ff29d9798eadda",
     "pg/zz_period.go": "3d635bf2a12565cb5141dbae31ed14573273f19a38f98bb0162b58e744ec47f3",
     "pg/zz_pool.go": "a26d5b219aab84116d66763e7b916a32c4201d2e78b45ffb4e5d4f838322fab8",
     "pg/zz_probe.go": "1356d1749d80d39a35c477976286dc7426da687b90cd40d77221c98886f8344a",

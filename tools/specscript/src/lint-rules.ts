@@ -6,13 +6,45 @@ import { siteAddresses } from './addresses.ts';
 import { redundantGuards } from './analyze-conditions.ts';
 import { position, type CompiledModel } from './compile-model.ts';
 import type { ConditionCoverage } from './coverage/conditions.ts';
-import { decide } from './lib.ts';
+import { withInputs } from './cel-go.ts';
+import { resolvedExpressions, type ResolvedExpr } from './expr-scope.ts';
+import { decide, type IR } from './lib.ts';
 import { canonicalExpr } from './plan-diff.ts';
 
 export type Finding = { code: 'lint.label' | 'lint.repeated-condition' | 'lint.redundant-forbidden' | 'lint.redundant-guard' | 'lint.unshown-refusal';
   id: string; message: string; location?: { file: string; line: number; column: number }; command?: string };   // id — «вид:адрес», ключ исключения
 
 function normal(e: string) { try { return canonicalExpr(e); } catch { return e.trim(); } }
+
+/** Что читает условие и какого это типа — по разобранному выражению и его области имён: строковые литералы и переменные
+ * коллекций сюда не попадают. undefined — тип чего-то прочитанного неизвестен (произвольный JSON). */
+function conditionTypes(ir: IR) {
+  let sites: Map<string, ResolvedExpr[]> | undefined;
+  const models: Record<string, Record<string, any>> = (withInputs(ir) as any).types;
+  // тип значения: перечисление и структура — по имени, у числа — единица; проверки параметра и подписи на условие не влияют
+  const shape = (f: any): unknown => !f || f.type === 'json' ? undefined : f.type === 'list' ? (e => e && ['list', e])(shape(f.of))
+    : [f.type, f.enum ?? f.model ?? '', f.unit ?? '', f.scale ?? 0, !!f.optional];
+  return (site: string): unknown[] | undefined => {
+    sites ??= resolvedExpressions(ir).reduce((m, x) => m.set(x.site, [...(m.get(x.site) ?? []), x]), new Map<string, ResolvedExpr[]>());
+    const out = new Map<string, unknown>();
+    for (const { r, owner } of sites.get(site) ?? []) {
+      for (const [name, { symbol, type }] of r.roots) if (symbol === 'relation') out.set(name, type);
+      const input = r.roots.get('input')?.type, reads = [...r.reads].filter(p => p.startsWith('input.'));
+      const op = ir.aggregates[owner.aggregate].commands[owner.name!] ?? (ir.aggregates[owner.aggregate] as any).views?.[owner.name!];
+      for (const path of reads) {
+        let fields = input?.k === 'model' ? models[input.name] : undefined, f: any;
+        const steps = path.split('.').slice(1);
+        for (const p of steps) { f = fields?.[p]; const e = f?.type === 'list' ? f.of : f; fields = e?.type === 'model' ? models[e.model] : undefined; }
+        // структуру, из которой читают поля, определяют сами эти поля; от неё — только «может не быть»
+        const t = f && reads.some(p => p.startsWith(`${path}.`)) ? ['part', f.type === 'list', !!f.optional] : shape(f);
+        if (!t) return undefined;
+        const ref = steps.length === 1 ? Object.values<any>(op?.relations ?? {}).find(r => r.param === steps[0])?.aggregate : undefined;   // id чего
+        out.set(path, ref ? [t, ref] : t);
+      }
+    }
+    return [...out].sort(([a], [b]) => (a < b ? -1 : 1));
+  };
+}
 
 // модель и — если переданы — исходы условий: их считают сценарии этого же запуска, поэтому чужих данных быть не может
 export function lintFindings({ ir, targets }: CompiledModel, conditions?: ConditionCoverage[]): Finding[] {
@@ -26,12 +58,14 @@ export function lintFindings({ ir, targets }: CompiledModel, conditions?: Condit
     if (m.kind === 'Model') label(name, m.node && 'id' in m.node && m.node.id ? m.node.id : m);
   }
   // место условия: проверка и ветка — по адресу (как в mutations.yaml), фильтр у представления один
-  const addressOf = (key: string, kind: string, expr: string) => {
+  const siteOf = (key: string, kind: string, expr: string): { site: string; compiled?: string } => {
     const [an, name] = key.split('.'), a = ir.aggregates[an] as any, op = a.commands[name] ?? a.views?.[name], written = (ir as any).checkWritten ?? {};
-    if (kind === 'filter') return `${key}.@filter`;
-    const i = kind === 'guard' ? (op?.guards ?? []).findIndex((g: any, i: number) => (written[`${key}.@guard#${i}`] ?? g.expr) === expr) : (op?.branches ?? []).findIndex((x: any, i: number) => (written[`${key}#${i}`] ?? x.when) === expr);
-    return addresses.get(kind === 'guard' ? `${key}.@guard#${i}` : `${key}#${i}`) ?? `${key}.@${kind}`;
+    if (kind === 'filter') return { site: `${key}.@filter`, compiled: op?.filter };
+    const list: any[] = (kind === 'guard' ? op?.guards : op?.branches) ?? [], of = (x: any) => (kind === 'guard' ? x.expr : x.when);
+    const at = (i: number) => (kind === 'guard' ? `${key}.@guard#${i}` : `${key}#${i}`), i = list.findIndex((x, i) => (written[at(i)] ?? of(x)) === expr);
+    return i < 0 ? { site: `${key}.@${kind}` } : { site: at(i), compiled: of(list[i]) };
   };
+  const types = conditionTypes(ir);
   const first = new Map<string, string>(), redundant = new Set<string>();
   for (const ops of [targets.commands, targets.views]) for (const [key, op] of ops) {
     if (op.kind !== 'Operation') continue; // стандартные операции справочников
@@ -58,13 +92,13 @@ export function lintFindings({ ir, targets }: CompiledModel, conditions?: Condit
       const expr = kind === 'branch' && value && typeof value === 'object' && 'when' in value
         ? value.when : kind === 'guard' || kind === 'filter' ? value : undefined;
       if (typeof expr !== 'string' || !expr.trim() || /^\w+$/.test(expr.trim())) continue;
-      // одно условие в разной записи — повтор; параметр с тем же именем, но другого вида — нет
-      const params = (agg.commands[name] ?? agg.views?.[name])?.params as Record<string, any> | undefined;
-      const inputs = [...new Set([...expr.matchAll(/\binput\.(\w+)/g)].map(m => m[1]))].sort().map(p => `${p}:${params?.[p]?.type}`);
-      const id = `${aggregate}:${inputs}:${normal(expr)}`;
+      // одно условие в разной записи — повтор; те же слова о данных другого типа, другой связи или другом @let — нет
+      const { site, compiled } = siteOf(key, kind, expr), used = compiled === undefined ? undefined : types(kind === 'branch' ? `${site}.when` : site);
+      if (!used) continue;   // тип прочитанного неизвестен — совет объединить был бы догадкой
+      const id = JSON.stringify([aggregate, normal(expr), normal(compiled!), used]);
       const prev = first.get(id);
       if (prev && prev !== key)
-        warn('lint.repeated-condition', addressOf(key, kind, expr), `${key}: условие «${expr}» есть и в ${prev}. Проверьте, подходит ли @rule.`, d.node ?? op, command);
+        warn('lint.repeated-condition', addresses.get(site) ?? site, `${key}: условие «${expr}» есть и в ${prev}. Проверьте, подходит ли @rule.`, d.node ?? op, command);
       else first.set(id, key);
     }
   }
