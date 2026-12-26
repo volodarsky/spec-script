@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { loadIR } from './lib.ts';
 import { observeGo } from './observe-go.ts';
+import { placesOverlay, type Traced } from './query-places.ts';
 import { sqlCounter, type SqlCount } from './quality-run.ts';
 
 const exec = promisify(execFile), SERVE = '\th.api.ServeHTTP(rec, req)\n', TX = 'pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n';
@@ -17,7 +18,7 @@ export type Op = { key: string; op: string; code: number };
 export type Cost = Op & { objects: number; bytes: number; sql: SqlCount; rows: number; queries: string[] };
 export type Times = Map<string, number[]>;   // операция сценария -> микросекунды
 
-const measurer = (trace: string | undefined) => `package tests
+const measurer = (trace: string | undefined, places?: string) => `package tests
 
 import (
 	"encoding/json"
@@ -27,7 +28,7 @@ import (
 	"runtime"
 	"testing"
 	"time"
-${trace ? `\n	"${trace}"\n` : ''})
+${trace ? `\n	"${trace}"\n` : ''}${places ? `\n	"${places}"\n` : ''})
 
 var measuredSteps = map[*testing.T]int{}
 var measuredOut *json.Encoder
@@ -57,7 +58,7 @@ ${trace ? '	r := &zzspectrace.Recorder{}\n	req = req.WithContext(zzspectrace.Wit
 	if count {
 		runtime.ReadMemStats(&a)
 	}
-	from := time.Now()
+${places ? '	pg.MeasureStart()\n' : ''}	from := time.Now()
 	h.api.ServeHTTP(rec, req)
 	row["us"] = float64(time.Since(from).Nanoseconds()) / 1000
 	if count {
@@ -65,36 +66,37 @@ ${trace ? '	r := &zzspectrace.Recorder{}\n	req = req.WithContext(zzspectrace.Wit
 		row["objects"], row["bytes"] = b.Mallocs-a.Mallocs, b.TotalAlloc-a.TotalAlloc
 	}
 	mark("/end")
-${trace ? '	_ = r.Take()\n' : ''}	row["code"] = rec.Code
+${places ? '	if queries := pg.MeasureTake(); queries != nil {\n		row["queries"] = queries\n	}\n' : ''}${trace ? '	_ = r.Take()\n' : ''}	row["code"] = rec.Code
 	if err := measuredOut.Encode(row); err != nil {
 		panic(err)
 	}
 }
 `;
 
-/** Сборка тестов с измерителем. trace — с разметкой хода исполнения, extra — с контрольным лишним запросом в каждой транзакции. */
-export async function buildOps(go: string, work: string, how: { trace?: boolean; extra?: boolean } = {}): Promise<string> {
+/** Сборка тестов с измерителем. places — с местом каждого запроса (queryPlaces), trace — с разметкой хода исполнения, extra — с контрольным лишним запросом в каждой транзакции. */
+export async function buildOps(go: string, work: string, how: { trace?: boolean; extra?: boolean; places?: boolean } = {}): Promise<string> {
   mkdirSync(work, { recursive: true });
   const harness = join(go, 'tests/zz_harness_test.go'), store = join(go, 'pg/zz_store.go'), module = (await exec('go', ['list', '-m'], { cwd: go })).stdout.trim();
   const put = (name: string, text: string) => { writeFileSync(join(work, name), text); return join(work, name); };
   const swap = (path: string, from: string, to: string) => { const s = readFileSync(path, 'utf8'); if (s.split(from).length !== 2) throw new Error(`${path}: не найдено место измерения`); return s.replace(from, () => to); };
   const replace: Record<string, string> = how.trace ? observeGo(loadIR(join(go, '../out/model.ir.json')), module, go, work) : {};
   replace[harness] = put('harness.go', swap(harness, SERVE, '\th.measured(rec, req)\n'));
-  replace[join(go, 'tests/zz_measure_test.go')] = put('measure.go', measurer(how.trace ? `${module}/zzspectrace` : undefined));
+  replace[join(go, 'tests/zz_measure_test.go')] = put('measure.go', measurer(how.trace ? `${module}/zzspectrace` : undefined, how.places ? `${module}/pg` : undefined));
+  if (how.places) Object.assign(replace, placesOverlay(go, module, work));
   if (how.extra) replace[store] = put('store.go', swap(store, TX, `${TX}\t\tif _, err := tx.Exec(ctx, "SELECT 1"); err != nil {\n\t\t\treturn err\n\t\t}\n`));
   const bin = join(work, 'ops.test');
   await exec('go', ['test', '-c', '-vet=off', '-overlay', put('overlay.json', JSON.stringify({ Replace: replace })), '-o', bin, './tests'], { cwd: go, maxBuffer: 1 << 26 });
   return bin;
 }
 
-type Row = { test: string; step: number; method: string; path: string; us: number; code: number; objects?: number; bytes?: number };
+type Row = { test: string; step: number; method: string; path: string; us: number; code: number; objects?: number; bytes?: number; queries?: Traced[] };
 // адрес без ключей записей: /invoices/1/pay -> /invoices/:id/pay
 const place = (p: string) => p.split('/').map(s => (/\d/.test(s) && !/^v\d+$/.test(s) ? ':id' : s)).join('/');
-const run = async (bin: string, go: string, work: string, url: string, count: number, mark?: string, only?: string): Promise<Row[]> => {
+const run = async (bin: string, go: string, work: string, url: string, count: number, mark?: string, only?: string, places = false): Promise<Row[]> => {
   const out = join(work, 'rows.jsonl');
   mkdirSync(work, { recursive: true });   // повторный замер той же сборки идёт в своём каталоге
   rmSync(out, { force: true });
-  await exec(bin, ['-test.parallel=1', `-test.count=${count}`, ...(only ? [`-test.run=${only}`] : [])], { cwd: join(go, 'tests'), maxBuffer: 1 << 26, env: { ...process.env, SPEC_VIA: 'http', SPEC_PG_URL: url, MEASURE_OUT: out, MEASURE_MARK: mark ?? '' } });
+  await exec(bin, ['-test.parallel=1', `-test.count=${count}`, ...(only ? [`-test.run=${only}`] : [])], { cwd: join(go, 'tests'), maxBuffer: 1 << 26, env: { ...process.env, SPEC_VIA: 'http', SPEC_PG_URL: url, MEASURE_OUT: out, MEASURE_PLACES: places ? '1' : '', MEASURE_MARK: mark ?? '' } });
   return readFileSync(out, 'utf8').trim().split('\n').map(l => JSON.parse(l));
 };
 const keyOf = (r: Row) => `${r.test} · ${r.step}`;
@@ -108,6 +110,11 @@ export async function timeOps(bin: string, go: string, work: string, url: string
     (into.get(k) ?? into.set(k, []).get(k)!).push(r.us);
   }
   return into;
+}
+
+/** Запросы каждой операции со стеком вызовов (сборка с places). Отдельным проходом: трассировщик сам выделяет память. */
+export async function queryPlaces(bin: string, go: string, work: string, url: string, only?: string): Promise<Map<string, Traced[]>> {
+  return new Map((await run(bin, go, work, url, 1, undefined, only, true)).map(r => [keyOf(r), r.queries ?? []]));
 }
 
 // строки, которые база вернула или изменила: CommandComplete ответа («SELECT 3», «INSERT 0 1»); просмотренные базой — не они

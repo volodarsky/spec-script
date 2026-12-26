@@ -5,10 +5,11 @@ import { spawn } from 'node:child_process';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { InputError } from './diagnostics.ts';
+import { placeText, type Place } from './query-places.ts';
 import type { Example } from './review-model.ts';
 
-export type Statement = { sql: string; what: 'read' | 'lock' | 'write' | 'number' | 'transaction' | 'other'; table?: string; aggregate?: string };
-export type Part = { statements: Statement[]; repeats: { sql: string; times: number }[] };   // repeats — один и тот же запрос несколько раз
+export type Statement = { sql: string; what: 'read' | 'lock' | 'write' | 'number' | 'transaction' | 'other'; table?: string; aggregate?: string; place?: Place };
+export type Part = { statements: Statement[]; repeats: { sql: string; times: number; place?: Place }[] };   // repeats — один и тот же запрос несколько раз
 export type CommandCost = {
   scenario: string; step?: number; request: string; code: number;
   command: Part; rest: Part;                                           // rest — остальное в запросе: чтение записи для ответа, журнал отказа
@@ -33,13 +34,14 @@ export function statementOf(sql: string, tables: Map<string, string>): Statement
   return { sql, what, ...(table ? { table, ...(tables.has(table) ? { aggregate: tables.get(table) } : {}) } : {}) };
 }
 const part = (statements: Statement[]): Part => {
-  const times = new Map<string, number>();
-  for (const s of statements) if (s.what !== 'transaction') times.set(s.sql, (times.get(s.sql) ?? 0) + 1);
-  return { statements, repeats: [...times].filter(([, n]) => n > 1).map(([sql, n]) => ({ sql, times: n })) };
+  // одинаковые запросы из разных мест — разные повторы
+  const times = new Map<string, { sql: string; times: number; place?: Place }>();
+  for (const s of statements) if (s.what !== 'transaction') { const k = `${s.sql}|${s.place ? placeText(s.place) + s.place.go : ''}`, seen = times.get(k); if (seen) seen.times++; else times.set(k, { sql: s.sql, times: 1, ...(s.place ? { place: s.place } : {}) }); }
+  return { statements, repeats: [...times.values()].filter(r => r.times > 1) };
 };
 /** Первая транзакция запроса — команда; остальное — после неё. */
-export function splitRequest(queries: string[], tables: Map<string, string>): { command: Part; rest: Part } {
-  const all = queries.map(q => statementOf(q, tables)), from = all.findIndex(s => s.what === 'transaction'), end = all.findIndex((s, i) => i > from && /^\s*(commit|rollback)\b/i.test(s.sql));
+export function splitRequest(queries: string[], tables: Map<string, string>, places?: Place[]): { command: Part; rest: Part } {
+  const all = queries.map((q, i) => { const s = statementOf(q, tables); return s.what === 'transaction' || !places ? s : { ...s, place: places[i] }; }), from = all.findIndex(s => s.what === 'transaction'), end = all.findIndex((s, i) => i > from && /^\s*(commit|rollback)\b/i.test(s.sql));
   if (from < 0 || end < 0) return { command: part([]), rest: part(all) };
   return { command: part(all.slice(from, end + 1)), rest: part([...all.slice(0, from), ...all.slice(end + 1)]) };
 }
@@ -66,16 +68,16 @@ export async function commandCost(command: string, o: CostOptions, examples: Exa
 }
 
 const WHAT = { read: 'чтение', lock: 'чтение с блокировкой', write: 'запись', number: 'номер из последовательности', other: 'прочее', transaction: 'начало и конец транзакции' };
-function partText(p: Part): string[] {
+function partText(p: Part, within: string): string[] {
   const by = new Map<string, number>();
-  for (const s of p.statements) if (s.what !== 'transaction') { const k = `${s.table ? `${s.table}${s.aggregate ? ` (${s.aggregate})` : ''}: ` : ''}${s.what === 'lock' && !s.table ? 'блокировка по ключу' : WHAT[s.what]}`; by.set(k, (by.get(k) ?? 0) + 1); }
-  return [...by].map(([k, n]) => `    ${n} × ${k}`).concat(p.repeats.map(r => `    повтор: один и тот же запрос, раз — ${r.times}: ${r.sql.replace(/\s+/g, ' ').slice(0, 100)}`));
+  for (const s of p.statements) if (s.what !== 'transaction') { const k = `${s.table ? `${s.table}${s.aggregate ? ` (${s.aggregate})` : ''}: ` : ''}${s.what === 'lock' && !s.table ? 'блокировка по ключу' : WHAT[s.what]}${s.place ? ` — ${placeText(s.place, within)}` : ''}`; by.set(k, (by.get(k) ?? 0) + 1); }
+  return [...by].map(([k, n]) => `    ${n} × ${k}`).concat(p.repeats.map(r => `    повтор: один и тот же запрос, раз — ${r.times}: ${r.place ? `${placeText(r.place, within)}; ${r.place.go}` : r.sql.replace(/\s+/g, ' ').slice(0, 100)}`));
 }
 const ms = (us: number) => `${(us / 1000).toFixed(2)} мс`, own = (p: Part) => p.statements.filter(s => s.what !== 'transaction').length;
-export function costText(c: CommandCost): string[] {
+export function costText(c: CommandCost, command: string): string[] {
   return [`Замер: ${c.scenario}${c.step === undefined ? '' : `, шаг ${c.step}`} — ${c.request} → ${c.code}`,
-    `  Команда, SQL ${own(c.command)}:`, ...partText(c.command),
-    ...(own(c.rest) ? [`  ${c.code < 400 ? 'Чтение записи для ответа' : 'После отказа (журнал)'}, SQL ${own(c.rest)}:`, ...partText(c.rest)] : []),
+    `  Команда, SQL ${own(c.command)}:`, ...partText(c.command, command),
+    ...(own(c.rest) ? [`  ${c.code < 400 ? 'Чтение записи для ответа' : 'После отказа (журнал)'}, SQL ${own(c.rest)}:`, ...partText(c.rest, command)] : []),
     `  Запрос целиком: строк из базы ${c.rows}, выделений памяти ${c.memory.objects} (${Math.round(c.memory.bytes / 1024)} КБ); время — медиана ${ms(c.time.medianUs)}${c.time.p95Us === undefined ? '' : `, P95 ${ms(c.time.p95Us)}`}, повторов ${c.time.samples}`,
     `  Прогон: specscript ${c.run.specscript}${c.run.commit ? `, ${c.run.commit.slice(0, 10)}${c.run.dirty ? ' с правками' : ''}` : ''}, Postgres, временная база, без трассы, ${c.run.machine}`,
     '  Подготовка записей не входит. Время и память самой команды без ответа не измеряются. Другие данные — другие числа.'];

@@ -21,14 +21,21 @@
     "result": { "type": "object" }
   },
   "definitions": {
+    "sqlPlace": {
+      "type": "object", "required": ["kind", "through", "go"], "description": "с 1.75.0: какое место модели порождает запрос",
+      "properties": {
+        "kind": { "enum": ["own", "link", "each", "read", "view", "create", "save", "number", "repeat", "journal", "events", "notify", "answer", "code"] },
+        "through": { "$ref": "#/definitions/strings" }, "name": { "type": "string" }, "usedBy": { "type": "string" }, "location": { "type": "object" }, "go": { "type": "string" }
+      }
+    },
     "sqlPart": {
       "type": "object", "required": ["statements", "repeats"],
       "properties": {
         "statements": { "type": "array", "items": {
           "type": "object", "required": ["sql", "what"],
-          "properties": { "sql": { "type": "string" }, "what": { "enum": ["read", "lock", "write", "number", "transaction", "other"] }, "table": { "type": "string" }, "aggregate": { "type": "string" } }
+          "properties": { "sql": { "type": "string" }, "what": { "enum": ["read", "lock", "write", "number", "transaction", "other"] }, "table": { "type": "string" }, "aggregate": { "type": "string" }, "place": { "$ref": "#/definitions/sqlPlace" } }
         } },
-        "repeats": { "type": "array", "items": { "type": "object", "required": ["sql", "times"], "properties": { "sql": { "type": "string" }, "times": { "type": "integer", "minimum": 2 } } } }
+        "repeats": { "type": "array", "items": { "type": "object", "required": ["sql", "times"], "properties": { "sql": { "type": "string" }, "times": { "type": "integer", "minimum": 2 }, "place": { "$ref": "#/definitions/sqlPlace" } } } }
       }
     },
     "processStep": { "type": "object", "required": ["command", "from", "to", "records", "events", "book"], "description": "команда, статусы до и после, виды записей, события и места в книге",

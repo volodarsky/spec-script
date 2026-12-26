@@ -86,7 +86,7 @@ async function review() {
     if (!report.json) explainText(result, ir).forEach(log);
     if (!measure || measure === 'bad') return result;
     const cost = await commandCost(params[0], measure, examples.get(params[0]) ?? []);
-    if (!report.json) ['', ...costText(cost)].forEach(l => log(l));
+    if (!report.json) ['', ...costText(cost, params[0])].forEach(l => log(l));
     return { ...result, cost };
   }
   if (command === 'impact') {

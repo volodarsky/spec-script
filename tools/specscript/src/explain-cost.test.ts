@@ -56,5 +56,15 @@ test('замер на ветклинике: успех, отказ шага, п�
   assert.equal(flow.result.cost.code, 422);
   assert.deepEqual([what(flow.result.cost.command).filter((s: string) => s.startsWith('write')), what(flow.result.cost.rest)], [[], ['write journal']]);
   assert.ok(complete.result.cost.command.repeats.some((r: any) => /invoice_lines/.test(r.sql) && r.times === 2), 'строки счёта — по одной');
+  // место модели у каждого запроса команды: чему понадобилась связь, вызванная команда, создание
+  const placed = (p: any) => p.statements.filter((s: any) => s.what !== 'transaction');
+  for (const x of [pay, flow, complete]) assert.ok([...placed(x.result.cost.command), ...placed(x.result.cost.rest)].every((s: any) => s.place && s.place.kind !== 'code'), 'место не установлено');
+  const at = (table: string, what: string) => { const { go, location, ...p } = placed(complete.result.cost.command).find((s: any) => s.table === table && s.what === what).place; assert.match(go, /^go\/pg\/zz_\w+\.go:\d+$/); assert.match(location.file, /^tsp\//); return p; };
+  assert.deepEqual(at('visit', 'lock'), { kind: 'own', through: ['Visit.Complete'], name: 'Visit' });
+  assert.deepEqual(at('clinic', 'read'), { kind: 'link', through: ['Visit.Complete'], name: 'clinic', usedBy: 'Visit.Complete.@guard.NotClinicVet' });
+  assert.deepEqual(at('dict_service', 'read'), { kind: 'link', through: ['Visit.Complete'], name: 'services', usedBy: 'Invoice.lines' });
+  assert.deepEqual(at('appointment', 'write'), { kind: 'save', through: ['Visit.Complete', 'Appointment.CompleteVisit'], name: 'Appointment' });
+  assert.deepEqual(at('invoice_lines', 'write'), { kind: 'create', through: ['Visit.Complete'], name: 'Invoice' });
+  assert.deepEqual(at('pet', 'read').kind, 'notify');
   assert.deepEqual([timer.ok, timer.diagnostics[0].code], [false, 'explain.scenario']);
 });

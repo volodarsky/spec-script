@@ -1,18 +1,22 @@
-// Рост цены с числом записей (D5 плана 1.63): массовое создание, команда у каждой записи и список на 1, 10, 100 и 1000 элементов.
-//   SPEC_PG_URL=… node scripts/measure-scale.ts [--out <файл.json>] [--rounds N] [--sizes 1,10,100,1000] [--ops create,each,list] [--n-plus-one] [--go <каталог go другой версии lab>]
+// Рост цены с числом записей (D5 плана 1.63, D3 плана 1.70) на 1, 10, 100 и 1000 элементов: массовое создание, команда у каждой записи,
+// список, добавление в конец списка записи и правка его первого элемента.
+//   SPEC_PG_URL=… node scripts/measure-scale.ts [--out <файл.json>] [--rounds N] [--sizes 1,10,100,1000] [--ops create,each,list] [--n-plus-one] [--check] [--go <каталог go другой версии lab>]
 // Проект — tools/lab, его файлы не меняются: измеритель подкладывается сборке через -overlay. Время снимается напрямую, запросы и
 // выделения — отдельным проходом через посредника. Подготовка записей в счёт не входит. --n-plus-one — контроль: список с лишним
-// чтением на каждую запись, рост запросов должен стать виден.
+// чтением на каждую запись, рост запросов должен стать виден. --check — сверить число запросов с EXPECTED: вырос — код выхода 1 и место,
+// которое растёт (src/query-places.ts).
 import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
+import { loadIR } from '../src/lib.ts';
+import { placeReader, placesOverlay, placeText, type Traced } from '../src/query-places.ts';
 import { sqlCounter, type SqlCount } from '../src/quality-run.ts';
 
 const exec = promisify(execFile), url = process.env.SPEC_PG_URL;
-const { values: o } = parseArgs({ options: { out: { type: 'string' }, rounds: { type: 'string', default: '40' }, sizes: { type: 'string', default: '1,10,100,1000' }, ops: { type: 'string', default: 'create,each,list' }, 'n-plus-one': { type: 'boolean' }, go: { type: 'string', default: resolve(import.meta.dirname, '../../lab/go') } } }), LAB = resolve(o.go);
+const { values: o } = parseArgs({ options: { out: { type: 'string' }, rounds: { type: 'string', default: '40' }, sizes: { type: 'string', default: '1,10,100,1000' }, ops: { type: 'string', default: 'create,each,list,append,first' }, 'n-plus-one': { type: 'boolean' }, check: { type: 'boolean' }, go: { type: 'string', default: resolve(import.meta.dirname, '../../lab/go') } } }), LAB = resolve(o.go);
 if (!url) { console.error('нужен SPEC_PG_URL (scripts/pg.sh)'); process.exit(1); }
 
 // метка для посредника: запрос с этим текстом открывает и закрывает счёт
@@ -33,6 +37,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"specdev/lab/domain"
+	"specdev/lab/pg"
 )
 
 func TestScale(t *testing.T) {
@@ -64,8 +69,16 @@ func TestScale(t *testing.T) {
 						rows[i] = fmt.Sprintf(` + '`{"note":"n%d","dueOn":"2026-11-12"}`' + String.raw`, i)
 					}
 					req = httptest.NewRequest(http.MethodPost, "/cases/"+c.ID+"/plan-tasks", strings.NewReader(` + '`{"tasks":[`+strings.Join(rows, ",")+`]}`' + String.raw`))
-				} else {
+				} else if op == "each" || op == "list" {
 					seed(t, c.ID, n)
+				}
+				m := domain.SampleMeter(domain.MeterStatusActive)
+				if op == "append" || op == "first" {
+					m.Marks = make([]int64, n)
+					h.st.PutMeter(m)
+				}
+				if op == "append" {
+					req = httptest.NewRequest(http.MethodPost, "/meters/"+m.ID+"/read", strings.NewReader(` + '`{"delta":"1"}`' + String.raw`))
 				}
 				if op == "each" {
 					req = httptest.NewRequest(http.MethodPost, "/cases/"+c.ID+"/retitle", strings.NewReader(` + '`{"title":"новое"}`' + String.raw`))
@@ -79,13 +92,19 @@ func TestScale(t *testing.T) {
 					_, _ = mark.Exec(context.Background(), "SELECT 'scale-begin'")
 					runtime.ReadMemStats(&a)
 				}
+				pg.MeasureStart()
 				from := time.Now()
-				h.api.ServeHTTP(rec, req)
+				if op == "first" { // команды с такой правкой в lab нет: то же чтение и сохранение напрямую
+					first(t, h, m.ID)
+				} else {
+					h.api.ServeHTTP(rec, req)
+				}
 				us := float64(time.Since(from).Nanoseconds()) / 1000
 				if count {
 					runtime.ReadMemStats(&b)
 					_, _ = mark.Exec(context.Background(), "SELECT 'scale-end'")
 				}
+				queries := pg.MeasureTake()
 				if rec.Code != 200 {
 					t.Fatalf("%s %d: %d %s", op, n, rec.Code, rec.Body)
 				}
@@ -93,10 +112,26 @@ func TestScale(t *testing.T) {
 					t.Fatalf("list %d: %.300s", n, rec.Body)
 				}
 				if r > 0 {
-					_ = enc.Encode(map[string]any{"op": op, "n": n, "us": us, "objects": b.Mallocs - a.Mallocs})
+					_ = enc.Encode(map[string]any{"op": op, "n": n, "us": us, "objects": b.Mallocs - a.Mallocs, "queries": queries})
 				}
 			}
 		}
+	}
+}
+
+func first(t *testing.T, h *harness, id string) {
+	st := h.st.(interface {
+		Do(context.Context, func(domain.Store) error) error
+	})
+	if err := st.Do(h.ctx, func(s domain.Store) error {
+		x, err := s.Meters().Get(h.ctx, id)
+		if err != nil {
+			return err
+		}
+		x.Marks[0]++
+		return s.Meters().Save(h.ctx, x)
+	}); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -112,7 +147,9 @@ func seed(t *testing.T, caseID string, n int) {
 	}
 }
 `;
-type Row = { op: string; n: number; us: number; objects: number };
+type Row = { op: string; n: number; us: number; objects: number; queries?: Traced[] };
+// число запросов при n записях; меньше — тоже расхождение: поправьте здесь и в docs/operation-cost-1.66.md
+const EXPECTED: Record<string, (n: number) => number> = { create: n => 13 + n, each: n => 12 + 2 * n, list: () => 6, append: () => 12, first: n => 6 + n };
 const work = mkdtempSync(join(tmpdir(), 'specscript-scale-')), q = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.ceil(xs.length * p) - 1)];
 try {
   const replace: Record<string, string> = {}, put = (at: string, name: string, text: string) => { writeFileSync(join(work, name), text); replace[at] = join(work, name); };
@@ -122,12 +159,13 @@ try {
     if (!loop) throw new Error('контроль: в TasksOfCase не найден цикл по записям');
     put(f, 'views.go', s.replace(body, body.replace(loop[0], `${loop[0]}\t\t\tif _, err := st.Tasks().Get(ctx, ${loop[1]}.ID); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n`)));
   }
+  Object.assign(replace, placesOverlay(LAB, 'specdev/lab', work));
   writeFileSync(join(work, 'overlay.json'), JSON.stringify({ Replace: replace }));
   const bin = join(work, 'scale.test');
   await exec('go', ['test', '-c', '-vet=off', '-overlay', join(work, 'overlay.json'), '-o', bin, './tests'], { cwd: LAB, maxBuffer: 1 << 26 });
-  const run = async (at: string, rounds: number, count: boolean): Promise<Row[]> => {
+  const run = async (at: string, rounds: number, count: boolean, places = false): Promise<Row[]> => {
     const out = join(work, 'rows.jsonl');
-    await exec(bin, ['-test.run=^TestScale$'], { cwd: join(LAB, 'tests'), maxBuffer: 1 << 26, env: { ...process.env, SPEC_VIA: 'http', SPEC_PG_URL: at, SCALE_DB: url, SCALE_OUT: out, SCALE_ROUNDS: String(rounds), SCALE_SIZES: o.sizes, SCALE_OPS: o.ops, SCALE_COUNT: count ? '1' : '' } });
+    await exec(bin, ['-test.run=^TestScale$'], { cwd: join(LAB, 'tests'), maxBuffer: 1 << 26, env: { ...process.env, SPEC_VIA: 'http', SPEC_PG_URL: at, SCALE_DB: url, SCALE_OUT: out, MEASURE_PLACES: places ? '1' : '', SCALE_ROUNDS: String(rounds), SCALE_SIZES: o.sizes, SCALE_OPS: o.ops, SCALE_COUNT: count ? '1' : '' } });
     return readFileSync(out, 'utf8').trim().split('\n').map(l => JSON.parse(l));
   };
   // счёт: через посредника, запросы между метками
@@ -149,9 +187,20 @@ try {
   try { counted = await run(via.href, 1, true); } finally { for (const s of sockets) s.destroy(); proxy.close(); }
   // прогрев тоже между метками: берём вторые проходы. pgx готовит запросы заранее — метка идёт одним или двумя сообщениями
   const step = seen.length / counted.length;
+  const traced = await run(url, 1, false, true);
   const times = await run(url, Number(o.rounds), false);
   const rows = counted.map((r, i) => { const us = times.filter(t => t.op === r.op && t.n === r.n).map(t => t.us); return { op: r.op, n: r.n, sql: seen[(i + 1) * step - 1], objects: r.objects, samples: us.length, median: q(us, 0.5), p95: q(us, 0.95), us }; });
   console.log(`${cpus()[0].model}, повторов ${o.rounds}${o['n-plus-one'] ? ', контроль N+1' : ''}; отметок на операцию ${step}`);
   for (const r of rows) console.log([r.op, r.n, `SQL ${r.sql.total} (чт ${r.sql.reads}, зап ${r.sql.writes}, тр ${r.sql.transactions})`, `выделений ${r.objects}`, `медиана ${(r.median / 1000).toFixed(2)} мс`, `P95 ${(r.p95 / 1000).toFixed(2)} мс`].join('\t'));
-  if (o.out) writeFileSync(o.out, JSON.stringify(rows, null, 1));
+  // что растёт: место, у которого запросов на большем размере больше, чем на меньшем
+  const placeOf = placeReader(loadIR(join(LAB, '../out/model.ir.json')), 'go', f => readFileSync(replace[join(LAB, f)] ?? join(LAB, f), 'utf8'));
+  const sizes = o.sizes.split(',').map(Number), low = Math.min(...sizes), high = Math.max(...sizes);
+  const byPlace = (op: string, n: number) => { const m = new Map<string, { place: string; go: string; times: number }>(); for (const p of (traced.find(r => r.op === op && r.n === n)?.queries ?? []).map(placeOf)) { const k = `${placeText(p)} ${p.go}`, x = m.get(k); if (x) x.times++; else m.set(k, { place: placeText(p), go: p.go, times: 1 }); } return m; };
+  const growth = low === high ? [] : o.ops.split(',').flatMap(op => { const a = byPlace(op, low); return [...byPlace(op, high)].map(([k, x]) => ({ op, place: x.place, go: x.go, perRecord: Number(((x.times - (a.get(k)?.times ?? 0)) / (high - low)).toFixed(3)) })).filter(x => x.perRecord > 0); });
+  for (const g of growth) console.log(`растёт\t${g.op}\t+${g.perRecord} запроса на запись\t${g.place}; ${g.go}`);
+  if (o.out) writeFileSync(o.out, JSON.stringify({ machine: cpus()[0].model, control: !!o['n-plus-one'], rows, growth }, null, 1));
+  if (o.check) for (const r of rows) {
+    const want = EXPECTED[r.op](r.n);
+    if (r.sql.total !== want) { console.error(`✖ ${r.op}, записей ${r.n}: запросов ${r.sql.total}, ожидалось ${want}`); process.exitCode = 1; }
+  }
 } finally { rmSync(work, { recursive: true, force: true }); }

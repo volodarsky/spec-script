@@ -47,7 +47,7 @@ jobs:
         run: echo "SPEC_PG_URL=$(scripts/pg.sh)" >> "$GITHUB_ENV"
       - name: Тесты итога E2E, diff и verify
         working-directory: tools/specscript
-        run: node --test src/e2e.test.ts src/e2e-trust.test.ts src/e2e-tests-db.test.ts src/diff-structure.test.ts src/verify.test.ts src/lint-guards.test.ts src/boundaries.test.ts src/routes.test.ts src/mcdc.test.ts src/support.test.ts src/controls.test.ts src/transactions.test.ts src/list-rows.test.ts
+        run: node --test src/e2e.test.ts src/e2e-trust.test.ts src/e2e-tests-db.test.ts src/diff-structure.test.ts src/verify.test.ts src/lint-guards.test.ts src/boundaries.test.ts src/routes.test.ts src/mcdc.test.ts src/support.test.ts src/controls.test.ts src/scale-curve.test.ts src/transactions.test.ts src/list-rows.test.ts
       # схема из миграций — та же, что из модели; пропуск без базы — тоже сбой
       - name: Миграции соответствуют модели
         run: |
@@ -55,6 +55,18 @@ jobs:
             out=$(cd "$p/go" && go test -p 1 -count=1 -v -run '^TestMigrationsMatchModel$' ./pg) || { echo "$out"; exit 1; }
             echo "$p"; grep -- '--- PASS: TestMigrationsMatchModel' <<<"$out"
           done
+      # вырос — код выхода 1 и место модели, которое растёт; время — справочно, порога нет
+      - name: Число запросов на 1–1000 записей
+        working-directory: tools/specscript
+        run: SPEC_PG_URL="$(SPEC_PG_SUFFIX=_scale scripts/pg.sh)" node scripts/measure-scale.ts --rounds 5 --check --out "$RUNNER_TEMP/scale.json"
+      - name: Замеры — артефакт
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scale-${{ github.sha }}
+          path: ${{ runner.temp }}/scale.json
+          if-no-files-found: ignore
+          retention-days: 90
       - name: Модель и сценарии ветклиники
         working-directory: examples/vetclinic
         run: npx specscript check --strict

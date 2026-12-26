@@ -9,7 +9,8 @@ import { splitRequest, type CommandCost, type CostOptions } from './explain-cost
 import { markProblem, scenariosHash, testsProblem } from './generation.ts';
 import { httpEnabled, httpRoutes } from './http.ts';
 import { loadIR, type IR } from './lib.ts';
-import { buildOps, countOps, timeOps, type Cost } from './measure-ops.ts';
+import { buildOps, countOps, queryPlaces, timeOps, type Cost } from './measure-ops.ts';
+import { placeReader } from './query-places.ts';
 import { buildRel, goPath, loadProfile } from './rel.ts';
 import { testName } from './scenario-names.ts';
 
@@ -32,13 +33,16 @@ async function measure(ir: IR, o: Task): Promise<CommandCost> {
   const stop = () => { void close?.().finally(() => { rmSync(work, { recursive: true, force: true }); process.exit(130); }); };
   process.once('SIGINT', stop).once('SIGTERM', stop);
   try {
-    const url = await testDatabase(`cost_${process.pid}`, c => { close = c; }), bin = await buildOps(go, work);
+    const url = await testDatabase(`cost_${process.pid}`, c => { close = c; }), bin = await buildOps(go, work, { places: true });
     const counted = (await countOps(bin, go, work, url, only)).filter(c => at.test(c.op)), cost: Cost | undefined = counted[o.index];
     if (!cost) fail(`в прогоне ${o.scenario} нет запроса ${route!.path}: команду вызывает не клиент HTTP`);
     if (cost.queries.length !== cost.sql.total) throw new Error(`запросов ${cost.sql.total}, текстов ${cost.queries.length}`);
+    const traced = (await queryPlaces(bin, go, work, url, only)).get(cost.key) ?? [], placeOf = placeReader(ir, goPath());
+    // места — из другого прохода: не те же запросы в том же порядке — мест нет, а не чужие
+    const places = traced.length === cost.queries.length && traced.every((t, i) => t.sql === cost.queries[i]) ? traced.map(placeOf) : undefined;
     const us = (await timeOps(bin, go, work, url, o.rounds, new Map(), only)).get(cost.key) ?? [];
     const tables = new Map(buildRel(ir, profile).tables.map(t => [t.name, t.aggregate])), commit = git('rev-parse', 'HEAD');
-    return { scenario: o.scenario, ...(o.step === undefined ? {} : { step: o.step }), request: cost.op, code: cost.code, ...splitRequest(cost.queries, tables),
+    return { scenario: o.scenario, ...(o.step === undefined ? {} : { step: o.step }), request: cost.op, code: cost.code, ...splitRequest(cost.queries, tables, places),
       rows: cost.rows, memory: { objects: cost.objects, bytes: cost.bytes }, time: { samples: us.length, medianUs: quantile(us, 0.5), ...(us.length >= 20 ? { p95Us: quantile(us, 0.95) } : {}) },
       run: { specscript: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, ...(commit ? { commit, dirty: !!git('status', '--porcelain', '--', '.') } : {}), storage: 'postgres', database: 'temporary', trace: false, machine: cpus()[0].model } };
   } finally {
