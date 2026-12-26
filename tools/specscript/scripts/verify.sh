@@ -111,7 +111,7 @@ node "$T/src/generated.ts" --diff "$BEFORE" "$AFTER"
 
 if [ "$ci" = 1 ]; then
   step "CI: сгенерированное в git совпадает с моделью"
-  changes="$(git status --porcelain --untracked-files=all -- "${GEN[@]}")"
+  changes="$(node "$T/src/generated.ts" --git "${GEN[@]}")"   # посторонние файлы не в счёт
   [ -z "$changes" ] || { echo "$changes"; echo "✖ сгенерированные файлы устарели: запустите specscript verify и закоммитьте"; exit 1; }
 fi
 

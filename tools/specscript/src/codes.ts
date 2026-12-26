@@ -90,6 +90,7 @@ export const CODES = {
 
   'routes.mismatch': error('model', '`routes`: команда другого сервиса не примет это событие'),
   'routes.unchecked': error('model', '`routes`: контракт не прочитан целиком, маршрут не проверен'),
+  'routes.was-unchecked': warning('model', '`routes --was`: прежний контракт не прочитан целиком, порядок обновления не проверен'),
 
   'parity.mismatch': error('parity', 'симулятор и Go разошлись'),
   'parity.trace': error('parity', 'результат симулятора и Go одинаков, а ход исполнения — нет (--trace)'),

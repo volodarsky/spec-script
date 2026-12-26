@@ -2,12 +2,15 @@
 // контракты zz_asyncapi.json: модель чужого сервиса не нужна. Одной темы мало: сверяются тип, формат, поля, их значения и
 // ключ. Это статическая связь — что сообщение на самом деле прошло, показывает прогон (e2e --events).
 import { processesText, stepText, type Process, type Step } from './event-process.ts';
-import { attempt, child, operationsOf, schema, type Body, type Doc, type Message, type Node, type Operation, type Read, type Unread } from './asyncapi.ts';
+import { attempt, child, malformed, operationsOf, schema, stop, type Body, type Doc, type Message, type Node, type Operation, type Read, type Unread } from './asyncapi.ts';
 import type { Handler } from './handlers.ts';
 
 // handlers — ручные обработчики событий из profile.yaml: в контракте их нет, известны только у проекта, заданного каталогом
 // processes, step — у проекта с моделью (каталог): события внутри сервиса и команда как шаг процесса
 export type Contract = Doc & { handlers?: Handler[]; processes?: Process[]; step?: (op: string) => Step };
+/** Контракт с прочитанными операциями: читается один раз — и для routes, и для четырёх сочетаний --was. */
+export type Prepared = Contract & { operations: Operation[] };
+export const prepare = (c: Contract): Prepared => ({ ...c, operations: operationsOf(c) });
 export type Manual = { service: string; event: string; topic: string; file: string; changes?: string[]; note?: string };
 export type Route = { from: { service: string; event: string; operation: string; message: string; steps?: Step[] }; to: { service: string; consumer: string; command: string; group?: string; operation: string; message?: string; step?: Step }; topic: string;
   status: 'ok' | 'mismatch' | 'skipped'; problems: string[]; notes: string[] };
@@ -19,12 +22,12 @@ export type Routes = { services: string[]; routes: Route[];
   manual: Manual[] };                                                                  // событие берёт код impl/: со слов профиля, не проверено
 
 /** Сообщение операции-отправителя; операция-получатель берёт одно из своих сообщений — это варианты одного приёма. */
-type Sent = { service: string; doc: any; file?: string; operation: string; message: string; event: string; typed: boolean; topic: string; body: Read<Body>; key?: string };
+type Sent = { service: string; doc: any; file?: string; operation: string; message: string; event: string; typed: boolean; topic: string; body: Read<Body>; damage: Unread[]; key?: string };
 type Taken = { service: string; doc: any; file?: string; operation: string; consumer: string; command: string; record?: string; group?: string; topic: string; messages: Message[] };
 
 const text = (x: unknown) => (typeof x === 'string' ? x : undefined);
 function sentBy(c: Contract, operations: Operation[]): Sent[] {
-  return operations.filter(o => o.action === 'send').flatMap(o => o.messages.map((m): Sent => ({ service: c.service, doc: c.doc, ...(c.file ? { file: c.file } : {}), operation: o.id, message: m.id, event: m.type ?? m.id, typed: m.type !== undefined, topic: o.topic!, body: m.body, ...(m.key ? { key: m.key } : {}) })));
+  return operations.filter(o => o.action === 'send').flatMap(o => o.messages.map((m): Sent => ({ service: c.service, doc: c.doc, ...(c.file ? { file: c.file } : {}), operation: o.id, message: m.id, event: m.type ?? m.id, typed: m.type !== undefined, topic: o.topic!, body: m.body, damage: m.damage, ...(m.key ? { key: m.key } : {}) })));
 }
 function takenBy(c: Contract, operations: Operation[]): Taken[] {
   return operations.filter(o => o.action === 'receive' && o.messages.length).map((o): Taken => {
@@ -34,9 +37,19 @@ function takenBy(c: Contract, operations: Operation[]): Taken[] {
 }
 
 type Schema = Record<string, any>;
-const kinds = (s: Schema): string[] => [s.type].flat().filter(t => t !== undefined && t !== 'null').sort(), nullable = (s: Schema) => [s.type].flat().includes('null');
-const values = (s: Schema): unknown[] | undefined => (Array.isArray(s.enum) ? s.enum.filter(v => v !== null) : s.const !== undefined ? [s.const] : undefined);
-const shape = (s: Schema) => `${kinds(s).join('|') || 'любое'}${s.format ? ` (${s.format})` : ''}`;
+const typesOf = (s: Schema): string[] | undefined => (s.type === undefined ? undefined : [s.type].flat());
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const kindOf = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v);
+/** Что допускает узел: виды значений, кроме null (undefined — любые), перечень значений и отдельно — бывает ли null. */
+type Allowed = { kinds?: string[]; values?: unknown[]; nullable: boolean };
+function allowedBy(s: Schema): Allowed {
+  const types = typesOf(s), list = [...(Array.isArray(s.enum) ? [s.enum as unknown[]] : []), ...(Object.hasOwn(s, 'const') ? [[s.const]] : [])];
+  const values = list.length ? list.reduce((a, b) => a.filter(v => b.some(w => same(v, w)))).filter(v => !types || types.includes(kindOf(v)) || kindOf(v) === 'integer' && types.includes('number')) : undefined;
+  const kinds = types?.filter(t => t !== 'null') ?? (values && [...new Set(values.filter(v => v !== null).map(kindOf))]);
+  return { ...(kinds ? { kinds: [...kinds].sort() } : {}), ...(values ? { values: values.filter(v => v !== null) } : {}), nullable: values ? values.includes(null) : !types || types.includes('null') };
+}
+const onlyNull = (x: Allowed) => x.nullable && (x.values ? !x.values.length : x.kinds?.length === 0), nothing = (x: Allowed) => !x.nullable && (x.values ? !x.values.length : x.kinds?.length === 0);
+const shape = (x: Allowed, s: Schema) => (onlyNull(x) ? 'только null' : `${x.kinds?.join('|') || 'любое'}${s.format ? ` (${s.format})` : ''}`);
 // записи, смысл которых сверка не знает: молча пропустить их нельзя — «сошлось» было бы неправдой
 const UNKNOWN = ['allOf', 'anyOf', 'oneOf', 'not', 'if', 'patternProperties', 'dependencies', 'dependentRequired', 'dependentSchemas', 'contains', 'propertyNames', 'prefixItems'];
 const NOTES = new Set(['description', 'title', 'examples', 'default', 'deprecated', 'readOnly', 'writeOnly', '$comment', '$id', '$schema']);
@@ -50,31 +63,37 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
     b: { doc: to.doc, who: { service: to.service, ...(to.file ? { file: to.file } : {}), operation: to.operation, message: message.id, topic: to.topic } } };
   let pairs = 0;
   // схема поля; { oneOf: [X, { type: null }] } — это X, где бывает null
-  const side = (name: 'a' | 'b', n: Node): { node: Node; value: Schema; nullable: boolean } | undefined => {
+  const side = (name: 'a' | 'b', n: Node): { node: Node; value: Schema; may: Allowed } | undefined => {
     const { doc, who } = sides[name];
     const r = attempt(who, () => {
-      let x = schema(doc, n), empty = false;
+      const x = schema(doc, n);
       for (const key of ['oneOf', 'anyOf']) {
         const list = child(x, key);
         if (!list || !Array.isArray(list.value) || list.value.length !== 2) continue;
-        const of = list.value.map((_: unknown, i: number) => schema(doc, child(list, String(i))!)) as Node[], rest = of.filter(o => o.value.type !== 'null');
-        if (rest.length === 1) { x = rest[0]; empty = true; }
+        const of = list.value.map((_: unknown, i: number) => schema(doc, child(list, String(i))!)) as Node[], rest = of.filter(o => !onlyNull(allowedBy(o.value)));
+        if (rest.length !== 1) continue;
+        // рядом с вариантами — ещё ограничения: действуют оба, а такое пересечение сверка не считает
+        const beside = Object.keys(x.value).find(k => k !== key && !NOTES.has(k) && !k.startsWith('x-'));
+        if (beside) stop('unsupported', x.at, `${key} вместе с ${beside} не сверяется`);
+        const may = allowedBy(rest[0].value);
+        // oneOf — ровно один вариант: null, который подходит обоим, не подходит вовсе
+        return { node: rest[0], value: rest[0].value as Schema, may: { ...may, nullable: key === 'anyOf' || !may.nullable } };
       }
-      return { node: x, value: x.value as Schema, nullable: empty || nullable(x.value) };
+      return { node: x, value: x.value as Schema, may: allowedBy(x.value) };
     });
     if (r.ok) return r.value;
     unread.push(r.problem);
     return undefined;
   };
-  const known = (name: 'a' | 'b', x: { node: Node; value: Schema }): boolean => {
-    const { who } = sides[name], bad = UNKNOWN.find(k => Object.hasOwn(x.value, k)) ?? (Array.isArray(x.value.items) ? 'items списком' : undefined);
-    const wrong = (['properties', 'required', 'enum'] as const).find(k => x.value[k] !== undefined && (k === 'properties' ? typeof x.value[k] !== 'object' || x.value[k] === null || Array.isArray(x.value[k]) : !Array.isArray(x.value[k])));
-    if (bad || wrong) unread.push({ ...who, at: x.node.at, reason: bad ? 'unsupported' : 'type', text: bad ? `${bad} не сверяется` : `${wrong} записан с ошибкой` });
-    return !bad && !wrong;
+  const known = (name: 'a' | 'b', x: { node: Node; value: Schema; may: Allowed }): boolean => {
+    const { who } = sides[name], bad = UNKNOWN.find(k => Object.hasOwn(x.value, k)) ?? (Array.isArray(x.value.items) ? 'items списком' : undefined), wrong = malformed(x.value);
+    if (bad || wrong) unread.push({ ...who, at: x.node.at, reason: bad ? 'unsupported' : 'type', text: bad ? `${bad} не сверяется` : wrong! });
+    else if (nothing(x.may)) unread.push({ ...who, at: x.node.at, reason: 'unsupported', text: 'схема не допускает ни одного значения' });
+    return !bad && !wrong && !nothing(x.may);
   };
   const compare = (a0: Node, b0: Node, path: string, depth: number): void => {
     const b = side('b', b0), a = side('a', a0);
-    if (!a || !b || anything(b.value)) return;
+    if (!a || !b || anything(b.value) && b.may.nullable) return;
     if (!known('b', b) || !known('a', a)) return;
     // рекурсивная схема: эта же пара уже сверяется выше
     const pair = `${a.node.at}|${b.node.at}`;
@@ -83,26 +102,30 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
       if (!unread.some(u => u.reason === 'limit')) unread.push({ ...sides.b.who, at: b.node.at, reason: 'limit', text: depth > DEPTH ? `вложенность больше ${DEPTH}` : `сверено ${PAIRS} пар схем — остальное не проверялось` });
       return;
     }
-    const x = a.value, y = b.value, name = path || 'данные', want = kinds(y), has = kinds(x);
-    if (want.length && (!has.length || has.some(k => !want.includes(k) && !(k === 'integer' && want.includes('number'))) || (y.format ?? '') !== (x.format ?? ''))) { problems.push(`${name}: приходит ${shape(x)}, а нужно ${shape(y)}`); return; }
-    const allowed = values(y), sent = values(x);
-    if (allowed) {
-      const extra = sent?.filter(v => !allowed.includes(v));
-      if (!extra) problems.push(`${name}: приходит любая строка, а нужно одно из ${allowed.join(', ')}`);
-      else if (extra.length) problems.push(`${name}: получатель не знает значений ${extra.join(', ')}`);
+    const x = a.value, y = b.value, name = path || 'данные', want = b.may.kinds, has = a.may.kinds;
+    // null и остальные значения — отдельно: поле может быть обязательным и всё же приходить с null
+    if (!onlyNull(a.may)) {
+      if (want && (!has || has.some(k => !want.includes(k) && !(k === 'integer' && want.includes('number'))) || (y.format ?? '') !== (x.format ?? ''))) { problems.push(`${name}: приходит ${shape(a.may, x)}, а нужно ${shape(b.may, y)}`); return; }
+      if (b.may.values) {
+        const extra = a.may.values?.filter(v => !b.may.values!.some(w => same(v, w)));
+        if (!extra) problems.push(`${name}: приходит любая строка, а нужно одно из ${b.may.values.join(', ')}`);
+        else if (extra.length) problems.push(`${name}: получатель не знает значений ${extra.join(', ')}`);
+      }
     }
+    if (a.may.nullable && !b.may.nullable) problems.push(`${name}: приходит null, а получатель его не принимает`);
+    if (onlyNull(a.may)) return;
     active.add(pair);
     const any = (n: Node): Node => ({ value: {}, at: n.at });
     const items = child(b.node, 'items');
     if (items) compare(child(a.node, 'items') ?? any(a.node), items, `${path}[]`, depth + 1);
-    const own = child(a.node, 'properties'), props = child(b.node, 'properties'), required: string[] = x.required ?? [];
+    const own = child(a.node, 'properties'), props = child(b.node, 'properties'), required: string[] = x.required ?? [], more = child(a.node, 'additionalProperties'), isSchema = (v: unknown) => typeof v === 'object' && v !== null;
     for (const k of Object.keys(props?.value ?? {})) {
       const need = (y.required ?? []).includes(k), p = `${path ? `${path}.` : ''}${k}`, field = own && child(own, k);
-      if (!field) { if (need) problems.push(`нет поля ${p}`); continue; }
-      const was = unread.length, f = need ? side('a', field) : undefined;
-      unread.length = was;   // о битой ссылке скажет сверка самого поля
-      if (need && f && (!required.includes(k) || f.nullable)) problems.push(`${p}: у отправителя необязательное, а нужно всегда`);
-      compare(field, child(props!, k)!, p, depth + 1);
+      // поле отправитель не описал: значение — из словаря, а без него — любое; любое подходит, только если получателю всё равно
+      const loose = more && isSchema(more.value) ? more : undefined;
+      if (!field && !loose) { const to = need ? side('b', child(props!, k)!) : undefined; if (to && !(required.includes(k) && anything(to.value) && to.may.nullable)) problems.push(`нет поля ${p}`); continue; }
+      if (need && !required.includes(k)) problems.push(`${p}: у отправителя необязательное, а нужно всегда`);
+      compare(field ?? loose!, child(props!, k)!, p, depth + 1);
     }
     // обязательное поле, которое в properties получателя не описано
     for (const k of (y.required ?? []) as string[]) if ((!props || !Object.hasOwn(props.value, k)) && !required.includes(k)) problems.push(`нет поля ${path ? `${path}.` : ''}${k}`);
@@ -110,7 +133,6 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
     const rest = child(b.node, 'additionalProperties');
     if (rest && typeof rest.value === 'object' && rest.value) {
       for (const k of Object.keys(own?.value ?? {})) if (!props || !Object.hasOwn(props.value, k)) compare(child(own!, k)!, rest, `${path ? `${path}.` : ''}${k}`, depth + 1);
-      const more = child(a.node, 'additionalProperties');
       if (more?.value !== false) compare(more ?? any(a.node), rest, `${path}{}`, depth + 1);
     }
     active.delete(pair);
@@ -122,16 +144,16 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
 type Tried = { message: Message; problems: string[]; unread: Unread[] };
 /** Один вариант приёма: формат и данные. */
 function tryMessage(s: Sent, t: Taken, m: Message): Tried {
-  const unread = [s.body, m.body].flatMap(x => (x.ok ? [] : [x.problem]));
+  const unread = [...[s.body, m.body].flatMap(x => (x.ok ? [] : [x.problem])), ...s.damage, ...m.damage];
   if (!s.body.ok || !m.body.ok) return { message: m, problems: [], unread };
   const [a, b] = [s.body.value, m.body.value], d = differences(s, t, m, a.data, b.data);
   const form = a.envelope === b.envelope ? [] : [a.envelope ? 'приходит конверт, а получатель ждёт только данные: format: envelope у получателя или format: data у отправителя'
     : 'приходят только данные, а получатель ждёт конверт: format: data у получателя или format: envelope у отправителя'];
-  return { message: m, problems: [...form, ...d.problems], unread: d.unread };
+  return { message: m, problems: [...form, ...d.problems], unread: [...unread, ...d.unread] };
 }
 
-export function eventRoutes(contracts: Contract[]): Routes {
-  const read = contracts.map(c => ({ c, operations: operationsOf(c) })), routes: Route[] = [], unchecked = read.flatMap(r => r.operations.flatMap(o => o.unread));
+export function eventRoutes(contracts: (Contract | Prepared)[]): Routes {
+  const read = contracts.map(c => ({ c, operations: 'operations' in c ? c.operations : operationsOf(c) })), routes: Route[] = [], unchecked = read.flatMap(r => r.operations.flatMap(o => o.unread));
   const sent = read.flatMap(r => sentBy(r.c, r.operations)), taken = read.flatMap(r => takenBy(r.c, r.operations));
   const known = (service: string) => contracts.find(c => c.service === service)!;
   const stepsOf = (s: Sent) => { const p = known(s.service).processes?.find(p => p.event === s.event); return p ? { steps: p.steps } : {}; };

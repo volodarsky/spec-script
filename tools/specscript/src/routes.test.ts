@@ -236,7 +236,7 @@ test('форма сообщения: нет payload, пустая схема, п
   for (const k of ['anyOf', 'not', 'patternProperties']) assert.match(sides(obj, { ...obj, properties: { x: { [k]: k === 'anyOf' ? [str, { type: 'integer' }] : {} } } }), new RegExp(`^unsupported: ${k} не сверяется`));
   // необязательная вложенная структура — так её пишет сам генератор
   const maybe = (x: any) => ({ type: 'object', required: ['x'], properties: { x: { oneOf: [x, { type: 'null' }] } } });
-  assert.equal(sides(maybe(str), obj), 'mismatch x: у отправителя необязательное, а нужно всегда');
+  assert.equal(sides(maybe(str), obj), 'mismatch x: приходит null, а получатель его не принимает');
   assert.equal(sides({ ...obj, required: [] }, { ...maybe(str), required: [] }), 'ok');
   assert.equal(sides({ type: 'array' }, { type: 'array', items: str }), 'mismatch []: приходит любое, а нужно string');
   assert.equal(sides({ ...obj, properties: { x: { type: ['integer', 'string'] } } }, { ...obj, properties: { x: { type: ['string', 'integer'] } } }), 'ok');
@@ -326,6 +326,108 @@ test('порядок обновления: четыре сочетания пр�
   assert.deepEqual(upgrades([{ service: 'a', doc: both(two) }], [{ service: 'a', doc: both(one) }]).map(u => u.order), ['sender-first']);
 });
 
+test('порядок обновления: операция записана прямо или ссылкой — ответ один; непрочитанный прежний контракт — «не проверено» (R1 плана 1.70)', () => {
+  const obj = (t: string) => ({ type: 'object', required: ['x'], properties: { x: { type: t } } });
+  // операция ссылкой, в том числе ссылкой на ссылку
+  const link = (d: any, hops: number) => { const [id, op] = Object.entries<any>(d.operations)[0]; d.components.operations = { real: op, hop: { $ref: '#/components/operations/real' } }; if (hops) d.operations[id] = { $ref: `#/components/operations/${hops > 1 ? 'hop' : 'real'}` }; return d; };
+  const version = (t: string, a: number, b: number) => [{ service: 'a', doc: link(external(obj(t)), a), file: `a-${t}.json` }, { service: 'b', doc: link(receiver(obj(t)), b), file: `b-${t}.json` }];
+  const plain = upgrades(version('string', 0, 0), version('integer', 0, 0));
+  assert.deepEqual(plain.map(u => [u.order, Object.values(u.fits).join(' ')]), [['transition', 'ok mismatch mismatch ok']]);
+  for (let i = 1; i < 16; i++) assert.deepEqual(upgrades(version('string', i & 1, (i >> 1 & 1) * 2), version('integer', (i >> 2 & 1) * 2, i >> 3 & 1)), plain, String(i));
+  // сломанная прежняя операция: направление неизвестно — предел у обеих сторон, причина названа
+  const was = (edit: (d: any) => void) => { const v = version('integer', 0, 0); edit(v[0].doc); return upgrades(version('string', 0, 0), v); };
+  for (const [edit, reason] of [[(d: any) => { d.operations.sendA = { $ref: '#/components/operations/none' }; }, 'missing'], [(d: any) => { delete d.operations.sendA.action; }, 'missing'],
+    [(d: any) => { d.operations.sendA = { $ref: '#/components/operations/x' }; d.components.operations.x = { $ref: '#/operations/sendA' }; }, 'cycle'], [(d: any) => { delete d.operations.sendA.channel; }, 'missing']] as const) {
+    const [u, ...more] = was(edit);
+    assert.deepEqual([more.length, u.order, u.fits.newNew, u.unchecked?.map(x => [x.service, x.operation, x.file, x.reason])], [0, 'unknown', 'ok', [['a', 'sendA', 'a-integer.json', reason]]]);
+    assert.match(upgradesText([u]).join('\n'), /не проверено[^\n]*\n {2}a-integer\.json: a: sendA/);
+  }
+  // отправки раньше не было вовсе — это «нет», а не «не проверено»: нового сообщения прежний получатель не примет; ошибка в другой теме связи не касается
+  assert.deepEqual(was(d => { d.operations = {}; }).map(u => [u.order, u.fits.oldOld]), [['receiver-first', 'absent']]);
+  assert.deepEqual(was(d => { d.channels.b = { address: 'other', messages: { X: { payload: S('Gone') } } }; d.operations.sendB = { action: 'send', channel: { $ref: '#/channels/b' } }; }).map(u => u.order), ['transition']);
+});
+
+test('null и обязательность — отдельно: каждое значение отправителя должен принять получатель (R4 плана 1.70)', () => {
+  const got = (a: any, b: any) => { const x = between(external(a), receiver(b)); return x.unchecked.length ? `? ${x.unchecked.map(u => u.text).join()}` : x.routes.flatMap(r => r.problems).join('; ') || 'ok'; };
+  const o = (x: any, need: boolean) => ({ type: 'object', ...(need ? { required: ['x'] } : {}), properties: { x } }), int = { type: 'integer' }, maybe = { type: ['integer', 'null'] };
+  const NULL = 'x: приходит null, а получатель его не принимает', NEED = 'x: у отправителя необязательное, а нужно всегда';
+  for (const sn of [false, true]) for (const sNeed of [false, true]) for (const rn of [false, true]) for (const rNeed of [false, true]) {
+    const want = [...(rNeed && !sNeed ? [NEED] : []), ...(sn && !rn ? [NULL] : [])].join('; ') || 'ok';
+    assert.equal(got(o(sn ? maybe : int, sNeed), o(rn ? maybe : int, rNeed)), want, JSON.stringify({ sn, sNeed, rn, rNeed }));
+  }
+  assert.equal(got({ type: ['string', 'null'] }, str), 'данные: приходит null, а получатель его не принимает');
+  assert.equal(got({ type: 'array', items: { type: ['string', 'null'] } }, { type: 'array', items: str }), '[]: приходит null, а получатель его не принимает');
+  assert.equal(got({ type: 'object', additionalProperties: maybe }, { type: 'object', additionalProperties: int }), '{}: приходит null, а получатель его не принимает');
+  assert.equal(got(o(o(maybe, true), true), o(o(int, true), true)), 'x.x: приходит null, а получатель его не принимает');
+  // записи одного и того же «строка или null»
+  const either = [{ type: ['string', 'null'] }, { oneOf: [str, { type: 'null' }] }, { anyOf: [{ type: 'null' }, str] }, { oneOf: [str, { const: null }] }, { anyOf: [{ type: ['string', 'null'] }, { enum: [null] }] }];
+  for (const a of either) { assert.equal(got(o(a, true), o(str, true)), NULL); for (const b of either) assert.equal(got(o(a, true), o(b, true)), 'ok', JSON.stringify([a, b])); }
+  // oneOf — ровно один: null, подходящий обоим вариантам, не подходит
+  assert.equal(got(o({ oneOf: [{ type: ['string', 'null'] }, { type: 'null' }] }, true), o(str, true)), 'ok');
+  // enum и const: null — такое же значение
+  const e = (...v: any[]) => ({ type: ['string', 'null'], enum: v });
+  assert.equal(got(o(e('a', null), true), o(e('a'), true)), NULL);
+  assert.equal(got(o(e('a'), true), o(str, true)), 'ok');
+  assert.equal(got(o({ const: null }, true), o(int, true)), NULL);
+  assert.equal(got(o({ const: null }, true), o(maybe, true)), 'ok');
+  assert.equal(got(o(maybe, true), o({ const: null }, true)), 'x: приходит integer, а нужно только null');
+  assert.equal(got(o({ enum: ['a', 'b'] }, true), o({ type: 'string', enum: ['a'] }, true)), 'x: получатель не знает значений b');
+  assert.match(got(o({ type: 'string', enum: [null] }, true), o(str, true)), /^\? схема не допускает ни одного значения/);
+  assert.match(got(o({ type: 'string', oneOf: [str, { type: 'null' }] }, true), o(str, true)), /^\? oneOf вместе с type не сверяется/);
+  assert.equal(got(o({}, true), o(int, true)), 'x: приходит любое, а нужно integer');
+  assert.equal(got(o(maybe, true), o({ description: 'что угодно' }, true)), 'ok');
+  assert.deepEqual([got(o(int, true), o({ type: 'number' }, true)), got(o({ type: 'number' }, true), o(int, true))], ['ok', 'x: приходит number, а нужно integer']);
+  // обещанный ключ без описания годится, только если получателю всё равно, что в нём; словарь отправителя описывает и его
+  const promised = { type: 'object', required: ['x'] };
+  assert.deepEqual([got(promised, o({}, true)), got(promised, o(int, true)), got(promised, { type: 'object', required: ['x'] }), got({ type: 'object' }, { type: 'object', required: ['x'] })], ['ok', 'нет поля x', 'ok', 'нет поля x']);
+  assert.equal(got({ type: 'object', additionalProperties: str }, o(int, false)), 'x: приходит string, а нужно integer');
+  // порядок обновления: отправитель начал слать null — сначала получатель; получатель перестал брать — дочитать тему
+  const v = (a: any, b: any) => [{ service: 'a', doc: external(o(a, true)) }, { service: 'b', doc: receiver(o(b, true)) }], order = (was: any[], now: any[]) => upgrades(now, was).map(u => u.order);
+  assert.deepEqual([order(v(int, int), v(maybe, maybe)), order(v(maybe, maybe), v(int, int))], [['receiver-first'], ['sender-first']]);
+});
+
+test('выбранная схема прочитана целиком: битая ссылка видна, куда бы сверка ни дошла (R5 плана 1.70)', () => {
+  const lost = { type: 'object', properties: { lost: { $ref: '#/missing' } } }, any = { type: 'object' };
+  const seen = (x: ReturnType<typeof between>) => [x.routes.map(r => r.status), x.unchecked.map(u => [u.operation, u.at, u.ref])];
+  const LOST = [['sendA', `${PAIR}/properties/lost`, '#/missing']];
+  assert.deepEqual(seen(between(external(lost), receiver(any))), [[], LOST]);
+  assert.deepEqual(seen(between(external(lost), receiver({}))), [[], LOST]);
+  assert.deepEqual(seen(eventRoutes([{ service: 'a', doc: external(lost) }])), [[], LOST]);                 // получателя нет
+  assert.deepEqual(seen(between(external(lost), receiver(str)))[1], LOST);                                   // разошлось раньше
+  assert.deepEqual(seen(between(external(lost, {}, d => { d.missing = str; }), receiver(any))), [['ok'], []]);
+  // в невыбранном сообщении — не мешает; компонент двух операций — по разу у каждой
+  const both = (edit: (d: any) => void) => external(any, { Lost: lost }, d => { d.channels.a.messages.Other = { payload: S('Lost') }; d.operations.sendA.messages = [{ $ref: '#/channels/a/messages/Sent' }]; edit(d); });
+  assert.deepEqual(seen(between(both(() => {}), receiver(any))), [['ok'], []]);
+  const twice = both(d => { d.operations.sendB = { action: 'send', channel: { $ref: '#/channels/a' }, messages: [{ $ref: '#/channels/a/messages/Other' }] }; d.operations.sendC = structuredClone(d.operations.sendB); });
+  assert.deepEqual(eventRoutes([{ service: 'a', doc: twice }, { service: 'b', doc: receiver(any) }, { service: 'c', doc: receiver(any) }]).unchecked.map(u => u.operation), ['sendB', 'sendC']);
+  // все места схем; в данных $ref — обычный ключ; незнакомая запись — не ошибка документа
+  const gone = { $ref: '#/missing' }, count = (x: any) => eventRoutes([{ service: 'a', doc: external(x) }]).unchecked.length;
+  for (const x of [{ items: gone }, { items: [str, gone] }, { prefixItems: [gone] }, { additionalProperties: gone }, { patternProperties: { a: gone } }, { allOf: [str, gone] }, { anyOf: [gone, str] }, { oneOf: [str, gone] }, { not: gone }, { if: gone }, { properties: { a: { items: { properties: { b: gone } } } } }, { required: 'x' }]) assert.equal(count(x), 1, JSON.stringify(x));
+  for (const x of [{ examples: [gone] }, { default: gone }, { const: gone }, { enum: [gone] }, { additionalProperties: false }, { patternProperties: { a: str } }, { properties: { $ref: str } }]) assert.equal(count(x), 0, JSON.stringify(x));
+  // конверт и рекурсивное дерево; объём ограничен
+  const enveloped = { allOf: [S('Envelope'), { properties: { data: S('Data') } }] }, Envelope = { type: 'object', properties: Object.fromEntries(['id', 'type', 'source', 'data'].map(k => [k, {}])) };
+  assert.equal(eventRoutes([{ service: 'a', doc: external(enveloped, { Envelope, Data: lost }) }]).unchecked.length, 1);
+  assert.deepEqual(eventRoutes([{ service: 'a', doc: external(S('T'), { T: { type: 'object', properties: { kids: { type: 'array', items: S('T') } } } }) }]).unchecked, []);
+  const huge = { type: 'object', properties: Object.fromEntries(Array.from({ length: 21_000 }, (_, i) => [`f${i}`, str])) };
+  assert.deepEqual(eventRoutes([{ service: 'a', doc: external(huge) }]).unchecked.map(u => u.reason), ['limit']);
+});
+
+test('порча контракта в любом месте — всегда ответ, а не исключение (R3 плана 1.70)', () => {
+  const junk = [null, 5, 'текст', true, [], {}, { $ref: '#/channels/a/messages/%ZZ' }, { $ref: '%' }, { $ref: '#/%C3%28' }, { $ref: '#/a~2' }, { $ref: '#' }, { $ref: '#/' }, { $ref: null }, undefined];
+  let count = 0;
+  for (const make of [() => structuredClone(sender()), () => lab()]) {
+    const places: (string | number)[][] = [], walk = (x: any, path: (string | number)[]) => { if (path.length) places.push(path); if (x && typeof x === 'object') for (const k of Object.keys(x)) walk(x[k], [...path, k]); };
+    walk({ channels: make().channels, operations: make().operations, components: make().components }, []);
+    for (const path of places.filter((p, i) => p.length > 1 && (p.length < 5 || i % 9 === 0))) for (const [j, x] of junk.entries()) if ((path.length < 4 || (count + j) % 3 === 0)) {
+      const d = make(); let o = d; for (const k of path.slice(0, -1)) o = o[k];
+      if (x === undefined) { if (Array.isArray(o)) o.splice(Number(path.at(-1)), 1); else delete o[path.at(-1)!]; } else o[path.at(-1)!] = x;
+      count++;
+      assert.doesNotThrow(() => { const c = [{ service: 'x', doc: d }, { service: 'lab', doc: lab() }]; routesText(eventRoutes(c)); upgrades(c, [{ service: 'x', doc: sender() }]); }, `${path.join('/')} = ${JSON.stringify(x)}`);
+    } else count++;
+  }
+  assert.ok(count > 1000, String(count));
+});
+
 test('команда routes: код выхода, код диагностики, ошибки аргументов', () => {
   const run = (...a: string[]) => { const r = spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', ...a, '--json'], { cwd: LAB, encoding: 'utf8' }); return { status: r.status, d: JSON.parse(r.stdout) }; };
   const file = (name: string, doc: unknown) => { const f = join(dir, name); writeFileSync(f, typeof doc === 'string' ? doc : JSON.stringify(doc)); return f; };
@@ -352,6 +454,19 @@ test('команда routes: код выхода, код диагностики,
   const plain = spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', f], { cwd: LAB, encoding: 'utf8' });
   assert.equal(plain.status, 1);
   assert.match(plain.stdout, /Не проверено — контракт не прочитан целиком:\n {2}External: sendA/);
+  // повреждённая запись (R3): один документ JSON без стека, соседняя операция на месте; у прежнего контракта — замечание, код прежний
+  const hurt = (edit: (d: any) => void) => external(S('ReadingArrived'), arrived(), d => { d.operations.op = { action: 'send', channel: { $ref: '#/channels/a' } }; edit(d); });
+  for (const [name, edit, at] of [['empty', (d: any) => { d.operations.op = {}; }, /op — #\/operations\/op: у операции нет action/], ['escape', (d: any) => { d.operations.op.messages = [{ $ref: '#/channels/a/messages/%ZZ' }]; }, /op — #\/operations\/op\/messages\/0 → #\/channels\/a\/messages\/%ZZ: ссылка записана с ошибкой/]] as const) {
+    const f = file(`${name}.json`, hurt(edit)), raw = spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', f, '--json'], { cwd: LAB, encoding: 'utf8' }), d = JSON.parse(raw.stdout);
+    assert.equal(validate(d) as boolean, true, JSON.stringify(validate.errors));
+    assert.deepEqual([raw.status, d.ok, raw.stderr, d.diagnostics.map((x: any) => [x.code, x.location.file])], [1, false, '', [['routes.unchecked', f]]]);
+    assert.match(d.diagnostics[0].message, at);
+    assert.ok(d.result.routes.some((r: any) => r.from.operation === 'sendA' && r.status === 'ok'));
+    const w = run(file('now.json', external(S('ReadingArrived'), arrived())), '--was', f);
+    assert.equal(validate(w.d) as boolean, true, JSON.stringify(validate.errors));
+    assert.deepEqual([w.status, w.d.diagnostics.map((x: any) => [x.code, x.severity, x.location.file]), w.d.result.wasUnchecked.length, w.d.result.upgrades.map((u: any) => u.order)], [0, [['routes.was-unchecked', 'warning', f]], 1, ['unknown']]);
+  }
+  assert.match(run(next, '--was', was, '--was', was).d.diagnostics[0].message, /прежний контракт registry уже задан/);
   for (const [arg, want] of [[join(dir, 'none.json'), /нет файла/], [dir, /нет контракта событий/], [file('x.json', '{'), /x\.json/], [file('y.json', {}), /не контракт AsyncAPI/], [file('v2.json', { asyncapi: '2.6.0', channels: {}, operations: {} }), /AsyncAPI 2\.6\.0 не читается/], [file('l.json', { asyncapi: '3.0.0', channels: [], operations: {} }), /не контракт AsyncAPI/], [file('n.json', 'null'), /не контракт AsyncAPI/], [LAB, /два сервиса с именем lab/], ['--what', /неизвестный аргумент/]] as const) {
     const r = run(arg);
     assert.deepEqual([r.status, r.d.diagnostics[0].code], [1, 'cli.option'], arg);

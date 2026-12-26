@@ -81,3 +81,18 @@ test('verify: детерминизм — посторонний файл в out/
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /✖ повторная генерация дала другой результат, файлов: 1\n  out\/model\.md\n$/);
 });
+
+test('verify --ci: посторонний файл в out/ не мешает, незакоммиченный сгенерированный — ошибка (#41)', t => {
+  const { verify, dir } = stand(t), git = (...a: string[]) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+  writeFileSync(join(dir, 'out/model.md'), 'x\n');
+  git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'x');
+  for (const f of ['.DS_Store', 'заметки "черновик".txt']) writeFileSync(join(dir, 'out', f), 'x');
+  const clean = verify(['--ci']);
+  assert.equal(clean.code, 0, clean.out);
+  writeFileSync(join(dir, 'out/model.md'), 'y\n');
+  writeFileSync(join(dir, 'out/api.md'), 'y\n');
+  const r = verify(['--ci']);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, / M out\/model\.md\n\?\? out\/api\.md\n✖ сгенерированные файлы устарели/);
+  assert.doesNotMatch(r.out, /DS_Store|заметки/);
+});

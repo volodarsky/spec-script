@@ -289,6 +289,7 @@
           "upgrades": { "type": "array", "description": "с 1.66.0, --was: порядок обновления сервисов", "items": { "type": "object", "required": ["from", "to", "topic", "fits", "order", "problems"],
             "properties": { "order": { "enum": ["any", "receiver-first", "sender-first", "transition", "broken", "unknown"] },
               "fits": { "type": "object", "required": ["oldOld", "newToOld", "oldToNew", "newNew"], "additionalProperties": { "enum": ["ok", "mismatch", "absent", "unchecked"] } } } } },
+          "wasUnchecked": { "type": "array", "description": "с 1.70.1, --was: чего не удалось прочитать в прежних контрактах", "items": { "type": "object", "required": ["service", "operation", "at", "reason", "text"] } },
           "unchecked": { "type": "array", "description": "с 1.65.0: что в контрактах прочитать не удалось — маршрут не проверен", "items": { "type": "object", "required": ["service", "operation", "at", "reason", "text"],
             "properties": { "reason": { "enum": ["missing", "type", "external", "cycle", "limit", "unsupported"] }, "at": { "type": "string" }, "ref": { "type": "string" }, "file": { "type": "string" }, "message": { "type": "string" }, "topic": { "type": "string" } } } },
           "manual": { "type": "array", "items": { "type": "object", "required": ["service", "event", "topic", "file"], "properties": { "changes": { "$ref": "#/definitions/strings" }, "note": { "type": "string" } } } },
