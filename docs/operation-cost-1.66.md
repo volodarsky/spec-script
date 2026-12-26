@@ -44,7 +44,7 @@
 
 ## Одна команда: план и наблюдение
 
-Прототип — `scripts/explain-cost.ts`. Печатает план команды из модели и то, что было в прогоне одного сценария.
+Прототип — `scripts/explain-cost.ts` (с 1.72.0 — `explain --scenario`). Печатает план команды из модели и то, что было в прогоне одного сценария.
 
 ```
 Invoice.Pay, сценарий inv/pay-part
@@ -71,5 +71,5 @@ POST /api/v1/invoices/:id/pay → 200: SQL 22 (чтений 10, записей 8
 node scripts/measure-scale.ts --rounds 6                          # около 20 секунд
 node scripts/measure-scale.ts --rounds 1 --n-plus-one             # контроль
 node scripts/compare-versions.ts v1.59.0 v1.63.0 --out /tmp/versions   # около 5 минут, сырые данные — в versions.json
-cd ../../examples/vetclinic && node ../../tools/specscript/scripts/explain-cost.ts Invoice.Pay --scenario inv/pay-part
+cd ../../examples/vetclinic && node ../../tools/specscript/bin/specscript.ts explain Invoice.Pay --scenario inv/pay-part --postgres
 ```

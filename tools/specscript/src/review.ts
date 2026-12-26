@@ -24,17 +24,29 @@ import { meaningDiff, meaningText, type Meaning } from './diff-meaning.ts';
 import { ownerOf } from './lib.ts';
 import { buildRel, goPath, loadProfile, migrationsOf, sqlDirOf, type Profile } from './rel.ts';
 import { consequenceText } from './impact-effects.ts';
+import { commandCost, costText, type CostOptions } from './explain-cost.ts';
 
 const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
 const report = reportFor(command, args.includes('--json'));
 const { log } = report;
-const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>] [--report-dir <каталог> [--against <quality.json>] [--matrix <каталог>]]', explain: 'Агрегат.Команда [--checks]', impact: 'Агрегат.<поле | правило | Команда> или таблица.колонка' };
+const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>] [--report-dir <каталог> [--against <quality.json>] [--matrix <каталог>]]', explain: 'Агрегат.Команда [--checks] [--scenario <id> --postgres [--step N] [--rounds N]]', impact: 'Агрегат.<поле | правило | Команда> или таблица.колонка' };
 const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
+
+function costOptions(params: string[]): CostOptions | 'bad' | undefined {
+  if (!params.some(p => p.startsWith('--'))) return;
+  const take = (name: string) => { const i = params.indexOf(name); return i < 0 ? undefined : params.splice(i, 2)[1] ?? ''; };
+  const scenario = take('--scenario'), step = take('--step'), rounds = take('--rounds'), at = params.indexOf('--postgres'), whole = (s: string | undefined, most: number) => s === undefined || /^[1-9]\d*$/.test(s) && Number(s) <= most;
+  if (at >= 0) params.splice(at, 1);
+  if (!scenario || at < 0 || !whole(step, 1000) || !whole(rounds, 1000)) return 'bad';
+  return { scenario, rounds: Number(rounds ?? 30), ...(step === undefined ? {} : { step: Number(step) }) };
+}
 
 async function review() {
   const withChecks = command === 'explain' && args.includes('--checks');   // покрытие проверок команды — прогоном сценариев
   const params = args.filter(a => a !== '--json' && !(withChecks && a === '--checks'));
+  // explain --scenario: замер команды в прогоне сценария; значения вынимаются, остальное — как обычно
+  const measure = command === 'explain' ? costOptions(params) : undefined;
   // diff: --base <ревизия>, входы (--inputs neighbours|scenarios), seed и бюджет соседних входов (как explore)
   const opts: Record<string, string> = {};
   if (command === 'diff') for (let i = 0; i + 1 < params.length; i += 2) opts[params[i]] = params[i + 1];
@@ -51,7 +63,7 @@ async function review() {
     ? params.length % 2 === 0 && !!opts['--base'] && !opts['--base'].startsWith('-') && Object.keys(opts).length === params.length / 2
       && Object.keys(opts).every(k => ['--base', '--inputs', '--seed', '--budget', '--page', '--report-dir', '--against', '--matrix'].includes(k)) && !['--page', '--report-dir', '--against', '--matrix'].some(k => (opts[k] ?? '').startsWith('-')) && !((opts['--against'] || opts['--matrix']) && !opts['--report-dir']) && ['neighbours', 'scenarios'].includes(inputs)
       && Number.isFinite(behaviorOpt.seed) && Number.isFinite(behaviorOpt.budget) && !(inputs === 'scenarios' && (opts['--seed'] || opts['--budget']))
-    : params.length === 1 && /^[^.\s-][^.\s]*\.[^.\s]+$/u.test(params[0]);
+    : params.length === 1 && measure !== 'bad' && /^[^.\s-][^.\s]*\.[^.\s]+$/u.test(params[0]);
   if (!valid) {
     report.error(`specscript ${command} ${usage[command]} [--json]`, 'cli', 'cli.option');
     return;
@@ -72,7 +84,10 @@ async function review() {
   if (command === 'explain') {
     const result = explain(ir, params[0], examples, withChecks ? checksOf(ir, files) : undefined);
     if (!report.json) explainText(result, ir).forEach(log);
-    return result;
+    if (!measure || measure === 'bad') return result;
+    const cost = await commandCost(params[0], measure, examples.get(params[0]) ?? []);
+    if (!report.json) ['', ...costText(cost)].forEach(l => log(l));
+    return { ...result, cost };
   }
   if (command === 'impact') {
     const profile = loadProfile();

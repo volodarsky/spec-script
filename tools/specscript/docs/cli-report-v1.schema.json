@@ -21,6 +21,16 @@
     "result": { "type": "object" }
   },
   "definitions": {
+    "sqlPart": {
+      "type": "object", "required": ["statements", "repeats"],
+      "properties": {
+        "statements": { "type": "array", "items": {
+          "type": "object", "required": ["sql", "what"],
+          "properties": { "sql": { "type": "string" }, "what": { "enum": ["read", "lock", "write", "number", "transaction", "other"] }, "table": { "type": "string" }, "aggregate": { "type": "string" } }
+        } },
+        "repeats": { "type": "array", "items": { "type": "object", "required": ["sql", "times"], "properties": { "sql": { "type": "string" }, "times": { "type": "integer", "minimum": 2 } } } }
+      }
+    },
     "processStep": { "type": "object", "required": ["command", "from", "to", "records", "events", "book"], "description": "команда, статусы до и после, виды записей, события и места в книге",
       "properties": { "command": { "type": "string" }, "from": { "$ref": "#/definitions/strings" }, "to": { "$ref": "#/definitions/strings" }, "records": { "$ref": "#/definitions/strings" }, "events": { "$ref": "#/definitions/strings" }, "book": { "$ref": "#/definitions/strings" } } },
     "metricRuns": { "type": "object", "oneOf": [
@@ -209,6 +219,15 @@
           "params": { "type": "object" }, "from": { "$ref": "#/definitions/strings" },
           "decisions": { "type": "array" }, "guards": { "type": "array" }, "common": { "type": "object" },
           "branches": { "type": "array" }, "agentParams": { "$ref": "#/definitions/strings" }, "scenarios": { "type": "array" },
+          "cost": {
+            "type": "object", "required": ["scenario", "request", "code", "command", "rest", "rows", "memory", "time", "run"],
+            "properties": {
+              "scenario": { "type": "string" }, "step": { "type": "integer", "minimum": 1 }, "request": { "type": "string" }, "code": { "type": "integer" },
+              "command": { "$ref": "#/definitions/sqlPart" }, "rest": { "$ref": "#/definitions/sqlPart" }, "rows": { "type": "integer" },
+              "memory": { "type": "object", "required": ["objects", "bytes"] }, "time": { "type": "object", "required": ["samples", "medianUs"] },
+              "run": { "type": "object", "required": ["specscript", "storage", "database", "trace", "machine"] }
+            }
+          },
           "timer": { "type": "object", "properties": { "view": { "type": "string" }, "every": { "type": "string" }, "at": { "type": "string" } } },
           "operation": {
             "type": "object", "required": ["command", "locks", "reads", "nested", "unique", "unknown"],

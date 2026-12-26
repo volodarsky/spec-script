@@ -10,7 +10,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { cpus, devNull, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
-import { buildOps, countOps, timeOps, type Cost, type Times } from './measure-ops.ts';
+import { buildOps, countOps, timeOps, type Cost, type Times } from '../src/measure-ops.ts';
 
 const TOOLS = resolve(import.meta.dirname, '..'), REPO = resolve(TOOLS, '../..'), exec = promisify(execFile), OWN = 'рабочая копия', TWIN = 'она же ещё раз';
 const { values: o, positionals: tags } = parseArgs({ allowPositionals: true, options: { book: { type: 'boolean' }, project: { type: 'string', default: 'examples/vetclinic' }, snapshot: { type: 'string' }, out: { type: 'string' }, rounds: { type: 'string', default: '3' } } });
@@ -75,12 +75,12 @@ async function time(list: Version[]) {
 const TRACED = 'с трассой', EXTRA = 'с лишним запросом';
 async function operations(list: Version[]) {
   const work = (v: Version) => join(root, 'ops', v.name.replaceAll(' ', '-')), built = list.filter(v => v.name !== TWIN), own = list.find(v => v.name === OWN), twin = list.find(v => v.name === TWIN);
-  await Promise.all(built.map(async v => { v.bin = await buildOps(v.dir, work(v)); v.ops = await countOps(v.bin, v.dir, work(v), v.url!); v.times = new Map(); }));
+  await Promise.all(built.map(async v => { v.bin = await buildOps(join(v.dir, 'go'), work(v)); v.ops = await countOps(v.bin, join(v.dir, 'go'), work(v), v.url!); v.times = new Map(); }));
   if (!own || !twin) return [];
   Object.assign(twin, { url: own.url, bin: own.bin, ops: own.ops, times: new Map() });
-  const variant = async (name: string, how: Parameters<typeof buildOps>[2]): Promise<Version> => { const v: Version = { ...own, name, times: new Map() }; v.bin = await buildOps(v.dir, work(v), how); v.ops = await countOps(v.bin, v.dir, work(v), v.url!); return v; };
+  const variant = async (name: string, how: Parameters<typeof buildOps>[2]): Promise<Version> => { const v: Version = { ...own, name, times: new Map() }; v.bin = await buildOps(join(v.dir, 'go'), work(v), how); v.ops = await countOps(v.bin, join(v.dir, 'go'), work(v), v.url!); return v; };
   const traced = await variant(TRACED, { trace: true }), extra = await variant(EXTRA, { extra: true }), all = [...list, traced];
-  for (let i = 0; i < rounds; i++) for (const v of i % 2 ? all : [...all].reverse()) await timeOps(v.bin!, v.dir, work(v), v.url!, 1, v.times!);
+  for (let i = 0; i < rounds; i++) for (const v of i % 2 ? all : [...all].reverse()) await timeOps(v.bin!, join(v.dir, 'go'), work(v), v.url!, 1, v.times!);
   return [traced, extra];
 }
 const total = (v: Version, f: (c: Cost) => number) => v.ops!.reduce((n, c) => n + f(c), 0), mid = (v: Version, key: string) => median(v.times!.get(key)!);

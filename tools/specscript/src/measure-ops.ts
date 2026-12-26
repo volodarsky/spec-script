@@ -8,9 +8,9 @@ import { createServer as http } from 'node:http';
 import { connect, createServer, type AddressInfo, type Server, type Socket } from 'node:net';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { loadIR } from '../src/lib.ts';
-import { observeGo } from '../src/observe-go.ts';
-import { sqlCounter, type SqlCount } from '../src/quality-run.ts';
+import { loadIR } from './lib.ts';
+import { observeGo } from './observe-go.ts';
+import { sqlCounter, type SqlCount } from './quality-run.ts';
 
 const exec = promisify(execFile), SERVE = '\th.api.ServeHTTP(rec, req)\n', TX = 'pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n';
 export type Op = { key: string; op: string; code: number };
@@ -73,12 +73,12 @@ ${trace ? '	_ = r.Take()\n' : ''}	row["code"] = rec.Code
 `;
 
 /** Сборка тестов с измерителем. trace — с разметкой хода исполнения, extra — с контрольным лишним запросом в каждой транзакции. */
-export async function buildOps(dir: string, work: string, how: { trace?: boolean; extra?: boolean } = {}): Promise<string> {
+export async function buildOps(go: string, work: string, how: { trace?: boolean; extra?: boolean } = {}): Promise<string> {
   mkdirSync(work, { recursive: true });
-  const go = join(dir, 'go'), harness = join(go, 'tests/zz_harness_test.go'), store = join(go, 'pg/zz_store.go'), module = (await exec('go', ['list', '-m'], { cwd: go })).stdout.trim();
+  const harness = join(go, 'tests/zz_harness_test.go'), store = join(go, 'pg/zz_store.go'), module = (await exec('go', ['list', '-m'], { cwd: go })).stdout.trim();
   const put = (name: string, text: string) => { writeFileSync(join(work, name), text); return join(work, name); };
   const swap = (path: string, from: string, to: string) => { const s = readFileSync(path, 'utf8'); if (s.split(from).length !== 2) throw new Error(`${path}: не найдено место измерения`); return s.replace(from, () => to); };
-  const replace: Record<string, string> = how.trace ? observeGo(loadIR(join(dir, 'out/model.ir.json')), module, go, work) : {};
+  const replace: Record<string, string> = how.trace ? observeGo(loadIR(join(go, '../out/model.ir.json')), module, go, work) : {};
   replace[harness] = put('harness.go', swap(harness, SERVE, '\th.measured(rec, req)\n'));
   replace[join(go, 'tests/zz_measure_test.go')] = put('measure.go', measurer(how.trace ? `${module}/zzspectrace` : undefined));
   if (how.extra) replace[store] = put('store.go', swap(store, TX, `${TX}\t\tif _, err := tx.Exec(ctx, "SELECT 1"); err != nil {\n\t\t\treturn err\n\t\t}\n`));
@@ -90,19 +90,19 @@ export async function buildOps(dir: string, work: string, how: { trace?: boolean
 type Row = { test: string; step: number; method: string; path: string; us: number; code: number; objects?: number; bytes?: number };
 // адрес без ключей записей: /invoices/1/pay -> /invoices/:id/pay
 const place = (p: string) => p.split('/').map(s => (/\d/.test(s) && !/^v\d+$/.test(s) ? ':id' : s)).join('/');
-const run = async (bin: string, dir: string, work: string, url: string, count: number, mark?: string, only?: string): Promise<Row[]> => {
+const run = async (bin: string, go: string, work: string, url: string, count: number, mark?: string, only?: string): Promise<Row[]> => {
   const out = join(work, 'rows.jsonl');
   mkdirSync(work, { recursive: true });   // повторный замер той же сборки идёт в своём каталоге
   rmSync(out, { force: true });
-  await exec(bin, ['-test.parallel=1', `-test.count=${count}`, ...(only ? [`-test.run=${only}`] : [])], { cwd: join(dir, 'go/tests'), maxBuffer: 1 << 26, env: { ...process.env, SPEC_VIA: 'http', SPEC_PG_URL: url, MEASURE_OUT: out, MEASURE_MARK: mark ?? '' } });
+  await exec(bin, ['-test.parallel=1', `-test.count=${count}`, ...(only ? [`-test.run=${only}`] : [])], { cwd: join(go, 'tests'), maxBuffer: 1 << 26, env: { ...process.env, SPEC_VIA: 'http', SPEC_PG_URL: url, MEASURE_OUT: out, MEASURE_MARK: mark ?? '' } });
   return readFileSync(out, 'utf8').trim().split('\n').map(l => JSON.parse(l));
 };
 const keyOf = (r: Row) => `${r.test} · ${r.step}`;
 
 /** Время операций, мкс: первый из rounds+1 проходов — прогрев, он не в счёт. */
-export async function timeOps(bin: string, dir: string, work: string, url: string, rounds: number, into: Times = new Map(), only?: string): Promise<Times> {
+export async function timeOps(bin: string, go: string, work: string, url: string, rounds: number, into: Times = new Map(), only?: string): Promise<Times> {
   const seen = new Set<string>();
-  for (const r of await run(bin, dir, work, url, rounds + 1, undefined, only)) {
+  for (const r of await run(bin, go, work, url, rounds + 1, undefined, only)) {
     const k = keyOf(r);
     if (!seen.has(k)) { seen.add(k); continue; }
     (into.get(k) ?? into.set(k, []).get(k)!).push(r.us);
@@ -126,7 +126,7 @@ function rowCounter(add: (n: number) => void) {
 }
 
 /** Счёт на операцию: запросы, строки, память. Повтор даёт то же число запросов — это счёт, а не время. */
-export async function countOps(bin: string, dir: string, work: string, url: string, only?: string): Promise<Cost[]> {
+export async function countOps(bin: string, go: string, work: string, url: string, only?: string): Promise<Cost[]> {
   const zero = (): SqlCount => ({ total: 0, reads: 0, writes: 0, transactions: 0, other: 0 }), now = zero(), seen: { sql: SqlCount; rows: number; queries: string[] }[] = [], sockets = new Set<Socket>(), to = new URL(url);
   let rows = 0, queries: string[] = [];
   const proxy = createServer(client => {
@@ -144,7 +144,7 @@ export async function countOps(bin: string, dir: string, work: string, url: stri
     const via = new URL(url), port = await listen(proxy);
     via.hostname = '127.0.0.1'; via.port = String(port); via.searchParams.set('sslmode', 'disable');
     // второй проход: на первом pgx готовит запросы, и runtime заводит свои таблицы
-    const all = await run(bin, dir, work, via.href, 2, `http://127.0.0.1:${await listen(marks)}`, only), half = all.length / 2;
+    const all = await run(bin, go, work, via.href, 2, `http://127.0.0.1:${await listen(marks)}`, only), half = all.length / 2;
     if (all.length !== seen.length || !Number.isInteger(half)) throw new Error(`операций ${all.length}, отметок ${seen.length}`);
     return all.slice(half).map((r, i) => ({ key: keyOf(r), op: `${r.method} ${place(r.path)}`, code: r.code, objects: r.objects!, bytes: r.bytes!, ...seen[half + i] }));
   } finally { for (const s of sockets) s.destroy(); proxy.close(); marks.closeAllConnections(); marks.close(); }
