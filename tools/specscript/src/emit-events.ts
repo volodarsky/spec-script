@@ -57,7 +57,7 @@ func Consumers(svc *domain.Service) []kafkart.Consumer {
 `;
 for (const c of taken) {
   const fields = Object.keys(ir.messages![c.message]);
-  consume += `\t\t{Name: ${q(c.name)}, Topic: ${q(c.topic)}, Group: ${q(c.group)}, ${c.type ? `Type: ${q(c.type)}, ` : ''}${c.envelope ? 'Envelope: true, ' : ''}${c.errors ? `Errors: ${q(c.errors)}, ` : ''}` +
+  consume += `\t\t{Name: ${q(c.name)}, Topic: ${q(c.topic)}, Group: ${q(c.group)}, ${c.type ? `Type: ${q(c.type)}, ` : ''}${c.envelope ? 'Envelope: true, ' : ''}${c.errors ? `Errors: ${q(c.errors)}, ` : ''}${c.formerSource === undefined ? '' : `FormerSource: kafkart.From(${q(c.formerSource)}), `}` +
     `Fields: []string{${fields.map(q).join(', ')}},\n\t\t\tHandle: func(ctx context.Context, fields []byte) error {\n` +
     (c.record ? `\t\t\t\tid, fields, err := kafkart.RecordID(fields, ${q(c.record)}, ${Object.hasOwn(params(c), c.record)})\n\t\t\t\tif err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n` : '') +
     `\t\t\t\tin, err := api.Decode${c.command}(fields)\n\t\t\t\tif err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n` +

@@ -63,29 +63,78 @@ func TestConsumerKey(t *testing.T) {
 		return &kgo.Record{Value: []byte(s), Headers: h("id", "42", "source", "поле")}
 	}
 	since := time.Date(2026, 12, 26, 9, 55, 0, 0, time.UTC) // время события минус расхождение часов
-	for _, x := range []struct {
+	at := func(kv ...string) *kgo.Record {
+		return &kgo.Record{Topic: "a", Partition: 2, Offset: 7, Headers: h(kv...)}
+	}
+	exact := func(key string) []specrt.KnownKey { return []specrt.KnownKey{{Key: "kafka:lab:" + key}} }
+	former := func(key string, since time.Time, unsure bool) []specrt.KnownKey {
+		return append(exact(key), specrt.KnownKey{Key: "kafka:lab:42", Since: since, Unsure: unsure})
+	}
+	none, never := (*string)(nil), time.Time{}
+	for i, x := range []struct {
 		envelope bool
+		before   *string // FormerSource
 		r        *kgo.Record
 		want     []specrt.KnownKey
 	}{
-		{false, &kgo.Record{Topic: "a", Partition: 2, Offset: 7}, []specrt.KnownKey{{Key: "kafka:lab:a/2/7"}}},
-		{false, &kgo.Record{Headers: h("id", "42")}, []specrt.KnownKey{{Key: "kafka:lab:42"}}},
-		{false, &kgo.Record{Headers: h("id", "42", "source", "a#b")}, []specrt.KnownKey{{Key: "kafka:lab:a%23b#42"}, {Key: "kafka:lab:42"}}},
-		{false, &kgo.Record{Headers: h("id", "42", "source", "shop", "time", "2026-12-26T10:00:00Z")}, []specrt.KnownKey{{Key: "kafka:lab:shop#42"}, {Key: "kafka:lab:42", Since: since}}},
+		{false, none, at(), exact("a/2/7")},
+		// до 1.71.0 под номером без отправителя могло быть записано и чужое сообщение
+		{false, none, at("id", "42"), former("#42", never, true)},
+		{false, none, at("id", "42", "source", "a#b"), former("a%23b#42", never, true)},
+		{false, none, at("id", "42", "source", "shop", "time", "2026-12-26T10:00:00Z"), former("shop#42", since, true)},
+		{false, none, at("id", "42", "source", "shop", "time", "вчера"), former("shop#42", never, true)},
 		// конверт: заголовок source — поле события, а не отправитель
-		{true, env(`{"source":"shop","time":"2026-12-26T10:00:00Z","data":{}}`), []specrt.KnownKey{{Key: "kafka:lab:shop#42"}, {Key: "kafka:lab:42", Since: since}}},
-		{true, env(`{"data":{}}`), []specrt.KnownKey{{Key: "kafka:lab:42"}}},
+		{true, none, env(`{"source":"shop","time":"2026-12-26T10:00:00Z","data":{}}`), former("shop#42", since, true)},
+		{true, none, env(`{"data":{}}`), former("#42", never, true)},
+		// прежний отправитель известен: его повтор узнаётся, чужому сообщению прежний журнал не мешает
+		{false, From("shop"), at("id", "42", "source", "shop", "time", "2026-12-26T10:00:00Z"), former("shop#42", since, false)},
+		{false, From("shop"), at("id", "42", "source", "crm"), exact("crm#42")},
+		{false, From("shop"), at("id", "42"), exact("#42")},
+		{false, From(""), at("id", "42"), former("#42", never, false)},
+		{false, From(""), at("id", "42", "source", "shop"), exact("shop#42")},
+		// решение человека — важнее
+		{false, none, at("id", "42", "source", "shop", "specscript-repeat", "no"), exact("shop#42")},
+		{false, From("crm"), at("id", "42", "source", "shop", "specscript-repeat", "yes", "time", "2026-12-26T10:00:00Z"), former("shop#42", never, false)},
 	} {
-		ctx := Consumer{Name: "lab", Envelope: x.envelope}.keyed(t.Context(), x.r)
+		ctx := Consumer{Name: "lab", Envelope: x.envelope, FormerSource: x.before}.keyed(t.Context(), x.r)
 		if got := specrt.KnownKeys(ctx, specrt.RequestKey(ctx)); !reflect.DeepEqual(got, x.want) {
-			t.Errorf("%+v, ожидалось %+v", got, x.want)
+			t.Errorf("%d: %+v, ожидалось %+v", i, got, x.want)
 		}
+	}
+}
+
+// Составные части ключа не сливаются: у разных отправителя, номера и места в теме ключи разные.
+func TestConsumerKeysDiffer(t *testing.T) {
+	parts, seen := []string{"", "a", "b", "a#", "#b", "a#b", "a%23", "7", "#7", "a/2/7", ":", "поле", " "}, map[string]string{}
+	for _, source := range parts {
+		for _, id := range parts[1:] {
+			r := &kgo.Record{Headers: []kgo.RecordHeader{{Key: "id", Value: []byte(id)}, {Key: "source", Value: []byte(source)}}}
+			key, who := specrt.RequestKey(Consumer{Name: "lab"}.keyed(t.Context(), r)), source+"\x00"+id
+			if was, ok := seen[key]; ok {
+				t.Errorf("%s: %q и %q", key, was, who)
+			}
+			seen[key] = who
+		}
+	}
+	if place := specrt.RequestKey(Consumer{Name: "lab"}.keyed(t.Context(), &kgo.Record{Topic: "a", Partition: 2, Offset: 7})); seen[place] != "" {
+		t.Errorf("место в теме совпало с номером: %s", place)
+	}
+}
+
+// Отложенное сообщение подали снова, и оно снова не принято: причина — новая, прежнее решение не остаётся.
+func TestConsumerRejectedAgain(t *testing.T) {
+	c := Consumer{Name: "lab", Errors: "e"}
+	first := c.rejected(&kgo.Record{Topic: "a", Offset: 7, Headers: []kgo.RecordHeader{{Key: "id", Value: []byte("42")}}}, specrt.ErrRepeatUnclear.With("был"))
+	first.Topic, first.Headers = "a", append(first.Headers, kgo.RecordHeader{Key: "specscript-repeat", Value: []byte("no")})
+	again := c.rejected(first, &specrt.DomainError{Code: "TooLate"})
+	if header(first, "error") != "RepeatUnclear" || header(again, "error") != "TooLate" || header(again, "specscript-repeat") != "" || header(again, "id") != "42" || len(again.Headers) != 6 {
+		t.Errorf("%+v", again.Headers)
 	}
 }
 
 func TestConsumerPermanent(t *testing.T) {
 	for err, want := range map[error]bool{
-		specrt.Invalid("id", "required"): true, specrt.ErrNotFound: true, &specrt.DomainError{Code: "TooLate"}: true,
+		specrt.Invalid("id", "required"): true, specrt.ErrNotFound: true, &specrt.DomainError{Code: "TooLate"}: true, specrt.ErrRepeatUnclear.With("x"): true,
 		errors.New("база недоступна"): false, context.DeadlineExceeded: false, context.Canceled: false, specrt.ErrNoBranch: false,
 	} {
 		if permanent(err) != want {

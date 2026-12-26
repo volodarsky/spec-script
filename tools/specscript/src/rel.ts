@@ -143,7 +143,8 @@ export type Rel = { tables: Table[]; notificationsTable?: string; notifications?
 
 // приём: сообщение (@message) темы вызывает команду от имени System; record — поле с id записи (у фабрики нет),
 // type — только сообщения с таким заголовком, format — envelope: данные в конверте, errors — тема для отказов
-export type ConsumeEntry = { topic: string; group: string; message: string; command: string; record?: string; type?: string; format?: 'envelope' | 'data'; errors?: string };
+export type ConsumeEntry = { topic: string; group: string; message: string; command: string; record?: string; type?: string; format?: 'envelope' | 'data'; errors?: string;
+  formerSource?: string };   // единственный отправитель темы до 1.71.0: чьи номера записаны в журнале без отправителя
 // сообщение события: тема, поле-ключ (нет — ID агрегата), поля-заголовки, data — без конверта
 export type EventRoute = { topic?: string; key?: string; headers?: string[]; format?: 'envelope' | 'data' };
 export type Profile = {

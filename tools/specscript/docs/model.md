@@ -203,6 +203,7 @@ AssignStaff(@ref(Staff, "staff") staffId: string): void;
 | `ActorNotAllowed` | 403 | роль не из `@by` |
 | `NotFound` | 404 | нет агрегата или связи по id (или правило чтения не пускает) |
 | `AlreadyExists`, `Conflict` | 409 | такой уже есть; параллельное изменение |
+| `RepeatUnclear` | — | только приём Kafka: повтор это или новое сообщение, журнал прежней версии не говорит ([events.md](events.md), «Журнал прежней версии») |
 | `PreconditionFailed` | 412 | версия в `If-Match` устарела |
 | `NoWorkCalendar` | 422 | нет производственного календаря на нужный год (`@workCalendar`) |
 

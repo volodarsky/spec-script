@@ -93,8 +93,8 @@ func Refusal(actorID, role, command, aggregate, id string, err error) *JournalEn
 type requestKeyCtx struct{}
 
 type requestKey struct {
-	key, former string
-	made        time.Time
+	key    string
+	former *KnownKey
 }
 
 // WithRequestKey — ключ запроса в контексте: журнал действий пишет его в запись команды (и отказа), вызванные команды — тот же.
@@ -106,8 +106,22 @@ func WithRequestKey(ctx context.Context, key string) context.Context {
 // WithFormerKey — ключ, под которым этот же запрос записала бы прежняя версия сервиса: повтор ищется и по нему, а запись идёт под
 // новым. made — когда запрос появился; журнал, записанный раньше, — о другом запросе. Не известно — нулевое время: подходит любой.
 func WithFormerKey(ctx context.Context, former string, made time.Time) context.Context {
+	return withFormer(ctx, former, made, false)
+}
+
+// WithUnsureKey — как WithFormerKey, но под прежним ключом мог быть записан и другой запрос. Найден — ErrRepeatUnclear: ни выполнить
+// команду ещё раз, ни счесть её выполненной нельзя, решает человек.
+func WithUnsureKey(ctx context.Context, former string, made time.Time) context.Context {
+	return withFormer(ctx, former, made, true)
+}
+
+func withFormer(ctx context.Context, former string, made time.Time, unsure bool) context.Context {
 	k, _ := ctx.Value(requestKeyCtx{}).(requestKey)
-	k.former, k.made = former, made
+	f := KnownKey{Key: former, Unsure: unsure}
+	if !made.IsZero() {
+		f.Since = made.Add(-clockSkew)
+	}
+	k.former = &f
 	return context.WithValue(ctx, requestKeyCtx{}, k)
 }
 
@@ -120,24 +134,22 @@ func RequestKey(ctx context.Context) string {
 // clockSkew — на сколько могут расходиться часы отправителя и получателя.
 const clockSkew = 5 * time.Minute
 
-// KnownKey — ключ, под которым запрос мог быть выполнен. Since — записи журнала старше не о нём.
+// KnownKey — ключ, под которым запрос мог быть выполнен. Since — записи журнала старше не о нём; Unsure — и более новые могут быть
+// о другом запросе.
 type KnownKey struct {
-	Key   string
-	Since time.Time
+	Key    string
+	Since  time.Time
+	Unsure bool
 }
 
-// KnownKeys — где искать запрос с ключом key: под ним самим и под прежним (WithFormerKey).
+// KnownKeys — где искать запрос с ключом key: под ним самим и под прежним (WithFormerKey, WithUnsureKey).
 func KnownKeys(ctx context.Context, key string) []KnownKey {
 	if key == "" {
 		return nil
 	}
 	out := []KnownKey{{Key: key}}
-	if k, _ := ctx.Value(requestKeyCtx{}).(requestKey); k.key == key && k.former != "" && k.former != key {
-		f := KnownKey{Key: k.former}
-		if !k.made.IsZero() {
-			f.Since = k.made.Add(-clockSkew)
-		}
-		out = append(out, f)
+	if k, _ := ctx.Value(requestKeyCtx{}).(requestKey); k.key == key && k.former != nil && k.former.Key != "" && k.former.Key != key {
+		out = append(out, *k.former)
 	}
 	return out
 }
@@ -148,17 +160,25 @@ func KnownKeys(ctx context.Context, key string) []KnownKey {
 // Транзакция повторяется (Retryable) — и на повторе получает итог той, первой.
 var ErrRequestKeyRace = errors.New("ключ запроса: параллельная транзакция уже выполнила эту команду")
 
+// ErrRepeatUnclear — запрос с этим номером уже выполнен прежней версией сервиса, а от того же ли он отправителя, журнал не говорит.
+var ErrRepeatUnclear = &DomainError{Code: "RepeatUnclear"}
+
 // Repeated — done (Journal.Done) — это та же команда: выполнять её второй раз не нужно. id — запись команды; фабрика его не передаёт.
-// Ключ занят другой командой — Conflict; занят только прежний ключ (WithFormerKey) — это другой запрос с тем же номером.
+// Ключ занят другой командой — Conflict. Найден только прежний ключ: другая команда или запись — другой запрос с тем же номером;
+// та же, но отправитель неизвестен (WithUnsureKey), — ErrRepeatUnclear.
 func Repeated(ctx context.Context, done *JournalEntry, command, aggregate string, id ...string) (bool, error) {
 	if done == nil {
 		return false, nil
 	}
-	if done.Command == command && done.Aggregate == aggregate && (len(id) == 0 || done.AggregateID == id[0]) {
-		return true, nil
-	}
-	if done.RequestKey != RequestKey(ctx) {
+	same := done.Command == command && done.Aggregate == aggregate && (len(id) == 0 || done.AggregateID == id[0])
+	k, _ := ctx.Value(requestKeyCtx{}).(requestKey)
+	if exact := done.RequestKey == k.key; !exact && !same {
 		return false, nil
+	} else if !exact && k.former != nil && k.former.Unsure {
+		return false, ErrRepeatUnclear.With("тот же номер уже выполнен под ключом " + done.RequestKey + ": " + done.Command + " " + done.AggregateID)
+	}
+	if same {
+		return true, nil
 	}
 	return false, ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
 }

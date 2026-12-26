@@ -69,6 +69,8 @@ test('events.consume: запись разобрана; ошибки — с ме�
   one({ group: '' }, /consume\.r\.group — нужна непустая строка/);
   one({ errors: 'gateway.readings' }, /consume\.r\.errors — та же тема/);
   one({ format: 'xml' }, /consume\.r\.format — envelope или data/);
+  one({ formerSource: 7 }, /consume\.r\.formerSource — имя отправителя/);
+  for (const formerSource of ['', 'lab']) assert.equal(taken({ r: { ...entry, formerSource } })[0].formerSource, formerSource);
   one({ retries: 3 }, /consume\.r\.retries — нет такой настройки/);
   one({ message: 'Nope' }, /нет модели Nope с @message \(есть ReadingArrived, MeterRegistered\)/);
   one({ command: 'Meter.Nope' }, /нет команды Meter\.Nope/);

@@ -22,6 +22,9 @@ func (r unitRepo) Get(ctx context.Context, id string) (*domain.Unit, error) {
 	if x, ok := r.t.seen["Unit:"+id].(*domain.Unit); ok {
 		return x, nil
 	}
+	if err := r.queue(ctx, id, "pg_advisory_xact_lock"); err != nil {
+		return nil, err
+	}
 	x, err := r.load(ctx, id, true)
 	if err == nil {
 		r.t.seen["Unit:"+id] = x
@@ -29,8 +32,17 @@ func (r unitRepo) Get(ctx context.Context, id string) (*domain.Unit, error) {
 	return x, err
 }
 
+// queue — очередь к записи: команды, которые её держат, проходят вместе, а та, что меняет, — в порядке прихода.
+func (r unitRepo) queue(ctx context.Context, id string, lock string) error {
+	_, err := r.t.tx.Exec(ctx, "SELECT "+lock+"(hashtextextended($1, 0))", "hold:unit:"+id)
+	return err
+}
+
 // Hold — чтение с разделяемой блокировкой (@hold): до конца транзакции запись никто не изменит.
 func (r unitRepo) Hold(ctx context.Context, id string) (*domain.Unit, error) {
+	if err := r.queue(ctx, id, "pg_advisory_xact_lock_shared"); err != nil {
+		return nil, err
+	}
 	if _, err := r.t.tx.Exec(ctx, "SELECT 1 FROM unit WHERE id = $1::bigint FOR SHARE", id); err != nil {
 		if badKey(err) {
 			return nil, specrt.ErrNotFound

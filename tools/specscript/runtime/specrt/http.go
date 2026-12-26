@@ -144,7 +144,7 @@ func Status(err error) (int, string) {
 		return http.StatusForbidden, de.Code
 	case ErrNotFound.Code:
 		return http.StatusNotFound, de.Code
-	case ErrConflict.Code, ErrAlreadyExists.Code:
+	case ErrConflict.Code, ErrAlreadyExists.Code, ErrRepeatUnclear.Code:
 		return http.StatusConflict, de.Code
 	case ErrPreconditionFailed.Code:
 		return http.StatusPreconditionFailed, de.Code

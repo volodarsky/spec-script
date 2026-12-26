@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -29,6 +30,9 @@ type Consumer struct {
 	Envelope bool     // данные — в поле data конверта (так отправляет события SpecScript)
 	Fields   []string // поля сообщения; остальные отправитель добавил сам, они не читаются
 	Errors   string   // тема для сообщений, которые принять нельзя; пусто — раздел ждёт на таком сообщении
+	// FormerSource — единственный отправитель темы до 1.71.0 (From; пустой — он себя не называл). nil — неизвестно: сообщение, номер
+	// которого есть в журнале прежней версии, откладывается с RepeatUnclear.
+	FormerSource *string
 	// Handle выполняет команду; fields — только поля из Fields.
 	Handle func(ctx context.Context, fields []byte) error
 	// Done — сообщение обработано, err — отказ, с которым оно ушло в Errors. Для метрик и тестов; можно не задавать.
@@ -144,20 +148,33 @@ func (c Consumer) once(ctx context.Context, r *kgo.Record) error {
 	return c.Handle(c.keyed(ctx, r), fields)
 }
 
-// keyed — ключ запроса: отправитель и номер сообщения у него; отправителя нет — номер (заголовок id), нет и его — место в теме.
+// headerRepeat — решение человека о сообщении, отложенном с RepeatUnclear: no — это новое сообщение, yes — повтор выполненного.
+const headerRepeat = "specscript-repeat"
+
+// From — для Consumer.FormerSource.
+func From(source string) *string { return &source }
+
+// keyed — ключ запроса: отправитель и номер сообщения у него; отправителя нет — «#номер»; нет номера (заголовок id) — место в теме.
 // Номера у каждого отправителя свои, поэтому одного номера мало: два сервиса в одной теме совпали бы. До 1.69.0 отправителя в ключе
-// не было — повтор сообщения, обработанного прежней версией, узнаётся и по прежнему ключу.
+// не было, а до 1.71.0 — у сообщений без отправителя. Чьё сообщение записано под таким ключом, журнал не говорит: известно это из
+// FormerSource или из решения человека (заголовок specscript-repeat), иначе сообщение откладывается.
 func (c Consumer) keyed(ctx context.Context, r *kgo.Record) context.Context {
 	id := header(r, "id")
 	if id == "" {
 		return specrt.WithRequestKey(ctx, fmt.Sprintf("kafka:%s:%s/%d/%d", c.Name, r.Topic, r.Partition, r.Offset))
 	}
-	former := "kafka:" + c.Name + ":" + id
 	source, made := c.origin(r)
-	if source == "" {
-		return specrt.WithRequestKey(ctx, former)
+	ctx = specrt.WithRequestKey(ctx, "kafka:"+c.Name+":"+url.QueryEscape(source)+"#"+id)
+	former, decided := "kafka:"+c.Name+":"+id, header(r, headerRepeat)
+	switch {
+	case decided == "no", decided != "yes" && c.FormerSource != nil && *c.FormerSource != source:
+		return ctx
+	case decided == "yes":
+		return specrt.WithFormerKey(ctx, former, time.Time{})
+	case c.FormerSource != nil:
+		return specrt.WithFormerKey(ctx, former, made)
 	}
-	return specrt.WithFormerKey(specrt.WithRequestKey(ctx, "kafka:"+c.Name+":"+url.QueryEscape(source)+"#"+id), former, made)
+	return specrt.WithUnsureKey(ctx, former, made)
 }
 
 // origin — отправитель и время события: из конверта, а без него — из заголовков source и time. Время прочитать нельзя — нулевое.
@@ -223,10 +240,14 @@ func RecordID(fields []byte, name string, param bool) (id string, data []byte, e
 	return id, data, err
 }
 
+var ownHeaders = []string{"error", "error-detail", "source-topic", "source-partition", "source-offset", headerRepeat}
+
 // rejected — исходное сообщение с причиной отказа в заголовках.
 func (c Consumer) rejected(r *kgo.Record, err error) *kgo.Record {
 	_, code := specrt.Status(err)
-	h := append(append([]kgo.RecordHeader{}, r.Headers...),
+	// сообщение могли подать повторно: прежние причина и решение к новому отказу не относятся
+	h := slices.DeleteFunc(slices.Clone(r.Headers), func(h kgo.RecordHeader) bool { return slices.Contains(ownHeaders, h.Key) })
+	h = append(h,
 		kgo.RecordHeader{Key: "error", Value: []byte(code)}, kgo.RecordHeader{Key: "error-detail", Value: []byte(err.Error())},
 		kgo.RecordHeader{Key: "source-topic", Value: []byte(r.Topic)},
 		kgo.RecordHeader{Key: "source-partition", Value: []byte(strconv.Itoa(int(r.Partition)))},

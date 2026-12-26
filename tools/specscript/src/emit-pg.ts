@@ -589,10 +589,16 @@ for (const t of roots) {
     `\treturn r.load(ctx, id, false)\n` +
     `}\n\n`;
   st += `func (r ${R}) Get(ctx context.Context, id string) (*domain.${A}, error) {\n\tif x, ok := r.t.seen[${q(A + ':')}+id].(*domain.${A}); ok {\n\t\treturn x, nil\n\t}\n` +
+    (HELD.has(A) ? `\tif err := r.queue(ctx, id, "pg_advisory_xact_lock"); err != nil {\n\t\treturn nil, err\n\t}\n` : '') +
     `\tx, err := r.load(ctx, id, true)\n\tif err == nil {\n\t\tr.t.seen[${q(A + ':')}+id] = x\n\t}\n\treturn x, err\n}\n\n`;
+  // очередь к записи (@hold). Блокировки строк в Postgres очереди не соблюдают: пока одни держат строку FOR SHARE, новые держатели
+  // проходят мимо того, кто ждёт FOR UPDATE, и при плотном потоке он не дождётся. Блокировки по ключу выдаются по очереди.
+  if (HELD.has(A)) st += `// queue — очередь к записи: команды, которые её держат, проходят вместе, а та, что меняет, — в порядке прихода.\n` +
+    `func (r ${R}) queue(ctx context.Context, id string, lock string) error {\n\t_, err := r.t.tx.Exec(ctx, "SELECT "+lock+"(hashtextextended($1, 0))", ${q(`hold:${t.name}:`)}+id)\n\treturn err\n}\n\n`;
   // отдельным запросом: ждёт того, кто запись меняет, и только потом читает — следующий запрос видит его итог
   if (HELD.has(A)) st += `// Hold — чтение с разделяемой блокировкой (@hold): до конца транзакции запись никто не изменит.\n` +
     `func (r ${R}) Hold(ctx context.Context, id string) (*domain.${A}, error) {\n` +
+    `\tif err := r.queue(ctx, id, "pg_advisory_xact_lock_shared"); err != nil {\n\t\treturn nil, err\n\t}\n` +
     `\tif _, err := r.t.tx.Exec(ctx, ${q(`SELECT 1 FROM ${t.name} WHERE ${keyWhere(t, 1)} FOR SHARE`)}, id); err != nil {\n` +
     (HAS_KEYS ? `\t\tif badKey(err) {\n\t\t\treturn nil, specrt.ErrNotFound\n\t\t}\n` : '') + `\t\treturn nil, err\n\t}\n\treturn r.Peek(ctx, id)\n}\n\n`;
   st += `func (r ${R}) load(ctx context.Context, id string, lock bool) (*domain.${A}, error) {\n\tvar x ${A}Row\n`;

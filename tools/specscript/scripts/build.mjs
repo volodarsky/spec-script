@@ -22,7 +22,7 @@ const toJs = code => code.replace(/(['"`])((?:\.{1,2}\/)?[\w./-]+)\.ts\1/g, '$1$
 // Модули .ts каталога и его подкаталогов (src/simulator/, src/coverage/), без тестов и их данных.
 const modules = dir => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? (e.name === 'testdata' ? [] : modules(join(dir, e.name)))
-  : e.name.endsWith('.ts') && !e.name.endsWith('.test.ts') ? [join(dir, e.name)] : []);
+  : e.name.endsWith('.ts') && !/\.(test|suite)\.ts$/.test(e.name) ? [join(dir, e.name)] : []);
 
 rmSync(DIST, { recursive: true, force: true });
 for (const dir of ['bin', 'src', 'opencode']) {

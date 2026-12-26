@@ -213,7 +213,7 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
       `\tOf(ctx context.Context, refs []${RT}.Ref, after int64, limit int) ([]${RT}.JournalEntry, error)\n` +
       `\t// Before — от новых к старым: записи с номером меньше before (0 — с самой новой), не больше limit.\n` +
       `\tBefore(ctx context.Context, before int64, limit int) ([]${RT}.JournalEntry, error)\n` +
-      `\t// Done — успешная команда, выполненная по этому ключу запроса (specrt.WithRequestKey, WithFormerKey); нет или ключ пуст — nil.\n` +
+      `\t// Done — успешная команда, выполненная по этому ключу запроса (specrt.WithRequestKey, WithFormerKey, WithUnsureKey); нет или ключ пуст — nil.\n` +
       `\tDone(ctx context.Context, requestKey string) (*${RT}.JournalEntry, error)\n` +
       `}\n\n`;
   if (NUMBERS.length) s += `// Numbers — номера из последовательностей (@number): очередной номер поля — в транзакции команды.\ntype ${define('type', 'Numbers')} interface {\n` +

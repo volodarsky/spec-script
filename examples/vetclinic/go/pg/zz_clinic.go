@@ -22,6 +22,9 @@ func (r clinicRepo) Get(ctx context.Context, id string) (*domain.Clinic, error) 
 	if x, ok := r.t.seen["Clinic:"+id].(*domain.Clinic); ok {
 		return x, nil
 	}
+	if err := r.queue(ctx, id, "pg_advisory_xact_lock"); err != nil {
+		return nil, err
+	}
 	x, err := r.load(ctx, id, true)
 	if err == nil {
 		r.t.seen["Clinic:"+id] = x
@@ -29,8 +32,17 @@ func (r clinicRepo) Get(ctx context.Context, id string) (*domain.Clinic, error) 
 	return x, err
 }
 
+// queue — очередь к записи: команды, которые её держат, проходят вместе, а та, что меняет, — в порядке прихода.
+func (r clinicRepo) queue(ctx context.Context, id string, lock string) error {
+	_, err := r.t.tx.Exec(ctx, "SELECT "+lock+"(hashtextextended($1, 0))", "hold:clinic:"+id)
+	return err
+}
+
 // Hold — чтение с разделяемой блокировкой (@hold): до конца транзакции запись никто не изменит.
 func (r clinicRepo) Hold(ctx context.Context, id string) (*domain.Clinic, error) {
+	if err := r.queue(ctx, id, "pg_advisory_xact_lock_shared"); err != nil {
+		return nil, err
+	}
 	if _, err := r.t.tx.Exec(ctx, "SELECT 1 FROM clinic WHERE code = $1 FOR SHARE", id); err != nil {
 		if badKey(err) {
 			return nil, specrt.ErrNotFound
