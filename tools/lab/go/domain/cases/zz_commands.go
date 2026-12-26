@@ -2071,7 +2071,7 @@ func (s *CaseService) AttachUnitTx(ctx context.Context, st Store, actor Actor, x
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	added := specrt.Lazy(func() (*Unit, error) { return st.Units().Peek(ctx, in.NewUnitID) }) // @ref added
+	added := specrt.Lazy(func() (*Unit, error) { return st.Units().Hold(ctx, in.NewUnitID) }) // @ref added
 	// Case.AttachUnit.@guard.UnitNotActive: added.status == 'Active'
 	if !(added().Status == UnitStatusActive) {
 		return nil, ErrUnitNotActive

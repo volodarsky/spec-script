@@ -28,6 +28,8 @@ type UnitRepo interface {
 	Get(ctx context.Context, id string) (*Unit, error)
 	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
 	Peek(ctx context.Context, id string) (*Unit, error)
+	// Hold — для команды, которая по записи решает, но не меняет её (@hold): до конца транзакции её не изменит никто (Postgres: FOR SHARE).
+	Hold(ctx context.Context, id string) (*Unit, error)
 	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
 	PeekMany(ctx context.Context, ids []string) ([]*Unit, error)
 	Save(ctx context.Context, x *Unit) error

@@ -7093,6 +7093,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Создаёт:</strong> «Запись на приём» в статусе «заявка»; id — новый.</li>
+<li><strong>До конца команды не меняются:</strong> «Филиал» — кто меняет эту запись, ждёт.</li>
 <li><strong>Проверки:</strong><ol>
 <li><em>ownerId</em> = <strong>тот, кто выполняет</strong> — иначе <a href="#notyourrecord">NotYourRecord</a> · <a href="#evidence-appointment-request-guard-notyourrecord">Сценарии</a></li>
 <li><code>petId.владелец</code> = <em>ownerId</em> — иначе <a href="#notyourpet">NotYourPet</a> · <a href="#evidence-appointment-request-guard-notyourpet">Сценарии</a></li>
@@ -7321,6 +7322,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Создаёт:</strong> «Запись на приём» в статусе «подтверждена»; id — новый.</li>
+<li><strong>До конца команды не меняются:</strong> «Филиал» — кто меняет эту запись, ждёт.</li>
 <li><strong>Проверки:</strong><ol>
 <li><strong>тот, кто выполняет</strong> ∈ <code>clinicId.администраторы регистратуры</code> — иначе <a href="#notclinicstaff">NotClinicStaff</a> · <a href="#evidence-appointment-book-guard-notclinicstaff">Сценарии</a></li>
 <li><code>petId.владелец</code> = <em>ownerId</em> — иначе <a href="#notyourpet">NotYourPet</a> · <a href="#evidence-appointment-book-guard-notyourpet">Сценарии</a></li>
@@ -7524,6 +7526,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Создаёт:</strong> «Запись на приём» в статусе «пришёл»; id — новый.</li>
+<li><strong>До конца команды не меняются:</strong> «Филиал» — кто меняет эту запись, ждёт.</li>
 <li><strong>Проверки:</strong><ol>
 <li><strong>тот, кто выполняет</strong> ∈ <code>clinicId.администраторы регистратуры</code> — иначе <a href="#notclinicstaff">NotClinicStaff</a> · <a href="#evidence-appointment-walkin-guard-notclinicstaff">Сценарии</a></li>
 <li><code>petId.владелец</code> = <em>ownerId</em> — иначе <a href="#notyourpet">NotYourPet</a> · <a href="#evidence-appointment-walkin-guard-notyourpet">Сценарии</a></li>

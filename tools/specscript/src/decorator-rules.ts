@@ -33,7 +33,7 @@ export const RULES: Record<string, Rule> = {
   effect: { where: 'command', by: first, what: quoted }, emits: { where: 'command' },
   // повтор с тем же именем — ошибка в ir.ts
   eventField: { where: 'command', many: true }, let: { where: 'command', many: true }, ensures: { where: 'command', many: true },
-  keepStatus: { where: 'command' }, timer: { where: 'command' }, internalCommand: { where: 'command' }, httpImpl: { where: 'command' },
+  hold: { where: 'command' }, keepStatus: { where: 'command' }, timer: { where: 'command' }, internalCommand: { where: 'command' }, httpImpl: { where: 'command' },
   factory: { where: 'command' }, transactional: { where: 'command' }, creates: { where: 'command', many: true }, branch: { where: 'command', many: true },
   // место проверяет ir.ts (только параметр); два @matches с разными ошибками — можно
   nonEmpty: {}, atMost: { many: true }, atLeast: { many: true }, matches: { many: true }, oneOf: {}, trim: {}, lowerAscii: {}, lower: {},
@@ -46,7 +46,7 @@ export const RULES: Record<string, Rule> = {
 
 // подсказка, что писать вместо повтора
 const INSTEAD: Record<string, string> = {
-  by: 'роли — одним списком', from: 'статусы — одним списком', readBy: 'роли — одним списком', terminal: 'статусы — одним списком',
+  hold: 'связи — одним списком', by: 'роли — одним списком', from: 'статусы — одним списком', readBy: 'роли — одним списком', terminal: 'статусы — одним списком',
   emits: 'события — одним списком', orderBy: 'поля — одним списком', sortable: 'поля — одним списком', groupBy: 'ключи — одним списком',
   filter: 'условия — в одном выражении через &&', totals: 'итоги — в одном объекте', project: 'поля — в одном объекте',
 };

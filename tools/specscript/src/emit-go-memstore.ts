@@ -2,6 +2,7 @@
 
 import { ir, RT, NOTIFY, JOURNAL, NUMBERS, plural, files, aggs, backFields, cg, q } from './go-ctx.ts';
 import { pascal } from './cel-go.ts';
+import { heldAggregates } from './lib.ts';
 
 export function emitMemstore(): void {
   let s = `package domain\n\n`;
@@ -140,7 +141,10 @@ func (r memRows[T]) Peek(_ context.Context, id string) (*T, error) {
 	return ${RT}.Clone(x), nil
 }
 
-// PeekMany сохраняет порядок запрошенных id и пропускает отсутствующие записи.
+${heldAggregates(ir).size ? `// Hold: в памяти команды идут по одной, держать нечего.
+func (r memRows[T]) Hold(ctx context.Context, id string) (*T, error) { return r.Peek(ctx, id) }
+
+` : ''}// PeekMany сохраняет порядок запрошенных id и пропускает отсутствующие записи.
 func (r memRows[T]) PeekMany(_ context.Context, ids []string) ([]*T, error) {
 	out := make([]*T, 0, len(ids))
 	for _, id := range ids {

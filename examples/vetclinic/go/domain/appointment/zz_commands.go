@@ -73,7 +73,7 @@ func (s *AppointmentService) request(ctx context.Context, st Store, actor Actor,
 	if in.VetID == "" {
 		return nil, specrt.ErrInvalidInput.With("vetId: поле обязательно")
 	}
-	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, in.ClinicID) }) // @ref clinic
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Hold(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
 	// Appointment.Request.@guard.reason.ReasonEmpty: size(input.reason) > 0
@@ -206,7 +206,7 @@ func (s *AppointmentService) book(ctx context.Context, st Store, actor Actor, in
 	if in.VetID == "" {
 		return nil, specrt.ErrInvalidInput.With("vetId: поле обязательно")
 	}
-	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, in.ClinicID) }) // @ref clinic
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Hold(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
 	// Appointment.Book.@guard.reason.ReasonEmpty: size(input.reason) > 0
@@ -339,7 +339,7 @@ func (s *AppointmentService) walkIn(ctx context.Context, st Store, actor Actor, 
 	if in.VetID == "" {
 		return nil, specrt.ErrInvalidInput.With("vetId: поле обязательно")
 	}
-	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, in.ClinicID) }) // @ref clinic
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Hold(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
 	// Appointment.WalkIn.@guard.reason.ReasonEmpty: size(input.reason) > 0

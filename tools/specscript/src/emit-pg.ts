@@ -8,7 +8,7 @@
 // Запуск: node src/emit-pg.ts [ir.json]  (после npm run ir); ничего не делает, если storage.kind != postgres.
 
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
-import { loadIR } from './lib.ts';
+import { heldAggregates, loadIR } from './lib.ts';
 import { relative, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pascal, goEnum } from './cel-go.ts';
@@ -47,6 +47,7 @@ const verCol = (t: Table) => (t.hosted ? t.hosted.version : V);
 const verGo = (t: Table) => (t.hosted ? goName(t.hosted.version) : VG);
 const plural = goPlural;
 const roots = rel.tables.filter(t => t.role === 'root');
+const HELD = heldAggregates(ir);   // @hold
 const listsOf = (agg: string) => rel.tables.filter(t => t.role === 'list' && t.aggregate === agg);
 // членство: поля-списки агрегата в паре таблиц «член + роли»
 const memberOf = (agg: string) => rel.tables.find(t => t.role === 'member' && t.aggregate === agg);
@@ -589,6 +590,11 @@ for (const t of roots) {
     `}\n\n`;
   st += `func (r ${R}) Get(ctx context.Context, id string) (*domain.${A}, error) {\n\tif x, ok := r.t.seen[${q(A + ':')}+id].(*domain.${A}); ok {\n\t\treturn x, nil\n\t}\n` +
     `\tx, err := r.load(ctx, id, true)\n\tif err == nil {\n\t\tr.t.seen[${q(A + ':')}+id] = x\n\t}\n\treturn x, err\n}\n\n`;
+  // отдельным запросом: ждёт того, кто запись меняет, и только потом читает — следующий запрос видит его итог
+  if (HELD.has(A)) st += `// Hold — чтение с разделяемой блокировкой (@hold): до конца транзакции запись никто не изменит.\n` +
+    `func (r ${R}) Hold(ctx context.Context, id string) (*domain.${A}, error) {\n` +
+    `\tif _, err := r.t.tx.Exec(ctx, ${q(`SELECT 1 FROM ${t.name} WHERE ${keyWhere(t, 1)} FOR SHARE`)}, id); err != nil {\n` +
+    (HAS_KEYS ? `\t\tif badKey(err) {\n\t\t\treturn nil, specrt.ErrNotFound\n\t\t}\n` : '') + `\t\treturn nil, err\n\t}\n\treturn r.Peek(ctx, id)\n}\n\n`;
   st += `func (r ${R}) load(ctx context.Context, id string, lock bool) (*domain.${A}, error) {\n\tvar x ${A}Row\n`;
   st += `\tquery := ${q(`SELECT ${[...selCols(t), ...partRefs(t).map(c => qid(c.name))].join(', ')} FROM ${t.name} WHERE ${keyWhere(t, 1)}`)}\n\tif lock {\n\t\tquery += " FOR UPDATE"\n\t}\n`;
   st += `\terr := r.t.tx.QueryRow(ctx, query, id).Scan(${[...allGo(t), ...partRefs(t).map(c => goName(c.name))].map(f => `&x.${f}`).join(', ')})\n`;

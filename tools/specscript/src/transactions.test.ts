@@ -1,7 +1,7 @@
 // node --test: возможные конфликты одновременных команд (analyze --transactions, D4 плана 1.63) и их проверка на Postgres.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -48,11 +48,13 @@ scenarios:
   return dir;
 }
 const RISKY = `@by(Actor.Clerk) @from(DS.Draft) @guard("folder.status == 'Open'", FolderClosed) @branch(#{ to: DS.Live, emits: #[] })`;
+const HELD = RISKY.replace(' @branch', ' @hold("folder") @branch');
 const SAFE = `@by(Actor.Clerk) @from(DS.Draft) @branch(#{ to: DS.Live, emits: #[], invokes: #[#{ command: "folder.Touch" }] })`;
 
 // Чередование задаёт база: таблицы заперты на запись, обе команды доходят до блокировки (вторая — может быть, до той, что держит
 // первая), потом замок снимается
-const RACE = (schema: string) => `package tests
+// closeFirst — первым до блокировки доходит закрытие
+const RACE = (schema: string, closeFirst: boolean) => `package tests
 
 import (
 	"context"
@@ -92,7 +94,9 @@ func TestRace(t *testing.T) {
 		t.Fatal(err)
 	}
 	pub, cls := make(chan error, 1), make(chan error, 1)
-	go func() { _, err := h.svc.Publish(ctx, domain.ActorClerk, d.ID, domain.PublishInput{}); pub <- err }()
+	publish := func() { _, err := h.svc.Publish(ctx, domain.ActorClerk, d.ID, domain.PublishInput{}); pub <- err }
+	closing := func() { _, err := h.svc.Close(ctx, domain.ActorClerk, f.ID, domain.CloseInput{}); cls <- err }
+	go ${closeFirst ? 'closing' : 'publish'}()
 	wait := func(n int) {
 		for range 500 {
 			var got int
@@ -114,7 +118,7 @@ func TestRace(t *testing.T) {
 		}
 	}
 	wait(1)
-	go func() { _, err := h.svc.Close(ctx, domain.ActorClerk, f.ID, domain.CloseInput{}); cls <- err }()
+	go ${closeFirst ? 'publish' : 'closing'}()
 	wait(2)
 	if err := tx.Rollback(ctx); err != nil {
 		t.Fatal(err)
@@ -125,26 +129,27 @@ func TestRace(t *testing.T) {
 `;
 
 test('решение по устаревшему: анализ называет пару; на Postgres обе команды проходят, а с общей блокировкой — одна', { skip: spawnSync('go', ['version']).status !== 0 && 'нет Go' }, () => {
-  const run = (name: string, publish: string) => {
+  const run = (name: string, publish: string, closeFirst = false) => {
     const dir = project(name, publish);
     for (const step of ['check', 'gen']) { const r = sh(dir, process.execPath, [BIN, step]); assert.ok(r.ok, r.out); }
     const x = transactions(loadIR(join(dir, 'out/model.ir.json')));
     if (!process.env.SPEC_PG_URL) return { dir, x };
-    writeFileSync(join(dir, 'go/tests/race_test.go'), RACE(`tx_${name}`));
+    writeFileSync(join(dir, 'go/tests/race_test.go'), RACE(`tx_${name}`, closeFirst));
     const tidy = sh(join(dir, 'go'), 'go', ['mod', 'tidy']);
     assert.ok(tidy.ok, tidy.out);
     const go = sh(join(dir, 'go'), 'go', ['test', '-count=1', '-v', '-run', '^TestRace$', './tests']);
     assert.ok(go.ok, go.out);
     return { dir, x, race: /ИТОГ (.*)/.exec(go.out)?.[1] };
   };
-  const risky = run('risky', RISKY), safe = run('safe', SAFE);
+  const risky = run('risky', RISKY), safe = run('safe', SAFE), held = run('held', HELD), heldLate = run('held_late', HELD, true);
   assert.deepEqual(risky.x.stale.map(s => [s.commands, s.reads.map(r => [...new Set(r.map(q => `${q.aggregate}.${q.field} ${q.error}`))]), s.common]),
     [[['Doc.Publish', 'Folder.Close'], [['Folder.status FolderClosed'], ['Doc.status HasLive']], []]]);
-  assert.deepEqual([safe.x.stale, safe.x.crossed], [[], []]);
+  for (const y of [safe, held]) assert.deepEqual([y.x.stale, y.x.crossed], [[], []]);
   if (process.env.SPEC_PG_URL) {
     // по очереди так не бывает: одна из двух команд получила бы отказ
     assert.equal(risky.race, 'публикация=<nil> закрытие=<nil> документ=Live папка=Closed');
-    assert.equal(safe.race, 'публикация=<nil> закрытие=HasLive документ=Live папка=Open');
+    for (const y of [safe, held]) assert.equal(y.race, 'публикация=<nil> закрытие=HasLive документ=Live папка=Open');
+    assert.equal(heldLate.race, 'публикация=FolderClosed закрытие=<nil> документ=Draft папка=Closed');
   }
   // командная строка: сведения, а не замечания — код 0
   const cli = (...a: string[]) => sh(risky.dir, process.execPath, [BIN, 'analyze', '--transactions', ...a]), d = JSON.parse(cli('--json').out);
@@ -159,6 +164,30 @@ test('lab и ветклиника: встречные записи одного 
   // по одной связи — только при встречных ссылках; две новые записи друг на друга не ссылаются
   assert.deepEqual(lab.stale.map(s => [s.commands[0], s.mutual]), [['Case.Close', true], ['Period.RenamePeriod', true]]);
   assert.match(transactionsText(lab)[1], /могут решить по устаревшему — 0/);
-  assert.deepEqual(vet.stale.map(s => s.commands), ['Request', 'Book', 'WalkIn'].map(c => [`Appointment.${c}`, 'Clinic.Suspend']));
+  // запись на приём держит филиал (@hold): закрыть его в это время нельзя
+  assert.deepEqual([vet.stale, vet.crossed], [[], []]);
   assert.match(transactionsText(lab).join('\n'), /Deal\.CreateDeal дважды\n {2}запирает Pool \(a\) → Pool \(b\): вторая может назвать те же записи наоборот/);
+});
+
+test('@hold: ошибки модели; разделяемые блокировки друг другу не мешают, повышение до полной — встречная', () => {
+  const dir = project('errors', RISKY), file = join(dir, 'tsp/main.tsp'), text = readFileSync(file, 'utf8');
+  const ir = (publish: string) => { writeFileSync(file, text.replace(RISKY, publish)); return sh(dir, process.execPath, [BIN, 'ir']); };
+  const base = RISKY.replace(/ @branch.*/, ''), to = ' @branch(#{ to: DS.Live, emits: #[] })';
+  for (const [hold, why] of [['@hold("file")', /@hold «file» — нет такой связи/], ['@hold("folder", "folder")', /задано дважды/], ['@hold()', /назовите связь/]] as const) {
+    const r = ir(`${base} ${hold}${to}`); assert.ok(!r.ok); assert.match(r.out, why);
+  }
+  let r = ir(`@by(Actor.Clerk) @from(DS.Draft) @hold("folder")${to}`);
+  assert.ok(!r.ok); assert.match(r.out, /эту запись не читает/);
+  r = ir(HELD.replace('emits: #[]', 'emits: #[], invokes: #[#{ command: "folder.Touch" }]'));
+  assert.ok(!r.ok); assert.match(r.out, /уже заперла/);
+  writeFileSync(file, text.replace('@from(FS.Open) @guard("docs', '@from(FS.Open) @hold("docs") @guard("docs'));
+  r = sh(dir, process.execPath, [BIN, 'ir']);
+  assert.ok(!r.ok); assert.match(r.out, /это список/);
+  // та же запись под двумя именами: держит, потом меняет — две такие команды ждут друг друга
+  writeFileSync(file, text.replace(RISKY, `${HELD.replace('emits: #[]', 'emits: #[], invokes: #[#{ command: "target.Touch" }]')}`).replace('Publish(): void', 'Publish(@ref(Folder, "target") targetId: string): void'));
+  r = sh(dir, process.execPath, [BIN, 'ir']);
+  assert.ok(r.ok, r.out);
+  const x = transactions(loadIR(join(dir, 'out/model.ir.json')));
+  assert.deepEqual(x.crossed.map(c => [c.commands, c.aggregates]), [[['Doc.Publish', 'Doc.Publish'], ['Folder', 'Folder']]]);
+  assert.match(transactionsText(x).join('\n'), /Folder \(folder, @hold\) → Folder \(target\)/);
 });

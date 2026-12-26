@@ -4089,6 +4089,7 @@ stateDiagram-v2
    - *startsAt* (момент (дата и время))
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
 - **Создаёт:** «Запись на приём» в статусе «заявка»; id — новый.
+- **До конца команды не меняются:** «Филиал» — кто меняет эту запись, ждёт.
 - **Проверки:**
    1. *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-appointment-request-guard-notyourrecord)
    2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-appointment-request-guard-notyourpet)
@@ -4236,6 +4237,7 @@ stateDiagram-v2
    - *startsAt* (момент (дата и время))
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
 - **Создаёт:** «Запись на приём» в статусе «подтверждена»; id — новый.
+- **До конца команды не меняются:** «Филиал» — кто меняет эту запись, ждёт.
 - **Проверки:**
    1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-book-guard-notclinicstaff)
    2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-appointment-book-guard-notyourpet)
@@ -4358,6 +4360,7 @@ stateDiagram-v2
    - *vetId* (ссылка: сотрудник)
    - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
 - **Создаёт:** «Запись на приём» в статусе «пришёл»; id — новый.
+- **До конца команды не меняются:** «Филиал» — кто меняет эту запись, ждёт.
 - **Проверки:**
    1. **тот, кто выполняет** ∈ `clinicId.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-walkin-guard-notclinicstaff)
    2. `petId.владелец` = *ownerId* — иначе [NotYourPet](#notyourpet) · [Сценарии](#evidence-appointment-walkin-guard-notyourpet)

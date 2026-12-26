@@ -199,6 +199,8 @@ export function createIndexer(ir0: any, sources: Sources) {
       };
       switch (dec) {
         case 'guard': case 'guardFirst': return expression(args[0], ctx(sc.command, { want: { k: 'bool' } }));
+        case 'hold': return args.forEach(x => named(x, relSymbol, () => Object.entries<any>({ ...(c.factory ? {} : ir.aggregates[an].relations), ...c.relations }).filter(([, r]) => !r.many)
+          .map(([l, r]): Option => ({ label: l, kind: 'relation', detail: r.aggregate, symbol: relSymbol(l) }))));
         case 'let': named(args[0], n => `let:${op}.${n}`, undefined, true); return expression(args[1], ctx(sc.command));
         case 'ensures': return expression(args[1], ctx(sc.ensures, { want: { k: 'bool' } }));
         case 'effect': named(args[0], f => `member:${an}.${f}`, () => fields(an)); return expression(args[1], ctx(sc.command, { want: cel.members({ k: 'model', name: an })[args[0]?.value]?.type }));

@@ -474,6 +474,7 @@ interface CaseCommands {
   @from(CaseStatus.Open)
   @forbidden(CaseStatus.Closed, CaseNotOpen)
   @guard("added.status == 'Active'", UnitNotActive)
+  @hold("added")   // 1.68: отдел не закроют, пока его прикрепляют
   @branch(#{ set: #{ unitIds: "self.unitIds + [input.newUnitId]" }, emits: #["UnitAttached"] })
   AttachUnit(@ref(Unit, "added") newUnitId: string): void;
 

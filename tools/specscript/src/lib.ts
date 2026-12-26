@@ -162,6 +162,9 @@ export function decide(agg: Aggregate, status: string, cmdName: string): Decisio
   return error ? { kind: 'otherwise', error } : { kind: 'undecided' };
 }
 // Статусы, где команда отказывает общим правилом, — по видам: конечные (@terminalError) и остальные (@otherwise)
+/** Агрегаты, чьи записи держит хоть одна команда (@hold): у их хранилища есть чтение с разделяемой блокировкой. */
+export const heldAggregates = (ir: any): Set<string> => new Set(Object.values<any>(ir.aggregates).flatMap(a => Object.values<any>(a.commands ?? {})
+  .flatMap(c => (c.hold ?? []).map((n: string) => (c.relations?.[n] ?? a.relations?.[n])?.aggregate).filter(Boolean))));
 export function sharedRefusals(agg: Aggregate, cmdName: string): { kind: 'terminal' | 'otherwise'; error: string; states: string[] }[] {
   if (agg.commands[cmdName].factory) return [];
   const out: ReturnType<typeof sharedRefusals> = [];

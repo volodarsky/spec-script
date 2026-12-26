@@ -9,7 +9,7 @@
 import { siteAddresses } from './addresses.ts';
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
-import { branchesOf, createsOf, eachesOf, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
+import { branchesOf, createsOf, eachesOf, heldAggregates, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
@@ -159,6 +159,8 @@ function appendEvent(indent: string, list: string, event: string, about: string,
   return `${indent}{\n${indent}\tpayload := ${data}\n${indent}\tif err := ${check}(payload); err != nil {\n${indent}\t\treturn nil, err\n${indent}\t}\n\t${append}${indent}}\n`;
 }
 
+const HELD = heldAggregates(ir);   // @hold
+
 // ---------- zz_errors.go ----------
 domain.add('domain/core/zz_errors.go', `var (\n` +
   ir.errors.map((e: string) => `\t${define('var', `Err${e}`)} = &${RT}.DomainError{Code: ${q(e)}}`).join('\n') + `\n)\n`);
@@ -172,6 +174,8 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
       `\tGet(ctx context.Context, id string) (*${name}, error)\n` +
       `\t// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)\n` +
       `\tPeek(ctx context.Context, id string) (*${name}, error)\n` +
+      (HELD.has(name) ? `\t// Hold — для команды, которая по записи решает, но не меняет её (@hold): до конца транзакции её не изменит никто (Postgres: FOR SHARE).\n` +
+        `\tHold(ctx context.Context, id string) (*${name}, error)\n` : '') +
       `\t// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.\n` +
       `\tPeekMany(ctx context.Context, ids []string) ([]*${name}, error)\n` +
       `\tSave(ctx context.Context, x *${name}) error\n` +
@@ -487,7 +491,7 @@ for (const [name, a] of aggs) {
         scope[rn] = rscope[rn];
         lazy[rn] = `${goName(rn)}()`;
         // блокировка (Get) — у связанного, которого команда меняет (invokes); для правил — чтение без блокировки (Peek)
-        const lock = deps.invoked.has(rn) ? 'Get' : 'Peek';
+        const lock = deps.invoked.has(rn) ? 'Get' : c.hold?.includes(rn) ? 'Hold' : 'Peek';
         const src = r.param ? `in.${pascal(r.param)}` : `x.${pascal(r.field!)}`;
         if (r.many) // @refs: список агрегатов (значения — для чтения в CEL)
           s += `\t${goName(rn)} := ${RT}.Lazy(func() ([]${r.aggregate}, error) { // @refs ${rn}\n` +

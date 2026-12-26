@@ -1988,6 +1988,9 @@
               "type": "ref:Unit"
             }
           },
+          "hold": [
+            "added"
+          ],
           "internal": true,
           "forbidden": {
             "Closed": "CaseNotOpen"
@@ -6501,13 +6504,13 @@
     "Case.AttachUnit": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 478,
+        "line": 479,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 477,
+          "line": 478,
           "column": 3
         }
       ]
@@ -6515,14 +6518,14 @@
     "Case.GiveCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 484,
+        "line": 485,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 483,
+          "line": 484,
           "column": 3
         }
       }
@@ -6530,14 +6533,14 @@
     "Task.Annotate": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 495,
+        "line": 496,
         "column": 3
       },
       "branches": [],
       "effects": {
         "note": {
           "file": "tsp/main.tsp",
-          "line": 494,
+          "line": 495,
           "column": 3
         }
       }
@@ -6545,7 +6548,7 @@
     "Task.Finish": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 501,
+        "line": 502,
         "column": 3
       },
       "branches": []
@@ -6553,26 +6556,26 @@
     "Task.Cancel": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 507,
+        "line": 508,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/main.tsp",
-        "line": 506,
+        "line": 507,
         "column": 3
       }
     },
     "Region.CreateRegion": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 541,
+        "line": 542,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 540,
+          "line": 541,
           "column": 3
         }
       ]
@@ -6580,13 +6583,13 @@
     "Period.OpenPeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 549,
+        "line": 550,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 548,
+          "line": 549,
           "column": 3
         }
       ]
@@ -6594,13 +6597,13 @@
     "Period.RenamePeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 555,
+        "line": 556,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 554,
+          "line": 555,
           "column": 3
         }
       ]
@@ -6608,13 +6611,13 @@
     "Unit.CreateUnit": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 572,
+        "line": 573,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 570,
+          "line": 571,
           "column": 3
         }
       ]
@@ -7117,12 +7120,12 @@
     },
     "Task.Finish.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 499,
+      "line": 500,
       "column": 3
     },
     "Period.RenamePeriod.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 553,
+      "line": 554,
       "column": 3
     },
     "Label.CreateLabel.@guard#0": {

@@ -13,7 +13,7 @@ import { decoratorProblems, entriesOf, itemsOf } from './decorator-rules.ts';
 import { retiredDecorators } from './retired-decorators.ts';
 import { DICTIONARY_TEXTS } from './dictionary-texts.ts';
 import { expandRules, mapExprs, type Rules } from './rules.ts';
-import { dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
+import { commandDependencies, dependencies, freeIdentifiers, visitCommand } from './dependencies.ts';
 import { sitesAt, eventFieldType, type ScopedExpr } from './expr-scope.ts';
 import { KindMismatch, refOf, writeConflict } from './cel-typed.ts';
 import { oneById } from './sql-filter.ts';
@@ -538,6 +538,7 @@ export function buildIR(program: Program, source = 'tsp') {
       const cmd: CommandInput = { actors: (get('by', op) ?? []).map(name), from: (get('from', op) ?? []).map(name), params: propsOf(op.parameters) };
       if (get('to', op)) cmd.to = get('to', op).name;
       if (has('keepStatus', op)) cmd.keepStatus = true;
+      if (has('hold', op)) cmd.hold = [...get('hold', op)];
       if (has('timer', op)) {
         cmd.timer = true;
         // @timer(#{ view, every, at? }) — проход генерируется; проверки — ниже, когда известны представления
@@ -758,7 +759,7 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       for (const p of ['after', 'limit', 'sort']) if (v.params[p] && (pg || v.count)) report(`${where}: параметр «${p}» занят постраничной выдачей (@page) — назовите иначе`, op);
       if (!v.actors.length) report(`${where}: нет @by`, op);
-      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'ensures', 'keepStatus', 'forbidden', 'otherwise', 'creates', 'timer', 'internalCommand', 'transactional', 'factory', 'httpImpl'])
+      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'ensures', 'hold', 'keepStatus', 'forbidden', 'otherwise', 'creates', 'timer', 'internalCommand', 'transactional', 'factory', 'httpImpl'])
         if (has(k, op)) report(`${where}: @${k} — у представления нет (оно только читает)`, decNode(op, k));
       // результат — список агрегатов этого вида или проекций (@project)
       const rt: any = op.returnType;
@@ -1274,6 +1275,18 @@ export function buildIR(program: Program, source = 'tsp') {
           celAt(at(`${op0}.@ensures.${e.id}`, e.expr), nodes[0] ?? op);
           hint = selfHint;
         }
+        // @hold: одиночная связь, которую команда читает и сама не запирает вызовом
+        const deps = c.hold && commandDependencies(c), held = new Set<string>();
+        for (const h of c.hold ?? []) {
+          const node = decNode(op, 'hold'), say = (m: string) => report(`${aName}.${cName}: @hold «${h}» — ${m}`, node), r = relOrMany(a, c, h);
+          if (held.has(h)) say('задано дважды');
+          else if (!r || c.factory && !c.relations?.[h]) say(`нет такой связи (@ref ${c.factory ? 'параметра' : 'команды или агрегата'})`);
+          else if (r.many || r.hasMany) say('это список: держать можно одну связанную запись (@ref)');
+          else if (deps!.invoked.has(h)) say('не нужен: команда вызывает команду этой записи (invokes) и уже заперла её');
+          else if (!deps!.loads.has(h)) say('команда эту запись не читает: держать нечего');
+          held.add(h);
+        }
+        if (c.hold && !c.hold.length) report(`${aName}.${cName}: @hold — назовите связь: @hold("clinic")`, decNode(op, 'hold'));
         // @let: тип выводится из выражения; необязательное значение — только поле целиком (has(имя) при использовании)
         for (const [ln, l] of Object.entries<any>(c.lets ?? {})) {
           const node = letNode(op, ln), s = at(`${op0}.@let.${ln}`, l.expr);

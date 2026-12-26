@@ -410,6 +410,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     else if (c.keepStatus) li.push(`**Когда:** ${states(a, c.from)} — статус не меняется.`);
     else if (one) li.push(`**Когда:** ${states(a, c.from)}${bs[0].to ? ` → «${stateL(a, bs[0].to)}»` : ' — статус не меняется'}.`);
     else li.push(`**Когда:** ${states(a, c.from)}.`);
+    if (c.hold) li.push(`**До конца команды не меняются:** ${c.hold.map((h: string) => { const r: any = c.relations?.[h] ?? a.relations?.[h]; return `«${L(r.param ? `${name}.${cn}.${r.param}` : `${name}.${r.field}`, L(r.aggregate, r.aggregate))}»`; }).join(', ')} — кто меняет эту запись, ждёт.`);
     const refusals = Object.entries<string>(c.forbidden ?? {}).map(([s, e]) => `«${stateL(a, s)}» — ${errLink(e)}`);
     for (const r of sharedRefusals(a, cn)) refusals.push(`${r.kind === 'terminal' ? states(a, r.states) : 'в остальных статусах'} — ${errLink(r.error)}${r.kind === 'terminal' ? ' (конечные)' : ''}`);
     if (refusals.length) li.push(`**Отказ по статусу:** ${refusals.join('; ')}.`);

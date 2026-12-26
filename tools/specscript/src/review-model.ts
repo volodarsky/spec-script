@@ -78,7 +78,7 @@ export function explain(ir: IR, key: string, examples: Examples, checks?: CheckC
   const decisions = c.factory ? [] : states.map(state => ({ state, ...decide(a, state, name) }));
   return {
     command: key, label: ir.labels?.[key], description: ir.docs?.[key], source: ir.commandSources?.[key],
-    actors: c.actors, params: c.params, from: c.from, factory: c.factory, decisions, guards: c.guards ?? [],
+    actors: c.actors, params: c.params, from: c.from, factory: c.factory, ...(c.hold ? { hold: c.hold } : {}), decisions, guards: c.guards ?? [],
     lets: commandLets(ir, type, name), ensures: commandEnsures(ir, type, name), ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), scenarios: examples.get(key) ?? [],
     // explain --checks: проверки команды по порядку (как guards) — проходы и отказы по сценариям
     ...(checks ? { checks: checks.filter(k => k.aggregate === type && k.command === name) } : {}),
@@ -100,6 +100,7 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   for (const d of x.decisions) {
     if (d.kind !== 'transition') lines.push(`  ${d.state} → ${d.kind === 'undecided' ? 'не решено' : `отказ ${d.error}${d.kind === 'otherwise' ? ' (по умолчанию)' : ''}`}`);
   }
+  if (x.hold) lines.push(`До конца команды не меняются (@hold): ${x.hold.join(', ')}`);
   // значения (@let): в проверках и эффектах ниже — по названию
   if (x.lets.length) lines.push('Расчёт (по состоянию до команды):',
     ...x.lets.map(l => `  ${l.label} (${l.name}) = ${celText(l.written, { ir, agg, cmd, raw: true, def: true })}  ${where(l.location)}`.trimEnd()));

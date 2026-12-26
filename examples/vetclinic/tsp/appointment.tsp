@@ -148,6 +148,7 @@ interface AppointmentCommands {
   @guard("owner.status == 'Active'", OwnerBlocked)
   @guard("pet.status == 'Alive'", PetDeceased)
   @guard("clinic.status == 'Open'", ClinicSuspended)
+  @hold("clinic")
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
   @guard("input.startsAt > now", StartsInPast)
   @branch(#{
@@ -180,6 +181,7 @@ interface AppointmentCommands {
   @guard("owner.status == 'Active'", OwnerBlocked)
   @guard("pet.status == 'Alive'", PetDeceased)
   @guard("clinic.status == 'Open'", ClinicSuspended)
+  @hold("clinic")
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
   @guard("input.startsAt > now", StartsInPast)
   @branch(#{
@@ -212,6 +214,7 @@ interface AppointmentCommands {
   @guard("owner.status == 'Active'", OwnerBlocked)
   @guard("pet.status == 'Alive'", PetDeceased)
   @guard("clinic.status == 'Open'", ClinicSuspended)
+  @hold("clinic")
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
   @branch(#{
     to: AppointmentStatus.CheckedIn,

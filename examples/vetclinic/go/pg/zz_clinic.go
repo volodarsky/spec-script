@@ -29,6 +29,17 @@ func (r clinicRepo) Get(ctx context.Context, id string) (*domain.Clinic, error) 
 	return x, err
 }
 
+// Hold — чтение с разделяемой блокировкой (@hold): до конца транзакции запись никто не изменит.
+func (r clinicRepo) Hold(ctx context.Context, id string) (*domain.Clinic, error) {
+	if _, err := r.t.tx.Exec(ctx, "SELECT 1 FROM clinic WHERE code = $1 FOR SHARE", id); err != nil {
+		if badKey(err) {
+			return nil, specrt.ErrNotFound
+		}
+		return nil, err
+	}
+	return r.Peek(ctx, id)
+}
+
 func (r clinicRepo) load(ctx context.Context, id string, lock bool) (*domain.Clinic, error) {
 	var x ClinicRow
 	query := "SELECT code, status, name, address, phone, version FROM clinic WHERE code = $1"

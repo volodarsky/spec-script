@@ -234,6 +234,9 @@ func (r memRows[T]) Peek(_ context.Context, id string) (*T, error) {
 	return specrt.Clone(x), nil
 }
 
+// Hold: в памяти команды идут по одной, держать нечего.
+func (r memRows[T]) Hold(ctx context.Context, id string) (*T, error) { return r.Peek(ctx, id) }
+
 // PeekMany сохраняет порядок запрошенных id и пропускает отсутствующие записи.
 func (r memRows[T]) PeekMany(_ context.Context, ids []string) ([]*T, error) {
 	out := make([]*T, 0, len(ids))

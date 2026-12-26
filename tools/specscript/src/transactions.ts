@@ -1,5 +1,6 @@
 // Две команды одновременно (analyze --transactions, D4 плана 1.63, прототип). Postgres, READ COMMITTED: строку до конца транзакции
 // запирает только тот агрегат, который команда меняет (своя запись и цели вызовов), остальное читается без блокировки (docs/storage.md).
+// Связь из @hold читается с разделяемой блокировкой: запись не меняется до конца команды, держать её могут многие сразу.
 // Отсюда два вида возможных конфликтов:
 //   решение по устаревшему — каждая из двух команд прочла без блокировки то, что меняет другая: по очереди такого итога не бывает;
 //   встречные блокировки   — одни и те же записи запираются в разном порядке. Postgres обрывает одну, Store.Do её повторяет.
@@ -13,7 +14,7 @@ import { agentParams, branchesOf, eachesOf, type IR } from './lib.ts';
 /** Чтение чужой записи без блокировки: via — как она названа в выражении; grows — список «всех, кто ссылается» (@hasMany): его меняет и новая
  *  запись; список по id из данных команды новая запись не меняет. */
 export type Read = { command: string; aggregate: string; field: string; via: string; grows: boolean; site: string; decides: boolean; error?: string };
-export type Lock = { command: string; aggregate: string; via: string; many: boolean; path: string[] };
+export type Lock = { command: string; aggregate: string; via: string; many: boolean; path: string[]; shared?: true };   // shared — @hold
 /** mutual — команда над двумя записями, каждая из которых ссылается на другую: без таких данных конфликта нет. */
 export type Stale = { commands: [string, string]; reads: [Read[], Read[]]; same: boolean; mutual: boolean; common: string[]; locations: (SourcePoint | undefined)[] };
 export type Crossed = { commands: [string, string]; aggregates: [string, string]; locks: [Lock[], Lock[]]; common: string[] };
@@ -23,6 +24,7 @@ export type Transactions = { commands: number; stale: Stale[]; crossed: Crossed[
 function lockPaths(ir: IR, op: string): Lock[][] {
   const walk = (at: string, via: string, many: boolean, path: string[]): Lock[][] => {
     const [type, name] = at.split('.'), agg = ir.aggregates[type], cmd = agg.commands[name], own: Lock[] = cmd.factory ? [] : [{ command: at, aggregate: type, via, many, path }];
+    for (const h of cmd.hold ?? []) { const rel = relOrMany(agg, cmd, h); if (rel) own.push({ command: at, aggregate: rel.aggregate, via: `${via === 'self' ? '' : `${via}.`}${h}`, many, path, shared: true }); }
     if (path.includes(at)) return [own];
     let out: Lock[][] = [];
     for (const b of branchesOf(cmd)) {
@@ -60,7 +62,7 @@ function unlockedReads(ir: IR, op: string, all: ResolvedExpr[]): Read[] {
       for (const root of x.r.roots.keys()) if (foreign(root)) { const rel = relOrMany(agg, cmd, root); if (rel?.hasMany) add(rel.aggregate, rel.hasMany.field, root, true); }
       for (const s of x.r.steps) {
         const root = s.path.split('.')[0];
-        if (s.kind === 'relation' || !foreign(root)) continue;
+        if (s.kind === 'relation' || !foreign(root) || s.path === `${root}.${s.member}` && cmd.hold?.includes(root)) continue;   // @hold: прочитано с блокировкой
         for (const f of derived(s.owner, s.member)) add(s.owner, f, s.path, !!relOrMany(agg, cmd, root)?.hasMany);
       }
     }
@@ -73,23 +75,25 @@ export function transactions(ir: IR): Transactions {
   const facts = new Map(ops.map(op => {
     const paths = lockPaths(ir, op), effects = commandEffects(ir, op), writes = new Map<string, { record: boolean; list: boolean }>();
     for (const e of effects) if (e.kind === 'write') { const k = `${e.aggregate}.${e.field}`, was = writes.get(k); writes.set(k, { record: !!was?.record || !e.created, list: true }); }
-    const order = new Map<string, Lock[]>();   // «X до Y» → запертые записи
-    for (const p of paths) for (const [i, a] of p.entries()) for (const b of p.slice(i + 1)) if (a.aggregate !== b.aggregate || a.via !== b.via) { const k = `${a.aggregate}|${b.aggregate}`; if (!order.has(k)) order.set(k, [a, b]); }
-    return [op, { paths, writes, reads: unlockedReads(ir, op, all), locks: new Set(paths.flat().map(l => l.aggregate)), order }] as const;
+    const order = new Map<string, Lock[][]>();   // «X до Y» → запертые записи: по одной паре на каждое сочетание блокировок
+    for (const p of paths) for (const [i, a] of p.entries()) for (const b of p.slice(i + 1)) if (a.aggregate !== b.aggregate || a.via !== b.via) { const k = `${a.aggregate}|${b.aggregate}`, was = order.get(k) ?? []; if (!was.some(w => w[0].shared === a.shared && w[1].shared === b.shared)) order.set(k, [...was, [a, b]]); }
+    return [op, { paths, writes, reads: unlockedReads(ir, op, all), locks: new Set(paths.flat().map(l => l.aggregate)), alone: new Set(paths.flat().filter(l => !l.shared).map(l => l.aggregate)), order }] as const;
   }));
   const where = (op: string) => ir.commandSources?.[op]?.declaration;
   for (const [i, a] of ops.entries()) for (const b of ops.slice(i)) {
     const [x, y] = [facts.get(a)!, facts.get(b)!], hits = (r: typeof x, w: typeof x) => r.reads.filter(q => { const z = w.writes.get(`${q.aggregate}.${q.field}`); return !!z && (z.record || q.grows); });
     const [ra, rb] = [hits(x, y), hits(y, x)], self = [a.split('.')[0], b.split('.')[0]];
     // запись, которую запирают обе: они пойдут по очереди, если она одна и та же. Две записи одного вида — нет
-    const common = (skip: string[]) => [...x.locks].filter(t => y.locks.has(t) && !(self[0] === self[1] && t === self[0]) && !skip.includes(t));
+    const common = (skip: string[]) => [...x.locks].filter(t => y.locks.has(t) && (x.alone.has(t) || y.alone.has(t)) && !(self[0] === self[1] && t === self[0]) && !skip.includes(t));
     const mutual = a === b && !ra.some(r => r.grows);
     if (mutual && ir.aggregates[self[0]].commands[a.split('.')[1]].factory) { /* две новые записи друг на друга не ссылаются */ }
     else if (ra.length && rb.length && [...ra, ...rb].some(r => r.decides)) out.stale.push({ commands: [a, b], reads: [ra, rb], same: a === b, mutual, common: common([]), locations: [where(a), where(b)] });
-    for (const [k, la] of x.order) {
-      const [p, q] = k.split('|'), lb = y.order.get(`${q}|${p}`);
-      if (!lb || a === b && p > q) continue;   // пара одной команды — один раз
-      out.crossed.push({ commands: [a, b], aggregates: [p, q], locks: [la, lb], common: common([p, q]) });
+    for (const [k, las] of x.order) {
+      const [p, q] = k.split('|'), lbs = y.order.get(`${q}|${p}`);
+      if (!lbs || a === b && p > q) continue;   // пара одной команды — один раз
+      // две разделяемые блокировки одной записи друг другу не мешают
+      const hit = las.flatMap(la => lbs.map(lb => [la, lb] as [Lock[], Lock[]])).find(([la, lb]) => !(la[0].shared && lb[1].shared) && !(la[1].shared && lb[0].shared));
+      if (hit) out.crossed.push({ commands: [a, b], aggregates: [p, q], locks: hit, common: common([p, q]) });
     }
   }
   for (const [op, f] of facts) {
@@ -114,7 +118,7 @@ export function transactionsText(x: Transactions): string[] {
   }
   if (mutual.length) out.push('', `Только если две записи ссылаются друг на друга: ${mutual.map(s => s.commands[0]).join(', ')}`);
   for (const c of x.crossed) {
-    const say = (l: Lock[]) => l.map(k => `${k.aggregate}${k.via === 'self' ? '' : ` (${k.via})`}`).join(' → ');
+    const say = (l: Lock[]) => l.map(k => `${k.aggregate}${k.via === 'self' ? '' : ` (${k.via}${k.shared ? ', @hold' : ''})`}`).join(' → ');
     const same = c.commands[0] === c.commands[1] && c.aggregates[0] === c.aggregates[1];
     out.push('', c.commands[0] === c.commands[1] ? `${c.commands[0]} дважды` : c.commands.join(' и '), `  ${same ? `запирает ${say(c.locks[0])}: вторая может назвать те же записи наоборот` : `запирают записи в разном порядке: ${say(c.locks[0])} и ${say(c.locks[1])}`}. Postgres оборвёт одну, она повторится${together(c.common)}`);
   }

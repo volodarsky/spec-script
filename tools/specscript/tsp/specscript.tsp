@@ -360,6 +360,20 @@ extern dec let(target: Operation, name: valueof string, expr: valueof string, la
  */
 extern dec ensures(target: Operation, id: valueof string, expr: valueof string);
 
+/**
+ * Связанная запись не меняется, пока команда не закончится: @hold("clinic") — филиал, по статусу которого решает команда, никто
+ * не закроет до её фиксации. Имена — связи @ref команды или агрегата, которые команда читает; несколько — через запятую.
+ *
+ *   @guard("clinic.status == 'Open'", ClinicSuspended)
+ *   @hold("clinic")
+ *
+ * Postgres: запись читается с разделяемой блокировкой (FOR SHARE). Команды, которые держат одну запись, друг другу не мешают;
+ * команда, которая её меняет, ждёт их, а они — её. Порядок проверок и отказы те же, сценарии не меняются. Держится сама запись,
+ * а не те, на кого ссылается она. Не нужен у связи, чью команду вызывает invokes: она уже заперта; списки (@refs, @hasMany) не
+ * поддержаны. Какие пары команд решают по устаревшему — specscript analyze --transactions.
+ */
+extern dec hold(target: Operation, ...relations: valueof string[]);
+
 /** Команда не меняет статус (вместо @to): в каждом статусе из @from он остаётся прежним. */
 extern dec keepStatus(target: Operation);
 

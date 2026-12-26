@@ -29,6 +29,17 @@ func (r unitRepo) Get(ctx context.Context, id string) (*domain.Unit, error) {
 	return x, err
 }
 
+// Hold — чтение с разделяемой блокировкой (@hold): до конца транзакции запись никто не изменит.
+func (r unitRepo) Hold(ctx context.Context, id string) (*domain.Unit, error) {
+	if _, err := r.t.tx.Exec(ctx, "SELECT 1 FROM unit WHERE id = $1::bigint FOR SHARE", id); err != nil {
+		if badKey(err) {
+			return nil, specrt.ErrNotFound
+		}
+		return nil, err
+	}
+	return r.Peek(ctx, id)
+}
+
 func (r unitRepo) load(ctx context.Context, id string, lock bool) (*domain.Unit, error) {
 	var x UnitRow
 	query := "SELECT id::text, status, name, row_version FROM unit WHERE id = $1::bigint"

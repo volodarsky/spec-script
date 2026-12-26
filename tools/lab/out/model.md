@@ -1756,6 +1756,7 @@ stateDiagram-v2
 - **Кто:** система (только из других команд).
 - **Параметры:** *newUnitId* (ссылка: unit).
 - **Когда:** «Open» — статус не меняется.
+- **До конца команды не меняются:** «Unit» — кто меняет эту запись, ждёт.
 - **Отказ по статусу:** «Closed» — [CaseNotOpen](#casenotopen).
 - **Проверки:**
    1. `newUnitId.status` = «Active» — иначе [UnitNotActive](#unitnotactive) · [Сценарии](#evidence-case-attachunit-guard-unitnotactive)
