@@ -92,7 +92,7 @@ specscript lsp                          # языковой сервер для �
 specscript play [--port N] [--no-open]   # исследование в браузере: изменить вход и увидеть проверки, ветку, итог
 specscript explore [--command А.К | --scenario id] [--seed S] [--budget N] [--depth N] [--json]  # поиск контрпримеров
     [--go | --postgres] [--mutants [--only id,…] [--drafts <каталог>]] [--save <файл>] [--replay <файл>]   #   с Go; для выживших мутаций
-specscript analyze [--json]                   # достижимость состояний и противоречия
+specscript analyze [--transactions] [--json]  # достижимость состояний и противоречия
 specscript contexts [--json]                  # зависимости и границы бизнес-контекстов
 specscript routes [<проект | asyncapi.json>…] [--json]   # дойдут ли события одного сервиса до команд другого (docs/events.md)
 specscript lint [--scenarios] [--json]   # подсказки: нет @label, повторяется условие, отказ без сценария

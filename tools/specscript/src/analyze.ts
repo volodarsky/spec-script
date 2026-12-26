@@ -5,16 +5,24 @@ import { compileModel, position, type CompiledModel } from './compile-model.ts';
 import { reportFor, type Diagnostic } from './diagnostics.ts';
 import { sharedRefusals } from './lib.ts';
 import { analyzeModel, type Finding } from './analyze-model.ts';
+import { transactions, transactionsText } from './transactions.ts';
 
 const args = process.argv.slice(2);
 const report = reportFor('analyze', args.includes('--json'));
-const unknown = args.find(a => a !== '--json');
+const unknown = args.find(a => !['--json', '--transactions'].includes(a));
 let result;
 if (unknown) report.error(`неизвестный аргумент: ${unknown}`, 'cli', 'cli.option');
 else {
   const model = await compileModel(report);
   if (model) {
-    try { result = analyze(model); }
+    try {
+      result = analyze(model);
+      if (args.includes('--transactions')) {
+        const x = transactions(model.ir);
+        for (const line of transactionsText(x)) report.log(line);
+        result = { ...result, transactions: x };
+      }
+    }
     catch (e) { report.error(e, 'analysis', 'analysis.execution'); }
   }
 }

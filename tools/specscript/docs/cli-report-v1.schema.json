@@ -266,6 +266,9 @@
       "then": { "properties": { "result": {
         "type": "object", "required": ["analyzed", "unconditional", "limited"],
         "properties": {
+          "transactions": { "type": "object", "description": "с 1.66.0, --transactions: возможные конфликты одновременных команд", "required": ["commands", "stale", "crossed", "loops", "external"],
+            "properties": { "commands": { "$ref": "#/definitions/count" }, "stale": { "type": "array", "items": { "type": "object", "required": ["commands", "reads", "same", "mutual", "common"] } },
+              "crossed": { "type": "array", "items": { "type": "object", "required": ["commands", "aggregates", "locks", "common"] } }, "loops": { "type": "array" }, "external": { "type": "array" } } },
           "analyzed": { "$ref": "#/definitions/count" }, "unconditional": { "$ref": "#/definitions/count" },
           "partial": { "$ref": "#/definitions/count", "description": "с 1.2.0: команды, разобранные с неизвестными условиями" },
           "limited": { "type": "array", "items": { "type": "object", "required": ["command", "reason", "expressions"],
