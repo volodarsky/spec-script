@@ -1,0 +1,54 @@
+// Замер команды в сценарии (explain --scenario): node explain-cost-run.ts out/model.ir.json '{"command":…}' → JSON в stdout.
+// Временная база, тесты проекта с измерителем (measure-ops.ts); файлы проекта не меняются. Что из этого следует — explain-cost.ts.
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpus, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { testDatabase,              } from './e2e-env.js';
+import { splitRequest,                                    } from './explain-cost.js';
+import { markProblem, scenariosHash, testsProblem } from './generation.js';
+import { httpEnabled, httpRoutes } from './http.js';
+import { loadIR,         } from './lib.js';
+import { buildOps, countOps, timeOps,           } from './measure-ops.js';
+import { buildRel, goPath, loadProfile } from './rel.js';
+import { testName } from './scenario-names.js';
+
+                                                             
+class Refused extends Error {}
+const fail = (message        )        => { throw new Refused(message); };
+const quantile = (xs          , p        ) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.ceil(xs.length * p) - 1)];
+const git = (...a          ) => { const r = spawnSync('git', a, { encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : undefined; };
+
+async function measure(ir    , o      )                       {
+  const profile = loadProfile(), [aggregate, name] = o.command.split('.');
+  if (profile.storage?.kind !== 'postgres') fail('замер — на Postgres: в profile.yaml storage.kind не postgres');
+  const route = httpEnabled(profile) ? httpRoutes(ir).commands.find(r => r.agg === aggregate && r.cmd === name) : undefined;
+  if (!route) fail('замер — запросом HTTP, а у команды нет маршрута (api.kind: http; команды System и @internalCommand снаружи не вызываются)');
+  const stale = markProblem(ir) ?? testsProblem(scenariosHash());
+  if (stale) fail(`${stale}; выполните specscript gen`);
+  const work = mkdtempSync(join(tmpdir(), 'specscript-cost-')), only = `^${testName(o.scenario)}$`, go = resolve(goPath());   // пути -overlay — полные
+  const at = new RegExp(`^POST .*${route .path.split('/').map(s => (/^\{.*\}$/.test(s) ? '[^/]+' : s.replace(/[.*+?^$()|[\]\\]/g, '\\$&'))).join('/')}$`);
+  let close                                      ;
+  const stop = () => { void close?.().finally(() => { rmSync(work, { recursive: true, force: true }); process.exit(130); }); };
+  process.once('SIGINT', stop).once('SIGTERM', stop);
+  try {
+    const url = await testDatabase(`cost_${process.pid}`, c => { close = c; }), bin = await buildOps(go, work);
+    const counted = (await countOps(bin, go, work, url, only)).filter(c => at.test(c.op)), cost                   = counted[o.index];
+    if (!cost) fail(`в прогоне ${o.scenario} нет запроса ${route .path}: команду вызывает не клиент HTTP`);
+    if (cost.queries.length !== cost.sql.total) throw new Error(`запросов ${cost.sql.total}, текстов ${cost.queries.length}`);
+    const us = (await timeOps(bin, go, work, url, o.rounds, new Map(), only)).get(cost.key) ?? [];
+    const tables = new Map(buildRel(ir, profile).tables.map(t => [t.name, t.aggregate])), commit = git('rev-parse', 'HEAD');
+    return { scenario: o.scenario, ...(o.step === undefined ? {} : { step: o.step }), request: cost.op, code: cost.code, ...splitRequest(cost.queries, tables),
+      rows: cost.rows, memory: { objects: cost.objects, bytes: cost.bytes }, time: { samples: us.length, medianUs: quantile(us, 0.5), ...(us.length >= 20 ? { p95Us: quantile(us, 0.95) } : {}) },
+      run: { specscript: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, ...(commit ? { commit, dirty: !!git('status', '--porcelain', '--', '.') } : {}), storage: 'postgres', database: 'temporary', trace: false, machine: cpus()[0].model } };
+  } finally {
+    process.off('SIGINT', stop).off('SIGTERM', stop);
+    const left = await close?.();
+    rmSync(work, { recursive: true, force: true });
+    if (left?.status === 'failed') console.error(left.reason);
+  }
+}
+
+const answer = (x         ) => new Promise      (ok => process.stdout.write(JSON.stringify(x), () => ok()));
+try { await answer({ cost: await measure(loadIR(process.argv[2]), JSON.parse(process.argv[3])) }); }
+catch (e) { await answer(e instanceof Refused ? { refused: e.message } : { error: (e         ).message }); process.exitCode = 1; }
