@@ -501,7 +501,8 @@ export function createCelTyped(ir: any, pascal: (s: string) => string = defaultP
         if (a.type.k !== 'json' || b.type.k !== 'json') fail(`merge: аргументы — наборы значений (Record<unknown>), получено ${show(a.type)} и ${show(b.type)}`);
         return fn({ k: 'json' }, [a, b]);
       }
-      if ((ir as any).rules?.[name]) fail(`внешнее правило ${name}() — только целиком в @guard: @guard("${name}(…)", Ошибка)`);
+      if ((ir as any).rules?.[name]) fail((ir as any).rules[name].result ? `расчёт ${name}() — только целиком в @project представления с одним результатом: @project("${name}(…)")`
+        : `внешнее правило ${name}() — только целиком в @guard: @guard("${name}(…)", Ошибка)`);
       if (name === 'date' || name === 'endOfDay' || name === 'startOfDay') {
         if (args.length !== 1) fail(`${name}(${name === 'date' ? 'момент' : 'дата'})`);
         const d = go(args[0]);

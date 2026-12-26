@@ -132,6 +132,23 @@ func viewQuoteFeeInput(q *specrt.QueryParams) (in domain.QuoteFeeInput, err erro
 	return in, q.Done()
 }
 
+// viewInstallmentOfInput — параметры GET /payments/views/installment-of.
+func viewInstallmentOfInput(q *specrt.QueryParams) (in domain.InstallmentOfInput, err error) {
+	if in.PaymentID, err = specrt.RequiredParam("paymentId", q.String); err != nil {
+		return in, err
+	}
+	if in.Amount, err = specrt.RequiredParam("amount", q.Int); err != nil {
+		return in, err
+	}
+	if in.Rate, err = specrt.RequiredParam("rate", q.Int); err != nil {
+		return in, err
+	}
+	if in.Months, err = specrt.RequiredParam("months", q.Int); err != nil {
+		return in, err
+	}
+	return in, q.Done()
+}
+
 // writePayment — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
 func writePayment(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Payment, error)) {
 	var x *domain.Payment
@@ -219,6 +236,28 @@ func viewQuoteFee(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		specrt.WriteJSON(w, http.StatusOK, feeQuoteView(xs))
+	}
+}
+
+// viewInstallmentOf: GET /payments/views/installment-of -> InstallmentOf.
+func viewInstallmentOf(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := viewInstallmentOfInput(specrt.Query(r))
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		xs, err := svc.InstallmentOf(r.Context(), actor, in)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		specrt.WriteJSON(w, http.StatusOK, installmentView(xs))
 	}
 }
 

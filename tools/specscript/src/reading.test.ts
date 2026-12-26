@@ -52,7 +52,7 @@ test('опись страниц: id, явные якоря, заголовки, 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
   // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 302, 14], ['tools/lab', 'lab', 243, 2]] as const) {
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 302, 14], ['tools/lab', 'lab', 247, 2]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);

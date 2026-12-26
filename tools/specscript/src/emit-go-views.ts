@@ -3,7 +3,7 @@
 // Вызывается из emit-go.ts для каждого агрегата: c — агрегат и помощники генератора.
 
 import { ir, RT, READ_TX, NOW_SCOPE, RET, LOAD, guarded, q, enumConst, emptyRefsGo, cg, boolExpr, negatedBoolExpr, scopeAt, EXPRS, viewReads, structFields, plural, withRules, writtenIn } from './go-ctx.ts';
-import { pascal, goName, calScope, type Scope } from './cel-go.ts';
+import { pascal, goName, calScope, ruleCall, type Scope } from './cel-go.ts';
 import { summaryExpressions, type Expressions } from './dependencies.ts';
 import type { DomainFiles } from './go-domain.ts';
 import type { Placement } from './go-plan.ts';
@@ -324,8 +324,10 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
         `\t\t\tq.After, q.Limit = after, limit+1\n\t\t}\n` + (SK ? `\t\tcmpK := cmp${vn}By(keys)\n` : '');
       // загрузчики связей (кеш по id) — один раз на выборку: общие для фильтра и проекции
       const pf = (v.projection?.fields ?? {}) as Record<string, string>;
+      const calc = v.projection?.call ? ruleCall(ir, v.projection.call)! : undefined;   // результат считает impl/ (@externalRule)
+      const shownExprs = calc ? calc.args : Object.values(pf);
       const relExpr = relOrd.map((o: any) => o.field);   // поля связей порядка — те же загрузчики
-      const LV = readLoads([v.filter, ...Object.values(pf), ...summaryExpressions(v.summary), ...relExpr], '\t\t\t');
+      const LV = readLoads([v.filter, ...shownExprs, ...summaryExpressions(v.summary), ...relExpr], '\t\t\t');
       s += LV.pre.replace(/^\t/gm, '');
       // кандидаты — порциями, пока не наберётся страница (часть условия — только в Go: хранилище отдаёт больше)
       s += `\t\tvar picked []*${T}\n\t\tfor {\n` +
@@ -363,14 +365,21 @@ func ${lc}After(s string, keys []${RT}.SortKey) (*${T}, error) {
       else if (P) {
         // проекция: поля по агрегату после фильтра и порядка
         const pm = ir.types[P];
-        const L = readLoads(Object.values(pf), '\t\t\t');
+        const L = readLoads(shownExprs, '\t\t\t');
         let body = `\t\t\tres = append(res, ${P}{\n`;
         const site = (f: string) => `${name}.${vn}.@project.${f}`;
         const fields = () => { for (const [f, e] of Object.entries(pf)) {
           const want = cg.fromField(pm[f]), t = cg.translate(e, scopeAt(site(f), e), want);
           body += `\t\t\t\t${pascal(f)}: ${cg.toWant(t, want)}, // ${W(e)}\n`;
         } return body + `\t\t\t})\n`; };
-        body = L.per + withRules(name, Object.entries(pf).map(([f, e]) => [site(f), e]), '\t\t\t', fields);
+        const calculated = () => {
+          const rp = Object.values<any>((ir as any).rules[calc!.name].params);
+          const args = calc!.args.map((e, i) => { const want = cg.fromField(rp[i]), t = cg.translate(e, scopeAt(`${name}.${vn}.@project`, e), want); return cg.toWant(t, want); });
+          return `\t\t\t// ${W(v.projection.call)}\n\t\t\tif s.Fx.Rules == nil {\n\t\t\t\treturn ${RT}.ErrRulesMissing\n\t\t\t}\n` +
+            `\t\t\tif r, err := s.Fx.Rules.${pascal(calc!.name)}(ctx${args.map(x => ', ' + x).join('')}); err != nil {\n\t\t\t\treturn err\n\t\t\t} else {\n\t\t\t\tres = append(res, r)\n\t\t\t}\n`;
+        };
+        body = L.per + (calc ? withRules(name, calc.args.map(e => [`${name}.${vn}.@project`, e]), '\t\t\t', calculated)
+          : withRules(name, Object.entries(pf).map(([f, e]) => [site(f), e]), '\t\t\t', fields));
         // проекция из одних констант не читает запись: без неиспользуемой переменной (15)
         const reads = /\bx\b/.test(body.replace(/"(?:[^"\\]|\\.)*"|`[^`]*`/g, '""').replace(/\/\/[^\n]*/g, ''));
         s += `\t\tfor ${reads ? '_, x :=' : ''} range picked {\n`.replace('for  range', 'for range') + body + `\t\t}\n`;

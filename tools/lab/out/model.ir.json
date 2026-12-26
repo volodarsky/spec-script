@@ -5006,6 +5006,47 @@
             }
           },
           "single": true
+        },
+        "InstallmentOf": {
+          "actors": [
+            "Clerk"
+          ],
+          "params": {
+            "paymentId": {
+              "type": "ref:Payment"
+            },
+            "amount": {
+              "type": "int"
+            },
+            "rate": {
+              "type": "int",
+              "bits": 32
+            },
+            "months": {
+              "type": "int",
+              "bits": 32
+            }
+          },
+          "relations": {
+            "payment": {
+              "aggregate": "Payment",
+              "param": "paymentId"
+            }
+          },
+          "guards": [
+            {
+              "expr": "input.months in [3, 6, 12]",
+              "error": "AmountNotPositive"
+            }
+          ],
+          "filter": "self.id == input.paymentId && self.status == 'Open'",
+          "order": [],
+          "projection": {
+            "model": "Installment",
+            "fields": {},
+            "call": "installment(self, input.amount, input.rate, input.months, addDays(date(now), 30), now)"
+          },
+          "single": true
         }
       }
     },
@@ -5754,6 +5795,45 @@
       "current": {
         "type": "int",
         "optional": true
+      }
+    },
+    "Installment": {
+      "monthly": {
+        "type": "int"
+      },
+      "method": {
+        "type": "enum",
+        "enum": "PayMethod",
+        "values": [
+          "Card",
+          "Cash"
+        ]
+      },
+      "firstDay": {
+        "type": "plainDate"
+      },
+      "validUntil": {
+        "type": "utcDateTime"
+      },
+      "parts": {
+        "type": "list",
+        "of": {
+          "type": "model",
+          "model": "InstallmentPart"
+        }
+      },
+      "note": {
+        "type": "string",
+        "optional": true
+      }
+    },
+    "InstallmentPart": {
+      "number": {
+        "type": "int",
+        "bits": 32
+      },
+      "amount": {
+        "type": "int"
       }
     }
   },
@@ -7157,7 +7237,12 @@
     },
     "Payment.QuoteFee.@guard#0": {
       "file": "tsp/payment.tsp",
-      "line": 151,
+      "line": 169,
+      "column": 3
+    },
+    "Payment.InstallmentOf.@guard#0": {
+      "file": "tsp/payment.tsp",
+      "line": 182,
       "column": 3
     }
   },
@@ -7194,7 +7279,8 @@
     "Payment.Try.@guard#1": "input.amount > 0",
     "Payment.Reject.@guard#0": "has(self.attempt)",
     "Payment.Settle.@guard#0": "has(self.attempt)",
-    "Payment.QuoteFee.@guard#0": "input.amount > 0"
+    "Payment.QuoteFee.@guard#0": "input.amount > 0",
+    "Payment.InstallmentOf.@guard#0": "input.months in [3, 6, 12]"
   },
   "rules": {
     "extraValid": {
@@ -7225,6 +7311,32 @@
           }
         }
       }
+    },
+    "installment": {
+      "params": {
+        "payment": {
+          "type": "model",
+          "model": "Payment"
+        },
+        "amount": {
+          "type": "int"
+        },
+        "rate": {
+          "type": "int",
+          "bits": 32
+        },
+        "months": {
+          "type": "int",
+          "bits": 32
+        },
+        "day": {
+          "type": "plainDate"
+        },
+        "at": {
+          "type": "utcDateTime"
+        }
+      },
+      "result": "Installment"
     }
   },
   "messages": {
@@ -7354,8 +7466,10 @@
     "LotTotalsRow": "Сводка партий по статусу: количество, общий и средний вес, среднее вагонов (avg — с точностью поля строки).",
     "MeterReading": "Номер и показание.",
     "FeeQuote": "Расчёт комиссии: что клиент видит до попытки.",
+    "Installment": "Платёж по частям: ставка в степени — такого в CEL нет, считает код проекта.",
     "rule.extraValid": "Значения настраиваемых полей соответствуют профилю: поля, виды, обязательность на этом этапе.",
     "rule.fieldsFilled": "L-55: обязательные по профилю поля заполнены — правилу нужна вся заявка и список полей.",
+    "rule.installment": "Платёж по частям: равные суммы с ежемесячной ставкой (аннуитет).",
     "DictionaryPeriodInvalid": "У значения справочника «действует по» раньше, чем «действует с».",
     "DictionaryCodeInvalid": "Код значения справочника не подходит под формат.",
     "CaseType.CreateCaseType": "Добавить значение справочника: код задаётся один раз и не меняется.",
@@ -7454,6 +7568,8 @@
     "DictChannelStatus.Inactive": "не действует",
     "FeeQuote.fee": "комиссия, коп.",
     "FeeQuote.total": "к оплате, коп.",
+    "Installment.monthly": "платёж в месяц, коп.",
+    "InstallmentPart.amount": "сумма, коп.",
     "CaseType.CreateCaseType": "Добавить значение",
     "CaseType.UpdateCaseType": "Исправить значение",
     "CaseType.SetCaseTypeActive": "Действует / не действует",

@@ -47,6 +47,7 @@ export function exprSites(ir: IR): ExprSite[] {
       (v.guards ?? []).forEach((g: any, i: number) => add(`${op}.@guard#${i}`, g.expr));
       add(`${op}.@filter`, v.filter);
       rec(`${op}.@project`, v.projection?.fields);
+      add(`${op}.@project`, v.projection?.call);
       (v.summary?.keys ?? []).forEach((k: any, i: number) => add(`${op}.@groupBy#${i}`, k.expr));
       (v.summary?.totals ?? []).forEach((t: any, i: number) => {
         add(`${op}.total#${i}.expr`, t.expr);

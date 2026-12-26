@@ -156,6 +156,10 @@ export function scopedExpressions(ir0: IR): ScopedExpr[] {
       add(`${op}.@filter`, v.filter, itemSc, owner('record'), { k: 'bool' });
       const pm = v.projection && ir.types[v.projection.model];
       for (const [f, e] of Object.entries(v.projection?.fields ?? {})) add(`${op}.@project.${f}`, e, itemSc, owner('record'), fieldT(pm?.[f]));
+      if (v.projection?.call) {
+        const rc = ruleCall(ir, v.projection.call), ps = Object.values<any>(rc ? ir.rules[rc.name].params : {});
+        rc?.args.forEach((e, k) => add(`${op}.@project`, e, itemSc, owner('record'), ps[k] && fieldT(ps[k])));
+      }
       (v.summary?.keys ?? []).forEach((k: any, i: number) => add(`${op}.@groupBy#${i}`, k.expr, itemSc, owner('record')));
       (v.summary?.totals ?? []).forEach((t: any, i: number) => {
         add(`${op}.total#${i}.expr`, t.expr, itemSc, owner('record'));

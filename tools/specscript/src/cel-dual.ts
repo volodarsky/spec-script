@@ -1,6 +1,7 @@
 // Сверка на время перехода (этап 3, D4): типизированный разбор (cel-typed.ts) и прежний синтаксический
 // (dependencies.ts) — прочитанные пути каждого выражения и зависимости операций. Включается SPECSCRIPT_DUAL_PARSE=1
 // (в features.test.ts — по умолчанию); =stats — число сверенных выражений в конце процесса.
+import { ruleCall } from './cel-go.ts';
 import { fieldPaths, commandDependencies, dependencies, summaryExpressions, type Expressions } from './dependencies.ts';
 import { expressionIndex } from './expr-scope.ts';
 import type { IR } from './lib.ts';
@@ -41,7 +42,7 @@ export function dualReads(ir: IR) {
     for (const [vn, v] of Object.entries(a.views ?? {})) {
       const g = idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === an && x.owner.name === vn && x.owner.part === 'guard');
       same(`${an}.${vn} @guard корни`, dependencies((v.guards ?? []).map(x => x.expr)).roots, g.roots);
-      const sites: [string, Expressions][] = [['@filter', v.filter], ['@project', Object.values(v.projection?.fields ?? {})], ['сводка', summaryExpressions(v.summary)]];
+      const sites: [string, Expressions][] = [['@filter', v.filter], ['@project', [...Object.values(v.projection?.fields ?? {}), ...(v.projection?.call ? ruleCall(ir, v.projection.call)?.args ?? [] : [])]], ['сводка', summaryExpressions(v.summary)]];
       for (const [what, exprs] of sites) {
         const prefix = what === '@filter' ? `${an}.${vn}.@filter` : what === '@project' ? `${an}.${vn}.@project` : undefined;
         const now = prefix ? idx.site(prefix) : idx.where(x => x.owner.kind === 'view' && x.owner.aggregate === an && x.owner.name === vn && /\.(@groupBy|total)#/.test(x.site));

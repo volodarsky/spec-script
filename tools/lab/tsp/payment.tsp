@@ -139,6 +139,24 @@ model FeeQuote {
   current?: int64;
 }
 
+/** Платёж по частям: ставка в степени — такого в CEL нет, считает код проекта. */
+model Installment {
+  @label("платёж в месяц, коп.") monthly: int64;
+  method: PayMethod;
+  firstDay: plainDate;
+  validUntil: utcDateTime;
+  parts: InstallmentPart[];
+  note?: string;
+}
+model InstallmentPart {
+  number: int32;
+  @label("сумма, коп.") amount: int64;
+}
+
+/** Платёж по частям: равные суммы с ежемесячной ставкой (аннуитет). */
+@externalRule
+op installment(payment: Payment, amount: int64, rate: int32, months: int32, day: plainDate, at: utcDateTime): Installment;
+
 @views(Payment)
 interface PaymentViews {
   @by(Actor.Clerk)
@@ -158,4 +176,11 @@ interface PaymentViews {
     current: "has(self.attempt) ? self.attempt.amount : null",
   })
   QuoteFee(@ref(Payment, "payment") paymentId: string, amount: int64, rate: int32): FeeQuote;
+
+  // результат считает impl/ целиком: расчёт — @externalRule с результатом-моделью
+  @by(Actor.Clerk)
+  @guard("input.months in [3, 6, 12]", AmountNotPositive)
+  @filter("self.id == input.paymentId && self.status == 'Open'")
+  @project("installment(self, input.amount, input.rate, input.months, addDays(date(now), 30), now)")
+  InstallmentOf(@ref(Payment, "payment") paymentId: string, amount: int64, rate: int32, months: int32): Installment;
 }

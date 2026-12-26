@@ -12008,6 +12008,70 @@ scenarios:
   assert.equal(oa.components.schemas.QuoteList, undefined, 'списка таких строк в API нет');
 });
 
+// Расчёт в impl/: @externalRule с результатом-моделью, вызов целиком в @project; ответ в сценарии — given.rules.
+test('расчёт impl/ в представлении: форма вызова, ответ в given.rules, порт, Go и parity', () => {
+  const model = (view: string, op = '@externalRule op price(route: Route, zone: Zone, weight: int64): Quote;') => `enum Actor { Clerk, System }
+enum St { Open, Done }
+enum Kind { Fast, Slow }
+@error model Bad {}
+model Part { zoneId: string; n: int64; }
+model Quote { cost: int64; @scale(2) rate: int64; kind: Kind; day: plainDate; parts: Part[]; routeId: string; why?: string; }
+model Other { cost: int64; }
+${op}
+@externalRule op allowed(weight: int64): boolean;
+@aggregate @initial(St.Open) @sample(#{ id: "zone_1" }) model Zone { id: string; @status status: St; }
+@commands(Zone) interface ZC { @by(Actor.Clerk) @from(St.Open) @to(St.Done) CloseZone(): void; }
+@aggregate @initial(St.Open) @terminal(St.Done) @sample(#{ id: "route_1", km: 10, zoneId: "zone_1" }) model Route { id: string; km: int64; @ref(Zone, "zone") zoneId: string; @status status: St; }
+@commands(Route) interface C { @by(Actor.Clerk) @from(St.Open) @to(St.Done) @guard("allowed(self.km)", Bad) Close(): void; }
+@views(Route) interface V { @by(Actor.Clerk) @filter("self.id == input.routeId && self.status == 'Open'") ${view} }
+`;
+  const answer = 'cost: 30, rate: 1.25, kind: Slow, day: 2026-02-03, parts: [{ zoneId: zone_1, n: 2 }], routeId: route_1';
+  const scenarios = (rules: string, then: string) => `title: t
+sections: { s: { title: Раздел } }
+scenarios:
+ - { id: s/close, section: s, title: a, given: { Zone: { id: zone_1, status: Open }, Route: { id: route_1, status: Open }, rules: { allowed: false } }, when: { Close: {}, by: Clerk }, then: { error: Bad } }
+ - { id: s/cost, section: s, title: b, given: { Zone: { id: zone_1, status: Open }, Route: { id: route_1, status: Open }${rules} }, query: { Cost: { routeId: route_1, weight: 3 }, by: Clerk }, then: ${then} }
+`;
+  const good = '@project("price(self, zone, input.weight + self.km)") Cost(routeId: string, weight: int64): Quote;';
+  const rules = `, rules: { price: { ${answer} } }`, result = `{ result: { ${answer}, why: null } }`;
+  const run = (view: string, r = rules, then = result, op?: string) => { const dir = project(model(view, op), scenarios(r, then)); return { dir, ...specscript(dir, 'check') }; };
+  const ok = run(good);
+  assert.ok(ok.ok, ok.out);
+  for (const [view, why, op] of [
+    [good.replace(': Quote;', ': Quote[];'), /даёт один результат: Quote, а не Quote\[\]/],
+    [good.replace('price(self, zone, input.weight + self.km)', 'price(self, zone)'), /price\(\) — 3 аргумент/],
+    [good.replace('price(self, zone, ', 'price(zone, zone, '), /CEL «zone»/],
+    [good.replace('price(self, zone, input.weight + self.km)', 'allowed(self.km)'), /allowed\(\) — правило да\/нет, ему место в @guard/],
+    [good.replace('price(self, zone, input.weight + self.km)', 'self.km'), /нужен вызов расчёта целиком/],
+    [good.replace(': Quote;', ': Other;'), /price\(\) отдаёт Quote, а представление — Other/],
+    ['@project(#{ cost: "price(self, zone, 1)" }) Cost(routeId: string, weight: int64): Other;', /расчёт price\(\) — только целиком в @project/],
+    [good, /результат boolean .* или модель, не агрегат/, '@externalRule op price(route: Route, zone: Zone, weight: int64): int64;'],
+    [good, /результат boolean .* или модель, не агрегат/, '@externalRule op price(route: Route, zone: Zone, weight: int64): Route;'],
+  ] as [string, RegExp, string?][]) { const r = run(view, rules, result, op); assert.equal(r.ok, false, view); assert.match(r.out, why, view); }
+  const guard = project(model(good).replace('allowed(self.km)', 'price(self, zone, 1)'), scenarios(rules, result));
+  assert.match(specscript(guard, 'check').out, /price\(\) — расчёт, а не правило/);
+  // ответ расчёта: обязателен, полон и по типам
+  for (const [r, why] of [
+    ['', /ответ price\(\) даёт код impl\/ — задайте его в сценарии/],
+    [rules.replace('cost: 30, ', ''), /given\.rules\.price\.cost — нет обязательного поля Quote/],
+    [rules.replace('cost: 30', 'cost: много'), /given\.rules\.price\.cost — нужно: целое число/],
+    [rules.replace('Slow', 'Later'), /не значение Kind \(Fast, Slow\)/],
+    [rules.replace('n: 2', 'n: 2, m: 1'), /given\.rules\.price\.parts\[0\]\.m — у Part нет такого поля/],
+    [', rules: { nope: { a: 1 } }', /нет внешнего правила nope/],
+    [', rules: { price: true }', /неизвестный ключ «rules»/],
+  ] as [string, RegExp][]) { const x = run(good, r); assert.equal(x.ok, false, r); assert.match(x.out, why, r); }
+  writeFileSync(join(ok.dir, 'profile.yaml'), 'project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { kind: postgres }\napi: { kind: http }\n');
+  const gen = specscript(ok.dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  assert.match(readFileSync(join(ok.dir, 'go/domain/core/zz_ports.go'), 'utf8'), /Price\(ctx context\.Context, route \*Route, zone \*Zone, weight int64\) \(Quote, error\)/);
+  if (!HAS_GO) return;
+  assert.ok(sh(join(ok.dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  for (const cmd of ['vet', 'test']) { const go = sh(join(ok.dir, 'go'), 'go', [cmd, './...']); assert.ok(go.ok, go.out); }
+  const p = specscript(ok.dir, 'parity', '--include-reads', '--cases', '3', '--seed', '1');
+  assert.ok(p.ok, p.out);
+  assert.match(p.out, /расхождений: 0/);
+});
+
 // Имена полей-списков совпадают с переменными хранилища (#23): Go собирается, а строки читаются и пишутся.
 test('Postgres: списки с именами rows, out, keys, ids… не сталкиваются с переменными генератора (#23)', { skip: !HAS_GO }, () => {
   const names = ['rows', 'out', 'keys', 'ids', 'err', 'found', 'row', 'tx', 'ctx', 'x', 'r', 'e', 'v', 'query', 'lock', 'domain', 'specrt', 'pgx', 'range', 'append', 'string', 'aRows', 'a', 'byID'];

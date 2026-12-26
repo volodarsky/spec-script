@@ -239,10 +239,12 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
     missing += `type missing${name}Effects struct{}\n\n`;
   }
   const RULES = Object.entries<any>((ir as any).rules ?? {});
+  const CALC = RULES.some(([, r]) => r.result);
   if (RULES.length) s += `// Rules — внешние правила модели (@externalRule): реализует impl/. Результат: выполнено ли и, если нет, почему\n` +
     `// (пояснение уходит в ответ с ошибкой). error — сбой самой проверки (нет связи и т. п.), а не отказ.\n` +
+    (CALC ? `// Расчёт (результат — модель) отдаёт значение целиком; обязательный список без строк — пустой, а не nil.\n` : '') +
     `type ${define('type', 'Rules')} interface {\n` +
-    RULES.map(([rn, r]) => `\t${pascal(rn)}(ctx context.Context${Object.entries<any>(r.params).map(([pn, pd]) => `, ${goName(pn)} ${ruleParamGo(pd)}`).join('')}) (ok bool, why string, err error)`).join('\n') + `\n` +
+    RULES.map(([rn, r]) => `\t${pascal(rn)}(ctx context.Context${Object.entries<any>(r.params).map(([pn, pd]) => `, ${goName(pn)} ${ruleParamGo(pd)}`).join('')}) ${r.result ? `(${r.result}, error)` : '(ok bool, why string, err error)'}`).join('\n') + `\n` +
       `}\n\n`;
   s += `type ${define('type', 'Effects')} struct {\n${fxAggs.map(n => `\t${n} ${n}Effects`).join('\n')}${RULES.length ? '\n\tRules Rules // внешние правила (@externalRule)' : ''}\n}\n\n`;
   if (RULES.length) s += `// SetRules — внешние правила (тесты из сценариев: заглушка given.rules).\nfunc (s *Base) SetRules(r Rules) { s.Fx.Rules = r }\n\n`;

@@ -387,6 +387,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#settle" data-key="Payment.Settle" data-name="Settle"><small>Команда · Payment</small><b>Settle</b><code>Payment.Settle</code></a>
 <a href="#paymentsfrom" data-key="Payment.PaymentsFrom" data-name="PaymentsFrom"><small>Представление · Payment</small><b>PaymentsFrom</b><code>Payment.PaymentsFrom</code></a>
 <a href="#quotefee" data-key="Payment.QuoteFee" data-name="QuoteFee"><small>Представление · Payment</small><b>QuoteFee</b><code>Payment.QuoteFee</code></a>
+<a href="#installmentof" data-key="Payment.InstallmentOf" data-name="InstallmentOf"><small>Представление · Payment</small><b>InstallmentOf</b><code>Payment.InstallmentOf</code></a>
 <a href="#dictcasekind" data-key="DictCaseKind" data-name="DictCaseKind"><small>Агрегат</small><b>DictCaseKind</b><span>Виды заявок — системный справочник.</span></a>
 <a href="#updatedictcasekind" data-key="DictCaseKind.UpdateDictCaseKind" data-name="UpdateDictCaseKind"><small>Команда · DictCaseKind</small><b>Исправить значение</b><code>DictCaseKind.UpdateDictCaseKind</code><span>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</span></a>
 <a href="#setdictcasekindactive" data-key="DictCaseKind.SetDictCaseKindActive" data-name="SetDictCaseKindActive"><small>Команда · DictCaseKind</small><b>Действует / не действует</b><code>DictCaseKind.SetDictCaseKindActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
@@ -728,7 +729,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#payment-states">20.1. Статусы</a></li>
 <li><a href="#payment-matrix">20.2. Что можно в каждом статусе</a></li>
 <li><a href="#payment-commands">20.3. Команды</a>: <a href="#openpayment">OpenPayment</a> · <a href="#try">Try</a> · <a href="#reject">Reject</a> · <a href="#settle">Settle</a></li>
-<li><a href="#payment-views">20.4. Представления</a>: <a href="#paymentsfrom">PaymentsFrom</a> · <a href="#quotefee">QuoteFee</a></li>
+<li><a href="#payment-views">20.4. Представления</a>: <a href="#paymentsfrom">PaymentsFrom</a> · <a href="#quotefee">QuoteFee</a> · <a href="#installmentof">InstallmentOf</a></li>
 <li><a href="#payment-invariants">20.5. Инварианты</a></li>
 <li><a href="#payment-fields">20.6. Поля</a></li>
 </ul>
@@ -6046,22 +6047,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>!has(self.attempt) || self.attempt.amount &gt; 0</td>
-<td>5: <a href="scenarios.html#sc-payment-finish">Завершить платёж — попытка сохраняется</a>; <a href="scenarios.html#sc-payment-open">Открыть платёж — попытки ещё нет</a>; …</td>
+<td>6: <a href="scenarios.html#sc-payment-finish">Завершить платёж — попытка сохраняется</a>; <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>↳ !has(self.attempt)</td>
 <td>2: <a href="scenarios.html#sc-payment-open">Открыть платёж — попытки ещё нет</a>; <a href="scenarios.html#sc-payment-reject">Отказ банка — попытка снята и записана в историю с ответом</a></td>
-<td>3: <a href="scenarios.html#sc-payment-finish">Завершить платёж — попытка сохраняется</a>; <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a>; …</td>
+<td>4: <a href="scenarios.html#sc-payment-finish">Завершить платёж — попытка сохраняется</a>; <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1</a>; …</td>
 </tr>
 <tr>
 <td>↳ ↳ has(self.attempt)</td>
-<td>3: <a href="scenarios.html#sc-payment-finish">Завершить платёж — попытка сохраняется</a>; <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a>; …</td>
+<td>4: <a href="scenarios.html#sc-payment-finish">Завершить платёж — попытка сохраняется</a>; <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1</a>; …</td>
 <td>2: <a href="scenarios.html#sc-payment-open">Открыть платёж — попытки ещё нет</a>; <a href="scenarios.html#sc-payment-reject">Отказ банка — попытка снята и записана в историю с ответом</a></td>
 </tr>
 <tr>
 <td>↳ self.attempt.amount &gt; 0</td>
-<td>3: <a href="scenarios.html#sc-payment-finish">Завершить платёж — попытка сохраняется</a>; <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a>; …</td>
+<td>4: <a href="scenarios.html#sc-payment-finish">Завершить платёж — попытка сохраняется</a>; <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1</a>; …</td>
 <td>не требуется</td>
 </tr>
 </tbody></table>
@@ -6069,7 +6070,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h3 id="payment-states"><a id="20-1-статусы"></a>20.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#openpayment">OpenPayment</a> → «Open». Объявленный начальный статус (<code>@initial</code>) — «Open».</p>
 <div class="states">
-<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Open">Open</option><option value="Done">Done</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Payment.OpenPayment">OpenPayment</option><option value="Payment.Settle">Settle</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
+<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Open">Open</option><option value="Done">Done</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Payment.OpenPayment">OpenPayment</option><option value="Payment.Settle">Settle</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><label>Путь сценария <select data-filter="path"><option value="">любой</option><option value="payment/installment-steps">Попытка не мешает расчёту по частям — ответ один на весь сценарий</option></select></label><button type="button">Сбросить</button><output></output></div>
 <div class="fsm" tabindex="0" role="region" aria-label="Все статусы Payment"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="376" viewBox="0 0 210 376" role="group" aria-labelledby="fsm-Payment-title"><title id="fsm-Payment-title">Payment · все переходы</title><defs><marker id="fsm-Payment-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Payment-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Payment-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Open" data-keep="Payment.Try Payment.Reject"><title>Open · Статус не меняют — Try, Reject</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Open</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Payment-keep-0"><text class="minor" y="28.5">Без смены · 2</text></a></g><g transform="translate(105 329.5)" class="fsm-node final" data-state="Done"><title>Done</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Done</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Payment-create-0" data-branches="fsm-Payment-create-0" aria-label="Создание → OpenPayment → Open · подтверждено 1 из 1"><title>Создание → OpenPayment → Open · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">OpenPayment</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Payment-edge-0" data-branches="fsm-Payment-edge-0" aria-label="Open → Settle → Done · подтверждено 1 из 1"><title>Open → Settle → Done · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">Settle</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
@@ -6081,6 +6082,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details>
 <details class="from"><summary>Из статуса «Done» — конечный <span class="note">переходов нет</span></summary>
 </details>
+<details class="paths"><summary>Пути сценариев с шагами · 1</summary><div data-path="payment/installment-steps"><p><a href="scenarios.html#sc-payment-installment-steps">Попытка не мешает расчёту по частям — ответ один на весь сценарий</a></p><ol><li value="1" data-step="1" data-at="Open"><a href="scenarios.html#sc-payment-installment-steps.1">Try</a> из «Open»: статус не меняется</li></ol></div></details>
 </div>
 <p>Не меняют статус: <a href="#reject">Reject</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
@@ -6191,13 +6193,14 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>колонки: <a href="schema.html#erc-payment-attempt_attempt_id"><code>payment.attempt_attempt_id</code></a>, <a href="schema.html#erc-payment-attempt_amount"><code>payment.attempt_amount</code></a>, <a href="schema.html#erc-payment-attempt_method"><code>payment.attempt_method</code></a>, <a href="schema.html#erc-payment-attempt_day"><code>payment.attempt_day</code></a>, <a href="schema.html#erc-payment-attempt_final"><code>payment.attempt_final</code></a>, <a href="schema.html#erc-payment-attempt_retries"><code>payment.attempt_retries</code></a>, <a href="schema.html#erc-payment-attempt_fee_rate"><code>payment.attempt_fee_rate</code></a>, <a href="schema.html#erc-payment-attempt_fee_amount"><code>payment.attempt_fee_amount</code></a>, <a href="schema.html#erc-payment-attempt_reply_code"><code>payment.attempt_reply_code</code></a>, <a href="schema.html#erc-payment-attempt_reply_at"><code>payment.attempt_reply_at</code></a>, <a href="schema.html#erc-payment-attempt_reply_note"><code>payment.attempt_reply_note</code></a></li>
 </ul>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-payment-try-full">Попытка с ответом банка</a> · <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-payment-try-full">Попытка с ответом банка</a> · <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a> · <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 1</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-payment-try-zero">Попытка на ноль у открытого платежа — отказ</a> (AmountNotPositive) · <a href="scenarios.html#sc-payment-try-twice">Вторая попытка при действующей — отказ</a> (AttemptExists) · <a href="scenarios.html#sc-payment-done">Завершённый платёж не меняется</a> (PaymentDone)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-payment-try-guard-attemptexists"></a><a id="evidence-payment-try-guard-0"></a><strong>!has(self.attempt) → AttemptExists</strong><ul>
-<li><strong>Условие выполнено · 3</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-payment-installment-steps">Попытка не мешает расчёту по частям — ответ один на весь сценарий</a> · <a href="scenarios.html#sc-payment-installment-steps.1">шаг 1</a></li>
 <li><a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a></li>
 <li><a href="scenarios.html#sc-payment-try-full">Попытка с ответом банка</a></li>
 <li><a href="scenarios.html#sc-payment-try-zero">Попытка на ноль у открытого платежа — отказ</a></li>
@@ -6210,7 +6213,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="evidence-payment-try-guard-amountnotpositive"></a><a id="evidence-payment-try-guard-1"></a><strong>input.amount &gt; 0 → AmountNotPositive</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-payment-installment-steps">Попытка не мешает расчёту по частям — ответ один на весь сценарий</a> · <a href="scenarios.html#sc-payment-installment-steps.1">шаг 1</a></li>
 <li><a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a></li>
 <li><a href="scenarios.html#sc-payment-try-full">Попытка с ответом банка</a></li>
 </ul>
@@ -6233,27 +6237,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>!has(self.attempt)</td>
-<td>3: <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a>; <a href="scenarios.html#sc-payment-try-full">Попытка с ответом банка</a>; …</td>
+<td>4: <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1</a>; <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a>; …</td>
 <td>1: <a href="scenarios.html#sc-payment-try-twice">Вторая попытка при действующей — отказ</a></td>
 </tr>
 <tr>
 <td>↳ has(self.attempt)</td>
 <td>1: <a href="scenarios.html#sc-payment-try-twice">Вторая попытка при действующей — отказ</a></td>
-<td>3: <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a>; <a href="scenarios.html#sc-payment-try-full">Попытка с ответом банка</a>; …</td>
+<td>4: <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1</a>; <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a>; …</td>
 </tr>
 <tr>
 <td>input.amount &gt; 0</td>
-<td>2: <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a>; <a href="scenarios.html#sc-payment-try-full">Попытка с ответом банка</a></td>
+<td>3: <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1</a>; <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a>; …</td>
 <td>1: <a href="scenarios.html#sc-payment-try-zero">Попытка на ноль у открытого платежа — отказ</a></td>
 </tr>
 <tr>
 <td>has(input.code)</td>
 <td>1: <a href="scenarios.html#sc-payment-try-full">Попытка с ответом банка</a></td>
-<td>1: <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a></td>
+<td>2: <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1</a>; <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a></td>
 </tr>
 <tr>
 <td>иначе</td>
-<td>1: <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a></td>
+<td>2: <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1</a>; <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a></td>
 <td>не требуется</td>
 </tr>
 </tbody></table>
@@ -6412,6 +6416,59 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>input.amount &gt; 0</td>
 <td>2: <a href="scenarios.html#sc-payment-quote">Рассчитать комиссию — один результат, платёж не меняется</a>; <a href="scenarios.html#sc-payment-quote-done">Завершённый платёж не рассчитывается — как будто его нет</a></td>
 <td>1: <a href="scenarios.html#sc-payment-quote-zero">Комиссия с нулевой суммы — отказ</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="installmentof">InstallmentOf</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Параметры:</strong> <em>paymentId</em> (ссылка: payment), <em>amount</em> (целое), <em>rate</em> (целое), <em>months</em> (целое).</li>
+<li><strong>Проверки:</strong><ol>
+<li><em>months</em> ∈ {3, 6, 12} — иначе <a href="#amountnotpositive">AmountNotPositive</a> · <a href="#evidence-payment-installmentof-guard-amountnotpositive">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Показывает:</strong> один результат — по записи «Payment», где <code>id</code> = <em>paymentId</em> <strong>и</strong> <code>status</code> = «Open»; такой записи нет — отказ «NotFound».</li>
+<li><strong>Результат</strong> (Installment) считает код проекта (impl/): installment(self, <em>amount</em>, <em>rate</em>, <em>months</em>, date(now) + 30 дн., now)<ul>
+<li>платёж в месяц, коп. <code>monthly</code></li>
+<li>method <code>method</code></li>
+<li>firstDay <code>firstDay</code></li>
+<li>validUntil <code>validUntil</code></li>
+<li>parts <code>parts</code></li>
+<li>note <code>note</code></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-payment-installment">Платёж по частям — ответ расчёта из impl/</a> · <a href="scenarios.html#sc-payment-installment-steps.2">Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 2</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-payment-installment-months">Срок не из списка — отказ до расчёта</a> (AmountNotPositive) · <a href="scenarios.html#sc-payment-installment-done">Завершённый платёж не делится на части — как будто его нет</a> (NotFound)</li>
+</ul>
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-payment-installmentof-guard-amountnotpositive"></a><a id="evidence-payment-installmentof-guard-0"></a><strong>input.months in [3, 6, 12] → AmountNotPositive</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-payment-installment">Платёж по частям — ответ расчёта из impl/</a></li>
+<li><a href="scenarios.html#sc-payment-installment-done">Завершённый платёж не делится на части — как будто его нет</a></li>
+<li><a href="scenarios.html#sc-payment-installment-steps">Попытка не мешает расчёту по частям — ответ один на весь сценарий</a> · <a href="scenarios.html#sc-payment-installment-steps.2">шаг 2</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-payment-installment-months">Срок не из списка — отказ до расчёта</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.months in [3, 6, 12]</td>
+<td>3: <a href="scenarios.html#sc-payment-installment">Платёж по частям — ответ расчёта из impl/</a>; <a href="scenarios.html#sc-payment-installment-done">Завершённый платёж не делится на части — как будто его нет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-payment-installment-months">Срок не из списка — отказ до расчёта</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -7326,7 +7383,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="amountnotpositive"></a>AmountNotPositive</td>
 <td><code>AmountNotPositive</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-payment-try-zero">Попытка на ноль у открытого платежа — отказ</a></td>
-<td><a href="#try">Try</a>, <a href="#quotefee">QuoteFee</a></td>
+<td><a href="#try">Try</a>, <a href="#quotefee">QuoteFee</a>, <a href="#installmentof">InstallmentOf</a></td>
 </tr>
 <tr>
 <td><a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid</td>

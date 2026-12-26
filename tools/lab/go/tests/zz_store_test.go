@@ -4,9 +4,11 @@ package tests
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"specdev/lab/api"
@@ -174,13 +176,25 @@ func (h *harness) journaled(command, outcome, actorID, role string) {
 var testIDs = specrt.NewScenarioIDs(map[string]string{"Unit": specrt.IDNumber, "Board": specrt.IDUUID, "Review": specrt.IDNumber, "Task": specrt.IDNumber, "Case": specrt.IDUUID, "Link": specrt.IDNumber, "Period": specrt.IDNumber, "Probe": specrt.IDNumber, "Label": specrt.IDNumber, "Pool": specrt.IDNumber, "DealExtra": specrt.IDNumber, "Deal": specrt.IDNumber, "Ticket": specrt.IDNumber, "Lot": specrt.IDNumber, "Meter": specrt.IDNumber, "Payment": specrt.IDNumber})
 
 // testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.
-type testRules map[string]bool
+// Ответ расчёта — JSON его модели.
+type testRules map[string]any
 
 func (r testRules) ok(name string) (bool, string, error) {
-	if v, set := r[name]; set && !v {
+	if v, set := r[name].(bool); set && !v {
 		return false, "заглушка сценария: " + name + " не выполнено", nil
 	}
 	return true, "", nil
+}
+
+// answer — ответ расчёта из сценария; нет — нулевое значение (как в симуляторе).
+func (r testRules) answer(name, zero string, x any) error {
+	s, ok := r[name].(string)
+	if !ok {
+		s = zero
+	}
+	d := json.NewDecoder(strings.NewReader(s))
+	d.UseNumber()
+	return d.Decode(x)
 }
 
 func (r testRules) ExtraValid(context.Context, domain.CaseStatus, map[string]any) (bool, string, error) {
@@ -189,6 +203,11 @@ func (r testRules) ExtraValid(context.Context, domain.CaseStatus, map[string]any
 
 func (r testRules) FieldsFilled(context.Context, *domain.Case, []string) (bool, string, error) {
 	return r.ok("fieldsFilled")
+}
+
+func (r testRules) Installment(context.Context, *domain.Payment, int64, int64, int64, string, string) (x domain.Installment, err error) {
+	err = r.answer("installment", "{\"monthly\":0,\"method\":\"Card\",\"firstDay\":\"1970-01-01\",\"validUntil\":\"1970-01-01T00:00:00Z\",\"parts\":[],\"note\":null}", &x)
+	return x, err
 }
 
 // ensure — заготовки агрегата для id сценария (Postgres: Fixtures.Ensure<Агрегат>; в памяти не нужны).

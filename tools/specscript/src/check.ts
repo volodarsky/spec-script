@@ -12,6 +12,8 @@ import {
   createdIdOf, resolveScenarioIds, showIds, stepWorlds,
   type Aggregate, type Command, type Field, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioFile, type QueryScenario, type ReadScenario, type ScenarioIds, type StepsScenario, type Step as ScenarioStep, modelValues,
 } from './lib.ts';
+import { ruleProblems } from './calc.ts';
+import { ruleCall } from './cel-go.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { difference } from './parity-cases.ts';
 import { unknownExpectationKeys, unchangedProblems } from './expectations.ts';
@@ -363,7 +365,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const stepScenario = (f: StepsScenario, st: ScenarioStep): Scenario => {
     const common = { id: f.id, section: f.section, title: f.title, ...(f.why !== undefined ? { why: f.why } : {}), given: f.given };
     if (st.when) return { ...common, when: st.when, then: st.then, ...(f.rules ? { rules: f.rules } : {}) };
-    if (st.query) return { ...common, query: st.query, then: st.then };
+    if (st.query) return { ...common, query: st.query, then: st.then, ...(f.rules ? { rules: f.rules } : {}) };
     return { ...common, read: st.read!, then: st.then as any };
   };
   // по значению, не по записи: порядок ключей структуры (в том числе элемента списка) не важен (19a)
@@ -440,6 +442,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       else observe(sc, world, out);
       return;
     }
+    const calc = v.projection?.call && ruleCall(ir, v.projection.call)?.name;
+    if (calc && !('error' in out) && sim.rules()[calc] === undefined) fail(sc.id, `${sc.query.view}: ответ ${calc}() даёт код impl/ — задайте его в сценарии: given: { rules: { ${calc}: { ${Object.entries<any>(ir.types![v.projection!.model]).filter(([, f]) => !f.optional).map(([f]) => `${f}: …`).join(', ')} } } }`);
     if (!('error' in out) && !('error' in sc.then)) cover(coveredViews, `${type}.${sc.query.view}`);
     if ('error' in sc.then) {
       if (!('error' in out)) fail(sc.id, `ожидалась ошибка ${sc.then.error}, а модель показывает [${out.ids.join(', ')}]`);
@@ -653,7 +657,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   function checkScenario(sc: Scenario, file: LoadedScenarios) {
     if (!STEP.world) sim.begin(sc);
     const RULES = sim.rules();
-    for (const [k, v] of Object.entries(RULES)) if (!(ir as any).rules?.[k] || typeof v !== 'boolean') fail(sc.id, `given.rules.${k} — ${(ir as any).rules?.[k] ? 'true или false' : `нет внешнего правила ${k} (@externalRule)`}`);
+    for (const e of ruleProblems(ir, RULES)) fail(sc.id, e);
     for (const e of IDS.get(sc.id)?.errors ?? []) fail(sc.id, e);
     if (!file.sections?.[sc.section]) fail(sc.id, !file.sections ? 'в файле нет разделов (sections)' : sc.section === undefined ? 'не указан раздел (section)' : `нет раздела «${sc.section}»`, 'scenario.section');
     if (!results && 'error' in sc.then && !(ir as any).errors.includes(sc.then.error) && !BUILTIN_ERRORS.includes(sc.then.error))

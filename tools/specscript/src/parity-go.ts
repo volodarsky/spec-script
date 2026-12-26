@@ -1,5 +1,6 @@
 // Дополнительный тест компилируется через go test -overlay. В каталоге проекта
 // нет временных файлов, существующий domain исполняется без перегенерации.
+import { rulesGo } from './calc.ts';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -31,7 +32,7 @@ function readCase(f: ReadFixture, i: number) {
   const { code, vars } = givenGo(sc, q);
   const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(x => `{Aggregate:${q(t)}, ID:${x.v}.ID}`));
   const op = sc.query ?? sc.read!;
-  const rules = Object.entries((sc as any).rules ?? {}).map(([k, v]) => `${q(k)}:${v}`).join(',');
+  const rules = rulesGo(ir, (sc as any).rules);
   return `case ${i}:
       h.svc.SetClock(specrt.FixedClock(${q(op.at ?? DEFAULT_AT)}))
       ${'rules' in ir && Object.keys(ir.rules ?? {}).length ? `h.svc.SetRules(testRules{${rules}})` : ''}
@@ -96,7 +97,7 @@ function flowCase(x: FlowFixture, i: number) {
   const { f, raw } = x;
   const { code, vars } = flowSetup(f, raw, q);
   const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(v => `{Aggregate:${q(t)}, ID:${v.v}.ID}`));
-  const rules = Object.entries(f.rules ?? {}).map(([k, v]) => `${q(k)}:${v}`).join(',');
+  const rules = rulesGo(ir, f.rules);
   const steps = stepScenarios(f).map((sc, n) => {
     const op = sc.when ?? sc.query ?? sc.read;
     const clock = `h.svc.SetClock(specrt.FixedClock(${q(op.at ?? DEFAULT_AT)}))`;
@@ -125,7 +126,7 @@ function exploreSource(fixtures: Fixture[]) {
     const type = ownerOf(ir, sc.when.command)!;
     const { code, vars } = commandSetup(sc, raw, type, q);
     const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(x => `{Aggregate:${q(t)}, ID:${x.v}.ID}`));
-    const rules = Object.entries(sc.rules ?? {}).map(([k, v]) => `${q(k)}:${v}`).join(',');
+    const rules = rulesGo(ir, sc.rules);
     return `case ${i}:
       ${'rules' in ir && Object.keys(ir.rules ?? {}).length ? `h.svc.SetRules(testRules{${rules}})` : ''}
       ${code}
@@ -293,7 +294,7 @@ function source(fixtures: Fixture[], readFixtures: ReadFixture[] = [], flowFixtu
     const { code, vars } = commandSetup(sc, raw, type, q);
     const { at } = sc.when;
     const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(x => `{Aggregate:${q(t)}, ID:${x.v}.ID}`));
-    const rules = Object.entries(sc.rules ?? {}).map(([k, v]) => `${q(k)}:${v}`).join(',');
+    const rules = rulesGo(ir, sc.rules);
     return `case ${i}:
       h.svc.SetClock(specrt.FixedClock(${q(at ?? DEFAULT_AT)}))
       ${'rules' in ir && Object.keys(ir.rules ?? {}).length ? `h.svc.SetRules(testRules{${rules}})` : ''}

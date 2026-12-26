@@ -226,3 +226,49 @@ scenarios:
       QuoteFee: { paymentId: payment_1, amount: 100, rate: 150 }
       by: Clerk
     then: { error: NotFound }
+
+  - id: payment/installment
+    section: payment
+    title: Платёж по частям — ответ расчёта из impl/
+    given:
+      Payment: { id: payment_1, status: Open }
+      rules:
+        installment: { monthly: 34002, method: Card, firstDay: 2026-12-01, validUntil: "2026-11-02T09:00:00Z", parts: [{ number: 1, amount: 34002 }, { number: 2, amount: 34002 }, { number: 3, amount: 34003 }] }
+    query:
+      InstallmentOf: { paymentId: payment_1, amount: 100000, rate: 100, months: 3 }
+      by: Clerk
+    then:
+      result: { monthly: 34002, method: Card, firstDay: 2026-12-01, validUntil: "2026-11-02T09:00:00Z", parts: [{ number: 1, amount: 34002 }, { number: 2, amount: 34002 }, { number: 3, amount: 34003 }], note: null }
+
+  - id: payment/installment-months
+    section: payment
+    title: Срок не из списка — отказ до расчёта
+    given:
+      Payment: { id: payment_1, status: Open }
+    query:
+      InstallmentOf: { paymentId: payment_1, amount: 100000, rate: 100, months: 4 }
+      by: Clerk
+    then: { error: AmountNotPositive }
+
+  - id: payment/installment-done
+    section: payment
+    title: Завершённый платёж не делится на части — как будто его нет
+    given:
+      Payment: { id: payment_1, status: Done }
+    query:
+      InstallmentOf: { paymentId: payment_1, amount: 100000, rate: 100, months: 3 }
+      by: Clerk
+    then: { error: NotFound }
+
+  - id: payment/installment-steps
+    section: payment
+    title: Попытка не мешает расчёту по частям — ответ один на весь сценарий
+    given:
+      Payment: { id: payment_1, status: Open }
+      rules:
+        installment: { monthly: 500, method: Cash, firstDay: 2026-12-10, validUntil: "2026-11-11T10:00:00+03:00", parts: [], note: "по согласованию" }
+    steps:
+      - when: { Try: { attemptId: a-1, amount: 1, method: Cash, rate: 0, retries: 0, note: "" }, by: Clerk, at: "2026-11-10T10:00:00+03:00" }
+        then: { Payment: { status: Open }, events: [PaymentTried] }
+      - query: { InstallmentOf: { paymentId: payment_1, amount: 1000, rate: 0, months: 3 }, by: Clerk, at: "2026-11-10T11:00:00+03:00" }
+        then: { result: { monthly: 500, parts: [], method: Cash, validUntil: "2026-11-11T07:00:00Z" } }

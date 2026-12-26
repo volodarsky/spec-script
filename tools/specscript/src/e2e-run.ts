@@ -1,5 +1,6 @@
 // Исполнение сценария через сеть и сравнение с ожиданиями. Ожидания — из сценария (then), наблюдения — из ответа сервера,
 // повторного чтения через API, базы и outbox; сверка с моделью целиком ловит и то, чего в then не написали.
+import { rulesWire } from './calc.ts';
 import { parseJsonExact, wireOf } from './bigint.ts';
 import { allowedEnabled, allowedPlan, countPath, httpRoutes, queryString, routeOf, viewRouteOf, type Routes } from './http.ts';
 import { createdIdOf, DEFAULT_AT, formatNumber, givenIds, idKind, instantiate, ownerOf, stepWorlds, thenIds, viewOwnerOf, type CommandScenario, type Dict, type IR, type QueryScenario, type ReadScenario } from './lib.ts';
@@ -289,7 +290,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     if (!env.server) { await env.halt(); await env.gate?.close(); }
     await env.stand.ask({ Op: 'given', Index: index, Sequences: sequences(x), Extras: extras });
     if (!env.server) await env.restart();   // после исходных данных: фоновые проходы штатного сервера стартуют вместе с ним
-    await env.server?.ask({ Start: true, Last: countersOf(x), Rules: (x.flow ?? x.steps[0].sc as any).rules ?? {} });
+    await env.server?.ask({ Start: true, Last: countersOf(x), Rules: rulesWire(ir, (x.flow ?? x.steps[0].sc as any).rules) });
   }
 
   // Штатный сервер со входом по заголовкам может завести запись участника при первом запросе. Пусть она уже есть, как у
@@ -646,7 +647,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           // сервер перезапущен, час тот же: всё, что пора было сделать, уже сделано
           await env.stand.ask({ ...message, Read: true, All: false });
           await env.restart();
-          await env.server!.ask({ At: op.at ?? DEFAULT_AT, Start: true, Last: countersOf(x), Rules: (x.flow ?? x.steps[0].sc as any).rules ?? {} });
+          await env.server!.ask({ At: op.at ?? DEFAULT_AT, Start: true, Last: countersOf(x), Rules: rulesWire(ir, (x.flow ?? x.steps[0].sc as any).rules) });
           await go('проход после перезапуска');
           const next = await env.stand.ask({ Op: 'done', Error: '', Created: [] });
           const moved = [...next.changes.map((c: Dict) => `${c.type} ${c.id}`), ...next.events];

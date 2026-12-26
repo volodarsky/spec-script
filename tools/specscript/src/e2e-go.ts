@@ -2,6 +2,7 @@
 //   стенд  — тестовый пакет проекта: своя база, исходные данные сценария, наблюдение записей и outbox до и после действия;
 //   сервер — отдельный процесс с тем же API, сервисом и хранилищем: часы, id и внешние правила задаёт прогон.
 // Команды обоим — строками JSON в stdin. Закрытый stdin — конец работы: так процессы не переживают прогон, даже убитый.
+import { calcResults, rulesGo } from './calc.ts';
 import { join, resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { commandSetup, ensureGo, flowSetup, givenGo, idsStub, lastIds, rulesStub, stepScenarios } from './emit-go-tests.ts';
@@ -16,7 +17,7 @@ import { authSchemes } from './http.ts';
 import type { E2EScenario } from './e2e-plan.ts';
 import { observeGo } from './observe-go.ts';
 
-const RULES = Object.keys((ir as any).rules ?? {}).length > 0;
+const RULES = Object.keys((ir as any).rules ?? {}).length > 0, CALC = Object.keys(calcResults(ir)).length > 0;
 const schema = !!loadProfile().storage?.schema;
 const KAFKA = loadProfile().events?.broker === 'kafka';
 const INTAKES = () => consumers(ir as any, loadProfile()).length > 0;
@@ -41,7 +42,7 @@ export const countersOf = (x: E2EScenario) => lastIds(setupOf(x).vars);
 function standCase(x: E2EScenario, i: number) {
   const { code, vars } = setupOf(x);
   const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(v => `{Aggregate:${q(t)}, ID:${v.v}.ID}`));
-  const rules = Object.entries((x.flow ?? x.steps[0].sc as any).rules ?? {}).map(([k, v]) => `${q(k)}:${v}`).join(',');
+  const rules = rulesGo(ir, (x.flow ?? x.steps[0].sc as any).rules);
   return `case ${i}:
       ${RULES ? `h.svc.SetRules(testRules{${rules}})` : ''}
       ${code}
@@ -547,7 +548,7 @@ func run() error {
     dec := json.NewDecoder(bufio.NewReader(os.Stdin))
     enc := json.NewEncoder(os.NewFile(3, "ответы"))
     for {
-      var m struct { At *time.Time; Rules map[string]bool; Last map[string]int64; Start bool; Relay *bool; Crash bool; Timer string; Trace bool${INTAKES() ? '; Message *struct{ Name, Key, ID, Type, Value string }' : ''} }
+      var m struct { At *time.Time; Rules map[string]${CALC ? 'any' : 'bool'}; Last map[string]int64; Start bool; Relay *bool; Crash bool; Timer string; Trace bool${INTAKES() ? '; Message *struct{ Name, Key, ID, Type, Value string }' : ''} }
       if err := dec.Decode(&m); err != nil {
         sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
         defer cancel()

@@ -802,7 +802,9 @@ export function buildIR(program: Program, source = 'tsp') {
         if (row?.kind !== 'Model' || has('aggregate', row)) report(`${where}: @project — результат — модель-проекция (не агрегат): список Journey[] или один Journey`, op);
         else {
           fieldType(row);   // тип проекции — в ir.types
-          v.projection = { model: row.name, fields: { ...proj } };
+          // строка — расчёт в impl/ целиком: @project("имя(self, input.x)")
+          v.projection = typeof proj === 'string' ? { model: row.name, fields: {}, call: proj } : { model: row.name, fields: { ...proj } };
+          if (typeof proj === 'string' && !one) report(`${where}: @project("${proj}") — расчёт в impl/ даёт один результат: ${row.name}, а не ${row.name}[]`, decNode(op, 'project'));
           if (one) {
             v.single = true;
             for (const k of ['page', 'count', 'sortable', 'orderBy']) if (get(k as any, op)) report(`${where}: @${k} — у представления с одним результатом не бывает (результат ${one.name}, а не ${one.name}[])`, decNode(op, k as any));
@@ -839,9 +841,11 @@ export function buildIR(program: Program, source = 'tsp') {
   for (const [t] of all('externalRule')) {
     const op = t as Operation;
     if (op.kind !== 'Operation') { report('@externalRule — на op: @externalRule op имя(параметры): boolean;', t); continue; }
-    if (fieldType(op.returnType).type !== 'boolean') report(`${op.name}: @externalRule — результат boolean`, op);
+    // boolean — правило (в @guard); модель — расчёт (в @project представления с одним результатом)
+    const rt = op.returnType, model = rt.kind === 'Model' && rt.name !== 'Array' && !has('aggregate', rt) ? rt : undefined, ft = fieldType(rt);
+    if (ft.type !== 'boolean' && !(model && ft.type === 'model')) report(`${op.name}: @externalRule — результат boolean (правило для @guard) или модель, не агрегат (расчёт для @project)`, op);
     (ir as any).rules ??= {};
-    (ir as any).rules[op.name] = { params: Object.fromEntries([...op.parameters.properties].map(([pn, p]) => [pn, propType(p)])) };
+    (ir as any).rules[op.name] = { params: Object.fromEntries([...op.parameters.properties].map(([pn, p]) => [pn, propType(p)])), ...(ft.type === 'model' ? { result: model?.name ?? ft.model } : {}) };
     doc(`rule.${op.name}`, op);
   }
   // справочники: стандартные команды ведения и представление (standard: true — сценарии для них необязательны)
@@ -1249,6 +1253,7 @@ export function buildIR(program: Program, source = 'tsp') {
           const node = g.param ? op : decNode(op, decOf(g), ([e]) => e === orig(g.expr));
           const rc = ruleCall(ir, g.expr);
           if (!rc) { celAt(at(`${op0}.@guard#${gi}`, g.expr), node); continue; }
+          if ((ir as any).rules[rc.name].result) { report(`${aName}.${cName}: ${rc.name}() — расчёт, а не правило: результат ${(ir as any).rules[rc.name].result}, его отдаёт @project("${rc.name}(…)") представления`, node); continue; }
           // внешнее правило: аргументы — по типам параметров op
           const rp = Object.entries<any>((ir as any).rules[rc.name].params);
           if (rc.args.length !== rp.length) report(`${aName}.${cName}: ${rc.name}() — ${rp.length} аргумент(ов): ${rp.map(([pn]) => pn).join(', ')}`, node);
@@ -1534,7 +1539,21 @@ export function buildIR(program: Program, source = 'tsp') {
           }
           for (const f of Object.keys(pm)) if (!names.includes(f)) report(`${aName}.${vName}: ${S.model}.${f} — нет ни ключа, ни итога сводки с таким именем`, op);
         }
-        if (v.projection) {
+        if (v.projection?.call !== undefined) {
+          // расчёт в impl/: вызов целиком, аргументы — по типам параметров op
+          const node = decNode(op, 'project'), e = v.projection.call, rc = ruleCall(ir, e), r = rc && (ir as any).rules[rc.name];
+          const calcs = Object.entries<any>((ir as any).rules ?? {}).filter(([, x]) => x.result).map(([n]) => n);
+          if (!rc || rc.negated || !r.result) report(`${vs}: @project("${orig(e)}") — ${rc && !r.result ? `${rc.name}() — правило да/нет, ему место в @guard` : 'нужен вызов расчёта целиком'}: @externalRule op имя(…): ${v.projection.model} (есть: ${calcs.join(', ') || 'нет'}); поля по отдельности — @project(#{ поле: "CEL" })`, node);
+          else if (r.result !== v.projection.model) report(`${vs}: ${rc.name}() отдаёт ${r.result}, а представление — ${v.projection.model}`, node);
+          else if (rc.args.length !== Object.keys(r.params).length) report(`${vs}: ${rc.name}() — ${Object.keys(r.params).length} аргумент(ов): ${Object.keys(r.params).join(', ')}`, node);
+          else Object.values<any>(r.params).forEach((pd, i) => {
+            const a = rc.args[i], want = cg.fromField(pd);
+            try {
+              const got = cg.goOf(cg.translate(a, at(`${vs}.@project`, a).scope, want).type);
+              if (got !== cg.goOf(want) && '*' + got !== cg.goOf(want)) report(`CEL «${a}»: ожидался ${cg.goOf(want)} (${rc.name}: ${Object.keys(r.params)[i]}), получено ${got}`, placeIn(node, orig(a), a));
+            } catch (x: any) { celProblem(x, a, node, paramRel); }
+          });
+        } else if (v.projection) {
           const pm = ir.types[v.projection.model];
           for (const [f, e] of Object.entries<any>(v.projection.fields)) {
             if (!pm[f]) { report(`${aName}.${vName}: @project — у ${v.projection.model} нет поля «${f}»`, decNode(op, 'project')); continue; }

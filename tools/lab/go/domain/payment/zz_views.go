@@ -132,3 +132,81 @@ func (s *PaymentService) quoteFeeRows(ctx context.Context, actor Actor, in Quote
 	})
 	return specrt.CheckedRows(res, err, CheckFeeQuoteIntegers)
 }
+
+// InstallmentOf — представление: self.id == input.paymentId && self.status == 'Open'; проекция Installment.
+// cmpInstallmentOf — порядок InstallmentOf: id.
+func cmpInstallmentOf(a, b *Payment) int {
+	return specrt.CompareNumID(a.ID, b.ID)
+}
+
+func (s *PaymentService) InstallmentOf(ctx context.Context, actor Actor, in InstallmentOfInput) (Installment, error) {
+	res, err := s.installmentOfRows(ctx, actor, in)
+	if err != nil {
+		return Installment{}, err
+	}
+	return res[0], nil
+}
+
+// installmentOfRows — результат InstallmentOf одной строкой; записи нет или она не видна — NotFound.
+func (s *PaymentService) installmentOfRows(ctx context.Context, actor Actor, in InstallmentOfInput) ([]Installment, error) {
+	now := s.NowMoment() // время запроса
+	var res []Installment
+	err := s.ReadTx(ctx, func(st Store) error {
+		res = nil // повтор транзакции — заново
+		if !specrt.OneOf(actor.Role, RoleClerk) {
+			return specrt.ErrActorNotAllowed
+		}
+		if in.PaymentID == "" {
+			return specrt.ErrInvalidInput.With("paymentId: поле обязательно")
+		}
+		if !specrt.SafeInteger(in.Amount) {
+			return specrt.Invalid("amount", "integerRange")
+		}
+		if !specrt.SafeInteger(in.Rate) {
+			return specrt.Invalid("rate", "integerRange")
+		}
+		if !specrt.SafeInteger(in.Months) {
+			return specrt.Invalid("months", "integerRange")
+		}
+		// input.months in [3, 6, 12]
+		if !(in.Months == 3 || in.Months == 6 || in.Months == 12) {
+			return ErrAmountNotPositive
+		}
+		// значения условий для SQL (Postgres): input.paymentId
+		q := InstallmentOfQuery{In: in, Args: []any{specrt.SQLArg(in.PaymentID)}, Exact: true}
+		var picked []*Payment
+		for {
+			xs, more, err := st.Payments().InstallmentOf(ctx, q)
+			if err != nil {
+				return err
+			}
+			for _, x := range xs {
+				// self.id == input.paymentId && self.status == 'Open'
+				if (x.ID == in.PaymentID) && (x.Status == PaymentStatusOpen) {
+					picked = append(picked, x)
+				}
+			}
+			if !more || len(xs) == 0 {
+				break
+			}
+			q.After = xs[len(xs)-1]
+		}
+		if len(picked) == 0 {
+			return specrt.ErrNotFound
+		}
+		slices.SortFunc(picked, cmpInstallmentOf)
+		for _, x := range picked {
+			// installment(self, input.amount, input.rate, input.months, addDays(date(now), 30), now)
+			if s.Fx.Rules == nil {
+				return specrt.ErrRulesMissing
+			}
+			if r, err := s.Fx.Rules.Installment(ctx, x, in.Amount, in.Rate, in.Months, specrt.AddDays(specrt.DateOf(now, TimeZone), 30), now); err != nil {
+				return err
+			} else {
+				res = append(res, r)
+			}
+		}
+		return nil
+	})
+	return specrt.CheckedRows(res, err, CheckInstallmentIntegers)
+}

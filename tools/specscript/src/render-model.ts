@@ -498,7 +498,8 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
       li.push(`**Показывает:** ${v.single ? `один результат — по записи «${L(name, name)}»` : v.projection ? `по одному на каждый «${L(name, name)}»` : L(name, name).toLowerCase()}${v.filter ? `, где ${celText(v.filter, vctx)}` : ' — все'}${v.single ? '; такой записи нет — отказ «NotFound»' : ''}.`);
       if (v.projection) {
         const pm = v.projection.model;
-        li.push(`**Состав** (${L(pm, pm)}):\n` + Object.entries<string>(v.projection.fields).map(([f, e]) =>
+        if (v.projection.call) li.push(`**Результат** (${L(pm, pm)}) считает код проекта (impl/): ${celText(v.projection.call, vctx)}\n` + Object.keys(ir.types[pm]).map(f => `   - ${L(`${pm}.${f}`, f)} \`${f}\``).join('\n'));
+        else li.push(`**Состав** (${L(pm, pm)}):\n` + Object.entries<string>(v.projection.fields).map(([f, e]) =>
           `   - ${L(`${pm}.${f}`, f)} \`${f}\` ← ${celText(e, vctx, ir.types[pm][f])}`).join('\n'));
       }
       if (!v.single) li.push(`**Порядок:** ${[...v.order.map((o: any) => `\`${o.rel ? `${fieldL(name, o.rel.field)} → ${fieldL(o.rel.aggregate, o.rel.target)}` : fieldL(name, o.field)}\`${o.desc ? ' по убыванию' : ''}`), `\`${fieldL(name, 'id')}\``].join(', ')}.`);

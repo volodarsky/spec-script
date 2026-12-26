@@ -330,3 +330,101 @@ func TestScenario_payment_quote_done(t *testing.T) {
 	})
 	h.isErr(err, specrt.ErrNotFound)
 }
+
+// Платёж по частям — ответ расчёта из impl/
+func TestScenario_payment_installment(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{"installment": "{\"monthly\":34002,\"method\":\"Card\",\"firstDay\":\"2026-12-01\",\"validUntil\":\"2026-11-02T09:00:00Z\",\"parts\":[{\"number\":1,\"amount\":34002},{\"number\":2,\"amount\":34002},{\"number\":3,\"amount\":34003}],\"note\":null}"})
+	payment := domain.SamplePayment(domain.PaymentStatusOpen)
+	h.patch(payment, `{"id":"1"}`)
+	h.st.PutPayment(payment)
+	var in domain.InstallmentOfInput
+	h.patch(&in, `{"paymentId":"1","amount":100000,"rate":100,"months":3}`)
+	items, err := h.result(domain.ActorClerk, "/payments/views/installment-of?paymentId=1&amount=100000&rate=100&months=3", func() (any, error) {
+		return h.svc.InstallmentOf(h.ctx, domain.ActorClerk, in)
+	})
+	h.ok(err)
+	h.itemsAre(items, `[{"monthly":34002,"method":"Card","firstDay":"2026-12-01","validUntil":"2026-11-02T09:00:00Z","parts":[{"number":1,"amount":34002},{"number":2,"amount":34002},{"number":3,"amount":34003}],"note":null}]`)
+}
+
+// Срок не из списка — отказ до расчёта
+func TestScenario_payment_installment_months(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	payment := domain.SamplePayment(domain.PaymentStatusOpen)
+	h.patch(payment, `{"id":"1"}`)
+	h.st.PutPayment(payment)
+	var in domain.InstallmentOfInput
+	h.patch(&in, `{"paymentId":"1","amount":100000,"rate":100,"months":4}`)
+	_, err := h.result(domain.ActorClerk, "/payments/views/installment-of?paymentId=1&amount=100000&rate=100&months=4", func() (any, error) {
+		return h.svc.InstallmentOf(h.ctx, domain.ActorClerk, in)
+	})
+	h.isErr(err, domain.ErrAmountNotPositive)
+}
+
+// Завершённый платёж не делится на части — как будто его нет
+func TestScenario_payment_installment_done(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	payment := domain.SamplePayment(domain.PaymentStatusDone)
+	h.patch(payment, `{"id":"1"}`)
+	h.st.PutPayment(payment)
+	var in domain.InstallmentOfInput
+	h.patch(&in, `{"paymentId":"1","amount":100000,"rate":100,"months":3}`)
+	_, err := h.result(domain.ActorClerk, "/payments/views/installment-of?paymentId=1&amount=100000&rate=100&months=3", func() (any, error) {
+		return h.svc.InstallmentOf(h.ctx, domain.ActorClerk, in)
+	})
+	h.isErr(err, specrt.ErrNotFound)
+}
+
+// Попытка не мешает расчёту по частям — ответ один на весь сценарий
+func TestScenario_payment_installment_steps(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetRules(testRules{"installment": "{\"monthly\":500,\"method\":\"Cash\",\"firstDay\":\"2026-12-10\",\"validUntil\":\"2026-11-11T07:00:00Z\",\"parts\":[],\"note\":\"по согласованию\"}"})
+	payment := domain.SamplePayment(domain.PaymentStatusOpen)
+	h.patch(payment, `{"id":"1"}`)
+	h.st.PutPayment(payment)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "exp-1")
+	testIDs.Start(map[string]int64{"Payment": 1})
+	if !t.Run("шаг 1: Try", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T07:00:00Z"))
+		var in domain.TryInput
+		h.patch(&in, `{"attemptId":"a-1","amount":1,"method":"Cash","rate":0,"retries":0,"note":""}`)
+		allowed := h.allowedOf(func() ([][]string, error) {
+			return h.svc.AllowedPayment(h.ctx, domain.ActorClerk, h.st.Payment(payment.ID))
+		})
+		statusBefore := string(h.st.Payment(payment.ID).Status)
+		err := h.call(domain.ActorClerk, "/payments/"+payment.ID+"/try", `{"attemptId":"a-1","amount":1,"method":"Cash","rate":0,"retries":0,"note":""}`, func() error {
+			_, err := h.svc.Try(h.ctx, domain.ActorClerk, payment.ID, in)
+			return err
+		})
+		h.allowedAgrees("Try", allowed, err, statusBefore != "Open")
+		h.ok(err)
+		h.journaled("Try", "ok", "", "Clerk")
+		h.expect(h.st.Payment(payment.ID), `{"status":"Open"}`)
+		h.view(h.st.Payment(payment.ID), `{"status":"Open"}`)
+		h.events("PaymentTried")
+	}) {
+		return
+	}
+	if !t.Run("шаг 2: InstallmentOf", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-10T08:00:00Z"))
+		var in domain.InstallmentOfInput
+		h.patch(&in, `{"paymentId":"1","amount":1000,"rate":0,"months":3}`)
+		items, err := h.result(domain.ActorClerk, "/payments/views/installment-of?paymentId=1&amount=1000&rate=0&months=3", func() (any, error) {
+			return h.svc.InstallmentOf(h.ctx, domain.ActorClerk, in)
+		})
+		h.ok(err)
+		h.itemsAre(items, `[{"monthly":500,"parts":[],"method":"Cash","validUntil":"2026-11-11T07:00:00Z"}]`)
+	}) {
+		return
+	}
+}

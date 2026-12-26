@@ -112,9 +112,9 @@ const options = {
 
 function givenData(data: Dict, rules: boolean, fail: Fail) {
   keys(data, rules ? ['rules'] : [], fail, true);
-  if ('rules' in data && !object(data.rules)) fail('rules', 'нужен объект { имя: true | false }');
+  if ('rules' in data && !object(data.rules)) fail('rules', 'нужен объект { имя: true | false } или { имя: { поля расчёта } }');
   for (const [rule, v] of Object.entries(data.rules ?? {}))
-    if (typeof v !== 'boolean') fail(`rules.${rule}`, 'true или false');
+    if (typeof v !== 'boolean' && !object(v)) fail(`rules.${rule}`, 'true или false (расчёт — { поле: значение })');
   states(data, fail, true);
 }
 
@@ -156,10 +156,12 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
     register(s.id, point);
     points?.push(point);
     keys(s, ['id', 'section', 'title', 'why', 'given', 'when', 'query', 'read', 'then', 'steps'], fail);
-    const givenOk = (commands: boolean) => {
+    // правило да/нет проверяет только команда; ответ расчёта ({ поле: значение }) нужен и запросу
+    const givenOk = (commands: boolean, queries: boolean) => {
       if (s.given == null) return;
       if (!object(s.given)) fail('given', 'ожидался объект');
-      givenData(s.given, commands, where('given'));
+      const answers = queries && object(s.given.rules) && Object.values(s.given.rules).every(object);
+      givenData(s.given, commands || answers, where('given'));
     };
     if ('steps' in s) {
       // многошаговый (F01): шаги вместо одного действия; время шага не раньше прошлого
@@ -170,7 +172,7 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
         if (!object(step)) at(['scenarios', i, 'steps', n], id, real)('', 'шаг — объект: when | query | read, then, title?');
         return (Object.keys(options) as string[]).find(k => k in step);
       });
-      givenOk(stepOps.includes('when'));
+      givenOk(stepOps.includes('when'), stepOps.includes('query'));
       for (const [n, step] of s.steps.entries()) {
         const stepAt = (block?: string) => at(['scenarios', i, 'steps', n, ...(block ? [block] : [])], id, real);
         if (!object(step)) stepAt()('', 'шаг — объект: when | query | read, then, title?');
@@ -188,7 +190,7 @@ function validate(doc: Dict, location: (path: (string | number)[]) => SourcePoin
     } else {
       // одиночный: действие, given, ожидание — порядок проверок как до steps
       const op = action(s, where, '');
-      givenOk(op === 'when');
+      givenOk(op === 'when', op === 'query');
       expect(s, op, where);
     }
   }

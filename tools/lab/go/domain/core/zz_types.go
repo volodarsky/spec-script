@@ -336,6 +336,20 @@ type FeeQuote struct {
 	Current   *int64 `json:"current,omitempty"`
 }
 
+type Installment struct {
+	Monthly    int64             `json:"monthly"`
+	Method     PayMethod         `json:"method"`
+	FirstDay   string            `json:"firstDay"`
+	ValidUntil string            `json:"validUntil"`
+	Parts      []InstallmentPart `json:"parts"`
+	Note       *string           `json:"note,omitempty"`
+}
+
+type InstallmentPart struct {
+	Number int64 `json:"number"`
+	Amount int64 `json:"amount"`
+}
+
 // CaseType — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
 type CaseType struct {
 	ID          string         `json:"id"`

@@ -655,6 +655,9 @@ func (r rules) InsuranceCovers(ctx context.Context, invoice *domain.Invoice, pol
 
 В сценарии правило — заглушка: `given: { rules: { insuranceCovers: false } }` (сценарий `inv/insurance-denied`).
 
+Нужен не ответ «да/нет», а посчитанное значение — та же `@externalRule` с результатом-моделью:
+[Расчёт в impl/](model.md#расчёт-в-impl).
+
 ## 16. Вход: Keycloak
 
 Схемы входа — в профиле; проверка токенов, вход через сервис и поиск участника генерируются:

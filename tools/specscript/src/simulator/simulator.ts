@@ -12,6 +12,7 @@ import {
 import { eventSource } from '../events.ts';
 import { jsonInteger, isInt } from '../bigint.ts';
 import { createCelTyped } from '../cel-typed.ts';
+import { calcAnswer } from '../calc.ts';
 import { notifyRules, relsOf, relOrMany, ruleCall, earlySteps } from '../cel-go.ts';
 import { expressionIndex, type Reads } from '../expr-scope.ts';
 import { checkedPlan, type CommandPlan, type Op, type Target } from '../exec-plan.ts';
@@ -359,7 +360,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
 
   const ZERO: Record<string, unknown> = { int: 0, boolean: false, string: '', plainDate: '', utcDateTime: '', json: {} };
   // внешние правила (@externalRule) сценария: заглушка given.rules, по умолчанию выполнено
-  let RULES: Record<string, boolean> = {};
+  let RULES: Record<string, any> = {};   // правило — true/false, расчёт (результат-модель) — его значение
   // проверки, до которых дошло выполнение (покрытие проверок): id места (как в expr-scope) и результат; забирает takeChecks
   let HITS: CheckHit[] = [];
   const hit = (id: string, ok: boolean) => { HITS.push({ id, ok }); return ok; };
@@ -1083,7 +1084,10 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     for (const self of sorted) {
       const rc = readCtx(type, self, world, pexprs);
       if ('error' in rc) return rc;
-      const item = Object.fromEntries(Object.entries(v.projection.fields).map(([f, e]) => [f, celValue(e, { ...rc.ctx, ...base })]));
+      const c = { ...rc.ctx, ...base }, call = v.projection.call ? ruleCall(ir, v.projection.call) : undefined;
+      // расчёт impl/: аргументы вычисляются, как в Go, ответ — из сценария
+      for (const a of call?.args ?? []) celValue(a, c);
+      const item = call ? calcAnswer(ir, RULES, call.name) : Object.fromEntries(Object.entries(v.projection.fields).map(([f, e]) => [f, celValue(e, c)]));
       noBigLeak(projectionFields, item, v.projection.model);
       items.push(item);
     }
@@ -1118,7 +1122,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   function begin(sc: Scenario) {
     NUMSEQ = new Map();
     ISSUED = []; BURNED = {}; NUMBERED = [];
-    RULES = (sc as { rules?: Record<string, boolean> }).rules ?? {};   // внешние правила задаёт и сценарий запроса
+    RULES = (sc as { rules?: Dict }).rules ?? {};   // внешние правила задаёт и сценарий запроса
     NOW = (sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT;
   }
 

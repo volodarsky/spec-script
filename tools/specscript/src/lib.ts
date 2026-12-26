@@ -36,7 +36,7 @@ export type View = {
   guards?: { expr: string; error: string; name?: string }[];   // до выборки: input, actor, связи параметров
   filter?: string;                              // на каждый агрегат: self, его связи, input, actor
   order: { field: string; desc?: boolean; rel?: { field: string; aggregate: string; target: string } }[];   // последний ключ — всегда id
-  projection?: { model: string; fields: Record<string, string> };  // результат — модель-проекция, поля — CEL
+  projection?: { model: string; fields: Record<string, string>; call?: string };  // результат — модель-проекция, поля — CEL; call — расчёт impl/ целиком (@externalRule с результатом-моделью)
   single?: true;                                // один результат, а не список (#25): запись по id из @filter, нет — NotFound
   page?: { size: number; max: number };         // @page: постраничная выдача (after, limit; ответ — items и cursor)
   count?: true;                                 // @count: счётчик (GET …/count)
@@ -270,6 +270,15 @@ export function resolveScenarioIds(ir: IR, file: ScenarioFile, profile: Profile 
   for (const f of file.flows ?? []) {
     const errors = f.steps.flatMap((st, k) => resolveMoments(ir, stepOf(f, st, k), inputsOnly).map(e => k ? `шаг ${k + 1}: ${e}` : e));
     if (errors.length) out.set(f.id, { errors, legend: new Map() });
+  }
+  // ответы расчётов (given.rules): моменты и @scale — по модели результата, id — как в then
+  for (const sc of [...file.scenarios, ...(file.flows ?? [])] as Dict[]) if (sc.rules) {
+    const errors: string[] = [];
+    sc.rules = Object.fromEntries(Object.entries<any>(sc.rules).map(([k, v]) => {
+      const model = (ir as any).rules?.[k]?.result;
+      return [k, model ? resolveIdText(n, momentsOf(ir, (ir as any).types?.[model], v, errors, `given.rules.${k}`)) : v];
+    }));
+    if (errors.length && !inputsOnly) out.set(sc.id, { errors: [...out.get(sc.id)?.errors ?? [], ...errors], legend: new Map() });
   }
   if (!n.re) return out;
   let cur: ScenarioIds = { errors: [], legend: new Map() };
@@ -603,8 +612,8 @@ export function loadScenarios(path: string, points?: SourcePoint[], register?: R
   doc.scenarios = all.filter(s => !s.steps).map((s: Dict) => {
     const given = typedList(s.given ?? {});
     if (s.read) return { ...s, given, read: parseRead(s.read), then: parseReadThen(s.then) };
-    if (s.query) return { ...s, given, query: parseQuery(s.query), then: parseQueryThen(s.then) };
-    // given.rules — заглушки внешних правил (@externalRule): { имя: true | false }, по умолчанию выполнено
+    if (s.query) return { ...s, given, query: parseQuery(s.query), then: parseQueryThen(s.then), ...(s.given?.rules ? { rules: s.given.rules } : {}) };
+    // given.rules — ответы внешних правил (@externalRule): { имя: true | false }, по умолчанию выполнено; расчёт — { имя: { поля } }
     return { ...s, given, when: parseWhen(s.when), then: parseThen(s.then), ...(s.given?.rules ? { rules: s.given.rules } : {}) };
   });
   return doc;

@@ -173,6 +173,9 @@ extern dec codePattern(target: Model, pattern: valueof string);
  * Только целиком в @guard: @guard("insuranceCovers(self, input.policyNumber, input.amount)", InsuranceDenied) — отказ с
  * пояснением от реализации (почему страховая не покрывает). В сценарии — заглушка: given: { rules: { insuranceCovers: false } }
  * (по умолчанию правило выполнено); в тестах — тоже заглушка, реализацию проверяют тесты impl/.
+ * Результат — модель: расчёт, а не правило. Только целиком в @project представления с одним результатом:
+ *   @externalRule op installment(payment: Payment, months: int32): Installment;
+ *   @project("installment(self, input.months)"); в сценарии — given: { rules: { installment: { поля } } } (обязательно).
  */
 extern dec externalRule(target: Operation);
 
@@ -545,6 +548,7 @@ extern dec filter(target: Operation, expr: valueof string);
  * Необязательные поля можно не указывать. Порядок (@orderBy) — по полям агрегата, до проекции.
  * Модель без [] (`: DeliveryCost`) — один результат: расчёт по одной записи. В @filter обязательно условие
  * self.id == input.<параметр>; записи нет или она не проходит @filter — NotFound. В сценарии — then: { result: { поля } }.
+ * Считает impl/ — строкой вызов расчёта целиком: @project("installment(self, input.months)") (@externalRule с результатом-моделью).
  */
 extern dec project(target: Operation, fields: valueof unknown);
 

@@ -157,9 +157,9 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 243, из них отказов 58. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 247, из них отказов 60. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (126, из них отказов 24)<ul><li><a href="#ch-case-main">1.1. Основное</a> (126, из них отказов 24)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-payment">6. Необязательная структура</a> (14, из них отказов 7)<ul><li><a href="#ch-payment-payment">6.1. Платёж</a> (14, из них отказов 7)</li></ul></li><li><a href="#ch-probe">7. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">8. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">8.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (126, из них отказов 24)<ul><li><a href="#ch-case-main">1.1. Основное</a> (126, из них отказов 24)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-payment">6. Необязательная структура</a> (18, из них отказов 9)<ul><li><a href="#ch-payment-payment">6.1. Платёж</a> (18, из них отказов 9)</li></ul></li><li><a href="#ch-probe">7. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">8. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">8.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -9527,7 +9527,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try"><i class="yes" aria-hidden="true"></i>Попытка с нулевой комиссией — ответа банка ещё нет</a><a href="#sc-payment-try-zero"><i class="no" aria-hidden="true"></i>Попытка на ноль у открытого платежа — отказ <span class="note">отказ</span></a><a href="#sc-payment-try-twice"><i class="no" aria-hidden="true"></i>Вторая попытка при действующей — отказ <span class="note">отказ</span></a><a href="#sc-payment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не меняется <span class="note">отказ</span></a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try"><i class="yes" aria-hidden="true"></i>Попытка с нулевой комиссией — ответа банка ещё нет</a><a href="#sc-payment-try-zero"><i class="no" aria-hidden="true"></i>Попытка на ноль у открытого платежа — отказ <span class="note">отказ</span></a><a href="#sc-payment-try-twice"><i class="no" aria-hidden="true"></i>Вторая попытка при действующей — отказ <span class="note">отказ</span></a><a href="#sc-payment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не меняется <span class="note">отказ</span></a><a href="#sc-payment-installment-steps.1"><i class="yes" aria-hidden="true"></i>Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-payment-try" data-search="payment/try попытка с нулевой комиссией — ответа банка ещё нет try try payment">
 <h4><span class="num">6.1.3.</span> Попытка с нулевой комиссией — ответа банка ещё нет</h4>
@@ -9593,7 +9593,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
     }
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try-full"><i class="yes" aria-hidden="true"></i>Попытка с ответом банка</a><a href="#sc-payment-try-zero"><i class="no" aria-hidden="true"></i>Попытка на ноль у открытого платежа — отказ <span class="note">отказ</span></a><a href="#sc-payment-try-twice"><i class="no" aria-hidden="true"></i>Вторая попытка при действующей — отказ <span class="note">отказ</span></a><a href="#sc-payment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не меняется <span class="note">отказ</span></a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try-full"><i class="yes" aria-hidden="true"></i>Попытка с ответом банка</a><a href="#sc-payment-try-zero"><i class="no" aria-hidden="true"></i>Попытка на ноль у открытого платежа — отказ <span class="note">отказ</span></a><a href="#sc-payment-try-twice"><i class="no" aria-hidden="true"></i>Вторая попытка при действующей — отказ <span class="note">отказ</span></a><a href="#sc-payment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не меняется <span class="note">отказ</span></a><a href="#sc-payment-installment-steps.1"><i class="yes" aria-hidden="true"></i>Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-payment-try-zero" data-search="payment/try-zero попытка на ноль у открытого платежа — отказ try try payment">
 <h4><span class="num">6.1.4.</span> Попытка на ноль у открытого платежа — отказ</h4>
@@ -9632,7 +9632,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
     &quot;error&quot;: &quot;AmountNotPositive&quot;
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try-full"><i class="yes" aria-hidden="true"></i>Попытка с ответом банка</a><a href="#sc-payment-try"><i class="yes" aria-hidden="true"></i>Попытка с нулевой комиссией — ответа банка ещё нет</a><a href="#sc-payment-try-twice"><i class="no" aria-hidden="true"></i>Вторая попытка при действующей — отказ <span class="note">отказ</span></a><a href="#sc-payment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не меняется <span class="note">отказ</span></a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try-full"><i class="yes" aria-hidden="true"></i>Попытка с ответом банка</a><a href="#sc-payment-try"><i class="yes" aria-hidden="true"></i>Попытка с нулевой комиссией — ответа банка ещё нет</a><a href="#sc-payment-try-twice"><i class="no" aria-hidden="true"></i>Вторая попытка при действующей — отказ <span class="note">отказ</span></a><a href="#sc-payment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не меняется <span class="note">отказ</span></a><a href="#sc-payment-installment-steps.1"><i class="yes" aria-hidden="true"></i>Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-payment-try-twice" data-search="payment/try-twice вторая попытка при действующей — отказ try try payment">
 <h4><span class="num">6.1.5.</span> Вторая попытка при действующей — отказ</h4>
@@ -9682,7 +9682,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
     &quot;error&quot;: &quot;AttemptExists&quot;
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try-full"><i class="yes" aria-hidden="true"></i>Попытка с ответом банка</a><a href="#sc-payment-try"><i class="yes" aria-hidden="true"></i>Попытка с нулевой комиссией — ответа банка ещё нет</a><a href="#sc-payment-try-zero"><i class="no" aria-hidden="true"></i>Попытка на ноль у открытого платежа — отказ <span class="note">отказ</span></a><a href="#sc-payment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не меняется <span class="note">отказ</span></a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try-full"><i class="yes" aria-hidden="true"></i>Попытка с ответом банка</a><a href="#sc-payment-try"><i class="yes" aria-hidden="true"></i>Попытка с нулевой комиссией — ответа банка ещё нет</a><a href="#sc-payment-try-zero"><i class="no" aria-hidden="true"></i>Попытка на ноль у открытого платежа — отказ <span class="note">отказ</span></a><a href="#sc-payment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не меняется <span class="note">отказ</span></a><a href="#sc-payment-installment-steps.1"><i class="yes" aria-hidden="true"></i>Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-payment-reject" data-search="payment/reject отказ банка — попытка снята и записана в историю с ответом reject reject payment">
 <h4><span class="num">6.1.6.</span> Отказ банка — попытка снята и записана в историю с ответом</h4>
@@ -9937,7 +9937,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
     &quot;error&quot;: &quot;PaymentDone&quot;
   }
 }</pre></details>
-<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try-full"><i class="yes" aria-hidden="true"></i>Попытка с ответом банка</a><a href="#sc-payment-try"><i class="yes" aria-hidden="true"></i>Попытка с нулевой комиссией — ответа банка ещё нет</a><a href="#sc-payment-try-zero"><i class="no" aria-hidden="true"></i>Попытка на ноль у открытого платежа — отказ <span class="note">отказ</span></a><a href="#sc-payment-try-twice"><i class="no" aria-hidden="true"></i>Вторая попытка при действующей — отказ <span class="note">отказ</span></a></nav>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try-full"><i class="yes" aria-hidden="true"></i>Попытка с ответом банка</a><a href="#sc-payment-try"><i class="yes" aria-hidden="true"></i>Попытка с нулевой комиссией — ответа банка ещё нет</a><a href="#sc-payment-try-zero"><i class="no" aria-hidden="true"></i>Попытка на ноль у открытого платежа — отказ <span class="note">отказ</span></a><a href="#sc-payment-try-twice"><i class="no" aria-hidden="true"></i>Вторая попытка при действующей — отказ <span class="note">отказ</span></a><a href="#sc-payment-installment-steps.1"><i class="yes" aria-hidden="true"></i>Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 1</a></nav>
 </article>
 <article class="card" id="sc-payment-from" data-search="payment/from платежи с попыткой от суммы — без попытки в список не попадают paymentsfrom paymentsfrom payment">
 <h4><span class="num">6.1.11.</span> Платежи с попыткой от суммы — без попытки в список не попадают</h4>
@@ -10126,6 +10126,266 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
   }
 }</pre></details>
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-quote"><i class="yes" aria-hidden="true"></i>Рассчитать комиссию — один результат, платёж не меняется</a><a href="#sc-payment-quote-zero"><i class="no" aria-hidden="true"></i>Комиссия с нулевой суммы — отказ <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-payment-installment" data-search="payment/installment платёж по частям — ответ расчёта из impl/ installmentof installmentof payment">
+<h4><span class="num">6.1.15.</span> Платёж по частям — ответ расчёта из impl/</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Payment · <a href="model.html#installmentof">InstallmentOf</a> · <code>payment/installment</code></p>
+<p class="lead">Clerk запрашивает результат «InstallmentOf». Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-payment-installment-t"><title id="flow-sc-payment-installment-t">Кто: Clerk → Выборка: InstallmentOf → Ожидается: один результат</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">InstallmentOf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">один результат</text></svg><figcaption>Кто: Clerk → Выборка: InstallmentOf → Ожидается: один результат</figcaption></figure>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Payment</dt><dd><b>payment_1</b></dd></div><div><dt>Amount</dt><dd><b>100000</b></dd></div><div><dt>Rate</dt><dd><b>100</b></dd></div><div><dt>Months</dt><dd><b>3</b></dd></div></dl></section>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Payment payment_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>payment_1</b></dd></div><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Внешние правила (ответ задан в сценарии, не реальный ответ сервиса)</h6><dl class="kv"><div><dt>Installment</dt><dd><b>платёж в месяц, коп.: 34002; method: Card; firstDay: 01.12.2026; validUntil: 02.11.2026 09:00; parts: (number: 1; сумма, коп.: 34002), (number: 2; сумма, коп.: 34002), (number: 3; сумма, коп.: 34003)</b></dd></div></dl></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Результат (Installment)</h6><dl class="kv"><div><dt>Платёж в месяц, коп.</dt><dd><b>34002</b></dd></div><div><dt>Method</dt><dd><b>Card</b></dd></div><div><dt>FirstDay</dt><dd><b>01.12.2026</b></dd></div><div><dt>ValidUntil</dt><dd><b>02.11.2026 12:00</b></dd></div><div><dt>Parts</dt><dd><b>number: 1 · сумма, коп.: 34002; number: 2 · сумма, коп.: 34002; number: 3 · сумма, коп.: 34003</b><div class="table"><table><thead><tr><th scope="col">number</th><th scope="col">сумма, коп.</th></tr></thead><tbody><tr><td>1</td><td>34002</td></tr><tr><td>2</td><td>34002</td></tr><tr><td>3</td><td>34003</td></tr></tbody></table></div></dd></div><div><dt>Note</dt><dd><b>нет значения</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · payment/installment</summary><p class="note">spec/payment.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;payment/installment&quot;,
+  &quot;title&quot;: &quot;Платёж по частям — ответ расчёта из impl/&quot;,
+  &quot;section&quot;: &quot;payment&quot;,
+  &quot;given&quot;: {
+    &quot;Payment&quot;: [
+      {
+        &quot;id&quot;: &quot;payment_1&quot;,
+        &quot;status&quot;: &quot;Open&quot;
+      }
+    ]
+  },
+  &quot;rules&quot;: {
+    &quot;installment&quot;: {
+      &quot;firstDay&quot;: &quot;2026-12-01&quot;,
+      &quot;method&quot;: &quot;Card&quot;,
+      &quot;monthly&quot;: 34002,
+      &quot;parts&quot;: [
+        {
+          &quot;amount&quot;: 34002,
+          &quot;number&quot;: 1
+        },
+        {
+          &quot;amount&quot;: 34002,
+          &quot;number&quot;: 2
+        },
+        {
+          &quot;amount&quot;: 34003,
+          &quot;number&quot;: 3
+        }
+      ],
+      &quot;validUntil&quot;: &quot;2026-11-02T09:00:00Z&quot;
+    }
+  },
+  &quot;query&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;amount&quot;: 100000,
+      &quot;months&quot;: 3,
+      &quot;paymentId&quot;: &quot;payment_1&quot;,
+      &quot;rate&quot;: 100
+    },
+    &quot;view&quot;: &quot;InstallmentOf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;items&quot;: [
+      {
+        &quot;firstDay&quot;: &quot;2026-12-01&quot;,
+        &quot;method&quot;: &quot;Card&quot;,
+        &quot;monthly&quot;: 34002,
+        &quot;note&quot;: null,
+        &quot;parts&quot;: [
+          {
+            &quot;amount&quot;: 34002,
+            &quot;number&quot;: 1
+          },
+          {
+            &quot;amount&quot;: 34002,
+            &quot;number&quot;: 2
+          },
+          {
+            &quot;amount&quot;: 34003,
+            &quot;number&quot;: 3
+          }
+        ],
+        &quot;validUntil&quot;: &quot;2026-11-02T09:00:00Z&quot;
+      }
+    ],
+    &quot;result&quot;: true
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-installment-months"><i class="no" aria-hidden="true"></i>Срок не из списка — отказ до расчёта <span class="note">отказ</span></a><a href="#sc-payment-installment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не делится на части — как будто его нет <span class="note">отказ</span></a><a href="#sc-payment-installment-steps.2"><i class="yes" aria-hidden="true"></i>Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-payment-installment-months" data-search="payment/installment-months срок не из списка — отказ до расчёта installmentof installmentof payment">
+<h4><span class="num">6.1.16.</span> Срок не из списка — отказ до расчёта</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Payment · <a href="model.html#installmentof">InstallmentOf</a> · <code>payment/installment-months</code></p>
+<p class="lead">Clerk запрашивает результат «InstallmentOf». Ожидается отказ: AmountNotPositive.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-payment-installment-months-t"><title id="flow-sc-payment-installment-months-t">Кто: Clerk → Выборка: InstallmentOf → Ожидается отказ: AmountNotPositive</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">InstallmentOf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">AmountNotPositive</text></svg><figcaption>Кто: Clerk → Выборка: InstallmentOf → Ожидается отказ: AmountNotPositive</figcaption></figure>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Payment</dt><dd><b>payment_1</b></dd></div><div><dt>Amount</dt><dd><b>100000</b></dd></div><div><dt>Rate</dt><dd><b>100</b></dd></div><div><dt>Months</dt><dd><b>4</b></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> AmountNotPositive <code>AmountNotPositive</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>months</em> ∈ {3, 6, 12}</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Payment payment_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>payment_1</b></dd></div><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · payment/installment-months</summary><p class="note">spec/payment.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;payment/installment-months&quot;,
+  &quot;title&quot;: &quot;Срок не из списка — отказ до расчёта&quot;,
+  &quot;section&quot;: &quot;payment&quot;,
+  &quot;given&quot;: {
+    &quot;Payment&quot;: [
+      {
+        &quot;id&quot;: &quot;payment_1&quot;,
+        &quot;status&quot;: &quot;Open&quot;
+      }
+    ]
+  },
+  &quot;query&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;amount&quot;: 100000,
+      &quot;months&quot;: 4,
+      &quot;paymentId&quot;: &quot;payment_1&quot;,
+      &quot;rate&quot;: 100
+    },
+    &quot;view&quot;: &quot;InstallmentOf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;AmountNotPositive&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-installment"><i class="yes" aria-hidden="true"></i>Платёж по частям — ответ расчёта из impl/</a><a href="#sc-payment-installment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не делится на части — как будто его нет <span class="note">отказ</span></a><a href="#sc-payment-installment-steps.2"><i class="yes" aria-hidden="true"></i>Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-payment-installment-done" data-search="payment/installment-done завершённый платёж не делится на части — как будто его нет installmentof installmentof payment">
+<h4><span class="num">6.1.17.</span> Завершённый платёж не делится на части — как будто его нет</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Payment · <a href="model.html#installmentof">InstallmentOf</a> · <code>payment/installment-done</code></p>
+<p class="lead">Clerk запрашивает результат «InstallmentOf». Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-payment-installment-done-t"><title id="flow-sc-payment-installment-done-t">Кто: Clerk → Выборка: InstallmentOf → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">InstallmentOf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Выборка: InstallmentOf → Ожидается отказ: запись не найдена</figcaption></figure>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Payment</dt><dd><b>payment_1</b></dd></div><div><dt>Amount</dt><dd><b>100000</b></dd></div><div><dt>Rate</dt><dd><b>100</b></dd></div><div><dt>Months</dt><dd><b>3</b></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Payment payment_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>payment_1</b></dd></div><div><dt>Status</dt><dd><b>Done</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · payment/installment-done</summary><p class="note">spec/payment.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;payment/installment-done&quot;,
+  &quot;title&quot;: &quot;Завершённый платёж не делится на части — как будто его нет&quot;,
+  &quot;section&quot;: &quot;payment&quot;,
+  &quot;given&quot;: {
+    &quot;Payment&quot;: [
+      {
+        &quot;id&quot;: &quot;payment_1&quot;,
+        &quot;status&quot;: &quot;Done&quot;
+      }
+    ]
+  },
+  &quot;query&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;amount&quot;: 100000,
+      &quot;months&quot;: 3,
+      &quot;paymentId&quot;: &quot;payment_1&quot;,
+      &quot;rate&quot;: 100
+    },
+    &quot;view&quot;: &quot;InstallmentOf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;NotFound&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-installment"><i class="yes" aria-hidden="true"></i>Платёж по частям — ответ расчёта из impl/</a><a href="#sc-payment-installment-months"><i class="no" aria-hidden="true"></i>Срок не из списка — отказ до расчёта <span class="note">отказ</span></a><a href="#sc-payment-installment-steps.2"><i class="yes" aria-hidden="true"></i>Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 2</a></nav>
+</article>
+<article class="card flow" id="sc-payment-installment-steps" data-search="payment/installment-steps попытка не мешает расчёту по частям — ответ один на весь сценарий try installmentof">
+<h4><span class="num">6.1.18.</span> Попытка не мешает расчёту по частям — ответ один на весь сценарий</h4>
+<p class="meta"><span class="tag ok">Шагов: 2</span> <code>payment/installment-steps</code></p>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk, 10.11.2026 10:00</span><a class="step-link" href="#sc-payment-installment-steps.1"><b>1</b>Подробности шага</a><a class="operation" href="model.html#try">Payment · Try</a></div><div class="outcome ok">Ожидается: Open</div></li><li><div><span class="note">Clerk, 10.11.2026 11:00</span><a class="step-link" href="#sc-payment-installment-steps.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#installmentof">Payment · InstallmentOf</a></div><div class="outcome ok">Ожидается: один результат</div></li></ol>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Payment payment_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>payment_1</b></dd></div><div><dt>Status</dt><dd><b>Open</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Внешние правила (ответ задан в сценарии, не реальный ответ сервиса)</h6><dl class="kv"><div><dt>Installment</dt><dd><b>платёж в месяц, коп.: 500; method: Cash; firstDay: 10.12.2026; validUntil: 11.11.2026 07:00; parts: пустой список; note: по согласованию</b></dd></div></dl></section></details>
+<ol class="steps"><li><article class="card step" id="sc-payment-installment-steps.1">
+<h5>Шаг 1</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Payment · <a href="model.html#try">Try</a></p>
+<p class="lead">Payment payment_1: Open. Clerk выбирает действие «Try». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-payment-installment-steps-1-t"><title id="flow-sc-payment-installment-steps-1-t">До действия: Open → Действие: Try → Ожидается: Open</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Try</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Open</text></svg><figcaption>До действия: Open → Действие: Try → Ожидается: Open</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.11.2026 10:00 (Europe/Moscow; записано: 2026-11-10T10:00:00+03:00)</li></ul></details>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>AttemptId</dt><dd><b>a-1</b></dd></div><div><dt>Amount</dt><dd><b>1</b></dd></div><div><dt>Method</dt><dd><b>Cash</b></dd></div><div><dt>Rate</dt><dd><b>0</b></dd></div><div><dt>Retries</dt><dd><b>0</b></dd></div><div><dt>Note</dt><dd><b>пустая строка («»)</b></dd></div></dl></section>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Payment payment_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Open</b></dd></div></dl></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>PaymentTried</dt><dd><b>поля не проверяются</b> <span class="note">PaymentTried</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-try-full"><i class="yes" aria-hidden="true"></i>Попытка с ответом банка</a><a href="#sc-payment-try"><i class="yes" aria-hidden="true"></i>Попытка с нулевой комиссией — ответа банка ещё нет</a><a href="#sc-payment-try-zero"><i class="no" aria-hidden="true"></i>Попытка на ноль у открытого платежа — отказ <span class="note">отказ</span></a><a href="#sc-payment-try-twice"><i class="no" aria-hidden="true"></i>Вторая попытка при действующей — отказ <span class="note">отказ</span></a><a href="#sc-payment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не меняется <span class="note">отказ</span></a></nav>
+</article></li>
+<li><article class="card step" id="sc-payment-installment-steps.2">
+<h5>Шаг 2</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Payment · <a href="model.html#installmentof">InstallmentOf</a></p>
+<p class="lead">Clerk запрашивает результат «InstallmentOf». Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-payment-installment-steps-2-t"><title id="flow-sc-payment-installment-steps-2-t">Кто: Clerk → Выборка: InstallmentOf → Ожидается: один результат</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">InstallmentOf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">один результат</text></svg><figcaption>Кто: Clerk → Выборка: InstallmentOf → Ожидается: один результат</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Время действия: 10.11.2026 11:00 (Europe/Moscow; записано: 2026-11-10T11:00:00+03:00)</li></ul></details>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Payment</dt><dd><b>payment_1</b></dd></div><div><dt>Amount</dt><dd><b>1000</b></dd></div><div><dt>Rate</dt><dd><b>0</b></dd></div><div><dt>Months</dt><dd><b>3</b></dd></div></dl></section>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Результат (Installment)</h6><dl class="kv"><div><dt>Платёж в месяц, коп.</dt><dd><b>500</b></dd></div><div><dt>Parts</dt><dd><b>пустой список</b></dd></div><div><dt>Method</dt><dd><b>Cash</b></dd></div><div><dt>ValidUntil</dt><dd><b>11.11.2026 10:00</b></dd></div></dl></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-payment-installment"><i class="yes" aria-hidden="true"></i>Платёж по частям — ответ расчёта из impl/</a><a href="#sc-payment-installment-months"><i class="no" aria-hidden="true"></i>Срок не из списка — отказ до расчёта <span class="note">отказ</span></a><a href="#sc-payment-installment-done"><i class="no" aria-hidden="true"></i>Завершённый платёж не делится на части — как будто его нет <span class="note">отказ</span></a></nav>
+</article></li></ol>
+<details class="exact"><summary>Точные данные · payment/installment-steps</summary><p class="note">spec/payment.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;payment/installment-steps&quot;,
+  &quot;title&quot;: &quot;Попытка не мешает расчёту по частям — ответ один на весь сценарий&quot;,
+  &quot;section&quot;: &quot;payment&quot;,
+  &quot;given&quot;: {
+    &quot;Payment&quot;: [
+      {
+        &quot;id&quot;: &quot;payment_1&quot;,
+        &quot;status&quot;: &quot;Open&quot;
+      }
+    ]
+  },
+  &quot;rules&quot;: {
+    &quot;installment&quot;: {
+      &quot;firstDay&quot;: &quot;2026-12-10&quot;,
+      &quot;method&quot;: &quot;Cash&quot;,
+      &quot;monthly&quot;: 500,
+      &quot;note&quot;: &quot;по согласованию&quot;,
+      &quot;parts&quot;: [],
+      &quot;validUntil&quot;: &quot;2026-11-11T10:00:00+03:00&quot;
+    }
+  },
+  &quot;index&quot;: 17,
+  &quot;steps&quot;: [
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;PaymentTried&quot;
+          }
+        ],
+        &quot;states&quot;: {
+          &quot;Payment&quot;: [
+            {
+              &quot;status&quot;: &quot;Open&quot;
+            }
+          ]
+        }
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;amount&quot;: 1,
+          &quot;attemptId&quot;: &quot;a-1&quot;,
+          &quot;method&quot;: &quot;Cash&quot;,
+          &quot;note&quot;: &quot;&quot;,
+          &quot;rate&quot;: 0,
+          &quot;retries&quot;: 0
+        },
+        &quot;at&quot;: &quot;2026-11-10T10:00:00+03:00&quot;,
+        &quot;command&quot;: &quot;Try&quot;
+      }
+    },
+    {
+      &quot;query&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;amount&quot;: 1000,
+          &quot;months&quot;: 3,
+          &quot;paymentId&quot;: &quot;payment_1&quot;,
+          &quot;rate&quot;: 0
+        },
+        &quot;at&quot;: &quot;2026-11-10T11:00:00+03:00&quot;,
+        &quot;view&quot;: &quot;InstallmentOf&quot;
+      },
+      &quot;then&quot;: {
+        &quot;items&quot;: [
+          {
+            &quot;method&quot;: &quot;Cash&quot;,
+            &quot;monthly&quot;: 500,
+            &quot;parts&quot;: [],
+            &quot;validUntil&quot;: &quot;2026-11-11T07:00:00Z&quot;
+          }
+        ],
+        &quot;result&quot;: true
+      }
+    }
+  ]
+}</pre></details>
 </article>
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>

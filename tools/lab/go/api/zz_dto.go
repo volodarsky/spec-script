@@ -101,6 +101,38 @@ func feeQuoteView(x domain.FeeQuote) FeeQuoteView {
 	}
 }
 
+type InstallmentView struct {
+	Monthly    int64                 `json:"monthly"`
+	Method     string                `json:"method"`
+	FirstDay   string                `json:"firstDay"`
+	ValidUntil string                `json:"validUntil"`
+	Parts      []InstallmentPartView `json:"parts"`
+	Note       *string               `json:"note"`
+}
+
+func installmentView(x domain.Installment) InstallmentView {
+	return InstallmentView{
+		Monthly:    x.Monthly,
+		Method:     string(x.Method),
+		FirstDay:   x.FirstDay,
+		ValidUntil: x.ValidUntil,
+		Parts:      specrt.Map(x.Parts, func(e domain.InstallmentPart) InstallmentPartView { return installmentPartView(e) }),
+		Note:       x.Note,
+	}
+}
+
+type InstallmentPartView struct {
+	Number int64 `json:"number"`
+	Amount int64 `json:"amount"`
+}
+
+func installmentPartView(x domain.InstallmentPart) InstallmentPartView {
+	return InstallmentPartView{
+		Number: x.Number,
+		Amount: x.Amount,
+	}
+}
+
 // View — представление значения домена в API (агрегат — с вычисляемыми полями). Для тестов.
 func View(x any) any {
 	switch v := x.(type) {
@@ -188,6 +220,10 @@ func View(x any) any {
 		return meterReadingView(v)
 	case domain.FeeQuote:
 		return feeQuoteView(v)
+	case domain.Installment:
+		return installmentView(v)
+	case domain.InstallmentPart:
+		return installmentPartView(v)
 	}
 	return x
 }

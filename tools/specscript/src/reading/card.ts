@@ -12,6 +12,17 @@ import { commandLets } from '../lets.ts';
 import { BUILTIN_ERRORS, givenIds, thenIds, type Dict } from '../lib.ts';
 import type { Book, ScenarioPage } from './book.ts';
 
+// ответ расчёта impl/ (given.rules): поля модели результата с подписями; вложенное — в скобках
+const calcText = (ir: any, name: string, v: Dict): string => {
+  const struct = (model: string | undefined, d: Dict): string => Object.entries(d).filter(([, x]) => x !== null).map(([k, x]) => {
+    const f = ir.types?.[model ?? '']?.[k];
+    return `${moneyLabel(labelOf(ir, `${model}.${k}`, k), f)}: ${value(f, x)}`;
+  }).join('; ');
+  const value = (f: any, x: unknown): string => Array.isArray(x) && f?.of?.type === 'model' ? (x.length ? x.map(y => `(${struct(f.of.model, y as Dict)})`).join(', ') : shownValue(ir, f, x))
+    : f?.type === 'model' && x && typeof x === 'object' ? `(${struct(f.model, x as Dict)})` : shownValue(ir, f, x);
+  return struct(ir.rules?.[name]?.result, v);
+};
+
 // что проверяется у then.events (R62): общий текст карточки, Markdown и схемы
 export const EVENTS_CHECKED = 'Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.';
 // eventsInOrder (F02): порядок — как опубликованы (outbox)
@@ -190,7 +201,7 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
     });
   }
   if (sc.rules) given.push({ title: 'Внешние правила (ответ задан в сценарии, не реальный ответ сервиса)',
-    rows: Object.entries<boolean>(sc.rules).map(([r, v]) => ({ label: cap(labelOf(ir, `rule.${r}`, r)), value: v ? 'выполнено' : 'не выполнено' })) });
+    rows: Object.entries<any>(sc.rules).map(([r, v]) => ({ label: cap(labelOf(ir, `rule.${r}`, r)), value: v === true ? 'выполнено' : v === false ? 'не выполнено' : calcText(ir, r, v) })) });
 
   // ---- ожидания ----
   const expect: Part[] = [];

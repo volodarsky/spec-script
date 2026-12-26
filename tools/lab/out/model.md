@@ -243,7 +243,7 @@ flowchart LR
    - [20.1. Статусы](#payment-states)
    - [20.2. Что можно в каждом статусе](#payment-matrix)
    - [20.3. Команды](#payment-commands): [OpenPayment](#openpayment) · [Try](#try) · [Reject](#reject) · [Settle](#settle)
-   - [20.4. Представления](#payment-views): [PaymentsFrom](#paymentsfrom) · [QuoteFee](#quotefee)
+   - [20.4. Представления](#payment-views): [PaymentsFrom](#paymentsfrom) · [QuoteFee](#quotefee) · [InstallmentOf](#installmentof)
    - [20.5. Инварианты](#payment-invariants)
    - [20.6. Поля](#payment-fields)
 - [21. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
@@ -4190,10 +4190,10 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| \!has(self.attempt) \|\| self.attempt.amount &gt; 0 | 5: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open); … | не требуется |
-| ↳ \!has(self.attempt) | 2: [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open); [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject) | 3: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); … |
-| ↳ ↳ has(self.attempt) | 3: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); … | 2: [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open); [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject) |
-| ↳ self.attempt.amount &gt; 0 | 3: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); … | не требуется |
+| \!has(self.attempt) \|\| self.attempt.amount &gt; 0 | 6: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1](scenarios.md#sc-payment-installment-steps.1); … | не требуется |
+| ↳ \!has(self.attempt) | 2: [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open); [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject) | 4: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1](scenarios.md#sc-payment-installment-steps.1); … |
+| ↳ ↳ has(self.attempt) | 4: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1](scenarios.md#sc-payment-installment-steps.1); … | 2: [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open); [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject) |
+| ↳ self.attempt.amount &gt; 0 | 4: [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish); [Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1](scenarios.md#sc-payment-installment-steps.1); … | не требуется |
 
 </details>
 
@@ -4286,7 +4286,7 @@ stateDiagram-v2
    2. иначе → статус не меняется: `действующая попытка` ← {attemptId: *attemptId*, amount: *amount*, method: *method*, day: date(now), final: нет, fee: {rate: *rate*, amount: *rate* × 10}}; события: [PaymentTried](#paymenttried)
 - **Где это видно:**
    - колонки: [`payment.attempt_attempt_id`](schema.md#t-payment "erc-payment-attempt_attempt_id"), [`payment.attempt_amount`](schema.md#t-payment "erc-payment-attempt_amount"), [`payment.attempt_method`](schema.md#t-payment "erc-payment-attempt_method"), [`payment.attempt_day`](schema.md#t-payment "erc-payment-attempt_day"), [`payment.attempt_final`](schema.md#t-payment "erc-payment-attempt_final"), [`payment.attempt_retries`](schema.md#t-payment "erc-payment-attempt_retries"), [`payment.attempt_fee_rate`](schema.md#t-payment "erc-payment-attempt_fee_rate"), [`payment.attempt_fee_amount`](schema.md#t-payment "erc-payment-attempt_fee_amount"), [`payment.attempt_reply_code`](schema.md#t-payment "erc-payment-attempt_reply_code"), [`payment.attempt_reply_at`](schema.md#t-payment "erc-payment-attempt_reply_at"), [`payment.attempt_reply_note`](schema.md#t-payment "erc-payment-attempt_reply_note")
-- **Примеры:** [Попытка с ответом банка](scenarios.md#sc-payment-try-full) · [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try)
+- **Примеры:** [Попытка с ответом банка](scenarios.md#sc-payment-try-full) · [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try) · [Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 1](scenarios.md#sc-payment-installment-steps.1)
 - **Отказы:** [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) (AmountNotPositive) · [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) (AttemptExists) · [Завершённый платёж не меняется](scenarios.md#sc-payment-done) (PaymentDone)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
@@ -4294,14 +4294,16 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-payment-try-guard-attemptexists"></a><a id="evidence-payment-try-guard-0"></a>**\!has(self.attempt) → AttemptExists**
-  - **Условие выполнено · 3**
+  - **Условие выполнено · 4**
+    - [Попытка не мешает расчёту по частям — ответ один на весь сценарий](scenarios.md#sc-payment-installment-steps) · [шаг 1](scenarios.md#sc-payment-installment-steps.1)
     - [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try)
     - [Попытка с ответом банка](scenarios.md#sc-payment-try-full)
     - [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero)
   - **Отказ на этом условии · 1**
     - [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice)
 - <a id="evidence-payment-try-guard-amountnotpositive"></a><a id="evidence-payment-try-guard-1"></a>**input.amount &gt; 0 → AmountNotPositive**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 3**
+    - [Попытка не мешает расчёту по частям — ответ один на весь сценарий](scenarios.md#sc-payment-installment-steps) · [шаг 1](scenarios.md#sc-payment-installment-steps.1)
     - [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try)
     - [Попытка с ответом банка](scenarios.md#sc-payment-try-full)
   - **Отказ на этом условии · 1**
@@ -4315,11 +4317,11 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| \!has(self.attempt) | 3: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); [Попытка с ответом банка](scenarios.md#sc-payment-try-full); … | 1: [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) |
-| ↳ has(self.attempt) | 1: [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) | 3: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); [Попытка с ответом банка](scenarios.md#sc-payment-try-full); … |
-| input.amount &gt; 0 | 2: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); [Попытка с ответом банка](scenarios.md#sc-payment-try-full) | 1: [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) |
-| has(input.code) | 1: [Попытка с ответом банка](scenarios.md#sc-payment-try-full) | 1: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try) |
-| иначе | 1: [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try) | не требуется |
+| \!has(self.attempt) | 4: [Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1](scenarios.md#sc-payment-installment-steps.1); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); … | 1: [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) |
+| ↳ has(self.attempt) | 1: [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) | 4: [Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1](scenarios.md#sc-payment-installment-steps.1); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); … |
+| input.amount &gt; 0 | 3: [Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1](scenarios.md#sc-payment-installment-steps.1); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try); … | 1: [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) |
+| has(input.code) | 1: [Попытка с ответом банка](scenarios.md#sc-payment-try-full) | 2: [Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1](scenarios.md#sc-payment-installment-steps.1); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try) |
+| иначе | 2: [Попытка не мешает расчёту по частям — ответ один на весь сценарий, шаг 1](scenarios.md#sc-payment-installment-steps.1); [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try) | не требуется |
 
 </details>
 
@@ -4453,6 +4455,49 @@ stateDiagram-v2
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
 | input.amount &gt; 0 | 2: [Рассчитать комиссию — один результат, платёж не меняется](scenarios.md#sc-payment-quote); [Завершённый платёж не рассчитывается — как будто его нет](scenarios.md#sc-payment-quote-done) | 1: [Комиссия с нулевой суммы — отказ](scenarios.md#sc-payment-quote-zero) |
+
+</details>
+
+<a id="installmentof"></a>
+
+#### InstallmentOf
+
+- **Кто:** Clerk.
+- **Параметры:** *paymentId* (ссылка: payment), *amount* (целое), *rate* (целое), *months* (целое).
+- **Проверки:**
+   1. *months* ∈ {3, 6, 12} — иначе [AmountNotPositive](#amountnotpositive) · [Сценарии](#evidence-payment-installmentof-guard-amountnotpositive)
+- **Показывает:** один результат — по записи «Payment», где `id` = *paymentId* **и** `status` = «Open»; такой записи нет — отказ «NotFound».
+- **Результат** (Installment) считает код проекта (impl/): installment(self, *amount*, *rate*, *months*, date(now) + 30 дн., now)
+   - платёж в месяц, коп. `monthly`
+   - method `method`
+   - firstDay `firstDay`
+   - validUntil `validUntil`
+   - parts `parts`
+   - note `note`
+- **Примеры:** [Платёж по частям — ответ расчёта из impl/](scenarios.md#sc-payment-installment) · [Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 2](scenarios.md#sc-payment-installment-steps.2)
+- **Отказы:** [Срок не из списка — отказ до расчёта](scenarios.md#sc-payment-installment-months) (AmountNotPositive) · [Завершённый платёж не делится на части — как будто его нет](scenarios.md#sc-payment-installment-done) (NotFound)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-payment-installmentof-guard-amountnotpositive"></a><a id="evidence-payment-installmentof-guard-0"></a>**input.months in \[3, 6, 12\] → AmountNotPositive**
+  - **Условие выполнено · 3**
+    - [Платёж по частям — ответ расчёта из impl/](scenarios.md#sc-payment-installment)
+    - [Завершённый платёж не делится на части — как будто его нет](scenarios.md#sc-payment-installment-done)
+    - [Попытка не мешает расчёту по частям — ответ один на весь сценарий](scenarios.md#sc-payment-installment-steps) · [шаг 2](scenarios.md#sc-payment-installment-steps.2)
+  - **Отказ на этом условии · 1**
+    - [Срок не из списка — отказ до расчёта](scenarios.md#sc-payment-installment-months)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.months in \[3, 6, 12\] | 3: [Платёж по частям — ответ расчёта из impl/](scenarios.md#sc-payment-installment); [Завершённый платёж не делится на части — как будто его нет](scenarios.md#sc-payment-installment-done); … | 1: [Срок не из списка — отказ до расчёта](scenarios.md#sc-payment-installment-months) |
 
 </details>
 
@@ -4980,7 +5025,7 @@ stateDiagram-v2
 | <a id="paymentdone"></a>PaymentDone | `PaymentDone` | *пример:* [Завершённый платёж не меняется](scenarios.md#sc-payment-done) | [Try](#try), [Reject](#reject), [Settle](#settle) |
 | <a id="attemptexists"></a>AttemptExists | `AttemptExists` | *пример:* [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) | [Try](#try) |
 | <a id="noattempt"></a>NoAttempt | `NoAttempt` | *пример:* [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty) | [Reject](#reject), [Settle](#settle) |
-| <a id="amountnotpositive"></a>AmountNotPositive | `AmountNotPositive` | *пример:* [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) | [Try](#try), [QuoteFee](#quotefee) |
+| <a id="amountnotpositive"></a>AmountNotPositive | `AmountNotPositive` | *пример:* [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) | [Try](#try), [QuoteFee](#quotefee), [InstallmentOf](#installmentof) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |
 

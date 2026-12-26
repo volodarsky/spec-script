@@ -205,6 +205,10 @@ type InChannel = core.InChannel
 const InChannelMail = core.InChannelMail
 const InChannelPortal = core.InChannelPortal
 
+type Installment = core.Installment
+type InstallmentOfInput = core.InstallmentOfInput
+type InstallmentOfQuery = core.InstallmentOfQuery
+type InstallmentPart = core.InstallmentPart
 type InstallMeterInput = core.InstallMeterInput
 type Journal = core.Journal
 type Label = core.Label

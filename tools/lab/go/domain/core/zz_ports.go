@@ -458,6 +458,9 @@ type PaymentRepo interface {
 	// QuoteFee — кандидаты для представления QuoteFee: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	QuoteFee(ctx context.Context, q QuoteFeeQuery) ([]*Payment, bool, error)
+	// InstallmentOf — кандидаты для представления InstallmentOf: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	InstallmentOf(ctx context.Context, q InstallmentOfQuery) ([]*Payment, bool, error)
 }
 
 type DictCaseKindRepo interface {
@@ -565,9 +568,11 @@ type CaseEffects interface {
 
 // Rules — внешние правила модели (@externalRule): реализует impl/. Результат: выполнено ли и, если нет, почему
 // (пояснение уходит в ответ с ошибкой). error — сбой самой проверки (нет связи и т. п.), а не отказ.
+// Расчёт (результат — модель) отдаёт значение целиком; обязательный список без строк — пустой, а не nil.
 type Rules interface {
 	ExtraValid(ctx context.Context, status CaseStatus, extra map[string]any) (ok bool, why string, err error)
 	FieldsFilled(ctx context.Context, c *Case, fields []string) (ok bool, why string, err error)
+	Installment(ctx context.Context, payment *Payment, amount int64, rate int64, months int64, day string, at string) (Installment, error)
 }
 
 type Effects struct {

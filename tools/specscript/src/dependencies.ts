@@ -181,6 +181,7 @@ function visitView(v: View, visit: Visitor, count = false) {
   field(v, 'filter');
   if (count) return;
   record(v.projection?.fields);
+  if (v.projection?.call) field(v.projection, 'call');
   visitSummary(v.summary, visit);
 }
 

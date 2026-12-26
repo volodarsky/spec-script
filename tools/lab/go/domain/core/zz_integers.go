@@ -245,6 +245,30 @@ func CheckFeeQuoteIntegers(x FeeQuote) error {
 	return nil
 }
 
+// CheckInstallmentIntegers проверяет точность целых в Installment.
+func CheckInstallmentIntegers(x Installment) error {
+	if !specrt.SafeInteger(x.Monthly) {
+		return &specrt.InvariantError{Aggregate: "Installment", ID: "range-monthly"}
+	}
+	for _, item := range x.Parts {
+		if err := CheckInstallmentPartIntegers(item); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CheckInstallmentPartIntegers проверяет точность целых в InstallmentPart.
+func CheckInstallmentPartIntegers(x InstallmentPart) error {
+	if !specrt.SafeInteger(x.Number) {
+		return &specrt.InvariantError{Aggregate: "InstallmentPart", ID: "range-number"}
+	}
+	if !specrt.SafeInteger(x.Amount) {
+		return &specrt.InvariantError{Aggregate: "InstallmentPart", ID: "range-amount"}
+	}
+	return nil
+}
+
 // CheckLotShippedIntegers проверяет точность целых в LotShipped.
 func CheckLotShippedIntegers(x LotShipped) error {
 	if !specrt.SafeInteger(x.Tons) {

@@ -4,6 +4,7 @@ import { unknownExpectationKeys } from './expectations.ts';
 import { idWalker, plain, paramField } from './scenario-ids.ts';
 import { scenarioNames, testName } from './scenario-names.ts';
 import { ir, RT, ALLOWED, ROUTES, NOTIFY, NUMBERS, USES_NOW, lower, q, bq, enumConst, files, aggs, JOURNAL, goType } from './go-ctx.ts';
+import { rulesGo, zeroAnswer } from './calc.ts';
 import { loadScenarios, ownerOf, viewOwnerOf, errGo, createdIdOf, idKinds, idNumber, resolveScenarioIds, givenNumberSeq, DEFAULT_AT, idNotation, resolveIdText, branchesOf, createsOf, givenProblems, givenIds, instantiate, stepWorlds, type StepsScenario, type Scenario, type Dict } from './lib.ts';
 import { goName, pascal } from './cel-go.ts';
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
@@ -173,16 +174,22 @@ export function idsStub(): string {
   return kinds.length ? `var testIDs = ${RT}.NewScenarioIDs(map[string]string{${kinds.map(([a, k]) => `${q(a)}: ${RT}.${k === 'number' ? 'IDNumber' : 'IDUUID'}`).join(', ')}})\n\n`
     : `var testIDs = ${RT}.DerivedIDs{}\n\n`;
 }
+const CALC = RULES.some(([, r]) => r.result);   // есть расчёты: ответы — не только да/нет
 export function rulesStub(): string {
   // внешние правила (@externalRule): в тестах из сценариев — заглушка given.rules (нет — выполнено)
-  return !RULES.length ? '' : `// testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.\ntype testRules map[string]bool\n\n` +
+  const params = (r: any) => `context.Context${Object.values<any>(r.params).map(pd => `, ${(pd.type === 'model' && ir.aggregates[pd.model] ? '*' : '') + goType(pd).replace(/(?<![\w.])([A-Z]\w*)/g, 'domain.$1')}`).join('')}`;
+  return !RULES.length ? '' : `// testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.\n` +
+    (CALC ? `// Ответ расчёта — JSON его модели.\n` : '') + `type testRules map[string]${CALC ? 'any' : 'bool'}\n\n` +
     `func (r testRules) ok(name string) (bool, string, error) {\n` +
-      `\tif v, set := r[name]; set && !v {\n` +
+      `\tif v, set := r[name]${CALC ? '.(bool)' : ''}; set && !v {\n` +
       `\t\treturn false, "заглушка сценария: " + name + " не выполнено", nil\n` +
       `\t}\n` +
       `\treturn true, "", nil\n` +
       `}\n\n` +
-    RULES.map(([rn, r]) => `func (r testRules) ${pascal(rn)}(context.Context${Object.values<any>(r.params).map(pd => `, ${(pd.type === 'model' && ir.aggregates[pd.model] ? '*' : '') + goType(pd).replace(/(?<![\w.])([A-Z]\w*)/g, 'domain.$1')}`).join('')}) (bool, string, error) {\n` +
+    (CALC ? `// answer — ответ расчёта из сценария; нет — нулевое значение (как в симуляторе).\nfunc (r testRules) answer(name, zero string, x any) error {\n\ts, ok := r[name].(string)\n\tif !ok {\n\t\ts = zero\n\t}\n` +
+      `\td := json.NewDecoder(strings.NewReader(s))\n\td.UseNumber()\n\treturn d.Decode(x)\n}\n\n` : '') +
+    RULES.map(([rn, r]) => r.result ? `func (r testRules) ${pascal(rn)}(${params(r)}) (x domain.${r.result}, err error) {\n\terr = r.answer(${q(rn)}, ${q(zeroAnswer(ir, rn))}, &x)\n\treturn x, err\n}\n\n`
+      : `func (r testRules) ${pascal(rn)}(${params(r)}) (bool, string, error) {\n` +
       `\treturn r.ok(${q(rn)})\n` +
       `}\n\n`).join('');
 }
@@ -209,7 +216,7 @@ export function emitTests(): void {
       else s += `// ${description}\nfunc ${testName(sc.id)}(t *testing.T) {\n\th := newHarness(t)\n`;
       if (http) s += directNote((sc.when ?? sc.query ?? sc.read)!.actor);
       if (USES_NOW) s += `\th.svc.SetClock(${RT}.FixedClock(${q((sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT)}))\n`;
-      if (RULES.length && !st) s += `\th.svc.SetRules(testRules{${Object.entries(sc.when ? sc.rules ?? {} : {}).map(([k, v]) => `${q(k)}: ${v}`).join(', ')}})\n`;
+      if (RULES.length && !st) s += `\th.svc.SetRules(testRules{${rulesGo(ir, sc.when || CALC ? (sc as any).rules : {}, [': ', ', '])}})\n`;
       if (sc.read) {
         if (!st) s += givenGo(sc).code;
         const rd = sc.read;
@@ -375,7 +382,7 @@ export function emitTests(): void {
       const scs = stepScenarios(f);
       const description = `${f.title}${f.why ? ' — ' + f.why : ''}`.replace(/\r?\n/g, '\n// ');
       s += `// ${description}\nfunc ${testName(f.id)}(t *testing.T) {\n\th := newHarness(t)\n`;
-      if (RULES.length) s += `\th.svc.SetRules(testRules{${Object.entries(f.rules ?? {}).map(([k, v]) => `${q(k)}: ${v}`).join(', ')}})\n`;
+      if (RULES.length) s += `\th.svc.SetRules(testRules{${rulesGo(ir, f.rules, [': ', ', '])}})\n`;
       const { code, vars } = flowSetup(f, raw);
       s += code;
       scs.forEach((x: any, n: number) => emitOne(x, raw.steps[n], { n, title: f.steps[n].title, vars, world: worlds[n] }));

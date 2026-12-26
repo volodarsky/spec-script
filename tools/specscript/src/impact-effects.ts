@@ -103,7 +103,7 @@ export function consequences(ir: IR, targets: { target: string; kind: string }[]
     const [type, name] = target.split('.'), a = ir.aggregates[type], c: any = kind === 'command' ? a.commands[name] : kind === 'view' ? a.views[name] : undefined;
     const uses = [...used.get(target) ?? []].map(s => useOf(s, c?.guards));
     const base = { operation: target, uses, errors: [...new Set(uses.flatMap(u => (u.error ? [u.error] : [])))], roles: c?.actors ?? (a.read as any)?.actors ?? [],
-      transitions: [], writes: [], columns: [], events: [], limits: externalRules(ir, c?.guards ?? []), ...(ir.commandSources?.[target] ? { location: ir.commandSources[target].declaration } : {}) };
+      transitions: [], writes: [], columns: [], events: [], limits: externalRules(ir, [...c?.guards ?? [], ...(c?.projection?.call ? [{ expr: c.projection.call }] : [])]), ...(ir.commandSources?.[target] ? { location: ir.commandSources[target].declaration } : {}) };
     if (kind !== 'command') return [{ ...base, kind: kind as 'view' | 'read' }];
     const writes = new Set<string>(), events = new Set<string>(), transitions = new Map<string, string[]>();
     if (c.factory) for (const f of ['id', ...numberedFields(ir, type)]) writes.add(`${type}.${f}`);
@@ -122,7 +122,7 @@ export function consequences(ir: IR, targets: { target: string; kind: string }[]
         ...(calls.length ? [`записи и события вызванных команд — у них: ${calls.join(', ')}`] : [])] }];
   });
 }
-const externalRules = (ir: IR, guards: any[]) => [...new Set(guards.flatMap(g => { const r = ruleCall(ir, g.expr); return r ? [`внешнее правило ${r.name} — код проекта`] : []; }))];
+const externalRules = (ir: IR, guards: any[]) => [...new Set(guards.flatMap(g => { const r = ruleCall(ir, g.expr); return r ? [`${(ir as any).rules[r.name].result ? 'расчёт' : 'внешнее правило'} ${r.name} — код проекта`] : []; }))];
 
 const AS: Record<Use['as'], string> = { guard: 'проверка', branch: 'условие ветки', value: 'значение', create: 'создание', invoke: 'вызов', event: 'событие', ensures: 'постусловие', filter: 'отбор', projection: 'строка ответа', summary: 'сводка' };
 export function consequenceText(list: Consequence[]): string[] {

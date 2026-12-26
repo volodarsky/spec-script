@@ -669,8 +669,38 @@ interface RouteViews {
   `@orderBy`, `@page`, `@count`, `@sortable` — нельзя.
 - Записи нет или она не проходит `@filter` — отказ `NotFound` (HTTP 404): снаружи эти случаи не отличить. Отказ с причиной — `@guard`.
 - Go: `Service.DeliveryCostOf` → `(DeliveryCost, error)`; HTTP — сам объект, без `items`. Сценарий: `then: { result: { price: 150000 } }`.
-- Состояние не меняется, событий нет. Чего нет в CEL (степень, логарифм) — пока вне модели, в `impl/`.
+- Состояние не меняется, событий нет. Чего нет в CEL (степень, логарифм) — [расчёт в `impl/`](#расчёт-в-impl).
 - `Row[]` → `Row` у существующего представления — несовместимое изменение API: ответ другой формы.
+
+### Расчёт в impl/
+
+Степень, логарифм, ответ внешней системы — чего нет в CEL, считает код проекта (1.64.0). `@externalRule` с результатом-моделью — это
+расчёт; вызывается он целиком в `@project`:
+
+```tsp
+/** Равные платежи с ежемесячной ставкой. */
+@externalRule
+op installment(payment: Payment, amount: int64, rate: int32, months: int32): Installment;
+
+@views(Payment)
+interface PaymentViews {
+  @by(Actor.Clerk)
+  @guard("input.months in [3, 6, 12]", TermNotOffered)
+  @filter("self.id == input.paymentId")
+  @project("installment(self, input.amount, input.rate, input.months)")
+  InstallmentOf(paymentId: string, amount: int64, rate: int32, months: int32): Installment;
+}
+```
+
+- Роли, `@guard`, отбор и `NotFound` — в модели, как у любого представления с одним результатом: до расчёта доходит только разрешённый запрос.
+  Аргументы — CEL по записи, её связям, `input`, `actor` и `now`; агрегат передаётся целиком (`*domain.Payment`).
+- Реализация — метод порта `Effects.Rules`: `Installment(ctx, payment, amount, rate, months) (Installment, error)`. `error` — сбой расчёта,
+  а не отказ: отказ с причиной — `@guard` или поле результата. Обязательный список без строк — пустой, а не `nil`.
+  Нет реализации — `specrt.ErrRulesMissing`.
+- Расчёт идёт внутри транзакции чтения и при её повторе вызывается ещё раз: он ничего не меняет и отвечает быстро.
+- В сценарии ответ расчёта задан: `given: { rules: { installment: { monthly: 34003, … } } }` — все обязательные поля. Без него сценарий, который
+  дошёл до расчёта, — ошибка `check`. Сценарий проверяет права, отбор и отказы; саму формулу проверяют тесты `impl/`.
+- Вызвать расчёт в `@guard`, в `set` или в одном поле `@project(#{ … })` нельзя — ошибка модели. Списка расчётов (`Installment[]`) тоже нет.
 
 ## Необязательная связь в ветке и `?:` с `null`
 
