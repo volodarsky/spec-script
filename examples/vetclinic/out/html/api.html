@@ -8652,7 +8652,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 
 <h3>Шаблон запроса</h3><pre>POST /api/v1/owners</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>X-Actor-Role</code><small>Необязательно</small></td><td>string<small>header</small></td><td>от какой роли действует участник с несколькими ролями<br><code>Admin</code> · <code>Owner</code> · <code>Receptionist</code> · <code>Vet</code> · <code>Nurse</code> · <code>Manager</code></td></tr></tbody></table></div>
-<h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-registerrequest">RegisterRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям<br>minLength: <code>1</code></td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^\+7[0-9]{10}$</code></td></tr><tr><td><code>email</code><small>Необязательно</small></td><td>string | null<small></small></td><td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+<h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-registerrequest">RegisterRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям<br>minLength: <code>1</code></td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^\+7[0-9]{10}$</code></td></tr><tr><td><code>email</code><small>Необязательно</small></td><td>string | null<small></small></td><td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные; после этого проверяет образец (x-normalized.pattern)</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;name&quot;: &quot;string&quot;,
   &quot;phone&quot;: &quot;+70000000000&quot;,
   &quot;email&quot;: &quot;string&quot;
@@ -8855,7 +8855,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 
 <h3>Шаблон запроса</h3><pre>POST /api/v1/owners/{id}/update-contacts</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor-Role</code><small>Необязательно</small></td><td>string<small>header</small></td><td>от какой роли действует участник с несколькими ролями<br><code>Admin</code> · <code>Owner</code> · <code>Receptionist</code> · <code>Vet</code> · <code>Nurse</code> · <code>Manager</code></td></tr><tr><td><code>If-Match</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ETag из GET: выполнить, только если агрегат не менялся</td></tr></tbody></table></div>
-<h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-updatecontactsrequest">UpdateContactsRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям<br>minLength: <code>1</code></td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^\+7[0-9]{10}$</code></td></tr><tr><td><code>email</code><small>Необязательно</small></td><td>string | null<small></small></td><td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+<h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-updatecontactsrequest">UpdateContactsRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям<br>minLength: <code>1</code></td></tr><tr><td><code>phone</code><small>Обязательно</small></td><td>string<small></small></td><td>pattern: <code>^\+7[0-9]{10}$</code></td></tr><tr><td><code>email</code><small>Необязательно</small></td><td>string | null<small></small></td><td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные; после этого проверяет образец (x-normalized.pattern)</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;name&quot;: &quot;string&quot;,
   &quot;phone&quot;: &quot;+70000000000&quot;,
   &quot;email&quot;: &quot;string&quot;
@@ -21194,7 +21194,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>email</code></td>
 <td>строка, может быть null</td>
 <td>нет</td>
-<td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные</td>
+<td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные; после этого проверяет образец (x-normalized.pattern)</td>
 </tr>
 </tbody></table>
 </div>
@@ -21224,7 +21224,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>email</code></td>
 <td>строка, может быть null</td>
 <td>нет</td>
-<td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные</td>
+<td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные; после этого проверяет образец (x-normalized.pattern)</td>
 </tr>
 </tbody></table>
 </div>

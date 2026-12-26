@@ -476,3 +476,14 @@ test('API: ответ другой формы — несовместимо; пе
   const renamed = api('PriceList', { PriceView: { ...row, properties: { cost: { type: 'integer' } } }, PriceList: list('PriceView') });
   assert.ok(!planApi(many, renamed).breaking.some(x => x.includes('формы')));
 });
+
+test('x-normalized: появление в старом снимке — не изменение, другой предел — совместимое изменение ввода; пояснение параметра — не его тип (#42)', () => {
+  const api = (name: object, query: object) => ({ paths: { '/labels': { get: { parameters: [{ name: 'q', in: 'query', schema: query }], responses: { 200: {} } },
+    post: { requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateRequest' } } } }, responses: { 200: {} } } } },
+    components: { schemas: { CreateRequest: { type: 'object', properties: { name } } } } });
+  const limit = (maxLength: number) => ({ type: 'string', description: `не длиннее ${maxLength}`, 'x-normalized': { maxLength } });
+  const old = api({ type: 'string', description: 'латиницу' }, { type: 'string', description: 'латиницу' }), cur = api(limit(20), { type: 'string', description: 'буквы' });
+  assert.deepEqual(planApi(old, cur), { breaking: [], compatible: [] });
+  assert.deepEqual(planApi(cur, api(limit(30), { type: 'string' })), { breaking: [], compatible: ['CreateRequest.name: ограничения ввода изменились'] });
+  assert.deepEqual(planApi(cur, api({ type: 'integer' }, { type: 'string' })).breaking, ['CreateRequest.name: тип изменился']);
+});

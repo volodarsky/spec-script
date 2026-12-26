@@ -62,6 +62,8 @@ merge=(--merge "$OUT/vet/kafka" --merge "$OUT/vet/keycloak")   # отчёта н
 if [ -n "$UI" ]; then
   if (cd "$R/examples/vetclinic/web" && npm run build) >"$OUT/web.txt" 2>&1; then
     run examples/vetclinic vet/ui --ui web/e2e/scenarios.ts || failed=1
+    # экраны за прокси с префиксом API: одной команды достаточно
+    run examples/vetclinic vet/ui-prefix --ui web/e2e/prefixed.ts --scenario inv/pay-part --scenario inv/pay-zero || failed=1
     [ -z "$FULL" ] || run examples/vetclinic vet/ui-keycloak --ui web/e2e/scenarios.ts --auth oidc || failed=1
   else echo "✖ экраны не собраны, журнал $OUT/web.txt"; failed=1; fi
   merge+=(--merge "$OUT/vet/ui")

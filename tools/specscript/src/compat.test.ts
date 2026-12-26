@@ -120,6 +120,10 @@ test('снимок миграций без номера формата: evolve �
       assert.deepEqual(field.enum, ['Mail', 'Sms']);
       field.enum.push(null);
     }
+    // 1.73: предел нормализуемого параметра — в x-normalized; прежние снимки его не знают
+    const { name } = written.openapi.components.schemas.CreateLabelRequest.properties;
+    assert.deepEqual(name['x-normalized'], { maxLength: 20 });
+    delete name['x-normalized'];
     for (const key of ['rel', 'openapi']) assert.deepEqual(noDoc(written[key]), noDoc(expected[key]), key);
     assert.deepEqual([old.events, written.events.delivery], [undefined, 'outbox']);
     assert.deepEqual(evolve(), { status: 0, out: 'изменений нет' });

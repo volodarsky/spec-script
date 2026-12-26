@@ -793,7 +793,8 @@ npx specscript explore --command Pet.MarkDeceased \
 
 Согласованное свойство записывают в `spec/properties.yaml` (`id`, `title`, `property`; это — в
 [ветклинике](../../../examples/vetclinic/spec/properties.yaml)) — дальше его проверяет каждый
-`npm run verify`, и там нарушение — уже ошибка.
+`npm run verify`, и там нарушение — уже ошибка. На большой модели область поиска задаёт `commands` (README, «Объём и предел
+времени»).
 
 `explore` ничего не меняет в проекте и, кроме согласованных свойств, не входит в `verify`: это исследование. Находки — вопросы, сценарии по ним
 пишутся только после решения человека (скилл `specscript:change`).

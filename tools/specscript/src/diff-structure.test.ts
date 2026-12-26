@@ -230,6 +230,7 @@ test('профиль базы: включённые позже таблицы, A
 
 test('schemaText: неизвестные ключи схемы не теряются', () => {
   assert.equal(schemaText({ type: ['string', 'null'], maxLength: 5 }), 'string | null, длина до 5');
+  assert.equal(schemaText({ type: 'string', 'x-normalized': { maxLength: 5 } }), 'string, после нормализации — длина до 5');
   assert.equal(schemaText({ type: 'array', items: { $ref: '#/components/schemas/Line' } }), 'список: Line');
   assert.notEqual(schemaText({ type: 'integer', 'x-scale': 2 }), schemaText({ type: 'integer', 'x-scale': 3 }));
 });

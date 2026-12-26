@@ -2,11 +2,13 @@
 // модели (на копии IR, проверяет check — прогон сценариев) или Go (на копии каталога go/, проверяет go test).
 // Мутация обнаружена, если хоть один сценарий или тест упал; выжила — если нет: либо сценариев не хватает, либо
 // изменение эквивалентно (тогда — в mutations.yaml с причиной). Проект не меняется.
-// Запуск: node src/mutate.ts [--go] [--limit N] [--seed S] [--only id,…] [--record] [--strict] [--json]
+// Запуск: node src/mutate.ts [--go] [--limit N] [--seed S] [--only id,…] [--record] [--strict] [--list] [--jobs N] [--help] [--json]
 import { parseArgs } from 'node:util';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { availableParallelism, tmpdir } from 'node:os';
+import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { spawnSync } from 'node:child_process';
 import { parse } from '@marcbachmann/cel-js';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
@@ -15,6 +17,7 @@ import { reportFor } from './diagnostics.ts';
 import { loadScenarioSet, scenarioFailures, type LoadedScenarios } from './check.ts';
 import { branchesOf, parseIR, type IR } from './lib.ts';
 import { goPath } from './rel.ts';
+import { hold, once } from './held.ts';
 import { addressId, isNumbered, siteAddresses } from './addresses.ts';
 import { expressionIndex } from './expr-scope.ts';
 import type { SourcePoint } from './command-ir.ts';
@@ -261,8 +264,8 @@ export function runModel(ir: IR, files: LoadedScenarios[], ms: Mutation[], excep
     const x = structuredClone(ir);
     try { apply(x); }
     catch (e) { return { ...m, status: 'error', message: (e as Error).message }; }
-    // мутация, которую модель не примет (тип, сужение has()), — не собралась, как и в Go
-    try { expressionIndex(x); }
+    // мутация, которую модель не примет (тип, сужение has()), — не собралась, как и в Go. Дальше копию не меняют: разбор — один на все сценарии
+    try { hold(x); once(x, 'expressions', () => expressionIndex(x)); }
     catch (e) { return { ...m, status: 'invalid', message: String((e as Error)?.message ?? e).split('\n')[0] }; }
     let failed: string[];
     try { failed = scenarioFailures(x, files); }
@@ -270,6 +273,23 @@ export function runModel(ir: IR, files: LoadedScenarios[], ms: Mutation[], excep
     if (failed.length) return { ...m, status: 'killed', scenarios: failed };
     return survived(m, exceptions);
   });
+}
+
+// То же в нескольких потоках: у каждого своя копия модели и сценариев, мутации раздаются по одной. Порядок и содержание
+// результата — как у runModel.
+export async function runModelParallel(model: string, ms: Mutation[], exceptions: Exceptions, jobs: number): Promise<MutationResult[]> {
+  const results: MutationResult[] = new Array(ms.length), here = fileURLToPath(import.meta.url);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(jobs, ms.length) }, () => new Promise<void>((done, fail) => {
+    const w = new Worker(join(dirname(here), `mutate-worker${extname(here)}`), { workerData: { model, exceptions } });
+    let at = -1;
+    const give = () => { if (next < ms.length) w.postMessage(ms[at = next++]!.id); else { at = -1; void w.terminate().then(() => done()); } };
+    w.on('message', (r: MutationResult) => { results[at] = r; give(); });
+    w.on('error', fail);
+    w.on('exit', code => { if (at >= 0) fail(new Error(`поток проверки мутаций завершился (код ${code}) на ${ms[at]!.id}`)); });
+    give();
+  })));
+  return results;
 }
 
 // копия go/ во временном каталоге: относительные replace в go.mod — абсолютными
@@ -402,6 +422,19 @@ export function recordKnown(results: MutationResult[], go: boolean, path = EXCEP
   return known.length;
 }
 
+const HELP = `specscript mutate — заметят ли сценарии (или тесты Go) ошибку: по одной вносит небольшие изменения и смотрит, упадёт ли что-нибудь. Проект не меняется.
+
+  --list          перечислить мутации без проверки: id, оператор, описание, место; с --json — для разбивки на --only
+  --only id,…     только эти мутации
+  --limit N       случайная выборка N мутаций (повторяемая: --seed)
+  --seed S        начало выборки, по умолчанию 1
+  --jobs N        потоков для мутаций модели, по умолчанию — число ядер, но не больше 8; результат от числа потоков не зависит
+  --go            мутации сгенерированного Go и impl/ (go test на копии go/) вместо мутаций модели
+  --strict        ошибка, если выжили мутации, которых нет в mutations.yaml
+  --record        записать выживших в mutations.yaml (known) — по полному набору
+  --json          отчёт в JSON
+  --help          эта справка`;
+
 if (import.meta.main) {
   const argv = process.argv.slice(2);
   const report = reportFor('mutate', argv.includes('--json'), argv.includes('--strict'));
@@ -409,21 +442,25 @@ if (import.meta.main) {
   try {
     ({ values: opt } = parseArgs({ args: argv, options: {
       json: { type: 'boolean' }, strict: { type: 'boolean' }, go: { type: 'boolean' }, record: { type: 'boolean' },
-      limit: { type: 'string' }, seed: { type: 'string' }, only: { type: 'string' },
+      limit: { type: 'string' }, seed: { type: 'string' }, only: { type: 'string' }, list: { type: 'boolean' }, jobs: { type: 'string' }, help: { type: 'boolean', short: 'h' },
     } }));
   } catch (e) { report.error((e as Error).message, 'cli', 'cli.option'); }
+  if (opt?.help) { console.log(HELP); process.exit(0); }
   if (opt) {
     const int = (v: string | undefined, d: number) => (v === undefined ? d : /^\d+$/.test(v) ? Number(v) : NaN);
-    const limit = int(opt.limit, 0), seed = int(opt.seed, 1);
+    const limit = int(opt.limit, 0), seed = int(opt.seed, 1), jobs = int(opt.jobs, Math.min(availableParallelism(), 8));
     const only = opt.only ? new Set<string>(String(opt.only).split(',').map((s: string) => s.trim()).filter(Boolean)) : undefined;
     if (Number.isNaN(limit) || Number.isNaN(seed)) report.error('--limit и --seed — неотрицательные целые', 'cli', 'cli.option');
+    else if (!(jobs >= 1)) report.error('--jobs — число потоков, не меньше 1', 'cli', 'cli.option');
+    else if (opt.jobs !== undefined && (opt.go || opt.list)) report.error('--jobs — для проверки мутаций модели: без --go и --list', 'cli', 'cli.option');
+    else if (opt.list && (opt.record || opt.strict)) report.error('--list только перечисляет: без --record и --strict', 'cli', 'cli.option');
     else if (only && opt.limit !== undefined) report.error('--only выбирает мутации сам: без --limit', 'cli', 'cli.option');
     else if (opt.record && (only || limit)) report.error('--record — по полному набору: без --only и --limit', 'cli', 'cli.option');
-    else result = await main(opt, limit, seed, only);
+    else result = await main(opt, limit, seed, only, jobs);
   }
   report.finish(result ? { result } : {});
 
-  async function main(opt: any, limit: number, seed: number, only?: Set<string>) {
+  async function main(opt: any, limit: number, seed: number, only: Set<string> | undefined, jobs: number) {
     const model = await compileModel(report);
     if (!model) return;
     const ir = parseIR(JSON.stringify(model.ir), 'текущая модель');
@@ -432,7 +469,7 @@ if (import.meta.main) {
     let exceptions: Exceptions;
     try { exceptions = loadExceptions(); }
     catch (e) { report.add({ code: 'mutate.exceptions', source: 'mutate', severity: 'error', message: (e as Error).message, location: { file: EXCEPTIONS } }, `✖ ${(e as Error).message}`); return; }
-    const base = scenarioFailures(ir, files);
+    const base = opt.list ? [] : scenarioFailures(ir, files);
     if (base.length) { report.add({ code: 'mutate.baseline', source: 'mutate', severity: 'error', message: `без мутаций не проходят сценарии: ${base.join(', ')} — сначала check` }, `✖ без мутаций не проходят сценарии: ${base.join(', ')}`); return; }
     const goDir = resolve(goPath());
     const all = opt.go ? goMutations(goDir) : modelMutations(ir);
@@ -448,12 +485,19 @@ if (import.meta.main) {
       report.error(`--only: нет мутации ${id}${id.startsWith('go-') !== !!opt.go ? (opt.go ? ' (мутации модели — без --go)' : ' (мутации Go — с --go)') : isNumbered(id) && addressId(ir, id) ? ` — теперь ${addressId(ir, id)}` : ''}`, 'cli', 'cli.option');
     if (report.summary.errors) return;
     const chosen = only ? all.filter(m => only.has(m.id)) : pick(all, limit, seed);
+    if (opt.list) {
+      const byOperator = Object.fromEntries([...new Set(all.map(m => m.operator))].sort().map(o => [o, chosen.filter(m => m.operator === o).length]).filter(([, n]) => n));
+      report.log(`Мутации ${opt.go ? 'Go' : 'модели'}: ${all.length}, выбрано ${chosen.length} — ${Object.entries(byOperator).map(([o, n]) => `${o} ${n}`).join(', ')}`);
+      for (const m of chosen) report.log(`  ${m.id} — ${m.description}${m.location ? `  ${m.location.file}:${m.location.line}` : ''}`);
+      return { list: true, summary: { generated: all.length, selected: chosen.length, operators: byOperator }, mutations: chosen.map(({ apply, edit, expr, ...m }) => m) };
+    }
     let results: MutationResult[];
     if (opt.go) {
       const g = runGo(goDir, chosen, exceptions);
       if (g.baseline !== undefined) { report.add({ code: 'mutate.baseline', source: 'mutate', severity: 'error', message: `без мутаций не проходит go test: ${g.baseline}` }, `✖ без мутаций не проходит go test:\n${g.baseline}`); return; }
       results = g.results;
-    } else results = runModel(ir, files, chosen, exceptions);
+    } else if (jobs > 1 && chosen.length >= 2 * jobs) results = await runModelParallel(JSON.stringify(model.ir), chosen, exceptions, jobs);
+    else results = runModel(ir, files, chosen, exceptions);
     const count = (s: Status) => results.filter(r => r.status === s).length;
     const fresh = results.filter(r => r.status === 'survived' && !r.known);
     const summary = { generated: all.length, selected: chosen.length, killed: count('killed'), survived: count('survived'), new: fresh.length,

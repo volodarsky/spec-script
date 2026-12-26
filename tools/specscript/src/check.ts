@@ -1,6 +1,7 @@
 // Проверка модели и сценариев + матрица «состояние × команда».
 // Запуск: node src/check.ts [--strict] [--json] [файлы сценариев...]
 
+import { once } from './held.ts';
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -113,7 +114,7 @@ export const stepDetail = new WeakMap<Step, StepDetail>();
 // На уровне модуля, а не внутри check: замыкание, созданное там, держит весь прогон — симулятор с разобранной моделью.
 // Шаг хранят долго (parity и explore --go — до конца команды), и на тысяче сценариев память кончалась (#9).
 const recordsBefore = (ir: IR, was: World, known: { t: string; id: string }[]) => () => {
-  const { withDerived } = modelValues(ir), w: World = {};
+  const { withDerived } = once(ir, 'values', () => modelValues(ir)), w: World = {};
   for (const { t, id } of known) (w[t] ??= {})[id] = withDerived(ir.aggregates[t], was[t][id]);
   return w;
 };
@@ -306,12 +307,13 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   summary.total = files.reduce((n, f) => n + f.scenarios.length + (f.flows?.length ?? 0), 0);
   // запись id «агрегат_число» (числовые ключи) -> id домена; чужой префикс там, где модель знает вид id, — ошибка сценария
   const IDS = new Map<string, ScenarioIds>();
-  if (!traceOf && !seen && !flowObs) for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, loadProfile(), !!results)) IDS.set(id, x);
+  if (!traceOf && !seen && !flowObs) for (const f of files) for (const [id, x] of resolveScenarioIds(ir, f, once(ir, 'profile', () => loadProfile()), !!results)) IDS.set(id, x);
 
   // цели заготовок Postgres-тестов — то же правило, что у стенда (rel.ts: stubPlan)
   // ключи настраиваемых полей, занятые полями модели (только с Postgres: в памяти ключи не делятся)
-  const PG = loadProfile().storage?.kind === 'postgres';
-  const STUB_TARGETS = loadProfile().storage?.kind === 'postgres' ? stubPlan(ir, buildRel(ir, loadProfile())).targets : new Set<string>();
+  const profile = once(ir, 'profile', () => loadProfile());
+  const PG = profile.storage?.kind === 'postgres';
+  const STUB_TARGETS = PG ? once(ir, 'stubs', () => stubPlan(ir, buildRel(ir, profile)).targets) : new Set<string>();
   const sim = createSimulator(ir, STUB_TARGETS);
   const { withDerived } = sim;
   const { kinds: KINDS, prefix: PREFIX, refType, reservedIn, reservedText, violated } = sim;   // вид id агрегата: строка, число из базы (storage.keys: bigint), UUID (@idKey("uuid"))
@@ -319,7 +321,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
   const earlyRemarks: string[] = [];   // замечания, найденные при прогоне сценариев
   // что читают выражения — по общему разбору (expr-scope.ts); строится, только когда нужен
   let index: ReturnType<typeof expressionIndex> | undefined;
-  const exprs = () => (index ??= expressionIndex(ir));
+  const exprs = () => (index ??= once(ir, 'expressions', () => expressionIndex(ir)));
   // системный справочник назван по таблице (с 0.5.0): прежнее имя <Enum>Dict в сценарии — подсказка с новым
   const dictRenamed = (msg: string): string => {
     const name = /нет (?:агрегата|команды|представления) (\w+)/.exec(msg)?.[1];
@@ -332,9 +334,9 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     return '';
   };
   // HTTP проекта (R56, R63): внешние участники — разрешённые хоть где-то, кроме System (как api.External)
-  const HTTP = httpEnabled(loadProfile());
+  const HTTP = httpEnabled(profile);
   let routesMemo: ReturnType<typeof httpRoutes> | undefined;
-  const ROUTES_HTTP = () => (routesMemo ??= httpRoutes(ir));
+  const ROUTES_HTTP = () => (routesMemo ??= once(ir, 'routes', () => httpRoutes(ir)));
   const viaHttp = (role: string) => role !== SYSTEM && (ir.actors as string[]).includes(role);
   // нулевое значение параметра в записи сценария — для подсказки
   const zeroOf = (p: any): string => p.type === 'int' || p.type === 'decimal' ? '0' : p.type === 'list' ? '[]' : p.type === 'enum' ? (p.values?.[0] ?? '…')
@@ -688,7 +690,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     if (!results && ir.participant && !sc.when.as && !('error' in sc.then)) {
       const op = `${type}.${sc.when.command}`;
       const writes = (t: string, set: Dict | undefined, site: string) => Object.keys(set ?? {})
-        .filter(f => exprs().site(`${site}.set.${f}`).paths.has('actor.id') && refType(ir.aggregates[t]?.fields[f]) === ir.participant).map(f => `${t}.${f}`);
+        .filter(f => once(ir, `site ${site}.set.${f}`, () => exprs().site(`${site}.set.${f}`)).paths.has('actor.id') && refType(ir.aggregates[t]?.fields[f]) === ir.participant).map(f => `${t}.${f}`);
       const hit = branchesOf(cmd).flatMap((b: any, bi: number) => [...writes(type, b.set, `${op}#${bi}`),
         ...createsOf(b).flatMap((cr: any, ci: number) => writes(cr.aggregate, cr.set, `${op}#${bi}.creates#${ci}`))]);
       // замечание, а не ошибка: при ключе-коде участника и необязательной ссылке пустой id в Postgres станет NULL (КНО);

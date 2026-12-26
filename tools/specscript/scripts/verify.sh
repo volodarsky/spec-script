@@ -42,7 +42,11 @@ if [ "$strict" = 1 ]; then node "$T/src/check.ts" --strict; else node "$T/src/ch
 
 if [ -f spec/properties.yaml ]; then
   step "Согласованные свойства (spec/properties.yaml): поиск нарушений по модели"
-  node "$T/src/explore.ts" out/model.ir.json --properties
+  # предел времени (секунды; 0 — без предела): что не успели — в списке непроверенного, а со --strict — ошибка
+  SPEC_VERIFY_GAPS="$GAPS" node "$T/src/explore.ts" out/model.ir.json --properties --time-limit "${SPEC_PROPERTIES_SECONDS:-600}"
+  if [ "$strict" = 1 ] && grep -q '^согласованные свойства: ' "$GAPS"; then
+    echo "✖ обязательная проверка не завершена: сузьте поиск (commands в spec/properties.yaml) или дайте больше времени (SPEC_PROPERTIES_SECONDS)"; exit 1
+  fi
 fi
 
 step "Генерация (Markdown: сценарии и модель, Go)"

@@ -56,7 +56,20 @@ test('verify: согласованные свойства — шаг есть, �
   writeFileSync(join(dir, 'spec/properties.yaml'), '[]\n');
   const r = verify([]);
   assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /== Согласованные свойства[^\n]*\nпоиск out\/model\.ir\.json --properties\n$/);
+  assert.match(r.out, /== Согласованные свойства[^\n]*\nпоиск out\/model\.ir\.json --properties --time-limit 600\n$/);
+});
+test('verify: свойства не успели проверить — в списке непроверенного, в строгом режиме — ошибка (#43)', t => {
+  const { verify, dir, tools } = stand(t);
+  writeFileSync(join(tools, 'src/explore.ts'), "import { appendFileSync } from 'node:fs';\nconsole.log('предел ' + process.argv.at(-1));\nappendFileSync(process.env.SPEC_VERIFY_GAPS, 'согласованные свойства: предел времени\\n');\n");
+  mkdirSync(join(dir, 'spec'));
+  writeFileSync(join(dir, 'spec/properties.yaml'), '[]\n');
+  const plain = verify([], { SPEC_PROPERTIES_SECONDS: '30' });
+  assert.equal(plain.code, 0, plain.out);
+  assert.match(plain.out, /предел 30\n/);
+  assert.match(plain.out, /Не проверено или проверено частично:\n  - согласованные свойства: предел времени/);
+  const strict = verify(['--strict']);
+  assert.equal(strict.code, 1);
+  assert.match(strict.out, /✖ обязательная проверка не завершена: .*SPEC_PROPERTIES_SECONDS/);
 });
 test('verify: стенд не поднять — в обычном режиме частично и в списке, в строгом — ошибка', t => {
   const { verify, bin } = stand(t, 'storage: { kind: postgres }\n');

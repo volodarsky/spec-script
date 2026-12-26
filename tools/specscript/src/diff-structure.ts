@@ -231,6 +231,7 @@ export function schemaText(s: any): string {
   for (const [list, sep] of [[anyOf, ' | '], [oneOf, ' | '], [allOf, ' + ']] as const) if (list) parts.push(list.map(schemaText).join(sep));
   if (values) parts.push(`{${values.map(String).join(', ')}}`);
   for (const [k, t] of LIMITS) if (rest[k] !== undefined) { parts.push(`${t} ${rest[k]}`); delete rest[k]; }
+  if (rest['x-normalized']) { parts.push(`после нормализации — ${schemaText(rest['x-normalized'])}`); delete rest['x-normalized']; }
   if (Object.keys(rest).length) parts.push(JSON.stringify(rest));
   return parts.join(', ') || 'любое значение';
 }

@@ -19,7 +19,7 @@ export type Session = {
 export type Ui = { dist: string; env: Record<string, string>; unfit: (x: E2EScenario) => string | undefined; extras: (x: E2EScenario) => Extra[];
   open: (x: E2EScenario, base: string, signIn?: (page: any) => Promise<void>) => Promise<Session>; close: () => Promise<void> };
 
-const LIMIT = 7000;   // сколько ждать экран
+const LIMIT = 7000;   // сколько ждать экран, если адаптер не задал timeout
 const first = (e: unknown) => String((e as Error).message ?? e).replace(/\u001b\[\d+m/g, '').split('\n').filter(l => l.trim()).slice(0, 3).join(' ').slice(0, 400);
 
 export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<Ui> {
@@ -28,6 +28,9 @@ export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<
   let adapter: UiAdapter, chromium: any;
   try { adapter = (await import(pathToFileURL(path).href)).default; } catch (e) { throw new EnvironmentError(`--ui ${file}: ${first(e)}`); }
   if (!adapter?.commands || !adapter.dist || !adapter.roles) throw new EnvironmentError(`--ui ${file}: нет export default с dist, roles и commands`);
+  const { timeout: limit = LIMIT, apiPrefix = '' } = adapter;
+  if (!(Number.isFinite(limit) && limit > 0)) throw new EnvironmentError(`--ui ${file}: timeout — миллисекунды, больше нуля`);
+  if (apiPrefix && !/^(\/[\w.~-]+)+$/.test(apiPrefix)) throw new EnvironmentError(`--ui ${file}: apiPrefix — путь вида /api, без косой черты в конце`);
   const dist = resolve(dirname(path), adapter.dist);
   if (!existsSync(join(dist, 'index.html'))) throw new EnvironmentError(`--ui: экраны не собраны — нет ${join(adapter.dist, 'index.html')}`);
   try {
@@ -63,7 +66,13 @@ export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<
     async open(x, base, signIn) {
       const context = await browser.newContext({ baseURL: base, locale: adapter.locale ?? 'ru-RU', ...(adapter.timezoneId && { timezoneId: adapter.timezoneId }) });
       const page = await context.newPage(), crashes: string[] = [];
-      page.setDefaultTimeout(LIMIT);
+      page.setDefaultTimeout(limit);
+      // экраны зовут API с префиксом, который у проекта снимает прокси: здесь его снимает браузер, страница этого не видит
+      if (apiPrefix) await context.route((u: URL) => u.origin === new URL(base).origin && u.pathname.startsWith(`${apiPrefix}/`), (route: any) => {
+        const u = new URL(route.request().url());
+        u.pathname = u.pathname.slice(apiPrefix.length);
+        return route.continue({ url: u.href });
+      });
       page.on('pageerror', (e: Error) => crashes.push(first(e)));
       // войти один раз, перед первым шагом: часы браузера к этому времени уже стоят на моменте сценария
       let opened: Promise<boolean> | undefined;
@@ -86,7 +95,7 @@ export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<
           const no = (expectation: string, expected: unknown, actual: unknown) => observations.push({ expectation, source: 'ui', status: 'failed', expected, actual });
           await page.clock.setFixedTime(new Date(a.at));
           const stop = new AbortController(), sent: Promise<any> = new Promise(ok => {
-            const on = (r: any) => { if (r.method() === route.method && new URL(r.url()).pathname === route.path) { page.off('request', on); ok(r); } };
+            const on = (r: any) => { if (r.method() === route.method && new URL(r.url()).pathname === apiPrefix + route.path) { page.off('request', on); ok(r); } };
             page.on('request', on);
             stop.signal.addEventListener('abort', () => { page.off('request', on); ok(undefined); });
           });
@@ -99,9 +108,9 @@ export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<
             if (!a.error) no('действие доступно на экране', 'да', 'экран его не предлагает');
             return { hidden: !!a.error, observations };
           }
-          const timer = setTimeout(() => stop.abort(), LIMIT), request = await sent;
+          const timer = setTimeout(() => stop.abort(), limit), request = await sent;
           clearTimeout(timer);
-          if (!request) { no('экран отправил запрос', `${route.method} ${route.path}`, 'запроса не было'); return { hidden: false, observations }; }
+          if (!request) { no('экран отправил запрос', `${route.method} ${apiPrefix}${route.path}`, 'запроса не было'); return { hidden: false, observations }; }
           const r = await request.response();
           if (!r) { no('ответ на запрос экрана', 'получен', request.failure()?.errorText ?? 'нет'); return { hidden: false, observations }; }
           let body: any;
@@ -114,7 +123,7 @@ export async function loadUi(ir: IR, file: string, reportDir?: string): Promise<
             const prefix = reloaded ? 'после обновления страницы: ' : '';
             const check = async (name: string, expected: unknown, read: () => Promise<unknown>) => {
               let actual: unknown, ok = false;
-              for (const until = Date.now() + LIMIT; ; await new Promise(r => setTimeout(r, 50))) {
+              for (const until = Date.now() + limit; ; await new Promise(r => setTimeout(r, 50))) {
                 try { actual = await read(); } catch (e) { actual = first(e); }
                 if ((ok = same(actual, expected)) || Date.now() > until) break;
               }

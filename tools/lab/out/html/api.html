@@ -10304,7 +10304,7 @@ X-Actor: Clerk</pre>
 
 <h3>Шаблон запроса</h3><pre>GET /labels/views/label-by-name?name=string
 X-Actor: Clerk</pre>
-<h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small>query</small></td><td>сервер нормализует: латиницу — в строчные</td></tr><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr></tbody></table></div>
+<h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small>query</small></td><td>сервер нормализует: буквы — в строчные</td></tr><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr></tbody></table></div>
 
 <h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Label по порядку</summary><p><code>application/json</code> <a href="#s-labellist">LabelList</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>items</code><small>Обязательно</small></td><td><a href="#s-labelview">LabelView</a>[]<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;items&quot;: [
@@ -10351,7 +10351,7 @@ X-Actor: Clerk</pre>
       &quot;required&quot;: true,
       &quot;schema&quot;: {
         &quot;type&quot;: &quot;string&quot;,
-        &quot;description&quot;: &quot;сервер нормализует: латиницу — в строчные&quot;
+        &quot;description&quot;: &quot;сервер нормализует: буквы — в строчные&quot;
       }
     },
     {
@@ -20376,7 +20376,7 @@ X-Actor: Clerk</pre>
 <h3>Шаблон запроса</h3><pre>POST /labels
 X-Actor: Clerk</pre>
 <h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>X-Actor</code><small>Обязательно</small></td><td>string<small>header</small></td><td><code>Clerk</code></td></tr><tr><td><code>X-Actor-Id</code><small>Необязательно</small></td><td>string<small>header</small></td><td>кто именно выполняет команду (actor.id в модели)</td></tr></tbody></table></div>
-<h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-createlabelrequest">CreateLabelRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные</td></tr><tr><td><code>color</code><small>Обязательно</small></td><td>string<small></small></td><td><code>red</code> · <code>green</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+<h3>Тело запроса</h3><p>Тело обязательно.</p><p><code>application/json</code> <a href="#s-createlabelrequest">CreateLabelRequest</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>name</code><small>Обязательно</small></td><td>string<small></small></td><td>сервер нормализует: убирает пробелы по краям, буквы — в строчные; после этого — не длиннее 20</td></tr><tr><td><code>color</code><small>Обязательно</small></td><td>string<small></small></td><td><code>red</code> · <code>green</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;name&quot;: &quot;string&quot;,
   &quot;color&quot;: &quot;red&quot;
 }</pre></details>
@@ -31126,7 +31126,7 @@ X-Actor: Clerk</pre>
 <td><code>name</code></td>
 <td>строка</td>
 <td>да</td>
-<td>сервер нормализует: убирает пробелы по краям, латиницу — в строчные</td>
+<td>сервер нормализует: убирает пробелы по краям, буквы — в строчные; после этого — не длиннее 20</td>
 </tr>
 <tr>
 <td><code>color</code></td>

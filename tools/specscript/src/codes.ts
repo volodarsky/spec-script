@@ -107,6 +107,7 @@ export const CODES = {
   'mutate.strict': error('mutate', '`--strict`: выжили мутации, которых нет в `mutations.yaml`'),
 
   'explore.finding': error('explore', 'найден вход, на котором нарушена гарантия модели (инвариант, постусловие, «не решено», ошибка вычисления)'),
+  'explore.limit': warning('explore', 'достигнут предел времени поиска (`--time-limit`): часть действий сценариев не проверена'),
   'properties.given': error('explore', 'согласованное свойство (`spec/properties.yaml`) нарушено уже в исходных данных сценария'),
   'properties.unchecked': error('explore', 'согласованное свойство ни разу не проверено: нет сценария с такими записями и связями'),
   'explore.replay': error('explore', 'файл повтора не читается или не подходит к модели'),

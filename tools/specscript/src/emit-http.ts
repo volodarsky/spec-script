@@ -500,11 +500,12 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
   schemas[view(name)] = o;
 }
 // ограничения параметров (@nonEmpty, @atMost, …) — в схеме: клиент может проверить до отправки; отказ сервера — ошибка модели (422).
-// У нормализуемого параметра (@trim, @lowerAscii) pattern и maxLength не выдаются: проверяются после нормализации на сервере.
+// У нормализуемого параметра (@trim, @lowerAscii) pattern и maxLength относятся к значению после нормализации: до неё сервер
+// примет и более длинное. Поэтому они — в x-normalized и в описании, а не ограничением самого поля.
 function limitsInto(sp: any, f: any) {
-  const str = f.type === 'string', list = f.type === 'list';
+  const str = f.type === 'string', list = f.type === 'list', after: { maxLength?: number; pattern?: string } = {};
   for (const ch of f.checks ?? []) {
-    if (f.normalize && (ch.kind === 'matches' || ch.kind === 'atMost')) continue;
+    if (f.normalize && (ch.kind === 'matches' || ch.kind === 'atMost')) { after[ch.kind === 'matches' ? 'pattern' : 'maxLength'] = ch.value; continue; }
     if (ch.kind === 'nonEmpty') sp[list ? 'minItems' : 'minLength'] = 1;
     else if (ch.kind === 'atMost') sp[list ? 'maxItems' : str ? 'maxLength' : 'maximum'] = ch.value;
     else if (ch.kind === 'atLeast') sp[list ? 'minItems' : str ? 'minLength' : 'minimum'] = ch.value;
@@ -515,7 +516,9 @@ function limitsInto(sp: any, f: any) {
       sp['x-one-of'] = true;
     }
   }
-  if (f.normalize) sp.description = `сервер нормализует: ${f.normalize.map((x: string) => (x === 'trim' ? 'убирает пробелы по краям' : 'латиницу — в строчные')).join(', ')}`;
+  if (f.normalize) sp.description = `сервер нормализует: ${f.normalize.map((x: string) => (x === 'trim' ? 'убирает пробелы по краям' : x === 'lower' ? 'буквы — в строчные' : 'латиницу — в строчные')).join(', ')}`
+    + (after.maxLength !== undefined ? `; после этого — не длиннее ${after.maxLength}` : '') + (after.pattern !== undefined ? '; после этого проверяет образец (x-normalized.pattern)' : '');
+  if (Object.keys(after).length) sp['x-normalized'] = after;
   return sp;
 }
 // @httpImpl(Тело): тело запроса обработчика impl/ — модель (необязательные поля — не обязательны)

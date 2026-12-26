@@ -5,7 +5,7 @@
 // другое поведение. Находка сокращается (D4), к ней — отличия от сценария, команда повтора и черновик сценария (D5–D6);
 // в spec/ ничего не пишется.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
@@ -19,6 +19,7 @@ import { mutantRead, searchReads } from './explore-reads.ts';
 import { givenVariations, nextCommands, OUTSIDER, stepVariations, type Action, type Change, type Variation } from './explore-inputs.ts';
 import { labelOf, momentText, moneyLabel, shownValue } from './labels.ts';
 import { DEFAULT_AT, givenIds, loadIR, ownerOf, resolveScenarioIds, type CommandScenario, type Dict, type IR, type Scenario, type ScenarioIds, type StepsScenario } from './lib.ts';
+import { hold } from './held.ts';
 import { loadProfile } from './rel.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { difference, shrink } from './parity-cases.ts';
@@ -229,7 +230,9 @@ export type Mutant = { id: string; description: string; ir: IR; n?: number; name
 export type MutantDifference = { step: number; text: string; mutant: string[]; model: string[]; path?: string; steps?: [Step, Step] };
 export type Options = { observe?: (c: Candidate) => void; pairs?: true; seed: number; budget: number; depth: number; command?: string; scenario?: string; go?: boolean; mutant?: Mutant; type?: string;
   properties?: PropertyCheck;   // --property: межагрегатные свойства
-  first?: boolean };   // хватит первой находки (coverage --find)
+  first?: boolean;     // хватит первой находки (coverage --find)
+  seconds?: number;    // предел времени (--time-limit)
+  progress?: (done: number, actions: number, tried: number) => void };   // ход поиска; первый вызов — до начала
 
 // первое различие модели и мутанта на последовательности: исход шага, затем записи, события, уведомления (как parity)
 export function mutantDiff(ir: IR, m: Mutant, sc: CommandScenario, point: SourcePoint | undefined, seq: Move[], r = runSequence(ir, sc, point, seq)): MutantDifference | undefined {
@@ -337,6 +340,11 @@ export type Candidate = Omit<Pending, 'steps' | 'draftAt'>;
 export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UTC') {
   const findings: Finding[] = [], skipped: { scenario: string; reason: string }[] = [], pending: Pending[] = [];
   let tried = 0, scenarios = 0;
+  const until = opt.seconds ? performance.now() + opt.seconds * 1000 : Infinity;   // предел времени: действия, до которых не дошли, — в unsearched
+  let late = false;   // предел времени достигнут внутри действия
+  // поиск — по списку действий: до начала видно, сколько их. Со свойством — только команды, которые меняют его записи
+  const tasks: { scenario: string; command?: string; run: () => void }[] = [];
+  const planned = (sc: CommandScenario, type: string, run: () => void) => { if (!props || props.affects(sc.when.command)) tasks.push({ scenario: sc.id, command: `${type}.${sc.when.command}`, run }); };
   const truncated: string[] = [];   // --property: цепочек больше бюджета — проверены первые
   const seen = new Map<string, Finding>(), props = opt.properties;
   // нашёлся готовый сценарий, который различает мутацию сам, — новый вход не лучше (с key ищутся различия разных видов)
@@ -344,7 +352,6 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
   // поиск от одного действия: sc — сценарий (у сценария с шагами — его шаг-команда), prefix — шаги до него
   const search = (sc: CommandScenario, raw: Dict | undefined, point: SourcePoint | undefined, prefix: Move[], flowStep?: number, legend?: Map<string, Set<string>>) => {
     if (enough()) return;
-    if (props && !props.affects(sc.when.command)) return;   // команда не меняет записей свойства
     const type = ownerOf(ir, sc.when.command)!, t0 = ir.aggregates[type];
     let initial: Dict | undefined, world: Dict = {}, base: Run;
     try {
@@ -386,6 +393,7 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
     }
     for (const { sequence, changed } of sequences) {
       if (enough()) return;
+      if (performance.now() > until) { late = true; return; }
       tried++;
       if (opt.observe) { opt.observe({ sc, raw, point, sequence, changed, target, flowStep }); continue; }
       const r = runSequence(ir, sc, point, sequence, props);
@@ -477,8 +485,8 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
   for (const file of files) {
     const ids = resolveScenarioIds(ir, file);
     if (props) {
-      for (const sc of file.scenarios) if (picked(sc.id, [sc.when?.command])) initial(sc, ids);
-      for (const f of file.flows ?? []) if (picked(f.id, f.steps.map(st => st.when?.command))) initial({ ...f, ...f.steps[0] } as unknown as Scenario, ids);
+      for (const sc of file.scenarios) if (picked(sc.id, [sc.when?.command])) tasks.push({ scenario: sc.id, run: () => initial(sc, ids) });
+      for (const f of file.flows ?? []) if (picked(f.id, f.steps.map(st => st.when?.command))) tasks.push({ scenario: f.id, run: () => initial({ ...f, ...f.steps[0] } as unknown as Scenario, ids) });
     }
     // в порядке файла: одиночные, затем с шагами (шаги-команды по порядку)
     for (const [i, sc0] of file.scenarios.entries()) {
@@ -489,22 +497,34 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       if (!type) continue;
       if (opt.command !== undefined && `${type}.${sc.when.command}` !== opt.command) continue;
       if (opt.type !== undefined && type !== opt.type) continue;
-      if (ids.get(sc.id)?.errors.length) { if (!props) skipped.push({ scenario: sc.id, reason: ids.get(sc.id)!.errors[0] }); continue; }
-      search(sc, file.rawScenarios?.[i] as Dict | undefined, file.points[i], [], undefined, ids.get(sc.id)?.legend);
+      const wrong = ids.get(sc.id)?.errors[0];
+      if (wrong !== undefined) { if (!props) tasks.push({ scenario: sc.id, run: () => { skipped.push({ scenario: sc.id, reason: wrong }); } }); continue; }
+      planned(sc, type, () => search(sc, file.rawScenarios?.[i] as Dict | undefined, file.points[i], [], undefined, ids.get(sc.id)?.legend));
     }
     for (const [k, f] of (file.flows ?? []).entries()) {
       if (opt.scenario !== undefined && f.id !== opt.scenario) continue;
-      if (ids.get(f.id)?.errors.length) { if (!props) skipped.push({ scenario: f.id, reason: ids.get(f.id)!.errors[0] }); continue; }
+      const wrong = ids.get(f.id)?.errors[0];
+      if (wrong !== undefined) { if (!props) tasks.push({ scenario: f.id, run: () => { skipped.push({ scenario: f.id, reason: wrong }); } }); continue; }
       for (const [n, st] of f.steps.entries()) {
         if (!st.when) continue;
         const type = ownerOf(ir, st.when.command);
         if (!type || (opt.command !== undefined && `${type}.${st.when.command}` !== opt.command) || (opt.type !== undefined && type !== opt.type)) continue;
         const { sc, prefix } = stepAction(f, n);
-        search(sc, file.rawFlows?.[k] as Dict | undefined, file.flowPoints?.[k], prefix, n + 1);
+        planned(sc, type, () => search(sc, file.rawFlows?.[k] as Dict | undefined, file.flowPoints?.[k], prefix, n + 1));
       }
     }
   }
-  return { findings, skipped, tried, scenarios, pending, seen, truncated, text: (f: Finding) => findingText(ir, f, tz) };
+  const actions = tasks.filter(t => t.command).length, unsearched: { scenario: string; command: string }[] = [];
+  opt.progress?.(0, actions, 0);
+  let done = 0;
+  for (const t of tasks) {
+    if (!t.command) { t.run(); continue; }
+    late = performance.now() > until;
+    if (!late) t.run();
+    if (late) unsearched.push({ scenario: t.scenario, command: t.command });
+    opt.progress?.(++done, actions, tried);
+  }
+  return { findings, skipped, tried, scenarios, pending, seen, truncated, actions, unsearched, text: (f: Finding) => findingText(ir, f, tz) };
 }
 
 // вход находки для людей: отличия от сценария и действие (или последовательность)
@@ -690,7 +710,7 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
   const repeat = (id: string) => `npx specscript explore --mutants --only '${id.replaceAll("'", "'\\''")}' --seed ${opt.seed} --budget ${opt.budget} --depth ${opt.depth}${opt.scenario === undefined ? '' : ` --scenario '${opt.scenario}'`}`;
   const mark = (id: string) => `# повтор: ${repeat(id)}\n# specscript ${tools}, модель ${model}\n`;
   for (const f of findings) { f.repeat = repeat(f.guarantee.id); f.draft = f.draft.replace('\n', () => `\n${mark(f.guarantee.id)}`); }
-  return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), truncated: [] as string[], mutants, set: smallSet(drafts, irs), files: new Map(drafts.map((d, i) => [d.id, mark(irs[i].id) + d.filled])), text: (f: Finding) => findingText(ir, f, tz) };
+  return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), truncated: [] as string[], actions: 0, unsearched: [] as { scenario: string; command: string }[], mutants, set: smallSet(drafts, irs), files: new Map(drafts.map((d, i) => [d.id, mark(irs[i].id) + d.filled])), text: (f: Finding) => findingText(ir, f, tz) };
 }
 
 async function main(report: Report, argv: string[], dir: string) {
@@ -700,7 +720,7 @@ async function main(report: Report, argv: string[], dir: string) {
       json: { type: 'boolean' }, scenario: { type: 'string' }, command: { type: 'string' }, seed: { type: 'string' },
       budget: { type: 'string' }, depth: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
       go: { type: 'boolean' }, postgres: { type: 'boolean' }, mutants: { type: 'boolean' }, only: { type: 'string' }, drafts: { type: 'string' },
-      property: { type: 'string', multiple: true }, properties: { type: 'boolean' } } }));
+      property: { type: 'string', multiple: true }, properties: { type: 'boolean' }, 'time-limit': { type: 'string' } } }));
   } catch (e) { throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: (e as Error).message }); }
   if (o.only !== undefined && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--only — вместе с --mutants' });
   if (o.drafts !== undefined && (!o.mutants || existsSync(o.drafts))) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: o.mutants ? `--drafts ${o.drafts}: уже есть — нужен новый каталог` : '--drafts — вместе с --mutants' });
@@ -710,6 +730,10 @@ async function main(report: Report, argv: string[], dir: string) {
   if (o.replay && (o.scenario || o.command || o.seed || o.budget || o.depth)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--replay задаёт сценарий, последовательность и seed' });
   const opt: Options = { seed: integer(o.seed ?? '1', 0xffffffff, '--seed'), budget: integer(o.budget ?? '60', 10000, '--budget'),
     depth: Math.max(1, integer(o.depth ?? '3', 5, '--depth')), command: o.command, scenario: o.scenario, go: !!(o.go || o.postgres) };
+  if (o['time-limit'] !== undefined) {
+    if (o.mutants || o.replay) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--time-limit — для поиска по модели: без --mutants и --replay' });
+    opt.seconds = integer(o['time-limit'], 86400, '--time-limit');   // 0 — без предела
+  }
   const model = await compileModel(report, undefined, 'out/model.ir.json');
   if (!model || report.summary.errors) return;
   const ir = loadIR('out/model.ir.json');
@@ -806,9 +830,23 @@ async function main(report: Report, argv: string[], dir: string) {
     return { replay: true, seed: rp.seed, model: hash, tried: 1, findings: [], skipped: [], reproduced: false };
   }
 
+  hold(ir);
   const files = loadScenarioSet(report, [], ir);
   if (report.summary.errors) return;
   if (opt.command && !ownerOf(ir, opt.command.split('.')[1] ?? '')) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `нет команды ${opt.command}` });
+  // у поиска по свойствам — объём до начала и ход (в stderr): видно, завершится ли он
+  if (opt.properties) {
+    const start = performance.now(), s = (ms: number) => `${Math.round(ms / 1000)} с`;
+    let told = start;
+    opt.progress = (done, all, tried) => {
+      const now = performance.now();
+      if (!done) report.log(`Поиск: действий сценариев ${all}, на каждое — до ${opt.budget} вариаций и до ${opt.budget} цепочек через связанные записи, всего примерно до ${all * 2 * opt.budget}${opt.seconds ? `; предел времени ${opt.seconds} с` : ''}`);
+      else if (now - told >= 15_000 && done < all) {
+        told = now;
+        process.stderr.write(`… действий ${done} из ${all}, последовательностей ${tried}, прошло ${s(now - start)}, осталось примерно ${s((now - start) / done * (all - done))}\n`);
+      }
+    };
+  }
   let mutants: MutantResult[] | undefined, set: { id: string; kills: string[] }[] = [], filled = new Map<string, string>();
   const r = o.mutants ? await exploreMutants(report, ir, files, opt, o.only, tz).then(x => ((mutants = x.mutants), (set = x.set), (filled = x.files), x)) : explore(ir, files, opt, tz);
   if (opt.scenario !== undefined && !r.scenarios && !r.skipped.length && !o.mutants
@@ -870,7 +908,7 @@ async function main(report: Report, argv: string[], dir: string) {
       report.add({ code, source: 'explore', severity: 'error', message }, `✖ ${message}`);
     };
     if (agreedName) {
-      if (!p.checked && opt.command === undefined && opt.scenario === undefined) fault('properties.unchecked', 'ни одной проверки — нужен сценарий с такими записями и связями');
+      if (!p.checked && opt.command === undefined && opt.scenario === undefined && !r.unsearched.length) fault('properties.unchecked', 'ни одной проверки — нужен сценарий с такими записями и связями');
       if (p.given.length) fault('properties.given', `не выполняется уже в исходных данных: ${p.given.join(', ')} — неверны given или само свойство`);
       continue;
     }
@@ -878,9 +916,17 @@ async function main(report: Report, argv: string[], dir: string) {
     if (p.given.length) report.log(`  не выполняется уже в исходных данных: ${p.given.join(', ')} — проверьте given или само свойство`);
   }
   if (properties) report.log(`Предел поиска: цепочки до ${opt.depth} ${opt.depth === 1 ? 'шага' : 'шагов'}, на сценарий — до ${opt.budget} вариаций и до ${opt.budget} цепочек через связанные записи${r.truncated.length ? ` (предел достигнут у ${r.truncated.length} сценариев: увеличьте --budget)` : ''}. «Находок нет» — только в этих пределах`);
+  if (r.unsearched.length) {
+    const byCommand = new Map<string, number>();
+    for (const u of r.unsearched) byCommand.set(u.command, (byCommand.get(u.command) ?? 0) + 1);
+    const top = [...byCommand].sort((a, b) => b[1] - a[1]);
+    const message = `предел времени ${opt.seconds} с достигнут: поиск не завершён у действий сценариев — ${r.unsearched.length} из ${r.actions} (${top.slice(0, 5).map(([c, n]) => `${c} ${n}`).join(', ')}${top.length > 5 ? ` и ещё команд: ${top.length - 5}` : ''})`;
+    report.add({ code: 'explore.limit', source: 'explore', severity: 'warning', message }, `! ${message}`);
+    if (process.env.SPEC_VERIFY_GAPS) appendFileSync(process.env.SPEC_VERIFY_GAPS, `${opt.properties ? 'согласованные свойства' : 'explore'}: ${message}\n`);
+  }
   report.log(`Сценариев команд: ${r.scenarios}; последовательностей: ${r.tried}${opt.go ? `; сверено с Go: ${compared} (${backends.map(([b]) => BACKEND(b)).join(', ')})` : ''}; seed ${opt.seed}; находок: ${r.findings.length}`);
   return { seed: opt.seed, budget: opt.budget, depth: opt.depth, model: hash, scenarios: r.scenarios, tried: r.tried,
-    ...(opt.go ? { backends: backends.map(([b]) => b), compared } : {}), ...(properties ? { properties, truncated: r.truncated } : {}), findings: r.findings, skipped: r.skipped };
+    ...(opt.go ? { backends: backends.map(([b]) => b), compared } : {}), ...(properties ? { properties, truncated: r.truncated } : {}), ...(properties || opt.seconds ? { actions: r.actions } : {}), ...(opt.seconds ? { limit: { seconds: opt.seconds, unsearched: r.unsearched } } : {}), findings: r.findings, skipped: r.skipped };
 }
 
 if (import.meta.main) {

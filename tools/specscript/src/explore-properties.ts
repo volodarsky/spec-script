@@ -7,6 +7,7 @@ import { createCelTyped } from './cel-typed.ts';
 import { withInputs } from './cel-go.ts';
 import { stepDetail } from './check.ts';
 import { nextCommands, type Action } from './explore-inputs.ts';
+import { hold } from './held.ts';
 import { propertyScope } from './expr-scope.ts';
 import { createsOf, DEFAULT_AT, eachesOf, ownerOf, refParams, type CommandScenario, type Dict, type IR, type Scenario } from './lib.ts';
 import type { LoadedScenarios } from './check.ts';
@@ -29,10 +30,14 @@ export function worldAfter(step: Step): World {
   return w;
 }
 
-export function propertyCheck(ir: IR, texts: string[]) {
-  const typed = createCelTyped(withInputs(ir)), kinds = new Set<string>(), shown = new Map<string, Set<string>>();
+// areas — область поиска каждого свойства (commands в spec/properties.yaml): от сценариев каких команд начинать; нет — от всех,
+// которые меняют записи свойства. Проверяются на каждом шаге все свойства, где бы поиск ни начался
+export function propertyCheck(ir: IR, texts: string[], areas: (string[] | undefined)[] = []) {
+  const typed = createCelTyped(withInputs(ir)), kinds = new Set<string>(), own: Set<string>[] = [], shown = new Map<string, Set<string>>();
   const show = (type: string, field: string) => { if (ir.aggregates[type]?.fields[field]) (shown.get(type) ?? shown.set(type, new Set()).get(type)!).add(field); };
   const properties = [...new Set(texts)].map((text): Property => {
+    const mine = new Set<string>();
+    own.push(mine);
     const m = /^\s*([A-Za-z_]\w*)\s*:\s*([\s\S]*\S)\s*$/.exec(text);
     if (!m) return bad(`нужно «Агрегат: условие», получено «${text}»`);
     const [, aggregate, written] = m as unknown as [string, string, string], agg = ir.aggregates[aggregate];
@@ -42,26 +47,43 @@ export function propertyCheck(ir: IR, texts: string[]) {
       expr = expandRules(written, (agg as any).rules ?? {});
       const scope = propertyScope(withInputs(ir), aggregate), r = typed.resolve(expr, scope, { k: 'bool' });
       if (r.type.k !== 'bool') return bad(`«${written}» — не условие (нужно да или нет)`);
-      kinds.add(aggregate);
+      mine.add(aggregate);
       const target = (name: string) => agg.relations?.[name]?.aggregate ?? agg.hasMany?.[name]?.aggregate;
-      for (const name of r.roots.keys()) if (target(name)) kinds.add(target(name)!);
-      for (const s of r.steps) { if (s.target) kinds.add(s.target); show(s.owner, s.member); }
-      for (const rel of Object.values(agg.relations ?? {})) if (rel.field && kinds.has(rel.aggregate)) show(aggregate, rel.field);
+      for (const name of r.roots.keys()) if (target(name)) mine.add(target(name)!);
+      for (const s of r.steps) { if (s.target) mine.add(s.target); show(s.owner, s.member); }
+      for (const rel of Object.values(agg.relations ?? {})) if (rel.field && mine.has(rel.aggregate)) show(aggregate, rel.field);
+      for (const k of mine) kinds.add(k);
     } catch (e) { if (e instanceof InputError) throw e; return bad(`«${written}»: ${(e as Error).message}`); }
     return { id: `${aggregate}: ${written}`, aggregate, expr };
   });
   // команда может нарушить свойство, если сама, вызовами или созданием меняет записи его видов
-  const reach = new Map<string, boolean>();
-  const affects = (command: string): boolean => {
-    if (reach.has(command)) return reach.get(command)!;
-    reach.set(command, false);   // цикл вызовов
-    const type = ownerOf(ir, command), branches = (type && ir.aggregates[type]!.commands[command]?.branches) || [];
-    const hit = kinds.has(type ?? '') || branches.some(b => createsOf(b).some(c => kinds.has(c.aggregate))
-      || [...(b.invokes ?? []), ...eachesOf(b)].some(i => affects(i.command)));
-    reach.set(command, hit);
-    return hit;
+  const reaching = (kinds: ReadonlySet<string>) => {
+    const reach = new Map<string, boolean>();
+    const affects = (command: string): boolean => {
+      if (reach.has(command)) return reach.get(command)!;
+      reach.set(command, false);   // цикл вызовов
+      const type = ownerOf(ir, command), branches = (type && ir.aggregates[type]!.commands[command]?.branches) || [];
+      const hit = kinds.has(type ?? '') || branches.some(b => createsOf(b).some(c => kinds.has(c.aggregate))
+        || [...(b.invokes ?? []), ...eachesOf(b)].some(i => affects(i.command)));
+      reach.set(command, hit);
+      return hit;
+    };
+    return affects;
   };
-  const sim = createSimulator({ ...ir, properties } as IR);
+  const areaOf = (names: string[], affects: (command: string) => boolean) => new Set(names.flatMap(name => {
+    const [type, command, ...rest] = name.split('.') as [string, string?], agg = ir.aggregates[type];
+    if (!agg || rest.length || (command !== undefined && !agg.commands[command])) return bad(`commands: нет ${command === undefined ? 'вида' : 'команды'} ${name}`);
+    const found = (command === undefined ? Object.keys(agg.commands) : [command]).filter(affects);
+    return found.length ? found : bad(`commands: ${name} не меняет записей свойства`);
+  }));
+  const searches = properties.map((_, i) => {
+    const all = reaching(own[i]!), names = areas[i];
+    if (!names) return all;
+    const area = areaOf(names, all);
+    return (command: string) => area.has(command);
+  });
+  const affects = (command: string) => searches.some(f => f(command));
+  const sim = createSimulator(hold({ ...ir, properties } as IR));
   const results: PropertyResult[] = properties.map(p => ({ property: p.id, checked: 0, unverified: 0, reasons: [], given: [], initial: { checked: 0, unverified: 0, reasons: [] } }));
   const unknown = (r: { unverified: number; reasons: string[] }, why: string) => { r.unverified++; if (!r.reasons.includes(why) && r.reasons.length < 5) r.reasons.push(why); };
   const test = (world: World, p: Property, id: string, at: string): boolean | string => {

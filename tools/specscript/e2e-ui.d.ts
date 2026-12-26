@@ -3,6 +3,26 @@
 //   import type { UiAdapter } from '@specdev/specscript/e2e-ui'
 //   export default { … } satisfies UiAdapter<Page>
 
+/** Запись: id, статус (под именем своего поля) и заданные поля. */
+export type UiState = Record<string, any>
+
+/** then сценария в разобранном виде. В YAML created — запись по видам, здесь — список. */
+export interface UiThen {
+  /** код отказа; остальных полей тогда нет */
+  error?: string
+  /** изменённые записи по видам: a.then.states.Invoice[0].status */
+  states: Record<string, UiState[]>
+  /** созданные записи по порядку; nth — какая по счёту своего вида, с нуля: a.then.created.find(c => c.type === 'Visit')?.data */
+  created: { type: string; data: UiState; nth: number }[]
+  events: { name: string; data?: Record<string, any> }[]
+  /** уведомления по порядку; нет ключа — сценарий их не проверяет */
+  notified?: { to: string; text: string; link?: string; key?: string }[]
+  /** ключи снятых уведомлений */
+  withdrawn?: string[]
+  /** что осталось как до действия */
+  unchanged?: { records: { type: string; id?: string; fields: string[] | 'all' }[]; others?: true }
+}
+
 /** Действие сценария: команда одного шага. */
 export interface UiAction {
   scenario: string
@@ -16,8 +36,10 @@ export interface UiAction {
   args: Record<string, any>
   /** id записи, над которой команда; у создания — нет */
   target?: string
-  given: Record<string, Record<string, any>[]>
-  then: Record<string, any>
+  /** исходные записи по видам, как их видит прогон: образцы и наборы (use) уже раскрыты. a.given.Clinic?.[0].name */
+  given: Record<string, UiState[]>
+  /** ожидаемый итог — уже разобранный, а не в записи YAML. При ожидаемом отказе в нём только error */
+  then: UiThen
   /** код ожидаемого отказа */
   error?: string
 }
@@ -45,6 +67,13 @@ export interface UiAdapter<Page = any> {
   dist: string
   /** переменные, с которыми main проекта отдаёт эти экраны (--main) */
   env?(dist: string): Record<string, string>
+  /**
+   * С чем экраны зовут API сверх путей сервиса, например '/api', если у проекта этот префикс снимает прокси.
+   * Прогон снимает его в браузере: отдельная сборка экранов не нужна.
+   */
+  apiPrefix?: string
+  /** сколько ждать экран, запрос команды и каждую проверку see, мс; по умолчанию 7000 */
+  timeout?: number
   /** чем открывать: по умолчанию установленный Chrome */
   channel?: string
   locale?: string

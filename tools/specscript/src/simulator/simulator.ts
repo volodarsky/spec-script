@@ -2,6 +2,7 @@
 // уведомления, запросы к представлениям, сводки и чтение по id — как в Go.
 // Проверку сценариев (then, покрытие) делает check.ts.
 import { tracer } from '../trace.ts';
+import { once } from '../held.ts';
 import { loadProfile, buildRel, extraReserved } from '../rel.ts';
 import {
   cel, modelValues, transitionSources, givenProblems, instantiate, decide, branchesOf, createsOf, intRange, NORMALIZE, setJsonFields, dateOf,
@@ -92,9 +93,9 @@ export function stored(agg: Aggregate, state: Dict): Dict {
   return out;
 }
 export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new Set()) {
-  const { celValue, resultInteger, withDerived } = modelValues(ir);
+  const { celValue, resultInteger, withDerived } = once(ir, 'values', () => modelValues(ir));
   // что читают выражения модели — по общим областям имён (expr-scope.ts): какие связи загрузить, как в Go
-  const idx = expressionIndex(ir);
+  const idx = once(ir, 'expressions', () => expressionIndex(ir));
   // @number: номера по порядку в пределах сценария — как в Go-тестах (хранилище пустое, последовательность с 1); год — текущий
   let NUMSEQ = new Map<string, number>();
   // Выданные id и номера (1.12.1): Go не возвращает id при откате (последовательность Postgres, счётчик тестовых id),
@@ -112,15 +113,15 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     }
     return state;
   };
-  const KINDS = idKinds(ir);
-  const EXTRA_RESERVED = loadProfile().storage?.kind === 'postgres' ? extraReserved(buildRel(ir, loadProfile())) : {};
+  const profile = once(ir, 'profile', () => loadProfile()), KINDS = idKinds(ir, profile);
+  const EXTRA_RESERVED = profile.storage?.kind === 'postgres' ? once(ir, 'reserved', () => extraReserved(buildRel(ir, profile))) : {};
   const reservedIn = (agg: string, v: unknown): string[] => {
     const r = EXTRA_RESERVED[agg];
     return r && v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).filter(k => k in r.keys) : [];
   };
   const reservedText = (agg: string, k: string) => `ключ «${k}» занят полем модели ${EXTRA_RESERVED[agg].keys[k]} (storage.tables.${agg}.extra)`;
   // id в сообщении — как они записаны в сценарии (kno_case_1); у числа — подписью в скобках
-  const PREFIX = idPrefixes(ir);
+  const PREFIX = idPrefixes(ir, profile);
   // id домена -> как его пишут в сценарии (kno_case_1): по виду агрегата
   const asWritten = (type: string | undefined, id: unknown): string => {
     const n = type && PREFIX[type] ? idNumber(KINDS[type], String(id)) : undefined;
@@ -195,7 +196,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   // сами связанные агрегаты (на два шага от агрегата контекста: как загрузчики в Go).
   // Вложенная команда получает свой загрузчик, не меняя окружение родительской команды.
   const nameOf = new Map<Aggregate, string>(Object.entries(ir.aggregates).map(([n, a]) => [a, n]));
-  const types = createCelTyped(ir);
+  const types = once(ir, 'types', () => createCelTyped(ir));
   // relations — имена связей, к которым выражения обращаются как к полю связанного агрегата
   // missing — команда (R10): связь по полю без записи — метка Missing (NotFound при обращении, как загрузчик в Go);
   // представления и уведомления — как раньше (связи нет — поля нет)
@@ -278,7 +279,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       }
       const status = data[agg.stateField];
       if (!agg.fields[agg.stateField].values!.includes(status)) { problem(`given: у ${type} неизвестный статус «${status}»`); ok = false; continue; }
-      if (!reachable(agg).has(status)) { problem(`given: ${type}.${status} недостижим`); ok = false; }
+      if (!once(ir, `reachable ${type}`, () => reachable(agg)).has(status)) { problem(`given: ${type}.${status} недостижим`); ok = false; }
       // пропущенные обязательные поля — нули, как у структуры Go (0, false, "", []); образец и given — поверх
       const s = { ...zeroState(agg), ...instantiate(agg, status, data) };
       const missing = [...givenProblems(agg, type, s), ...completeNested(agg.fields, s, type)];
@@ -487,14 +488,14 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const PLANS = new Map<string, CommandPlan>();
   const planOf = (type: string, cmd: string) => {
     const k = `${type}.${cmd}`;
-    if (!PLANS.has(k)) PLANS.set(k, checkedPlan(ir, type, cmd, idx));
+    if (!PLANS.has(k)) PLANS.set(k, once(ir, `plan ${k}`, () => checkedPlan(ir, type, cmd, idx)));
     return PLANS.get(k)!;
   };
   function runPlan(world: World, type: string, id: string | undefined, cmdName: string, args0: Dict, actor: Dict, at: { ruled: boolean }): Outcome {
     const agg = ir.aggregates[type], cmd = agg.commands[cmdName], factory = !!cmd.factory, plan = planOf(type, cmdName);
     const op = `${type}.${cmdName}`;
     let args = args0, input: Dict = {}, state: Dict = {}, c: Dict | undefined;
-    const { loads, relations } = idx.command(type, cmdName);
+    const { loads, relations } = once(ir, `command ${type}.${cmdName}`, () => idx.command(type, cmdName));
     const full = loader(world, relations, true);
     // переменные CEL: связи читаются при первом обращении (Missing — NotFound тогда же)
     const context = (): Dict => {

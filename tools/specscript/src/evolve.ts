@@ -649,7 +649,8 @@ export function planApi(old: any, cur: any): { breaking: string[]; compatible: s
         const y0 = news.get(id);
         if (!y0) { breaking.push(`${k(x0)} удалён`); continue; }
         annotationChanges(k(x0), x0.schema, y0.schema, breaking, compatible);
-        const x = { ...x0, schema: noScale(x0.schema) }, y = { ...y0, schema: noScale(y0.schema) };
+        const plain = (s: any) => s && { ...noScale(s), description: undefined };   // пояснение — не форма параметра
+        const x = { ...x0, schema: plain(x0.schema) }, y = { ...y0, schema: plain(y0.schema) };
         // входной параметр: новые допустимые значения перечисления старых клиентов не ломают (X-Actor с новой ролью)
         const noEnum = (s: any) => JSON.stringify({ ...s, enum: undefined });
         const widened = Array.isArray(x.schema?.enum) && Array.isArray(y.schema?.enum) && noEnum(x.schema) === noEnum(y.schema)
@@ -771,10 +772,10 @@ function annotationChanges(k: string, os: any, ns: any, breaking: string[], comp
   unitChange(k, os, ns, breaking, compatible);
   if (os?.items && ns?.items) annotationChanges(`${k}[]`, os.items, ns.items, breaking, compatible);
 }
-// схема без x-scale (и его пояснения) и x-unit на каждом уровне items — для сравнения физической формы
+// схема без x-scale (и его пояснения), x-unit и x-normalized на каждом уровне items — для сравнения физической формы
 // (аннотации сравнивает annotationChanges; format, enum, обязательность и ограничения остаются)
 const noScale = (sc: any): any => (!sc || typeof sc !== 'object' || Array.isArray(sc) ? sc
-  : { ...sc, 'x-scale': undefined, 'x-unit': undefined, ...(sc['x-scale'] !== undefined ? { description: undefined } : {}),
+  : { ...sc, 'x-scale': undefined, 'x-unit': undefined, 'x-normalized': undefined, ...(sc['x-scale'] !== undefined ? { description: undefined } : {}),
     ...(sc.items ? { items: noScale(sc.items) } : {}) });
 
 // В снимках до 1.20 включительно сервер и SDK принимали null для необязательного
@@ -808,7 +809,9 @@ function compareSchemas(olds: any, curs: any, isReq: (name: string) => boolean, 
       const np = ns.properties?.[prop], k = `${prefix}${name}.${prop}`;
       if (!np) { breaking.push(`${k}: поле удалено`); continue; }
       annotationChanges(k, op, np, breaking, compatible);
-      if (shape(op) === shape(np) && limits(op) !== limits(np)) compatible.push(`${k}: ограничения ввода изменились`);
+      // в снимке до 1.73 x-normalized нет вовсе: появление поля — новая запись прежнего правила, а не его изменение
+      const after = op['x-normalized'] && JSON.stringify(op['x-normalized']) !== JSON.stringify(np['x-normalized']);
+      if (shape(op) === shape(np) && (limits(op) !== limits(np) || after)) compatible.push(`${k}: ограничения ввода изменились`);
       if (shape(op) !== shape(np)) {
         const looser = req ? types(np).includes('null') && !types(op).includes('null') : false;
         if (looser && shape({ ...op, type: undefined }) === shape({ ...np, type: undefined })) compatible.push(`${k}: может быть null`);
@@ -907,7 +910,11 @@ export function plan(): Plan & { first: boolean; same: boolean; unrecorded?: boo
   const marks = (r: any) => r?.tables.flatMap((t: Table) => t.columns).filter((c: Column) => c.struct) ?? [];
   const unmarked = !marks(snap.rel).length && marks(cur.rel).length, relOf = structuredClone(cur.rel);
   if (unmarked) for (const c of marks(relOf)) delete c.struct;
-  const same = (['rel', 'openapi', 'events'] as const).every(k => JSON.stringify(canon(noDoc(snap[k]))) === JSON.stringify(canon(noDoc(k === 'rel' ? relOf : cur[k]))));
+  // x-normalized (1.73) в снимках прежних версий нет: обновление инструментов — не изменение контракта
+  const before173 = !JSON.stringify(snap.openapi ?? {}).includes('"x-normalized"');
+  const known = (v: any): any => !before173 || !v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(known)
+    : Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'x-normalized').map(([k, x]) => [k, known(x)]));
+  const same = (['rel', 'openapi', 'events'] as const).every(k => JSON.stringify(canon(noDoc(snap[k]))) === JSON.stringify(canon(noDoc(k === 'rel' ? relOf : k === 'openapi' ? known(cur[k]) : cur[k]))));
   const schema = snap.rel && cur.rel ? planSchema(snap.rel, cur.rel, decisions) : { sql: [], problems: [] };
   const http = planApi(snap.openapi, cur.openapi), events = planEvents(snap.events, cur.events);
   const api = { breaking: [...http.breaking, ...events.breaking], compatible: [...http.compatible, ...events.compatible] };
