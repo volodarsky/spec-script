@@ -1,6 +1,7 @@
 package specrt
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 )
@@ -81,6 +82,40 @@ func Cached[T any](get func(id string) (*T, error)) func(id string) (*T, error) 
 		seen[id] = x
 		return x, nil
 	}
+}
+
+// Peeker — чтение без блокировки: по одной и пачкой (каких нет — пропущены).
+type Peeker[T any] interface {
+	Peek(ctx context.Context, id string) (*T, error)
+	PeekMany(ctx context.Context, ids []string) ([]*T, error)
+}
+
+// PeekAll — записи списка id (связь @refs) одним запросом: в порядке списка, повтор id — повтор записи. Чего пачка не вернула,
+// читается отдельно: нет записи — тот же отказ, что у Peek, на первой такой по порядку.
+func PeekAll[T any](ctx context.Context, repo Peeker[T], ids []string, idOf func(*T) string) ([]T, error) {
+	found := make(map[string]*T, len(ids))
+	if len(ids) > 1 {
+		xs, err := repo.PeekMany(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		for _, x := range xs {
+			found[idOf(x)] = x
+		}
+	}
+	list := make([]T, 0, len(ids))
+	for _, id := range ids {
+		x := found[id]
+		if x == nil {
+			var err error
+			if x, err = repo.Peek(ctx, id); err != nil {
+				return nil, err
+			}
+			found[id] = x
+		}
+		list = append(list, *x)
+	}
+	return list, nil
 }
 
 // Loader — связанный агрегат по id для выражений: читается один раз, сбой чтения прерывает вычисление.

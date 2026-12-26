@@ -534,15 +534,7 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 	appointment := specrt.Lazy(func() (*Appointment, error) { return st.Appointments().Get(ctx, x.AppointmentID) }) // @ref appointment
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })                    // @ref clinic
 	services := specrt.Lazy(func() ([]PriceItem, error) {                                                           // @refs services
-		list := make([]PriceItem, 0, len(x.ServiceCodes))
-		for _, rid := range x.ServiceCodes {
-			r, err := st.PriceItems().Peek(ctx, rid)
-			if err != nil {
-				return nil, err
-			}
-			list = append(list, *r)
-		}
-		return list, nil
+		return specrt.PeekAll(ctx, st.PriceItems(), x.ServiceCodes, func(r *PriceItem) string { return r.ID })
 	})
 	// Visit.Complete.@guard.NotClinicVet: clinicVet
 	if !(slices.Contains(clinic().VetIds, actor.ID)) {

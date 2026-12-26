@@ -36,7 +36,7 @@ test('сценарий и шаг: чужой сценарий и неодноз�
 });
 
 const skip = spawnSync('go', ['version']).status !== 0 ? 'нет Go' : !process.env.SPEC_PG_URL && spawnSync('docker', ['info']).status !== 0 ? 'нет Postgres' : false;
-test('замер на ветклинике: успех, отказ шага, повторяющийся запрос; временная база убрана', { skip }, async () => {
+test('замер на ветклинике: успех, отказ шага, списки — одним запросом; временная база убрана', { skip }, async () => {
   const validate: { (x: unknown): boolean; errors?: unknown } = new Ajv().compile(JSON.parse(readFileSync(join(TOOLS, 'docs/cli-report-v1.schema.json'), 'utf8')));
   const cost = (...a: string[]) => new Promise<any>((ok, bad) => {
     const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'explain', ...a, '--postgres', '--rounds', '3', '--json'], { cwd: VET });
@@ -55,7 +55,7 @@ test('замер на ветклинике: успех, отказ шага, п�
   assert.deepEqual(pay.result.operation.locks.map((p: any) => p.map((l: any) => l.aggregate)), [['Invoice']]);
   assert.equal(flow.result.cost.code, 422);
   assert.deepEqual([what(flow.result.cost.command).filter((s: string) => s.startsWith('write')), what(flow.result.cost.rest)], [[], ['write journal']]);
-  assert.ok(complete.result.cost.command.repeats.some((r: any) => /FROM dict_service/.test(r.sql) && r.times === 2), 'услуги прейскуранта — по одной');
+  assert.equal(what(complete.result.cost.command).filter((s: string) => s === 'read dict_service').length, 1, 'две услуги прейскуранта — одним запросом');
   assert.equal(what(complete.result.cost.command).filter((s: string) => s === 'write invoice_lines').length, 1, 'две строки счёта — одним запросом');
   // место модели у каждого запроса команды: чему понадобилась связь, вызванная команда, создание
   const placed = (p: any) => p.statements.filter((s: any) => s.what !== 'transaction');

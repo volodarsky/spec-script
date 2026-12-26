@@ -131,7 +131,7 @@ export function placeReader(ir: IR, root: string, read = (file: string) => readF
     for (let i = f.line - 2, depth = indent(out[0]); i >= 0 && depth > 0; i--) if (all[i].trim() && indent(all[i]) < depth) { depth = indent(all[i]); out.push(all[i]); }
     return out;
   };
-  const linkOf = (xs: string[]) => { for (const x of xs) { const m = /^\t*(\w+) := specrt\.(?:Lazy|Loader)\(/.exec(x); if (m) return /\/\/ @refs? (\S+)/.exec(x)?.[1] ?? m[1]; } };
+  const linkOf = (xs: string[]) => { for (const x of xs) { const m = /^\t*(\w+) := specrt\.(?:Lazy|Loader|ListLoader)\(/.exec(x); if (m) return /\/\/ @refs? (\S+)/.exec(x)?.[1] ?? m[1]; } };
   const useOf = (f: Frame): string | undefined => {
     const all = lines(f.file), own = all[f.line - 1] ?? '';
     for (let i = f.line - 1; i >= Math.max(0, f.line - 4); i--) { const m = /\/\/ (\w+\.(?:\w+\.)?@(?:guard|readGuard)[^\s:]*):/.exec(all[i]); if (m) return m[1]; if (i < f.line - 1 && !/^\s*\/\//.test(all[i])) break; }

@@ -7,7 +7,7 @@
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
 import { siteAddresses } from './addresses.ts';
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, heldAggregates, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -492,7 +492,9 @@ for (const [name, a] of aggs) {
         // блокировка (Get) — у связанного, которого команда меняет (invokes); для правил — чтение без блокировки (Peek)
         const lock = deps.invoked.has(rn) ? 'Get' : c.hold?.includes(rn) ? 'Hold' : 'Peek';
         const src = r.param ? `in.${pascal(r.param)}` : `x.${pascal(r.field!)}`;
-        if (r.many) // @refs: список агрегатов (значения — для чтения в CEL)
+        if (r.many && lock === 'Peek') // @refs: список агрегатов (значения — для чтения в CEL), одним запросом
+          s += `\t${goName(rn)} := ${RT}.Lazy(func() ([]${r.aggregate}, error) { // @refs ${rn}\n\t\t${peekAll(r.aggregate, src)}\n\t})\n`;
+        else if (r.many)
           s += `\t${goName(rn)} := ${RT}.Lazy(func() ([]${r.aggregate}, error) { // @refs ${rn}\n` +
             `\t\tlist := make([]${r.aggregate}, 0, len(${src}))\n` +
             `\t\tfor _, rid := range ${src} {\n` +

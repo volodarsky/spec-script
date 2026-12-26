@@ -1,5 +1,6 @@
 // Строки списка записи вставляются одним запросом (1.76.0): колонка — массивом. Значения всех типов, пустые и ссылки возвращаются
-// такими же, запись на несуществующую ссылку — отказ, а не пропавшая строка. node --test src/list-insert.test.ts
+// такими же, запись на несуществующую ссылку — отказ, а не пропавшая строка. Связанные записи по списку id (@refs, 1.77.0) читаются
+// тоже одним запросом: в порядке списка, с повторами; нет записи — NotFound. node --test src/list-insert.test.ts
 // Нужны Go и SPEC_PG_URL (у каждого проекта своя схема).
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -110,6 +111,23 @@ func TestListInsert(t *testing.T) {
 	}
 	if got := read(); len(got.Lines)+len(got.Words) != 0 {
 		t.Fatalf("очистка: %+v", got)
+	}
+	peek := func(ids ...string) (got []string, err error) {
+		err = f.Do(ctx, func(st domain.Store) error {
+			xs, err := specrt.PeekAll(ctx, st.Parts(), ids, func(p *domain.Part) string { return p.ID })
+			got = specrt.Map(xs, func(p domain.Part) string { return p.ID })
+			return err
+		})
+		return got, err
+	}
+	want := []string{"PART2", "PART1", "PART2"}
+	if got, err := peek(want...); err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("связанные: %v, %v", got, err)
+	}
+	for _, bad := range []string{NOWHERE, "не ключ", ""} {
+		if _, err := peek("PART1", bad, "PART2"); !errors.Is(err, specrt.ErrNotFound) {
+			t.Fatalf("нет записи %q: %v", bad, err)
+		}
 	}
 }
 `;

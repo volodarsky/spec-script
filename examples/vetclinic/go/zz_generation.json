@@ -60,7 +60,7 @@
     "domain/vaccination/zz_commands.go": "37e97b1e92e0c2e916be42710215ba756b0d22e0860f7a98ada0c94f17ab2d4b",
     "domain/vaccination/zz_read.go": "c0c3745bae12913e085251527234cfccaf528fece14d09997bc09a60387886a1",
     "domain/vaccination/zz_views.go": "3790ac798a1ce64314fbb442561051535fa9f861fff6ec082fa463044ac0873c",
-    "domain/visit/zz_commands.go": "58bfe21993c1e4e5ae62e5c4278ad7e8410d64bfbd5968cb045a0579606142cd",
+    "domain/visit/zz_commands.go": "d1d9309a2885fc198d47aec3bf25b8a3f422504cbefc1ea5304e95c61bdc700c",
     "domain/visit/zz_read.go": "b28e250f37d46a97f5f49358114487a4dc3a04dbd067393fbb485f560384371b",
     "domain/visit/zz_views.go": "05e07680945e5fe9b4da260b2f3b75da4d5f492dc48f479937479fff422494d3",
     "domain/zz_aliases.go": "3bce3f7f09e140aa15c1ad78f5bb41d160653f823b91ee51f933ee7b36fde1ec",
