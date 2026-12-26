@@ -54,16 +54,18 @@ const shape = (x: Allowed, s: Schema) => (onlyNull(x) ? 'только null' : `$
 const UNKNOWN = ['allOf', 'anyOf', 'oneOf', 'not', 'if', 'patternProperties', 'dependencies', 'dependentRequired', 'dependentSchemas', 'contains', 'propertyNames', 'prefixItems'];
 const NOTES = new Set(['description', 'title', 'examples', 'default', 'deprecated', 'readOnly', 'writeOnly', '$comment', '$id', '$schema']);
 const anything = (s: Schema) => Object.keys(s).every(k => NOTES.has(k) || k.startsWith('x-'));
+const MEANING = [['x-unit', 'единица'], ['x-scale', 'знаков после запятой']] as const;
 const DEPTH = 100, PAIRS = 20_000;
 
 /** Что получатель не примет из того, что отправитель вправе прислать; unread — что сверить не удалось. */
-function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node): { problems: string[]; unread: Unread[] } {
-  const problems: string[] = [], unread: Unread[] = [], active = new Set<string>();
+function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node): { problems: string[]; unread: Unread[]; vague: string[] } {
+  const problems: string[] = [], unread: Unread[] = [], vague: string[] = [], active = new Set<string>();
   const sides = { a: { doc: from.doc, who: { service: from.service, ...(from.file ? { file: from.file } : {}), operation: from.operation, message: from.message, topic: from.topic } },
     b: { doc: to.doc, who: { service: to.service, ...(to.file ? { file: to.file } : {}), operation: to.operation, message: message.id, topic: to.topic } } };
   let pairs = 0;
   // схема поля; { oneOf: [X, { type: null }] } — это X, где бывает null
-  const side = (name: 'a' | 'b', n: Node): { node: Node; value: Schema; may: Allowed } | undefined => {
+  type Side = { node: Node; value: Schema; may: Allowed; around?: Schema };   // around — обёртка: единица может быть записана на ней
+  const side = (name: 'a' | 'b', n: Node): Side | undefined => {
     const { doc, who } = sides[name];
     const r = attempt(who, () => {
       const x = schema(doc, n);
@@ -77,7 +79,7 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
         if (beside) stop('unsupported', x.at, `${key} вместе с ${beside} не сверяется`);
         const may = allowedBy(rest[0].value);
         // oneOf — ровно один вариант: null, который подходит обоим, не подходит вовсе
-        return { node: rest[0], value: rest[0].value as Schema, may: { ...may, nullable: key === 'anyOf' || !may.nullable } };
+        return { node: rest[0], value: rest[0].value as Schema, around: x.value as Schema, may: { ...may, nullable: key === 'anyOf' || !may.nullable } };
       }
       return { node: x, value: x.value as Schema, may: allowedBy(x.value) };
     });
@@ -112,6 +114,12 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
         else if (extra.length) problems.push(`${name}: получатель не знает значений ${extra.join(', ')}`);
       }
     }
+    // то же целое с другой единицей или масштабом — другое значение: форма сходится, а смысл нет (D5 плана 1.70)
+    for (const [key, label] of MEANING) {
+      const [own, need] = [a, b].map(z => z.value[key] ?? z.around?.[key]);
+      if (own !== undefined && need !== undefined && own !== need) problems.push(`${name}: ${label} у отправителя — ${own}, у получателя — ${need}`);
+      else if ((own === undefined) !== (need === undefined)) vague.push(`${name} (${label} ${own ?? need} — только у ${own === undefined ? 'получателя' : 'отправителя'})`);
+    }
     if (a.may.nullable && !b.may.nullable) problems.push(`${name}: приходит null, а получатель его не принимает`);
     if (onlyNull(a.may)) return;
     active.add(pair);
@@ -138,18 +146,18 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
     active.delete(pair);
   };
   compare(a, b, '', 0);
-  return { problems, unread };
+  return { problems, unread, vague };
 }
 
-type Tried = { message: Message; problems: string[]; unread: Unread[] };
+type Tried = { message: Message; problems: string[]; unread: Unread[]; vague: string[] };
 /** Один вариант приёма: формат и данные. */
 function tryMessage(s: Sent, t: Taken, m: Message): Tried {
   const unread = [...[s.body, m.body].flatMap(x => (x.ok ? [] : [x.problem])), ...s.damage, ...m.damage];
-  if (!s.body.ok || !m.body.ok) return { message: m, problems: [], unread };
+  if (!s.body.ok || !m.body.ok) return { message: m, problems: [], unread, vague: [] };
   const [a, b] = [s.body.value, m.body.value], d = differences(s, t, m, a.data, b.data);
   const form = a.envelope === b.envelope ? [] : [a.envelope ? 'приходит конверт, а получатель ждёт только данные: format: envelope у получателя или format: data у отправителя'
     : 'приходят только данные, а получатель ждёт конверт: format: data у получателя или format: envelope у отправителя'];
-  return { message: m, problems: [...form, ...d.problems], unread: [...unread, ...d.unread] };
+  return { message: m, problems: [...form, ...d.problems], unread: [...unread, ...d.unread], vague: d.vague };
 }
 
 export function eventRoutes(contracts: (Contract | Prepared)[]): Routes {
@@ -176,6 +184,7 @@ export function eventRoutes(contracts: (Contract | Prepared)[]): Routes {
       const type = best.message.type;
       if (type === undefined && new Set(here.map(event)).size > 1) notes.push(`в теме ${new Set(here.map(event)).size} вида событий, а type не задан: команда получит каждое`);
       if (t.record && s.key && s.key !== t.record) notes.push(`ключ сообщения — ${s.key}, а запись выбирает ${t.record}: порядок сообщений одной записи не гарантирован`);
+      if (best.vague.length) notes.push(`смысл чисел не сверен: ${best.vague.join('; ')}`);
       if (fit.length > 1 && best.problems.length) notes.push(`вариантов приёма ${fit.length}, не подходит ни один; показан ${best.message.id}`);
       routes.push({ ...head(best.message), status: best.problems.length ? 'mismatch' : 'ok', problems: best.problems, notes });
     }

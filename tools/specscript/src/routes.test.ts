@@ -386,6 +386,23 @@ test('null и обязательность — отдельно: каждое з
   assert.deepEqual([order(v(int, int), v(maybe, maybe)), order(v(maybe, maybe), v(int, int))], [['receiver-first'], ['sender-first']]);
 });
 
+test('единица и масштаб: та же форма с другим смыслом — не «сошлось»; названы одной стороной — предупреждение (D5 плана 1.70)', () => {
+  const o = (x: any) => ({ type: 'object', required: ['x'], properties: { x } }), n = (more: any = {}) => ({ type: 'integer', ...more }), rub = n({ 'x-unit': 'ruble' }), kop = n({ 'x-unit': 'kopeck' });
+  const got = (a: any, b: any) => { const r = between(external(o(a)), receiver(o(b))).routes[0]; return [r.status, ...r.problems, ...r.notes]; };
+  assert.deepEqual(got(rub, kop), ['mismatch', 'x: единица у отправителя — ruble, у получателя — kopeck']);
+  assert.deepEqual(got(n({ 'x-scale': 2 }), n({ 'x-scale': 3 })), ['mismatch', 'x: знаков после запятой у отправителя — 2, у получателя — 3']);
+  assert.deepEqual([got(kop, kop), got(n(), n()), got(kop, {})], [['ok'], ['ok'], ['ok']]);
+  assert.deepEqual(got(kop, n()), ['ok', 'смысл чисел не сверен: x (единица kopeck — только у отправителя)']);
+  assert.deepEqual(got(n(), n({ 'x-scale': 2 })), ['ok', 'смысл чисел не сверен: x (знаков после запятой 2 — только у получателя)']);
+  // необязательное значение: единица — внутри варианта или на обёртке; список — у элемента
+  const maybe = (x: any, more: any = {}) => ({ anyOf: [x, { type: 'null' }], ...more });
+  for (const a of [maybe(rub), maybe(n(), { 'x-unit': 'ruble' })]) assert.equal(got(a, maybe(kop))[0], 'mismatch', JSON.stringify(a));
+  assert.deepEqual(got({ type: 'array', items: rub }, { type: 'array', items: kop })[1], 'x[]: единица у отправителя — ruble, у получателя — kopeck');
+  // обе стороны перешли на другую единицу: сообщения, уже лежащие в теме, новый получатель понял бы неверно
+  const v = (x: any) => [{ service: 'a', doc: external(o(x)) }, { service: 'b', doc: receiver(o(x)) }];
+  assert.deepEqual(upgrades(v(kop), v(rub)).map(u => [u.order, Object.values(u.fits).join(' ')]), [['transition', 'ok mismatch mismatch ok']]);
+});
+
 test('выбранная схема прочитана целиком: битая ссылка видна, куда бы сверка ни дошла (R5 плана 1.70)', () => {
   const lost = { type: 'object', properties: { lost: { $ref: '#/missing' } } }, any = { type: 'object' };
   const seen = (x: ReturnType<typeof between>) => [x.routes.map(r => r.status), x.unchecked.map(u => [u.operation, u.at, u.ref])];
