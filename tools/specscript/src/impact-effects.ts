@@ -2,15 +2,15 @@
 // этого следует — отказы, роли, переходы, записи, колонки, события; обратный путь — от колонки к полям.
 // Где кончается анализ, сказано явно (limits): код impl/, внешние правила, SQL проекта, обработчики событий.
 import type { IR } from './lib.ts';
-import { agentParams, createsOf, eachesOf } from './lib.ts';
+import { agentParams } from './lib.ts';
 import type { Rel } from './rel.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { exprSites } from './expr-sites.ts';
 import type { ResolvedExpr } from './expr-scope.ts';
 import { freeIdentifiers } from './dependencies.ts';
 import { siteAddresses } from './addresses.ts';
-import { ruleCall, relOrMany } from './cel-go.ts';
-import { branchEmissions } from './events.ts';
+import { ruleCall } from './cel-go.ts';
+import { directEffects } from './effects.ts';
 
 export type SiteKind = 'command' | 'derived' | 'invariant' | 'check' | 'view' | 'read' | 'index';
 // правило и поле могут называться одинаково: тогда у правила — полное имя
@@ -18,8 +18,6 @@ export const ruleNode = (ir: IR, type: string, rule: string) => {
   const a = ir.aggregates[type];
   return Object.hasOwn(a.fields, rule) || Object.hasOwn(a.derived ?? {}, rule) ? `${type}.@rule.${rule}` : `${type}.${rule}`;
 };
-// поля, которые при создании записи заполняет сам сервис: номер по шаблону (@number)
-export const numberedFields = (ir: IR, type: string) => Object.entries<any>(ir.aggregates[type].fields).filter(([, f]) => f.number).map(([k]) => k);
 const names = (expr: string): string[] => { try { return [...new Set(freeIdentifiers(expr).map(x => x.name))]; } catch { return []; } };
 const operationOf = (site: string) => /^(\w+)\.(\w+)(?=[.#])/.exec(site);
 
@@ -105,21 +103,18 @@ export function consequences(ir: IR, targets: { target: string; kind: string }[]
     const base = { operation: target, uses, errors: [...new Set(uses.flatMap(u => (u.error ? [u.error] : [])))], roles: c?.actors ?? (a.read as any)?.actors ?? [],
       transitions: [], writes: [], columns: [], events: [], limits: externalRules(ir, [...c?.guards ?? [], ...(c?.projection?.call ? [{ expr: c.projection.call }] : [])]), ...(ir.commandSources?.[target] ? { location: ir.commandSources[target].declaration } : {}) };
     if (kind !== 'command') return [{ ...base, kind: kind as 'view' | 'read' }];
-    const writes = new Set<string>(), events = new Set<string>(), transitions = new Map<string, string[]>();
-    if (c.factory) for (const f of ['id', ...numberedFields(ir, type)]) writes.add(`${type}.${f}`);
-    for (const b of c.branches) {
-      const to = b.to ?? (c.factory ? undefined : 'same');
-      if (to) transitions.set(to, c.factory ? [] : c.from);
-      if (b.to || c.factory) writes.add(`${type}.${a.stateField}`);
-      for (const f of [...Object.keys(b.set ?? {}), ...createsOf(b).flatMap((x: any) => (x.backlink ? [x.backlink] : []))]) writes.add(`${type}.${f}`);
-      for (const x of createsOf(b) as any[]) for (const f of ['id', ir.aggregates[x.aggregate].stateField, ...(x.link ? [x.link] : []), ...(x.copy ?? []), ...Object.keys(x.set ?? {}), ...numberedFields(ir, x.aggregate)]) writes.add(`${x.aggregate}.${f}`);
-      for (const e of branchEmissions(type, b)) events.add(e.event);
+    const writes = new Set<string>(), events = new Set<string>(), transitions = new Map<string, string[]>(), calls = new Set<string>();
+    for (const e of directEffects(ir, target)) {
+      if (e.kind === 'transition') transitions.set(e.to ?? 'same', e.from);
+      if (e.kind === 'write' && !e.by) writes.add(`${e.aggregate}.${e.field}`);
+      if (e.kind === 'event') events.add(e.event);
+      if (e.kind === 'call') calls.add(e.target);
     }
-    const agent = agentParams(c), calls = [...new Set<string>(c.branches.flatMap((b: any) => [...b.invokes, ...eachesOf(b)].map((i: any) => `${relOrMany(a, c, i.relation)?.aggregate}.${i.command}`)))];
+    const agent = agentParams(c);
     return [{ ...base, kind: 'command', transitions: [...transitions].map(([to, from]) => ({ from, to })), writes: [...writes], events: [...events],
       columns: [...new Set([...writes].flatMap(f => columns?.get(f) ?? []))],
       limits: [...(agent.length ? [`параметры ${agent.join(', ')} обрабатывает код impl/: какие поля он меняет, модель не знает`] : []), ...base.limits,
-        ...(calls.length ? [`записи и события вызванных команд — у них: ${calls.join(', ')}`] : [])] }];
+        ...(calls.size ? [`записи и события вызванных команд — у них: ${[...calls].join(', ')}`] : [])] }];
   });
 }
 const externalRules = (ir: IR, guards: any[]) => [...new Set(guards.flatMap(g => { const r = ruleCall(ir, g.expr); return r ? [`${(ir as any).rules[r.name].result ? 'расчёт' : 'внешнее правило'} ${r.name} — код проекта`] : []; }))];

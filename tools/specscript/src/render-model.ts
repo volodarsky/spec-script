@@ -11,6 +11,7 @@ import { loadIR, loadScenarios, branchesOf, agentParams, eachesOf, type Scenario
 import { consumers } from './events-contract.ts';
 import { celText, type CelCtx } from './cel-text.ts';
 import { parse as celParse } from '@marcbachmann/cel-js';
+import { eventSources } from './effects.ts';
 import { branchEmissions, eventFieldSources } from './events.ts';
 import { commandLets, commandEnsures, letAnchor } from './lets.ts';
 import { errorLabelOf, eventFieldLabel } from './labels.ts';
@@ -559,14 +560,7 @@ const common = (anchorId: string, title: string, items: [string, string][] = [])
 // события
 const eventFieldL = (f: string) => eventFieldLabel(ir, f);
 common('события', 'События', Object.keys(ir.events).map(e => [evL(e), e]));
-const emitters = new Map<string, string[]>();
-for (const [an, a] of Object.entries<any>(ir.aggregates))
-  for (const [cn, c] of Object.entries<any>(a.commands))
-    for (const b of branchesOf(c)) for (const { event } of branchEmissions(an, b)) {
-      const l = emitters.get(event) ?? [];
-      if (!l.includes(`${an}.${cn}`)) l.push(`${an}.${cn}`);
-      emitters.set(event, l);
-    }
+const emitters = eventSources(ir);
 for (const [e, fields] of Object.entries<any>(ir.events)) {
   out.push(heading(3, evL(e), e) + (describe(e) ? `\n\n${docs[e]}` : ''));
   out.push(`- **Поля:** ${Object.entries<any>(fields).map(([f, fd]) => `${eventFieldL(f)} — ${code(f)} (${typeText(fd)})`).join(', ')}.\n` +

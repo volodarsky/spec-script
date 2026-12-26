@@ -9,7 +9,8 @@ import { InputError } from './diagnostics.ts';
 import type { Rel } from './rel.ts';
 import type { Consumer } from './events-contract.ts';
 import type { Handler } from './handlers.ts';
-import { consequences, consumerOf, fieldColumns, numberedFields, ruleLinks, ruleNode, ruleSites } from './impact-effects.ts';
+import { directEffects } from './effects.ts';
+import { consequences, consumerOf, fieldColumns, ruleLinks, ruleNode, ruleSites } from './impact-effects.ts';
 
 type Kind = 'command' | 'derived' | 'invariant' | 'check' | 'view' | 'read' | 'index' | 'rule';
 type Edge = { target: string; kind: Kind; via: 'reads' | 'writes' | 'calls' };
@@ -79,26 +80,17 @@ export function graph(ir: IR) {
       // постусловия (@ensures) — тоже потребители: читают запись до и после команды (связей в них нет)
       expressions(sites(o => o.kind === 'ensures' && o.name!.startsWith(`${name}.`)));
       if (!cmd.factory) read(`${type}.${agg.stateField}`);
-      else for (const f of ['id', ...numberedFields(ir, type)]) write(`${type}.${f}`);
+      for (const e of directEffects(ir, target)) if (e.kind === 'write') write(`${e.aggregate}.${e.field}`);
       for (const [bi, b] of cmd.branches.entries()) {
-        if (b.to || cmd.factory) write(`${type}.${agg.stateField}`);
-        for (const k of Object.keys(b.set ?? {})) write(`${type}.${k}`);
         for (const inv of [...b.invokes, ...b.invokesEach]) {
           const owner = relation(type, inv.relation, true);
           if (!owner) continue;
           add(`${owner}.${inv.command}`, { target, kind: 'command', via: 'calls' });
         }
         for (const [ci, cr] of b.creates.entries()) {
-          const other = ir.aggregates[cr.aggregate];
           expressions(sites(o => o.kind === 'command' && o.name === name && o.branch === bi && o.create === ci), true);
           for (const k of cr.copy ?? []) read(`${type}.${k}`);
-          const copiedParams = cmd.factory ? [] : Object.keys(cmd.params).filter(k => Object.hasOwn(other.fields, k));
-          for (const k of ['id', other.stateField, cr.link, ...(cr.copy ?? []), ...copiedParams, ...Object.keys(cr.set ?? {}), ...numberedFields(ir, cr.aggregate)])
-            if (k) write(`${cr.aggregate}.${k}`);
-          if (cr.backlink) {
-            if (agg.fields[cr.backlink].type === 'list') read(`${type}.${cr.backlink}`);
-            write(`${type}.${cr.backlink}`);
-          }
+          if (cr.backlink && agg.fields[cr.backlink].type === 'list') read(`${type}.${cr.backlink}`);
         }
       }
     }

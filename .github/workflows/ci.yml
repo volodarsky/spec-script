@@ -47,7 +47,7 @@ jobs:
         run: echo "SPEC_PG_URL=$(scripts/pg.sh)" >> "$GITHUB_ENV"
       - name: Тесты итога E2E, diff и verify
         working-directory: tools/specscript
-        run: node --test src/e2e.test.ts src/e2e-trust.test.ts src/e2e-tests-db.test.ts src/diff-structure.test.ts src/verify.test.ts src/lint-guards.test.ts src/boundaries.test.ts
+        run: node --test src/e2e.test.ts src/e2e-trust.test.ts src/e2e-tests-db.test.ts src/diff-structure.test.ts src/verify.test.ts src/lint-guards.test.ts src/boundaries.test.ts src/routes.test.ts src/mcdc.test.ts src/support.test.ts
       # схема из миграций — та же, что из модели; пропуск без базы — тоже сбой
       - name: Миграции соответствуют модели
         run: |

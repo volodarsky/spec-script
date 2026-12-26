@@ -3,10 +3,9 @@
 // Это статическая связь. Подписка, которая есть в go/impl, но не записана в handlers, названа отдельно.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { branchEmissions } from './events.ts';
+import { commandEffects, eventSources } from './effects.ts';
 import type { Handler } from './handlers.ts';
-import { branchesOf, createsOf, eachesOf, transitionSources, type IR } from './lib.ts';
-import { relOrMany } from './cel-go.ts';
+import { transitionSources, type IR } from './lib.ts';
 
 /** Шаг процесса: команда модели, её переход, записи, которые она меняет вместе с вызванными, события и места в книге. */
 export type Step = { command: string; from: string[]; to: string[]; records: string[]; events: string[]; book: string[] };
@@ -15,23 +14,11 @@ export type Process = { service: string; event: string; steps: Step[]; handlers:
 
 /** tables — таблица агрегата в out/schema.md; нет (память) — ссылки на неё нет. */
 export function stepOf(ir: IR, op: string, tables: Record<string, string> = {}): Step {
-  const records = new Set<string>(), events = new Set<string>(), seen = new Set<string>();
-  const visit = (name: string) => {
-    if (seen.has(name)) return;
-    seen.add(name);
-    const [type, command] = name.split('.'), agg = ir.aggregates[type], cmd = agg.commands[command];
-    records.add(type);
-    for (const b of branchesOf(cmd)) {
-      for (const e of branchEmissions(type, b)) events.add(e.event);   // и о самой записи, и о созданных (creates, createsEach)
-      for (const c of createsOf(b)) records.add(c.aggregate);
-      for (const i of [...b.invokes, ...eachesOf(b)]) visit(`${relOrMany(agg, cmd, i.relation)!.aggregate}.${i.command}`);
-    }
-  };
-  visit(op);
-  const [type, command] = op.split('.'), agg = ir.aggregates[type], cmd = agg.commands[command], from = transitionSources(cmd);
-  const to = [...new Set(branchesOf(cmd).flatMap(b => (b.to ? [b.to] : from)))];
-  return { command: op, from, to, records: [...records], events: [...events],
-    book: [`out/model.md#${command.toLowerCase()}`, ...(agg.stateField ? [`out/model.md#${type.toLowerCase()}-states`] : []), ...[...records].filter(r => tables[r]).map(r => `out/schema.md#t-${tables[r]}`)] };
+  const effects = commandEffects(ir, op), [type, command] = op.split('.'), own = effects.filter(e => !e.path.length);
+  const records = [...new Set([type, ...effects.flatMap(e => (e.kind === 'create' ? [e.aggregate] : e.kind === 'call' ? [e.target.split('.')[0]] : []))])];
+  const from = transitionSources(ir.aggregates[type].commands[command]), to = [...new Set(own.flatMap(e => (e.kind === 'transition' ? (e.to ? [e.to] : e.from) : [])))];
+  return { command: op, from, to, records, events: [...new Set(effects.flatMap(e => (e.kind === 'event' ? [e.event] : [])))],
+    book: [`out/model.md#${command.toLowerCase()}`, ...(ir.aggregates[type].stateField ? [`out/model.md#${type.toLowerCase()}-states`] : []), ...records.filter(r => tables[r]).map(r => `out/schema.md#t-${tables[r]}`)] };
 }
 
 /** Подписки в коде проекта: поле domain.Subscribers названо именем события. Тесты и сгенерированное не в счёт. */
@@ -48,10 +35,9 @@ export function subscriptions(ir: IR, impl: string): Subscription[] {
 }
 
 export function processesOf(service: string, ir: IR, handlers: Handler[], found: Subscription[], tables?: Record<string, string>): Process[] {
-  const own = Object.entries<any>(ir.aggregates).flatMap(([type, a]) => Object.keys(a.commands).map(c => `${type}.${c}`));
   // событие пишет сама команда, а не та, что её вызвала: иначе источник назван несколько раз
-  const writes = (op: string, event: string) => { const [t, c] = op.split('.'); return branchesOf(ir.aggregates[t].commands[c]).some(b => branchEmissions(t, b).some(e => e.event === event)); };
-  return Object.keys(ir.events ?? {}).map(event => ({ service, event, steps: own.filter(op => writes(op, event)).map(op => stepOf(ir, op, tables)),
+  const sources = eventSources(ir);
+  return Object.keys(ir.events ?? {}).map(event => ({ service, event, steps: sources.get(event)!.map(op => stepOf(ir, op, tables)),
     handlers: handlers.filter(h => h.on === event).map(h => ({ file: h.file, ...(h.changes ? { changes: h.changes } : {}), ...(h.note ? { note: h.note } : {}), runs: (h.calls ?? []).map(c => stepOf(ir, c, tables)) })),
     code: found.filter(s => s.event === event) }));
 }
