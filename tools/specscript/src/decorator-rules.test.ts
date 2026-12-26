@@ -170,3 +170,33 @@ test('имена проверок и веток: повтор, пустое, ч�
   await one(/@branch «else» — это адрес соседней ветки/, /^name: "else"/, two('name: "else", ', ''));
   await one(/@branch — имя: латиница/, /^name: ""/, two('name: "", ', ''));
 });
+
+test('форма вызова и значений ветки: одиночный объект invokes — то же, что список; чужая форма — ошибка с местом (#40)', async () => {
+  const line: [string, string][] = [
+    ['@aggregate @initial(St.Draft) @terminal', `@aggregate @initial(St.Draft) @sample(#{ id: "l-1" }) model Line { id: string; @status status: St; }
+@commands(Line) interface LC { @by(Actor.System) @from(St.Draft) @to(St.Closed) CloseLine(): void; }
+@aggregate @initial(St.Draft) @terminal`],
+    ['size: int32; @status', 'size: int32; @ref(Line, "line") lineId: string; @status'], ['size: 5 }', 'size: 5, lineId: "l-1" }'],
+    ['Create(title: string, size: int32)', 'Create(title: string, size: int32, lineId: string)']];
+  const calls = async (invokes: string) => {
+    const file = join(dir, `m${n++}.tsp`);
+    writeFileSync(file, [...line, branch(`#{ to: St.Open, emits: #["Opened"], invokes: ${invokes} }`)].reduce((s, [a, b]) => { assert.equal(s.split(a).length, 2, a); return s.replace(a, b); }, MODEL));
+    const program = await compile(NodeHost, file, { noEmit: true });
+    assert.deepEqual(program.diagnostics.map(d => d.message), []);
+    return (buildIR(program).ir as any).aggregates.Doc.commands.OpenIt.branches[0].invokes;
+  };
+  const listed = await calls('#[#{ command: "line.CloseLine" }]');
+  assert.equal(listed.length, 1);
+  assert.deepEqual(await calls('#{ command: "line.CloseLine" }'), listed);
+  for (const [opts, message, at] of [
+    ['to: St.Open, emits: "Opened"', /@branch — emits: список имён событий/, /^emits: "Opened"/],
+    ['to: St.Open, emits: #[5]', /@branch — emits: список имён событий/, /^emits/],
+    ['to: St.Open, emits: #["Opened"], when: 5', /@branch — when: условие строкой/, /^when: 5/],
+    ['to: "Opne", emits: #["Opened"]', /@branch — to: значение enum/, /^to: "Opne"/],
+  ] as const) {
+    const got = (await problems(branch(`#{ ${opts} }`))).filter(g => message.test(g.message));
+    assert.equal(got.length, 1, opts);
+    assert.match(got[0].source, at);
+  }
+  for (const g of await problems(branch('#{ to: St.Open, emits: "Opened" }'))) assert.doesNotMatch(g.message, /is not a function/);
+});

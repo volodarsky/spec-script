@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { processesOf, stepOf } from './event-process.ts';
 import { eventRoutes, routesText } from './event-routes.ts';
+import { upgrades, upgradesText } from './event-upgrade.ts';
 
 const LAB = new URL('../../lab/', import.meta.url).pathname, lab = () => JSON.parse(readFileSync(join(LAB, 'go/kafka/zz_asyncapi.json'), 'utf8'));
 const dir = mkdtempSync(join(tmpdir(), 'specscript-routes-'));
@@ -300,6 +301,31 @@ test('получатель: сообщения операции — вариан
   assert.deepEqual([none.routes, none.unfed, none.unread.map(u => u.event)], [[], [], ['Sent']]);
 });
 
+test('порядок обновления: четыре сочетания прежних и новых версий; тема с прежними сообщениями; удалённое и новое сообщение', () => {
+  const obj = (props: any, required = Object.keys(props)) => ({ type: 'object', required, properties: props });
+  const v = (send: any, take: any) => [{ service: 'a', doc: external(send) }, { service: 'b', doc: receiver(take) }], x = str, y = { type: 'integer' };
+  const order = (was: any[], now: any[]) => { const u = upgrades(now, was); assert.equal(u.length, 1); return [u[0].order, Object.values(u[0].fits).join(' ')]; };
+  const one = obj({ x }), two = obj({ x, y });
+  assert.deepEqual(order(v(one, one), v(one, one)), ['any', 'ok ok ok ok']);
+  assert.deepEqual(order(v(one, one), v(two, one)), ['any', 'ok ok ok ok']);                                   // отправитель добавил поле
+  assert.deepEqual(order(v(one, one), v(two, two)), ['sender-first', 'ok ok mismatch ok']);                    // получатель его потребовал
+  assert.deepEqual(order(v(two, two), v(one, one)), ['receiver-first', 'ok mismatch ok ok']);                  // поле убирают
+  assert.deepEqual(order(v(one, one), v(obj({ y }), obj({ y }))), ['transition', 'ok mismatch mismatch ok']);   // поле переименовали
+  assert.deepEqual(order(v(one, one), v(obj({ y }), obj({ y, x }, ['y']))), ['transition', 'ok mismatch mismatch ok']);
+  assert.deepEqual(order(v(one, one), v(obj({ y }), obj({ y, x }, []))), ['receiver-first', 'ok mismatch ok ok']);   // переходный получатель берёт обе формы
+  assert.deepEqual(order(v(one, one), v(one, two)), ['broken', 'ok ok mismatch mismatch']);
+  assert.deepEqual(order(v(one, one), v(S('Gone'), one)), ['unknown', 'ok unchecked ok unchecked']);
+  // приёма раньше не было; прежний контракт известен только у одной стороны
+  const none = external(one, {}, d => { d.operations = {}; });
+  assert.deepEqual(upgrades(v(one, one), [{ service: 'b', doc: none }]).map(u => [u.order, u.fits.oldOld, u.fits.newNew]), [['any', 'absent', 'ok']]);
+  assert.deepEqual(upgrades(v(two, two), [{ service: 'b', doc: receiver(one) }]).map(u => u.order), ['any']);
+  const text = upgradesText(upgrades(v(two, two), v(one, one))).join('\n');
+  assert.match(text, /порядок важен или не проверен — у 1[\s\S]*сначала отправитель; получатель — когда прочитаны все[\s\S]*прежний отправитель — новый получатель: нет поля y/);
+  // сервис берёт своё событие: стороны разведены, хотя имя одно
+  const both = (p: any) => external(p, {}, d => { d.operations.receive_got = { action: 'receive', channel: { $ref: '#/channels/a' }, 'x-command': 'Doc.Take' }; });
+  assert.deepEqual(upgrades([{ service: 'a', doc: both(two) }], [{ service: 'a', doc: both(one) }]).map(u => u.order), ['sender-first']);
+});
+
 test('команда routes: код выхода, код диагностики, ошибки аргументов', () => {
   const run = (...a: string[]) => { const r = spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', ...a, '--json'], { cwd: LAB, encoding: 'utf8' }); return { status: r.status, d: JSON.parse(r.stdout) }; };
   const file = (name: string, doc: unknown) => { const f = join(dir, name); writeFileSync(f, typeof doc === 'string' ? doc : JSON.stringify(doc)); return f; };
@@ -309,6 +335,16 @@ test('команда routes: код выхода, код диагностики,
   assert.deepEqual([good.status, good.d.result.services, good.d.diagnostics], [0, ['lab', 'registry'], []]);
   const bad = run(file('bad.json', sender(d => { delete d.components.schemas.Sent.properties.reading; })));
   assert.deepEqual([bad.status, bad.d.diagnostics.map((x: any) => x.code)], [1, ['routes.mismatch']]);
+  // прежний контракт: порядок обновления — в отчёте, на код выхода не влияет
+  const next = file('next.json', sender()), was = file('was.json', sender(d => { delete d.components.schemas.Sent.properties.reading; d.components.schemas.Sent.required = ['meterId', 'marks']; }));
+  const up = run(next, '--was', was);
+  assert.equal(validate(up.d) as boolean, true, JSON.stringify(validate.errors));
+  assert.deepEqual([up.status, up.d.result.upgrades.map((u: any) => [u.from.event, u.order])], [0, [['MeterRegistered', 'any'], ['Sent', 'sender-first']]]);
+  for (const [a, want] of [[['--was'], /нужен файл/], [[next, '--was', file('else.json', external(str))], /сервиса External нет среди сверяемых/], [[next, '--was', join(dir, 'none.json')], /нет файла/]] as const) {
+    const r = run(...a);
+    assert.equal(r.status, 1, String(a));
+    assert.match(r.d.diagnostics[0].message, want);
+  }
   // битая ссылка: один разбираемый документ, свой код, без строки «✔»; текстом — то же
   const f = file('ref.json', external(S('Missing'))), lost = run(f);
   assert.equal(validate(lost.d) as boolean, true, JSON.stringify(validate.errors));

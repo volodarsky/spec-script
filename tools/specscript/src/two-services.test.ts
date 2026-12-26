@@ -49,6 +49,14 @@ model Order { id: string; @status status: OrderStatus; total: int64; paid: int64
 }` },
 };
 
+// следующие версии обоих: в сообщении появилась валюта, получатель её требует. Тема та же, база и группа — свои
+const group2 = `${group}2`, errors2 = `${errors}2`, NEXT = ['billing2', 'shop2'];
+MODELS.billing2 = { source: `${run}2`, events: `  topics: { Payment: ${topic} }\n`, tsp: MODELS.billing.tsp.replace('orderId: string; amount: int64; }\nenum', 'orderId: string; amount: int64; currency: string; }\nenum')
+  .replace('amount: 10 })', 'amount: 10, currency: "RUB" })').replace('orderId: string; amount: int64; }\n@commands', 'orderId: string; amount: int64; currency: string; }\n@commands')
+  .replace('amount: "input.amount" }', 'amount: "input.amount", currency: "\'RUB\'" }') };
+MODELS.shop2 = { source: `${run}-shop2`, events: MODELS.shop.events.replace(`group: ${group},`, `group: ${group2},`).replace(`errors: ${errors} `, `errors: ${errors2} `), tsp: MODELS.shop.tsp.replace('orderId: string; amount: int64; }', 'orderId: string; amount: int64; currency: string; }')
+  .replace('@error model TooMuch {}', '@error model TooMuch {}\n@error model BadCurrency {}').replace('  @guard("self.paid', '  @guard("input.currency == \'RUB\'", BadCurrency)\n  @guard("self.paid').replace('Receive(amount: int64)', 'Receive(amount: int64, currency: string)') };
+
 type Service = { name: string; dir: string; db: string; port: number; proc?: ChildProcess; log: string };
 const services: Record<string, Service> = {};
 let root = '';
@@ -206,15 +214,15 @@ before(async () => {
   if (skip) return;
   root = realpathSync(mkdtempSync(join(tmpdir(), 'specscript-two-')));
   for (const s of await Promise.all(Object.keys(MODELS).map(build))) services[s.name] = s;
-  await probe('create', topic, errors);   // подписчик и темы — до первой публикации
-  await Promise.all(Object.values(services).map(start));
+  await probe('create', topic, errors, errors2);   // подписчик и темы — до первой публикации
+  await Promise.all(Object.values(services).filter(s => !NEXT.includes(s.name)).map(start));
 });
 after(async () => {
   if (skip) return;
   await Promise.all(Object.values(services).map(s => stop(s)));
   // только своё: базы этих каталогов, темы и группа этого прогона
   await exec('bash', [join(TOOLS, 'scripts/pg.sh'), 'drop', ...Object.keys(MODELS).map(n => join(root, n))]).catch(() => {});
-  await probe('delete', group, topic, errors).catch(() => {});
+  await probe('delete', group, topic, errors, errors2).catch(() => {});
   if (root) rmSync(root, { recursive: true, force: true });
 });
 
@@ -258,4 +266,31 @@ test('получатель остановлен: последняя стадия
   await until('тема прочитана заново', async () => (await probe('offset', group, topic))[0] === before[1], async () => `закреплено ${await probe('offset', group, topic)} из ${before[1]}`);
   assert.equal(await paid(o.id), 'New 4', 'сумма не удвоилась');
   assert.equal(await sql(services.shop, 'SELECT count(*) FROM journal WHERE outcome = \'ok\''), before[0]);
+});
+
+test('обновление сообщения: порядок по контрактам — тот же, что на брокере; прежнее сообщение новый получатель откладывает, эффект один', { skip }, async () => {
+  const contract = (n: string) => join(services[n].dir, 'go/kafka/zz_asyncapi.json');
+  // прежние версии под именами новых: сервис тот же, контракт другой
+  const was = (n: string, as: string) => { const d = JSON.parse(readFileSync(contract(n), 'utf8')), f = join(root, `${n}-was.json`); d.info.title = JSON.parse(readFileSync(contract(as), 'utf8')).info.title; writeFileSync(f, JSON.stringify(d)); return f; };
+  const { stdout } = await exec(process.execPath, [BIN, 'routes', '../shop2', '--was', was('billing', 'billing2'), '--was', was('shop', 'shop2'), '--json'], { cwd: services.billing2.dir });
+  const [u] = JSON.parse(stdout).result.upgrades;
+  assert.deepEqual([u.order, u.fits, u.problems.oldToNew], ['sender-first', { oldOld: 'ok', newToOld: 'ok', oldToNew: 'mismatch', newNew: 'ok' }, ['нет поля currency']]);
+  // те же четыре сочетания на брокере: оба отправителя пишут в одну тему, оба получателя читают её целиком
+  // billing2 — тот же сервис после обновления: номера событий продолжаются, а не начинаются с 1 (по ним получатель узнаёт повтор)
+  await sql(services.billing2, "SELECT setval(pg_get_serial_sequence('outbox', 'id'), 1000)");
+  await Promise.all(NEXT.map(n => start(services[n])));
+  const pay = async (from: string, to: string) => { const o = await post(services[to], '/orders', { total: 10 }), p = await post(services[from], '/payments', { orderId: o.id, amount: 10 }); return { to, order: o.id, payment: p.id }; };
+  const [oo, no, on, nn] = await Promise.all([pay('billing', 'shop'), pay('billing2', 'shop'), pay('billing', 'shop2'), pay('billing2', 'shop2')]);
+  const state = (x: typeof oo) => sql(services[x.to], `SELECT status || ' ' || paid FROM orders WHERE id = '${x.order}'`);
+  for (const x of [oo, no, nn]) await until(`${x.to}: заказ оплачен`, async () => await state(x) === 'Paid 10', () => services[x.to].log.slice(-1500));
+  const late = await until('прежнее сообщение отложено новым получателем', async () => (await messages(errors2)).find(m => m.data.paymentId === on.payment), () => services.shop2.log.slice(-1500));
+  assert.match(late.error!, /currency|InvalidInput/);
+  assert.equal(await state(on), 'New 0');
+  // повторная доставка всей темы: каждый эффект — один раз
+  await stop(services.shop2);
+  await probe('rewind', group2, topic);
+  const end = (await messages(topic)).length, done = "SELECT count(*) FROM journal WHERE outcome = 'ok' AND request_key LIKE 'kafka:%'", before = await sql(services.shop2, done);
+  await start(services.shop2);
+  await until('тема прочитана заново', async () => (await probe('offset', group2, topic))[0] === end, async () => `закреплено ${await probe('offset', group2, topic)} из ${end}`);
+  assert.deepEqual([before, await sql(services.shop2, done), await state(nn), await state(on)], ['1', '1', 'Paid 10', 'New 0']);
 });

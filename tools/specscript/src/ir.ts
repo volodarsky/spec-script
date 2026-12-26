@@ -614,12 +614,13 @@ export function buildIR(program: Program, source = 'tsp') {
       const branches = get('branch', op);
       if (branches) cmd.branches = branches.map((b: any) => ({
         ...(b.name !== undefined ? { name: b.name } : {}),
-        ...(b.when ? { when: b.when } : {}),
+        // чужую форму when и emits называет decorator-rules.ts, с местом; здесь — чтобы до неё дошло
+        ...(b.when ? { when: String(b.when) } : {}),
         to: enumVal(b.to),
-        emits: b.emits ?? [],
+        emits: [b.emits ?? []].flat(),
         ...(b.set ? { set: { ...b.set } } : {}),
-        // invokes: "связь.Команда" (+ args) или список [{ command: "связь.Команда", args? }] — по порядку
-        ...(b.invokes ? { invokes: (typeof b.invokes === 'string' ? [{ command: b.invokes, args: b.args }] : b.invokes)
+        // invokes: "связь.Команда" (+ args), один { command: "связь.Команда", args? } или список таких — по порядку
+        ...(b.invokes ? { invokes: (typeof b.invokes === 'string' ? [{ command: b.invokes, args: b.args }] : [b.invokes].flat())
           .map((i: any) => ({ relation: String(i?.command ?? '').split('.')[0], command: String(i?.command ?? '').split('.')[1], args: { ...i?.args }, ...(i?.when ? { when: i.when } : {}) })) } : {}),
         // invokesEach — по @refs или @hasMany: #{ command, when?, args? }, как вызов в invokes (when — каким из них; в CEL — item).
         // строка "связь.Команда" — без условия и параметров; eachArgs и eachWhen убраны (0.15)

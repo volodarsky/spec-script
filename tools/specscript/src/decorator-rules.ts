@@ -165,6 +165,12 @@ export function decoratorProblems(program: Program, report: Report) {
     for (const e of top) if (n === 'invariant' && e.key === 'database' && typeof e.value?.value !== 'boolean') report(`${title}: @invariant — database: true или false`, e.node ?? d.node);
     if (n !== 'branch') return;
     const at = (key: string) => top.find(e => e.key === key);
+    // форма значений: иначе сборка падает внутренней ошибкой без места (#40)
+    const form = (key: string, ok: (v: any) => boolean, want: string) => { const e = at(key); if (e && !ok(e.value)) report(`${title}: @branch — ${key}: ${want}`, e.node ?? d.node); };
+    const string = (v: any) => v?.valueKind === 'StringValue';
+    form('when', string, 'условие строкой: "self.size > 0"');
+    form('to', v => v?.valueKind === 'EnumValue', 'значение enum состояния: Статус.Значение');
+    form('emits', v => !!itemsOf(v) && itemsOf(v)!.every(string), 'список имён событий: #["Событие"]');
     const each = (key: string, keys: string[]) => { const v = at(key)?.value; for (const c of itemsOf(v) ?? [v]) check(c, keys, `@branch, ${key}`); };
     each('creates', ['aggregate', 'status', ...CREATES]);
     each('createsEach', ['aggregate', 'status', 'items', ...CREATES.filter(k => k !== 'as' && k !== 'backlink')]);
