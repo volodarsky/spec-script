@@ -76,7 +76,12 @@ func (r visitRepo) load(ctx context.Context, id string, lock bool) (*domain.Visi
 	if err != nil {
 		return nil, err
 	}
-	return visitFromRows(x, prescriptionsList, serviceCodesList, vaccineCodesList), nil
+	out := visitFromRows(x, prescriptionsList, serviceCodesList, vaccineCodesList)
+	if lock && (len(prescriptionsList) == 0 || int(prescriptionsList[len(prescriptionsList)-1].Pos) == len(prescriptionsList)-1) && (len(serviceCodesList) == 0 || int(serviceCodesList[len(serviceCodesList)-1].Pos) == len(serviceCodesList)-1) && (len(vaccineCodesList) == 0 || int(vaccineCodesList[len(vaccineCodesList)-1].Pos) == len(vaccineCodesList)-1) {
+		_, prescriptionsList, serviceCodesList, vaccineCodesList := visitToRows(out)
+		r.t.rows[out] = [][]string{specrt.RowKeys(prescriptionsList), specrt.RowKeys(serviceCodesList), specrt.RowKeys(vaccineCodesList)}
+	}
+	return out, nil
 }
 
 func (r visitRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Visit, error) {
@@ -193,15 +198,29 @@ func (r visitRepo) Save(ctx context.Context, x *domain.Visit) error {
 		return specrt.ErrConflict
 	}
 	x.Version++
-	if _, err := r.t.tx.Exec(ctx, "DELETE FROM visit_prescriptions WHERE visit_id = $1::bigint", x.ID); err != nil {
-		return err
+	was, now := r.t.rows[x], [][]string{specrt.RowKeys(prescriptionsList), specrt.RowKeys(serviceCodesList), specrt.RowKeys(vaccineCodesList)}
+	keep, stale := specrt.KeptRows(was, now, 0)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM visit_prescriptions WHERE visit_id = $1::bigint AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
 	}
-	if _, err := r.t.tx.Exec(ctx, "DELETE FROM visit_service_codes WHERE visit_id = $1::bigint", x.ID); err != nil {
-		return err
+	prescriptionsList = prescriptionsList[keep:]
+	keep, stale = specrt.KeptRows(was, now, 1)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM visit_service_codes WHERE visit_id = $1::bigint AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
 	}
-	if _, err := r.t.tx.Exec(ctx, "DELETE FROM visit_vaccine_codes WHERE visit_id = $1::bigint", x.ID); err != nil {
-		return err
+	serviceCodesList = serviceCodesList[keep:]
+	keep, stale = specrt.KeptRows(was, now, 2)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM visit_vaccine_codes WHERE visit_id = $1::bigint AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
 	}
+	vaccineCodesList = vaccineCodesList[keep:]
+	r.t.rows[x] = now
 	return insertVisitLists(ctx, r.t.tx, prescriptionsList, serviceCodesList, vaccineCodesList)
 }
 

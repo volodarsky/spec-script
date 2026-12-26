@@ -573,10 +573,10 @@ st += `// Do — транзакция; взаимная блокировка и�
   `\t\tif attempt >= specrt.RetryAttempts || !specrt.Retryable(err) {\n\t\t\treturn err\n\t\t}\n\t\tif err := specrt.RetryPause(ctx); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n}\n\n`;
 st += `func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {\n` +
   `\tdefer specrt.Recover(&err) // ${KEYS ? 'сбой выдачи id, ' : ''}прерванное вычисление в коде impl/\n\treturn pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n` +
-  `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}})\n` +
+  `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}})\n` +
   `\t})\n` +
   `}\n\n`;
-st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n}\n\n`;
+st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n}\n\n`;
 st += `func (t *txStore) Outbox() domain.Outbox { return outbox{t.tx} }\n\n`;
 for (const t of roots) {
   const A = t.aggregate, lists = listsOf(A), R = `${lowerFirst(A)}Repo`;
@@ -616,13 +616,17 @@ for (const t of roots) {
   const mt = memberOf(A);
   const views = Object.entries<any>(ir.aggregates[A].views ?? {});
   const backs = [...new Set(Object.values<any>(ir.aggregates).flatMap((a: any) => Object.values<any>(a.hasMany ?? {}).filter(h => h.aggregate === A).map(h => h.field as string)))].sort();
-  st += mt ? `\tout := ${lowerFirst(A)}FromRows(x${lists.map(l => ', ' + listVar(l)).join('')})\n` +
+  // строка заперта: до Save список в базе не изменится. Номера с разрывом — список пишется заново
+  const remember = lists.length ? `\tif lock${lists.map(l => ` && (len(${listVar(l)}) == 0 || int(${listVar(l)}[len(${listVar(l)})-1].Pos) == len(${listVar(l)})-1)`).join('')} {\n` +
+    `\t\t_, ${lists.map(listVar).join(', ')} := ${lowerFirst(A)}ToRows(out)\n\t\tr.t.rows[out] = [][]string{${lists.map(l => `specrt.RowKeys(${listVar(l)})`).join(', ')}}\n\t}\n` : '';
+  st += mt || remember ? `\tout := ${lowerFirst(A)}FromRows(x${lists.map(l => ', ' + listVar(l)).join('')})\n` + (mt ? '' : `${remember}\treturn out, nil\n}\n\n`) : '';
+  st += mt ?
     `\tif err := r.loadMembers(ctx, id, out); err != nil {\n` +
     `\t\treturn nil, err\n` +
     `\t}\n` +
-    `\treturn out, nil\n` +
+    `${remember}\treturn out, nil\n` +
     `}\n\n`
-    : `\treturn ${lowerFirst(A)}FromRows(x${lists.map(l => ', ' + listVar(l)).join('')}), nil\n}\n\n`;
+    : remember ? '' : `\treturn ${lowerFirst(A)}FromRows(x${lists.map(l => ', ' + listVar(l)).join('')}), nil\n}\n\n`;
   if (mt) st += membersGo(t, mt);
   st += loadManyGo(t);
   st += `func (r ${R}) PeekMany(ctx context.Context, ids []string) ([]*domain.${A}, error) {\n\treturn r.loadMany(ctx, specrt.OnlyKeys(ids, ${q(keyOf(t).sql)}))\n}\n\n`;
@@ -704,7 +708,14 @@ for (const t of roots) {
       `\t\treturn pgErr(err)\n` +
       `\t}\n`; }
   if (mt) st += `\tif err := r.saveMembers(ctx, x); err != nil {\n\t\treturn err\n\t}\n`;
-  for (const l of lists) st += `\tif _, err := r.t.tx.Exec(ctx, ${q(`DELETE FROM ${l.name} WHERE ${l.parentColumn} = ${parentWr(l, 1)}`)}, x.ID); err != nil {\n\t\treturn err\n\t}\n`;
+  // списки: первые неизменённые строки остаются, переписываются остальные
+  if (lists.length) st += `\twas, now := r.t.rows[x], [][]string{${lists.map(l => `specrt.RowKeys(${listVar(l)})`).join(', ')}}\n`;
+  lists.forEach((l, i) => {
+    const v = listVar(l);
+    st += `\t${i ? `keep, stale = ` : `keep, stale := `}specrt.KeptRows(was, now, ${i})\n\tif stale {\n` +
+      `\t\tif _, err := r.t.tx.Exec(ctx, ${q(`DELETE FROM ${l.name} WHERE ${l.parentColumn} = ${parentWr(l, 1)} AND pos >= $2`)}, x.ID, keep); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\t${v} = ${v}[keep:]\n`;
+  });
+  if (lists.length) st += `\tr.t.rows[x] = now\n`;
   st += `\treturn insert${A}Lists(ctx, r.t.tx${lists.map(l => ', ' + listVar(l)).join('')})\n}\n\n`;
   // Create
   st += `func (r ${R}) Create(ctx context.Context, x *domain.${A}) error {\n\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;

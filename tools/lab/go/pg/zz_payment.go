@@ -54,7 +54,12 @@ func (r paymentRepo) load(ctx context.Context, id string, lock bool) (*domain.Pa
 	if err != nil {
 		return nil, err
 	}
-	return paymentFromRows(x, historyList), nil
+	out := paymentFromRows(x, historyList)
+	if lock && (len(historyList) == 0 || int(historyList[len(historyList)-1].Pos) == len(historyList)-1) {
+		_, historyList := paymentToRows(out)
+		r.t.rows[out] = [][]string{specrt.RowKeys(historyList)}
+	}
+	return out, nil
 }
 
 func (r paymentRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Payment, error) {
@@ -153,9 +158,15 @@ func (r paymentRepo) Save(ctx context.Context, x *domain.Payment) error {
 		return specrt.ErrConflict
 	}
 	x.Version++
-	if _, err := r.t.tx.Exec(ctx, "DELETE FROM payment_history WHERE payment_id = $1::bigint", x.ID); err != nil {
-		return err
+	was, now := r.t.rows[x], [][]string{specrt.RowKeys(historyList)}
+	keep, stale := specrt.KeptRows(was, now, 0)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM payment_history WHERE payment_id = $1::bigint AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
 	}
+	historyList = historyList[keep:]
+	r.t.rows[x] = now
 	return insertPaymentLists(ctx, r.t.tx, historyList)
 }
 

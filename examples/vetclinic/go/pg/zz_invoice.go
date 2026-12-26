@@ -67,7 +67,12 @@ func (r invoiceRepo) load(ctx context.Context, id string, lock bool) (*domain.In
 	if err != nil {
 		return nil, err
 	}
-	return invoiceFromRows(x, linesList, paymentsList), nil
+	out := invoiceFromRows(x, linesList, paymentsList)
+	if lock && (len(linesList) == 0 || int(linesList[len(linesList)-1].Pos) == len(linesList)-1) && (len(paymentsList) == 0 || int(paymentsList[len(paymentsList)-1].Pos) == len(paymentsList)-1) {
+		_, linesList, paymentsList := invoiceToRows(out)
+		r.t.rows[out] = [][]string{specrt.RowKeys(linesList), specrt.RowKeys(paymentsList)}
+	}
+	return out, nil
 }
 
 func (r invoiceRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Invoice, error) {
@@ -237,12 +242,22 @@ func (r invoiceRepo) Save(ctx context.Context, x *domain.Invoice) error {
 		return specrt.ErrConflict
 	}
 	x.Version++
-	if _, err := r.t.tx.Exec(ctx, "DELETE FROM invoice_lines WHERE invoice_id = invoice_key($1::uuid)", x.ID); err != nil {
-		return err
+	was, now := r.t.rows[x], [][]string{specrt.RowKeys(linesList), specrt.RowKeys(paymentsList)}
+	keep, stale := specrt.KeptRows(was, now, 0)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM invoice_lines WHERE invoice_id = invoice_key($1::uuid) AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
 	}
-	if _, err := r.t.tx.Exec(ctx, "DELETE FROM invoice_payments WHERE invoice_id = invoice_key($1::uuid)", x.ID); err != nil {
-		return err
+	linesList = linesList[keep:]
+	keep, stale = specrt.KeptRows(was, now, 1)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM invoice_payments WHERE invoice_id = invoice_key($1::uuid) AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
 	}
+	paymentsList = paymentsList[keep:]
+	r.t.rows[x] = now
 	return insertInvoiceLists(ctx, r.t.tx, linesList, paymentsList)
 }
 

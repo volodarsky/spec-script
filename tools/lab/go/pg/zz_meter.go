@@ -53,7 +53,12 @@ func (r meterRepo) load(ctx context.Context, id string, lock bool) (*domain.Mete
 	if err != nil {
 		return nil, err
 	}
-	return meterFromRows(x, marksList), nil
+	out := meterFromRows(x, marksList)
+	if lock && (len(marksList) == 0 || int(marksList[len(marksList)-1].Pos) == len(marksList)-1) {
+		_, marksList := meterToRows(out)
+		r.t.rows[out] = [][]string{specrt.RowKeys(marksList)}
+	}
+	return out, nil
 }
 
 func (r meterRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Meter, error) {
@@ -140,9 +145,15 @@ func (r meterRepo) Save(ctx context.Context, x *domain.Meter) error {
 		return specrt.ErrConflict
 	}
 	x.Version++
-	if _, err := r.t.tx.Exec(ctx, "DELETE FROM meter_marks WHERE meter_id = $1::bigint", x.ID); err != nil {
-		return err
+	was, now := r.t.rows[x], [][]string{specrt.RowKeys(marksList)}
+	keep, stale := specrt.KeptRows(was, now, 0)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM meter_marks WHERE meter_id = $1::bigint AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
 	}
+	marksList = marksList[keep:]
+	r.t.rows[x] = now
 	return insertMeterLists(ctx, r.t.tx, marksList)
 }
 

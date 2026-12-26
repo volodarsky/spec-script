@@ -84,7 +84,12 @@ func (r caseRepo) load(ctx context.Context, id string, lock bool) (*domain.Case,
 	if err != nil {
 		return nil, err
 	}
-	return caseFromRows(x, unitIdsList), nil
+	out := caseFromRows(x, unitIdsList)
+	if lock && (len(unitIdsList) == 0 || int(unitIdsList[len(unitIdsList)-1].Pos) == len(unitIdsList)-1) {
+		_, unitIdsList := caseToRows(out)
+		r.t.rows[out] = [][]string{specrt.RowKeys(unitIdsList)}
+	}
+	return out, nil
 }
 
 func (r caseRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Case, error) {
@@ -397,9 +402,15 @@ func (r caseRepo) Save(ctx context.Context, x *domain.Case) error {
 		return specrt.ErrConflict
 	}
 	x.Version++
-	if _, err := r.t.tx.Exec(ctx, "DELETE FROM case_unit_ids WHERE case_id = COALESCE((SELECT k.id FROM kno_case k WHERE k.external_uuid = $1::uuid), (SELECT ('нет записи kno_case ' || $1::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM kno_case k WHERE k.external_uuid = $1::uuid) z WHERE z.n = 0))", x.ID); err != nil {
-		return err
+	was, now := r.t.rows[x], [][]string{specrt.RowKeys(unitIdsList)}
+	keep, stale := specrt.KeptRows(was, now, 0)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM case_unit_ids WHERE case_id = COALESCE((SELECT k.id FROM kno_case k WHERE k.external_uuid = $1::uuid), (SELECT ('нет записи kno_case ' || $1::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM kno_case k WHERE k.external_uuid = $1::uuid) z WHERE z.n = 0)) AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
 	}
+	unitIdsList = unitIdsList[keep:]
+	r.t.rows[x] = now
 	return insertCaseLists(ctx, r.t.tx, unitIdsList)
 }
 

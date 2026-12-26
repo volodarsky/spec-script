@@ -84,15 +84,17 @@ func (s *Store) Do(ctx context.Context, fn func(domain.Store) error) error {
 func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {
 	defer specrt.Recover(&err) // сбой выдачи id, прерванное вычисление в коде impl/
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		return fn(&txStore{tx: tx, seen: map[string]any{}})
+		return fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}})
 	})
 }
 
 // txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,
 // даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).
+// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.
 type txStore struct {
 	tx   pgx.Tx
 	seen map[string]any
+	rows map[any][][]string
 }
 
 func (t *txStore) Outbox() domain.Outbox { return outbox{t.tx} }
