@@ -151,7 +151,7 @@ export function impact(ir: IR, name: string, examples: Examples, rel?: Rel, hand
   }
   const edges = graph(ir);
   const { list, seen } = affectedBy(ir, edges, starts.map(f => (kind === 'column' ? [name, f] : [f])), examples);
-  const operations = consequences(ir, [...(kind === 'command' ? [{ target: name, kind: 'command' }] : []), ...list], seen, resolvedExpressions(ir), columns);
+  const operations = consequences(ir, [...(kind === 'command' ? [{ target: name, kind: 'command' }] : []), ...list], seen, resolvedExpressions(ir), columns, kind === 'command');
   // обработчик относится к делу, если отвечает на операцию или её событие либо меняет одно из затронутых полей
   const events = [...new Set(operations.flatMap(o => o.events))], names = new Set([...events, ...operations.map(o => o.operation)]);
   const related = handlers.filter(h => names.has(h.on) || h.changes?.some(c => seen.has(c)) || h.calls?.some(c => names.has(c)));

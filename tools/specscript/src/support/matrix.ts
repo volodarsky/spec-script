@@ -9,7 +9,7 @@ import { loadIR } from '../lib.ts';
 import type { Case, Tool } from './corpus.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '../..'), BIN = join(TOOLS, 'bin/specscript.ts');
-export const TOOL_NAMES: Record<Tool, string> = { plan: 'план исполнения', check: 'симулятор', go: 'Go, память', postgres: 'Go, Postgres', coverage: 'coverage', impact: 'impact', diff: 'diff', routes: 'routes', book: 'книга' };
+export const TOOL_NAMES: Record<Tool, string> = { plan: 'план исполнения', check: 'симулятор', go: 'Go, память', http: 'Go, HTTP', postgres: 'Go, Postgres', coverage: 'coverage', impact: 'impact', explain: 'explain', diff: 'diff', routes: 'routes', book: 'книга' };
 export const TOOL_LIST = Object.keys(TOOL_NAMES) as Tool[];
 /** ok — подтверждено, defect — ответ неполон или неверен, na — конструкции здесь нечего показывать, skipped — не запускалось. */
 export type Cell = { status: 'ok' | 'defect' | 'na' | 'skipped'; note?: string };
@@ -57,9 +57,11 @@ export async function collect(root: string, c: Case, has: { go: boolean; pg?: st
     ['diff', async () => { const r = await cli(old, 'diff', '--base', 'HEAD', '--inputs', 'scenarios'); return { ...r, text: (await run(old, process.execPath, [BIN, 'diff', '--base', 'HEAD', '--inputs', 'scenarios'])).out }; }],
     ['coverage', () => cli(dir, 'coverage')],
     ['impact', async () => ({ op: c.kind === 'command' ? await cli(dir, 'impact', c.op) : undefined, reads: c.reads ? await cli(dir, 'impact', c.reads) : undefined })],
+    ...(c.kind === 'command' ? [['explain', async () => ({ ...await cli(dir, 'explain', c.op), text: (await run(dir, process.execPath, [BIN, 'explain', c.op])).out })] as [Tool, () => Promise<any>]] : []),
     ['routes', () => cli(dir, 'routes')],
     ['book', async () => ({ section: section(book, name) })],
-    ...(has.go ? [['go', async () => { await run(join(dir, 'go'), 'go', ['mod', 'tidy']); return run(join(dir, 'go'), 'go', ['test', '-count=1', '-v', './tests'], { SPEC_PG_URL: '' }); }] as [Tool, () => Promise<any>]] : []),
+    ...(has.go ? [['go', async () => { await run(join(dir, 'go'), 'go', ['mod', 'tidy']); const test = (via: string) => run(join(dir, 'go'), 'go', ['test', '-count=1', '-v', './tests'], { SPEC_PG_URL: '', SPEC_VIA: via });
+      const [go, http] = await Promise.all([test(''), test('http')]); if (!c.skip?.http) out.http = http; return go; }] as [Tool, () => Promise<any>]] : []),
   ];
   await Promise.all(jobs.map(async ([tool, job]) => { out[tool] = await job(); }));
   if (has.go && has.pg) {
@@ -86,7 +88,12 @@ export function judge(c: Case, tool: Tool, r: any): string | undefined {
   switch (tool) {
     case 'plan': { const gone = lost([...c.steps, ...(direct.length ? ['publish'] : [])], r.ops); return r.problems.length ? r.problems.join('; ') : gone.length ? `в плане нет: ${gone.join(', ')}` : undefined; }
     case 'check': return r.ok && r.summary.passed === scenarioIds(c).length ? undefined : JSON.stringify(r.diagnostics ?? r).slice(0, 600);
-    case 'go': return passed(c, r);
+    case 'go': case 'http': return passed(c, r);
+    case 'explain': {
+      const gone = (c.explain ?? []).filter(b => !b.test(r.text)).map(String);
+      if (c.unique && !r.result?.operation?.unique.some((u: any) => u.error === c.unique)) gone.push(c.unique);
+      return gone.length ? `не сказано: ${gone.join(', ')}` : undefined;
+    }
     case 'postgres': return r.gen || r.tidy ? 'gen или go mod tidy не прошли' : passed(c, r.tests) ?? (r.parity.crash ? r.parity.crash : !r.parity.ok || r.parity.result.failures.length ? `parity: ${JSON.stringify(r.parity.diagnostics).slice(0, 400)}` : !(r.parity.result.steps + (r.parity.result.reads?.steps ?? 0) > 0) ? 'parity ничего не сравнил' : undefined);
     case 'coverage': {
       const gaps = (r.result?.aggregates ?? []).flatMap((a: any) => a.missing).filter((m: any) => m.operation === c.op || m.operation === c.op.split('.')[1]);
@@ -99,6 +106,7 @@ export function judge(c: Case, tool: Tool, r: any): string | undefined {
         const o = r.op.result?.operations?.[0] ?? { events: [], writes: [] }, ev = lost(direct, o.events), w = lost(c.writes, o.writes), extra = lost(o.events, all);
         if (ev.length) out.push(`нет событий ${ev.join(', ')}`);
         if (w.length) out.push(`нет записей ${w.join(', ')}`);
+        if (c.unique && !o.errors?.includes(c.unique)) out.push(`не назван отказ ${c.unique}`);
         if (extra.length) out.push(`лишние события ${extra.join(', ')}`);
         for (const x of c.calls ?? []) if (!o.limits?.some((l: string) => l.includes(x))) out.push(`не названа вызванная ${x}`);
       }
@@ -121,7 +129,7 @@ export function judge(c: Case, tool: Tool, r: any): string | undefined {
 export function rowOf(c: Case, reports: Reports): Row {
   return { id: c.id, construct: c.construct, cells: Object.fromEntries(TOOL_LIST.map((tool): [Tool, Cell] => {
     if (c.skip?.[tool]) return [tool, { status: 'na', note: c.skip[tool] }];
-    if (reports[tool] === undefined && (tool === 'go' || tool === 'postgres') && reports.check?.ok) return [tool, { status: 'skipped' }];
+    if (reports[tool] === undefined && (tool === 'go' || tool === 'http' || tool === 'postgres') && reports.check?.ok) return [tool, { status: 'skipped' }];
     const problem = judge(c, tool, reports[tool]);
     return [tool, problem ? { status: 'defect', note: problem } : { status: 'ok' }];
   })) as Record<Tool, Cell> };
@@ -144,6 +152,12 @@ ${rows.map(r => `| ${r.construct} | ${TOOL_LIST.map(t => MARK[r.cells[t].status]
 ✔ — подтверждено; ✖ — ответ неполон или неверен; «—» — конструкции здесь нечего показывать.
 
 ${notes.join('\n')}
+
+Не таблицей, а своими тестами проверяются:
+
+- одновременные команды, \`@hold\` и очередь к записи — \`src/transactions.test.ts\`, \`tools/lab/go/tests/hold_test.go\` (нужен Postgres; без блокировки тест падает);
+- обмен сервисов через Kafka, повтор и обновление приёма с прежних выпусков — \`src/two-services.test.ts\`, \`src/consume-upgrade.test.ts\` (нужен брокер);
+- миграции: схема из миграций та же, что из модели, — \`TestMigrationsMatchModel\` в проектах (CI и \`verify\`, нужен Postgres).
 
 Проверить один случай: \`node scripts/support.ts creates-each\`. Конструкции, которых в таблице нет, этой проверкой не охвачены.
 `;

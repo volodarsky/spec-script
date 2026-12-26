@@ -12,6 +12,7 @@ import { siteAddresses } from './addresses.ts';
 import { ruleCall } from './cel-go.ts';
 import { commandReads } from './command-reads.ts';
 import { directEffects } from './effects.ts';
+import { uniqueRefusals, type Unique } from './operation.ts';
 
 export type SiteKind = 'command' | 'derived' | 'invariant' | 'check' | 'view' | 'read' | 'index';
 // правило и поле могут называться одинаково: тогда у правила — полное имя
@@ -79,10 +80,11 @@ export type FieldRead = { field: string; record: 'own' | 'new' | 'other'; via: s
 export type Consequence = {
   operation: string; kind: 'command' | 'view' | 'read'; roles: string[]; uses: Use[]; errors: string[];
   transitions: { from: string[]; to: string }[]; writes: string[]; columns: string[]; events: string[]; limits: string[]; location?: SourcePoint;
+  unique?: Omit<Unique, 'command'>[];   // отказы уникальности, к которым ведёт цель
   reads?: FieldRead[];   // только у команды: у выборки и правила чтения — отбор и строка ответа целиком
 };
 
-export function consequences(ir: IR, targets: { target: string; kind: string }[], nodes: Set<string>, resolved: ResolvedExpr[], columns?: Map<string, string[]>): Consequence[] {
+export function consequences(ir: IR, targets: { target: string; kind: string }[], nodes: Set<string>, resolved: ResolvedExpr[], columns?: Map<string, string[]>, whole = false): Consequence[] {
   const adr = siteAddresses(ir), used = new Map<string, Set<string>>();   // операция -> места
   const mark = (site: string) => { const c = consumerOf(ir, site); if (c) used.set(c.target, (used.get(c.target) ?? new Set()).add(site)); };
   for (const { site, rules } of ruleSites(ir)) if (rules.some(r => nodes.has(ruleNode(ir, site.split('.')[0], r)))) mark(site);
@@ -125,8 +127,10 @@ export function consequences(ir: IR, targets: { target: string; kind: string }[]
       if (e.kind === 'event') events.add(e.event);
       if (e.kind === 'call') calls.add(e.target);
     }
+    // у команды — все её отказы уникальности, у поля — те, где оно входит в набор
+    const unique = uniqueRefusals(ir, target).filter(u => whole || u.fields.some(f => nodes.has(`${u.aggregate}.${f}`))).map(({ command: _, ...u }) => u);
     const agent = agentParams(c);
-    return [{ ...base, kind: 'command', reads: readsOf(target, c.guards), transitions: [...transitions].map(([to, from]) => ({ from, to })), writes: [...writes], events: [...events],
+    return [{ ...base, kind: 'command', errors: [...new Set([...base.errors, ...unique.map(u => u.error)])], ...(unique.length ? { unique } : {}), reads: readsOf(target, c.guards), transitions: [...transitions].map(([to, from]) => ({ from, to })), writes: [...writes], events: [...events],
       columns: [...new Set([...writes].flatMap(f => columns?.get(f) ?? []))],
       limits: [...(agent.length ? [`параметры ${agent.join(', ')} обрабатывает код impl/: какие поля он читает и меняет, модель не знает`] : []), ...base.limits,
         ...(calls.size ? [`чтения, записи и события вызванных команд — у них: ${[...calls].join(', ')}`] : [])] }];
@@ -143,10 +147,11 @@ function readText(reads: FieldRead[]): string[] {
     ...[...new Set(reads.filter(r => r.record === 'other').map(r => r.via))].map(via => `    читает ${via === 'item' ? 'у элемента списка (item)' : `по связи ${via}`}: ${reads.filter(r => r.record === 'other' && r.via === via).map(r => `${r.field} (${where(r)})`).join(', ')}`)];
 }
 const READ_AS: Record<string, string> = { status: 'исходный статус', call: 'вызов', copy: 'копия', link: 'связь' };
-export function consequenceText(list: Consequence[]): string[] {
+/** reads — и что операция читает помимо цели: нужно, когда цель — сама команда; у поля его места уже названы в uses. */
+export function consequenceText(list: Consequence[], reads = true): string[] {
   return list.flatMap(c => [`  ${c.operation}${c.roles.length ? ` — роли: ${c.roles.join(', ')}` : ''}${c.location ? `  ${c.location.file}:${c.location.line}` : ''}`,
     ...c.uses.map(u => `    ${AS[u.as]}: ${u.address}${u.error ? ` → отказ ${u.error}` : ''}`),
     ...(c.transitions.length ? [`    переходы: ${c.transitions.map(t => (t.from.length ? `${t.from.join(', ')} → ${t.to === 'same' ? 'тот же статус' : t.to}` : `создание → ${t.to}`)).join('; ')}`] : []),
-    ...readText(c.reads ?? []), ...(c.writes.length ? [`    пишет: ${c.writes.join(', ')}`] : []), ...(c.columns.length ? [`    колонки: ${c.columns.join(', ')}`] : []),
+    ...c.unique?.map(u => `    не повторяется: ${u.aggregate}.${u.fields.join(' + ')} → отказ ${u.error}`) ?? [], ...(reads ? readText(c.reads ?? []) : []), ...(c.writes.length ? [`    пишет: ${c.writes.join(', ')}`] : []), ...(c.columns.length ? [`    колонки: ${c.columns.join(', ')}`] : []),
     ...(c.events.length ? [`    события: ${c.events.join(', ')}`] : []), ...c.limits.map(l => `    граница: ${l}`)]);
 }

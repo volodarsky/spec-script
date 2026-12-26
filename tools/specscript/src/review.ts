@@ -85,7 +85,7 @@ async function review() {
       if (edge.scenarios.length) log(`    Сценарии (${edge.scenarios.length}): ${edge.scenarios.map(exampleName).join(', ')}`);
     }
     if (result.operations.length) log('\nЧто делают эти операции:');
-    consequenceText(result.operations).forEach(l => log(l));
+    consequenceText(result.operations, result.target === 'command').forEach(l => log(l));
     if (result.handlers.length) log('\nРучной код (profile.yaml: handlers):');
     for (const h of result.handlers) log(`  ${h.on} — ${h.file}${h.changes ? `; меняет: ${h.changes.join(', ')}` : ''}${h.calls ? `; выполняет: ${h.calls.join(', ')}` : ''}${h.note ? `; ${h.note}` : ''}`);
     if (result.consumers.length) log('\nСообщения Kafka (profile.yaml: events.consume):');

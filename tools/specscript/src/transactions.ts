@@ -5,67 +5,17 @@
 //   решение по устаревшему — каждая из двух команд прочла без блокировки то, что меняет другая: по очереди такого итога не бывает;
 //   встречные блокировки   — одни и те же записи запираются в разном порядке. Postgres обрывает одну, Store.Do её повторяет.
 // Всё это «может быть»: совпадут ли записи, решают данные. Чтение в одну сторону — не конфликт: итог такой же, как по очереди.
-import { ruleCall, relOrMany } from './cel-go.ts';
+import { relOrMany } from './cel-go.ts';
 import type { SourcePoint } from './command-ir.ts';
-import { commandReads } from './command-reads.ts';
 import { allCommands, commandEffects } from './effects.ts';
-import { resolvedExpressions, type ResolvedExpr } from './expr-scope.ts';
-import { agentParams, branchesOf, eachesOf, type IR } from './lib.ts';
+import { resolvedExpressions } from './expr-scope.ts';
+import type { IR } from './lib.ts';
+import { lockPaths, projectCode, unlockedReads, type Lock, type Read } from './operation.ts';
 
-/** Чтение чужой записи без блокировки: via — как она названа в выражении; grows — список «всех, кто ссылается» (@hasMany): его меняет и новая
- *  запись; список по id из данных команды новая запись не меняет. */
-export type Read = { command: string; aggregate: string; field: string; via: string; grows: boolean; site: string; decides: boolean; error?: string };
-export type Lock = { command: string; aggregate: string; via: string; many: boolean; path: string[]; shared?: true };   // shared — @hold
 /** mutual — команда над двумя записями, каждая из которых ссылается на другую: без таких данных конфликта нет. */
 export type Stale = { commands: [string, string]; reads: [Read[], Read[]]; same: boolean; mutual: boolean; common: string[]; locations: (SourcePoint | undefined)[] };
 export type Crossed = { commands: [string, string]; aggregates: [string, string]; locks: [Lock[], Lock[]]; common: string[] };
 export type Transactions = { commands: number; stale: Stale[]; crossed: Crossed[]; loops: Lock[]; external: { command: string; what: string }[] };
-
-/** Записи, которые команда запирает, — по порядку в каждом пути по веткам. Повтор того же вида по той же связи не считается. */
-function lockPaths(ir: IR, op: string): Lock[][] {
-  const walk = (at: string, via: string, many: boolean, path: string[]): Lock[][] => {
-    const [type, name] = at.split('.'), agg = ir.aggregates[type], cmd = agg.commands[name], own: Lock[] = cmd.factory ? [] : [{ command: at, aggregate: type, via, many, path }];
-    for (const h of cmd.hold ?? []) { const rel = relOrMany(agg, cmd, h); if (rel) own.push({ command: at, aggregate: rel.aggregate, via: `${via === 'self' ? '' : `${via}.`}${h}`, many, path, shared: true }); }
-    if (path.includes(at)) return [own];
-    let out: Lock[][] = [];
-    for (const b of branchesOf(cmd)) {
-      let paths: Lock[][] = [own];
-      for (const [i, each] of [...b.invokes.map(i => [i, false] as const), ...eachesOf(b).map(i => [i, true] as const)]) {
-        const rel = relOrMany(agg, cmd, i.relation);
-        if (!rel) continue;
-        const nested = walk(`${rel.aggregate}.${i.command}`, `${via === 'self' ? '' : `${via}.`}${i.relation}`, many || each, [...path, at]);
-        paths = paths.flatMap(p => nested.map(n => [...p, ...n])).slice(0, 64);
-      }
-      out = [...out, ...paths];
-    }
-    return out;
-  };
-  return walk(op, 'self', false, []);
-}
-
-/** Что команда читает из чужих записей без блокировки — вместе с вызванными командами. */
-function unlockedReads(ir: IR, op: string, all: ResolvedExpr[]): Read[] {
-  const out = new Map<string, Read>(), commands = [op, ...new Set(commandEffects(ir, op).flatMap(e => (e.kind === 'call' ? [e.target] : [])))];
-  const derived = (type: string, member: string, seen: string[] = []): string[] => {   // @derived → поля, из которых он вычислен
-    if (!ir.aggregates[type].derived?.[member] || seen.includes(member)) return [member];
-    return all.filter(x => x.owner.kind === 'derived' && x.owner.aggregate === type && x.owner.name === member)
-      .flatMap(x => x.r.steps.filter(s => s.owner === type && s.kind !== 'relation').flatMap(s => derived(type, s.member, [...seen, member])));
-  };
-  for (const at of commands) {
-    const [type, name] = at.split('.'), agg = ir.aggregates[type], cmd = agg.commands[name], called = new Set(branchesOf(cmd).flatMap(b => b.invokes.map(i => i.relation)));
-    for (const f of commandReads(ir, at, all)) {
-      if (!f.site || f.ensures || f.root?.symbol !== 'relation' || called.has(f.root.name)) continue;
-      const root = f.root.name, grows = !!relOrMany(agg, cmd, root)?.hasMany, list = f.link && f.grows && f.via === root;
-      if (f.link ? !list : f.via === root && cmd.hold?.includes(root)) continue;   // @hold: прочитано с блокировкой
-      const guard = /@guard#(\d+)/.exec(f.site), decides = !!guard || /\.when$/.test(f.site), via = list ? root : `${f.via}.${f.field}`;
-      for (const field of list ? [f.field] : derived(f.aggregate, f.field)) {
-        const key = `${at}|${f.aggregate}.${field}|${via}|${f.site}`;
-        if (!out.has(key)) out.set(key, { command: at, aggregate: f.aggregate, field, via, grows, site: f.site, decides, ...(guard ? { error: (cmd as any).guards?.[+guard[1]]?.error } : {}) });
-      }
-    }
-  }
-  return [...out.values()];
-}
 
 export function transactions(ir: IR): Transactions {
   const all = resolvedExpressions(ir), ops = allCommands(ir), out: Transactions = { commands: ops.length, stale: [], crossed: [], loops: [], external: [] };
@@ -97,8 +47,7 @@ export function transactions(ir: IR): Transactions {
     const [type, name] = op.split('.'), cmd = ir.aggregates[type].commands[name], seen = new Set<string>();
     // записи списка запираются по одной в порядке списка; список из данных команды приходит в любом порядке
     for (const l of f.paths.flat()) { const rel = l.many && l.path.length === 1 ? relOrMany(ir.aggregates[type], cmd, l.via) : undefined; if (rel && !rel.hasMany && !seen.has(l.via)) { seen.add(l.via); out.loops.push(l); } }
-    for (const g of cmd.guards ?? []) { const r = ruleCall(ir, g.expr); if (r) out.external.push({ command: op, what: `внешнее правило ${r.name}` }); }
-    if (agentParams(cmd).length) out.external.push({ command: op, what: 'эффект impl/' });
+    for (const what of projectCode(ir, op)) out.external.push({ command: op, what });
   }
   return out;
 }

@@ -22,7 +22,7 @@ test('каждая конструкция корпуса видна каждом
   if (process.env.SPEC_PG_URL) assert.ok(rows.every(r => r.cells.postgres.status === 'ok' && r.cells.go.status === 'ok'), 'с SPEC_PG_URL исполняется всё');
 
   // контроль: из ответа инструмента пропало то, что делает конструкция, — дефект именно в его ячейке
-  const broken = (id: string, tool: 'routes' | 'impact' | 'plan' | 'go' | 'book', edit: (r: any) => void) => {
+  const broken = (id: string, tool: 'routes' | 'impact' | 'plan' | 'go' | 'http' | 'explain' | 'book', edit: (r: any) => void) => {
     const c = CORPUS.find(x => x.id === id)!, copy: Reports = structuredClone({ ...reports.get(id) });
     edit(copy[tool]);
     const row = rowOf(c, copy), was = rows.find(r => r.id === id)!;
@@ -37,5 +37,9 @@ test('каждая конструкция корпуса видна каждом
   assert.match(broken('invokes', 'impact', r => { r.op.result.operations[0].limits = []; }), /не названа вызванная Case\.Note/);
   assert.match(broken('creates-each', 'plan', r => { r.ops = r.ops.filter((x: string) => x !== 'publish'); }), /в плане нет: publish/);
   assert.match(broken('guard-first', 'book', r => { r.section = r.section.replace('раньше статуса', ''); }), /в разделе нет/);
+  assert.match(broken('unique-by', 'explain', r => { r.result.operation.unique = []; }), /не сказано: TitleTaken/);
+  assert.match(broken('unique-by', 'impact', r => { r.op.result.operations[0].errors = []; }), /не назван отказ TitleTaken/);
+  assert.match(broken('hold', 'explain', r => { r.text = r.text.replace(', разделяемо', ''); }), /разделяемо/);   // пропала блокировка
+  if (reports.get('hold')!.http) assert.match(broken('hold', 'http', r => { r.out = r.out.replace(/--- PASS: \S*start_closed/, '--- FAIL: start_closed'); }), /не исполнены: start\/closed/);   // искажён ответ
   if (reports.get('creates')!.go) assert.match(broken('creates', 'go', r => { r.out = r.out.replace(/--- PASS: \S*add_ok/, '--- SKIP: add_ok'); }), /не исполнены: add\/ok/);
 });

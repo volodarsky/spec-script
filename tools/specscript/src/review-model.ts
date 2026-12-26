@@ -2,11 +2,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { eventFieldSources } from './events.ts';
 import { commandLets, commandEnsures } from './lets.ts';
 import { agentParams, decide, ownerOf, viewOwnerOf, type IR } from './lib.ts';
-import type { Branch, SourcePoint } from './command-ir.ts';
+import type { Branch, Command, SourcePoint } from './command-ir.ts';
 import type { LoadedScenarios } from './check.ts';
 import { scAnchor } from './scenario-names.ts';
 import { celText } from './cel-text.ts';
 import { InputError } from './diagnostics.ts';
+import { operation, operationText } from './operation.ts';
 import type { CheckCoverage } from './coverage/checks.ts';
 
 // step — шаг многошагового (D13); guarantees — явные гарантии сценария (F02): then.unchanged и eventsInOrder
@@ -78,8 +79,8 @@ export function explain(ir: IR, key: string, examples: Examples, checks?: CheckC
   const decisions = c.factory ? [] : states.map(state => ({ state, ...decide(a, state, name) }));
   return {
     command: key, label: ir.labels?.[key], description: ir.docs?.[key], source: ir.commandSources?.[key],
-    actors: c.actors, params: c.params, from: c.from, factory: c.factory, ...(c.hold ? { hold: c.hold } : {}), decisions, guards: c.guards ?? [],
-    lets: commandLets(ir, type, name), ensures: commandEnsures(ir, type, name), ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), scenarios: examples.get(key) ?? [],
+    actors: c.actors, params: c.params, from: c.from, factory: c.factory, ...(c.timer ? { timer: c.timerRun ?? {} } : {}), ...(c.hold ? { hold: c.hold } : {}), decisions, guards: c.guards ?? [],
+    lets: commandLets(ir, type, name), ensures: commandEnsures(ir, type, name), ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), operation: operation(ir, key), scenarios: examples.get(key) ?? [],
     // explain --checks: проверки команды по порядку (как guards) — проходы и отказы по сценариям
     ...(checks ? { checks: checks.filter(k => k.aggregate === type && k.command === name) } : {}),
   };
@@ -90,6 +91,7 @@ export const exampleName = (sc: { id: string; step?: number }) => sc.step === un
 export const exampleText = (sc: Example) => `${exampleName(sc)} — ${sc.title} (${where(sc.location)}, ${sc.link})` +
   (sc.guarantees ? `; гарантии: ${sc.guarantees.join('; ')}` : '');
 
+const EVERY: Record<string, string> = { minute: 'каждую минуту', hour: 'каждый час', day: 'каждый день' };
 export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   const [agg, cmd] = x.command.split('.');
   const expr = (e: string) => celText(e, { ir, agg, cmd, raw: true });
@@ -100,6 +102,8 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   for (const d of x.decisions) {
     if (d.kind !== 'transition') lines.push(`  ${d.state} → ${d.kind === 'undecided' ? 'не решено' : `отказ ${d.error}${d.kind === 'otherwise' ? ' (по умолчанию)' : ''}`}`);
   }
+  const run: Partial<NonNullable<Command['timerRun']>> | undefined = x.timer;   // без настроек — запуск пишет код проекта
+  if (run) lines.push(run.view ? `Запускает таймер: записи из выборки ${run.view}, ${EVERY[run.every!]}${run.at ? ` в ${run.at}` : ''}` : 'Запускает таймер: расписание — в коде проекта');
   if (x.hold) lines.push(`До конца команды не меняются (@hold): ${x.hold.join(', ')}`);
   // значения (@let): в проверках и эффектах ниже — по названию
   if (x.lets.length) lines.push('Расчёт (по состоянию до команды):',
@@ -142,6 +146,8 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   if (x.ensures.length) lines.push('Гарантирует (после команды; нарушение — ошибка реализации, всё откатывается):',
     ...x.ensures.map(e => `  ${e.id}: ${celText(e.expr, { ir, agg, cmd, raw: true, ensures: true })}  ${where(e.location)}`.trimEnd()));
   if (x.agentParams.length) lines.push(`Параметры для impl/: ${x.agentParams.join(', ')}`);
+  const inside = operationText(x.operation);
+  if (inside.length) lines.push('В транзакции (Postgres; возможное по модели):', ...inside);
   lines.push(`Сценарии (${x.scenarios.length}):`, ...x.scenarios.map(sc => `  ${exampleText(sc)}`));
   return lines;
 }
