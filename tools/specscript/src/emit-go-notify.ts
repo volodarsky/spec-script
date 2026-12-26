@@ -9,6 +9,8 @@ export function emitNotify(): void {
     `// Связанного агрегата нет (NotFound) — уведомления об этом событии пропускаются: уведомление не отменяет команду.\n` +
     `func (s *Base) Notify(ctx context.Context, st Store, events []${RT}.Event) ${RET} {\n${LOAD}` +
     (NOTIFY_NOW ? `\tnow := s.NowMoment() // время команды: «действующий сегодня» в правилах уведомлений\n` : '') +
+    // одной вставкой на команду: уведомление на каждую из тысячи записей не должно стоить двух запросов
+    `\tvar batch []${RT}.Notification\n` +
     `\tfor _, e := range events {\n\t\tswitch ev := e.Data.(type) {\n`;
   cg.takeNeeds();
   for (const e of Object.keys(ir.events)) {
@@ -42,7 +44,7 @@ export function emitNotify(): void {
     for (const w of R.withdraws) {
       const str = (f: string) => (w[f] ? cg.translate(w[f], at('unnotify', w, f), undefined, w.when).code : '""');
       s += `\t\t\t// снять: ${w.key}${w.when ? `, если ${w.when}` : ''}\n`;
-      const call = `if err := st.Notifications().Withdraw(ctx, []string{${str('key')}}); err != nil {\n\treturn err\n}\n`;
+      const call = `if err := st.Notifications().Add(ctx, batch); err != nil { // снять можно и уведомление этой же команды\n\treturn err\n}\nbatch = nil\nif err := st.Notifications().Withdraw(ctx, []string{${str('key')}}); err != nil {\n\treturn err\n}\n`;
       s += (w.when ? `if ${boolExpr(w.when, at('unnotify', w, 'when'))} {\n${call.replace(/^/gm, '\t').trimEnd()}\n}\n` : call).split('\n').filter(Boolean).map(l => '\t\t\t' + l).join('\n') + '\n';
     }
     for (const n of R.notes) {
@@ -50,11 +52,11 @@ export function emitNotify(): void {
       const str = (f: string) => (n[f] ? cg.translate(n[f], at('notify', n, f), undefined, n.when).code : '""');
       const to = str('to');
       const notes = `${RT}.Notes(${q(e)}, ${n.optMany ? `${RT}.Present(${to})` : n.many ? to : n.opt ? `${RT}.Opt(${to})` : `[]string{${to}}`}, ${str('text')}, ${str('link')}, ${str('key')})`;
-      const call = `if err := st.Notifications().Add(ctx, ${n.class ? `${RT}.WithClass(${notes}, ${q(n.class)})` : notes}); err != nil {\n\treturn err\n}\n`;
+      const call = `batch = append(batch, ${n.class ? `${RT}.WithClass(${notes}, ${q(n.class)})` : notes}...)\n`;
       s += (n.when ? `if ${boolExpr(n.when, at('notify', n, 'when'))} {\n${call.replace(/^/gm, '\t').trimEnd()}\n}\n` : call).split('\n').filter(Boolean).map(l => '\t\t\t' + l).join('\n') + '\n';
     }
   }
-  s += `\t\t}\n\t}\n\treturn nil\n}\n\n`;
+  s += `\t\t}\n\t}\n\treturn st.Notifications().Add(ctx, batch)\n}\n\n`;
   // связи, прочитанные как поля (kase.subTasks): связанного нет — уведомления пропускаются, команда не отменяется
   s = guarded(s, { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', recover: 'RecoverSkipNotFound', aggregate: '@notify' });
   s += `// Notifications — уведомления участника (только свои: получатель — actor.ID) с курсором больше after, по возрастанию курсора.\n` +

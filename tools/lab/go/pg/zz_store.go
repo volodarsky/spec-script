@@ -233,16 +233,19 @@ func pgErr(err error) error {
 type outbox struct{ tx pgx.Tx }
 
 func (o outbox) Add(ctx context.Context, events []specrt.Event) error {
-	for _, e := range events {
-		data, err := json.Marshal(e.Data)
+	if len(events) == 0 {
+		return nil
+	}
+	names, aggregates, ids, data := make([]string, len(events)), make([]string, len(events)), make([]string, len(events)), make([]string, len(events))
+	for i, e := range events {
+		b, err := json.Marshal(e.Data)
 		if err != nil {
 			return err
 		}
-		if _, err := o.tx.Exec(ctx, "INSERT INTO outbox (name, aggregate, aggregate_id, data) VALUES ($1, $2, $3, $4)", e.Name, e.Aggregate, e.ID, data); err != nil {
-			return err
-		}
+		names[i], aggregates[i], ids[i], data[i] = e.Name, e.Aggregate, e.ID, string(b)
 	}
-	return nil
+	_, err := o.tx.Exec(ctx, "INSERT INTO outbox (name, aggregate, aggregate_id, data) SELECT name, aggregate, id, data::jsonb FROM unnest($1::text[], $2::text[], $3::text[], $4::text[]) WITH ORDINALITY AS e(name, aggregate, id, data, n) ORDER BY n", names, aggregates, ids, data)
+	return err
 }
 
 func (t *txStore) Notifications() domain.Notifications { return notes{t.tx} }
@@ -257,12 +260,12 @@ func (n notes) Add(ctx context.Context, list []specrt.Notification) error {
 	if _, err := n.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('notification'))"); err != nil {
 		return err
 	}
-	for _, x := range list {
-		if _, err := n.tx.Exec(ctx, "INSERT INTO notification (recipient, event, text, link, key) VALUES ($1, $2, $3, $4, $5)", x.To, x.Event, x.Text, x.Link, x.Key); err != nil {
-			return err
-		}
+	to, events, texts, links, keys := make([]string, len(list)), make([]string, len(list)), make([]string, len(list)), make([]string, len(list)), make([]string, len(list))
+	for i, x := range list {
+		to[i], events[i], texts[i], links[i], keys[i] = x.To, x.Event, x.Text, x.Link, x.Key
 	}
-	return nil
+	_, err := n.tx.Exec(ctx, "INSERT INTO notification (recipient, event, text, link, key) SELECT recipient, event, text, link, key FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[]) WITH ORDINALITY AS x(recipient, event, text, link, key, n) ORDER BY n", to, events, texts, links, keys)
+	return err
 }
 
 // Withdraw: снятое уведомление получает новый курсор — получатель узнаёт о снятии тем же запросом «после курсора».

@@ -756,16 +756,18 @@ for (const t of roots) {
 }
 st += `type outbox struct{ tx pgx.Tx }\n\n` +
   `func (o outbox) Add(ctx context.Context, events []specrt.Event) error {\n` +
-  `\tfor _, e := range events {\n` +
-  `\t\tdata, err := json.Marshal(e.Data)\n` +
+  `\tif len(events) == 0 {\n\t\treturn nil\n\t}\n` +
+  `\tnames, aggregates, ids, data := make([]string, len(events)), make([]string, len(events)), make([]string, len(events)), make([]string, len(events))\n` +
+  `\tfor i, e := range events {\n` +
+  `\t\tb, err := json.Marshal(e.Data)\n` +
   `\t\tif err != nil {\n` +
   `\t\t\treturn err\n` +
   `\t\t}\n` +
-  `\t\tif _, err := o.tx.Exec(ctx, "INSERT INTO outbox (name, aggregate, aggregate_id, data) VALUES ($1, $2, $3, $4)", e.Name, e.Aggregate, e.ID, data); err != nil {\n` +
-  `\t\t\treturn err\n` +
-  `\t\t}\n` +
+  `\t\tnames[i], aggregates[i], ids[i], data[i] = e.Name, e.Aggregate, e.ID, string(b)\n` +
   `\t}\n` +
-  `\treturn nil\n` +
+  // одним запросом: номера строк идут в порядке событий (ORDER BY до nextval)
+  `\t_, err := o.tx.Exec(ctx, "INSERT INTO outbox (name, aggregate, aggregate_id, data) SELECT name, aggregate, id, data::jsonb FROM unnest($1::text[], $2::text[], $3::text[], $4::text[]) WITH ORDINALITY AS e(name, aggregate, id, data, n) ORDER BY n", names, aggregates, ids, data)\n` +
+  `\treturn err\n` +
   `}\n\n`;
 if (rel.notifications) {
   const CL = !!rel.notificationClass;   // колонка class (@notify class)
@@ -780,12 +782,13 @@ if (rel.notifications) {
     `\t\treturn nil\n` +
     `\t}\n` +
     `${LOCK}` +
-    `\tfor _, x := range list {\n` +
-      `\t\tif _, err := n.tx.Exec(ctx, ${q(`INSERT INTO ${NT} (recipient, event, text, link, key${CL ? ', class' : ''}) VALUES ($1, $2, $3, $4, $5${CL ? ', $6' : ''})`)}, x.To, x.Event, x.Text, x.Link, x.Key${CL ? ', x.Class' : ''}); err != nil {\n` +
-      `\t\t\treturn err\n` +
-      `\t\t}\n` +
-      `\t}\n` +
-      `\treturn nil\n` +
+    `\tto, events, texts, links, keys${CL ? ', classes' : ''} := ${Array(CL ? 6 : 5).fill('make([]string, len(list))').join(', ')}\n` +
+    `\tfor i, x := range list {\n` +
+    `\t\tto[i], events[i], texts[i], links[i], keys[i]${CL ? ', classes[i]' : ''} = x.To, x.Event, x.Text, x.Link, x.Key${CL ? ', x.Class' : ''}\n` +
+    `\t}\n` +
+    // одним запросом: курсор идёт в порядке списка (ORDER BY до nextval)
+    `\t_, err := n.tx.Exec(ctx, ${q(`INSERT INTO ${NT} (recipient, event, text, link, key${CL ? ', class' : ''}) SELECT recipient, event, text, link, key${CL ? ', class' : ''} FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[]${CL ? ', $6::text[]' : ''}) WITH ORDINALITY AS x(recipient, event, text, link, key${CL ? ', class' : ''}, n) ORDER BY n`)}, to, events, texts, links, keys${CL ? ', classes' : ''})\n` +
+    `\treturn err\n` +
       `}\n\n`;
   st += `// Withdraw: снятое уведомление получает новый курсор — получатель узнаёт о снятии тем же запросом «после курсора».\n` +
     `func (n notes) Withdraw(ctx context.Context, keys []string) error {\n` +

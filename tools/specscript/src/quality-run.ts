@@ -21,10 +21,10 @@ const kindOf = (sql: string): keyof SqlCount => {
 
 // Сообщения клиента Postgres одного соединения: простой запрос (Q) и выполнение подготовленного (P, B, E). Первое сообщение —
 // без кода типа. Текст запроса берётся из разбора (P), к которому привязан портал (B).
-export function sqlCounter(count: SqlCount) {
+export function sqlCounter(count: SqlCount, seen?: (sql: string) => void) {
   const statements = new Map<string, string>(), portals = new Map<string, string>();
   let buf: Buffer = Buffer.alloc(0), started = false;
-  const add = (sql: string) => { count.total++; count[kindOf(sql)]++; };
+  const add = (sql: string) => { count.total++; count[kindOf(sql)]++; seen?.(sql); };
   const text = (b: Buffer, from: number): [string, number] => { const end = b.indexOf(0, from); return [b.toString('utf8', from, end), end + 1]; };
   return (chunk: Buffer) => {
     buf = buf.length ? Buffer.concat([buf, chunk]) : chunk;

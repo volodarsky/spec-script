@@ -12,6 +12,7 @@ import (
 // notify — уведомления по событиям команды (@notify, @unnotify): в той же транзакции, по состоянию после команды.
 // Связанного агрегата нет (NotFound) — уведомления об этом событии пропускаются: уведомление не отменяет команду.
 func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) error {
+	var batch []specrt.Notification
 	for _, e := range events {
 		switch ev := e.Data.(type) {
 		case AppointmentConfirmed:
@@ -31,22 +32,26 @@ func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) erro
 				return err
 			}
 			// кому: event.ownerId; текст: 'Запись ' + event.number + ' подтверждена: ' + clinic.name + ', ' + pet.name
-			if err := st.Notifications().Add(ctx, specrt.Notes("AppointmentConfirmed", []string{ev.OwnerID}, "Запись "+ev.Number+" подтверждена: "+clinic.Name+", "+pet.Name, "/appointments/"+ev.AppointmentID, "appt:"+ev.AppointmentID)); err != nil {
-				return err
-			}
+			batch = append(batch, specrt.Notes("AppointmentConfirmed", []string{ev.OwnerID}, "Запись "+ev.Number+" подтверждена: "+clinic.Name+", "+pet.Name, "/appointments/"+ev.AppointmentID, "appt:"+ev.AppointmentID)...)
 		case AppointmentCancelled:
 			_ = ev
 			// снять: 'appt:' + event.appointmentId
+			if err := st.Notifications().Add(ctx, batch); err != nil { // снять можно и уведомление этой же команды
+				return err
+			}
+			batch = nil
 			if err := st.Notifications().Withdraw(ctx, []string{"appt:" + ev.AppointmentID}); err != nil {
 				return err
 			}
 			// кому: event.ownerId; текст: 'Запись ' + event.number + ' отменена: ' + event.cancelReason
-			if err := st.Notifications().Add(ctx, specrt.Notes("AppointmentCancelled", []string{ev.OwnerID}, "Запись "+ev.Number+" отменена: "+ev.CancelReason, "/appointments/"+ev.AppointmentID, "")); err != nil {
-				return err
-			}
+			batch = append(batch, specrt.Notes("AppointmentCancelled", []string{ev.OwnerID}, "Запись "+ev.Number+" отменена: "+ev.CancelReason, "/appointments/"+ev.AppointmentID, "")...)
 		case AppointmentCheckedIn:
 			_ = ev
 			// снять: 'appt:' + event.appointmentId
+			if err := st.Notifications().Add(ctx, batch); err != nil { // снять можно и уведомление этой же команды
+				return err
+			}
+			batch = nil
 			if err := st.Notifications().Withdraw(ctx, []string{"appt:" + ev.AppointmentID}); err != nil {
 				return err
 			}
@@ -60,15 +65,11 @@ func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) erro
 				return err
 			}
 			// кому: event.ownerId; текст: 'Напоминание: приём по записи ' + event.number + ' — в течение суток, ' + clinic.name
-			if err := st.Notifications().Add(ctx, specrt.Notes("AppointmentReminder", []string{ev.OwnerID}, "Напоминание: приём по записи "+ev.Number+" — в течение суток, "+clinic.Name, "/appointments/"+ev.AppointmentID, "appt:"+ev.AppointmentID)); err != nil {
-				return err
-			}
+			batch = append(batch, specrt.Notes("AppointmentReminder", []string{ev.OwnerID}, "Напоминание: приём по записи "+ev.Number+" — в течение суток, "+clinic.Name, "/appointments/"+ev.AppointmentID, "appt:"+ev.AppointmentID)...)
 		case AppointmentMissed:
 			_ = ev
 			// кому: event.ownerId; текст: 'Вы пропустили приём по записи ' + event.number + ' — запишитесь снова в приложении'
-			if err := st.Notifications().Add(ctx, specrt.Notes("AppointmentMissed", []string{ev.OwnerID}, "Вы пропустили приём по записи "+ev.Number+" — запишитесь снова в приложении", "", "")); err != nil {
-				return err
-			}
+			batch = append(batch, specrt.Notes("AppointmentMissed", []string{ev.OwnerID}, "Вы пропустили приём по записи "+ev.Number+" — запишитесь снова в приложении", "", "")...)
 		case VaccinationDueSoon:
 			_ = ev
 			pet, err := st.Pets().Peek(ctx, ev.PetID)
@@ -86,9 +87,7 @@ func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) erro
 				return err
 			}
 			// кому: event.ownerId; текст: 'Через неделю срок прививки «' + vaccine.title + '» у питомца ' + pet.name
-			if err := st.Notifications().Add(ctx, specrt.Notes("VaccinationDueSoon", []string{ev.OwnerID}, "Через неделю срок прививки «"+vaccine.Title+"» у питомца "+pet.Name, "/pets/"+ev.PetID, "vacc:"+ev.VaccinationID)); err != nil {
-				return err
-			}
+			batch = append(batch, specrt.Notes("VaccinationDueSoon", []string{ev.OwnerID}, "Через неделю срок прививки «"+vaccine.Title+"» у питомца "+pet.Name, "/pets/"+ev.PetID, "vacc:"+ev.VaccinationID)...)
 		case VaccinationDue:
 			_ = ev
 			pet, err := st.Pets().Peek(ctx, ev.PetID)
@@ -106,27 +105,31 @@ func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) erro
 				return err
 			}
 			// кому: event.ownerId; текст: 'Сегодня срок прививки «' + vaccine.title + '» у питомца ' + pet.name + ' — запишитесь на приём'
-			if err := st.Notifications().Add(ctx, specrt.Notes("VaccinationDue", []string{ev.OwnerID}, "Сегодня срок прививки «"+vaccine.Title+"» у питомца "+pet.Name+" — запишитесь на приём", "/pets/"+ev.PetID, "vacc:"+ev.VaccinationID)); err != nil {
-				return err
-			}
+			batch = append(batch, specrt.Notes("VaccinationDue", []string{ev.OwnerID}, "Сегодня срок прививки «"+vaccine.Title+"» у питомца "+pet.Name+" — запишитесь на приём", "/pets/"+ev.PetID, "vacc:"+ev.VaccinationID)...)
 		case VaccinationReplaced:
 			_ = ev
 			// снять: 'vacc:' + event.vaccinationId
+			if err := st.Notifications().Add(ctx, batch); err != nil { // снять можно и уведомление этой же команды
+				return err
+			}
+			batch = nil
 			if err := st.Notifications().Withdraw(ctx, []string{"vacc:" + ev.VaccinationID}); err != nil {
 				return err
 			}
 		case InvoiceCancelled:
 			_ = ev
 			// снять: 'inv:' + event.invoiceId
+			if err := st.Notifications().Add(ctx, batch); err != nil { // снять можно и уведомление этой же команды
+				return err
+			}
+			batch = nil
 			if err := st.Notifications().Withdraw(ctx, []string{"inv:" + ev.InvoiceID}); err != nil {
 				return err
 			}
 		case InvoiceRefunded:
 			_ = ev
 			// кому: event.ownerId; текст: 'Оплата по счёту ' + event.number + ' возвращена'
-			if err := st.Notifications().Add(ctx, specrt.Notes("InvoiceRefunded", []string{ev.OwnerID}, "Оплата по счёту "+ev.Number+" возвращена", "", "")); err != nil {
-				return err
-			}
+			batch = append(batch, specrt.Notes("InvoiceRefunded", []string{ev.OwnerID}, "Оплата по счёту "+ev.Number+" возвращена", "", "")...)
 		case InvoiceIssued:
 			_ = ev
 			pet, err := st.Pets().Peek(ctx, ev.PetID)
@@ -137,18 +140,20 @@ func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) erro
 				return err
 			}
 			// кому: event.ownerId; текст: 'Выставлен счёт ' + event.number + ' за приём питомца ' + pet.name
-			if err := st.Notifications().Add(ctx, specrt.Notes("InvoiceIssued", []string{ev.OwnerID}, "Выставлен счёт "+ev.Number+" за приём питомца "+pet.Name, "/invoices/"+ev.InvoiceID, "inv:"+ev.InvoiceID)); err != nil {
-				return err
-			}
+			batch = append(batch, specrt.Notes("InvoiceIssued", []string{ev.OwnerID}, "Выставлен счёт "+ev.Number+" за приём питомца "+pet.Name, "/invoices/"+ev.InvoiceID, "inv:"+ev.InvoiceID)...)
 		case InvoicePaid:
 			_ = ev
 			// снять: 'inv:' + event.invoiceId
+			if err := st.Notifications().Add(ctx, batch); err != nil { // снять можно и уведомление этой же команды
+				return err
+			}
+			batch = nil
 			if err := st.Notifications().Withdraw(ctx, []string{"inv:" + ev.InvoiceID}); err != nil {
 				return err
 			}
 		}
 	}
-	return nil
+	return st.Notifications().Add(ctx, batch)
 }
 
 // Notifications — уведомления участника (только свои: получатель — actor.ID) с курсором больше after, по возрастанию курсора.

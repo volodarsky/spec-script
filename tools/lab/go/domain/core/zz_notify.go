@@ -12,29 +12,30 @@ import (
 // Связанного агрегата нет (NotFound) — уведомления об этом событии пропускаются: уведомление не отменяет команду.
 func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) error {
 	now := s.NowMoment() // время команды: «действующий сегодня» в правилах уведомлений
+	var batch []specrt.Notification
 	for _, e := range events {
 		switch ev := e.Data.(type) {
 		case TaskAdded:
 			_ = ev
 			// кому: event.caseId; текст: 'Подзадача: ' + event.note
-			if err := st.Notifications().Add(ctx, specrt.Notes("TaskAdded", []string{ev.CaseID}, "Подзадача: "+ev.Note, "", "task:"+ev.TaskID)); err != nil {
-				return err
-			}
+			batch = append(batch, specrt.Notes("TaskAdded", []string{ev.CaseID}, "Подзадача: "+ev.Note, "", "task:"+ev.TaskID)...)
 			// кому: event.caseId; текст: 'Срочно, до ' + event.dueOn + ': ' + event.note; если minutesBetween(now, event.dueOn) < 1440
 			if specrt.MinutesBetween(now, ev.DueOn) < 1440 {
-				if err := st.Notifications().Add(ctx, specrt.Notes("TaskAdded", []string{ev.CaseID}, "Срочно, до "+ev.DueOn+": "+ev.Note, "", "urgent:"+ev.TaskID)); err != nil {
-					return err
-				}
+				batch = append(batch, specrt.Notes("TaskAdded", []string{ev.CaseID}, "Срочно, до "+ev.DueOn+": "+ev.Note, "", "urgent:"+ev.TaskID)...)
 			}
 		case TaskTaken:
 			_ = ev
 			// снять: 'task:' + event.taskId
+			if err := st.Notifications().Add(ctx, batch); err != nil { // снять можно и уведомление этой же команды
+				return err
+			}
+			batch = nil
 			if err := st.Notifications().Withdraw(ctx, []string{"task:" + ev.TaskID}); err != nil {
 				return err
 			}
 		}
 	}
-	return nil
+	return st.Notifications().Add(ctx, batch)
 }
 
 // Notifications — уведомления участника (только свои: получатель — actor.ID) с курсором больше after, по возрастанию курсора.
