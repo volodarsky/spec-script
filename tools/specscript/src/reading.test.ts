@@ -70,6 +70,8 @@ test('книга: главы, разделы и страницы в авторс
       'sc-release-own', 'sc-release-own-closed', 'sc-release-foreign-closed',
       // записи по списку (createsEach, 1.63)
       'sc-with-tasks-ok', 'sc-with-tasks-none', 'sc-plan-tasks-ok', 'sc-plan-tasks-closed', 'sc-repeat-tasks-ok', 'sc-repeat-tasks-closed',
+      // расчёт impl/ (@externalRule с результатом-моделью, 1.64)
+      'sc-payment-installment', 'sc-payment-installment-months', 'sc-payment-installment-done', 'sc-payment-installment-steps',
       // приём сообщений Kafka (1.45)
       'sc-meter-import',
       'sc-meter-import-basic',
