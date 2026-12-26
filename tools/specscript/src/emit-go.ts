@@ -213,7 +213,7 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
       `\tOf(ctx context.Context, refs []${RT}.Ref, after int64, limit int) ([]${RT}.JournalEntry, error)\n` +
       `\t// Before — от новых к старым: записи с номером меньше before (0 — с самой новой), не больше limit.\n` +
       `\tBefore(ctx context.Context, before int64, limit int) ([]${RT}.JournalEntry, error)\n` +
-      `\t// Done — успешная команда, выполненная по этому ключу запроса (specrt.WithRequestKey); нет или ключ пуст — nil.\n` +
+      `\t// Done — успешная команда, выполненная по этому ключу запроса (specrt.WithRequestKey, WithFormerKey); нет или ключ пуст — nil.\n` +
       `\tDone(ctx context.Context, requestKey string) (*${RT}.JournalEntry, error)\n` +
       `}\n\n`;
   if (NUMBERS.length) s += `// Numbers — номера из последовательностей (@number): очередной номер поля — в транзакции команды.\ntype ${define('type', 'Numbers')} interface {\n` +
@@ -429,10 +429,9 @@ for (const [name, a] of aggs) {
       `\t\t\treturn err\n` +
       `\t\t}\n` : '';
     // повтор запроса: этот ключ уже выполнила эта команда — её итог без повторного выполнения; ключ другой команды — Conflict
-    const replay = (idCheck: string) => JOURNAL ? `\t\tif done, err := st.Journal().Done(ctx, ${RT}.RequestKey(ctx)); err != nil {\n\t\t\treturn err\n` +
-      `\t\t} else if done != nil {\n` +
-      `\t\t\tif done.Command != ${q(cn)} || done.Aggregate != ${q(name)}${idCheck} {\n` +
-      `\t\t\t\treturn ${RT}.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)\n\t\t\t}\n` +
+    const replay = (idArgs: string) => JOURNAL ? `\t\tif done, err := st.Journal().Done(ctx, ${RT}.RequestKey(ctx)); err != nil {\n\t\t\treturn err\n` +
+      `\t\t} else if again, err := ${RT}.Repeated(ctx, done, ${q(cn)}, ${q(name)}${idArgs}); err != nil {\n\t\t\treturn err\n` +
+      `\t\t} else if again {\n` +
       `\t\t\tres = ${RT}.Replayed(*done)\n\t\t\treturn nil\n\t\t}\n` : '';
     const jRefused = (id: string) => JOURNAL ? `\tif err != nil {\n\t\ts.Refused(ctx, actor, ${q(cn)}, ${q(name)}, ${id}, err)\n\t}\n` : '';
     if (F) s += `func (s *${place.receiver}) ${cn}(ctx context.Context, actor Actor, in ${cn}Input) (${RT}.Outcome, error) {\n` +
@@ -442,7 +441,7 @@ for (const [name, a] of aggs) {
       `\t\tres = *out\n${NOTIFY_CALL}\t\treturn st.Outbox().Add(ctx, out.Events)\n\t})\n${jRefused('""')}\treturn res, err\n}\n\n`;
     else s += `func (s *${place.receiver}) ${cn}(ctx context.Context, actor Actor, id string, in ${cn}Input, opts ...${RT}.CallOpt) (${RT}.Outcome, error) {\n` +
       `\tvar res ${RT}.Outcome\n` +
-      `\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay(' || done.AggregateID != id') +
+      `\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay(', id') +
       `\t\tx, err := ${repo(name)}.Get(ctx, id)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
       `\t\tif err := ${RT}.CheckVersion(x.Version, opts); err != nil {\n\t\t\treturn err\n\t\t}\n` +
       (JOURNAL ? `\t\tbefore := ${RT}.Snapshot(x)\n` : '') +

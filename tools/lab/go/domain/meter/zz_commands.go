@@ -21,10 +21,9 @@ func (s *MeterService) InstallMeter(ctx context.Context, actor Actor, in Install
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "InstallMeter" || done.Aggregate != "Meter" {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "InstallMeter", "Meter"); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -101,10 +100,9 @@ func (s *MeterService) Read(ctx context.Context, actor Actor, id string, in Read
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "Read" || done.Aggregate != "Meter" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "Read", "Meter", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -201,10 +199,9 @@ func (s *MeterService) Report(ctx context.Context, actor Actor, id string, in Re
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "Report" || done.Aggregate != "Meter" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "Report", "Meter", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -299,10 +296,9 @@ func (s *MeterService) ImportMeter(ctx context.Context, actor Actor, in ImportMe
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "ImportMeter" || done.Aggregate != "Meter" {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "ImportMeter", "Meter"); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -388,10 +384,9 @@ func (s *MeterService) Seal(ctx context.Context, actor Actor, id string, in Seal
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "Seal" || done.Aggregate != "Meter" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "Seal", "Meter", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}

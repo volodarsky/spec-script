@@ -21,10 +21,9 @@ func (s *TaskService) Annotate(ctx context.Context, actor Actor, id string, in A
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "Annotate" || done.Aggregate != "Task" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "Annotate", "Task", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -93,10 +92,9 @@ func (s *TaskService) Finish(ctx context.Context, actor Actor, id string, in Fin
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "Finish" || done.Aggregate != "Task" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "Finish", "Task", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -170,10 +168,9 @@ func (s *TaskService) Cancel(ctx context.Context, actor Actor, id string, in Can
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "Cancel" || done.Aggregate != "Task" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "Cancel", "Task", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}

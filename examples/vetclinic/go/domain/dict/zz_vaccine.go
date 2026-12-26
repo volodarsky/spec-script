@@ -19,10 +19,9 @@ func (s *DictService) CreateVaccine(ctx context.Context, actor Actor, in CreateV
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "CreateVaccine" || done.Aggregate != "Vaccine" {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "CreateVaccine", "Vaccine"); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -106,10 +105,9 @@ func (s *DictService) UpdateVaccine(ctx context.Context, actor Actor, id string,
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "UpdateVaccine" || done.Aggregate != "Vaccine" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "UpdateVaccine", "Vaccine", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -194,10 +192,9 @@ func (s *DictService) SetVaccineActive(ctx context.Context, actor Actor, id stri
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "SetVaccineActive" || done.Aggregate != "Vaccine" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "SetVaccineActive", "Vaccine", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}

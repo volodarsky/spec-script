@@ -22,10 +22,9 @@ func (s *UnitService) CreateUnit(ctx context.Context, actor Actor, in CreateUnit
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "CreateUnit" || done.Aggregate != "Unit" {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "CreateUnit", "Unit"); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}

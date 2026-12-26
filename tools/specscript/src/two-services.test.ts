@@ -198,12 +198,12 @@ async function post(s: Service, path: string, body: unknown): Promise<any> {
 }
 
 // где сейчас событие платежа: стадия подтверждена наблюдением, а не предположена
-type Message = { id: string; key: string; offset: number; data: any; error?: string };
-const messages = async (t: string): Promise<Message[]> => (await probe('read', t)).map(({ value, error, ...m }) => ({ ...m, data: value.data, ...(error ? { error } : {}) }));
+type Message = { id: string; source: string; key: string; offset: number; data: any; error?: string };
+const messages = async (t: string): Promise<Message[]> => (await probe('read', t)).map(({ value, error, ...m }) => ({ ...m, source: value.source, data: value.data, ...(error ? { error } : {}) }));
 async function stage(paymentId: string): Promise<{ at: 'outbox' | 'broker' | 'refused' | 'done' | 'lost'; id?: string; error?: string }> {
   const m = (await messages(topic)).find(x => x.data.paymentId === paymentId);
   if (!m) return { at: await sql(services.billing, `SELECT count(*) FROM outbox WHERE aggregate_id = '${paymentId}'`) === '1' ? 'outbox' : 'lost' };
-  if (await sql(services.shop, `SELECT count(*) FROM journal WHERE outcome = 'ok' AND request_key = 'kafka:payments:${m.id}'`) === '1') return { at: 'done', id: m.id };
+  if (await sql(services.shop, `SELECT count(*) FROM journal WHERE outcome = 'ok' AND request_key = 'kafka:payments:${m.source}#${m.id}'`) === '1') return { at: 'done', id: m.id };
   const e = (await messages(errors)).find(x => x.id === m.id);
   return e ? { at: 'refused', id: m.id, error: e.error } : { at: 'broker', id: m.id };
 }
@@ -276,8 +276,7 @@ test('обновление сообщения: порядок по контра�
   const [u] = JSON.parse(stdout).result.upgrades;
   assert.deepEqual([u.order, u.fits, u.problems.oldToNew], ['sender-first', { oldOld: 'ok', newToOld: 'ok', oldToNew: 'mismatch', newNew: 'ok' }, ['нет поля currency']]);
   // те же четыре сочетания на брокере: оба отправителя пишут в одну тему, оба получателя читают её целиком
-  // billing2 — тот же сервис после обновления: номера событий продолжаются, а не начинаются с 1 (по ним получатель узнаёт повтор)
-  await sql(services.billing2, "SELECT setval(pg_get_serial_sequence('outbox', 'id'), 1000)");
+  // номера событий у обоих начинаются с единицы: сообщения различает отправитель
   await Promise.all(NEXT.map(n => start(services[n])));
   const pay = async (from: string, to: string) => { const o = await post(services[to], '/orders', { total: 10 }), p = await post(services[from], '/payments', { orderId: o.id, amount: 10 }); return { to, order: o.id, payment: p.id }; };
   const [oo, no, on, nn] = await Promise.all([pay('billing', 'shop'), pay('billing2', 'shop'), pay('billing', 'shop2'), pay('billing2', 'shop2')]);
@@ -293,4 +292,28 @@ test('обновление сообщения: порядок по контра�
   await start(services.shop2);
   await until('тема прочитана заново', async () => (await probe('offset', group2, topic))[0] === end, async () => `закреплено ${await probe('offset', group2, topic)} из ${end}`);
   assert.deepEqual([before, await sql(services.shop2, done), await state(nn), await state(on)], ['1', '1', 'Paid 10', 'New 0']);
+});
+
+test('два отправителя с одинаковыми номерами: не теряется ни один платёж; прежний ключ узнаёт повтор, но не чужое сообщение', { skip }, async () => {
+  const numbers = (n: number) => Promise.all(['billing', 'billing2'].map(s => sql(services[s], `SELECT setval(pg_get_serial_sequence('outbox', 'id'), ${n})`)));
+  await numbers(5000);
+  const o = await post(services.shop, '/orders', { total: 100 }), pay = (from: string, amount: number) => post(services[from], '/payments', { orderId: o.id, amount });
+  const pair = [await pay('billing', 1), await pay('billing2', 2)], sums = async (want: string) => until(want, async () => await paid(o.id) === want, async () => `${await paid(o.id)}\n${services.shop.log.slice(-1500)}`);
+  await sums('New 3');
+  const sent = (await messages(topic)).filter(m => pair.some(p => p.id === m.data.paymentId));
+  assert.deepEqual([sent.map(m => m.id), new Set(sent.map(m => m.source)).size], [['5001', '5001'], 2]);
+  // журнал прежней версии: ключ без отправителя. Вся тема приходит снова — ничего не меняется
+  await stop(services.shop);
+  await sql(services.shop, 'ALTER TABLE journal DISABLE TRIGGER USER');   // журнал не правится: здесь имитируется прежняя версия
+  await sql(services.shop, `UPDATE journal SET request_key = 'kafka:payments:' || split_part(request_key, '#', 2) WHERE request_key LIKE 'kafka:payments:${run}#%'`);
+  await probe('rewind', group, topic);
+  const done = "SELECT count(*) FROM journal WHERE outcome = 'ok'", before = await sql(services.shop, done), end = (await messages(topic)).length;
+  await start(services.shop);
+  await until('тема прочитана заново', async () => (await probe('offset', group, topic))[0] === end, async () => `закреплено ${await probe('offset', group, topic)} из ${end}`);
+  assert.deepEqual([await paid(o.id), await sql(services.shop, done)], ['New 3', before]);
+  // тот же номер у другого отправителя позже прежней записи журнала — новое сообщение
+  await sql(services.shop, "UPDATE journal SET at = at - interval '1 hour', request_key = 'kafka:payments:6001' WHERE request_key = 'kafka:payments:5001'");
+  await numbers(6000);
+  await pay('billing2', 4);
+  await sums('New 7');
 });

@@ -285,22 +285,24 @@ func (j journal) Add(ctx context.Context, e specrt.JournalEntry) error {
 }
 
 func (j journal) Done(ctx context.Context, key string) (*specrt.JournalEntry, error) {
-	if key == "" {
-		return nil, nil
+	for _, k := range specrt.KnownKeys(ctx, key) {
+		// один ключ запроса — одна транзакция за раз: параллельный повтор ждёт и получает итог первого
+		if _, err := j.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('request:' || $1))", k.Key); err != nil {
+			return nil, err
+		}
+		rows, err := j.tx.Query(ctx, "SELECT id, at, actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, COALESCE(request_key, ''), refs FROM journal WHERE request_key = $1 AND outcome = 'ok'", k.Key)
+		if err != nil {
+			return nil, err
+		}
+		xs, err := pgx.CollectRows(rows, scanJournal)
+		if err != nil {
+			return nil, err
+		}
+		if len(xs) > 0 && !xs[0].At.Before(k.Since) {
+			return &xs[0], nil
+		}
 	}
-	// один ключ запроса — одна транзакция за раз: параллельный повтор ждёт и получает итог первого
-	if _, err := j.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('request:' || $1))", key); err != nil {
-		return nil, err
-	}
-	rows, err := j.tx.Query(ctx, "SELECT id, at, actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, COALESCE(request_key, ''), refs FROM journal WHERE request_key = $1 AND outcome = 'ok'", key)
-	if err != nil {
-		return nil, err
-	}
-	xs, err := pgx.CollectRows(rows, scanJournal)
-	if err != nil || len(xs) == 0 {
-		return nil, err
-	}
-	return &xs[0], nil
+	return nil, nil
 }
 
 func (j journal) Of(ctx context.Context, refs []specrt.Ref, after int64, limit int) ([]specrt.JournalEntry, error) {

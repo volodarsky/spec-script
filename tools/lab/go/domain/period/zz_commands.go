@@ -22,10 +22,9 @@ func (s *PeriodService) OpenPeriod(ctx context.Context, actor Actor, in OpenPeri
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "OpenPeriod" || done.Aggregate != "Period" {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "OpenPeriod", "Period"); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -102,10 +101,9 @@ func (s *PeriodService) RenamePeriod(ctx context.Context, actor Actor, id string
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "RenamePeriod" || done.Aggregate != "Period" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "RenamePeriod", "Period", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}

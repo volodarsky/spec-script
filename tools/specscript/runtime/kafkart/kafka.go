@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
 
@@ -27,7 +28,7 @@ type Route struct {
 	Topic   string   // тема; пусто — тема агрегата
 	Key     string   // поле события — ключ сообщения; пусто или у события нет значения — ID агрегата
 	Headers []string // поля события — заголовки с тем же именем; нет значения — нет заголовка
-	Data    bool     // значение — только данные события, без конверта; номер и имя события — в заголовках id и type
+	Data    bool     // значение — только данные события, без конверта; номер, имя, отправитель и время события — в заголовках id, type, source и time
 }
 
 // Routes — «Агрегат.Событие» → сообщение.
@@ -81,6 +82,7 @@ func (rs Routes) Record(e specrt.Envelope, topics map[string]string) (*kgo.Recor
 	}
 	if route.Data {
 		r.Value = e.Data
+		r.Headers = append(r.Headers, kgo.RecordHeader{Key: "source", Value: []byte(e.Source)}, kgo.RecordHeader{Key: "time", Value: []byte(e.Time.Format(time.RFC3339Nano))})
 	}
 	if route.Key == "" && len(route.Headers) == 0 {
 		return r, nil

@@ -21,10 +21,9 @@ func (s *VaccinationService) RemindSoon(ctx context.Context, actor Actor, id str
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "RemindSoon" || done.Aggregate != "Vaccination" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "RemindSoon", "Vaccination", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -105,10 +104,9 @@ func (s *VaccinationService) RemindDue(ctx context.Context, actor Actor, id stri
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "RemindDue" || done.Aggregate != "Vaccination" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "RemindDue", "Vaccination", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -189,10 +187,9 @@ func (s *VaccinationService) MarkOverdue(ctx context.Context, actor Actor, id st
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "MarkOverdue" || done.Aggregate != "Vaccination" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "MarkOverdue", "Vaccination", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -268,10 +265,9 @@ func (s *VaccinationService) Renew(ctx context.Context, actor Actor, id string, 
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
-		} else if done != nil {
-			if done.Command != "Renew" || done.Aggregate != "Vaccination" || done.AggregateID != id {
-				return specrt.ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
-			}
+		} else if again, err := specrt.Repeated(ctx, done, "Renew", "Vaccination", id); err != nil {
+			return err
+		} else if again {
 			res = specrt.Replayed(*done)
 			return nil
 		}

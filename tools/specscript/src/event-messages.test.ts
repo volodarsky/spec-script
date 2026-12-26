@@ -28,6 +28,9 @@ test('events.topics: ошибки профиля — все сразу, с ме�
   for (const s of ['Bill — нет такого агрегата', 'Invoice.topic — имя темы', 'Invoice.Paid — у Invoice нет события Paid', 'Invoice.InvoicePaid — нужны topic', 'Invoice.PaymentReceived.tema — нет такой настройки',
     'Invoice.PaymentReceived.key — у события PaymentReceived нет поля nope', 'Invoice.PaymentReceived.headers — id — служебный', 'Invoice.PaymentReceived.headers — method — дважды', 'Invoice.PaymentReceived.format — envelope или data']) at(s);
   assert.equal(got.length, 9);
+  // без конверта source и time — служебные: по ним получатель различает отправителей; с конвертом это обычные имена полей
+  const named = (format?: string) => fails({ Invoice: { PaymentReceived: { headers: ['source', 'time'], ...(format && { format }) } } });
+  assert.deepEqual([named('data').filter(x => /служебный заголовок сообщения без конверта/.test(x)).length, named().filter(x => /служебный/.test(x)).length], [2, 0]);
   // поле без значения и поле-список ключом быть не могут
   const odd = structuredClone(ir);
   odd.events.InvoicePaid.note = { type: 'string', optional: true };
@@ -42,7 +45,7 @@ test('контракт событий: своё сообщение проход�
   checkAsyncapi(now, (...x: any[]) => { issues.push(x.join(' ')); });
   assert.deepEqual(issues, []);
   const m = now.components.messages.PaymentReceived;
-  assert.deepEqual([m.bindings.kafka.key['x-event-field'], m.payload, Object.keys(m.headers.properties)], ['clinicId', { $ref: '#/components/schemas/PaymentReceived' }, ['type', 'id', 'method']]);
+  assert.deepEqual([m.bindings.kafka.key['x-event-field'], m.payload, Object.keys(m.headers.properties)], ['clinicId', { $ref: '#/components/schemas/PaymentReceived' }, ['type', 'id', 'source', 'time', 'method']]);
   const was = structuredClone(now), w = was.components.messages.PaymentReceived;
   delete w.bindings; delete w.headers.properties.method;
   w.headers.properties.amount = { type: 'integer' };

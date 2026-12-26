@@ -92,7 +92,7 @@ func TestRecordRoutes(t *testing.T) {
 		"Invoice.Moved": {Key: "owner"},
 	}
 	e := func(typ, data string) specrt.Envelope {
-		return specrt.Envelope{ID: "7", Type: typ, Source: "app", Aggregate: "Invoice", AggregateID: "i-1", Data: json.RawMessage(data)}
+		return specrt.Envelope{ID: "7", Type: typ, Source: "app", Aggregate: "Invoice", AggregateID: "i-1", Time: time.Date(2026, 12, 26, 10, 0, 0, 5e8, time.UTC), Data: json.RawMessage(data)}
 	}
 	headers := func(r *kgo.Record) string {
 		var out []string
@@ -106,7 +106,7 @@ func TestRecordRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Topic != "app.payments" || string(r.Key) != `кошка "М"` || string(r.Value) != data || headers(r) != "type=Paid id=7 amount=9007199254740993" {
+	if r.Topic != "app.payments" || string(r.Key) != `кошка "М"` || string(r.Value) != data || headers(r) != "type=Paid id=7 source=app time=2026-12-26T10:00:00.5Z amount=9007199254740993" {
 		t.Errorf("своё сообщение: %s %s %s %s", r.Topic, r.Key, r.Value, headers(r))
 	}
 	// тема — агрегата, конверт на месте; поля-ключа в старом событии нет — ключ прежний, доставка не останавливается

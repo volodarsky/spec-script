@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -52,12 +53,33 @@ func TestRecordID(t *testing.T) {
 }
 
 func TestConsumerKey(t *testing.T) {
-	c := Consumer{Name: "lab"}
-	if k := c.key(&kgo.Record{Topic: "a", Partition: 2, Offset: 7}); k != "kafka:lab:a/2/7" {
-		t.Error(k)
+	h := func(kv ...string) (out []kgo.RecordHeader) {
+		for i := 0; i < len(kv); i += 2 {
+			out = append(out, kgo.RecordHeader{Key: kv[i], Value: []byte(kv[i+1])})
+		}
+		return out
 	}
-	if k := c.key(&kgo.Record{Headers: []kgo.RecordHeader{{Key: "id", Value: []byte("42")}}}); k != "kafka:lab:42" {
-		t.Error(k)
+	env := func(s string) *kgo.Record {
+		return &kgo.Record{Value: []byte(s), Headers: h("id", "42", "source", "поле")}
+	}
+	since := time.Date(2026, 12, 26, 9, 55, 0, 0, time.UTC) // время события минус расхождение часов
+	for _, x := range []struct {
+		envelope bool
+		r        *kgo.Record
+		want     []specrt.KnownKey
+	}{
+		{false, &kgo.Record{Topic: "a", Partition: 2, Offset: 7}, []specrt.KnownKey{{Key: "kafka:lab:a/2/7"}}},
+		{false, &kgo.Record{Headers: h("id", "42")}, []specrt.KnownKey{{Key: "kafka:lab:42"}}},
+		{false, &kgo.Record{Headers: h("id", "42", "source", "a#b")}, []specrt.KnownKey{{Key: "kafka:lab:a%23b#42"}, {Key: "kafka:lab:42"}}},
+		{false, &kgo.Record{Headers: h("id", "42", "source", "shop", "time", "2026-12-26T10:00:00Z")}, []specrt.KnownKey{{Key: "kafka:lab:shop#42"}, {Key: "kafka:lab:42", Since: since}}},
+		// конверт: заголовок source — поле события, а не отправитель
+		{true, env(`{"source":"shop","time":"2026-12-26T10:00:00Z","data":{}}`), []specrt.KnownKey{{Key: "kafka:lab:shop#42"}, {Key: "kafka:lab:42", Since: since}}},
+		{true, env(`{"data":{}}`), []specrt.KnownKey{{Key: "kafka:lab:42"}}},
+	} {
+		ctx := Consumer{Name: "lab", Envelope: x.envelope}.keyed(t.Context(), x.r)
+		if got := specrt.KnownKeys(ctx, specrt.RequestKey(ctx)); !reflect.DeepEqual(got, x.want) {
+			t.Errorf("%+v, ожидалось %+v", got, x.want)
+		}
 	}
 }
 

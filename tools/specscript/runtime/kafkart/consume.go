@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"strconv"
 	"sync"
 	"time"
@@ -140,15 +141,37 @@ func (c Consumer) once(ctx context.Context, r *kgo.Record) error {
 	if err != nil {
 		return err
 	}
-	return c.Handle(specrt.WithRequestKey(ctx, c.key(r)), fields)
+	return c.Handle(c.keyed(ctx, r), fields)
 }
 
-// key — ключ запроса: номер сообщения от отправителя (заголовок id), а без него — место в теме.
-func (c Consumer) key(r *kgo.Record) string {
-	if id := header(r, "id"); id != "" {
-		return "kafka:" + c.Name + ":" + id
+// keyed — ключ запроса: отправитель и номер сообщения у него; отправителя нет — номер (заголовок id), нет и его — место в теме.
+// Номера у каждого отправителя свои, поэтому одного номера мало: два сервиса в одной теме совпали бы. До 1.69.0 отправителя в ключе
+// не было — повтор сообщения, обработанного прежней версией, узнаётся и по прежнему ключу.
+func (c Consumer) keyed(ctx context.Context, r *kgo.Record) context.Context {
+	id := header(r, "id")
+	if id == "" {
+		return specrt.WithRequestKey(ctx, fmt.Sprintf("kafka:%s:%s/%d/%d", c.Name, r.Topic, r.Partition, r.Offset))
 	}
-	return fmt.Sprintf("kafka:%s:%s/%d/%d", c.Name, r.Topic, r.Partition, r.Offset)
+	former := "kafka:" + c.Name + ":" + id
+	source, made := c.origin(r)
+	if source == "" {
+		return specrt.WithRequestKey(ctx, former)
+	}
+	return specrt.WithFormerKey(specrt.WithRequestKey(ctx, "kafka:"+c.Name+":"+url.QueryEscape(source)+"#"+id), former, made)
+}
+
+// origin — отправитель и время события: из конверта, а без него — из заголовков source и time. Время прочитать нельзя — нулевое.
+func (c Consumer) origin(r *kgo.Record) (string, time.Time) {
+	var e struct{ Source, Time any }
+	if !c.Envelope {
+		e.Source, e.Time = header(r, "source"), header(r, "time")
+	} else if json.Unmarshal(r.Value, &e) != nil {
+		return "", time.Time{}
+	}
+	source, _ := e.Source.(string)
+	at, _ := e.Time.(string)
+	made, _ := time.Parse(time.RFC3339Nano, at)
+	return source, made
 }
 
 // fields — поля сообщения, которые знает сервис.

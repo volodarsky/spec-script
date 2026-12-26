@@ -870,12 +870,12 @@ if (rel.journal) {
     // Done — первое, что команда делает с ключом запроса: блокировка по ключу до конца транзакции. Второй запрос с тем же
     // ключом ждёт первый и видит его итог; без неё обе транзакции не находят ключа, и вторая падает раньше записи журнала
     // (фабрика — на первичном ключе созданного: AlreadyExists вместо итога первого).
-    `func (j journal) Done(ctx context.Context, key string) (*specrt.JournalEntry, error) {\n\tif key == "" {\n\t\treturn nil, nil\n\t}\n` +
-    `\t// один ключ запроса — одна транзакция за раз: параллельный повтор ждёт и получает итог первого\n` +
-    `\tif _, err := j.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('request:' || $1))", key); err != nil {\n\t\treturn nil, err\n\t}\n` +
-    `\trows, err := j.tx.Query(ctx, ${q(`SELECT ${JC} FROM journal WHERE request_key = $1 AND outcome = 'ok'`)}, key)\n` +
-    `\tif err != nil {\n\t\treturn nil, err\n\t}\n\txs, err := pgx.CollectRows(rows, scanJournal)\n` +
-    `\tif err != nil || len(xs) == 0 {\n\t\treturn nil, err\n\t}\n\treturn &xs[0], nil\n}\n\n`;
+    `func (j journal) Done(ctx context.Context, key string) (*specrt.JournalEntry, error) {\n\tfor _, k := range specrt.KnownKeys(ctx, key) {\n` +
+    `\t\t// один ключ запроса — одна транзакция за раз: параллельный повтор ждёт и получает итог первого\n` +
+    `\t\tif _, err := j.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('request:' || $1))", k.Key); err != nil {\n\t\t\treturn nil, err\n\t\t}\n` +
+    `\t\trows, err := j.tx.Query(ctx, ${q(`SELECT ${JC} FROM journal WHERE request_key = $1 AND outcome = 'ok'`)}, k.Key)\n` +
+    `\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\txs, err := pgx.CollectRows(rows, scanJournal)\n` +
+    `\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tif len(xs) > 0 && !xs[0].At.Before(k.Since) {\n\t\t\treturn &xs[0], nil\n\t\t}\n\t}\n\treturn nil, nil\n}\n\n`;
   // хронология объектов: команда над объектом — по (aggregate, aggregate_id); создан командой — created @> [ссылка] (GIN)
   st += `func (j journal) Of(ctx context.Context, refs []specrt.Ref, after int64, limit int) ([]specrt.JournalEntry, error) {\n\tif len(refs) == 0 {\n\t\treturn nil, nil\n\t}\n\tif limit <= 0 {\n\t\tlimit = 1000\n\t}\n` +
     `\targs := []any{after, limit}\n\tvar or []string\n\tfor _, r := range refs {\n` +

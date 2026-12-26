@@ -344,7 +344,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       add(`${name}: тема`, 'broker', to.topic, m.topic);
       add(`${name}: ключ`, 'broker', keyOf(e), m.key);
       if (to.data) add(`${name}: данные без конверта`, 'broker', e.data, m.value); else add(`${name}: конверт`, 'broker', { ...e, source }, m.value);
-      add(`${name}: заголовки`, 'broker', { type: e.type, id: e.id, ...Object.fromEntries(to.headers.filter(h => e.data[h] != null).map(h => [h, String(e.data[h])])) }, { type: m.type, id: m.id, ...m.headers });
+      add(`${name}: заголовки`, 'broker', { type: e.type, id: e.id, ...(to.data ? { source, time: e.time } : {}), ...Object.fromEntries(to.headers.filter(h => e.data[h] != null).map(h => [h, String(e.data[h])])) }, { type: m.type, id: m.id, ...m.headers });
       add(`${name}: сообщений`, 'broker', 1, got.length);
     }
     const order = (xs: Dict[]) => { const by: Dict = {}; for (const x of xs) (by[`${x.topic}|${x.key}`] ??= []).push(x.id); return by; };

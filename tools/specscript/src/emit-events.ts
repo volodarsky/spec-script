@@ -98,6 +98,7 @@ const messages: Record<string, any> = {};
 for (const e of Object.keys(ir.events)) messages[e] = {
   name: e, contentType: 'application/json',
   headers: { type: 'object', properties: { type: { type: 'string', const: e }, ...(of(e).headers.length || of(e).data ? { id: { type: 'string', description: 'номер события: повторная доставка — тот же' } } : {}),
+    ...(of(e).data ? { source: { type: 'string', const: ev.source, description: 'отправитель: номера событий у каждого свои' }, time: { type: 'string', format: 'date-time', description: 'когда событие записано' } } : {}),
     ...Object.fromEntries(of(e).headers.map(h => [h, fieldOf(e, h)])) } },
   ...(of(e).key ? { bindings: { kafka: { key: { ...fieldOf(e, of(e).key!), 'x-event-field': of(e).key }, bindingVersion: '0.5.0' } } } : {}),
   payload: of(e).data ? ref(e) : { allOf: [ref('Envelope'), { properties: { type: { const: e }, data: ref(e) } }] },
@@ -122,7 +123,8 @@ for (const c of taken) {
   const id = c.name.replaceAll('-', '_'), ch = `consume_${id}`;
   channels[ch] = { address: c.topic, description: `приём: ${c.message} вызывает ${c.aggregate}.${c.command}`, messages: { [c.message]: {
     name: c.type ?? c.message, contentType: 'application/json',
-    headers: { type: 'object', ...(c.type && { required: ['type'] }), properties: { ...(c.type && { type: { type: 'string', const: c.type } }), id: { type: 'string', description: 'номер сообщения: повтор с тем же номером не выполняется второй раз' } } },
+    headers: { type: 'object', ...(c.type && { required: ['type'] }), properties: { ...(c.type && { type: { type: 'string', const: c.type } }), id: { type: 'string', description: 'номер сообщения: повтор с тем же номером от того же отправителя не выполняется второй раз' },
+      ...(!c.envelope && { source: { type: 'string', description: 'отправитель, если их в теме несколько' }, time: { type: 'string', format: 'date-time', description: 'когда сообщение создано' } }) } },
     payload: c.envelope ? { type: 'object', required: ['data'], properties: { data: ref(c.message) } } : ref(c.message),
   } } };
   operations[`receive_${id}`] = { action: 'receive', channel: { $ref: `#/channels/${ch}` }, messages: [{ $ref: `#/channels/${ch}/messages/${c.message}` }],
@@ -131,7 +133,7 @@ for (const c of taken) {
 }
 const asyncapi = JSON.stringify({
   asyncapi: '3.0.0',
-  info: { title: `${ev.source} events`, version: '0', description: 'Сгенерировано из модели (src/emit-events.ts). Доставка из outbox «хотя бы один раз»: получатель отбрасывает дубли по id.' },
+  info: { title: `${ev.source} events`, version: '0', description: 'Сгенерировано из модели (src/emit-events.ts). Доставка из outbox «хотя бы один раз»: получатель отбрасывает дубли по source и id.' },
   defaultContentType: 'application/json',
   channels, operations, components: { messages, schemas },
 }, null, 2) + '\n';

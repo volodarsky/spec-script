@@ -161,13 +161,12 @@ func (j memJournal) Add(ctx context.Context, e specrt.JournalEntry) error {
 	return nil
 }
 
-func (j memJournal) Done(_ context.Context, key string) (*specrt.JournalEntry, error) {
-	if key == "" {
-		return nil, nil
-	}
-	for i := range j.d.Journal_ {
-		if e := j.d.Journal_[i]; e.RequestKey == key && e.Outcome == specrt.JournalOK {
-			return &e, nil
+func (j memJournal) Done(ctx context.Context, key string) (*specrt.JournalEntry, error) {
+	for _, k := range specrt.KnownKeys(ctx, key) {
+		for i := range j.d.Journal_ {
+			if e := j.d.Journal_[i]; e.RequestKey == k.Key && e.Outcome == specrt.JournalOK && !e.At.Before(k.Since) {
+				return &e, nil
+			}
 		}
 	}
 	return nil, nil

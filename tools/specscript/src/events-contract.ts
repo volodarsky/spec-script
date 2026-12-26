@@ -49,6 +49,7 @@ export function eventMessages(ir: IR, profile: Profile): Message[] {
       if (r.headers !== undefined && !Array.isArray(r.headers)) bad(`${at}.headers`, 'список полей события');
       else for (const [i, h] of (r.headers ?? []).entries()) {
         if (h === 'type' || h === 'id') bad(`${at}.headers`, `${h} — служебный заголовок: он есть у каждого сообщения`);
+        else if ((h === 'source' || h === 'time') && r.format === 'data') bad(`${at}.headers`, `${h} — служебный заголовок сообщения без конверта: ${h === 'source' ? 'отправитель' : 'время события'}`);
         else if (r.headers!.indexOf(h) < i) bad(`${at}.headers`, `${h} — дважды`);
         else field('headers', h);
       }
