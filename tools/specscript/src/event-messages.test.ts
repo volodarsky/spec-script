@@ -45,7 +45,7 @@ test('контракт событий: своё сообщение проход�
   checkAsyncapi(now, (...x: any[]) => { issues.push(x.join(' ')); });
   assert.deepEqual(issues, []);
   const m = now.components.messages.PaymentReceived;
-  assert.deepEqual([m.bindings.kafka.key['x-event-field'], m.payload, Object.keys(m.headers.properties)], ['clinicId', { $ref: '#/components/schemas/PaymentReceived' }, ['type', 'id', 'source', 'time', 'method']]);
+  assert.deepEqual([m.bindings.kafka.key['x-event-field'], m.payload, Object.keys(m.headers.properties)], ['clinicId', { $ref: '#/components/schemas/PaymentReceived' }, ['type', 'id', 'method']]);
   const was = structuredClone(now), w = was.components.messages.PaymentReceived;
   delete w.bindings; delete w.headers.properties.method;
   w.headers.properties.amount = { type: 'integer' };

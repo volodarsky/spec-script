@@ -3,7 +3,7 @@
   "info": {
     "title": "vetclinic events",
     "version": "0",
-    "description": "Сгенерировано из модели (src/emit-events.ts). Доставка из outbox «хотя бы один раз»: получатель отбрасывает дубли по source и id."
+    "description": "Сгенерировано из модели (src/emit-events.ts). Доставка из outbox «хотя бы один раз»: получатель отбрасывает дубли по id."
   },
   "defaultContentType": "application/json",
   "channels": {
@@ -821,16 +821,6 @@
             "id": {
               "type": "string",
               "description": "номер события: повторная доставка — тот же"
-            },
-            "source": {
-              "type": "string",
-              "const": "vetclinic",
-              "description": "отправитель: номера событий у каждого свои"
-            },
-            "time": {
-              "type": "string",
-              "format": "date-time",
-              "description": "когда событие записано"
             },
             "method": {
               "type": "string",
