@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { observer, type Seen } from './coverage/conditions.ts';
-import { canInfluence, leavesOf, mcdc } from './coverage/mcdc.ts';
+import { canInfluence, leavesOf, mcdc, mcdcText } from './coverage/mcdc.ts';
 import { layerProof } from './coverage/layers.ts';
 import type { ScenarioResult, Status } from './e2e-plan.ts';
 import { WAY } from './e2e-plan.ts';
@@ -17,7 +17,8 @@ import { buildMatrix, matrixProblem, type Matrix } from './matrix.ts';
 const TOOLS = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 type Row = Record<string, boolean | null>;
 // модель из одной проверки: каждый прогон — набор значений полей; null — поля нет
-function report(expr: string, rows: Row[], matrix?: Matrix) {
+type Name = { scenario: string; step?: number; role?: string };
+function report(expr: string, rows: Row[], matrix?: Matrix, names: Name[] = []) {
   const ir = { aggregates: { Doc: { fields: {}, commands: { Do: { guards: [{ expr, error: 'Bad' }], branches: [] } } } }, actors: [], types: {} } as any;
   const seen: Seen[] = [];
   rows.forEach((r, i) => {
@@ -25,7 +26,7 @@ function report(expr: string, rows: Row[], matrix?: Matrix) {
     // итог условия — тот, который подтверждают его части
     for (const ok of ['true', 'false'] as const) {
       const got: Seen[] = [];
-      observer(ir, l => got.push({ ...l, scenario: `r${i}` }), true)('Doc.Do.@guard#0', { input, self: {} }, ok);
+      observer(ir, l => got.push({ ...l, ...(names[i] ?? { scenario: `r${i}` }) }), true)('Doc.Do.@guard#0', { input, self: {} }, ok);
       if (got.some(l => l.path === '' && l.values)) seen.push(...got);
     }
   });
@@ -52,6 +53,71 @@ test('оба значения были, а влияние не показано;
   assert.deepEqual(status(m), { 'input.a': 'strict', 'input.b': 'strict', 'input.c': 'missing' });
   const k = report('input.a && (input.b || input.c)', [{ a: true, b: true, c: false }, { a: false, b: false, c: true }]);
   assert.equal(status(k)['input.a'], 'masking');
+});
+
+// матрица из прогонов: слой — по окружению; шаг — номер исполненного шага сценария
+type Did = { scenario: string; step?: number; status?: Status; way?: 'passed' | 'failed' | 'skipped' };
+function matrixOf(...runs: { layer: 'http' | 'go'; did: Did[]; stale?: string }[]): Matrix {
+  const step = (n: number) => ({ step: n, operation: 'Doc.Do', aggregate: 'Doc', role: 'R', transitions: [], events: [] });
+  const ids = [...new Set(runs.flatMap(r => r.did.map(d => d.scenario)))];
+  const m = buildMatrix({ project: 'p', now: { model: 'm', scenarios: 's', tools: 't' }, rows: ids.map(id => ({ id, title: id, source: { file: 'f' }, steps: [step(1), step(2)] })), runs: runs.map((r, i) => {
+    const scenarios = r.did.map(({ scenario, step = 1, status = 'passed', way }): ScenarioResult => ({ id: scenario, title: scenario, source: { file: 'f' }, status, required: true, repeat: '', durationMs: 0, steps: [{ step, operation: 'Do', transport: 'network', status, requests: [],
+      observations: [{ expectation: 'весь итог — как в модели', source: 'model', status: status === 'failed' ? 'failed' : 'passed' }, ...(way ? [{ expectation: WAY, source: 'model' as const, status: way }] : [])] }] }));
+    const cleanup = { status: 'done' as const };
+    return { ...(r.stale ? { stale: r.stale } : {}), report: { schemaVersion: 2, model: 'm', scenariosHash: 's', tools: 't', environment: { transport: r.layer === 'http' ? 'tcp' : 'call' }, selection: { full: false }, layers: {}, scenarios, outcome: verdict({ full: false, scenarios, interrupted: false, cleanup }), run: { id: String(i), startedAt: '', durationMs: 0, interrupted: false, cleanup, args: [] } } as unknown as RunReport };
+  }) });
+  assert.equal(matrixProblem(JSON.parse(JSON.stringify(m))), undefined);
+  return m;
+}
+const permutations = <T>(xs: T[]): T[][] => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => permutations(xs.filter((_, k) => k !== i)).map(p => [x, ...p])));
+const layered = (expr: string, names: string[], m?: Matrix) => report(expr, names.map(n => bits(n)), m, names.map(scenario => ({ scenario })));
+const own = (r: ReturnType<typeof report>, written = 'input.a') => r.influences.find(i => i.written === written)!;
+
+test('пара слоя — независимо от пары симулятора: 24 порядка дают одно и то же; без половины подтверждения нет', () => {
+  const expr = 'input.a || (input.b && input.c)', did = (...s: string[]) => matrixOf({ layer: 'http', did: s.map(scenario => ({ scenario })) }), m = did('001', '101');
+  const first = layered(expr, ['000', '100', '001', '101'], m);
+  for (const p of permutations(['000', '100', '001', '101'])) for (const x of [m, did('101', '001')]) assert.deepEqual(layered(expr, p, x), first, p.join());
+  const a = own(first);
+  assert.deepEqual([a.status, a.pair!.map(w => w.scenario), a.layers!.map(l => [l.layer, l.proof, l.status, l.scenarios, l.pair!.map(w => w.decision)])],
+    ['strict', ['100', '000'], [['http', 'result', 'strict', ['101', '001'], [true, false]]]]);
+  assert.deepEqual(first.layers!.map(l => [l.layer, l.pairs, l.decisions]), [['http', 1, 0]]);
+  assert.match(mcdcText(first, false).join('\n'), /итог шага, своя пара: 101 — истинно; 001 — ложно \(строгая пара/);
+  const half = layered(expr, ['000', '100', '001', '101'], did('101'));
+  assert.deepEqual([own(half).status, own(half).pair, own(half).layers, half.layers![0].pairs], ['strict', a.pair, [], 0]);
+  // слои не влияют на итог симулятора и на недостающее
+  const plain = layered(expr, ['000', '100', '001', '101']);
+  assert.deepEqual(plain.influences, first.influences.map(({ layers, ...i }) => i));
+  assert.equal(plain.layers, undefined);
+});
+
+test('слои: у каждого своя пара; маскирующая на слое при строгой у симулятора; строгая важнее решения в трассе', () => {
+  const expr = 'input.a || (input.b && input.c)', all = ['000', '100', '001', '101'];
+  const two = own(layered(expr, all, matrixOf({ layer: 'http', did: [{ scenario: '001' }, { scenario: '101' }] }, { layer: 'go', did: [{ scenario: '000' }, { scenario: '100' }] })));
+  assert.deepEqual(two.layers!.map(l => [l.layer, l.scenarios, !!l.pair]).sort(), [['go', ['100', '000'], false], ['http', ['101', '001'], true]]);
+  // половины на разных слоях пары не образуют
+  assert.deepEqual(own(layered(expr, all, matrixOf({ layer: 'http', did: [{ scenario: '001' }] }, { layer: 'go', did: [{ scenario: '101' }] }))).layers, []);
+  const and = 'input.a && (input.b || input.c)', seen = ['110', '010', '001'];
+  const mask = own(layered(and, seen, matrixOf({ layer: 'http', did: [{ scenario: '110' }, { scenario: '001' }] })));
+  assert.deepEqual([mask.status, mask.layers!.map(l => [l.status, l.scenarios])], ['strict', [['masking', ['110', '001']]]]);
+  const traced = own(layered(and, seen, matrixOf({ layer: 'http', did: [{ scenario: '110', way: 'passed' }, { scenario: '001', way: 'passed' }, { scenario: '010' }] })));
+  assert.deepEqual(traced.layers!.map(l => [l.status, l.proof, l.scenarios]), [['strict', 'result', ['110', '010']]]);
+  // из равных пар — та, где решение видно
+  const tie = own(layered(expr, all, matrixOf({ layer: 'http', did: [{ scenario: '000' }, { scenario: '100' }, { scenario: '001', way: 'passed' }, { scenario: '101', way: 'passed' }] })));
+  assert.deepEqual(tie.layers!.map(l => [l.proof, l.scenarios]), [['decision', ['101', '001']]]);
+  // одна половина с решением, прежний прогон
+  assert.deepEqual(own(layered(expr, all, matrixOf({ layer: 'http', did: [{ scenario: '000', way: 'passed' }, { scenario: '100' }] }))).layers!.map(l => l.proof), ['result']);
+  assert.deepEqual(own(layered(expr, all, matrixOf({ layer: 'http', did: [{ scenario: '000' }, { scenario: '100' }], stale: 'другая модель' }))).layers, []);
+});
+
+test('повторяющиеся наблюдения: шаги и роли; порядок ни на что не влияет; чужой шаг не подтверждает', () => {
+  const list: [string, Name][] = [['11', { scenario: 's', step: 2, role: 'B' }], ['11', { scenario: 's', step: 1, role: 'B' }], ['01', { scenario: 't', step: 2, role: 'A' }], ['01', { scenario: 't', step: 2, role: 'B' }]];
+  const of = (xs: typeof list, m?: Matrix) => report('input.a && input.b', xs.map(([v]) => ({ a: v[0] === '1', b: v[1] === '1' })), m, xs.map(([, n]) => n));
+  const m = matrixOf({ layer: 'http', did: [{ scenario: 's', step: 2 }, { scenario: 't', step: 2 }] }), first = of(list, m);
+  for (const p of permutations(list)) assert.deepEqual(of(p, m), first);
+  const a = own(first), at = (w: any) => [w.scenario, w.step, w.role];
+  assert.deepEqual([a.pair!.map(at), a.layers![0].pair!.map(at)], [[['s', 1, 'B'], ['t', 2, 'A']], [['s', 2, 'B'], ['t', 2, 'A']]]);
+  assert.deepEqual([a.restored, a.layers![0].restored], [true, true]);   // при ложном a часть b не вычислялась
+  assert.deepEqual(own(of(list, matrixOf({ layer: 'http', did: [{ scenario: 's', step: 1 }, { scenario: 't', step: 1 }] }))).layers, []);
 });
 
 test('слои матрицы: решение — только из трассы, сбой соседа не закрыт, прежний прогон не считается, без обеих половин слоя у пары нет', () => {

@@ -1,14 +1,17 @@
-// Пара независимого влияния (mcdc.ts) на слоях прогонов: coverage --mcdc --matrix. Пару находит симулятор; слой её не ищет, а
-// подтверждает: обе половины — шаги, которые он исполнил с тем же итогом. Насколько подтверждает:
+// Пара независимого влияния (mcdc.ts) на слоях прогонов: coverage --mcdc --matrix. Значения частей известны от симулятора; слой
+// подтверждает половину, если исполнил этот шаг с тем же итогом. Насколько подтверждает:
 //   decision — решение само видно в трассе Go (e2e --trace): условие вычислено на том же месте и с тем же исходом;
 //   result   — совпал только итог шага: само условие слой не показал.
 // Нет наблюдений обеих половин — слоя у пары нет, а не «не прошло». Матрица другой модели не принимается целиком
 // (e2e-verdict.ts: mismatch), поэтому пара прежней записи условия сюда не попадает.
 import type { Matrix, Observed } from '../matrix.ts';
 import type { Seen } from './conditions.ts';
+import type { Witness } from './mcdc.ts';
 
 export type Proof = 'decision' | 'result';
-export type PairLayer = { layer: string; name: string; proof: Proof; scenarios: [string, string] };   // какие прогоны подтвердили половины
+// Пара слоя — своя: слой мог исполнить не те прогоны, что выбраны для симулятора. status, restored, absent — об этой паре;
+// pair — её прогоны, если они не те же, что у основной пары
+export type PairLayer = { layer: string; name: string; proof: Proof; scenarios: [string, string]; status: 'strict' | 'masking'; restored?: true; absent?: true; pair?: [Witness, Witness] };
 export type LayerProof = { layers: { layer: string; name: string }[]; of(x: Seen, traced: boolean): Map<string, Proof> };
 
 export function layerProof(m: Matrix): LayerProof {

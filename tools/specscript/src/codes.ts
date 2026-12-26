@@ -89,6 +89,7 @@ export const CODES = {
   'contexts.analysis': error('review', 'сбой `contexts`'),
 
   'routes.mismatch': error('model', '`routes`: команда другого сервиса не примет это событие'),
+  'routes.unchecked': error('model', '`routes`: контракт не прочитан целиком, маршрут не проверен'),
 
   'parity.mismatch': error('parity', 'симулятор и Go разошлись'),
   'parity.trace': error('parity', 'результат симулятора и Go одинаков, а ход исполнения — нет (--trace)'),

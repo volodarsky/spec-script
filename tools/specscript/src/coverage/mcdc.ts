@@ -13,14 +13,17 @@ import type { LayerProof, PairLayer, Proof } from './layers.ts';
 import { conditionSites, type ConditionKind, type Look, type Part, type Seen } from './conditions.ts';
 
 type Value = boolean | undefined;   // undefined — неизвестно
-type Vector = { values: Map<string, Value>; reached: Set<string>; decision: boolean; at: Seen; all: Seen[] };   // all — все прогоны с такими же значениями
+// all — все прогоны с такими же значениями и тем же путём вычисления, по порядку; at — первый из них
+type Vector = { id: string; values: Map<string, Value>; reached: Set<string>; decision: boolean; at: Seen; all: Seen[] };
+type Pair = { a: Vector; b: Vector; strict: boolean; restored: boolean; absent: boolean };
+type Half = Map<string, { proof: Proof; at: Seen }>;
 export type Witness = { scenario: string; step?: number; role?: string; values: Record<string, boolean | null>; decision: boolean };
 export type Influence = {
   site: string; address: string; kind: ConditionKind; operation: string; location?: SourcePoint;
   paths: string[]; written: string; name?: string;
   // impossible — доказано перебором значений частей: итог от этой не зависит никогда. missing — пары нет среди прогонов
   status: 'strict' | 'masking' | 'missing' | 'impossible';
-  layers?: PairLayer[];   // --matrix: где исполнены обе половины пары; [] — ни на одном слое
+  layers?: PairLayer[];   // --matrix: лучшая пара каждого слоя; [] — ни на одном слое обе половины не исполнены
   pair?: [Witness, Witness]; restored?: true; absent?: true;   // absent — в одном из прогонов другую часть не вычислить: значения нет
   // missing: unseen — условие не вычислялось; one-value — часть была только истинной или только ложной; no-pair — была и такой и
   // такой, но итог решали другие. decisive — при каком значении часть уже решала итог: не хватает второй половины
@@ -32,6 +35,11 @@ export type McdcReport = { parts: number; strict: number; masking: number; impos
   excluded: { single: number; notRequired: number; standard: number; large: number; whole: number }; influences: Influence[];
   layers?: { layer: string; name: string; pairs: number; decisions: number }[] };   // --matrix: пар на слое, из них с решением в трассе
 const LIMIT = 14;
+const order = (a: string | number, b: string | number) => (a < b ? -1 : a > b ? 1 : 0);
+const bySeen = (x: Seen, y: Seen) => order(x.scenario, y.scenario) || order(x.step ?? 0, y.step ?? 0) || order(x.role ?? '', y.role ?? '');
+// чем меньше, тем лучше: строгая, затем без допущений (absent — значения нет, restored — вычислено отдельно)
+const guesses = (x: Pair) => (x.absent ? 2 : 0) + (x.restored ? 1 : 0), rank = (x: Pair) => (x.strict ? 0 : 4) + guesses(x);
+const marks = (x: Pair) => ({ ...(x.restored ? { restored: true as const } : {}), ...(x.absent ? { absent: true as const } : {}) });
 
 const keyOf = (p: Part) => { try { return canonicalExpr(p.expr); } catch { return p.expr.replace(/\s+/g, ' ').trim(); } };
 export type Leaf = { key: string; parts: Part[] };
@@ -98,47 +106,64 @@ export function mcdc(ir: IR, seen: Seen[], by: { operation?: string; role?: stri
     if (!s.need.includes('false')) { excluded.notRequired += leaves.length; continue; }
     if ((ir.aggregates[an].commands as any)[n]?.standard && !by.operation) { excluded.standard += leaves.length; continue; }
     if (leaves.length > LIMIT) { excluded.large += leaves.length; continue; }
-    // одинаковые наблюдения — одно: первый сценарий, где они встретились
+    // одинаковые наблюдения — одно. Порядок наблюдений на выбор не влияет: векторы и прогоны упорядочены
     const uniq = new Map<string, Vector>();
     for (const x of vectors.get(s.site) ?? []) {
       if (x.outcome === 'error') continue;
       const values = valuesOf(leaves, x);
       const reached = new Set(leaves.filter(l => l.parts.some(p => x.reached!.includes(p.path))).map(l => l.key)), decision = x.outcome === 'true';
       if (decide(s.part, k => values.get(k)) !== decision) continue;   // части не объясняют итог — такому прогону не верим
-      const id = leaves.map(l => values.get(l.key)).join();
+      const id = `${leaves.map(l => ({ true: 1, false: 0 } as Record<string, number>)[String(values.get(l.key))] ?? '-').join('')}|${leaves.map(l => +reached.has(l.key)).join('')}`;
       const same = uniq.get(id);
-      if (same) same.all.push(x); else uniq.set(id, { values, reached, decision, at: x, all: [x] });
+      if (same) same.all.push(x); else uniq.set(id, { id, values, reached, decision, at: x, all: [x] });
     }
-    const all = [...uniq.values()], command = !!ir.aggregates[an].commands[n];
+    const all = [...uniq.values()].sort((a, b) => order(a.id, b.id)), command = !!ir.aggregates[an].commands[n];
+    for (const v of all) v.at = v.all.sort(bySeen)[0];
     // слой подтверждает половину любым прогоном с теми же значениями частей; решения в трассе есть только у команд
-    const half = (v: Vector) => {
-      const out = new Map<string, { proof: Proof; scenario: string }>();
-      for (const x of v.all) for (const [layer, proof] of by.proof!.of(x, command && s.kind !== 'invariant')) if (!out.has(layer) || proof === 'decision' && out.get(layer)!.proof === 'result') out.set(layer, { proof, scenario: x.scenario });
+    const halves = new Map<Vector, Half>();
+    const half = (v: Vector): Half => {
+      const was = halves.get(v);
+      if (was) return was;
+      const out: Half = new Map();
+      for (const x of v.all) for (const [layer, proof] of by.proof!.of(x, command && s.kind !== 'invariant')) if (!out.has(layer) || proof === 'decision' && out.get(layer)!.proof === 'result') out.set(layer, { proof, at: x });
+      halves.set(v, out);
       return out;
     };
-    const layersOf = (a: Vector, b: Vector): PairLayer[] => {
-      const [x, y] = [half(a), half(b)];
-      return by.proof!.layers.flatMap(l => { const p = x.get(l.layer), q = y.get(l.layer); return p && q ? [{ ...l, proof: p.proof === 'decision' && q.proof === 'decision' ? 'decision' as const : 'result' as const, scenarios: [p.scenario, q.scenario] as [string, string] }] : []; });
-    };
-    const witness = (v: Vector): Witness => ({ scenario: v.at.scenario, ...(v.at.step ? { step: v.at.step } : {}), ...(v.at.role ? { role: v.at.role } : {}),
+    const witness = (v: Vector, at = v.at): Witness => ({ scenario: at.scenario, ...(at.step ? { step: at.step } : {}), ...(at.role ? { role: at.role } : {}),
       values: Object.fromEntries(leaves.map(l => [l.parts[0].text.replace(/\s+/g, ' '), v.values.get(l.key) ?? null])), decision: v.decision });
     for (const l of leaves) {
       const base = { site: s.site, address: s.address, kind: s.kind, operation: s.operation, ...(s.location ? { location: s.location } : {}),
         paths: l.parts.map(p => p.path), written: l.parts[0].text.replace(/\s+/g, ' '), ...(l.parts[0].name ? { name: l.parts[0].name } : {}) };
-      const decisive = all.filter(v => v.values.get(l.key) !== undefined && influences(s.part, v.values, l.key)), of = (x: boolean) => decisive.filter(v => v.values.get(l.key) === x);
-      let best: { a: Vector; b: Vector; strict: boolean; restored: boolean; absent: boolean } | undefined;
-      const rank = (x: { strict: boolean; restored: boolean; absent: boolean }) => (x.strict ? 0 : 4) + (x.absent ? 2 : 0) + (x.restored ? 1 : 0);
+      const decisive = new Set(all.filter(v => v.values.get(l.key) !== undefined && influences(s.part, v.values, l.key))), of = (x: boolean) => [...decisive].filter(v => v.values.get(l.key) === x);
+      let best: Pair | undefined;
+      const onLayer = new Map<string, { pair: Pair; proof: Proof; score: number }>();   // у каждого слоя — своя лучшая пара
       const own = (v: Vector) => v.values.get(l.key), others = leaves.filter(o => o.key !== l.key);
       for (const a of all) for (const b of all) if (own(a) === true && own(b) === false && a.decision !== b.decision) {
-        const [da, db] = [decisive.includes(a), decisive.includes(b)], same = others.every(o => a.values.get(o.key) === b.values.get(o.key));
+        const [da, db] = [decisive.has(a), decisive.has(b)], same = others.every(o => a.values.get(o.key) === b.values.get(o.key));
         // !has(x) || условие(x): без x вторую часть не вычислить. Остальные известные одинаковы, и прогон, где известно всё,
         // показывает, что итог решает эта часть
         const absent = !same && (da || db) && others.every(o => a.values.get(o.key) === b.values.get(o.key) || (da ? b : a).values.get(o.key) === undefined);
         if (!(da && db) && !absent) continue;
         const x = { a, b, strict: absent || same, absent, restored: others.some(o => [a, b].some(v => !v.reached.has(o.key) && v.values.get(o.key) !== undefined)) };
-        if (!best || rank(x) < rank(best)) best = x;
+        if (!best || rank(x) < rank(best)) best = x;   // при равенстве — первая по порядку векторов
+        if (by.proof) for (const [layer, p] of half(a)) {
+          const q = half(b).get(layer);
+          if (!q) continue;
+          const proof: Proof = p.proof === 'decision' && q.proof === 'decision' ? 'decision' : 'result', score = (x.strict ? 0 : 8) + (proof === 'decision' ? 0 : 4) + guesses(x);
+          if (!onLayer.has(layer) || score < onLayer.get(layer)!.score) onLayer.set(layer, { pair: x, proof, score });
+        }
       }
-      if (best) { list.push({ ...base, status: best.strict ? 'strict' : 'masking', pair: [witness(best.a), witness(best.b)], ...(best.restored ? { restored: true as const } : {}), ...(best.absent ? { absent: true as const } : {}), ...(by.proof ? { layers: layersOf(best.a, best.b) } : {}) }); continue; }
+      if (best) {
+        const pair: [Witness, Witness] = [witness(best.a), witness(best.b)], same = JSON.stringify(pair);
+        const layers = by.proof?.layers.flatMap((layer): PairLayer[] => {
+          const x = onLayer.get(layer.layer);
+          if (!x) return [];
+          const own: [Witness, Witness] = [witness(x.pair.a, half(x.pair.a).get(layer.layer)!.at), witness(x.pair.b, half(x.pair.b).get(layer.layer)!.at)];
+          return [{ ...layer, proof: x.proof, scenarios: [own[0].scenario, own[1].scenario], status: x.pair.strict ? 'strict' : 'masking', ...marks(x.pair), ...(JSON.stringify(own) === same ? {} : { pair: own }) }];
+        });
+        list.push({ ...base, status: best.strict ? 'strict' : 'masking', pair, ...marks(best), ...(layers ? { layers } : {}) });
+        continue;
+      }
       if (!canInfluence(s.part, leaves, l.key)) { list.push({ ...base, status: 'impossible' }); continue; }
       const was = new Set(all.map(v => v.values.get(l.key)).filter(v => v !== undefined));
       list.push({ ...base, status: 'missing', reason: !all.length ? 'unseen' : was.size < 2 ? 'one-value' : 'no-pair', decisive: ([true, false] as const).filter(x => of(x).length).map(x => String(x) as 'true' | 'false') });
@@ -160,17 +185,19 @@ export function mcdcText(r: McdcReport, missingOnly: boolean): string[] {
   for (const l of r.layers ?? []) out.push(`На слое «${l.name}»: ${l.pairs} из ${pairs}${l.decisions ? `, решение видно в трассе — у ${l.decisions}` : ''}`);
   if (r.layers && !r.layers.length) out.push('В матрице нет ни одного слоя, кроме симулятора');
   const at = (w: Witness) => `${w.scenario}${w.step ? `, шаг ${w.step}` : ''}`;
+  const kind = (x: { status: string; restored?: true; absent?: true }) => `${x.status === 'strict' ? 'строгая пара' : 'маскирующая пара'}${x.restored ? ', часть значений вычислена отдельно' : ''}${x.absent ? '; в одном прогоне другую часть не вычислить — значения нет' : ''}`;
+  const pairText = (p: [Witness, Witness], x: { status: string; restored?: true; absent?: true }) => `${at(p[0])} — ${p[0].decision ? 'истинно' : 'ложно'}; ${at(p[1])} — ${p[1].decision ? 'истинно' : 'ложно'} (${kind(x)})`;
   let site = '';
   for (const i of r.influences) {
     if (missingOnly && i.status !== 'missing' && i.status !== 'impossible') continue;
     if (i.site !== site) { site = i.site; out.push('', i.address); }
-    const text = i.pair ? `${at(i.pair[0])} — ${i.pair[0].decision ? 'истинно' : 'ложно'}; ${at(i.pair[1])} — ${i.pair[1].decision ? 'истинно' : 'ложно'} (${i.status === 'strict' ? 'строгая пара' : 'маскирующая пара'}${i.restored ? ', часть значений вычислена отдельно' : ''}${i.absent ? '; в одном прогоне другую часть не вычислить — значения нет' : ''})`
+    const text = i.pair ? pairText(i.pair, i)
       : i.status === 'impossible' ? 'итог от неё не зависит ни при каких значениях остальных'
       : i.reason === 'unseen' ? 'условие не вычислялось' : i.reason === 'one-value' ? 'была только истинной или только ложной'
       : 'была истинной и ложной, но итог решали другие части';
     const need = i.status === 'missing' && i.decisive?.length ? `; не хватает примера, где она ${i.decisive.includes('true') ? 'ложна' : 'истинна'} и решает итог` : '';
     out.push(`  ${i.pair ? '✔' : '·'} ${i.written}: ${text}${need}`);
-    if (i.layers) out.push(`      ${i.layers.length ? i.layers.map(l => `${l.name} — ${l.proof === 'decision' ? 'решение в трассе' : 'итог шага'}`).join('; ') : 'ни на одном слое обе половины не исполнены'}`);
+    if (i.layers) out.push(`      ${i.layers.length ? i.layers.map(l => `${l.name} — ${l.proof === 'decision' ? 'решение в трассе' : 'итог шага'}${l.pair ? `, своя пара: ${pairText(l.pair, l)}` : ''}`).join('; ') : 'ни на одном слое нет исполненной пары'}`);
   }
   return out;
 }

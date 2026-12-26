@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { reportFor } from './diagnostics.ts';
 import { processesOf, stepOf, subscriptions } from './event-process.ts';
-import { eventRoutes, routesText, type Contract } from './event-routes.ts';
+import { eventRoutes, routesText, uncheckedText, type Contract } from './event-routes.ts';
 import { checkHandlers } from './handlers.ts';
 import { parseIR } from './lib.ts';
 import { buildRel, loadProfile } from './rel.ts';
@@ -15,7 +15,9 @@ function read(file: string): any {
   if (!existsSync(file)) return bad(`нет файла ${file}`);
   let doc: any;
   try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return bad(`${file}: ${(e as Error).message}`); }
-  return typeof doc?.asyncapi !== 'string' || !doc.channels || !doc.operations ? bad(`${file}: не контракт AsyncAPI 3 с channels и operations`) : doc;
+  const map = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
+  if (typeof doc?.asyncapi === 'string' && !/^3\.\d+\.\d+(-[\w.]+)?$/.test(doc.asyncapi)) return bad(`${file}: AsyncAPI ${doc.asyncapi} не читается — нужна версия 3`);
+  return typeof doc?.asyncapi !== 'string' || !map(doc.channels) || !map(doc.operations) ? bad(`${file}: не контракт AsyncAPI 3 с channels и operations`) : doc;
 }
 const nameOf = (doc: any, path: string) => String(doc.info?.title ?? path).replace(/ events$/, '');
 // проект — каталог: кроме контракта, известны модель, профиль и код. Без брокера контракта нет: остаётся процесс внутри сервиса
@@ -25,14 +27,14 @@ function project(path: string): Contract | undefined {
   const doc = existsSync(file) ? read(file) : { channels: {}, operations: {} };
   if (!doc) return undefined;
   const service = nameOf(doc, profile.events?.source ?? profile.project?.name ?? path);
-  if (!existsSync(model)) return profile.handlers?.length ? bad(`${path}: нет ${model} — нужен npm run gen`) : { service, doc };
+  if (!existsSync(model)) return profile.handlers?.length ? bad(`${path}: нет ${model} — нужен npm run gen`) : { service, doc, file };
   const ir = parseIR(readFileSync(model, 'utf8'), model), handlers = checkHandlers(ir, profile.handlers, path).filter(h => !h.on.includes('.'));
   const tables = profile.storage?.kind === 'postgres' ? Object.fromEntries(buildRel(ir, profile).tables.filter(t => t.role === 'root').map(t => [t.aggregate, t.name])) : {};
   const found = subscriptions(ir, join(path, go, 'impl')).map(s => ({ ...s, file: join(go, 'impl', s.file) }));
-  return { service, doc, ...(handlers.length ? { handlers } : {}), processes: processesOf(service, ir, handlers, found, tables), step: op => stepOf(ir, op, tables) };
+  return { service, doc, file, ...(handlers.length ? { handlers } : {}), processes: processesOf(service, ir, handlers, found, tables), step: op => stepOf(ir, op, tables) };
 }
 function contract(path: string): Contract | undefined {
-  if (!existsSync(path) || !statSync(path).isDirectory()) { const doc = read(path); return doc && { service: nameOf(doc, path), doc }; }
+  if (!existsSync(path) || !statSync(path).isDirectory()) { const doc = read(path); return doc && { service: nameOf(doc, path), doc, file: path }; }
   try { return project(path); } catch (e) { return bad(`${path}: ${(e as Error).message}`); }
 }
 let result;
@@ -43,6 +45,7 @@ else {
   else if (list.every(c => c !== undefined)) {
     result = eventRoutes(list as Contract[]);
     for (const line of routesText(result)) report.log(line);
+    for (const u of result.unchecked) report.add({ code: 'routes.unchecked', source: 'model', severity: 'error', message: uncheckedText(u), ...(u.file ? { location: { file: u.file } } : {}) });
     for (const r of result.routes) if (r.status === 'mismatch') report.add({ code: 'routes.mismatch', source: 'model', severity: 'error', message: `${r.from.service}: ${r.from.event} → ${r.to.service}: ${r.to.command} — ${r.problems.join('; ')}` });
   }
 }

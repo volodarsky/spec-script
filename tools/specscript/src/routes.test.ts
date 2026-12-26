@@ -22,7 +22,7 @@ const sender = (edit: (d: any) => void = () => {}) => {
   const d: any = { asyncapi: '3.0.0', info: { title: 'registry events' },
     channels: { a: { address: 'registry.meter', messages: { MeterRegistered: { $ref: '#/components/messages/MeterRegistered' }, MeterLost: { $ref: '#/components/messages/MeterLost' } } }, b: { address: 'gateway.readings', messages: { Sent: { $ref: '#/components/messages/Sent' } } } },
     operations: { sendA: { action: 'send', channel: { $ref: '#/channels/a' } }, sendB: { action: 'send', channel: { $ref: '#/channels/b' } } },
-    components: { messages: { MeterRegistered: msg('MeterRegistered', true), MeterLost: msg('MeterLost', true), Sent: msg('Sent', false, 'meterId') }, schemas: { Envelope: { type: 'object', properties: { data: {} } },
+    components: { messages: { MeterRegistered: msg('MeterRegistered', true), MeterLost: msg('MeterLost', true), Sent: msg('Sent', false, 'meterId') }, schemas: { Envelope: { type: 'object', required: ['id', 'type', 'source', 'data'], properties: { id: { type: 'string' }, type: { type: 'string' }, source: { type: 'string' }, data: { description: 'данные' } } },
       MeterRegistered: { type: 'object', required: ['serial', 'kind', 'takenAt', 'extra'], properties: { serial: int64, kind: { type: 'string', enum: ['Basic'] }, takenAt: { type: 'string', format: 'date-time' }, extra: { type: 'string' } } },
       MeterLost: { type: 'object', properties: {} },
       Sent: { type: 'object', required: ['meterId', 'reading', 'marks'], properties: { meterId: { type: 'string' }, reading: int64, marks: { type: 'array', items: { type: 'integer', format: 'int64' } } } } } } };
@@ -148,6 +148,158 @@ test('маршрут между сервисами: шаги с обеих ст�
   assert.equal(of(routes(), 'Sent').to.step, undefined);
 });
 
+// --- контракт прочитан целиком или названо, что в нём не прочитано (R2 плана 1.63) ---
+const PAIR = '#/channels/a/messages/Sent/payload';
+// чужой сервис с одним сообщением в теме gateway.readings; schemas — components.schemas
+const external = (payload: any, schemas: any = {}, edit: (d: any) => void = () => {}) => {
+  const d: any = { asyncapi: '3.0.0', info: { title: 'External', version: '1.0.0' }, channels: { a: { address: 'gateway.readings', messages: { Sent: { payload } } } },
+    operations: { sendA: { action: 'send', channel: { $ref: '#/channels/a' } } }, components: { schemas } };
+  edit(d);
+  return d;
+};
+const S = (n: string) => ({ $ref: `#/components/schemas/${n}` }), str = { type: 'string' };
+const arrived = () => { const s = lab().components.schemas; return { ReadingArrived: s.ReadingArrived }; };
+const meet = (d: any) => eventRoutes([{ service: 'ext', doc: d, file: 'ext.json' }, { service: 'lab', doc: lab() }]);
+const flows = (x: ReturnType<typeof meet>) => x.routes.filter(r => r.from.service === 'ext').map(r => `${r.from.message} ${r.status}`);
+// приём с одним сообщением Got, схемы — как у отправителя
+const receiver = (payload: any, schemas: any = {}, edit: (d: any) => void = () => {}) => external(payload, schemas, d => { d.operations = { receive_got: { action: 'receive', channel: { $ref: '#/channels/a' }, 'x-command': 'Doc.Take' } }; edit(d); });
+const between = (a: any, b: any) => eventRoutes([{ service: 'a', doc: a }, { service: 'b', doc: b }]);
+
+test('битая ссылка — не «сошлось»: названы операция, место и ссылка; совместимая схема проходит, другой тип — расхождение', () => {
+  const x = meet(external(S('Missing')));
+  assert.deepEqual([flows(x), x.unread.filter(u => u.service === 'ext'), x.unchecked], [[], [],
+    [{ service: 'ext', file: 'ext.json', operation: 'sendA', message: 'Sent', topic: 'gateway.readings', at: PAIR, ref: '#/components/schemas/Missing', reason: 'missing', text: 'по ссылке ничего нет: у #/components/schemas нет «Missing»' }]]);
+  assert.ok(!x.unfed.some(u => u.topic === 'gateway.readings'), 'другая сторона есть, хоть и не проверена');
+  assert.match(routesText(x).join('\n'), /не проверено: 1[\s\S]*ext: sendA, сообщение Sent — #\/channels\/a\/messages\/Sent\/payload → #\/components\/schemas\/Missing/);
+  assert.deepEqual([flows(meet(external(S('ReadingArrived'), arrived()))), meet(external(S('ReadingArrived'), arrived())).unchecked], [['Sent ok'], []]);
+  const wrong = arrived(); wrong.ReadingArrived.properties.reading = { type: 'boolean' };
+  assert.deepEqual([flows(meet(external(S('ReadingArrived'), wrong))), meet(external(S('ReadingArrived'), wrong)).unchecked], [['Sent mismatch'], []]);
+});
+
+test('ссылки: цепочка, круг, другой документ, ключ с / и ~, индекс списка, чужие ключи, путь через ссылку', () => {
+  const read = (payload: any, schemas: any, edit?: (d: any) => void) => { const x = meet(external(payload, { ...arrived(), ...schemas }, edit)); return x.unchecked.length ? x.unchecked.map(u => u.reason).join() : flows(x).join(); };
+  const chain = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`L${i}`, i === n - 1 ? S('ReadingArrived') : S(`L${i + 1}`)]));
+  assert.equal(read(S('L0'), chain(50)), 'Sent ok');
+  assert.equal(read(S('L0'), chain(200)), 'limit');
+  assert.equal(read(S('A'), { A: S('B'), B: S('A') }), 'cycle');
+  assert.equal(read({ $ref: 'https://example.com/x.json#/a' }, {}), 'external');
+  assert.equal(read({ $ref: './x.json' }, {}), 'external');
+  assert.equal(read({ $ref: '#/components/schemas/a~1b~0c' }, { 'a/b~c': S('ReadingArrived') }), 'Sent ok');
+  assert.equal(read({ $ref: '#/components/schemas/a%20b' }, { 'a b': S('ReadingArrived') }), 'Sent ok');
+  assert.equal(read({ $ref: '#/components/schemas/a~2' }, { 'a~2': S('ReadingArrived') }), 'type');
+  assert.equal(read({ $ref: '#/components/schemas/%zz' }, {}), 'type');
+  assert.equal(read({ $ref: '#/components/list/1' }, {}, d => { d.components.list = [{}, S('ReadingArrived')]; }), 'Sent ok');
+  for (const i of ['2', '01', '-1', 'length']) assert.equal(read({ $ref: `#/components/list/${i}` }, {}, d => { d.components.list = [{}, S('ReadingArrived')]; }), 'missing', i);
+  assert.equal(read(S('toString'), {}), 'missing');
+  assert.equal(read({ $ref: 5 }, {}), 'type');
+  assert.equal(read(S('A'), { A: 'текст' }), 'type');
+  assert.equal(read(S('A'), { A: null }), 'type');
+  // канал — тоже ссылка, и сообщение операции названо через него
+  assert.equal(read(S('ReadingArrived'), {}, d => { d.components.channels = { real: d.channels.a }; d.channels.a = { $ref: '#/components/channels/real' }; d.operations.sendA.messages = [{ $ref: '#/channels/a/messages/Sent' }]; }), 'Sent ok');
+});
+
+test('вложенные схемы: битая ссылка в списке и поле, соседнее поле той же схемы, рекурсия, с обеих сторон', () => {
+  const sides = (a: any, b: any, s: any = {}) => { const x = between(external(a, s), receiver(b, s)); return [x.routes.map(r => r.status), x.routes.flatMap(r => r.problems), x.unchecked.map(u => `${u.service} ${u.reason} ${u.at}`)]; };
+  const list = (items: any) => ({ type: 'object', properties: { xs: { type: 'array', items } } });
+  assert.deepEqual(sides(list(S('Gone')), list(str)), [[], [], [`a missing ${PAIR}/properties/xs/items`]]);
+  assert.deepEqual(sides(list(str), list(S('Gone'))), [[], [], [`b missing ${PAIR}/properties/xs/items`]]);
+  // расхождение доказано рядом с непрочитанным полем: видно и то и другое
+  const two = (x: any, y: any) => ({ type: 'object', properties: { x, y } });
+  assert.deepEqual(sides(two({ type: 'boolean' }, S('Gone')), two(str, str)), [['mismatch'], ['x: приходит boolean, а нужно string'], [`a missing ${PAIR}/properties/y`]]);
+  // одна схема в двух полях: ошибка видна в обоих
+  const P = { P: { type: 'object', properties: { v: { type: 'integer' } } }, Q: { type: 'object', properties: { v: str } } };
+  assert.deepEqual(sides(two(S('P'), S('P')), two(S('Q'), S('Q')), P)[1], ['x.v: приходит integer, а нужно string', 'y.v: приходит integer, а нужно string']);
+  // дерево ссылается на себя — это не круг ссылок
+  const tree = (v: any) => ({ type: 'object', required: ['v'], properties: { v, kids: { type: 'array', items: S(v.type === 'string' ? 'T' : 'U') } } });
+  const T = { T: tree(str), U: tree({ type: 'integer' }) };
+  assert.deepEqual(sides(S('T'), S('T'), T), [['ok'], [], []]);
+  assert.deepEqual(sides(S('T'), S('U'), T)[1], ['v: приходит string, а нужно integer']);
+  // вложенность и объём ограничены
+  const deep = (n: number): any => (n ? { type: 'object', properties: { x: deep(n - 1) } } : str);
+  assert.match(String(sides(deep(150), deep(150))[2]), /b limit/);
+  assert.deepEqual(sides(deep(60), deep(60))[0], ['ok']);
+  const wide = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`W${i}`, { type: 'object', properties: i === 19 ? { x: str } : { l: S(`W${i + 1}`), r: S(`W${i + 1}`) } }]));
+  assert.match(String(sides(S('W0'), S('W0'), wide)[2]), /b limit/);
+});
+
+test('форма сообщения: нет payload, пустая схема, просто allOf, чужой формат, незнакомая запись, null', () => {
+  const sides = (a: any, b: any, edit?: (d: any) => void) => { const x = between(external(a, {}, edit), receiver(b)); return x.unchecked.length ? x.unchecked.map(u => `${u.reason}: ${u.text}`).join() : x.routes.map(r => [r.status, ...r.problems].join(' ')).join(); };
+  const obj = { type: 'object', required: ['x'], properties: { x: str } };
+  assert.match(sides(obj, obj, d => { delete d.channels.a.messages.Sent.payload; }), /^unsupported: у сообщения нет payload/);
+  assert.equal(sides({}, obj), 'mismatch данные: приходит любое, а нужно object');
+  assert.equal(sides(obj, {}), 'ok');
+  assert.equal(sides({ allOf: [obj] }, true), 'ok');
+  assert.match(sides({ allOf: [obj, { properties: { data: str } }] }, obj), /^unsupported: allOf не сверяется/);
+  assert.match(sides({ schemaFormat: 'application/vnd.apache.avro;version=1.9.0', schema: {} }, obj), /avro/);
+  assert.equal(sides({ schemaFormat: 'application/vnd.aai.asyncapi+json;version=3.0.0', schema: obj }, obj), 'ok');
+  for (const k of ['anyOf', 'not', 'patternProperties']) assert.match(sides(obj, { ...obj, properties: { x: { [k]: k === 'anyOf' ? [str, { type: 'integer' }] : {} } } }), new RegExp(`^unsupported: ${k} не сверяется`));
+  // необязательная вложенная структура — так её пишет сам генератор
+  const maybe = (x: any) => ({ type: 'object', required: ['x'], properties: { x: { oneOf: [x, { type: 'null' }] } } });
+  assert.equal(sides(maybe(str), obj), 'mismatch x: у отправителя необязательное, а нужно всегда');
+  assert.equal(sides({ ...obj, required: [] }, { ...maybe(str), required: [] }), 'ok');
+  assert.equal(sides({ type: 'array' }, { type: 'array', items: str }), 'mismatch []: приходит любое, а нужно string');
+  assert.equal(sides({ ...obj, properties: { x: { type: ['integer', 'string'] } } }, { ...obj, properties: { x: { type: ['string', 'integer'] } } }), 'ok');
+  assert.equal(sides({ type: 'object', properties: { x: { type: 'integer' } } }, { type: 'object', additionalProperties: str }), 'mismatch x: приходит integer, а нужно string {}: приходит любое, а нужно string');
+});
+
+test('повреждённая операция: остальные маршруты целы, отсутствия другой стороны не приписано', () => {
+  const x = meet(external(S('ReadingArrived'), arrived(), d => {
+    Object.assign(d.operations, { noChannel: { action: 'send' }, lost: { action: 'send', channel: { $ref: '#/channels/none' } }, odd: { action: 'publish', channel: { $ref: '#/channels/a' } }, nul: null, noAddress: { action: 'receive', channel: { $ref: '#/channels/b' } }, badList: { action: 'send', channel: { $ref: '#/channels/a' }, messages: {} } });
+    d.channels.b = { address: null, messages: {} };
+  }));
+  assert.deepEqual([flows(x), x.unchecked.map(u => `${u.operation} ${u.reason}`)], [['Sent ok'], ['badList type', 'lost missing', 'noAddress unsupported', 'noChannel missing', 'nul type', 'odd type']]);
+  assert.ok(![...x.unread, ...x.unfed].some(u => u.service === 'ext'));
+});
+
+// --- какие сообщения берёт операция (R3) ---
+test('отправитель: только перечисленные операцией сообщения; пустой список — ни одного; порядок ключей не важен', () => {
+  const pick = (names: string[] | undefined, edit: (d: any) => void = () => {}, flip = false) => external(S('ReadingArrived'), arrived(), d => {
+    const m = d.channels.a.messages, all = { Sent: m.Sent, Unsent: { payload: { type: 'object' } } };
+    d.channels.a.messages = flip ? Object.fromEntries(Object.entries(all).reverse()) : all;
+    if (names) d.operations.sendA.messages = names.map(n => ({ $ref: `#/channels/a/messages/${n}` }));
+    edit(d);
+  });
+  assert.deepEqual([flows(meet(pick(['Sent']))), meet(pick(['Sent'])).unread.filter(u => u.service === 'ext')], [['Sent ok'], []]);
+  const other = meet(pick(['Unsent']));
+  assert.deepEqual(flows(other), ['Unsent mismatch']);
+  assert.ok(other.routes[0].problems.includes('нет поля meterId'), other.routes[0].problems.join());
+  for (const names of [undefined, ['Sent', 'Unsent'], ['Unsent', 'Sent', 'Sent']]) for (const flip of [false, true]) assert.deepEqual(flows(meet(pick(names, undefined, flip))).sort(), ['Sent ok', 'Unsent mismatch'], String(names));
+  assert.deepEqual(meet(pick(['Sent', 'Unsent'])), meet(pick(['Sent', 'Unsent'], undefined, true)));
+  const none = meet(pick([]));
+  assert.deepEqual([flows(none), none.unchecked, none.unread.filter(u => u.service === 'ext'), none.unfed.map(u => u.command)], [[], [], [], ['Meter.ImportMeter', 'Meter.Report']]);
+  // невыбранное сообщение с битой схемой не мешает; чужой канал и сообщение из components — не сообщения канала
+  assert.deepEqual(meet(pick(['Sent'], d => { d.channels.a.messages.Unsent.payload = S('Gone'); })).unchecked, []);
+  for (const ref of ['#/channels/b/messages/Sent', '#/components/messages/Sent']) {
+    const x = meet(pick(['Sent'], d => { d.channels.b = d.channels.a; d.channels.b = { address: 'b', messages: { Sent: { payload: {} } } }; d.components.messages = { Sent: { payload: {} } }; d.operations.sendA.messages.push({ $ref: ref }); }));
+    assert.deepEqual([flows(x), x.unchecked.map(u => [u.reason, u.at, u.ref])], [['Sent ok'], [['unsupported', '#/operations/sendA/messages/1', ref]]]);
+  }
+});
+
+test('получатель: сообщения операции — варианты приёма, разные операции — отдельные подписки', () => {
+  const obj = (type: string) => ({ type: 'object', required: ['x'], properties: { x: { type } } });
+  const take = (names: string[] | undefined, flip = false, edit: (d: any) => void = () => {}) => receiver({}, {}, d => {
+    const all = { First: { payload: obj('integer') }, Second: { payload: obj('string') } };
+    d.channels.a.messages = flip ? Object.fromEntries(Object.entries(all).reverse()) : all;
+    if (names) d.operations.receive_got.messages = names.map(n => ({ $ref: `#/channels/a/messages/${n}` }));
+    edit(d);
+  });
+  const got = (d: any) => { const x = between(external(obj('string')), d); return x.routes.map(r => `${r.to.operation} ${r.to.message} ${r.status}`); };
+  for (const flip of [false, true]) {
+    assert.deepEqual(got(take(['Second'], flip)), ['receive_got Second ok']);
+    assert.deepEqual(got(take(['First'], flip)), ['receive_got First mismatch']);
+    for (const names of [undefined, ['First', 'Second'], ['Second', 'First']]) assert.deepEqual(got(take(names, flip)), ['receive_got Second ok']);
+  }
+  // две операции одного канала — две подписки: одна сошлась, другая нет
+  assert.deepEqual(got(take(['Second'], false, d => { d.operations.receive_all = { action: 'receive', channel: { $ref: '#/channels/a' }, messages: [{ $ref: '#/channels/a/messages/First' }] }; })), ['receive_all First mismatch', 'receive_got Second ok']);
+  // вариант с битой схемой: подошёл другой — маршрут есть, но документ повреждён; не подошёл — не проверено
+  const broken = (names: string[]) => between(external(obj('string')), take(names, false, d => { d.channels.a.messages.Bad = { payload: S('Gone') }; }));
+  assert.deepEqual([broken(['Bad', 'Second']).routes.map(r => r.status), broken(['Bad', 'Second']).unchecked.length], [['ok'], 1]);
+  assert.deepEqual([broken(['Bad', 'First']).routes, broken(['Bad', 'First']).unchecked.length, broken(['Bad', 'First']).unfed], [[], 1, []]);
+  // пустой список: операция не берёт ничего — это не «нет отправителя»
+  const none = between(external(obj('string')), take([]));
+  assert.deepEqual([none.routes, none.unfed, none.unread.map(u => u.event)], [[], [], ['Sent']]);
+});
+
 test('команда routes: код выхода, код диагностики, ошибки аргументов', () => {
   const run = (...a: string[]) => { const r = spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', ...a, '--json'], { cwd: LAB, encoding: 'utf8' }); return { status: r.status, d: JSON.parse(r.stdout) }; };
   const file = (name: string, doc: unknown) => { const f = join(dir, name); writeFileSync(f, typeof doc === 'string' ? doc : JSON.stringify(doc)); return f; };
@@ -157,7 +309,14 @@ test('команда routes: код выхода, код диагностики,
   assert.deepEqual([good.status, good.d.result.services, good.d.diagnostics], [0, ['lab', 'registry'], []]);
   const bad = run(file('bad.json', sender(d => { delete d.components.schemas.Sent.properties.reading; })));
   assert.deepEqual([bad.status, bad.d.diagnostics.map((x: any) => x.code)], [1, ['routes.mismatch']]);
-  for (const [arg, want] of [[join(dir, 'none.json'), /нет файла/], [dir, /нет контракта событий/], [file('x.json', '{'), /x\.json/], [file('y.json', {}), /не контракт AsyncAPI/], [LAB, /два сервиса с именем lab/], ['--what', /неизвестный аргумент/]] as const) {
+  // битая ссылка: один разбираемый документ, свой код, без строки «✔»; текстом — то же
+  const f = file('ref.json', external(S('Missing'))), lost = run(f);
+  assert.equal(validate(lost.d) as boolean, true, JSON.stringify(validate.errors));
+  assert.deepEqual([lost.status, lost.d.ok, lost.d.diagnostics.map((x: any) => [x.code, x.location.file])], [1, false, [['routes.unchecked', f]]]);
+  const plain = spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', f], { cwd: LAB, encoding: 'utf8' });
+  assert.equal(plain.status, 1);
+  assert.match(plain.stdout, /Не проверено — контракт не прочитан целиком:\n {2}External: sendA/);
+  for (const [arg, want] of [[join(dir, 'none.json'), /нет файла/], [dir, /нет контракта событий/], [file('x.json', '{'), /x\.json/], [file('y.json', {}), /не контракт AsyncAPI/], [file('v2.json', { asyncapi: '2.6.0', channels: {}, operations: {} }), /AsyncAPI 2\.6\.0 не читается/], [file('l.json', { asyncapi: '3.0.0', channels: [], operations: {} }), /не контракт AsyncAPI/], [file('n.json', 'null'), /не контракт AsyncAPI/], [LAB, /два сервиса с именем lab/], ['--what', /неизвестный аргумент/]] as const) {
     const r = run(arg);
     assert.deepEqual([r.status, r.d.diagnostics[0].code], [1, 'cli.option'], arg);
     assert.match(r.d.diagnostics[0].message, want);

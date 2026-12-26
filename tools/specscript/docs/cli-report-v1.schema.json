@@ -279,6 +279,8 @@
         "type": "object", "required": ["services", "routes", "unfed", "unread"],
         "properties": {
           "services": { "$ref": "#/definitions/strings" }, "unfed": { "type": "array" }, "unread": { "type": "array" },
+          "unchecked": { "type": "array", "description": "с 1.65.0: что в контрактах прочитать не удалось — маршрут не проверен", "items": { "type": "object", "required": ["service", "operation", "at", "reason", "text"],
+            "properties": { "reason": { "enum": ["missing", "type", "external", "cycle", "limit", "unsupported"] }, "at": { "type": "string" }, "ref": { "type": "string" }, "file": { "type": "string" }, "message": { "type": "string" }, "topic": { "type": "string" } } } },
           "manual": { "type": "array", "items": { "type": "object", "required": ["service", "event", "topic", "file"], "properties": { "changes": { "$ref": "#/definitions/strings" }, "note": { "type": "string" } } } },
           "processes": { "type": "array", "description": "с 1.61.0: события внутри сервиса — команда, код проекта, его команды", "items": { "type": "object", "required": ["service", "event", "steps", "handlers", "code"],
             "properties": { "steps": { "type": "array", "items": { "$ref": "#/definitions/processStep" } }, "handlers": { "type": "array", "items": { "type": "object", "required": ["file", "runs"], "properties": { "runs": { "type": "array", "items": { "$ref": "#/definitions/processStep" } } } } },
