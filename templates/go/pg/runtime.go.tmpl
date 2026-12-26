@@ -1,0 +1,12 @@
+package pg
+
+// Обёртки над общим кодом инструментов (specdev/specscript/pgrt): доставка событий из outbox и тип миграции
+// (pg.Migrate — в zz_migrations.go, только при storage.migrations.embed).
+
+import "specdev/specscript/pgrt"
+
+type (
+	Migration = pgrt.Migration
+	Relay     = pgrt.Relay
+)
+
