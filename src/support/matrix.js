@@ -1,0 +1,150 @@
+// Матрица поддержки (D1 плана 1.63): каждая конструкция корпуса × каждый инструмент. Инструмент исполняется на настоящем проекте,
+// ячейка — по содержанию его ответа, а не по коду выхода: «подтверждено» — сказал всё, что конструкция делает.
+import { spawn } from 'node:child_process';
+import { cpSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { commandPlan, planProblems } from '../exec-plan.js';
+import { loadIR } from '../lib.js';
+                                              
+
+const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '../..'), BIN = join(TOOLS, 'bin/specscript.js');
+export const TOOL_NAMES                       = { plan: 'план исполнения', check: 'симулятор', go: 'Go, память', postgres: 'Go, Postgres', coverage: 'coverage', impact: 'impact', diff: 'diff', routes: 'routes', book: 'книга' };
+export const TOOL_LIST = Object.keys(TOOL_NAMES)          ;
+/** ok — подтверждено, defect — ответ неполон или неверен, na — конструкции здесь нечего показывать, skipped — не запускалось. */
+                                                                                 
+                                                                               
+                                                 
+
+const run = (cwd        , cmd        , args          , env                    = {}) => new Promise                                                   (done => {
+  const p = spawn(cmd, args, { cwd, env: { ...process.env, ...env } });
+  let out = '', err = '';
+  p.stdout.setEncoding('utf8').on('data', x => { out += x; }); p.stderr.setEncoding('utf8').on('data', x => { err += x; });
+  p.on('error', e => done({ code: -1, out, err: String(e) })); p.on('close', code => done({ code, out, err }));
+});
+const cli = async (dir        , ...args          ) => { const r = await run(dir, process.execPath, [BIN, ...args, '--json']); try { return JSON.parse(r.out); } catch { return { ok: false, crash: `${r.out}${r.err}`.slice(0, 600) }; } };
+const profile = (storage        ) => `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { ${storage} }\napi: { kind: http }\n`;
+
+function project(dir        , c      , storage        ) {
+  for (const d of ['tsp', 'spec', 'go/impl', 'node_modules/@specdev']) mkdirSync(join(dir, d), { recursive: true });
+  symlinkSync(TOOLS, join(dir, 'node_modules/@specdev/specscript'), 'dir');
+  writeFileSync(join(dir, 'profile.yaml'), profile(storage));
+  writeFileSync(join(dir, 'tsp/main.tsp'), `import "@specdev/specscript";\nusing SpecScript;\nnamespace T;\n\n${c.model}`);
+  writeFileSync(join(dir, 'spec/main.scenarios.yaml'), c.scenarios);
+  writeFileSync(join(dir, 'go/impl/effects.go'), c.impl ?? 'package impl\n\nimport "specdev/t/domain"\n\nfunc Effects() domain.Effects { return domain.Effects{} }\n');
+  writeFileSync(join(dir, 'go/go.mod'), `module specdev/t\n\ngo 1.24\n\nrequire specdev/specscript v0.0.0\n\nreplace specdev/specscript => ${join(TOOLS, 'runtime')}\n`);
+}
+
+/** Ответы всех инструментов на один случай. go — есть ли Go; pg — адрес базы: у случая в ней своя схема. */
+export async function collect(root        , c      , has                              )                   {
+  const dir = join(root, c.id);
+  project(dir, c, 'kind: memory');
+  const check = await cli(dir, 'check'), gen = await run(dir, process.execPath, [BIN, 'gen']), out          = { check };
+  if (!check.ok || gen.code !== 0) return { ...out, gen: `${gen.out}${gen.err}` }           ;
+  const ir = loadIR(join(dir, 'out/model.ir.json')), [agg, name] = c.op.split('.');
+  if (c.kind === 'command') { const p = commandPlan(ir, agg, name); out.plan = { ops: [...p.prologue, ...p.branches.flatMap(b => b.ops), ...p.finish].map(o => o.kind), problems: planProblems(ir, p) }; }
+  // база сравнения — эта же модель в Git; правка — в копии
+  const old = join(root, `${c.id}-diff`);
+  cpSync(dir, old, { recursive: true, verbatimSymlinks: true });
+  const git = (...a          ) => run(old, 'git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', '-c', 'commit.gpgsign=false', ...a]);
+  writeFileSync(join(old, '.gitignore'), 'node_modules\n');
+  await git('init', '-q'); await git('add', '-A'); await git('commit', '-qm', 'base');
+  const main = join(old, 'tsp/main.tsp'), text = readFileSync(main, 'utf8');
+  if (text.split(c.edit.from).length !== 2) throw new Error(`${c.id}: правка «${c.edit.from}» должна подходить к модели ровно один раз`);
+  writeFileSync(main, text.replace(c.edit.from, c.edit.to));
+  const book = readFileSync(join(dir, 'out/model.md'), 'utf8');
+  const jobs                               = [
+    ['diff', async () => { const r = await cli(old, 'diff', '--base', 'HEAD', '--inputs', 'scenarios'); return { ...r, text: (await run(old, process.execPath, [BIN, 'diff', '--base', 'HEAD', '--inputs', 'scenarios'])).out }; }],
+    ['coverage', () => cli(dir, 'coverage')],
+    ['impact', async () => ({ op: c.kind === 'command' ? await cli(dir, 'impact', c.op) : undefined, reads: c.reads ? await cli(dir, 'impact', c.reads) : undefined })],
+    ['routes', () => cli(dir, 'routes')],
+    ['book', async () => ({ section: section(book, name) })],
+    ...(has.go ? [['go', async () => { await run(join(dir, 'go'), 'go', ['mod', 'tidy']); return run(join(dir, 'go'), 'go', ['test', '-count=1', '-v', './tests'], { SPEC_PG_URL: '' }); }]                              ] : []),
+  ];
+  await Promise.all(jobs.map(async ([tool, job]) => { out[tool] = await job(); }));
+  if (has.go && has.pg) {
+    const own = join(root, `${c.id}-pg`);
+    project(own, c, `kind: postgres, schema: support_${c.id.replaceAll('-', '_')}`);
+    const g = await run(own, process.execPath, [BIN, 'gen']), tidy = await run(join(own, 'go'), 'go', ['mod', 'tidy']);
+    const tests = await run(join(own, 'go'), 'go', ['test', '-count=1', '-v', './tests'], { SPEC_PG_URL: has.pg });
+    out.postgres = { gen: g.code, tidy: tidy.code, tests, parity: await run(own, process.execPath, [BIN, 'parity', '--postgres', '--include-reads', '--cases', '10', '--seed', '1', '--json'], { SPEC_PG_URL: has.pg }).then(r => { try { return JSON.parse(r.out); } catch { return { ok: false, crash: `${r.out}${r.err}`.slice(0, 600) }; } }) };
+  }
+  return out;
+}
+/** Раздел операции в out/model.md: от её якоря до следующего. */
+const section = (book        , name        ) => { const from = book.indexOf(`<a id="${name.toLowerCase()}"></a>`), to = book.indexOf('<a id="', from + 8); return from < 0 ? '' : book.slice(from, to < 0 ? undefined : to); };
+
+const scenarioIds = (c      ) => [...c.scenarios.matchAll(/\bid: ([a-z]+\/[a-z]+)/g)].map(m => m[1]);
+const lost = (want          , got          ) => want.filter(x => !got.includes(x));
+const passed = (c      , t                                                   ) => { const gone = scenarioIds(c).filter(id => !new RegExp(`--- PASS: \\S*${id.replace('/', '_')} `).test(t.out)); return t.code !== 0 ? `go test: ${`${t.out}${t.err}`.slice(-400)}` : gone.length ? `не исполнены: ${gone.join(', ')}` : undefined; };
+
+/** Чего инструмент не сказал о конструкции; undefined — сказал всё. */
+export function judge(c      , tool      , r     )                     {
+  if (r === undefined) return 'нет ответа';
+  if (r.crash) return r.crash;
+  const direct = Object.entries(c.events).filter(([, by]) => by.includes(c.op)).map(([e]) => e), all = Object.keys(c.events);
+  switch (tool) {
+    case 'plan': { const gone = lost([...c.steps, ...(direct.length ? ['publish'] : [])], r.ops); return r.problems.length ? r.problems.join('; ') : gone.length ? `в плане нет: ${gone.join(', ')}` : undefined; }
+    case 'check': return r.ok && r.summary.passed === scenarioIds(c).length ? undefined : JSON.stringify(r.diagnostics ?? r).slice(0, 600);
+    case 'go': return passed(c, r);
+    case 'postgres': return r.gen || r.tidy ? 'gen или go mod tidy не прошли' : passed(c, r.tests) ?? (r.parity.crash ? r.parity.crash : !r.parity.ok || r.parity.result.failures.length ? `parity: ${JSON.stringify(r.parity.diagnostics).slice(0, 400)}` : !(r.parity.result.steps + (r.parity.result.reads?.steps ?? 0) > 0) ? 'parity ничего не сравнил' : undefined);
+    case 'coverage': {
+      const gaps = (r.result?.aggregates ?? []).flatMap((a     ) => a.missing).filter((m     ) => m.operation === c.op || m.operation === c.op.split('.')[1]);
+      const nested = c.steps.includes('invoke') && !r.result.processes.some((p     ) => p.operation === c.op && p.examples.rollback);
+      return !r.ok ? JSON.stringify(r.diagnostics) : gaps.length ? `пробелы при полных сценариях: ${JSON.stringify(gaps)}` : nested ? 'процесс с вложенным вызовом и отменой не найден' : undefined;
+    }
+    case 'impact': {
+      const out           = [];
+      if (r.op) {
+        const o = r.op.result?.operations?.[0] ?? { events: [], writes: [] }, ev = lost(direct, o.events), w = lost(c.writes, o.writes), extra = lost(o.events, all);
+        if (ev.length) out.push(`нет событий ${ev.join(', ')}`);
+        if (w.length) out.push(`нет записей ${w.join(', ')}`);
+        if (extra.length) out.push(`лишние события ${extra.join(', ')}`);
+        for (const x of c.calls ?? []) if (!o.limits?.some((l        ) => l.includes(x))) out.push(`не названа вызванная ${x}`);
+      }
+      if (r.reads && !r.reads.result?.affected?.some((x     ) => x.target === c.op)) out.push(`${c.reads}: не названа ${c.op}`);
+      return out.length ? out.join('; ') : undefined;
+    }
+    case 'diff': return !r.result ? JSON.stringify(r.diagnostics) : c.edit.seen.test(r.text) ? undefined : `правка не названа: ${r.text.slice(0, 400)}`;
+    case 'routes': {
+      const out           = [];
+      for (const [event, by] of Object.entries(c.events)) {
+        const steps = (r.result?.processes ?? []).find((p     ) => p.event === event)?.steps ?? [], got = steps.map((s     ) => s.command);
+        if (JSON.stringify([...got].sort()) !== JSON.stringify([...by].sort())) out.push(`${event}: пишут ${by.join(', ')}, названы ${got.join(', ') || 'никто'}`);
+        for (const s of steps) if (!s.events.includes(event)) out.push(`${s.command}: в сводке нет ${event}`);
+      }
+      return out.length ? out.join('; ') : undefined;
+    }
+    case 'book': { const gone = c.book.filter(b => !b.test(r.section)); return gone.length ? `в разделе нет: ${gone.join(', ')}` : undefined; }
+  }
+}
+export function rowOf(c      , reports         )      {
+  return { id: c.id, construct: c.construct, cells: Object.fromEntries(TOOL_LIST.map((tool)               => {
+    if (c.skip?.[tool]) return [tool, { status: 'na', note: c.skip[tool] }];
+    if (reports[tool] === undefined && (tool === 'go' || tool === 'postgres') && reports.check?.ok) return [tool, { status: 'skipped' }];
+    const problem = judge(c, tool, reports[tool]);
+    return [tool, problem ? { status: 'defect', note: problem } : { status: 'ok' }];
+  }))                       };
+}
+const MARK = { ok: '✔', defect: '✖ дефект', na: '—', skipped: 'не запускалось' };
+/** Документ docs/support.md. */
+export function table(rows       )         {
+  const notes = rows.flatMap(r => TOOL_LIST.filter(t => r.cells[t].status === 'na').map(t => `- ${r.construct}, ${TOOL_NAMES[t]} — ${r.cells[t].note}`));
+  return `# Что какой инструмент видит
+
+<!-- Сгенерировано: node scripts/support.ts --write. Не править руками: src/support.test.ts сверяет таблицу с прогоном. -->
+
+Для каждой конструкции — маленькая модель со сценариями (\`src/support/corpus.ts\`). Инструмент запускается на ней, и его ответ сверяется с тем,
+что конструкция делает: какие записи создаёт и меняет, какие события пишет, чем отказывает (\`src/support/matrix.ts\`). Таблица — итог этого прогона.
+
+| Конструкция | ${TOOL_LIST.map(t => TOOL_NAMES[t]).join(' | ')} |
+|---|${TOOL_LIST.map(() => '---').join('|')}|
+${rows.map(r => `| ${r.construct} | ${TOOL_LIST.map(t => MARK[r.cells[t].status]).join(' | ')} |`).join('\n')}
+
+✔ — подтверждено; ✖ — ответ неполон или неверен; «—» — конструкции здесь нечего показывать.
+
+${notes.join('\n')}
+
+Проверить один случай: \`node scripts/support.ts creates-each\`. Конструкции, которых в таблице нет, этой проверкой не охвачены.
+`;
+}
