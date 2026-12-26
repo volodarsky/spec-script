@@ -1062,7 +1062,7 @@ for (const [name, a] of aggs) {
   domain.add(place.views, sharedRules(name, () => views({ add: () => {}, define: (_, n) => n })));
   views(domain);
   endSharedRules();
-  if (aggs[0][0] === name) domain.add(place.core, `func mustJSON(x any, s string) {\n\tif err := json.Unmarshal([]byte(s), x); err != nil {\n\t\tpanic(err)\n\t}\n}\n`);
+  if (aggs[0][0] === name) domain.add(place.core, `// mustJSON — JSON образца поверх записи: названные в нём поля заменяются целиком.\nfunc mustJSON(x any, s string) {\n\tif err := ${RT}.ResetFields([]byte(s), x); err != nil {\n\t\tpanic(err)\n\t}\n\tif err := json.Unmarshal([]byte(s), x); err != nil {\n\t\tpanic(err)\n\t}\n}\n`);
 }
 Object.assign(files, domain.render());
 

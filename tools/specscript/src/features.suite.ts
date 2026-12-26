@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { Ajv } from 'ajv';
 import { parse as parseYaml } from 'yaml';
 import { writeMark } from './generation.ts';
@@ -12055,6 +12056,8 @@ scenarios:
     ['', /ответ price\(\) даёт код impl\/ — задайте его в сценарии/],
     [rules.replace('cost: 30, ', ''), /given\.rules\.price\.cost — нет обязательного поля Quote/],
     [rules.replace('cost: 30', 'cost: много'), /given\.rules\.price\.cost — нужно: целое число/],
+    [rules.replace('2026-02-03', '"2026-13-45"'), /given\.rules\.price\.day — нужно: дата/],
+    [rules.replace('2026-02-03', '"2026-02-30"'), /given\.rules\.price\.day — нужно: дата/],
     [rules.replace('Slow', 'Later'), /не значение Kind \(Fast, Slow\)/],
     [rules.replace('n: 2', 'n: 2, m: 1'), /given\.rules\.price\.parts\[0\]\.m — у Part нет такого поля/],
     [', rules: { nope: { a: 1 } }', /нет внешнего правила nope/],
@@ -12068,9 +12071,51 @@ scenarios:
   assert.ok(sh(join(ok.dir, 'go'), 'go', ['mod', 'tidy']).ok);
   // тесты сценариев — одним пакетом: go test ./... запустил бы ещё pg в той же базе
   for (const args of [['vet', './...'], ['test', './tests']]) { const go = sh(join(ok.dir, 'go'), 'go', args); assert.ok(go.ok, go.out); }
-  const p = specscript(ok.dir, 'parity', '--include-reads', ...(process.env.SPEC_PG_URL ? ['--postgres'] : []), '--cases', '3', '--seed', '1');
+  const parity = () => specscript(ok.dir, 'parity', '--include-reads', ...(process.env.SPEC_PG_URL ? ['--postgres'] : []), '--cases', '3', '--seed', '1');
+  const p = parity();
   assert.ok(p.ok, p.out);
   assert.match(p.out, /расхождений: 0/);
+  assert.match(p.out, /Запросов: 1; чтений: 0; шагов: 1/, 'запрос с расчётом сравнён, а не пропущен');
+  // отрицательный контроль: Go портит одно поле ответа — тест сценария и parity называют его
+  const views = join(ok.dir, 'go/domain/route/zz_views.go'), code = readFileSync(views, 'utf8');
+  assert.ok(code.includes('res = append(res, r)'));
+  writeFileSync(views, code.replace('res = append(res, r)', 'r.Cost++\n\t\t\t\tres = append(res, r)'));
+  const broken = sh(join(ok.dir, 'go'), 'go', ['test', './tests']);
+  assert.ok(!broken.ok && /cost/i.test(broken.out), broken.out);
+  // parity отвергает правку сгенерированного: для контроля она записана в паспорт генерации
+  assert.match(parity().out, /файлы изменились после генерации/);
+  const passport = join(ok.dir, 'go/zz_generation.json'), g = JSON.parse(readFileSync(passport, 'utf8'));
+  g.files['domain/route/zz_views.go'] = createHash('sha256').update(readFileSync(views)).digest('hex');
+  writeFileSync(passport, JSON.stringify(g, null, 2));
+  const differs = parity();
+  assert.ok(!differs.ok && /cost/i.test(differs.out), differs.out);
+});
+
+// #39: поле из given заменяет образец целиком — и карта, и вложенная структура; то же у образца статуса поверх общего.
+test('given поверх образца (#39): ключи образца в поле-записи и структуре не остаются — в Go как в симуляторе', { skip: !HAS_GO }, () => {
+  const dir = project(`enum Actor { Clerk, System }
+enum St { Draft, Live, Done }
+@error model Extra {}
+model Fee { rate: int64; note?: string; }
+@aggregate @initial(St.Draft) @terminal(St.Done) @sample(#{ id: "s-1", body: #{ items: #[] }, fee: #{ rate: 1, note: "образец" } })
+@sampleFor(St.Live, #{ body: #{ days: 1 } })
+model Settings { id: string; body: Record<unknown>; fee?: Fee; @status status: St; }
+@commands(Settings) interface C {
+  @by(Actor.Clerk) @from(St.Draft, St.Live) @to(St.Done) @guard("!has(self.body.items) && (!has(self.fee) || !has(self.fee.note))", Extra) Close(): void;
+  @by(Actor.Clerk) @from(St.Draft) @to(St.Live) Publish(): void;
+}
+`, `title: t
+sections: { s: { title: Раздел } }
+scenarios:
+ - { id: s/own, section: s, title: a, given: { Settings: { id: s-1, status: Draft, body: { termDays: 12 }, fee: { rate: 2 } } }, when: { Close: {}, by: Clerk }, then: { Settings: { status: Done, body: { termDays: 12 } } } }
+ - { id: s/publish, section: s, title: d, given: { Settings: { id: s-1, status: Draft } }, when: { Publish: {}, by: Clerk }, then: { Settings: { status: Live } } }
+ - { id: s/live, section: s, title: b, given: { Settings: { id: s-1, status: Live, fee: null } }, when: { Close: {}, by: Clerk }, then: { Settings: { status: Done, body: { days: 1 } } } }
+ - { id: s/sample, section: s, title: c, given: { Settings: { id: s-1, status: Draft } }, when: { Close: {}, by: Clerk }, then: { error: Extra } }
+`);
+  for (const step of ['check', 'gen']) { const r = specscript(dir, step); assert.ok(r.ok, r.out); }
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const go = sh(join(dir, 'go'), 'go', ['test', './tests']);
+  assert.ok(go.ok, go.out);
 });
 
 // Имена полей-списков совпадают с переменными хранилища (#23): Go собирается, а строки читаются и пишутся.

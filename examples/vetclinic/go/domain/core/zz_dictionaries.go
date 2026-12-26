@@ -72,7 +72,11 @@ type BreedListQuery struct {
 	Sort  []specrt.SortKey // @sortable: порядок из запроса (последний ключ — id)
 }
 
+// mustJSON — JSON образца поверх записи: названные в нём поля заменяются целиком.
 func mustJSON(x any, s string) {
+	if err := specrt.ResetFields([]byte(s), x); err != nil {
+		panic(err)
+	}
 	if err := json.Unmarshal([]byte(s), x); err != nil {
 		panic(err)
 	}

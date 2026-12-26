@@ -4,7 +4,8 @@
 # идут одновременно и не мешают друг другу.
 #   scripts/pg.sh        — запустить (если ещё не запущен)
 #   scripts/pg.sh stop   — остановить и удалить
-#   scripts/pg.sh drop <каталог>… — удалить базы этих проектов (временный каталог проверки): база живёт дольше каталога
+#   scripts/pg.sh drop <каталог>… — удалить базы этих проектов (временный каталог проверки): база живёт дольше каталога;
+#                         с SPEC_PG_SUFFIX — только базу с этим суффиксом, соседние остаются
 #   scripts/pg.sh clean  — удалить базы проектов, которыми сейчас никто не пользуется (контейнер остаётся)
 # SPEC_PG_SUFFIX (буквы, цифры, «_») — ещё одна база того же каталога: параллельные процессы тестов (шарды npm test).
 set -euo pipefail
@@ -22,7 +23,8 @@ if [ "${1:-}" = "drop" ]; then
     for p in "$dir" "$(cd "$dir" 2>/dev/null && pwd -P)"; do
       [ -n "$p" ] || continue
       base="spec_$(printf %s "$p" | cksum | cut -d" " -f1)"
-      for db in $(docker exec "$NAME" psql -U spec -d spec -tAc "SELECT datname FROM pg_database WHERE datname ~ '^$base(_|\$)'"); do
+      [ -n "$SUFFIX" ] && match="^$base$SUFFIX\$" || match="^$base(_|\$)"
+      for db in $(docker exec "$NAME" psql -U spec -d spec -tAc "SELECT datname FROM pg_database WHERE datname ~ '$match'"); do
         docker exec "$NAME" dropdb -U spec --if-exists "$db" || true
       done
     done

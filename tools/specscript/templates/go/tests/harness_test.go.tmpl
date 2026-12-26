@@ -373,9 +373,12 @@ func (h *harness) allowedAgrees(cmd string, allowed []string, err error, deny bo
 	}
 }
 
-// patch накладывает JSON поверх структуры (null обнуляет поле).
+// patch накладывает JSON поверх структуры: названные в нём поля заменяются целиком (null обнуляет поле).
 func (h *harness) patch(x any, s string) {
 	h.t.Helper()
+	if err := specrt.ResetFields([]byte(s), x); err != nil {
+		h.t.Fatalf("patch %s: %v", s, err)
+	}
 	if err := jsonDecode([]byte(s), x); err != nil {
 		h.t.Fatalf("patch %s: %v", s, err)
 	}

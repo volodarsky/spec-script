@@ -1,6 +1,6 @@
 // Расчёты impl/ (@externalRule с результатом-моделью): ответ в сценарии — значение given.rules.<имя>.
 // Здесь — его проверка по полям модели, значение по умолчанию и запись для Go-тестов.
-import type { Dict, IR } from './lib.ts';
+import { calendarDay, type Dict, type IR } from './lib.ts';
 
 type Fields = Record<string, any>;
 const typesOf = (ir: IR, model: string): Fields => (ir as any).types?.[model] ?? {};
@@ -14,7 +14,7 @@ const FITS: Record<string, [(v: unknown, f: any) => boolean, string]> = {
   int: [v => typeof v === 'bigint' || Number.isSafeInteger(v), 'целое число'],
   boolean: [v => typeof v === 'boolean', 'true или false'],
   string: [v => typeof v === 'string', 'строка'],
-  plainDate: [v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v), 'дата ГГГГ-ММ-ДД'],
+  plainDate: [v => typeof v === 'string' && calendarDay(v) !== undefined, 'дата ГГГГ-ММ-ДД, которая есть в календаре'],
   utcDateTime: [v => typeof v === 'string' && !Number.isNaN(Date.parse(v)), 'момент времени'],
   json: [plain, 'объект'],
 };

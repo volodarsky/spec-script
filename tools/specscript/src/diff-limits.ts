@@ -55,6 +55,14 @@ export function limitsOf(base: IR, ir: IR, ids: (string | { key: string; scenari
     const calls = changes.filter(x => x.command === command && used.some(r => new RegExp(`\\b${r}\\(`).test(`${JSON.stringify(x.before)} ${JSON.stringify(x.after)}`))).map(x => x.path);
     if (used.length || agent.length) l.impl.push({ command, rules: used, agentParams: agent, changedCalls: calls });
   }
+  // представление с расчётом: у команды это видно по byCommand, а изменение представления команды не называет
+  const calls = (m: IR, view: string) => { const [t, v] = view.split('.'); return (m.aggregates[t]?.views?.[v] as any)?.projection?.call as string | undefined; };
+  const views = [...new Set([base, ir].flatMap(m => Object.entries<any>(m.aggregates).flatMap(([t, a]) => Object.keys(a.views ?? {}).map(v => `${t}.${v}`))))];
+  for (const view of views) {
+    const own = changes.filter(x => x.path.startsWith(`aggregates.${view.replace('.', '.views.')}.`)), text = `${calls(base, view) ?? ''} ${calls(ir, view) ?? ''}`;
+    const used = rules.filter(r => new RegExp(`\\b${r}\\(`).test(text));
+    if (own.length && used.length) l.impl.push({ command: view, rules: used, agentParams: [], changedCalls: own.filter(x => x.path.endsWith('.projection.call')).map(x => x.path) });
+  }
   l.outside = changes.filter(x => x.category === 'plan' && !x.command && !/^aggregates\.[^.]+\.rules\./.test(x.path)).map(x => x.path);
   return l;
 }

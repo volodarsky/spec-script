@@ -3,6 +3,7 @@
 // Это статическая связь. Подписка, которая есть в go/impl, но не записана в handlers, названа отдельно.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { branchEmissions } from './events.ts';
 import type { Handler } from './handlers.ts';
 import { branchesOf, createsOf, eachesOf, transitionSources, type IR } from './lib.ts';
 import { relOrMany } from './cel-go.ts';
@@ -21,7 +22,7 @@ export function stepOf(ir: IR, op: string, tables: Record<string, string> = {}):
     const [type, command] = name.split('.'), agg = ir.aggregates[type], cmd = agg.commands[command];
     records.add(type);
     for (const b of branchesOf(cmd)) {
-      for (const e of b.emits as (string | { event?: string; name?: string })[]) events.add(typeof e === 'string' ? e : (e.event ?? e.name)!);
+      for (const e of branchEmissions(type, b)) events.add(e.event);   // и о самой записи, и о созданных (creates, createsEach)
       for (const c of createsOf(b)) records.add(c.aggregate);
       for (const i of [...b.invokes, ...eachesOf(b)]) visit(`${relOrMany(agg, cmd, i.relation)!.aggregate}.${i.command}`);
     }
@@ -49,7 +50,7 @@ export function subscriptions(ir: IR, impl: string): Subscription[] {
 export function processesOf(service: string, ir: IR, handlers: Handler[], found: Subscription[], tables?: Record<string, string>): Process[] {
   const own = Object.entries<any>(ir.aggregates).flatMap(([type, a]) => Object.keys(a.commands).map(c => `${type}.${c}`));
   // событие пишет сама команда, а не та, что её вызвала: иначе источник назван несколько раз
-  const writes = (op: string, event: string) => { const [t, c] = op.split('.'); return branchesOf(ir.aggregates[t].commands[c]).some(b => (b.emits as any[]).some(e => (e.event ?? e.name ?? e) === event)); };
+  const writes = (op: string, event: string) => { const [t, c] = op.split('.'); return branchesOf(ir.aggregates[t].commands[c]).some(b => branchEmissions(t, b).some(e => e.event === event)); };
   return Object.keys(ir.events ?? {}).map(event => ({ service, event, steps: own.filter(op => writes(op, event)).map(op => stepOf(ir, op, tables)),
     handlers: handlers.filter(h => h.on === event).map(h => ({ file: h.file, ...(h.changes ? { changes: h.changes } : {}), ...(h.note ? { note: h.note } : {}), runs: (h.calls ?? []).map(c => stepOf(ir, c, tables)) })),
     code: found.filter(s => s.event === event) }));

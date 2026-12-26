@@ -48,6 +48,13 @@ jobs:
       - name: Тесты итога E2E, diff и verify
         working-directory: tools/specscript
         run: node --test src/e2e.test.ts src/e2e-trust.test.ts src/e2e-tests-db.test.ts src/diff-structure.test.ts src/verify.test.ts src/lint-guards.test.ts src/boundaries.test.ts
+      # схема из миграций — та же, что из модели; пропуск без базы — тоже сбой
+      - name: Миграции соответствуют модели
+        run: |
+          for p in examples/vetclinic tools/lab; do
+            out=$(cd "$p/go" && go test -p 1 -count=1 -v -run '^TestMigrationsMatchModel$' ./pg) || { echo "$out"; exit 1; }
+            echo "$p"; grep -- '--- PASS: TestMigrationsMatchModel' <<<"$out"
+          done
       - name: Модель и сценарии ветклиники
         working-directory: examples/vetclinic
         run: npx specscript check --strict

@@ -682,7 +682,7 @@ export const addMinutes = (m: string, n: bigint) => {
 // addMonths(d, n): календарные месяцы; такого числа в месяце нет — последний его день (как specrt.AddMonths). Вне
 // 0001–9999 годов — отказ. Неверная дата — как есть, её число — 0 (её не пропускает проверка входа)
 const DATE = /^(\d{4})-(\d\d)-(\d\d)$/;
-const calendarDay = (d: string) => { const m = DATE.exec(d), t = new Date(`${d}T00:00:00Z`); return m && !isNaN(t.getTime()) && t.toISOString().startsWith(d) ? m.slice(1).map(Number) : undefined; };
+export const calendarDay = (d: string) => { const m = DATE.exec(d), t = new Date(`${d}T00:00:00Z`); return m && !isNaN(t.getTime()) && t.toISOString().startsWith(d) ? m.slice(1).map(Number) : undefined; };
 export const addMonths = (d: string, n: bigint) => {
   const p = calendarDay(d);
   if (!p) return d;

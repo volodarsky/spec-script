@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { processesOf, stepOf } from './event-process.ts';
 import { eventRoutes, routesText } from './event-routes.ts';
 
 const LAB = new URL('../../lab/', import.meta.url).pathname, lab = () => JSON.parse(readFileSync(join(LAB, 'go/kafka/zz_asyncapi.json'), 'utf8'));
@@ -111,6 +112,31 @@ test('процесс внутри сервиса: команда → событ�
   for (const b of book) { const [f, a] = b.split('#'); assert.ok(readFileSync(join(own, f), 'utf8').includes(`id="${a}"`), b); }
   write('Case.NoSuch');
   assert.match(run().d.diagnostics[0].message, /calls: нет команды Case\.NoSuch/);
+});
+
+test('источники события: и о самой записи, и о созданных; вложенный вызов — в сводке, но не источником; ветка с условием — один раз', () => {
+  const cmd = (branches: any[], factory = false) => ({ actors: ['A'], from: factory ? [] : ['Open'], ...(factory ? { factory: {} } : {}), params: {}, guards: [], relations: {},
+    branches: branches.map(b => ({ to: 'Open', emits: [], set: {}, creates: [], invokes: [], invokesEach: [], ...b })) });
+  const task = (more = {}) => ({ aggregate: 'Task', state: 'New', emits: ['Added'], set: {}, copy: [], ...more });
+  const ir: any = { events: { Added: {}, Opened: {}, Silent: {} }, aggregates: {
+    Task: { stateField: 'status', fields: { id: { type: 'string' }, status: { type: 'enum', values: ['New'] } }, commands: {} },
+    Case: { stateField: 'status', fields: { id: { type: 'string' }, status: { type: 'enum', values: ['Open'] }, parentId: { type: 'ref:Case' } }, relations: { parent: { aggregate: 'Case', field: 'parentId' } }, commands: {
+      Open: cmd([{ emits: ['Opened'] }], true), One: cmd([{ creates: [task()] }]), Each: cmd([{ creates: [task(), task({ items: 'input.xs' })] }]),
+      Maybe: cmd([{ when: 'input.a', creates: [task()] }, { when: '!input.a', creates: [task()] }]), Outer: cmd([{ invokes: [{ relation: 'parent', command: 'One' }] }]), Loop: cmd([{ invokes: [{ relation: 'parent', command: 'Loop' }] }]) } } } };
+  const own = processesOf('s', ir, [], [], { Task: 'task', Case: 'cases' }), steps = (event: string) => own.find(p => p.event === event)!.steps;
+  assert.deepEqual([steps('Opened').map(s => s.command), steps('Added').map(s => s.command), steps('Silent')], [['Case.Open'], ['Case.One', 'Case.Each', 'Case.Maybe'], []]);
+  assert.deepEqual([stepOf(ir, 'Case.Outer').events, stepOf(ir, 'Case.Loop').events], [['Added'], []]);
+  // событие — о задаче, а команда и её место в книге — у заявки; без таблиц ссылок на схему нет
+  assert.deepEqual([steps('Added')[0].records, steps('Added')[0].book], [['Case', 'Task'], ['out/model.md#one', 'out/model.md#case-states', 'out/schema.md#t-cases', 'out/schema.md#t-task']]);
+  assert.ok(!stepOf(ir, 'Case.One').book.some(b => b.startsWith('out/schema')));
+});
+
+test('lab: у TaskAdded названы все команды, которые заводят задачи, в том числе по списку', () => {
+  const d = JSON.parse(spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', '--json'], { cwd: LAB, encoding: 'utf8' }).stdout);
+  const added = d.result.processes.find((p: any) => p.event === 'TaskAdded');
+  const commands = added.steps.map((s: any) => s.command);
+  assert.deepEqual([new Set(commands).size, commands.filter((c: string) => /WithTasks|PlanTasks/.test(c))], [commands.length, ['Case.OpenWithTasks', 'Case.PlanTasks']]);
+  for (const s of added.steps) assert.ok(s.events.includes('TaskAdded') && s.records.includes('Task'), s.command);
 });
 
 test('маршрут между сервисами: шаги с обеих сторон — у того сервиса, чья модель известна', () => {
