@@ -70,3 +70,14 @@ test('verify: стенд не поднять — в обычном режиме 
   assert.notEqual(strict.code, 0);
   assert.match(strict.out, /✖ обязательная проверка: Postgres/);
 });
+
+test('verify: детерминизм — посторонний файл в out/ не мешает, изменившийся сгенерированный назван (#41)', t => {
+  const { verify, dir, tools } = stand(t);
+  const step = (file: string) => writeFileSync(join(tools, 'src/tsp-to-ir.ts'), `import { appendFileSync } from 'node:fs';\nappendFileSync('${file}', 'x');\n`);
+  for (const f of ['out/.DS_Store', 'out/notes.txt']) { step(f); const r = verify([]); assert.equal(r.code, 0, r.out); assert.match(r.out, /regen-diff = ∅/); }
+  writeFileSync(join(dir, 'out/model.md'), 'x\n');
+  step('out/model.md');
+  const r = verify([]);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /✖ повторная генерация дала другой результат, файлов: 1\n  out\/model\.md\n$/);
+});

@@ -2,13 +2,14 @@
 // от вызываемой команды к вызывающей. Это возможное влияние, не трасса исполнения.
 import { resolvedExpressions, type Owner, type ResolvedExpr } from './expr-scope.ts';
 import { relOrMany } from './cel-go.ts';
-import type { IR, Command, View } from './lib.ts';
+import type { IR } from './lib.ts';
 import type { Example, Examples } from './review-model.ts';
 import type { SourcePoint } from './command-ir.ts';
 import { InputError } from './diagnostics.ts';
 import type { Rel } from './rel.ts';
 import type { Consumer } from './events-contract.ts';
 import type { Handler } from './handlers.ts';
+import { commandReads, type ReadFact } from './command-reads.ts';
 import { directEffects } from './effects.ts';
 import { consequences, consumerOf, fieldColumns, ruleLinks, ruleNode, ruleSites } from './impact-effects.ts';
 
@@ -24,31 +25,28 @@ export function graph(ir: IR) {
   };
   const all = resolvedExpressions(ir);
   for (const [type, agg] of Object.entries(ir.aggregates)) {
-    function consumer(target: string, kind: Kind, operation?: Command | View) {
+    function consumer(target: string, kind: Kind = 'command') {
       const read = (field: string) => add(field, { target, kind, via: 'reads' });
       const write = (field: string) => add(field, { target, kind, via: 'writes' });
-      const relation = (owner: string, name: string, root: boolean) => {
-        const r = relOrMany(ir.aggregates[owner], root ? operation : undefined, name);
+      const relation = (owner: string, name: string) => {
+        const r = relOrMany(ir.aggregates[owner], undefined, name);
         if (r?.field) read(`${owner}.${r.field}`);
         if (r?.hasMany) read(`${r.aggregate}.${r.hasMany.field}`);
-        return r?.aggregate;
       };
       // Чтения — по типизированному разбору (expr-scope.ts): корень-связь читает своё поле-ссылку,
       // обращение к члену агрегата — сам член (поле, @derived) или связь (её поле-ссылку), у того агрегата, у которого он.
       // Связи параметров @guard представления — не поля агрегата: читается только то, что за ними.
-      // created: только обращения через созданных раньше в ветке (as) — их учитывают по ходу creates, после записей предыдущих
-      function expressions(list: ResolvedExpr[], created = false) {
+      function expressions(list: ResolvedExpr[]) {
         for (const { r, owner: o } of list) {
-          if (!created) for (const [root, { symbol }] of r.roots)
-            if (symbol === 'relation' && !(o.kind === 'view' && o.part === 'guard')) relation(type, root, o.kind === 'command');
+          for (const [root, { symbol }] of r.roots)
+            if (symbol === 'relation' && !(o.kind === 'view' && o.part === 'guard')) relation(type, root);
           for (const st of r.steps) {
-            if ((r.roots.get(st.path.split('.')[0])?.symbol === 'created') !== created) continue;
-            if (st.kind === 'relation') relation(st.owner, st.member, false);
+            if (st.kind === 'relation') relation(st.owner, st.member);
             else read(`${st.owner}.${st.member}`);
           }
         }
       }
-      return { read, write, expressions, relation };
+      return { read, write, expressions };
     }
 
     const sites = (match: (o: Owner) => boolean) => all.filter(x => x.owner.aggregate === type && match(x.owner));
@@ -60,7 +58,7 @@ export function graph(ir: IR) {
     }
     if (agg.read?.guards) consumer(`${type}.read`, 'read').expressions(sites(o => o.kind === 'read'));
     for (const [name, view] of Object.entries(agg.views)) {
-      const { expressions, read } = consumer(`${type}.${name}`, 'view', view);
+      const { expressions, read } = consumer(`${type}.${name}`, 'view');
       expressions(sites(o => o.kind === 'view' && o.name === name && o.part === 'guard'));
       expressions(sites(o => o.kind === 'view' && o.name === name && o.part === 'record'));
       for (const { field, rel } of view.order) {
@@ -75,24 +73,15 @@ export function graph(ir: IR) {
     }
     for (const [name, cmd] of Object.entries(agg.commands)) {
       const target = `${type}.${name}`;
-      const { expressions, read, write, relation } = consumer(target, 'command', cmd);
-      expressions(sites(o => o.kind === 'command' && o.name === name));
-      // постусловия (@ensures) — тоже потребители: читают запись до и после команды (связей в них нет)
-      expressions(sites(o => o.kind === 'ensures' && o.name!.startsWith(`${name}.`)));
-      if (!cmd.factory) read(`${type}.${agg.stateField}`);
-      for (const e of directEffects(ir, target)) if (e.kind === 'write') write(`${e.aggregate}.${e.field}`);
-      for (const [bi, b] of cmd.branches.entries()) {
-        for (const inv of [...b.invokes, ...b.invokesEach]) {
-          const owner = relation(type, inv.relation, true);
-          if (!owner) continue;
-          add(`${owner}.${inv.command}`, { target, kind: 'command', via: 'calls' });
-        }
-        for (const [ci, cr] of b.creates.entries()) {
-          expressions(sites(o => o.kind === 'command' && o.name === name && o.branch === bi && o.create === ci), true);
-          for (const k of cr.copy ?? []) read(`${type}.${k}`);
-          if (cr.backlink && agg.fields[cr.backlink].type === 'list') read(`${type}.${cr.backlink}`);
-        }
+      const { read, write } = consumer(target);
+      // чтения через созданных раньше в ветке (as) — после записей: сначала команда их создаёт
+      const reads = commandReads(ir, target, all), made = (f: ReadFact) => f.root?.symbol === 'created';
+      for (const f of reads) if (!made(f)) read(`${f.aggregate}.${f.field}`);
+      for (const e of directEffects(ir, target)) {
+        if (e.kind === 'write') write(`${e.aggregate}.${e.field}`);
+        if (e.kind === 'call') add(e.target, { target, kind: 'command', via: 'calls' });
       }
+      for (const f of reads) if (made(f)) read(`${f.aggregate}.${f.field}`);
     }
   }
   // правило — от него к выражениям, записанным через него, и к правилам, в которые оно входит

@@ -10,6 +10,7 @@ import type { ResolvedExpr } from './expr-scope.ts';
 import { freeIdentifiers } from './dependencies.ts';
 import { siteAddresses } from './addresses.ts';
 import { ruleCall } from './cel-go.ts';
+import { commandReads } from './command-reads.ts';
 import { directEffects } from './effects.ts';
 
 export type SiteKind = 'command' | 'derived' | 'invariant' | 'check' | 'view' | 'read' | 'index';
@@ -73,9 +74,12 @@ export function fieldColumns(rel: Rel): Map<string, string[]> {
 }
 
 export type Use = { address: string; as: 'guard' | 'branch' | 'value' | 'create' | 'invoke' | 'event' | 'ensures' | 'filter' | 'projection' | 'summary'; error?: string };
+/** Чтение команды: из какой записи (своя, создаваемая ею, чужая — via: по какой связи), где и чем кончается. as — ещё status, call, copy, link. */
+export type FieldRead = { field: string; record: 'own' | 'new' | 'other'; via: string; uses: { address?: string; as: Use['as'] | 'status' | 'call' | 'copy' | 'link'; error?: string }[] };
 export type Consequence = {
   operation: string; kind: 'command' | 'view' | 'read'; roles: string[]; uses: Use[]; errors: string[];
   transitions: { from: string[]; to: string }[]; writes: string[]; columns: string[]; events: string[]; limits: string[]; location?: SourcePoint;
+  reads?: FieldRead[];   // только у команды: у выборки и правила чтения — отбор и строка ответа целиком
 };
 
 export function consequences(ir: IR, targets: { target: string; kind: string }[], nodes: Set<string>, resolved: ResolvedExpr[], columns?: Map<string, string[]>): Consequence[] {
@@ -94,6 +98,17 @@ export function consequences(ir: IR, targets: { target: string; kind: string }[]
       : site.endsWith('@filter') ? 'filter' : site.includes('@project') ? 'projection' : /@groupBy|\.total#/.test(site) ? 'summary' : 'value';
     return { address, as, ...(g ? { error: list?.[+g[1]]?.error } : {}) };
   };
+  const readsOf = (op: string, guards: any[] | undefined): FieldRead[] => {
+    const out = new Map<string, FieldRead>();
+    for (const f of commandReads(ir, op, resolved)) {
+      const field = `${f.aggregate}.${f.field}`, key = `${f.record}|${f.via}|${field}`, one = out.get(key) ?? { field, record: f.record, via: f.via, uses: [] };
+      const place = f.site ? useOf(f.site, guards) : { as: f.why === 'backlink' ? 'link' as const : f.why! }, use = f.link && f.site && !f.grows ? { ...place, as: 'link' as const, error: undefined } : place;
+      const { error, ...rest } = use as FieldRead['uses'][number], u = error ? { ...rest, error } : rest;
+      if (!one.uses.some(x => x.address === u.address && x.as === u.as)) one.uses.push(u);
+      out.set(key, one);
+    }
+    return [...out.values()];
+  };
   const seen = new Set<string>();
   return targets.flatMap(({ target, kind }): Consequence[] => {
     if (!['command', 'view', 'read'].includes(kind) || seen.has(target)) return [];
@@ -111,19 +126,27 @@ export function consequences(ir: IR, targets: { target: string; kind: string }[]
       if (e.kind === 'call') calls.add(e.target);
     }
     const agent = agentParams(c);
-    return [{ ...base, kind: 'command', transitions: [...transitions].map(([to, from]) => ({ from, to })), writes: [...writes], events: [...events],
+    return [{ ...base, kind: 'command', reads: readsOf(target, c.guards), transitions: [...transitions].map(([to, from]) => ({ from, to })), writes: [...writes], events: [...events],
       columns: [...new Set([...writes].flatMap(f => columns?.get(f) ?? []))],
-      limits: [...(agent.length ? [`параметры ${agent.join(', ')} обрабатывает код impl/: какие поля он меняет, модель не знает`] : []), ...base.limits,
-        ...(calls.size ? [`записи и события вызванных команд — у них: ${[...calls].join(', ')}`] : [])] }];
+      limits: [...(agent.length ? [`параметры ${agent.join(', ')} обрабатывает код impl/: какие поля он читает и меняет, модель не знает`] : []), ...base.limits,
+        ...(calls.size ? [`чтения, записи и события вызванных команд — у них: ${[...calls].join(', ')}`] : [])] }];
   });
 }
 const externalRules = (ir: IR, guards: any[]) => [...new Set(guards.flatMap(g => { const r = ruleCall(ir, g.expr); return r ? [`${(ir as any).rules[r.name].result ? 'расчёт' : 'внешнее правило'} ${r.name} — код проекта`] : []; }))];
 
 const AS: Record<Use['as'], string> = { guard: 'проверка', branch: 'условие ветки', value: 'значение', create: 'создание', invoke: 'вызов', event: 'событие', ensures: 'постусловие', filter: 'отбор', projection: 'строка ответа', summary: 'сводка' };
+// своё — перечнем, чужое — с местом: по нему видно, решает ли команда по чужой записи
+function readText(reads: FieldRead[]): string[] {
+  const short = (f: string) => f.split('.')[1], own = [...new Set(reads.filter(r => r.record === 'own').map(r => short(r.field)))], made = [...new Set(reads.filter(r => r.record === 'new').map(r => short(r.field)))];
+  const where = (r: FieldRead) => [...new Set(r.uses.map(u => (u.error ? `отказ ${u.error}` : READ_AS[u.as] ?? AS[u.as as Use['as']])))].join(', ');
+  return [...(own.length ? [`    читает у своей записи: ${own.join(', ')}`] : []), ...(made.length ? [`    читает у создаваемой: ${made.join(', ')}`] : []),
+    ...[...new Set(reads.filter(r => r.record === 'other').map(r => r.via))].map(via => `    читает ${via === 'item' ? 'у элемента списка (item)' : `по связи ${via}`}: ${reads.filter(r => r.record === 'other' && r.via === via).map(r => `${r.field} (${where(r)})`).join(', ')}`)];
+}
+const READ_AS: Record<string, string> = { status: 'исходный статус', call: 'вызов', copy: 'копия', link: 'связь' };
 export function consequenceText(list: Consequence[]): string[] {
   return list.flatMap(c => [`  ${c.operation}${c.roles.length ? ` — роли: ${c.roles.join(', ')}` : ''}${c.location ? `  ${c.location.file}:${c.location.line}` : ''}`,
     ...c.uses.map(u => `    ${AS[u.as]}: ${u.address}${u.error ? ` → отказ ${u.error}` : ''}`),
     ...(c.transitions.length ? [`    переходы: ${c.transitions.map(t => (t.from.length ? `${t.from.join(', ')} → ${t.to === 'same' ? 'тот же статус' : t.to}` : `создание → ${t.to}`)).join('; ')}`] : []),
-    ...(c.writes.length ? [`    пишет: ${c.writes.join(', ')}`] : []), ...(c.columns.length ? [`    колонки: ${c.columns.join(', ')}`] : []),
+    ...readText(c.reads ?? []), ...(c.writes.length ? [`    пишет: ${c.writes.join(', ')}`] : []), ...(c.columns.length ? [`    колонки: ${c.columns.join(', ')}`] : []),
     ...(c.events.length ? [`    события: ${c.events.join(', ')}`] : []), ...c.limits.map(l => `    граница: ${l}`)]);
 }

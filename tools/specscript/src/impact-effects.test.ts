@@ -6,7 +6,10 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { Ajv } from 'ajv';
 import { parse } from 'yaml';
-import { impact } from './impact.ts';
+import { commandReads } from './command-reads.ts';
+import { allCommands } from './effects.ts';
+import { resolvedExpressions } from './expr-scope.ts';
+import { graph, impact } from './impact.ts';
 import { fieldColumns, ruleSites } from './impact-effects.ts';
 import { loadIR } from './lib.ts';
 import { buildRel } from './rel.ts';
@@ -102,4 +105,31 @@ test('handlers: обработчик виден у события, команд�
   // запись ветклиники — через CLI
   assert.deepEqual(json(VET, 'Invoice.PayByInsurance').result.handlers.map((h: any) => h.on), ['Invoice.PayByInsurance']);
   assert.match(cli(VET, 'Invoice.PayByInsurance').out, /Ручной код .*\n  Invoice\.PayByInsurance — go\/impl\/effects\.go; спрашивает страховую/);
+});
+
+test('чтения — отдельно от записей: своя запись, другая — по связи, с местом и отказом', () => {
+  const at = (dir: string, c: string) => json(dir, c).result.operations.find((o: any) => o.operation === c), read = (o: any, field: string) => o.reads.filter((r: any) => r.field === field);
+  const book = at(VET, 'Appointment.Book');
+  assert.deepEqual(read(book, 'Clinic.status'), [{ field: 'Clinic.status', record: 'other', via: 'clinic', uses: [{ address: 'Appointment.Book.@guard.ClinicSuspended', as: 'guard', error: 'ClinicSuspended' }] }]);
+  assert.ok(!book.reads.some((r: any) => r.record === 'own'), 'новая запись своей прежней не имеет');
+  assert.ok(!book.writes.includes('Clinic.status'));
+  const pay = at(VET, 'Invoice.Pay');
+  assert.deepEqual(read(pay, 'Invoice.status'), [{ field: 'Invoice.status', record: 'own', via: 'self', uses: [{ as: 'status' }] }]);
+  assert.ok(read(pay, 'Invoice.paid')[0].uses.some((u: any) => u.as === 'value') && pay.writes.includes('Invoice.paid'), 'поле и читают, и пишут');
+  const text = cli(VET, 'Appointment.Book').out;
+  assert.match(text, /\n    читает по связи clinic: .*Clinic\.status \(отказ ClinicSuspended\).*\n(.*\n)*    пишет: Appointment\.id/);
+  // список «все, кто ссылается»: назван и сам список, и вызов его команд; выборка чтений отдельно не перечисляет
+  assert.deepEqual(read(at(LAB, 'Case.Close'), 'Task.caseId').map((r: any) => [r.record, r.via, r.uses]), [['other', 'tasks', [{ as: 'call' }]]]);
+  assert.equal(json(VET, 'Clinic.status').result.operations.find((o: any) => o.operation === 'Clinic.OpenClinics').reads, undefined);
+});
+
+test('обход чтений один: каждое чтение команды — связь графа, и наоборот', () => {
+  for (const dir of [VET, LAB]) {
+    const ir = loadIR(join(dir, 'out/model.ir.json')), all = resolvedExpressions(ir), edges = graph(ir), want = new Set<string>();
+    for (const op of allCommands(ir)) for (const r of commandReads(ir, op, all)) want.add(`${r.aggregate}.${r.field} ${op}`);
+    const got = [...edges].flatMap(([from, es]) => es.filter(e => e.kind === 'command' && e.via === 'reads' && !(ir.aggregates[from.split('.')[0]] as any).rules?.[from.split('.').at(-1)!]).map(e => `${from} ${e.target}`));
+    assert.ok(got.length > 100);
+    assert.deepEqual(got.filter(x => !want.has(x)), []);
+    assert.deepEqual([...want].filter(x => !edges.get(x.split(' ')[0])?.some(e => e.via === 'reads' && e.target === x.split(' ')[1])), []);
+  }
 });

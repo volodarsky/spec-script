@@ -246,6 +246,10 @@
               "operation": { "type": "string" }, "kind": { "enum": ["command", "view", "read"] }, "roles": { "$ref": "#/definitions/strings" },
               "uses": { "type": "array", "items": { "type": "object", "required": ["address", "as"], "properties": { "address": { "type": "string" }, "error": { "type": "string" },
                 "as": { "enum": ["guard", "branch", "value", "create", "invoke", "event", "ensures", "filter", "projection", "summary"] } } } },
+              "reads": { "type": "array", "description": "с 1.70.0, у команды: что она читает, отдельно от записей; via — по какой связи", "items": { "type": "object", "required": ["field", "record", "via", "uses"], "properties": {
+                "field": { "type": "string" }, "record": { "enum": ["own", "new", "other"] }, "via": { "type": "string" },
+                "uses": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["as"], "properties": { "address": { "type": "string" }, "error": { "type": "string" },
+                  "as": { "enum": ["guard", "branch", "value", "create", "invoke", "event", "ensures", "status", "call", "copy", "link"] } } } } } } },
               "errors": { "$ref": "#/definitions/strings" }, "writes": { "$ref": "#/definitions/strings" }, "columns": { "$ref": "#/definitions/strings" },
               "events": { "$ref": "#/definitions/strings" }, "limits": { "$ref": "#/definitions/strings" },
               "transitions": { "type": "array", "items": { "type": "object", "required": ["from", "to"], "properties": { "from": { "$ref": "#/definitions/strings" }, "to": { "type": "string" } } } }

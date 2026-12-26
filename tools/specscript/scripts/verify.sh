@@ -18,8 +18,8 @@ for arg in "$@"; do
   esac
 done
 # что не проверено или проверено частично — одним списком в итоге (сюда же пишет quality.ts)
-GAPS="$(mktemp)"
-trap 'rm -f "$GAPS"' EXIT
+GAPS="$(mktemp)" BEFORE="$(mktemp)" AFTER="$(mktemp)"
+trap 'rm -f "$GAPS" "$BEFORE" "$AFTER"' EXIT
 skip() {
   if [ "$strict" = 1 ]; then echo "✖ обязательная проверка: $1"; exit 1; fi
   echo "пропущено: $1"
@@ -33,12 +33,8 @@ TS="$(node --input-type=module -e "const m = await import('$T/src/rel.ts'); cons
 services="$(node --input-type=module -e "const m = await import('$T/src/rel.ts'); const p = m.loadProfile(); console.log([p.storage?.kind, p.events?.broker].join(':'))")"
 # сгенерированное: каталоги и отметка генерации (zz_generation.json — файл, R11)
 GEN=(out "$GO/domain" "$GO/tests" "$GO/pg" "$GO/api" "$GO/kafka" "$GO/app" "$GO/third_party/specscript" ${TS:+"$TS"} "$GO/zz_generation.json")
-# только существующие: find по отсутствующему каталогу (нет go/kafka) — ошибка, и pipefail молча оборвал бы verify
-hash() {
-  local d=() f=()
-  for x in "${GEN[@]}"; do if [ -d "$x" ]; then d+=("$x"); elif [ -f "$x" ]; then f+=("$x"); fi; done
-  { find "${d[@]}" -type f \( -name 'zz_*' -o -path 'out/*' -o -path '*/third_party/specscript/*' \); printf '%s\n' ${f[@]+"${f[@]}"}; } | sort | xargs cat | shasum
-}
+# отпечатки того, что пишет генератор (src/generated.ts): посторонние файлы в out/ не сверяются
+hash() { node "$T/src/generated.ts" "${GEN[@]}"; }
 gen() { node "$T/bin/specscript.ts" steps; }   # шаги — src/steps.ts
 
 step "Модель (TypeSpec + проверки SpecScript) -> IR и сценарии по модели"
@@ -110,8 +106,8 @@ fi
 
 step "Детерминизм: повторная генерация без изменений"
 node "$T/src/vendor-runtime.ts" --check
-h1=$(hash); node "$T/src/tsp-to-ir.ts" >/dev/null; gen >/dev/null; h2=$(hash)
-[ "$h1" = "$h2" ] && echo "regen-diff = ∅" || { echo "✖ повторная генерация дала другой результат"; exit 1; }
+hash > "$BEFORE"; node "$T/src/tsp-to-ir.ts" >/dev/null; gen >/dev/null; hash > "$AFTER"
+node "$T/src/generated.ts" --diff "$BEFORE" "$AFTER"
 
 if [ "$ci" = 1 ]; then
   step "CI: сгенерированное в git совпадает с моделью"

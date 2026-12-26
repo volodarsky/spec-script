@@ -7,6 +7,7 @@
 // Всё это «может быть»: совпадут ли записи, решают данные. Чтение в одну сторону — не конфликт: итог такой же, как по очереди.
 import { ruleCall, relOrMany } from './cel-go.ts';
 import type { SourcePoint } from './command-ir.ts';
+import { commandReads } from './command-reads.ts';
 import { allCommands, commandEffects } from './effects.ts';
 import { resolvedExpressions, type ResolvedExpr } from './expr-scope.ts';
 import { agentParams, branchesOf, eachesOf, type IR } from './lib.ts';
@@ -52,18 +53,14 @@ function unlockedReads(ir: IR, op: string, all: ResolvedExpr[]): Read[] {
   };
   for (const at of commands) {
     const [type, name] = at.split('.'), agg = ir.aggregates[type], cmd = agg.commands[name], called = new Set(branchesOf(cmd).flatMap(b => b.invokes.map(i => i.relation)));
-    for (const x of all) {
-      if (x.owner.aggregate !== type || x.owner.kind !== 'command' || x.owner.name !== name) continue;
-      const guard = /@guard#(\d+)/.exec(x.site), decides = !!guard || /\.when$/.test(x.site), add = (aggregate: string, field: string, via: string, grows: boolean) => {
-        const key = `${at}|${aggregate}.${field}|${via}|${x.site}`;
-        if (!out.has(key)) out.set(key, { command: at, aggregate, field, via, grows, site: x.site, decides, ...(guard ? { error: (cmd as any).guards?.[+guard[1]]?.error } : {}) });
-      };
-      const foreign = (root: string) => x.r.roots.get(root)?.symbol === 'relation' && !called.has(root);
-      for (const root of x.r.roots.keys()) if (foreign(root)) { const rel = relOrMany(agg, cmd, root); if (rel?.hasMany) add(rel.aggregate, rel.hasMany.field, root, true); }
-      for (const s of x.r.steps) {
-        const root = s.path.split('.')[0];
-        if (s.kind === 'relation' || !foreign(root) || s.path === `${root}.${s.member}` && cmd.hold?.includes(root)) continue;   // @hold: прочитано с блокировкой
-        for (const f of derived(s.owner, s.member)) add(s.owner, f, s.path, !!relOrMany(agg, cmd, root)?.hasMany);
+    for (const f of commandReads(ir, at, all)) {
+      if (!f.site || f.ensures || f.root?.symbol !== 'relation' || called.has(f.root.name)) continue;
+      const root = f.root.name, grows = !!relOrMany(agg, cmd, root)?.hasMany, list = f.link && f.grows && f.via === root;
+      if (f.link ? !list : f.via === root && cmd.hold?.includes(root)) continue;   // @hold: прочитано с блокировкой
+      const guard = /@guard#(\d+)/.exec(f.site), decides = !!guard || /\.when$/.test(f.site), via = list ? root : `${f.via}.${f.field}`;
+      for (const field of list ? [f.field] : derived(f.aggregate, f.field)) {
+        const key = `${at}|${f.aggregate}.${field}|${via}|${f.site}`;
+        if (!out.has(key)) out.set(key, { command: at, aggregate: f.aggregate, field, via, grows, site: f.site, decides, ...(guard ? { error: (cmd as any).guards?.[+guard[1]]?.error } : {}) });
       }
     }
   }
