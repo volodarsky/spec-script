@@ -118,6 +118,24 @@ func PeekAll[T any](ctx context.Context, repo Peeker[T], ids []string, idOf func
 	return list, nil
 }
 
+// CreateAll сохраняет новые записи по порядку (createsEach). Хранилище, которое умеет пачку (CreateMany), делает это одним запросом;
+// отказ — тот же, что у Create по одной: на первой записи, которую не принять.
+func CreateAll[T any](ctx context.Context, repo interface {
+	Create(ctx context.Context, x *T) error
+}, xs []*T) error {
+	if many, ok := repo.(interface {
+		CreateMany(ctx context.Context, xs []*T) error
+	}); ok && len(xs) > 1 {
+		return many.CreateMany(ctx, xs)
+	}
+	for _, x := range xs {
+		if err := repo.Create(ctx, x); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Loader — связанный агрегат по id для выражений: читается один раз, сбой чтения прерывает вычисление.
 func Loader[T any](get func(id string) (*T, error)) func(id string) *T {
 	cached := Cached(get)

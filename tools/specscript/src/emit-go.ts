@@ -738,6 +738,7 @@ for (const [name, a] of aggs) {
           if (cr.items !== undefined) {
             // createsEach: по записи на элемент; закрывает цикл check-created. Элемент без чтений — без переменной
             const uses = dependencies([cr.id, cr.when, ...Object.values(cr.set ?? {})]).roots.has('item');
+            o += `${indent}var ${n}List []*${T}\n`;   // запись — пачкой, после цикла
             o += `${indent}for ${uses ? '_, item := ' : ''}range ${cg.translate(cr.items, crAt(k, 'items', cr.items), undefined, b.when).code} { // ${written(cr.items)}\n`;
             indent += '\t';
             if (cr.when) o += `${indent}// ${written(cr.when)}\n${indent}if ${negatedBoolExpr(cr.when, crAt(k, 'when', cr.when), b.when)} {\n${indent}\tcontinue\n${indent}}\n`;
@@ -772,11 +773,11 @@ for (const [name, a] of aggs) {
         case 'check-created': {
           const k = p.index!, cr = crs[k], T = cr.aggregate, n = nv(k);
           o += `${indent}if err := ${plan.check(T)}(${n}); err != nil {\n${indent}\treturn nil, err\n${indent}}\n`;
-          o += `${indent}created = append(created, func() error { return ${repo(T)}.Create(ctx, ${n}) })\n`;
+          o += cr.items !== undefined ? `${indent}${n}List = append(${n}List, ${n})\n` : `${indent}created = append(created, func() error { return ${repo(T)}.Create(ctx, ${n}) })\n`;
           o += `${indent}out.Created = append(out.Created, ${RT}.Ref{Aggregate: ${q(T)}, ID: ${n}.ID})\n`;
           // события о созданном — только если создан; копятся по порядку создания (после — события самого агрегата, как в симуляторе)
           if (buffered) for (const e of cr.emits ?? []) o += appendEvent(indent, 'createdEvents', e, T, c, n);
-          if (cr.items !== undefined) { indent = outerOf[k]; o += `${indent}}\n`; }
+          if (cr.items !== undefined) { indent = outerOf[k]; o += `${indent}}\n${indent}created = append(created, func() error { return ${RT}.CreateAll(ctx, ${repo(T)}, ${n}List) })\n`; }
           else if (cr.when) {
             // не создан — эффект агента всё равно вызывается, с nil
             indent = outerOf[k]; o += `${indent}}${needsHook(c) ? ` else if err := s.Fx.${name}.${cn}(x, nil, in); err != nil {\n${indent}\treturn nil, err\n${indent}}` : ''}\n`;

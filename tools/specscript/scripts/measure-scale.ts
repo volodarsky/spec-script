@@ -149,7 +149,7 @@ func seed(t *testing.T, caseID string, n int) {
 `;
 type Row = { op: string; n: number; us: number; objects: number; queries?: Traced[] };
 // число запросов при n записях; меньше — тоже расхождение: поправьте здесь и в docs/operation-cost-1.66.md
-const EXPECTED: Record<string, (n: number) => number> = { create: n => 13 + n, each: n => 12 + 2 * n, list: () => 6, append: () => 12, first: () => 7 };
+const EXPECTED: Record<string, (n: number) => number> = { create: () => 14, each: n => 12 + 2 * n, list: () => 6, append: () => 12, first: () => 7 };
 const work = mkdtempSync(join(tmpdir(), 'specscript-scale-')), q = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.ceil(xs.length * p) - 1)];
 try {
   const replace: Record<string, string> = {}, put = (at: string, name: string, text: string) => { writeFileSync(join(work, name), text); replace[at] = join(work, name); };
@@ -196,7 +196,7 @@ try {
   const placeOf = placeReader(loadIR(join(LAB, '../out/model.ir.json')), 'go', f => readFileSync(replace[join(LAB, f)] ?? join(LAB, f), 'utf8'));
   const sizes = o.sizes.split(',').map(Number), low = Math.min(...sizes), high = Math.max(...sizes);
   const byPlace = (op: string, n: number) => { const m = new Map<string, { place: string; go: string; times: number }>(); for (const p of (traced.find(r => r.op === op && r.n === n)?.queries ?? []).map(placeOf)) { const k = `${placeText(p)} ${p.go}`, x = m.get(k); if (x) x.times++; else m.set(k, { place: placeText(p), go: p.go, times: 1 }); } return m; };
-  const growth = low === high ? [] : o.ops.split(',').flatMap(op => { const a = byPlace(op, low); return [...byPlace(op, high)].map(([k, x]) => ({ op, place: x.place, go: x.go, perRecord: Number(((x.times - (a.get(k)?.times ?? 0)) / (high - low)).toFixed(3)) })).filter(x => x.perRecord > 0); });
+  const growth = low === high ? [] : o.ops.split(',').flatMap(op => { const a = byPlace(op, low); return [...byPlace(op, high)].filter(([, x]) => x.times > 1).map(([k, x]) => ({ op, place: x.place, go: x.go, perRecord: Number(((x.times - (a.get(k)?.times ?? 0)) / (high - low)).toFixed(3)) })).filter(x => x.perRecord > 0); });
   for (const g of growth) console.log(`растёт\t${g.op}\t+${g.perRecord} запроса на запись\t${g.place}; ${g.go}`);
   if (o.out) writeFileSync(o.out, JSON.stringify({ machine: cpus()[0].model, control: !!o['n-plus-one'], rows, growth }, null, 1));
   if (o.check) for (const r of rows) {

@@ -508,6 +508,17 @@ const insVals = (t: Table) => {
   const cols = mapped(t).map((c, i) => wr(t, c, head.length + i + 1));
   return [...head, ...cols, ...(t.role === 'root' ? [`$${cols.length + 1}`] : [])].join(', ');
 };
+// Новые записи (createsEach) одним запросом — где он равен записи по одной: у вида одна таблица, в ней нет колонок-массивов, и ссылка на свой же вид
+// не ищется по суррогатному ключу (соседа из той же пачки запрос ещё не видит). Остальные виды пишутся по одной.
+const listed = new Set(Object.values(ir.aggregates).flatMap(a => Object.values(a.commands)).flatMap(c => c.branches).flatMap(b => b.creates).filter(c => c.items !== undefined).map(c => c.aggregate));
+const createsMany = (t: Table) => listed.has(t.aggregate) && !t.hosted && !partRefs(t).length && !memberOf(t.aggregate) && !listsOf(t.aggregate).length
+  && !mapped(t).some(c => c.array || c.idOf === t.aggregate && !ownId(t, c) && keyOf(t).surrogate);
+// Без ORDER BY: unnest отдаёт строки по порядку, и каждая вычисляется перед своей вставкой — сортировка вычислила бы все ключи заранее
+const insMany = (t: Table) => {
+  const cols = mapped(t);
+  return `INSERT INTO ${t.name} (${[...cols.map(c => qid(c.name)), V].join(', ')}) ${overriding(t)}SELECT ${[...cols.map((c, i) => wr(t, c, `e.c${i + 1}`)), `e.c${cols.length + 1}`].join(', ')} ` +
+    `FROM unnest(${[...cols.map(c => (c.idOf || c.flag ? 'text' : sqlType(c))), 'bigint'].map((T, i) => `$${i + 1}::${T}[]`).join(', ')}) AS e(${[...cols, V].map((_, i) => `c${i + 1}`).join(', ')})`;
+};
 // строки списка — одним запросом: колонка — массивом, владелец — один на все строки (его ключ ищется один раз)
 const insList = (l: Table) => {
   const cols = mapped(l), owner = parentWr(l, 1);
@@ -755,6 +766,12 @@ for (const t of roots) {
     `\treturn r.saveMembers(ctx, x)\n` +
     `}\n\n`
     : `\treturn insert${A}Lists(ctx, r.t.tx${lists.map(l => ', ' + listVar(l)).join('')})\n}\n\n`;
+  if (createsMany(t)) st += `// CreateMany — новые записи одним запросом (specrt.CreateAll). Строки вставляются по порядку, и проверяет их база так же:\n` +
+    `// отказ тот же, что при записи по одной.\n` +
+    `func (r ${R}) CreateMany(ctx context.Context, xs []*domain.${A}) error {\n` +
+    `\trows := specrt.Map(xs, ${lowerFirst(A)}ToRows)\n` +
+    `\tif _, err := r.t.tx.Exec(ctx, ${q(insMany(t))}, ${[...mapped(t).map(c => [goName(c.name), rowGo(c)]), [VG, 'int64']].map(([f, T]) => `specrt.Map(rows, func(e ${A}Row) ${T} { return e.${f} })`).join(', ')}); err != nil {\n` +
+    `\t\treturn pgErr(err)\n\t}\n\treturn nil\n}\n\n`;
   // дочерние строки
   st += `func insert${A}Lists(ctx context.Context, tx pgx.Tx${lists.map(l => `, ${listVar(l)} []${rowType(l)}`).join('')}) error {\n`;
   for (const l of lists) {

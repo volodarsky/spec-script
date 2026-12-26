@@ -169,6 +169,16 @@ func (r taskRepo) Create(ctx context.Context, x *domain.Task) error {
 	return insertTaskLists(ctx, r.t.tx)
 }
 
+// CreateMany — новые записи одним запросом (specrt.CreateAll). Строки вставляются по порядку, и проверяет их база так же:
+// отказ тот же, что при записи по одной.
+func (r taskRepo) CreateMany(ctx context.Context, xs []*domain.Task) error {
+	rows := specrt.Map(xs, taskToRows)
+	if _, err := r.t.tx.Exec(ctx, "INSERT INTO task (id, status, case_id, case_type_code, due_on, parent_task_id, review_id, attrs, row_version) OVERRIDING SYSTEM VALUE SELECT e.c1::bigint, e.c2, COALESCE((SELECT k.id FROM kno_case k WHERE k.external_uuid = e.c3::uuid), (SELECT ('нет записи kno_case ' || e.c3::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM kno_case k WHERE k.external_uuid = e.c3::uuid) z WHERE z.n = 0)), e.c4, e.c5, e.c6::bigint, e.c7::bigint, e.c8, e.c9 FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::timestamptz[], $6::text[], $7::text[], $8::jsonb[], $9::bigint[]) AS e(c1, c2, c3, c4, c5, c6, c7, c8, c9)", specrt.Map(rows, func(e TaskRow) string { return e.ID }), specrt.Map(rows, func(e TaskRow) string { return e.Status }), specrt.Map(rows, func(e TaskRow) string { return e.CaseID }), specrt.Map(rows, func(e TaskRow) *string { return e.CaseTypeCode }), specrt.Map(rows, func(e TaskRow) time.Time { return e.DueOn }), specrt.Map(rows, func(e TaskRow) *string { return e.ParentTaskID }), specrt.Map(rows, func(e TaskRow) *string { return e.ReviewID }), specrt.Map(rows, func(e TaskRow) []byte { return e.Attrs }), specrt.Map(rows, func(e TaskRow) int64 { return e.RowVersion })); err != nil {
+		return pgErr(err)
+	}
+	return nil
+}
+
 func insertTaskLists(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }

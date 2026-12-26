@@ -151,7 +151,7 @@ export function placeReader(ir: IR, root: string, read = (file: string) => readF
     };
     if (!own.length) return place('code');
     if (own[0].file.startsWith('impl/')) return { ...place('code'), go: `${root}/${own[0].file}:${own[0].line}` };
-    const xs = around(own[0]), call = /\bst\.(\w+)\(\)\.(\w+)\(/.exec(xs[0]), type = call && types.get(call[1]);
+    const xs = around(own[0]), call = /\bst\.(\w+)\(\)\.(\w+)\(/.exec(xs[0].replace(/specrt\.CreateAll\(ctx, (st\.\w+\(\)), /, '$1.Create(')), type = call && types.get(call[1]);
     if (call?.[1] === 'Journal') return place(call[2] === 'Done' ? 'repeat' : 'journal');
     if (call?.[1] === 'Outbox') return place('events');
     if (call?.[1] === 'Notifications' || own.some(f => /\(\*Base\)\.Notify\b/.test(f.func))) return place('notify');

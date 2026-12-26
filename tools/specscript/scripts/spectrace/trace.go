@@ -198,6 +198,17 @@ func Write(ctx context.Context, kind, aggregate string, err error) error {
 	return nil
 }
 
+// Creates — n новых записей одним вызовом (createsEach); отказ — один узел: какая из них не принята, база не говорит.
+func Creates(ctx context.Context, aggregate string, n int, err error) error {
+	if err != nil {
+		return Write(ctx, "create", aggregate, err)
+	}
+	for range n {
+		add(ctx, "create", aggregate, nil, "")
+	}
+	return nil
+}
+
 // Event — событие сформировано командой (ещё не сохранено).
 func Event(ctx context.Context, name string) { add(ctx, "event", name, nil, "") }
 

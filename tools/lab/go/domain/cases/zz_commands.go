@@ -1702,6 +1702,7 @@ func (s *CaseService) openWithTasks(ctx context.Context, st Store, actor Actor, 
 		x.Kind = setKind
 		x.InChannel = setInChannel
 		x.Status = CaseStatusOpen
+		var nList []*Task
 		for _, item := range in.Tasks { // input.tasks
 			// item.note != ''
 			if !(item.Note != "") {
@@ -1715,10 +1716,11 @@ func (s *CaseService) openWithTasks(ctx context.Context, st Store, actor Actor, 
 			if err := CheckTask(n); err != nil {
 				return nil, err
 			}
-			created = append(created, func() error { return st.Tasks().Create(ctx, n) })
+			nList = append(nList, n)
 			out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
 			createdEvents = append(createdEvents, specrt.Event{Name: "TaskAdded", Aggregate: "Task", ID: n.ID, Data: TaskAdded{TaskID: n.ID, CaseID: n.CaseID, Note: n.Note, DueOn: n.DueOn}})
 		}
+		created = append(created, func() error { return specrt.CreateAll(ctx, st.Tasks(), nList) })
 		out.Events = append(out.Events, specrt.Event{Name: "CaseOpened", Aggregate: "Case", ID: x.ID, Data: CaseOpened{CaseID: x.ID, Title: x.Title}})
 		out.Events = append(out.Events, createdEvents...)
 	}
@@ -1794,6 +1796,7 @@ func (s *CaseService) planTasks(ctx context.Context, st Store, actor Actor, x *C
 	switch {
 	default:
 		var createdEvents []specrt.Event
+		var nList []*Task
 		for _, item := range in.Tasks { // input.tasks
 			n := &Task{Status: TaskStatusNew}
 			n.ID = s.IDs.New("Task", specrt.NthSource(x.ID, "Task", out.Created))
@@ -1803,10 +1806,11 @@ func (s *CaseService) planTasks(ctx context.Context, st Store, actor Actor, x *C
 			if err := CheckTask(n); err != nil {
 				return nil, err
 			}
-			created = append(created, func() error { return st.Tasks().Create(ctx, n) })
+			nList = append(nList, n)
 			out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
 			createdEvents = append(createdEvents, specrt.Event{Name: "TaskAdded", Aggregate: "Task", ID: n.ID, Data: TaskAdded{TaskID: n.ID, CaseID: n.CaseID, Note: n.Note, DueOn: n.DueOn}})
 		}
+		created = append(created, func() error { return specrt.CreateAll(ctx, st.Tasks(), nList) })
 		out.Events = append(out.Events, createdEvents...)
 	}
 
@@ -1883,6 +1887,7 @@ func (s *CaseService) repeatTasks(ctx context.Context, st Store, actor Actor, x 
 	switch {
 	default:
 		var createdEvents []specrt.Event
+		var nList []*Task
 		for _, item := range tasks() { // tasks
 			// item.status == 'Done'
 			if !(item.Status == TaskStatusDone) {
@@ -1897,10 +1902,11 @@ func (s *CaseService) repeatTasks(ctx context.Context, st Store, actor Actor, x 
 			if err := CheckTask(n); err != nil {
 				return nil, err
 			}
-			created = append(created, func() error { return st.Tasks().Create(ctx, n) })
+			nList = append(nList, n)
 			out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
 			createdEvents = append(createdEvents, specrt.Event{Name: "TaskAdded", Aggregate: "Task", ID: n.ID, Data: TaskAdded{TaskID: n.ID, CaseID: n.CaseID, Note: n.Note, DueOn: n.DueOn}})
 		}
+		created = append(created, func() error { return specrt.CreateAll(ctx, st.Tasks(), nList) })
 		out.Events = append(out.Events, createdEvents...)
 	}
 

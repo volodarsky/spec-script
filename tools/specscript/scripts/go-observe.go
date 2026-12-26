@@ -245,6 +245,21 @@ func (o *observer) command(fn *ast.FuncDecl, c command) error {
 		case *ast.CallExpr:
 			// st.Invoices().Save(ctx, x)
 			sel, ok := x.Fun.(*ast.SelectorExpr)
+			// specrt.CreateAll(ctx, st.Tasks(), nList) — запись пачкой: в трассе каждая своя
+			if ok && sel.Sel.Name == "CreateAll" && len(x.Args) == 3 {
+				repo, is := x.Args[1].(*ast.CallExpr)
+				if !is {
+					return true
+				}
+				_, name := selector(repo.Fun)
+				agg, known := o.req.Repos[name]
+				if !known {
+					failed = fmt.Errorf("%s: хранилище %s", c.Op, name)
+					return false
+				}
+				o.wrap(x, fmt.Sprintf("zzspectrace.Creates(ctx, %q, len(%s), ", agg, o.src[o.pos(x.Args[2].Pos()):o.pos(x.Args[2].End())]), ")")
+				return true
+			}
 			if !ok || sel.Sel.Name != "Save" && sel.Sel.Name != "Create" {
 				return true
 			}
