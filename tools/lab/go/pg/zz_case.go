@@ -423,8 +423,8 @@ func (r caseRepo) Create(ctx context.Context, x *domain.Case) error {
 }
 
 func insertCaseLists(ctx context.Context, tx pgx.Tx, unitIdsList []CaseUnitIdsRow) error {
-	for _, e := range unitIdsList {
-		if _, err := tx.Exec(ctx, "INSERT INTO case_unit_ids (case_id, pos, value) VALUES (COALESCE((SELECT k.id FROM kno_case k WHERE k.external_uuid = $1::uuid), (SELECT ('нет записи kno_case ' || $1::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM kno_case k WHERE k.external_uuid = $1::uuid) z WHERE z.n = 0)), $2, $3::bigint)", e.CaseID, e.Pos, e.Value); err != nil {
+	if len(unitIdsList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO case_unit_ids (case_id, pos, value) SELECT (SELECT COALESCE((SELECT k.id FROM kno_case k WHERE k.external_uuid = $1::uuid), (SELECT ('нет записи kno_case ' || $1::text || left(z.n::text, 0))::bigint FROM (SELECT count(*) AS n FROM kno_case k WHERE k.external_uuid = $1::uuid) z WHERE z.n = 0))), e.pos, e.c1::bigint FROM unnest($2::int[], $3::text[]) AS e(pos, c1)", unitIdsList[0].CaseID, specrt.Map(unitIdsList, func(e CaseUnitIdsRow) int32 { return e.Pos }), specrt.Map(unitIdsList, func(e CaseUnitIdsRow) string { return e.Value })); err != nil {
 			return err
 		}
 	}

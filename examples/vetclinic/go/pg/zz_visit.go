@@ -233,18 +233,18 @@ func (r visitRepo) Create(ctx context.Context, x *domain.Visit) error {
 }
 
 func insertVisitLists(ctx context.Context, tx pgx.Tx, prescriptionsList []VisitPrescriptionsRow, serviceCodesList []VisitServiceCodesRow, vaccineCodesList []VisitVaccineCodesRow) error {
-	for _, e := range prescriptionsList {
-		if _, err := tx.Exec(ctx, "INSERT INTO visit_prescriptions (visit_id, pos, drug, dosage, days) VALUES ($1::bigint, $2, $3, $4, $5)", e.VisitID, e.Pos, e.Drug, e.Dosage, e.Days); err != nil {
+	if len(prescriptionsList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO visit_prescriptions (visit_id, pos, drug, dosage, days) SELECT $1::bigint, e.pos, e.c1, e.c2, e.c3 FROM unnest($2::int[], $3::text[], $4::text[], $5::integer[]) AS e(pos, c1, c2, c3)", prescriptionsList[0].VisitID, specrt.Map(prescriptionsList, func(e VisitPrescriptionsRow) int32 { return e.Pos }), specrt.Map(prescriptionsList, func(e VisitPrescriptionsRow) string { return e.Drug }), specrt.Map(prescriptionsList, func(e VisitPrescriptionsRow) string { return e.Dosage }), specrt.Map(prescriptionsList, func(e VisitPrescriptionsRow) int32 { return e.Days })); err != nil {
 			return err
 		}
 	}
-	for _, e := range serviceCodesList {
-		if _, err := tx.Exec(ctx, "INSERT INTO visit_service_codes (visit_id, pos, value) VALUES ($1::bigint, $2, $3)", e.VisitID, e.Pos, e.Value); err != nil {
+	if len(serviceCodesList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO visit_service_codes (visit_id, pos, value) SELECT $1::bigint, e.pos, e.c1 FROM unnest($2::int[], $3::text[]) AS e(pos, c1)", serviceCodesList[0].VisitID, specrt.Map(serviceCodesList, func(e VisitServiceCodesRow) int32 { return e.Pos }), specrt.Map(serviceCodesList, func(e VisitServiceCodesRow) string { return e.Value })); err != nil {
 			return err
 		}
 	}
-	for _, e := range vaccineCodesList {
-		if _, err := tx.Exec(ctx, "INSERT INTO visit_vaccine_codes (visit_id, pos, value) VALUES ($1::bigint, $2, $3)", e.VisitID, e.Pos, e.Value); err != nil {
+	if len(vaccineCodesList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO visit_vaccine_codes (visit_id, pos, value) SELECT $1::bigint, e.pos, e.c1 FROM unnest($2::int[], $3::text[]) AS e(pos, c1)", vaccineCodesList[0].VisitID, specrt.Map(vaccineCodesList, func(e VisitVaccineCodesRow) int32 { return e.Pos }), specrt.Map(vaccineCodesList, func(e VisitVaccineCodesRow) string { return e.Value })); err != nil {
 			return err
 		}
 	}

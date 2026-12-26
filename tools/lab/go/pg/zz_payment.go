@@ -179,8 +179,8 @@ func (r paymentRepo) Create(ctx context.Context, x *domain.Payment) error {
 }
 
 func insertPaymentLists(ctx context.Context, tx pgx.Tx, historyList []PaymentHistoryRow) error {
-	for _, e := range historyList {
-		if _, err := tx.Exec(ctx, "INSERT INTO payment_history (payment_id, pos, attempt_id, fee_rate, fee_amount, reply_code, reply_at, reply_note) VALUES ($1::bigint, $2, $3, $4, $5, $6, $7, $8)", e.PaymentID, e.Pos, e.AttemptID, e.FeeRate, e.FeeAmount, e.ReplyCode, e.ReplyAt, e.ReplyNote); err != nil {
+	if len(historyList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO payment_history (payment_id, pos, attempt_id, fee_rate, fee_amount, reply_code, reply_at, reply_note) SELECT $1::bigint, e.pos, e.c1, e.c2, e.c3, e.c4, e.c5, e.c6 FROM unnest($2::int[], $3::text[], $4::integer[], $5::bigint[], $6::integer[], $7::timestamptz[], $8::text[]) AS e(pos, c1, c2, c3, c4, c5, c6)", historyList[0].PaymentID, specrt.Map(historyList, func(e PaymentHistoryRow) int32 { return e.Pos }), specrt.Map(historyList, func(e PaymentHistoryRow) string { return e.AttemptID }), specrt.Map(historyList, func(e PaymentHistoryRow) int32 { return e.FeeRate }), specrt.Map(historyList, func(e PaymentHistoryRow) int64 { return e.FeeAmount }), specrt.Map(historyList, func(e PaymentHistoryRow) *int32 { return e.ReplyCode }), specrt.Map(historyList, func(e PaymentHistoryRow) *time.Time { return e.ReplyAt }), specrt.Map(historyList, func(e PaymentHistoryRow) *string { return e.ReplyNote })); err != nil {
 			return err
 		}
 	}

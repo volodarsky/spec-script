@@ -149,7 +149,7 @@ func seed(t *testing.T, caseID string, n int) {
 `;
 type Row = { op: string; n: number; us: number; objects: number; queries?: Traced[] };
 // число запросов при n записях; меньше — тоже расхождение: поправьте здесь и в docs/operation-cost-1.66.md
-const EXPECTED: Record<string, (n: number) => number> = { create: n => 13 + n, each: n => 12 + 2 * n, list: () => 6, append: () => 12, first: n => 6 + n };
+const EXPECTED: Record<string, (n: number) => number> = { create: n => 13 + n, each: n => 12 + 2 * n, list: () => 6, append: () => 12, first: () => 7 };
 const work = mkdtempSync(join(tmpdir(), 'specscript-scale-')), q = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.ceil(xs.length * p) - 1)];
 try {
   const replace: Record<string, string> = {}, put = (at: string, name: string, text: string) => { writeFileSync(join(work, name), text); replace[at] = join(work, name); };

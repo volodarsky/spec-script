@@ -270,13 +270,13 @@ func (r invoiceRepo) Create(ctx context.Context, x *domain.Invoice) error {
 }
 
 func insertInvoiceLists(ctx context.Context, tx pgx.Tx, linesList []InvoiceLinesRow, paymentsList []InvoicePaymentsRow) error {
-	for _, e := range linesList {
-		if _, err := tx.Exec(ctx, "INSERT INTO invoice_lines (invoice_id, pos, service_code, title, price) VALUES (invoice_key($1::uuid), $2, $3, $4, $5)", e.InvoiceID, e.Pos, e.ServiceCode, e.Title, e.Price); err != nil {
+	if len(linesList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO invoice_lines (invoice_id, pos, service_code, title, price) SELECT (SELECT invoice_key($1::uuid)), e.pos, e.c1, e.c2, e.c3 FROM unnest($2::int[], $3::text[], $4::text[], $5::bigint[]) AS e(pos, c1, c2, c3)", linesList[0].InvoiceID, specrt.Map(linesList, func(e InvoiceLinesRow) int32 { return e.Pos }), specrt.Map(linesList, func(e InvoiceLinesRow) string { return e.ServiceCode }), specrt.Map(linesList, func(e InvoiceLinesRow) string { return e.Title }), specrt.Map(linesList, func(e InvoiceLinesRow) int64 { return e.Price })); err != nil {
 			return err
 		}
 	}
-	for _, e := range paymentsList {
-		if _, err := tx.Exec(ctx, "INSERT INTO invoice_payments (invoice_id, pos, method, amount, paid_at) VALUES (invoice_key($1::uuid), $2, $3, $4, $5)", e.InvoiceID, e.Pos, e.Method, e.Amount, e.PaidAt); err != nil {
+	if len(paymentsList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO invoice_payments (invoice_id, pos, method, amount, paid_at) SELECT (SELECT invoice_key($1::uuid)), e.pos, e.c1, e.c2, e.c3 FROM unnest($2::int[], $3::text[], $4::bigint[], $5::timestamptz[]) AS e(pos, c1, c2, c3)", paymentsList[0].InvoiceID, specrt.Map(paymentsList, func(e InvoicePaymentsRow) int32 { return e.Pos }), specrt.Map(paymentsList, func(e InvoicePaymentsRow) string { return e.Method }), specrt.Map(paymentsList, func(e InvoicePaymentsRow) int64 { return e.Amount }), specrt.Map(paymentsList, func(e InvoicePaymentsRow) time.Time { return e.PaidAt })); err != nil {
 			return err
 		}
 	}

@@ -55,7 +55,8 @@ test('замер на ветклинике: успех, отказ шага, п�
   assert.deepEqual(pay.result.operation.locks.map((p: any) => p.map((l: any) => l.aggregate)), [['Invoice']]);
   assert.equal(flow.result.cost.code, 422);
   assert.deepEqual([what(flow.result.cost.command).filter((s: string) => s.startsWith('write')), what(flow.result.cost.rest)], [[], ['write journal']]);
-  assert.ok(complete.result.cost.command.repeats.some((r: any) => /invoice_lines/.test(r.sql) && r.times === 2), 'строки счёта — по одной');
+  assert.ok(complete.result.cost.command.repeats.some((r: any) => /FROM dict_service/.test(r.sql) && r.times === 2), 'услуги прейскуранта — по одной');
+  assert.equal(what(complete.result.cost.command).filter((s: string) => s === 'write invoice_lines').length, 1, 'две строки счёта — одним запросом');
   // место модели у каждого запроса команды: чему понадобилась связь, вызванная команда, создание
   const placed = (p: any) => p.statements.filter((s: any) => s.what !== 'transaction');
   for (const x of [pay, flow, complete]) assert.ok([...placed(x.result.cost.command), ...placed(x.result.cost.rest)].every((s: any) => s.place && s.place.kind !== 'code'), 'место не установлено');

@@ -28,8 +28,7 @@ test('запросы растут как ожидается, лишнее чте
     const [usual, extra] = await Promise.all([measure('_curve'), measure('_curve_extra', '--ops', 'list', '--n-plus-one')]);
     assert.deepEqual([usual.code, usual.err], [0, '']);
     const growth = usual.report.growth.map((g: any) => [g.op, g.perRecord, g.place.replace(/ \(.*/, '')]);
-    assert.deepEqual(growth.slice(0, 3), [['create', 1, 'Case.PlanTasks: создание Task'], ['each', 1, 'Case.Retitle: вызов у каждой записи Task'], ['each', 1, 'Case.Retitle → Task.Annotate: сохранение Task']]);
-    assert.deepEqual([usual.report.growth.length, usual.report.growth[3].op], [4, 'first']);
+    assert.deepEqual(growth, [['create', 1, 'Case.PlanTasks: создание Task'], ['each', 1, 'Case.Retitle: вызов у каждой записи Task'], ['each', 1, 'Case.Retitle → Task.Annotate: сохранение Task']]);
     assert.equal(extra.code, 1);
     assert.match(extra.err, /list, записей 20: запросов 26, ожидалось 6/);
     assert.deepEqual(extra.report.growth.map((g: any) => [g.op, g.perRecord, g.place]), [['list', 1, 'Task.TasksOfCase: отбор списка Task']]);

@@ -16,7 +16,7 @@ import { writeTemplates } from './templates.ts';
 import { buildRel, loadProfile, migrationsOf, projectOf, RUNTIME, keyOf, stubPlan, pkColumn, type Column, type Table, type KeySpec, type SqlKind, optionalStructs, type OptionalStruct, goPath } from './rel.ts';
 const MOD = projectOf().module;
 import { goPlural } from './cel-go.ts';
-import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, flagRd, notesTable, sqlName, qid } from './ddl.ts';
+import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, flagRd, notesTable, sqlName, sqlType, qid } from './ddl.ts';
 import { sqlFilter, sqlCondition, type SqlKeys } from './sql-filter.ts';
 import { goType, failingParts } from './go-ctx.ts';
 import { splitByAggregate } from './go-split.ts';
@@ -452,10 +452,11 @@ const rd = (t: Table, c: Column): string => {
   if (!c.idOf) return col;
   return ownId(t, c) ? `${col}::text` : fromKey(rootOfAgg(c.idOf), col, `${t.name}.${col}`);
 };
-const wr = (t: Table, c: Column, n: number): string => {
-  if (c.flag) return `($${n} = '${c.flag[0]}')`;
-  if (!c.idOf) return `$${n}`;
-  return ownId(t, c) ? `$${n}${cast(keyOf(t))}` : toKey(rootOfAgg(c.idOf), `$${n}`);
+const wr = (t: Table, c: Column, n: number | string): string => {
+  const e = typeof n === 'number' ? `$${n}` : n;
+  if (c.flag) return `(${e} = '${c.flag[0]}')`;
+  if (!c.idOf) return e;
+  return ownId(t, c) ? `${e}${cast(keyOf(t))}` : toKey(rootOfAgg(c.idOf), e);
 };
 const pkOf = (t: Table) => qid(pkColumn(t));
 const keyWhere = (t: Table, n: number) => `${qid(keyOf(t).column)} = $${n}${cast(keyOf(t))}`;
@@ -506,6 +507,12 @@ const insVals = (t: Table) => {
   const head = t.role === 'list' ? [parentWr(t, 1), '$2'] : [];
   const cols = mapped(t).map((c, i) => wr(t, c, head.length + i + 1));
   return [...head, ...cols, ...(t.role === 'root' ? [`$${cols.length + 1}`] : [])].join(', ');
+};
+// строки списка — одним запросом: колонка — массивом, владелец — один на все строки (его ключ ищется один раз)
+const insList = (l: Table) => {
+  const cols = mapped(l), owner = parentWr(l, 1);
+  return `INSERT INTO ${l.name} (${allCols(l).join(', ')}) SELECT ${[owner.includes('(') ? `(SELECT ${owner})` : owner, 'e.pos', ...cols.map((c, i) => wr(l, c, `e.c${i + 1}`))].join(', ')} ` +
+    `FROM unnest(${['int', ...cols.map(c => (c.idOf || c.flag ? 'text' : sqlType(c)))].map((T, i) => `$${i + 2}::${T}[]`).join(', ')}) AS e(${['pos', ...cols.map((_, i) => `c${i + 1}`)].join(', ')})`;
 };
 const overriding = (t: Table) => (keyOf(t).issued === 'db' ? 'OVERRIDING SYSTEM VALUE ' : '');
 const allCols = (t: Table) => [
@@ -752,8 +759,9 @@ for (const t of roots) {
   st += `func insert${A}Lists(ctx context.Context, tx pgx.Tx${lists.map(l => `, ${listVar(l)} []${rowType(l)}`).join('')}) error {\n`;
   for (const l of lists) {
     const v = listVar(l);
-    st += `\tfor _, e := range ${v} {\n` +
-      `\t\tif _, err := tx.Exec(ctx, ${q(`INSERT INTO ${l.name} (${allCols(l).join(', ')}) VALUES (${insVals(l)})`)}, ${allGo(l).map(f => `e.${f}`).join(', ')}); err != nil {\n` +
+    const fields = [['Pos', 'int32'], ...mapped(l).map(c => [goName(c.name), rowGo(c)])];
+    st += `\tif len(${v}) > 0 {\n` +
+      `\t\tif _, err := tx.Exec(ctx, ${q(insList(l))}, ${v}[0].${goName(l.parentColumn!)}, ${fields.map(([f, T]) => `specrt.Map(${v}, func(e ${rowType(l)}) ${T} { return e.${f} })`).join(', ')}); err != nil {\n` +
       `\t\t\treturn err\n` +
       `\t\t}\n` +
       `\t}\n`;

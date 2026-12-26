@@ -166,8 +166,8 @@ func (r meterRepo) Create(ctx context.Context, x *domain.Meter) error {
 }
 
 func insertMeterLists(ctx context.Context, tx pgx.Tx, marksList []MeterMarksRow) error {
-	for _, e := range marksList {
-		if _, err := tx.Exec(ctx, "INSERT INTO meter_marks (meter_id, pos, value) VALUES ($1::bigint, $2, $3)", e.MeterID, e.Pos, e.Value); err != nil {
+	if len(marksList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO meter_marks (meter_id, pos, value) SELECT $1::bigint, e.pos, e.c1 FROM unnest($2::int[], $3::bigint[]) AS e(pos, c1)", marksList[0].MeterID, specrt.Map(marksList, func(e MeterMarksRow) int32 { return e.Pos }), specrt.Map(marksList, func(e MeterMarksRow) int64 { return e.Value })); err != nil {
 			return err
 		}
 	}
