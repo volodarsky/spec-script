@@ -24,6 +24,9 @@ func TestScenario_payment_open(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("OpenPayment", "ok", "", "Clerk")
+	if x := h.st.Payment("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Payment("1"), `{"status":"Open","attempt":null,"history":[]}`)
 	h.createdAt("/payments/1")
 	h.view(h.st.Payment("1"), `{"status":"Open","attempt":null,"history":[]}`)
@@ -51,6 +54,9 @@ func TestScenario_payment_try_full(t *testing.T) {
 	h.allowedAgrees("Try", allowed, err, false)
 	h.ok(err)
 	h.journaled("Try", "ok", "", "Clerk")
+	if x := h.st.Payment(payment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Payment(payment.ID), `{"attempt":{"attemptId":"a-1","amount":100000,"method":"Card","day":"2026-11-10","final":true,"retries":2,"fee":{"rate":150,"amount":1500},"reply":{"code":5,"at":"2026-11-10T07:00:00Z","note":"лимит"}}}`)
 	h.view(h.st.Payment(payment.ID), `{"attempt":{"attemptId":"a-1","amount":100000,"method":"Card","day":"2026-11-10","final":true,"retries":2,"fee":{"rate":150,"amount":1500},"reply":{"code":5,"at":"2026-11-10T07:00:00Z","note":"лимит"}}}`)
 	h.events("PaymentTried")
@@ -78,6 +84,9 @@ func TestScenario_payment_try(t *testing.T) {
 	h.allowedAgrees("Try", allowed, err, false)
 	h.ok(err)
 	h.journaled("Try", "ok", "", "Clerk")
+	if x := h.st.Payment(payment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Payment(payment.ID), `{"status":"Open","attempt":{"attemptId":"a-1","amount":1,"method":"Cash","day":"2026-11-10","final":false,"retries":null,"fee":{"rate":0,"amount":0},"reply":null}}`)
 	h.view(h.st.Payment(payment.ID), `{"status":"Open","attempt":{"attemptId":"a-1","amount":1,"method":"Cash","day":"2026-11-10","final":false,"retries":null,"fee":{"rate":0,"amount":0},"reply":null}}`)
 	h.events("PaymentTried")
@@ -154,6 +163,9 @@ func TestScenario_payment_reject(t *testing.T) {
 	h.allowedAgrees("Reject", allowed, err, false)
 	h.ok(err)
 	h.journaled("Reject", "ok", "", "Clerk")
+	if x := h.st.Payment(payment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Payment(payment.ID), `{"attempt":null,"history":[{"attemptId":"a-1","fee":{"rate":100,"amount":1000},"reply":null},{"attemptId":"a-2","fee":{"rate":150,"amount":1500},"reply":{"code":51,"at":"2026-11-10T07:00:00Z","note":null}}]}`)
 	h.view(h.st.Payment(payment.ID), `{"attempt":null,"history":[{"attemptId":"a-1","fee":{"rate":100,"amount":1000},"reply":null},{"attemptId":"a-2","fee":{"rate":150,"amount":1500},"reply":{"code":51,"at":"2026-11-10T07:00:00Z","note":null}}]}`)
 	h.events("PaymentTried")
@@ -204,6 +216,9 @@ func TestScenario_payment_finish(t *testing.T) {
 	h.allowedAgrees("Settle", allowed, err, false)
 	h.ok(err)
 	h.journaled("Settle", "ok", "", "Clerk")
+	if x := h.st.Payment(payment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Payment(payment.ID), `{"status":"Done","attempt":{"attemptId":"a-1","amount":100,"method":"Card","day":"2026-11-10","final":true,"fee":{"rate":0,"amount":0}}}`)
 	h.view(h.st.Payment(payment.ID), `{"status":"Done","attempt":{"attemptId":"a-1","amount":100,"method":"Card","day":"2026-11-10","final":true,"fee":{"rate":0,"amount":0}}}`)
 	h.events()
@@ -407,6 +422,9 @@ func TestScenario_payment_installment_steps(t *testing.T) {
 		h.allowedAgrees("Try", allowed, err, statusBefore != "Open")
 		h.ok(err)
 		h.journaled("Try", "ok", "", "Clerk")
+		if x := h.st.Payment(payment.ID); h.api != nil {
+			h.answered(x, x.Version, 200)
+		}
 		h.expect(h.st.Payment(payment.ID), `{"status":"Open"}`)
 		h.view(h.st.Payment(payment.ID), `{"status":"Open"}`)
 		h.events("PaymentTried")

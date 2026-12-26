@@ -183,6 +183,24 @@ func (h *harness) createdAt(location string) {
 	}
 }
 
+// answered — ответ на команду по HTTP: её запись целиком, какой она лежит в хранилище, её версия в ETag и код (только в режиме HTTP).
+// allowed сюда не входит: команды, доступные участнику, проверяет allowedAgrees.
+func (h *harness) answered(x any, version int64, code int) {
+	h.t.Helper()
+	if h.api == nil {
+		return
+	}
+	got, want := map[string]any{}, asMap(api.View(x))
+	if err := jsonDecode(h.last.Body.Bytes(), &got); err != nil {
+		h.t.Fatalf("ответ на команду — не запись: %s", h.last.Body)
+	}
+	delete(got, "allowed")
+	delete(want, "allowed")
+	if h.last.Code != code || h.last.Header().Get("ETag") != specrt.ETag(version) || !reflect.DeepEqual(got, want) {
+		h.t.Fatalf("ответ на команду: %d, ETag %s, %v\nожидалось %d, ETag %s, %v", h.last.Code, h.last.Header().Get("ETag"), got, code, specrt.ETag(version), want)
+	}
+}
+
 // view сравнивает поля из want с представлением агрегата в API (только в режиме HTTP): то, что отдал бы GET.
 // Через api.View, а не запрос GET: правило чтения может не пускать участника сценария.
 func (h *harness) view(x any, want string) {

@@ -40,6 +40,9 @@ func TestScenario_appt_request(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("Request", "ok", "1", "Owner")
+	if x := h.st.Appointment("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Appointment("1"), `{"status":"Requested","number":"ПР-2026-00001","petId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`)
 	h.createdAt("/appointments/1")
 	h.view(h.st.Appointment("1"), `{"status":"Requested","number":"ПР-2026-00001","petId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"хромает"}`)
@@ -401,6 +404,9 @@ func TestScenario_appt_request_slot_freed(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("Request", "ok", "1", "Owner")
+	if x := h.st.Appointment("2"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Appointment("2"), `{"id":"2","status":"Requested"}`)
 	h.createdAt("/appointments/2")
 	h.view(h.st.Appointment("2"), `{"id":"2","status":"Requested"}`)
@@ -438,6 +444,9 @@ func TestScenario_appt_book(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("Book", "ok", "1003", "Receptionist")
+	if x := h.st.Appointment("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Appointment("1"), `{"status":"Confirmed","number":"ПР-2026-00001"}`)
 	h.createdAt("/appointments/1")
 	h.view(h.st.Appointment("1"), `{"status":"Confirmed","number":"ПР-2026-00001"}`)
@@ -546,6 +555,9 @@ func TestScenario_appt_walk_in(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("WalkIn", "ok", "1003", "Receptionist")
+	if x := h.st.Appointment("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Appointment("1"), `{"status":"CheckedIn","startsAt":"2026-11-05T09:00:00Z","checkedInAt":"2026-11-05T09:00:00Z"}`)
 	h.createdAt("/appointments/1")
 	h.view(h.st.Appointment("1"), `{"status":"CheckedIn","startsAt":"2026-11-05T09:00:00Z","checkedInAt":"2026-11-05T09:00:00Z"}`)
@@ -585,6 +597,9 @@ func TestScenario_appt_confirm(t *testing.T) {
 	h.allowedAgrees("Confirm", allowed, err, false)
 	h.ok(err)
 	h.journaled("Confirm", "ok", "1003", "Receptionist")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"Confirmed"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"Confirmed"}`)
 	h.events("AppointmentConfirmed")
@@ -688,6 +703,9 @@ func TestScenario_appt_check_in(t *testing.T) {
 	h.allowedAgrees("CheckIn", allowed, err, false)
 	h.ok(err)
 	h.journaled("CheckIn", "ok", "1003", "Receptionist")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"CheckedIn","checkedInAt":"2026-11-10T06:55:00Z"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"CheckedIn","checkedInAt":"2026-11-10T06:55:00Z"}`)
 	h.events("AppointmentCheckedIn")
@@ -791,6 +809,9 @@ func TestScenario_appt_cancel_owner(t *testing.T) {
 	h.allowedAgrees("Cancel", allowed, err, false)
 	h.ok(err)
 	h.journaled("Cancel", "ok", "1", "Owner")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"Cancelled","cancelReason":"уезжаем"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"Cancelled","cancelReason":"уезжаем"}`)
 	h.events("AppointmentCancelled")
@@ -829,6 +850,9 @@ func TestScenario_appt_cancel_2h(t *testing.T) {
 	h.allowedAgrees("Cancel", allowed, err, false)
 	h.ok(err)
 	h.journaled("Cancel", "ok", "1", "Owner")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"Cancelled","cancelReason":"уезжаем"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"Cancelled","cancelReason":"уезжаем"}`)
 	h.events("AppointmentCancelled")
@@ -934,6 +958,9 @@ func TestScenario_appt_cancel_reception_late(t *testing.T) {
 	h.allowedAgrees("Cancel", allowed, err, false)
 	h.ok(err)
 	h.journaled("Cancel", "ok", "1003", "Receptionist")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"Cancelled","cancelReason":"врач заболел"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"Cancelled","cancelReason":"врач заболел"}`)
 	h.events("AppointmentCancelled")
@@ -1035,6 +1062,9 @@ func TestScenario_appt_reschedule(t *testing.T) {
 	h.allowedAgrees("Reschedule", allowed, err, false)
 	h.ok(err)
 	h.journaled("Reschedule", "ok", "1003", "Receptionist")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"Confirmed","vetId":"1002","startsAt":"2026-11-12T12:00:00Z","remindedAt":null}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"Confirmed","vetId":"1002","startsAt":"2026-11-12T12:00:00Z","remindedAt":null}`)
 	h.events()
@@ -1577,6 +1607,9 @@ func TestScenario_appt_pet_died(t *testing.T) {
 	h.allowedAgrees("MarkDeceased", allowed, err, false)
 	h.ok(err)
 	h.journaled("MarkDeceased", "ok", "", "Vet")
+	if x := h.st.Pet(pet.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Pet("1"), `{"id":"1","status":"Deceased"}`)
 	h.view(h.st.Pet("1"), `{"id":"1","status":"Deceased"}`)
 	h.expect(h.st.Appointment("1"), `{"id":"1","status":"Cancelled","cancelReason":"питомец умер"}`)
@@ -1891,6 +1924,9 @@ func TestScenario_appt_suspend_past_only(t *testing.T) {
 	h.allowedAgrees("Suspend", allowed, err, false)
 	h.ok(err)
 	h.journaled("Suspend", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"status":"Suspended"}`)
 	h.view(h.st.Clinic(clinic.ID), `{"status":"Suspended"}`)
 	h.events()
@@ -1926,6 +1962,9 @@ func TestScenario_appt_reschedule_request(t *testing.T) {
 	h.allowedAgrees("Reschedule", allowed, err, false)
 	h.ok(err)
 	h.journaled("Reschedule", "ok", "1003", "Receptionist")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"Requested","startsAt":"2026-11-12T12:00:00Z"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"Requested","startsAt":"2026-11-12T12:00:00Z"}`)
 	h.events()
@@ -2026,6 +2065,9 @@ func TestScenario_appt_pet_died_in_visit(t *testing.T) {
 	h.allowedAgrees("MarkDeceased", allowed, err, false)
 	h.ok(err)
 	h.journaled("MarkDeceased", "ok", "", "Vet")
+	if x := h.st.Pet(pet.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Pet("1"), `{"id":"1","status":"Deceased"}`)
 	h.view(h.st.Pet("1"), `{"id":"1","status":"Deceased"}`)
 	h.expect(h.st.Appointment("1"), `{"id":"1","status":"CheckedIn"}`)
@@ -2478,6 +2520,9 @@ func TestScenario_appt_confirm_manager(t *testing.T) {
 	h.allowedAgrees("Confirm", allowed, err, false)
 	h.ok(err)
 	h.journaled("Confirm", "ok", "1004", "Manager")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"Confirmed"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"Confirmed"}`)
 	h.events("AppointmentConfirmed")
@@ -2513,6 +2558,9 @@ func TestScenario_appt_cancel_manager(t *testing.T) {
 	h.allowedAgrees("Cancel", allowed, err, false)
 	h.ok(err)
 	h.journaled("Cancel", "ok", "1004", "Manager")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"Cancelled","cancelReason":"врач заболел"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"Cancelled","cancelReason":"врач заболел"}`)
 	h.events("AppointmentCancelled")
@@ -2548,6 +2596,9 @@ func TestScenario_appt_check_in_manager(t *testing.T) {
 	h.allowedAgrees("CheckIn", allowed, err, false)
 	h.ok(err)
 	h.journaled("CheckIn", "ok", "1004", "Manager")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"CheckedIn"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"status":"CheckedIn"}`)
 	h.events("AppointmentCheckedIn")
@@ -2584,6 +2635,9 @@ func TestScenario_appt_reschedule_manager(t *testing.T) {
 	h.allowedAgrees("Reschedule", allowed, err, false)
 	h.ok(err)
 	h.journaled("Reschedule", "ok", "1004", "Manager")
+	if x := h.st.Appointment(appointment.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Appointment(appointment.ID), `{"vetId":"1002"}`)
 	h.view(h.st.Appointment(appointment.ID), `{"vetId":"1002"}`)
 	h.events()

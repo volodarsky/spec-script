@@ -33,6 +33,9 @@ func TestScenario_dict_species_interval(t *testing.T) {
 	h.allowedAgrees("UpdateDictSpecies", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateDictSpecies", "ok", "", "Admin")
+	if x := h.st.DictSpecies(dictSpecies.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.DictSpecies("Cat"), `{"id":"Cat","vaccinationIntervalDays":300}`)
 	h.view(h.st.DictSpecies("Cat"), `{"id":"Cat","vaccinationIntervalDays":300}`)
 	h.events()
@@ -83,6 +86,9 @@ func TestScenario_dict_breed_create(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateBreed", "ok", "", "Admin")
+	if x := h.st.Breed("maine_coon"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Breed("maine_coon"), `{"id":"maine_coon","status":"Active","title":"Мейн-кун","species":"Cat"}`)
 	h.createdAt("/breeds/maine_coon")
 	h.view(h.st.Breed("maine_coon"), `{"id":"maine_coon","status":"Active","title":"Мейн-кун","species":"Cat"}`)
@@ -129,6 +135,9 @@ func TestScenario_dict_service_price(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreatePriceItem", "ok", "", "Admin")
+	if x := h.st.PriceItem("exam"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.PriceItem("exam"), `{"id":"exam","title":"Осмотр","price":150000}`)
 	h.createdAt("/price-items/exam")
 	h.view(h.st.PriceItem("exam"), `{"id":"exam","title":"Осмотр","price":150000}`)
@@ -153,6 +162,9 @@ func TestScenario_staff_hire(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("Hire", "ok", "", "Admin")
+	if x := h.st.Staff("2001"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Staff("2001"), `{"id":"2001","status":"Active","name":"Сидоров Пётр","position":"Vet"}`)
 	h.createdAt("/staffs/2001")
 	h.view(h.st.Staff("2001"), `{"id":"2001","status":"Active","name":"Сидоров Пётр","position":"Vet"}`)
@@ -230,6 +242,9 @@ func TestScenario_staff_position(t *testing.T) {
 	h.allowedAgrees("ChangePosition", allowed, err, false)
 	h.ok(err)
 	h.journaled("ChangePosition", "ok", "", "Admin")
+	if x := h.st.Staff(staff.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Staff("1001"), `{"id":"1001","status":"Active","position":"Vet"}`)
 	h.view(h.st.Staff("1001"), `{"id":"1001","status":"Active","position":"Vet"}`)
 	h.events()
@@ -258,6 +273,9 @@ func TestScenario_staff_dismiss(t *testing.T) {
 	h.allowedAgrees("Dismiss", allowed, err, false)
 	h.ok(err)
 	h.journaled("Dismiss", "ok", "", "Admin")
+	if x := h.st.Staff(staff.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Staff("1001"), `{"id":"1001","status":"Dismissed","dismissedOn":"2026-11-05"}`)
 	h.view(h.st.Staff("1001"), `{"id":"1001","status":"Dismissed","dismissedOn":"2026-11-05"}`)
 	h.events("StaffDismissed")
@@ -364,6 +382,9 @@ func TestScenario_clinic_open(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("OpenClinic", "ok", "", "Admin")
+	if x := h.st.Clinic("spb_nevsky"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Clinic("spb_nevsky"), `{"id":"spb_nevsky","status":"Open","name":"Невский","vetIds":[],"managerIds":[]}`)
 	h.createdAt("/clinics/spb_nevsky")
 	h.view(h.st.Clinic("spb_nevsky"), `{"id":"spb_nevsky","status":"Open","name":"Невский","vetIds":[],"managerIds":[]}`)
@@ -416,6 +437,9 @@ func TestScenario_clinic_update_suspended(t *testing.T) {
 	h.allowedAgrees("UpdateInfo", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateInfo", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"status":"Suspended","name":"Центральный-2","address":"Москва, ул. Лесная, 3","phone":"+74950000003"}`)
 	h.view(h.st.Clinic(clinic.ID), `{"status":"Suspended","name":"Центральный-2","address":"Москва, ул. Лесная, 3","phone":"+74950000003"}`)
 	h.events()
@@ -445,6 +469,9 @@ func TestScenario_clinic_unassign_suspended(t *testing.T) {
 	h.allowedAgrees("UnassignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("UnassignStaff", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"status":"Suspended","vetIds":["1002"]}`)
 	h.view(h.st.Clinic(clinic.ID), `{"status":"Suspended","vetIds":["1002"]}`)
 	h.events()
@@ -473,6 +500,9 @@ func TestScenario_clinic_update(t *testing.T) {
 	h.allowedAgrees("UpdateInfo", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateInfo", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"status":"Open","name":"Центральный-2","phone":"+74950000003"}`)
 	h.view(h.st.Clinic(clinic.ID), `{"status":"Open","name":"Центральный-2","phone":"+74950000003"}`)
 	h.events()
@@ -505,6 +535,9 @@ func TestScenario_clinic_assign_vet(t *testing.T) {
 	h.allowedAgrees("AssignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("AssignStaff", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1001"],"nurseIds":[],"receptionistIds":[],"managerIds":[]}`)
 	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1001"],"nurseIds":[],"receptionistIds":[],"managerIds":[]}`)
 	h.events()
@@ -537,6 +570,9 @@ func TestScenario_clinic_assign_manager(t *testing.T) {
 	h.allowedAgrees("AssignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("AssignStaff", "ok", "", "Admin")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"status":"Suspended","managerIds":["1009"],"vetIds":[]}`)
 	h.view(h.st.Clinic(clinic.ID), `{"status":"Suspended","managerIds":["1009"],"vetIds":[]}`)
 	h.events()
@@ -655,6 +691,9 @@ func TestScenario_clinic_unassign(t *testing.T) {
 	h.allowedAgrees("UnassignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("UnassignStaff", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1002"]}`)
 	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1002"]}`)
 	h.events()
@@ -710,6 +749,9 @@ func TestScenario_clinic_suspend(t *testing.T) {
 	h.allowedAgrees("Suspend", allowed, err, false)
 	h.ok(err)
 	h.journaled("Suspend", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"status":"Suspended"}`)
 	h.view(h.st.Clinic(clinic.ID), `{"status":"Suspended"}`)
 	h.events()
@@ -763,6 +805,9 @@ func TestScenario_clinic_resume(t *testing.T) {
 	h.allowedAgrees("Resume", allowed, err, false)
 	h.ok(err)
 	h.journaled("Resume", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"status":"Open"}`)
 	h.view(h.st.Clinic(clinic.ID), `{"status":"Open"}`)
 	h.events()
@@ -960,6 +1005,9 @@ func TestScenario_dict_breed_one_day(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateBreed", "ok", "", "Admin")
+	if x := h.st.Breed("maine_coon"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Breed("maine_coon"), `{"id":"maine_coon","status":"Active","validFrom":"2026-01-01","validTo":"2026-01-01"}`)
 	h.createdAt("/breeds/maine_coon")
 	h.view(h.st.Breed("maine_coon"), `{"id":"maine_coon","status":"Active","validFrom":"2026-01-01","validTo":"2026-01-01"}`)
@@ -1006,6 +1054,9 @@ func TestScenario_dict_service_price_one_day(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreatePriceItem", "ok", "", "Admin")
+	if x := h.st.PriceItem("exam"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.PriceItem("exam"), `{"id":"exam","price":150000,"validFrom":"2026-01-01","validTo":"2026-01-01"}`)
 	h.createdAt("/price-items/exam")
 	h.view(h.st.PriceItem("exam"), `{"id":"exam","price":150000,"validFrom":"2026-01-01","validTo":"2026-01-01"}`)
@@ -1058,6 +1109,9 @@ func TestScenario_dict_species_one_day(t *testing.T) {
 	h.allowedAgrees("UpdateDictSpecies", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateDictSpecies", "ok", "", "Admin")
+	if x := h.st.DictSpecies(dictSpecies.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.DictSpecies("Cat"), `{"id":"Cat","validFrom":"2026-01-01","validTo":"2026-01-01"}`)
 	h.view(h.st.DictSpecies("Cat"), `{"id":"Cat","validFrom":"2026-01-01","validTo":"2026-01-01"}`)
 	h.events()
@@ -1190,6 +1244,9 @@ func TestScenario_clinic_assign_nurse(t *testing.T) {
 	h.allowedAgrees("AssignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("AssignStaff", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":[],"nurseIds":["1001"],"receptionistIds":[],"managerIds":[]}`)
 	h.view(h.st.Clinic(clinic.ID), `{"vetIds":[],"nurseIds":["1001"],"receptionistIds":[],"managerIds":[]}`)
 	h.events()
@@ -1222,6 +1279,9 @@ func TestScenario_clinic_assign_receptionist(t *testing.T) {
 	h.allowedAgrees("AssignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("AssignStaff", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":[],"nurseIds":[],"receptionistIds":["1001"],"managerIds":[]}`)
 	h.view(h.st.Clinic(clinic.ID), `{"vetIds":[],"nurseIds":[],"receptionistIds":["1001"],"managerIds":[]}`)
 	h.events()
@@ -1251,6 +1311,9 @@ func TestScenario_clinic_unassign_nurse(t *testing.T) {
 	h.allowedAgrees("UnassignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("UnassignStaff", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"nurseIds":[]}`)
 	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"nurseIds":[]}`)
 	h.events()
@@ -1280,6 +1343,9 @@ func TestScenario_clinic_unassign_receptionist(t *testing.T) {
 	h.allowedAgrees("UnassignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("UnassignStaff", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"receptionistIds":[]}`)
 	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"receptionistIds":[]}`)
 	h.events()
@@ -1309,6 +1375,9 @@ func TestScenario_clinic_unassign_manager(t *testing.T) {
 	h.allowedAgrees("UnassignStaff", allowed, err, false)
 	h.ok(err)
 	h.journaled("UnassignStaff", "ok", "", "Manager")
+	if x := h.st.Clinic(clinic.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"managerIds":[]}`)
 	h.view(h.st.Clinic(clinic.ID), `{"vetIds":["1002"],"managerIds":[]}`)
 	h.events()

@@ -335,6 +335,13 @@ export function emitTests(): void {
       if ('error' in sc.then) s += `\th.isErr(err, ${errGo(sc.then.error)})\n\th.untouched(before)\n` + journal;
       else {
         s += `\th.ok(err)\n` + journal;
+        // ответ по HTTP: созданная запись, если маршрут отвечает ею, иначе — запись команды
+        if (route) {
+          const made = F ? type : route.creates && sc.then.created.some(c => c.type === route.creates) ? route.creates : undefined;
+          const answer = made ?? type, first = made && sc.then.created.find(c => c.type === made)!;
+          const id = !first ? tid : q(first.data.id ? String(first.data.id) : createdIdOf(ir, sc, type, made!, first.nth, st?.world));
+          s += `\tif x := h.st.${answer}(${id}); h.api != nil {\n\t\th.answered(x, x.Version, ${made ? 201 : 200})\n\t}\n`;
+        }
         for (const [t, list] of Object.entries(sc.then.states)) list.forEach((data, i) => {
           const ref = data.id ? q(data.id) : `${vars[t]?.[i]?.v ?? goName(lower(t))}.ID`;
           s += expectGo(t, `h.st.${t}(${ref})`, data);

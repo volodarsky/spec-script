@@ -25,7 +25,7 @@ const run = (cwd: string, cmd: string, args: string[], env: NodeJS.ProcessEnv = 
 const cli = async (dir: string, ...args: string[]) => { const r = await run(dir, process.execPath, [BIN, ...args, '--json']); try { return JSON.parse(r.out); } catch { return { ok: false, crash: `${r.out}${r.err}`.slice(0, 600) }; } };
 const profile = (storage: string) => `project: { name: t, module: specdev/t, model: tsp/main.tsp }\nstorage: { ${storage} }\napi: { kind: http }\n`;
 
-function project(dir: string, c: Case, storage: string) {
+export function project(dir: string, c: Case, storage: string) {
   for (const d of ['tsp', 'spec', 'go/impl', 'node_modules/@specdev']) mkdirSync(join(dir, d), { recursive: true });
   symlinkSync(TOOLS, join(dir, 'node_modules/@specdev/specscript'), 'dir');
   writeFileSync(join(dir, 'profile.yaml'), profile(storage));
@@ -158,6 +158,16 @@ ${notes.join('\n')}
 - одновременные команды, \`@hold\` и очередь к записи — \`src/transactions.test.ts\`, \`tools/lab/go/tests/hold_test.go\` (нужен Postgres; без блокировки тест падает);
 - обмен сервисов через Kafka, повтор и обновление приёма с прежних выпусков — \`src/two-services.test.ts\`, \`src/consume-upgrade.test.ts\` (нужен брокер);
 - миграции: схема из миграций та же, что из модели, — \`TestMigrationsMatchModel\` в проектах (CI и \`verify\`, нужен Postgres).
+
+Замечают ли поломку сами проверки проекта — \`src/controls.test.ts\` (нужен Postgres). В копии проекта ломается код, и каждую поломку называет своя проверка:
+
+| Поломка | Кто замечает |
+|---|---|
+| событие не публикуется | сценарии — в памяти, по HTTP и на Postgres |
+| событие не дошло до outbox | сценарии на Postgres |
+| команда читает запись без блокировки | \`TestGetLocks\` |
+| ответ команды по HTTP: другое значение или имя поля, пустое тело, запись до команды, другой код, нет версии | сценарии по HTTP |
+| миграция пропущена | \`TestMigrationsMatchModel\` |
 
 Проверить один случай: \`node scripts/support.ts creates-each\`. Конструкции, которых в таблице нет, этой проверкой не охвачены.
 `;

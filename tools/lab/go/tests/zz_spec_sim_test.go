@@ -30,6 +30,9 @@ func TestScenario_sim_param_read(t *testing.T) {
 	h.allowedAgrees("Load", allowed, err, false)
 	h.ok(err)
 	h.journaled("Load", "ok", "", "Clerk")
+	if x := h.st.Pool(pool.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Pool(pool.ID), `{"free":13,"wagons":0}`)
 	h.view(h.st.Pool(pool.ID), `{"free":13,"wagons":0}`)
 	h.events()
@@ -57,6 +60,9 @@ func TestScenario_sim_factory_two_invokes(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateDeal", "ok", "", "Clerk")
+	if x := h.st.Deal("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Pool("1"), `{"id":"1","free":4,"note":"срочно","lastDealId":"1"}`)
 	h.view(h.st.Pool("1"), `{"id":"1","free":4,"note":"срочно","lastDealId":"1"}`)
 	h.expect(h.st.Pool("2"), `{"id":"2","free":0}`)
@@ -119,6 +125,9 @@ func TestScenario_sim_invoke_optional_param(t *testing.T) {
 	h.allowedAgrees("Touch", allowed, err, false)
 	h.ok(err)
 	h.journaled("Touch", "ok", "", "Clerk")
+	if x := h.st.Deal(deal.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Pool("2"), `{"id":"2","lastDealId":"1"}`)
 	h.view(h.st.Pool("2"), `{"id":"2","lastDealId":"1"}`)
 	h.events()

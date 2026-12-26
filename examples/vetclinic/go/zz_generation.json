@@ -74,6 +74,7 @@
     "pg/zz_clinic.go": "33a899345408066ab74f0609208f950f033614184abc4afb52ebf832f94a7372",
     "pg/zz_dictionaries.go": "199d9b71be0d10d4ad97bbdcdbae17cfcf1caf0dd1713d52fe29b381189793c2",
     "pg/zz_invoice.go": "9443388cb5c1ba5256c2a4db9955d74c4a111c7f69f5b6960f2a49376aea0186",
+    "pg/zz_lock_test.go": "03f326020d0737ff80da3e924f9dc67ab2a5ed1dbec6dff6276c01afdfc9cd20",
     "pg/zz_migrate_test.go": "6fb4052340d7ab80b143cf9c8962accee7398a6e509868045f2211a086e31b02",
     "pg/zz_migset_test.go": "d7db2a482d77109d5e1427ed5f5ba41d87d20772a3210b98fcc030bff3f6ebc8",
     "pg/zz_owner.go": "d4144e1da6c02d1c1a6e8bae501dfcf970ed1a066cdca9ade4ddd60ac2c670f1",
@@ -86,12 +87,12 @@
     "pg/zz_unique_test.go": "4e2893fdceed237e847675570dcec66a04d75169cd133e2e96d3781d4a61b067",
     "pg/zz_vaccination.go": "a66ada2339990c836fbe762042c455cf977b4144b5b17a5fec9c69574dec2d25",
     "pg/zz_visit.go": "b19f52b38e9566e361e82611ad763a21e6e462e5e686cc3c304542a96fd8710b",
-    "tests/zz_harness_test.go": "eba061b0e50a60eed9e1ee5b2e9e0e505807e9f126413181b7617013f7b7b237",
-    "tests/zz_spec_appointment_test.go": "0a1eb0e55b081016e6235b06283642bbaf3139f3ee61f7fd8564c1560b09530a",
-    "tests/zz_spec_clinic_test.go": "b9cf08d38c3b48207483ba78f6af1b2ee9dc8a936f4cd439f6c59994053d57e8",
-    "tests/zz_spec_invoice_test.go": "15a1c5bf25ea43316b118fa80392fe87a81bb8ab1f6c060c66c4d433da6705ab",
-    "tests/zz_spec_owner_test.go": "ee9f62768e143ce114aa8e58fa9650ffcf6f8111ef05ee71dd0064505ba70526",
-    "tests/zz_spec_visit_test.go": "60865da6fc207bb60754d90f054ff27c5d42805ecaae0b829ee34779eb4e8b43",
+    "tests/zz_harness_test.go": "dfba81ad6148e839b3cf8a3ade42fb18aa0a03ca5ed97d9c456157ce820377dd",
+    "tests/zz_spec_appointment_test.go": "1d5fc9b1fc98f41b04e576c1104b5433a312c66970b3104babbaa5652a509544",
+    "tests/zz_spec_clinic_test.go": "8d1dbdba9d6e9ce56e44f0bdd69d1e3783ccfeee74ffcd44d128d4cb069aedac",
+    "tests/zz_spec_invoice_test.go": "115717be19a2234690b65c4ba20459bbe21f063724f4e3dbfc730f2b2b2965c9",
+    "tests/zz_spec_owner_test.go": "aab5f37331f4fa1e9800a2f25c99c88b20e5c21b87a0a4365c03dd18e9d48cf9",
+    "tests/zz_spec_visit_test.go": "481fc6800a97e2db6d35efb9c1d8e3e3b6f932c7382384c374ca5eafecf2cc29",
     "tests/zz_store_test.go": "f902ff48dd8565f90619f7bcf8d58ab2a0ae96bc83953884bff277ddaded0687"
   }
 }

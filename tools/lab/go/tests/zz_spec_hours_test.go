@@ -28,6 +28,9 @@ func TestScenario_hours_open(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("OpenTicket", "ok", "", "Clerk")
+	if x := h.st.Ticket("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Ticket("1"), `{"status":"New","name":"ООО «Ромашка»","shortName":"Ромашка","deadlineAt":"2026-11-10T00:00:00Z"}`)
 	h.createdAt("/tickets/1")
 	h.view(h.st.Ticket("1"), `{"status":"New","name":"ООО «Ромашка»","shortName":"Ромашка","deadlineAt":"2026-11-10T00:00:00Z"}`)
@@ -53,6 +56,9 @@ func TestScenario_hours_open_end_of_day(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("OpenTicket", "ok", "", "Clerk")
+	if x := h.st.Ticket("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Ticket("1"), `{"status":"New","name":"ПАО \"Север\" ","shortName":"Север","deadlineAt":"2026-11-06T21:00:00Z"}`)
 	h.createdAt("/tickets/1")
 	h.view(h.st.Ticket("1"), `{"status":"New","name":"ПАО \"Север\" ","shortName":"Север","deadlineAt":"2026-11-06T21:00:00Z"}`)
@@ -78,6 +84,9 @@ func TestScenario_hours_open_weekend(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("OpenTicket", "ok", "", "Clerk")
+	if x := h.st.Ticket("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Ticket("1"), `{"status":"New","name":"АО Звезда","shortName":"Звезда","deadlineAt":"2026-11-08T22:00:00Z"}`)
 	h.createdAt("/tickets/1")
 	h.view(h.st.Ticket("1"), `{"status":"New","name":"АО Звезда","shortName":"Звезда","deadlineAt":"2026-11-08T22:00:00Z"}`)
@@ -103,6 +112,9 @@ func TestScenario_hours_open_holiday(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("OpenTicket", "ok", "", "Clerk")
+	if x := h.st.Ticket("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Ticket("1"), `{"status":"New","name":"Ромашка","shortName":"Ромашка","deadlineAt":"2026-11-05T00:00:00Z"}`)
 	h.createdAt("/tickets/1")
 	h.view(h.st.Ticket("1"), `{"status":"New","name":"Ромашка","shortName":"Ромашка","deadlineAt":"2026-11-05T00:00:00Z"}`)
@@ -128,6 +140,9 @@ func TestScenario_hours_open_workday_saturday(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("OpenTicket", "ok", "", "Clerk")
+	if x := h.st.Ticket("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Ticket("1"), `{"status":"New","name":"Ромашка","shortName":"Ромашка","deadlineAt":"2026-11-07T12:00:00Z"}`)
 	h.createdAt("/tickets/1")
 	h.view(h.st.Ticket("1"), `{"status":"New","name":"Ромашка","shortName":"Ромашка","deadlineAt":"2026-11-07T12:00:00Z"}`)
@@ -156,6 +171,9 @@ func TestScenario_hours_open_new_year(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("OpenTicket", "ok", "", "Clerk")
+	if x := h.st.Ticket("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Ticket("1"), `{"status":"New","name":"Ромашка","shortName":"Ромашка","deadlineAt":"2027-01-11T00:00:00Z"}`)
 	h.createdAt("/tickets/1")
 	h.view(h.st.Ticket("1"), `{"status":"New","name":"Ромашка","shortName":"Ромашка","deadlineAt":"2027-01-11T00:00:00Z"}`)
@@ -208,6 +226,9 @@ func TestScenario_hours_shift_back(t *testing.T) {
 	h.allowedAgrees("ShiftDeadline", allowed, err, false)
 	h.ok(err)
 	h.journaled("ShiftDeadline", "ok", "", "Clerk")
+	if x := h.st.Ticket(ticket.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Ticket(ticket.ID), `{"status":"New","deadlineAt":"2026-11-06T12:00:00Z"}`)
 	h.view(h.st.Ticket(ticket.ID), `{"status":"New","deadlineAt":"2026-11-06T12:00:00Z"}`)
 	h.events()
@@ -233,6 +254,9 @@ func TestScenario_hours_shift_none(t *testing.T) {
 	h.allowedAgrees("ShiftDeadline", allowed, err, false)
 	h.ok(err)
 	h.journaled("ShiftDeadline", "ok", "", "Clerk")
+	if x := h.st.Ticket(ticket.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Ticket(ticket.ID), `{"status":"New"}`)
 	h.view(h.st.Ticket(ticket.ID), `{"status":"New"}`)
 	h.events()
@@ -257,6 +281,9 @@ func TestScenario_hours_allocate(t *testing.T) {
 	h.allowedAgrees("Allocate", allowed, err, false)
 	h.ok(err)
 	h.journaled("Allocate", "ok", "", "Clerk")
+	if x := h.st.Ticket(ticket.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Ticket(ticket.ID), `{"status":"Allocated","allocatedAt":"2026-11-06T12:00:00Z","remindedAt":"2026-11-06T12:00:00Z"}`)
 	h.view(h.st.Ticket(ticket.ID), `{"status":"Allocated","allocatedAt":"2026-11-06T12:00:00Z","remindedAt":"2026-11-06T12:00:00Z"}`)
 	h.events()
@@ -328,6 +355,9 @@ func TestScenario_hours_remind_later(t *testing.T) {
 	h.allowedAgrees("RemindLater", allowed, err, false)
 	h.ok(err)
 	h.journaled("RemindLater", "ok", "", "Clerk")
+	if x := h.st.Ticket(ticket.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-09T05:30:00Z"}`)
 	h.view(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-09T05:30:00Z"}`)
 	h.events()
@@ -377,6 +407,9 @@ func TestScenario_hours_remind_later_minute(t *testing.T) {
 	h.allowedAgrees("RemindLater", allowed, err, false)
 	h.ok(err)
 	h.journaled("RemindLater", "ok", "", "Clerk")
+	if x := h.st.Ticket(ticket.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-09T09:01:00Z"}`)
 	h.view(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-09T09:01:00Z"}`)
 	h.events()
@@ -402,6 +435,9 @@ func TestScenario_hours_remind_later_day(t *testing.T) {
 	h.allowedAgrees("RemindLater", allowed, err, false)
 	h.ok(err)
 	h.journaled("RemindLater", "ok", "", "Clerk")
+	if x := h.st.Ticket(ticket.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-10T09:00:00Z"}`)
 	h.view(h.st.Ticket(ticket.ID), `{"status":"Allocated","remindedAt":"2026-11-10T09:00:00Z"}`)
 	h.events()
@@ -529,6 +565,9 @@ func TestScenario_hours_close(t *testing.T) {
 	h.allowedAgrees("CloseTicket", allowed, err, false)
 	h.ok(err)
 	h.journaled("CloseTicket", "ok", "", "Clerk")
+	if x := h.st.Ticket(ticket.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Ticket(ticket.ID), `{"status":"Closed","hoursSpent":36}`)
 	h.view(h.st.Ticket(ticket.ID), `{"status":"Closed","hoursSpent":36}`)
 	h.events()

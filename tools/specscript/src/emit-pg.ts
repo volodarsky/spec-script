@@ -47,6 +47,8 @@ const verCol = (t: Table) => (t.hosted ? t.hosted.version : V);
 const verGo = (t: Table) => (t.hosted ? goName(t.hosted.version) : VG);
 const plural = goPlural;
 const roots = rel.tables.filter(t => t.role === 'root');
+// статус образца в тестах: начальный; у вида без @initial (записи создают только другие команды) — первый из перечня
+const startOf = (a: any) => `domain.${goEnum(ir, a.fields[a.stateField].enum!)}${a.initial ?? a.fields[a.stateField].values[0]}`;
 const HELD = heldAggregates(ir);   // @hold
 const listsOf = (agg: string) => rel.tables.filter(t => t.role === 'list' && t.aggregate === agg);
 // членство: поля-списки агрегата в паре таблиц «член + роли»
@@ -1061,7 +1063,7 @@ for (const t of roots) {
       `\t\tf.stub${T}(*x.${F})\n` +
       `\t}\n` : `\tf.stub${T}(x.${F})\n`; }).join('') + `}\n\n`;
   if (stubTargets.has(A)) {
-    const a = ir.aggregates[A], initial = `domain.${goEnum(ir, a.fields[a.stateField].enum!)}${a.initial}`;
+    const a = ir.aggregates[A], initial = startOf(a);
     // значения образца, которые не должны повторяться (@unique, @uniqueBy): у заготовки — свои
     const uniq = [...new Set<string>([...(a.unique ?? []).map((u: any) => u.field), ...(a.uniqueBy ?? []).flatMap((u: any) => u.fields)])].filter(f => a.fields[f]?.type === 'string');
     fx += `// stub${A}: заготовка записи ${A} с этим id — по образцу начального статуса.\n` +
@@ -1188,7 +1190,7 @@ let ut = '';
 for (const t of roots) for (const u of ir.aggregates[t.aggregate].unique ?? []) {
   const A = t.aggregate, a = ir.aggregates[A], f = u.field;
   if (a.fields[f].optional) continue;   // у образца значения может не быть
-  const initial = `domain.${goEnum(ir, a.fields[a.stateField].enum!)}${a.initial}`;
+  const initial = startOf(a);
   ut += `func TestUnique_${A}_${f}(t *testing.T) {\n` +
     `\turl := os.Getenv("SPEC_PG_URL")\n` +
     `\tif url == "" {\n` +
@@ -1251,7 +1253,7 @@ if (rel.appRole) {
     && (a.uniqueBy ?? []).every((u: any) => u.fields.some((f: string) => a.fields[f]?.type === 'string' && !a.fields[f].optional));
   const t = roots.find(r => !ir.aggregates[r.aggregate].dictionary?.enum && strOK(ir.aggregates[r.aggregate]));
   if (t) {
-    const A = t.aggregate, a = ir.aggregates[A], initial = `domain.${goEnum(ir, a.fields[a.stateField].enum!)}${a.initial}`;
+    const A = t.aggregate, a = ir.aggregates[A], initial = startOf(a);
     const ids = keyOf(t).sql === 'bigint' ? ['"903"', '"904"'] : keyOf(t).sql === 'uuid' ? ['"00000000-0000-7000-8000-000000000903"', '"00000000-0000-7000-8000-000000000904"'] : ['"r-1"', '"r-2"'];
     const uniq = [...new Set<string>([...(a.unique ?? []).map((u: any) => u.field), ...(a.uniqueBy ?? []).flatMap((u: any) => u.fields)])].filter(f => a.fields[f]?.type === 'string' && !a.fields[f].optional);
     goFiles['zz_retry_test.go'] = `package pg\n\nimport (\n\t"context"\n\t"os"\n\t"sync"\n\t"testing"\n\n\t"${MOD}/domain"\n)\n\n` +
@@ -1281,6 +1283,25 @@ if (rel.appRole) {
       `\t\t\t\t\tif err := st.${plural(A)}().Save(ctx, x); err != nil {\n\t\t\t\t\t\treturn err\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\treturn nil\n\t\t\t})\n\t\t}()\n\t}\n` +
       `\twg.Wait()\n\tclose(errs)\n\tfor err := range errs {\n\t\tif err != nil {\n\t\t\tt.Fatalf("взаимная блокировка не снята повтором: %v", err)\n\t\t}\n\t}\n}\n`;
   }
+}
+// чтение записи командой её запирает: вторая транзакция ждёт, а не меняет по устаревшему. Своя проверка: сценарии идут по одному,
+// и пропавшую блокировку не заметили бы
+if (roots.length) {
+  // id образца у числового ключа и UUID может быть подписью (request_1): здесь — своё значение
+  const idOf = (t: Table) => { const k = keyOf(t).sql; return k === 'bigint' ? 'x.ID = "903"; ' : k === 'uuid' ? 'x.ID = "00000000-0000-7000-8000-000000000903"; ' : ''; };
+  const one = (t: Table) => `\t\t{"${t.aggregate}", ${q(t.name)}, func() string { x := domain.Sample${t.aggregate}(${startOf(ir.aggregates[t.aggregate])}); ${idOf(t)}f.Put${t.aggregate}(x); return x.ID }, `
+    + `func(st domain.Store, id string) error { _, err := st.${plural(t.aggregate)}().Get(ctx, id); return err }},\n`;
+  goFiles['zz_lock_test.go'] = `package pg\n\nimport (\n\t"context"\n\t"errors"\n\t"os"\n\t"testing"\n\n\t"github.com/jackc/pgx/v5/pgconn"\n\n\t"${MOD}/domain"\n)\n\n` +
+    `// Команда читает свою запись с блокировкой (FOR UPDATE) до конца транзакции: другая команда над этой записью ждёт, а не решает\n` +
+    `// по устаревшим данным. Сценарии идут по одному и пропавшую блокировку не заметили бы.\n` +
+    `func TestGetLocks(t *testing.T) {\n\turl := os.Getenv("SPEC_PG_URL")\n\tif url == "" {\n\t\tt.Skip("нет SPEC_PG_URL")\n\t}\n` +
+    `\tctx := context.Background()\n\tvar f *Fixtures\n` +
+    `\tfor _, c := range []struct {\n\t\tname, table string\n\t\tput func() string\n\t\tget func(domain.Store, string) error\n\t}{\n${roots.map(one).join('')}\t} {\n` +
+    `\t\tt.Run(c.name, func(t *testing.T) {\n\t\t\tf = ForTest(t, url)\n\t\t\tid := c.put()\n` +
+    `\t\t\terr := f.Do(ctx, func(st domain.Store) error {\n\t\t\t\tif err := c.get(st, id); err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n` +
+    `\t\t\t\t_, err := f.db.Exec(ctx, "SELECT 1 FROM "+c.table+" FOR UPDATE NOWAIT") // другое соединение\n` +
+    `\t\t\t\tvar pe *pgconn.PgError\n\t\t\t\tif !errors.As(err, &pe) || pe.Code != "55P03" { // lock_not_available\n\t\t\t\t\tt.Errorf("%s прочитан без блокировки: %v", c.name, err)\n\t\t\t\t}\n\t\t\t\treturn nil\n\t\t\t})\n` +
+    `\t\t\tif err != nil {\n\t\t\t\tt.Fatal(err)\n\t\t\t}\n\t\t})\n\t}\n}\n`;
 }
 if (ut) goFiles['zz_unique_test.go'] = `package pg\n\nimport (\n\t"context"\n\t"errors"\n\t"os"\n\t"testing"\n\n\t"${MOD}/domain"\n)\n\n` + ut;
 // импорты без использования (модель без агрегатов, без дат) убираются: Go их не допускает (go-write.ts)

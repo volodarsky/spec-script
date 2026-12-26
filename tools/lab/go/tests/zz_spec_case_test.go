@@ -27,6 +27,9 @@ func TestScenario_open_ok(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("Open", "ok", "", "Clerk")
+	if x := h.st.Case("00000000-0000-7000-8000-000000000001"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"status":"Open","number":"КНО-2026-00001","title":"Новая","unitId":"5","unitIds":["5"],"tags":["срочно","банк"]}`)
 	h.createdAt("/cases/00000000-0000-7000-8000-000000000001")
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"status":"Open","number":"КНО-2026-00001","title":"Новая","unitId":"5","unitIds":["5"],"tags":["срочно","банк"]}`)
@@ -55,6 +58,9 @@ func TestScenario_add_task_ok(t *testing.T) {
 	h.allowedAgrees("AddTask", allowed, err, false)
 	h.ok(err)
 	h.journaled("AddTask", "ok", "", "Clerk")
+	if x := h.st.Task("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
 	h.createdAt("/tasks/1")
 	h.view(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
@@ -85,6 +91,9 @@ func TestScenario_l77_add_task_urgent(t *testing.T) {
 	h.allowedAgrees("AddTask", allowed, err, false)
 	h.ok(err)
 	h.journaled("AddTask", "ok", "", "Clerk")
+	if x := h.st.Task("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
 	h.createdAt("/tasks/1")
 	h.view(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
@@ -115,6 +124,9 @@ func TestScenario_l72_add_task_taken(t *testing.T) {
 	h.allowedAgrees("AddTaskTaken", allowed, err, false)
 	h.ok(err)
 	h.journaled("AddTaskTaken", "ok", "", "Clerk")
+	if x := h.st.Task("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
 	h.createdAt("/tasks/1")
 	h.view(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
@@ -150,6 +162,9 @@ func TestScenario_close_ok(t *testing.T) {
 	h.allowedAgrees("Close", allowed, err, false)
 	h.ok(err)
 	h.journaled("Close", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Closed"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Closed"}`)
 	h.expect(h.st.Task("11"), `{"id":"11","status":"Cancelled"}`)
@@ -212,6 +227,9 @@ func TestScenario_finish_ok(t *testing.T) {
 	h.allowedAgrees("Finish", allowed, err, false)
 	h.ok(err)
 	h.journaled("Finish", "ok", "", "Clerk")
+	if x := h.st.Task(task.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Task(task.ID), `{"status":"Done"}`)
 	h.view(h.st.Task(task.ID), `{"status":"Done"}`)
 	h.events()
@@ -260,6 +278,9 @@ func TestScenario_unit_create(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateUnit", "ok", "", "Clerk")
+	if x := h.st.Unit("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Unit("1"), `{"status":"Active","name":"Новый"}`)
 	h.createdAt("/units/1")
 	h.view(h.st.Unit("1"), `{"status":"Active","name":"Новый"}`)
@@ -524,6 +545,9 @@ func TestScenario_given_bad_id(t *testing.T) {
 	h.allowedAgrees("Finish", allowed, err, false)
 	h.ok(err)
 	h.journaled("Finish", "ok", "", "Clerk")
+	if x := h.st.Task(task.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Task(task.ID), `{"status":"Done"}`)
 	h.view(h.st.Task(task.ID), `{"status":"Done"}`)
 	h.events()
@@ -544,6 +568,9 @@ func TestScenario_dict_create(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateCaseType", "ok", "", "Clerk")
+	if x := h.st.CaseType("complaint"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.CaseType("complaint"), `{"id":"complaint","status":"Active","title":"Жалоба","sortOrder":2,"region":"Москва"}`)
 	h.createdAt("/case-types/complaint")
 	h.view(h.st.CaseType("complaint"), `{"id":"complaint","status":"Active","title":"Жалоба","sortOrder":2,"region":"Москва"}`)
@@ -592,6 +619,9 @@ func TestScenario_dict_update(t *testing.T) {
 	h.allowedAgrees("UpdateCaseType", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateCaseType", "ok", "", "Clerk")
+	if x := h.st.CaseType(caseType.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.CaseType(caseType.ID), `{"status":"Inactive","title":"Жалоба клиента","sortOrder":5,"validFrom":"2026-01-01","region":null}`)
 	h.view(h.st.CaseType(caseType.ID), `{"status":"Inactive","title":"Жалоба клиента","sortOrder":5,"validFrom":"2026-01-01","region":null}`)
 	h.events()
@@ -618,6 +648,9 @@ func TestScenario_dict_deactivate(t *testing.T) {
 	h.allowedAgrees("SetCaseTypeActive", allowed, err, false)
 	h.ok(err)
 	h.journaled("SetCaseTypeActive", "ok", "", "Clerk")
+	if x := h.st.CaseType(caseType.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.CaseType(caseType.ID), `{"status":"Inactive"}`)
 	h.view(h.st.CaseType(caseType.ID), `{"status":"Inactive"}`)
 	h.events()
@@ -681,6 +714,9 @@ func TestScenario_sysdict_update(t *testing.T) {
 	h.allowedAgrees("UpdateDictCaseKind", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateDictCaseKind", "ok", "", "Clerk")
+	if x := h.st.DictCaseKind(dictCaseKind.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.DictCaseKind("Complaint"), `{"id":"Complaint","status":"Active","title":"Претензия","sortOrder":9,"isExternal":true,"level":4}`)
 	h.view(h.st.DictCaseKind("Complaint"), `{"id":"Complaint","status":"Active","title":"Претензия","sortOrder":9,"isExternal":true,"level":4}`)
 	h.events()
@@ -707,6 +743,9 @@ func TestScenario_sysdict_deactivate(t *testing.T) {
 	h.allowedAgrees("SetDictCaseKindActive", allowed, err, false)
 	h.ok(err)
 	h.journaled("SetDictCaseKindActive", "ok", "", "Clerk")
+	if x := h.st.DictCaseKind(dictCaseKind.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.DictCaseKind("Request"), `{"id":"Request","status":"Active"}`)
 	h.view(h.st.DictCaseKind("Request"), `{"id":"Request","status":"Active"}`)
 	h.events()
@@ -786,6 +825,9 @@ func TestScenario_own_region(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateRegion", "ok", "", "Clerk")
+	if x := h.st.Region("spb"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Region("spb"), `{"id":"spb","status":"Active","name":"Петербург"}`)
 	h.createdAt("/regions/spb")
 	h.view(h.st.Region("spb"), `{"id":"spb","status":"Active","name":"Петербург"}`)
@@ -812,6 +854,9 @@ func TestScenario_own_period(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("OpenPeriod", "ok", "", "Clerk")
+	if x := h.st.Period("2027"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Period("2027"), `{"id":"2027","status":"Active","note":"следующий","regionId":"msk","previousId":"2026"}`)
 	h.createdAt("/periods/2027")
 	h.view(h.st.Period("2027"), `{"id":"2027","status":"Active","note":"следующий","regionId":"msk","previousId":"2026"}`)
@@ -863,6 +908,9 @@ func TestScenario_own_period_rename(t *testing.T) {
 	h.allowedAgrees("RenamePeriod", allowed, err, false)
 	h.ok(err)
 	h.journaled("RenamePeriod", "ok", "", "Clerk")
+	if x := h.st.Period(period.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Period("2026"), `{"id":"2026","note":"новый"}`)
 	h.view(h.st.Period("2026"), `{"id":"2026","note":"новый"}`)
 	h.events()
@@ -915,6 +963,9 @@ func TestScenario_l34_cycle(t *testing.T) {
 	h.allowedAgrees("Finish", allowed, err, false)
 	h.ok(err)
 	h.journaled("Finish", "ok", "", "Clerk")
+	if x := h.st.Task(task.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Task(task.ID), `{"status":"Done","caseId":"00000000-0000-7000-8000-000000000001"}`)
 	h.view(h.st.Task(task.ID), `{"status":"Done","caseId":"00000000-0000-7000-8000-000000000001"}`)
 	h.expect(h.st.Case(case_.ID), `{"status":"Open","lastTaskId":"11"}`)
@@ -974,6 +1025,9 @@ func TestScenario_l34_dangling_then_given(t *testing.T) {
 	h.allowedAgrees("Finish", allowed, err, false)
 	h.ok(err)
 	h.journaled("Finish", "ok", "", "Clerk")
+	if x := h.st.Task(task2.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Task("12"), `{"id":"12","status":"Done"}`)
 	h.view(h.st.Task("12"), `{"id":"12","status":"Done"}`)
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000002"), `{"id":"00000000-0000-7000-8000-000000000002","status":"Open","title":"Вторая","number":"КНО-2026-00002"}`)
@@ -1007,6 +1061,9 @@ func TestScenario_l34_number_next(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("Open", "ok", "", "Clerk")
+	if x := h.st.Case("00000000-0000-7000-8000-000000000003"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000003"), `{"id":"00000000-0000-7000-8000-000000000003","status":"Open","title":"Третья"}`)
 	h.createdAt("/cases/00000000-0000-7000-8000-000000000003")
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000003"), `{"id":"00000000-0000-7000-8000-000000000003","status":"Open","title":"Третья"}`)
@@ -1063,6 +1120,9 @@ func TestScenario_l35_dict_copy(t *testing.T) {
 	h.allowedAgrees("AddTask", allowed, err, false)
 	h.ok(err)
 	h.journaled("AddTask", "ok", "", "Clerk")
+	if x := h.st.Task("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Task("1"), `{"status":"New","caseId":"00000000-0000-7000-8000-000000000001","caseTypeCode":"complaint"}`)
 	h.createdAt("/tasks/1")
 	h.view(h.st.Task("1"), `{"status":"New","caseId":"00000000-0000-7000-8000-000000000001","caseTypeCode":"complaint"}`)
@@ -1092,6 +1152,9 @@ func TestScenario_l36_repeat(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("Open", "ok", "", "Clerk")
+	if x := h.st.Case("00000000-0000-7000-8000-000000000006"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000006"), `{"id":"00000000-0000-7000-8000-000000000006","status":"Open","previousId":"00000000-0000-7000-8000-000000000005"}`)
 	h.createdAt("/cases/00000000-0000-7000-8000-000000000006")
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000006"), `{"id":"00000000-0000-7000-8000-000000000006","status":"Open","previousId":"00000000-0000-7000-8000-000000000005"}`)
@@ -1118,6 +1181,9 @@ func TestScenario_l36_no_repeat(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("Open", "ok", "", "Clerk")
+	if x := h.st.Case("00000000-0000-7000-8000-000000000001"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
 	h.createdAt("/cases/00000000-0000-7000-8000-000000000001")
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
@@ -1139,6 +1205,9 @@ func TestScenario_key_staff_create(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateStaff", "ok", "", "Clerk")
+	if x := h.st.Staff("exp-7"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Staff("exp-7"), `{"id":"exp-7","status":"Active","name":"Петров"}`)
 	h.createdAt("/staffs/exp-7")
 	h.view(h.st.Staff("exp-7"), `{"id":"exp-7","status":"Active","name":"Петров"}`)
@@ -1161,6 +1230,9 @@ func TestScenario_key_board_create(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateBoard", "ok", "", "Clerk")
+	if x := h.st.Board("00000000-0000-7000-8000-000000000001"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Board("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open","name":"Новый","expertIds":[]}`)
 	h.createdAt("/boards/00000000-0000-7000-8000-000000000001")
 	h.view(h.st.Board("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open","name":"Новый","expertIds":[]}`)
@@ -1190,6 +1262,9 @@ func TestScenario_key_board_add_expert(t *testing.T) {
 	h.allowedAgrees("AddExpert", allowed, err, false)
 	h.ok(err)
 	h.journaled("AddExpert", "ok", "", "Clerk")
+	if x := h.st.Board(board.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Board(board.ID), `{"expertIds":["exp-1","exp-2"]}`)
 	h.view(h.st.Board(board.ID), `{"expertIds":["exp-1","exp-2"]}`)
 	h.events()
@@ -1239,6 +1314,9 @@ func TestScenario_key_case_refs(t *testing.T) {
 	h.allowedAgrees("Finish", allowed, err, false)
 	h.ok(err)
 	h.journaled("Finish", "ok", "", "Clerk")
+	if x := h.st.Task(task.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Task(task.ID), `{"status":"Done"}`)
 	h.view(h.st.Task(task.ID), `{"status":"Done"}`)
 	h.expect(h.st.Case(case_.ID), `{"boardId":"00000000-0000-7000-8000-000000000001","ownerId":"exp-1"}`)
@@ -1267,6 +1345,9 @@ func TestScenario_time_close_at(t *testing.T) {
 	h.allowedAgrees("Close", allowed, err, false)
 	h.ok(err)
 	h.journaled("Close", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Closed","closedAt":"2026-11-03T07:00:00Z"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Closed","closedAt":"2026-11-03T07:00:00Z"}`)
 	h.events("CaseClosed")
@@ -1294,6 +1375,9 @@ func TestScenario_time_deadline(t *testing.T) {
 	h.allowedAgrees("SetDeadline", allowed, err, false)
 	h.ok(err)
 	h.journaled("SetDeadline", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"deadlineAt":"2026-11-23T20:59:59Z"}`)
 	h.view(h.st.Case(case_.ID), `{"deadlineAt":"2026-11-23T20:59:59Z"}`)
 	h.events()
@@ -1373,6 +1457,9 @@ func TestScenario_extra_update(t *testing.T) {
 	h.allowedAgrees("UpdateExtra", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateExtra", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"extra":{"region":"msk","pages":3}}`)
 	h.view(h.st.Case(case_.ID), `{"extra":{"region":"msk","pages":3}}`)
 	h.events()
@@ -1495,6 +1582,9 @@ func TestScenario_plan_tasks_ok(t *testing.T) {
 	h.allowedAgrees("PlanTasks", allowed, err, false)
 	h.ok(err)
 	h.journaled("PlanTasks", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.expect(h.st.Task("1"), `{"id":"1","note":"позвонить"}`)
@@ -1561,6 +1651,9 @@ func TestScenario_repeat_tasks_ok(t *testing.T) {
 	h.allowedAgrees("RepeatTasks", allowed, err, false)
 	h.ok(err)
 	h.journaled("RepeatTasks", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.expect(h.st.Task("4"), `{"id":"4","status":"New","note":"повтор: позвонить","parentTaskId":"1"}`)
@@ -1620,6 +1713,9 @@ func TestScenario_release_own(t *testing.T) {
 	h.allowedAgrees("ReleaseCase", allowed, err, false)
 	h.ok(err)
 	h.journaled("ReleaseCase", "ok", "emp-5", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open","ownerId":null}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open","ownerId":null}`)
 	h.events()
@@ -1704,6 +1800,9 @@ func TestScenario_l44_take(t *testing.T) {
 	h.allowedAgrees("TakeCase", allowed, err, false)
 	h.ok(err)
 	h.journaled("TakeCase", "ok", "emp-5", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.events()
@@ -1731,6 +1830,9 @@ func TestScenario_l44_give(t *testing.T) {
 	h.allowedAgrees("GiveCase", allowed, err, false)
 	h.ok(err)
 	h.journaled("GiveCase", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"ownerId":"exp-8"}`)
 	h.view(h.st.Case(case_.ID), `{"ownerId":"exp-8"}`)
 	h.events()
@@ -1758,6 +1860,9 @@ func TestScenario_l46_create_set(t *testing.T) {
 	h.allowedAgrees("AddTask", allowed, err, false)
 	h.ok(err)
 	h.journaled("AddTask", "ok", "", "Clerk")
+	if x := h.st.Task("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.expect(h.st.Task("1"), `{"note":"сверить","dueOn":"2026-11-12T20:59:59Z"}`)
@@ -1809,6 +1914,9 @@ func TestScenario_l46_remark_urgent(t *testing.T) {
 	h.allowedAgrees("Remark", allowed, err, false)
 	h.ok(err)
 	h.journaled("Remark", "ok", "", "Clerk")
+	if x := h.st.Task("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.expect(h.st.Task("1"), `{"status":"New","note":"срочно"}`)
@@ -1839,6 +1947,9 @@ func TestScenario_l46_remark_plain(t *testing.T) {
 	h.allowedAgrees("Remark", allowed, err, false)
 	h.ok(err)
 	h.journaled("Remark", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.events()
@@ -1866,6 +1977,9 @@ func TestScenario_l47_archive(t *testing.T) {
 	h.allowedAgrees("Archive", allowed, err, false)
 	h.ok(err)
 	h.journaled("Archive", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Closed","archivedAt":"2026-11-05T09:00:00Z","closedMinutes":50400}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Closed","archivedAt":"2026-11-05T09:00:00Z","closedMinutes":50400}`)
 	h.events()
@@ -1948,6 +2062,9 @@ func TestScenario_l49_escalate_linked(t *testing.T) {
 	h.allowedAgrees("Escalate", allowed, err, false)
 	h.ok(err)
 	h.journaled("Escalate", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
 	h.expect(h.st.Task("1"), `{"status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"эскалация","dueOn":"2026-11-05T20:59:59Z"}`)
@@ -1979,6 +2096,9 @@ func TestScenario_l49_escalate(t *testing.T) {
 	h.allowedAgrees("Escalate", allowed, err, false)
 	h.ok(err)
 	h.journaled("Escalate", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.expect(h.st.Task("1"), `{"status":"New","note":"эскалация"}`)
@@ -2012,6 +2132,9 @@ func TestScenario_l49_split_linked(t *testing.T) {
 	h.allowedAgrees("Split", allowed, err, false)
 	h.ok(err)
 	h.journaled("Split", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
 	h.expect(h.st.Task("1"), `{"status":"New","note":"копия"}`)
@@ -2042,6 +2165,9 @@ func TestScenario_l49_split(t *testing.T) {
 	h.allowedAgrees("Split", allowed, err, false)
 	h.ok(err)
 	h.journaled("Split", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.expect(h.st.Task("1"), `{"status":"New","note":"копия"}`)
@@ -2071,6 +2197,9 @@ func TestScenario_l48_channels(t *testing.T) {
 	h.allowedAgrees("SetChannels", allowed, err, false)
 	h.ok(err)
 	h.journaled("SetChannels", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open","outChannels":["Sms","Mail"]}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open","outChannels":["Sms","Mail"]}`)
 	h.events()
@@ -2099,6 +2228,9 @@ func TestScenario_l50_kind_up(t *testing.T) {
 	h.allowedAgrees("SetKind", allowed, err, false)
 	h.ok(err)
 	h.journaled("SetKind", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open","kind":"Complaint"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open","kind":"Complaint"}`)
 	h.events()
@@ -2157,6 +2289,9 @@ func TestScenario_l50_kind_edited_level(t *testing.T) {
 	h.allowedAgrees("SetKind", allowed, err, false)
 	h.ok(err)
 	h.journaled("SetKind", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open","kind":"Request"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open","kind":"Request"}`)
 	h.events()
@@ -2183,6 +2318,9 @@ func TestScenario_l51_plan(t *testing.T) {
 	h.allowedAgrees("Plan", allowed, err, false)
 	h.ok(err)
 	h.journaled("Plan", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.view(h.st.Case(case_.ID), `{"status":"Open"}`)
 	h.expect(h.st.Task("1"), `{"note":"работа"}`)
@@ -2268,6 +2406,9 @@ func TestScenario_l57_retitle(t *testing.T) {
 	h.allowedAgrees("Retitle", allowed, err, false)
 	h.ok(err)
 	h.journaled("Retitle", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","title":"Новое"}`)
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","title":"Новое"}`)
 	h.expect(h.st.Task("1"), `{"id":"1","note":"было: Старое"}`)
@@ -2326,6 +2467,9 @@ func TestScenario_l59_fork(t *testing.T) {
 	h.allowedAgrees("Fork", allowed, err, false)
 	h.ok(err)
 	h.journaled("Fork", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
 	h.expect(h.st.Task("1"), `{"note":"ответвление"}`)
@@ -2360,6 +2504,9 @@ func TestScenario_l61_extension(t *testing.T) {
 	h.allowedAgrees("RequestExtension", allowed, err, false)
 	h.ok(err)
 	h.journaled("RequestExtension", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case(case_.ID), `{"deadlineAt":"2026-11-27T20:59:59Z"}`)
 	h.view(h.st.Case(case_.ID), `{"deadlineAt":"2026-11-27T20:59:59Z"}`)
 	h.events()
@@ -2410,6 +2557,9 @@ func TestScenario_l65_publish_year(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("PublishYear", "ok", "", "Clerk")
+	if x := h.st.WorkCalendar("2027"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.WorkCalendar("2027"), `{"id":"2027","holidays":["2027-01-01","2027-01-07"],"workdays":["2027-11-06"],"shortHours":[7,7]}`)
 	h.createdAt("/work-calendars/2027")
 	h.view(h.st.WorkCalendar("2027"), `{"id":"2027","holidays":["2027-01-01","2027-01-07"],"workdays":["2027-11-06"],"shortHours":[7,7]}`)
@@ -2439,6 +2589,9 @@ func TestScenario_l66_start_review(t *testing.T) {
 	h.allowedAgrees("StartReview", allowed, err, false)
 	h.ok(err)
 	h.journaled("StartReview", "ok", "", "Clerk")
+	if x := h.st.Review("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Open"}`)
 	h.expect(h.st.Review("1"), `{"status":"Open","caseId":"00000000-0000-7000-8000-000000000001","score":5,"startedOn":"2026-11-05"}`)
@@ -2503,6 +2656,9 @@ func TestScenario_l66_finish_review(t *testing.T) {
 	h.allowedAgrees("FinishReview", allowed, err, false)
 	h.ok(err)
 	h.journaled("FinishReview", "ok", "", "Clerk")
+	if x := h.st.Review(review.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Review("1"), `{"id":"1","status":"Done","note":"замечаний нет"}`)
 	h.view(h.st.Review("1"), `{"id":"1","status":"Done","note":"замечаний нет"}`)
 	h.events()
@@ -2534,6 +2690,9 @@ func TestScenario_l66_rescore(t *testing.T) {
 	h.allowedAgrees("Rescore", allowed, err, false)
 	h.ok(err)
 	h.journaled("Rescore", "ok", "", "Clerk")
+	if x := h.st.Review(review.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Review("1"), `{"id":"1","status":"Open","score":7}`)
 	h.view(h.st.Review("1"), `{"id":"1","status":"Open","score":7}`)
 	h.events()
@@ -3462,6 +3621,9 @@ func TestScenario_unit_create_attach(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateUnit", "ok", "", "Clerk")
+	if x := h.st.Unit("1"); h.api != nil {
+		h.answered(x, x.Version, 201)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","unitIds":["1"]}`)
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","unitIds":["1"]}`)
 	h.expect(h.st.Unit("1"), `{"id":"1","status":"Active","name":"Новый"}`)
@@ -3565,6 +3727,9 @@ func TestScenario_l112_case_flow(t *testing.T) {
 		h.allowedAgrees("AddTask", allowed, err, statusBefore != "Open")
 		h.ok(err)
 		h.journaled("AddTask", "ok", "exp-1", "Clerk")
+		if x := h.st.Task("1"); h.api != nil {
+			h.answered(x, x.Version, 201)
+		}
 		h.expect(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
 		h.createdAt("/tasks/1")
 		h.view(h.st.Task("1"), `{"id":"1","status":"New","caseId":"00000000-0000-7000-8000-000000000001","note":"позвонить"}`)
@@ -3605,6 +3770,9 @@ func TestScenario_l112_case_flow(t *testing.T) {
 		h.allowedAgrees("Finish", allowed, err, statusBefore != "New")
 		h.ok(err)
 		h.journaled("Finish", "ok", "exp-2", "Clerk")
+		if x := h.st.Task("1"); h.api != nil {
+			h.answered(x, x.Version, 200)
+		}
 		h.expect(h.st.Task("1"), `{"id":"1","status":"Done"}`)
 		h.view(h.st.Task("1"), `{"id":"1","status":"Done"}`)
 		h.events()
@@ -3640,6 +3808,9 @@ func TestScenario_l112_case_flow(t *testing.T) {
 		h.allowedAgrees("Close", allowed, err, statusBefore != "Open")
 		h.ok(err)
 		h.journaled("Close", "ok", "exp-1", "Clerk")
+		if x := h.st.Case(case_.ID); h.api != nil {
+			h.answered(x, x.Version, 200)
+		}
 		h.expect(h.st.Case(case_.ID), `{"status":"Closed","closedAt":"2026-11-11T06:00:00Z"}`)
 		h.view(h.st.Case(case_.ID), `{"status":"Closed","closedAt":"2026-11-11T06:00:00Z"}`)
 		h.events("CaseClosed")
@@ -3681,6 +3852,9 @@ func TestScenario_l113_close_guarantees(t *testing.T) {
 	h.allowedAgrees("Close", allowed, err, false)
 	h.ok(err)
 	h.journaled("Close", "ok", "", "Clerk")
+	if x := h.st.Case(case_.ID); h.api != nil {
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Closed"}`)
 	h.view(h.st.Case("00000000-0000-7000-8000-000000000001"), `{"id":"00000000-0000-7000-8000-000000000001","status":"Closed"}`)
 	h.expect(h.st.Task("11"), `{"id":"11","status":"Cancelled"}`)
@@ -3721,6 +3895,9 @@ func TestScenario_l113_flow_guarantees(t *testing.T) {
 		h.allowedAgrees("Finish", allowed, err, statusBefore != "New")
 		h.ok(err)
 		h.journaled("Finish", "ok", "", "Clerk")
+		if x := h.st.Task(task.ID); h.api != nil {
+			h.answered(x, x.Version, 200)
+		}
 		h.expect(h.st.Task("11"), `{"id":"11","status":"Done"}`)
 		h.view(h.st.Task("11"), `{"id":"11","status":"Done"}`)
 		h.events()
@@ -3743,6 +3920,9 @@ func TestScenario_l113_flow_guarantees(t *testing.T) {
 		h.allowedAgrees("Close", allowed, err, statusBefore != "Open")
 		h.ok(err)
 		h.journaled("Close", "ok", "", "Clerk")
+		if x := h.st.Case(case_.ID); h.api != nil {
+			h.answered(x, x.Version, 200)
+		}
 		h.expect(h.st.Case(case_.ID), `{"status":"Closed"}`)
 		h.view(h.st.Case(case_.ID), `{"status":"Closed"}`)
 		h.events("CaseClosed")
