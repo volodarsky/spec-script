@@ -12066,8 +12066,9 @@ scenarios:
   assert.match(readFileSync(join(ok.dir, 'go/domain/core/zz_ports.go'), 'utf8'), /Price\(ctx context\.Context, route \*Route, zone \*Zone, weight int64\) \(Quote, error\)/);
   if (!HAS_GO) return;
   assert.ok(sh(join(ok.dir, 'go'), 'go', ['mod', 'tidy']).ok);
-  for (const cmd of ['vet', 'test']) { const go = sh(join(ok.dir, 'go'), 'go', [cmd, './...']); assert.ok(go.ok, go.out); }
-  const p = specscript(ok.dir, 'parity', '--include-reads', '--cases', '3', '--seed', '1');
+  // тесты сценариев — одним пакетом: go test ./... запустил бы ещё pg в той же базе
+  for (const args of [['vet', './...'], ['test', './tests']]) { const go = sh(join(ok.dir, 'go'), 'go', args); assert.ok(go.ok, go.out); }
+  const p = specscript(ok.dir, 'parity', '--include-reads', ...(process.env.SPEC_PG_URL ? ['--postgres'] : []), '--cases', '3', '--seed', '1');
   assert.ok(p.ok, p.out);
   assert.match(p.out, /расхождений: 0/);
 });
