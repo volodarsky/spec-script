@@ -59,6 +59,8 @@ test('e2e --races: потерянное изменение при двух ус�
   change('go/go.mod', 'specscript', '../../../tools/specscript/runtime', join(TOOLS, 'runtime'));
   // счёт: ни блокировки, ни сверки версии — второй платёж затирает первый, а оба ответа 200
   change('go/pg/zz_invoice.go', ') load(', 'query += " FOR UPDATE"', 'query += ""');
+  // …и прежние строки списков неизвестны: иначе вторая вставка платежа попала бы на занятый номер и получила отказ
+  change('go/pg/zz_invoice.go', ') load(', 'if lock && (', 'if false && (');
   change('go/pg/zz_invoice.go', '"UPDATE invoice SET', ' AND version = ', ' AND 0 <= ');
   // владелец: If-Match не проверяется; питомец: повтор по ключу выполняет команду ещё раз
   change('go/domain/owner/zz_commands.go', ') UpdateContacts(', 'if err := specrt.CheckVersion(x.Version, opts); err != nil {', 'if err := specrt.CheckVersion(x.Version, nil); err != nil {');
