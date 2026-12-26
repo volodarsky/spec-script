@@ -27,7 +27,7 @@ const browser = await chromium.launch({ channel: 'chrome' });
 try {
   for (const project of projects) {
     console.log(project + (times > 1 ? ` × ${times}` : ''));
-    for (const name of ['index', 'model', 'scenarios', 'schema', 'api']) {
+    for (const name of ['index', 'model', 'scenarios', 'schema', 'api', 'processes']) {
       const own = resolve(project, 'out/html', `${name}.html`);
       if (!existsSync(own)) { console.log(`  ${name}: страницы нет`); continue; }
       const path = times > 1 ? enlarged(own, name) : own;

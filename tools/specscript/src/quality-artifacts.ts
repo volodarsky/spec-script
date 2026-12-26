@@ -1,5 +1,5 @@
 // Проверяем результат с диска. Профиль определяет обязательные файлы, старые каталоги могут остаться после смены профиля.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse, type DefaultTreeAdapterTypes as Tree } from 'parse5';
 import { hasSqlDetails, parse as parseSQL } from 'libpg-query';
@@ -105,7 +105,7 @@ export async function checkArtifacts(p: Profile, start: Start) {
   const api = http ? contract('openapi', join(go, 'api/zz_openapi.json'), checkOpenapi) : undefined;
   if (p.events?.broker === 'kafka') contract('asyncapi', join(go, 'kafka/zz_asyncapi.json'), checkAsyncapi);
   if (!p.render?.html) return;
-  const files = ['index', 'model', 'scenarios', ...pg ? ['schema'] : [], ...http ? ['api'] : []].map(f => `out/html/${f}.html`);
+  const files = ['index', 'model', 'scenarios', ...pg ? ['schema'] : [], ...http ? ['api'] : [], ...existsSync('out/processes.md') ? ['processes'] : []].map(f => `out/html/${f}.html`);
   const html = start('html', versions.parse5, files);
   const pages = new Map<string, ReturnType<typeof inspectPage>>();
   for (const file of files) {

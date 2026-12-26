@@ -7,7 +7,7 @@
 import { Marked, Renderer, type Tokens } from 'marked';
 import { existsSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { loadProfile, goPath } from './rel.ts';
-import { apiReader, API_JS, MAP_JS, VIEW_JS, READER_CSS, type Example } from './reading/reader.ts';
+import { apiReader, API_JS, MAP_JS, STEP_JS, VIEW_JS, READER_CSS, type Example } from './reading/reader.ts';
 import { loadBook } from './reading/book.ts';
 import { scenariosHtml, BOOK_CSS, BOOK_JS } from './reading/html.ts';
 import { statusHtml, erHtml, MARK_STATUS, MARK_ER, MODEL_CSS } from './reading/model-views.ts';
@@ -114,6 +114,9 @@ function page(md: string): string {
       link(t: Tokens.Link) {
         t.href = href(t.href);
         // точное место страницы, которого нет в Markdown: ветка на схеме статусов, колонка в списке таблиц
+        // шаг процесса: «step-<якорь шага>|<команда или таблицы>|<место>» — страница подсвечивает его и ведёт обратно (STEP_JS)
+        const step = /^step-([\w-]+)\|([\w.,-]+)\|([\w-]+)$/.exec(t.title ?? '');
+        if (step) { t.href = t.href.replace(/#.*$/, `?step=${step[1]}&show=${step[2]}#${step[3]}`); t.title = null; }
         if (/^(fsm|erc)-/.test(t.title ?? '')) { t.href = t.href.replace(/#.*$/, `#${t.title}`); t.title = null; }
         return false;
       },
@@ -178,7 +181,7 @@ ${body}
 addEventListener('beforeprint',()=>document.querySelectorAll('main details:not([open])').forEach(d=>{d.open=true;d.dataset.print='1'}));
 addEventListener('afterprint',()=>document.querySelectorAll('main details[data-print]').forEach(d=>{d.open=false;delete d.dataset.print}))</script>
 ${js ? `<script>${js}</script>` : ''}
-<script>${VIEW_JS}</script>
+<script>${(md === 'model.md' || md === 'schema.md') && docs.includes('processes.md') ? STEP_JS : ''}${VIEW_JS}</script>
 </body>
 </html>
 `;

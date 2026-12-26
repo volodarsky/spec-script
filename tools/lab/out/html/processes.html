@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Процессы через события</title>
+<script>
+{
+  const root=document.documentElement,key='specscript-book-theme',system=matchMedia('(prefers-color-scheme:dark)');
+  let choice='system';
+  const read=()=>{try{choice=localStorage.getItem(key)||'system'}catch{}};
+  const show=()=>{
+    if(choice!=='light'&&choice!=='dark')choice='system';
+    const dark=choice==='dark'||choice==='system'&&system.matches;
+    root.dataset.themeChoice=choice;root.dataset.theme=dark?'dark':'light';root.classList.toggle('dark',dark);
+    for(const b of document.querySelectorAll('[data-theme-set]'))b.setAttribute('aria-pressed',String(b.dataset.themeSet===choice));
+  };
+  read();show();
+  system.addEventListener('change',show);
+  addEventListener('storage',e=>{if(e.key===key){read();show()}});
+  addEventListener('pageshow',e=>{if(e.persisted){read();show()}});
+  addEventListener('DOMContentLoaded',()=>{
+    document.querySelector('.theme').hidden=false;show();
+    for(const b of document.querySelectorAll('[data-theme-set]'))b.addEventListener('click',()=>{
+      choice=b.dataset.themeSet;try{localStorage.setItem(key,choice)}catch{}
+      show();
+    });
+  });
+}</script>
+<style>
+:root{color-scheme:light dark;--book-bg:light-dark(#ffffff,#0e151f);--book-fg:light-dark(#192b42,#ebf2fa);--book-muted:light-dark(#52647c,#a6b6cc);--book-line:light-dark(#dbe3eb,#303e4e);--book-soft:light-dark(#f5f8fc,#141d29);--book-link:light-dark(#155fbd,#88bcff);--book-cur:light-dark(#dfedff,#203c5a);--book-ok:light-dark(#1a7f37,#3fb950);--book-ok-bg:light-dark(#dafbe1,#12261e);--book-bad:light-dark(#bc4c00,#f0883e);--book-bad-bg:light-dark(#fff1e5,#2d1b0e)}
+:root[data-theme-choice=light]{color-scheme:light}:root[data-theme-choice=dark]{color-scheme:dark}
+@media print{:root:root{color-scheme:light}}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--book-bg);color:var(--book-fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template-columns:300px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--book-line);background:var(--book-soft);padding:16px;font-size:14px}
+main{padding:24px 40px 80px;max-width:1100px;min-width:0}
+a{color:var(--book-link);text-decoration:none}a:hover{text-decoration:underline}
+.docs{display:flex;flex-direction:column;gap:2px;margin-bottom:16px}
+.docs a{padding:6px 10px;border-radius:6px;color:var(--book-fg)}.docs a.cur{background:var(--book-cur);font-weight:600}
+.toc summary{cursor:pointer;color:var(--book-muted);margin-bottom:6px}
+.toc ol{list-style:none;padding-left:0;margin:0}.toc ol ol{padding-left:14px}
+.toc li{margin:2px 0}.toc a{color:var(--book-fg)}
+h1,h2,h3,h4{line-height:1.25;margin:1.6em 0 .6em}h1{font-size:1.9em;margin-top:0}h2{font-size:1.45em;border-bottom:1px solid var(--book-line);padding-bottom:.3em}
+h2,h3,h4,[id]{scroll-margin-top:16px}
+code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--book-soft);padding:.15em .35em;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--book-soft);padding:12px 14px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+.table{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;font-size:14px}th,td{border:1px solid var(--book-line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--book-soft)}
+blockquote{margin:1em 0;padding:0 1em;color:var(--book-muted);border-left:4px solid var(--book-line)}
+hr{border:0;border-top:1px solid var(--book-line);margin:2em 0}
+/* узкий экран: оглавление — свернутым блоком над страницей (не скрыто), прокручиваются таблица и код, не вся страница */
+@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--book-line)}.toc{max-height:45vh;overflow:auto}main{padding:16px}}
+:focus-visible{outline:2px solid var(--book-link);outline-offset:2px}
+@media print{aside{display:none}body{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}a{color:inherit}h2,h3,h4{break-after:avoid}}
+
+.step-back{position:fixed;right:16px;bottom:16px;z-index:3;box-shadow:0 2px 8px #0003;padding:6px 12px;border:1px solid var(--book-line);border-radius:8px;background:var(--book-bg)}
+@media print{.step-back{display:none}}
+[hidden]{display:none!important}
+@media (scripting:none){details:has(:target)::details-content{content-visibility:visible;block-size:auto}}
+body{font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+main{width:100%;margin-inline:auto;padding:36px 5% 90px}
+aside{padding:22px 18px;font-size:14px}
+.docs a:first-child{font-size:17px;font-weight:700;margin-bottom:8px}
+.toc li{margin:8px 0}.toc>ol>li>a{font-weight:620}.toc ol ol{font-size:13px}
+main p,main>ul,main>ol{max-width:72ch}
+main li+li{margin-top:.45em}h2{margin-top:2.4em}h3{margin-top:2em}h4{font-size:1.15rem;margin-top:2.5em}
+.card{margin:36px 0 56px;padding:26px 30px;border:1px solid var(--book-line);border-radius:16px}
+.card:target{border-color:var(--book-link)}.card h4{font-size:1.35rem;line-height:1.35;margin-bottom:12px}
+.card .lead{font-size:17px;margin:20px 0}.card h5{font-size:1rem}
+.card .meta{line-height:2}.expect{margin:20px 0}.card details{margin:0;padding:14px 0}.examples{margin-top:18px}
+.kv,.kv div,.kv dd{min-width:0}.kv{grid-template-columns:minmax(0,1fr)}
+.flow{max-width:720px;margin:22px 0;overflow:auto}.flow svg{min-width:540px}
+.flow .act{fill:var(--book-cur);stroke:var(--book-link)}.flow text.on-act,.flow text.small.on-act,.flow .act+text{fill:var(--book-fg)}
+.flow figcaption{margin-top:8px;max-width:72ch}.states details.from{padding:12px 16px}
+.er{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}.er-t{padding:16px}
+.map-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}
+.map-tools button,.map-tools input{background:var(--book-bg);color:var(--book-fg);font:inherit;font-size:14px;border:1px solid var(--book-line);border-radius:8px;padding:8px 12px;max-width:100%}
+.map-tools button{cursor:pointer;min-width:38px}.map-tools button:hover{background:var(--book-cur)}
+.table{margin:18px 0 28px}table{width:100%;font-size:14px}td,th{padding:10px 12px;overflow-wrap:normal}th{font-weight:600}
+td{font-variant-numeric:tabular-nums}.expect td{white-space:nowrap}code{font-size:.875em}
+summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.sub,.operation small{color:var(--book-muted);font-size:14px}.operation small{display:block;font-size:13px;margin-top:4px}
+.jump{display:flex;flex-wrap:wrap;gap:12px 22px;margin:18px 0;font-size:14px;font-weight:550}
+.case-links{display:grid;gap:8px;margin-top:12px}
+.api aside{display:flex;flex-direction:column}.api .docs{flex-flow:row wrap;gap:4px;margin-bottom:12px}
+.api .docs a{font-size:13px;padding:4px 6px}.api .docs a:first-child{width:100%;font-size:17px}
+.routes{overflow:auto;min-height:180px;padding-right:6px}.filters{position:sticky;top:0;padding:10px 0;background:var(--book-soft);border-bottom:1px solid var(--book-line)}
+.filters input,.filters select{background:var(--book-bg);color:inherit;max-width:100%;border:1px solid var(--book-line);border-radius:6px;padding:8px;font:inherit}
+.filters input{width:100%;margin-bottom:8px}.filters span{margin-left:6px;font-size:13px}
+.routes details{margin-top:12px}.routes summary{font-weight:630;padding:6px 0;color:var(--book-fg)}
+.routes a{padding:8px 5px;display:flex;gap:8px;align-items:baseline;color:var(--book-fg);border-radius:5px}
+.routes a[aria-current]{background:var(--book-cur)}
+.verb{background:var(--book-cur);color:var(--book-link);font-size:13px;padding:3px 8px;border-radius:5px;font-weight:720;line-height:1.5}
+.verb.POST{color:var(--book-ok);background:var(--book-ok-bg)}.routes .verb{font-size:10px;min-width:44px;text-align:center;padding:2px 4px}
+.endpoint{display:flex;align-items:baseline;gap:10px;padding:14px;background:var(--book-soft);border:1px solid var(--book-line);border-radius:9px;margin:18px 0}
+.endpoint code{padding:0;font-size:15px}.operation h2{margin:10px 0;border:0;font-size:1.9em}.operation h3{margin-top:30px;font-size:19px}
+.operation details{padding:14px 0;border-top:1px solid var(--book-line)}.operation details details{margin-top:12px;padding:10px 0 4px 16px}
+.operation th,.operation td{border-width:0 0 1px}.operation table{min-width:510px}.operation td:nth-child(-n+2){width:23%}
+.operation pre{background:#16263b;color:#e2eeff;padding:18px;font:14px/1.6 ui-monospace,monospace}
+.operation+.operation{border-top:1px solid var(--book-line);padding-top:32px;margin-top:36px}
+.operation[hidden]+.operation{border-top:0;padding:0;margin:0}
+.operation:focus-visible{outline:0}.operation:focus-visible h2{color:var(--book-link)}
+@media(max-width:860px){main{padding:22px 16px 64px}.card{padding:20px 14px}.api .routes{height:34vh}.operation h2{font-size:1.5em}.endpoint code{font-size:13px}}
+@media print{.api aside,.map-tools{display:none}.operation[hidden],.reference[hidden]{display:block!important}.flow svg{min-width:0}.table{overflow:visible;max-height:none}.operation table{min-width:0}}
+
+.theme{display:flex;flex:none;margin-bottom:16px;border:1px solid var(--book-line);border-radius:8px;overflow:hidden}
+.theme button{flex:auto;border:0;border-left:1px solid var(--book-line);background:var(--book-bg);color:var(--book-fg);font:inherit;font-size:12.5px;padding:6px 4px;cursor:pointer}
+.theme button:first-child{border-left:0}.theme button:hover,.theme button[aria-pressed=true]{background:var(--book-cur)}
+.theme button[aria-pressed=true]{font-weight:650}.theme button:focus-visible{outline-offset:-3px}
+@media(max-width:860px){.theme{max-width:340px}}
+</style>
+</head>
+<body>
+<aside>
+<nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc cur" href="processes.html">Процессы через события</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
+
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#process-caseopened">CaseOpened</a><li><a href="#process-taskadded">TaskAdded</a><li><a href="#process-taskcancelled">TaskCancelled</a><li><a href="#process-tasktaken">TaskTaken</a><li><a href="#process-caseclosed">CaseClosed</a><li><a href="#process-unitcreated">UnitCreated</a><li><a href="#process-unitattached">UnitAttached</a><li><a href="#process-lotshipped">LotShipped</a><li><a href="#process-meterread">MeterRead</a><li><a href="#process-paymenttried">PaymentTried</a><li><a href="#process-incoming">Сообщения других систем</a></li></ol></details>
+</aside>
+<main>
+<!-- Сгенерировано из модели (tsp/), profile.yaml и подписок в go/impl/ командой specscript render / gen. Не редактировать. --><h1 id="процессы-через-события">Процессы через события</h1>
+<p>Путь от команды через событие к следующей команде. Это связи, возможные по модели и профилю; была ли доставка на самом деле, здесь не показано.</p>
+<h2 id="process-caseopened"><a id="caseopened"></a>CaseOpened</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#open"><code>Case.Open</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: <a href="model.html?step=process-caseopened&amp;show=Case.Open#fsm-Case-create-0">создание → Open</a>, Link: <a href="model.html?step=process-caseopened&amp;show=Case.Open#fsm-Link-create-0">создание → Active</a> (при условии)</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-caseopened&amp;show=kno_case,case_unit_ids,link#er-map"><code>kno_case</code>, <code>case_unit_ids</code>, <code>link</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#openwithtasks"><code>Case.OpenWithTasks</code></a><ul>
+<li>роли: System</li>
+<li>переходы: <a href="model.html?step=process-caseopened&amp;show=Case.OpenWithTasks#fsm-Case-create-1">создание → Open</a>, Task: <a href="model.html?step=process-caseopened&amp;show=Case.OpenWithTasks#fsm-Task-create-9">создание → New</a> (на каждый элемент списка)</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-caseopened&amp;show=kno_case,case_unit_ids,task#er-map"><code>kno_case</code>, <code>case_unit_ids</code>, <code>task</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.case</code> — сообщение <code>CaseOpened</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-taskadded"><a id="taskadded"></a>TaskAdded</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#addtask"><code>Case.AddTask</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: Task: <a href="model.html?step=process-taskadded&amp;show=Case.AddTask#fsm-Task-create-0">создание → New</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-taskadded&amp;show=task#er-map"><code>task</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#addtasktaken"><code>Case.AddTaskTaken</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: Task: <a href="model.html?step=process-taskadded&amp;show=Case.AddTaskTaken#fsm-Task-create-1">создание → New</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-taskadded&amp;show=task#er-map"><code>task</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#plan"><code>Case.Plan</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: Task: <a href="model.html?step=process-taskadded&amp;show=Case.Plan#fsm-Task-create-3">создание → New</a>, Task: <a href="model.html?step=process-taskadded&amp;show=Case.Plan#fsm-Task-create-4">создание → New</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-taskadded&amp;show=task#er-map"><code>task</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#escalate"><code>Case.Escalate</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: Task: <a href="model.html?step=process-taskadded&amp;show=Case.Escalate#fsm-Task-create-6">создание → New</a>, Task: <a href="model.html?step=process-taskadded&amp;show=Case.Escalate#fsm-Task-create-7">создание → New</a>, Link: <a href="model.html?step=process-taskadded&amp;show=Case.Escalate#fsm-Link-create-2">создание → Active</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-taskadded&amp;show=task,link#er-map"><code>task</code>, <code>link</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#split"><code>Case.Split</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: Task: <a href="model.html?step=process-taskadded&amp;show=Case.Split#fsm-Task-create-8">создание → New</a>, Link: <a href="model.html?step=process-taskadded&amp;show=Case.Split#fsm-Link-create-3">создание → Active</a> (при условии)</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-taskadded&amp;show=task,link#er-map"><code>task</code>, <code>link</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#openwithtasks"><code>Case.OpenWithTasks</code></a><ul>
+<li>роли: System</li>
+<li>переходы: <a href="model.html?step=process-taskadded&amp;show=Case.OpenWithTasks#fsm-Case-create-1">создание → Open</a>, Task: <a href="model.html?step=process-taskadded&amp;show=Case.OpenWithTasks#fsm-Task-create-9">создание → New</a> (на каждый элемент списка)</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-taskadded&amp;show=kno_case,case_unit_ids,task#er-map"><code>kno_case</code>, <code>case_unit_ids</code>, <code>task</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#plantasks"><code>Case.PlanTasks</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: Task: <a href="model.html?step=process-taskadded&amp;show=Case.PlanTasks#fsm-Task-create-10">создание → New</a> (на каждый элемент списка)</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-taskadded&amp;show=task#er-map"><code>task</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#repeattasks"><code>Case.RepeatTasks</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: Task: <a href="model.html?step=process-taskadded&amp;show=Case.RepeatTasks#fsm-Task-create-11">создание → New</a> (на каждый элемент списка)</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-taskadded&amp;show=task#er-map"><code>task</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.task</code> — сообщение <code>TaskAdded</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-taskcancelled"><a id="taskcancelled"></a>TaskCancelled</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#cancel"><code>Task.Cancel</code></a><ul>
+<li>вызывается из <a href="model.html#close"><code>Case.Close</code></a></li>
+<li>роли: System</li>
+<li>переходы: <a href="model.html?step=process-taskcancelled&amp;show=Task.Cancel#fsm-Task-edge-1">New → Cancelled</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-taskcancelled&amp;show=task#er-map"><code>task</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.task</code> — сообщение <code>TaskCancelled</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-tasktaken"><a id="tasktaken"></a>TaskTaken</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#addtasktaken"><code>Case.AddTaskTaken</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: Task: <a href="model.html?step=process-tasktaken&amp;show=Case.AddTaskTaken#fsm-Task-create-1">создание → New</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-tasktaken&amp;show=task#er-map"><code>task</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.task</code> — сообщение <code>TaskTaken</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-caseclosed"><a id="caseclosed"></a>CaseClosed</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#close"><code>Case.Close</code></a><ul>
+<li>роли: Clerk</li>
+<li>вызывает в той же транзакции: <a href="model.html#cancel"><code>Task.Cancel</code></a></li>
+<li>переходы: <a href="model.html?step=process-caseclosed&amp;show=Case.Close#fsm-Case-edge-0">Open → Closed</a>, Task: <a href="model.html?step=process-caseclosed&amp;show=Task.Cancel#fsm-Task-edge-1">New → Cancelled</a> (на каждый элемент списка)</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-caseclosed&amp;show=kno_case,task#er-map"><code>kno_case</code>, <code>task</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.case</code> — сообщение <code>CaseClosed</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-unitcreated"><a id="unitcreated"></a>UnitCreated</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#createunit"><code>Unit.CreateUnit</code></a><ul>
+<li>роли: Clerk</li>
+<li>вызывает в той же транзакции: <a href="model.html#attachunit"><code>Case.AttachUnit</code></a></li>
+<li>переходы: <a href="model.html?step=process-unitcreated&amp;show=Unit.CreateUnit#fsm-Unit-create-0">создание → Active</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-unitcreated&amp;show=unit,case_unit_ids#er-map"><code>unit</code>, <code>case_unit_ids</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.unit</code> — сообщение <code>UnitCreated</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-unitattached"><a id="unitattached"></a>UnitAttached</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#attachunit"><code>Case.AttachUnit</code></a><ul>
+<li>вызывается из <a href="model.html#createunit"><code>Unit.CreateUnit</code></a></li>
+<li>роли: System</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-unitattached&amp;show=case_unit_ids#er-map"><code>case_unit_ids</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.case</code> — сообщение <code>UnitAttached</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-lotshipped"><a id="lotshipped"></a>LotShipped</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#ship"><code>Lot.Ship</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: <a href="model.html?step=process-lotshipped&amp;show=Lot.Ship#fsm-Lot-edge-0">Open → Shipped</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-lotshipped&amp;show=lot#er-map"><code>lot</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.lot</code> — сообщение <code>LotShipped</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-meterread"><a id="meterread"></a>MeterRead</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#read"><code>Meter.Read</code></a><ul>
+<li>роли: Clerk</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-meterread&amp;show=meter,meter_marks#er-map"><code>meter</code>, <code>meter_marks</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#report"><code>Meter.Report</code></a><ul>
+<li>вызывается сообщением темы <code>gateway.readings</code></li>
+<li>роли: System</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-meterread&amp;show=meter#er-map"><code>meter</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.meter</code> — сообщение <code>MeterRead</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-paymenttried"><a id="paymenttried"></a>PaymentTried</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#try"><code>Payment.Try</code></a><ul>
+<li>роли: Clerk</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-paymenttried&amp;show=payment#er-map"><code>payment</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#reject"><code>Payment.Reject</code></a><ul>
+<li>роли: Clerk</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-paymenttried&amp;show=payment_history,payment#er-map"><code>payment_history</code>, <code>payment</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.payment</code> — сообщение <code>PaymentTried</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-incoming"><a id="сообщения-других-систем"></a>Сообщения других систем</h2>
+<ul>
+<li><strong>Тема Kafka</strong> <code>gateway.readings</code> — сообщение <code>ReadingArrived</code>, группа <code>lab</code>, отказы — в <code>gateway.readings.lab-errors</code><ul>
+<li>выполняет <a href="model.html#report"><code>Meter.Report</code></a><ul>
+<li>пишет в таблицы: <a href="schema.html?step=process-incoming&amp;show=meter#er-map"><code>meter</code></a></li>
+<li>события: <a href="#process-meterread">MeterRead</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>Тема Kafka</strong> <code>registry.meter</code> — сообщение <code>MeterRegistered</code>, группа <code>lab</code><ul>
+<li>выполняет <a href="model.html#importmeter"><code>Meter.ImportMeter</code></a><ul>
+<li>переходы: <a href="model.html?step=process-incoming&amp;show=Meter.ImportMeter#fsm-Meter-create-1">создание → Active</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-incoming&amp;show=meter,meter_marks#er-map"><code>meter</code>, <code>meter_marks</code></a></li>
+<li>событий не записывает — путь здесь кончается</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+</main>
+<script>if(matchMedia('(max-width:860px)').matches)document.querySelectorAll('details.toc').forEach(d=>d.open=false);
+addEventListener('beforeprint',()=>document.querySelectorAll('main details:not([open])').forEach(d=>{d.open=true;d.dataset.print='1'}));
+addEventListener('afterprint',()=>document.querySelectorAll('main details[data-print]').forEach(d=>{d.open=false;delete d.dataset.print}))</script>
+
+<script>
+{
+  const all=s=>[...document.querySelectorAll(s)].filter(x=>!x.closest('.erd'));
+  const places='a,button,summary,input,select';
+  addEventListener('click',e=>{
+    const a=e.target.closest?.('a[href]');
+    if(!a||typeof a.href!=='string'||a.href.split('#')[0]===location.href.split('#')[0])return;
+    const view={y:scrollY,open:all('details').map(d=>+d.open).join(''),zoom:all('.states').map(b=>b.dataset.zoom||''),
+      map:all('.concept-map').map(m=>m.classList.contains('actual')),
+      form:all('input,select').map(x=>x.type==='checkbox'?x.checked:x.value),
+      focus:[...document.querySelectorAll(places)].indexOf(a)};
+    dispatchEvent(new CustomEvent('book-save',{detail:view}));
+    history.replaceState({view},'');
+  },true);
+  addEventListener('load',()=>{
+    const view=history.state?.view;
+    if(!view)return;
+    all('details').forEach((d,i)=>{d.open=view.open[i]==='1'});
+    all('.states').forEach((b,i)=>{if(view.zoom[i])b.dataset.zoom=view.zoom[i];else delete b.dataset.zoom});
+    all('.concept-map').forEach((m,i)=>{if(view.map[i]!==m.classList.contains('actual'))m.previousElementSibling.querySelector('button').click()});
+    const touched=new Set();
+    all('input,select').forEach((x,i)=>{
+      const v=view.form[i],key=x.type==='checkbox'?'checked':'value';
+      if(v===undefined||x[key]===v)return;
+      x[key]=v;touched.add(x);
+    });
+    for(const x of touched)x.dispatchEvent(new Event(x.type==='search'?'input':'change',{bubbles:true}));
+    dispatchEvent(new CustomEvent('book-restore',{detail:view}));
+    // после переходов по якорю, которые страница откладывает на кадр
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      document.querySelectorAll(places)[view.focus]?.focus({preventScroll:true});
+      scrollTo(0,view.y);
+      dispatchEvent(new CustomEvent('book-place',{detail:view}));
+    }));
+  });
+}</script>
+</body>
+</html>

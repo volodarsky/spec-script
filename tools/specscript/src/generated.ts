@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 
 // новый файл в out/ — и сюда: иначе упадёт generated.test.ts
-const OUT = /^out\/(README\.md|api\.md|model\.md|scenarios\.md|schema\.md|model\.ir\.json|model\.rel\.json|html\/[^/]+\.html)$/;
+const OUT = /^out\/(README\.md|api\.md|model\.md|processes\.md|scenarios\.md|schema\.md|model\.ir\.json|model\.rel\.json|html\/[^/]+\.html)$/;
 export const isGenerated = (f: string) => !/\/\.[^/]*$/.test(f) && (OUT.test(f) || /(^|\/)zz_[^/]*$/.test(f) || /\/third_party\/specscript\//.test(f));
 
 export function generatedFiles(roots: string[]): string[] {

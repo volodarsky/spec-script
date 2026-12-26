@@ -179,6 +179,8 @@ main tr:has(a:target),main h4:target{background:var(--book-cur)}
 @media(max-width:860px){.model-search nav{max-height:42vh;overflow:auto}}
 @media print{.model-search{display:none}}
 
+.step-back{position:fixed;right:16px;bottom:16px;z-index:3;box-shadow:0 2px 8px #0003;padding:6px 12px;border:1px solid var(--book-line);border-radius:8px;background:var(--book-bg)}
+@media print{.step-back{display:none}}
 [hidden]{display:none!important}
 @media (scripting:none){details:has(:target)::details-content{content-visibility:visible;block-size:auto}}
 body{font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -236,7 +238,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </head>
 <body>
 <aside>
-<nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc cur" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div><section class="model-search" role="search" aria-label="Поиск по модели" hidden>
+<nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc cur" href="model.html">Модель системы</a><a class="doc" href="processes.html">Процессы через события</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div><section class="model-search" role="search" aria-label="Поиск по модели" hidden>
 <label for="model-query">Поиск по модели</label>
 <div><input type="search" id="model-query" placeholder="Название или код" aria-controls="model-results" autocomplete="off">
 <button type="button" aria-label="Сбросить поиск" hidden>×</button></div>
@@ -7656,6 +7658,9 @@ for(const box of document.querySelectorAll('.states')){
   }
   bar.addEventListener('change',filter);
   bar.querySelector('button').addEventListener('click',()=>{for(const x of fields)if(x.type==='checkbox')x.checked=false;else x.value='';filter()});
+  // пришли из шага процесса: на полной схеме выделен переход его команды
+  const asked=new URLSearchParams(location.search).get('show'),own=bar.querySelector('[data-filter=op]');
+  if(asked&&own&&box.contains(document.getElementById(location.hash.slice(1)))&&[...own.options].some(o=>o.value===asked))own.value=asked;
   bar.hidden=false;filter();
 }
 // возврат «назад» загружает страницу заново: карточку из адреса раскрываем сами, не полагаясь на браузер
@@ -7722,6 +7727,15 @@ for(const a of document.querySelectorAll('main a[href^="schema.html#t-"]')){
 }
 </script>
 <script>
+{
+  const step=new URLSearchParams(location.search).get('step');
+  if(/^process-[\w-]+$/.test(step||'')){
+    const a=document.createElement('a');
+    a.className='step-back';a.href='processes.html#'+step;a.textContent='← К шагу процесса';
+    document.querySelector('main').prepend(a);
+  }
+}
+
 {
   const all=s=>[...document.querySelectorAll(s)].filter(x=>!x.closest('.erd'));
   const places='a,button,summary,input,select';

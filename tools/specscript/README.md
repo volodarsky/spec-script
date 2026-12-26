@@ -49,7 +49,7 @@ Go-код — в каталоге `go/`; другой — `project.goDir: vet-se
 | `storage.schema, naming, audit, versionColumn, comments, onDelete` | схема, имена объектов, служебные колонки, комментарии, ON DELETE | [база](docs/storage.md#база-по-регламенту-схема-имена-служебные-колонки-комментарии) |
 | `storage.keys` | `bigint` — числовые ключи из базы | [ключи](docs/storage.md#ключи-числовые-uuid-свой-ключ-суррогатный-ключ) |
 | `storage.idPrefix` | префикс id в сценариях: `{ Appointment: appt }` → `appt_1` | [id в сценариях](docs/model.md#id-в-сценариях-и-образцах-агрегат_число) |
-| `render: { html: true }` | книга в `out/html/` (`index.html`, `model.html`, `scenarios.html`, `schema.html`, `api.html`): поиск по сценариям, переходы статусов и карта связей с масштабированием, справочник HTTP с фильтром по методу и поиском по пути, роли и коду ошибки. Страницы работают без сети. Публикуйте готовый HTML: в `*.md` остаётся исходный текст Mermaid. | [как читать](#как-читать-схемы) |
+| `render: { html: true }` | книга в `out/html/` (`index.html`, `model.html`, `scenarios.html`, `schema.html`, `api.html`, `processes.html`): поиск по сценариям, переходы статусов и карта связей с масштабированием, справочник HTTP с фильтром по методу и поиском по пути, роли и коду ошибки. Страницы работают без сети. Публикуйте готовый HTML: в `*.md` остаётся исходный текст Mermaid. | [как читать](#как-читать-схемы) |
 | `render: { tokens, css }` | стили проекта в книге, файл или список от корня проекта: `tokens` — стили приложения (берутся переменные и шрифты), `css` — стили, написанные для книги | [тема и стили](#тема-и-стили-проекта) |
 | `project.lang` | язык читаемого вида (HTML: `lang`, подписи меню), по умолчанию `ru`; тексты ответов 400 — `specrt.Messages` (у ответа — `reason`: клиент показывает свой текст) | — |
 | `errors.builtinLabels` | подписи встроенных ошибок: `{ AlreadyExists: Запись уже есть }` — в книге сценариев, `out/api.md`, Go и клиенте TypeScript | [встроенные ошибки](docs/model.md#встроенные-ошибки) |
@@ -111,7 +111,7 @@ specscript evolve --impl <имя>   # пустая миграция для св�
                                  #   (pg.Migrations, pg.Migrate) — storage.migrations: { embed: true }, по умолчанию нет
 specscript seed <файл> --write <имя>  # начальные строки справочников (YAML или CSV) — миграцией INSERT … ON CONFLICT DO NOTHING
 specscript vendor-runtime        # рантайм Go — копией в go/third_party/specscript: сборка сервиса без node_modules (--off — обратно)
-specscript render                # читаемый вид: out/README.md → model.md, scenarios.md, schema.md, api.md; при render.html — и out/html/
+specscript render                # читаемый вид: out/README.md → model.md, scenarios.md, schema.md, api.md, processes.md; при render.html — и out/html/
 specscript render --matrix <каталог> [--report-dir <каталог>]  # ещё и копия книги с отметками прогонов e2e на схемах статусов и таблиц (docs/e2e.md)
 specscript coverage --conditions [--operation X.Y] [--role R] [--missing] [--base ревизия] [--json]  # исходы условий и их частей
 specscript coverage --mcdc [--operation X.Y] [--role R] [--missing] [--matrix каталог] [--json]  # какая часть условия сама меняет его итог
@@ -159,6 +159,8 @@ render:
 - После правки CSS выполните `npm run render`.
 
 ### Как читать схемы
+
+`out/processes.md` (если в модели есть события) — путь каждого события: какая команда его записывает, в какую тему оно уходит или какой код проекта его берёт и какую команду выполняет дальше. Названы граница транзакции, круги и звенья, о которых модель не знает. В HTML от шага можно перейти к автомату с выделенным переходом и к схеме с выделенными таблицами — и вернуться. Это возможные связи; подтверждения доставки здесь нет.
 
 При `render: { html: true }` откройте `out/html/index.html`. Страницы работают локально без подключения к сети.
 

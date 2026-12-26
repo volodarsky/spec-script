@@ -296,6 +296,9 @@ for(const box of document.querySelectorAll('.states')){
   }
   bar.addEventListener('change',filter);
   bar.querySelector('button').addEventListener('click',()=>{for(const x of fields)if(x.type==='checkbox')x.checked=false;else x.value='';filter()});
+  // пришли из шага процесса: на полной схеме выделен переход его команды
+  const asked=new URLSearchParams(location.search).get('show'),own=bar.querySelector('[data-filter=op]');
+  if(asked&&own&&box.contains(document.getElementById(location.hash.slice(1)))&&[...own.options].some(o=>o.value===asked))own.value=asked;
   bar.hidden=false;filter();
 }
 // возврат «назад» загружает страницу заново: карточку из адреса раскрываем сами, не полагаясь на браузер
@@ -307,6 +310,18 @@ if(location.hash){
   for(let d=target?.closest('details');d;d=d.parentElement.closest('details'))if(!d.open){d.open=true;closed=true}
   if(closed)target.scrollIntoView();
 }`;
+
+// Ссылка обратно к шагу процесса (processes.html), из которого открыта страница
+export const STEP_JS = `
+{
+  const step=new URLSearchParams(location.search).get('step');
+  if(/^process-[\\w-]+$/.test(step||'')){
+    const a=document.createElement('a');
+    a.className='step-back';a.href='processes.html#'+step;a.textContent='← К шагу процесса';
+    document.querySelector('main').prepend(a);
+  }
+}
+`;
 
 // Возврат «назад» с другой страницы: раскрытые разделы, масштаб, фильтры, фокус и место — как были. Вид записывается в
 // запись истории при уходе по ссылке; схема таблиц (er-map.ts) хранит свою часть сама.
@@ -349,6 +364,8 @@ export const VIEW_JS = `
 
 // scripting: none — после «назад» Chrome не всегда раскрывает блок, где цель адреса; со скриптом страница раскрывает его сама
 export const READER_CSS = `
+.step-back{position:fixed;right:16px;bottom:16px;z-index:3;box-shadow:0 2px 8px #0003;padding:6px 12px;border:1px solid var(--book-line);border-radius:8px;background:var(--book-bg)}
+@media print{.step-back{display:none}}
 [hidden]{display:none!important}
 @media (scripting:none){details:has(:target)::details-content{content-visibility:visible;block-size:auto}}
 body{font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}

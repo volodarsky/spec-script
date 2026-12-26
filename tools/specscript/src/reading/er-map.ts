@@ -105,6 +105,8 @@ for(const box of document.querySelectorAll('.erd')){
   const search=document.createElement('input');search.type='search';search.placeholder='Таблица или поле';
   search.setAttribute('aria-label','Поиск таблицы или поля');bar.append(search);
   let keys=false,zoom=0,selected;
+  // пришли из шага процесса: выделены его таблицы; раскрыли и закрыли таблицу — снова они
+  const asked=(new URLSearchParams(location.search).get('show')||'').split(','),shown=cards.filter(c=>asked.includes(c.name));
   const button=(label,fn)=>{
     const b=document.createElement('button');b.type='button';b.textContent=label;
     b.addEventListener('click',()=>fn(b));bar.append(b);return b;
@@ -155,7 +157,8 @@ for(const box of document.querySelectorAll('.erd')){
       c.node.classList.toggle('dim',!!matches.length&&!related.has(c));
       c.node.classList.toggle('chosen',matches.includes(c));
     }
-    if(matches.length===1){
+    if(matches===shown&&shown.length)info.textContent='Таблицы шага — '+shown.map(c=>c.name).join(', ');
+    else if(matches.length===1){
       const c=matches[0],a=document.createElement('a');
       const owners=document.getElementById('er-'+c.name)?.querySelector('.er-owners');
       if(owners)info.append(owners.cloneNode(true));
@@ -179,7 +182,7 @@ for(const box of document.querySelectorAll('.erd')){
     if(open&&!zoom&&pane.clientWidth<width*.82)zoom=1;
     draw();
     pane.scrollBy(c.link.getBoundingClientRect().left-old.left,c.link.getBoundingClientRect().top-old.top);
-    focus(open?[c]:[]);
+    focus(open?[c]:shown);
     if(location.hash!=='#erd-'+c.name||!open)history.replaceState(null,'',open?'#erd-'+c.name:'#er-map');
     if(open)c.link.scrollIntoView({block:'nearest',inline:'nearest'});
   }
@@ -203,10 +206,10 @@ for(const box of document.querySelectorAll('.erd')){
     box.append(...copy.childNodes,more);info.append(box);
   });
   const matches=()=>cards.filter(c=>c.node.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));
-  search.addEventListener('input',()=>focus(search.value.trim()?matches():[]));
+  search.addEventListener('input',()=>focus(search.value.trim()?matches():shown));
   search.addEventListener('keydown',e=>{if(e.key==='Enter'&&matches().length)toggle(matches()[0],true)});
   const keysOnly=button('Только ключи',b=>{keys=!keys;b.textContent=keys?'Все поля':'Только ключи';draw()});
-  button('Свернуть всё',()=>{for(const c of cards)c.open=false;selected=undefined;search.value='';zoom=0;focus([]);draw();pane.scrollTo(0,0);history.replaceState(null,'','#er-map')});
+  button('Свернуть всё',()=>{for(const c of cards)c.open=false;selected=undefined;search.value='';zoom=0;focus(shown);draw();pane.scrollTo(0,0);history.replaceState(null,'','#er-map')});
   function scale(f){
     zoom=Math.max(.35,Math.min(3,svg.clientWidth/width*f));draw();
     selected?.link.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -256,10 +259,10 @@ for(const box of document.querySelectorAll('.erd')){
     for(const c of cards)c.open=s.open.includes(c.name);
     if(keys!==s.keys)keysOnly.click();
     zoom=s.zoom;search.value=s.query;selected=cards.find(c=>c.name===s.selected);
-    draw();focus(selected?[selected]:s.query?matches():[]);
+    draw();focus(selected?[selected]:s.query?matches():shown);
     if(s.picked)[...svg.querySelectorAll('.erd-col')].find(a=>a.getAttribute('href')===s.picked)?.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
   });
   addEventListener('book-place',e=>{if(e.detail.er)pane.scrollTo(e.detail.er.x,e.detail.er.y)});
-  draw();addEventListener('load',openLink);addEventListener('hashchange',openLink);
+  draw();if(shown.length)focus(shown);addEventListener('load',openLink);addEventListener('hashchange',openLink);
 }
 `;

@@ -94,6 +94,8 @@ details pre{white-space:pre-wrap;font-size:12px}
 @media (max-width:860px){.kv div{grid-template-columns:1fr}.numbers{grid-template-columns:1fr}.numbers div+div{border-left:0;border-top:1px solid var(--book-line)}}
 @media print{.search,.examples{display:none}.card{break-inside:avoid-page}}
 
+.step-back{position:fixed;right:16px;bottom:16px;z-index:3;box-shadow:0 2px 8px #0003;padding:6px 12px;border:1px solid var(--book-line);border-radius:8px;background:var(--book-bg)}
+@media print{.step-back{display:none}}
 [hidden]{display:none!important}
 @media (scripting:none){details:has(:target)::details-content{content-visibility:visible;block-size:auto}}
 body{font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -151,7 +153,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </head>
 <body>
 <aside>
-<nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc cur" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
+<nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="processes.html">Процессы через события</a><a class="doc cur" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
 
 <details class="toc" open><summary>Разделы</summary><ol><li><a href="#ch-case">1. Заявки с числовыми ключами</a><ol><li><a href="#ch-case-main">1.1. Основное</a></li></ol></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a><ol><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a></li></ol></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a><ol><li><a href="#ch-label-label">3.1. Метки</a></li></ol></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a><ol><li><a href="#ch-lot-lot">4.1. Партия груза</a></li></ol></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a><ol><li><a href="#ch-meter-meter">5.1. Счётчик</a></li></ol></li><li><a href="#ch-payment">6. Необязательная структура</a><ol><li><a href="#ch-payment-payment">6.1. Платёж</a></li></ol></li><li><a href="#ch-probe">7. Сверка условий — симулятор, Go в памяти, Postgres</a><ol><li><a href="#ch-probe-probe">7.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a></li></ol></li><li><a href="#ch-sim">8. Сверка симулятора и Go — вызовы и параметры</a><ol><li><a href="#ch-sim-sim">8.1. Параметры, которые читает модель, и вызовы фабрики</a></li></ol></li></ol></details>
 </aside>

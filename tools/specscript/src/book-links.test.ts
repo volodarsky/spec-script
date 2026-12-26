@@ -12,7 +12,7 @@ function links(pages: Map<string, string>): { total: number; broken: string[] } 
   for (const [f, s] of pages) for (const m of s.matchAll(/\shref="([^"]*)"/g)) {
     const href = plain(m[1]), cut = href.indexOf('#');
     if (cut < 0 || /^\w+:/.test(href)) continue;
-    const to = cut ? normalize(join(dirname(f), href.slice(0, cut))) : f, at = href.slice(cut + 1), have = ids.get(to);
+    const to = cut ? normalize(join(dirname(f), href.slice(0, cut).replace(/\?.*$/, ''))) : f, at = href.slice(cut + 1), have = ids.get(to);
     total++;
     if (!have || at && !have.has(at) && !have.has(decodeURIComponent(at))) broken.push(`${f}: ${href}`);
   }

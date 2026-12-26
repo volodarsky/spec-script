@@ -329,6 +329,37 @@ async function checkBook() {
       return !document.fullscreenElement && top >= -5 && top < innerHeight;
     });
   }
+  // Процессы: шаг → переход на полном автомате → обратно; шаг → таблицы на схеме, раскрытие полей, обратно. С клавиатуры
+  for (const reader of [page, mobile]) {
+    const fits = async () => assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth), reader.url());
+    const enter = async link => { await link.focus(); await reader.keyboard.press('Enter'); };
+    const back = async () => { await enter(reader.getByRole('link', { name: '← К шагу процесса' })); await reader.waitForURL(/processes\.html#process-taskadded$/); };
+    await reader.goto(file(lab, 'processes') + '#process-taskadded');
+    await fits();
+    const step = reader.locator('li').filter({ has: reader.locator('a[href*="step=process-taskadded&show=Case.OpenWithTasks#"]') }).first();
+    await enter(step.locator('a[href*="#fsm-Case-create-"]'));
+    await reader.waitForURL(/model\.html\?step=/);
+    const states = reader.locator('.states').filter({ has: reader.locator('.fsm[aria-label="Все статусы Case"]') });
+    assert.equal(await states.locator('[data-filter=op]').inputValue(), 'Case.OpenWithTasks');
+    assert.equal(await states.locator('.fsm-path.on').count(), 1);
+    await visible(reader.locator('.lane:target'));
+    await fits();
+    await back();
+    await enter(step.locator('a[href^="schema.html"]'));
+    await reader.waitForURL(/schema\.html\?step=/);
+    const chosen = () => reader.locator('.erd-node.chosen').evaluateAll(xs => xs.map(x => x.dataset.table).sort());
+    assert.deepEqual(await chosen(), ['case_unit_ids', 'kno_case', 'task']);
+    await fits();
+    await enter(reader.locator('#erd-task > a'));
+    assert.deepEqual(await chosen(), ['task']);
+    await visible(reader.locator('#erd-task .erd-fields'));
+    await enter(reader.locator('#erd-task > a'));
+    assert.deepEqual(await chosen(), ['case_unit_ids', 'kno_case', 'task']);
+    await back();
+    // чужой адрес в запросе ссылкой не становится
+    await reader.goto(file(lab, 'model') + '?step=javascript:alert(1)');
+    assert.equal(await reader.locator('.step-back').count(), 0);
+  }
   // Тема: по системе, выбор действует сразу, на других страницах и после перезагрузки; стили проекта — в обеих темах
   for (const reader of [page, mobile]) {
     const look = () => reader.evaluate(() => { const s = getComputedStyle(document.body), a = getComputedStyle(document.querySelector('main a')); return [document.documentElement.dataset.theme, s.backgroundColor, s.color, a.color].join(' '); });
@@ -338,7 +369,7 @@ async function checkBook() {
     assert.equal(await look(), DARK + ' rgb(111, 207, 192)');
     await reader.getByRole('button', { name: 'Светлая' }).click();
     assert.equal(await look(), LIGHT + ' rgb(31, 122, 109)');
-    for (const next of ['index', 'scenarios', 'schema', 'api', 'model']) {
+    for (const next of ['index', 'scenarios', 'schema', 'api', 'processes', 'model']) {
       await reader.goto(file(vet, next));
       assert.ok((await look()).startsWith(LIGHT), next);
       assert.ok(await reader.locator('.theme').evaluate(el => el.clientHeight >= el.scrollHeight && el.scrollWidth <= el.clientWidth), next);

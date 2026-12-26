@@ -56,6 +56,8 @@ hr{border:0;border-top:1px solid var(--book-line);margin:2em 0}
 :focus-visible{outline:2px solid var(--book-link);outline-offset:2px}
 @media print{aside{display:none}body{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}a{color:inherit}h2,h3,h4{break-after:avoid}}
 
+.step-back{position:fixed;right:16px;bottom:16px;z-index:3;box-shadow:0 2px 8px #0003;padding:6px 12px;border:1px solid var(--book-line);border-radius:8px;background:var(--book-bg)}
+@media print{.step-back{display:none}}
 [hidden]{display:none!important}
 @media (scripting:none){details:has(:target)::details-content{content-visibility:visible;block-size:auto}}
 body{font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -126,7 +128,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </head>
 <body class="api">
 <aside>
-<nav class="docs"><a class="doc" href="index.html">vetclinic: документация</a><a class="doc cur" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
+<nav class="docs"><a class="doc" href="index.html">vetclinic: документация</a><a class="doc cur" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="processes.html">Процессы через события</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
 <a href="#http-api">Справочник и схемы</a><nav class="routes" aria-label="Операции HTTP"><div class="filters" hidden>
 <input type="search" aria-label="Поиск по названию, пути, роли или коду ошибки" placeholder="Название, путь, роль, ошибка">
 <select aria-label="Метод"><option value="">Все методы</option><option>GET</option><option>POST</option></select>

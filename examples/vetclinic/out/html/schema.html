@@ -125,6 +125,8 @@ hr{border:0;border-top:1px solid var(--book-line);margin:2em 0}
 .er{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin:12px 0}.er-t{border:1px solid var(--book-line);border-radius:8px;padding:8px 10px}
 .er-t details{font-size:13px;margin:4px 0}.er-t details p{margin:4px 0 0}.er-t li:target{background:var(--book-cur)}.er-t h5{margin:0 0 6px}.er-t ul{margin:0;padding-left:16px;font-size:13px}.er-t p{margin:6px 0 0;font-size:13px}.er-t:target{outline:2px solid var(--book-link, #3b82f6)}
 
+.step-back{position:fixed;right:16px;bottom:16px;z-index:3;box-shadow:0 2px 8px #0003;padding:6px 12px;border:1px solid var(--book-line);border-radius:8px;background:var(--book-bg)}
+@media print{.step-back{display:none}}
 [hidden]{display:none!important}
 @media (scripting:none){details:has(:target)::details-content{content-visibility:visible;block-size:auto}}
 body{font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -195,7 +197,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </head>
 <body>
 <aside>
-<nav class="docs"><a class="doc" href="index.html">vetclinic: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc cur" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
+<nav class="docs"><a class="doc" href="index.html">vetclinic: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="processes.html">Процессы через события</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc cur" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
 
 <details class="toc" open><summary>Разделы</summary><ol><li><a href="#содержание">Содержание</a><li><a href="#t-dict_breed">1. dict_breed — Порода — Breed</a><li><a href="#t-dict_service">2. dict_service — Услуга — PriceItem</a><li><a href="#t-dict_diagnosis">3. dict_diagnosis — Диагноз — Diagnosis</a><li><a href="#t-dict_vaccine">4. dict_vaccine — Вакцина — Vaccine</a><li><a href="#t-staff">5. staff — Сотрудник — Staff</a><li><a href="#t-owner">6. owner — Владелец — Owner</a><li><a href="#t-invoice">7. invoice — Счёт — Invoice</a><li><a href="#t-invoice_lines">8. invoice_lines — Счёт: список «строки» — Invoice.lines</a><li><a href="#t-invoice_payments">9. invoice_payments — Счёт: список «платежи» — Invoice.payments</a><li><a href="#t-visit">10. visit — Приём — Visit</a><li><a href="#t-visit_prescriptions">11. visit_prescriptions — Приём: список «назначения» — Visit.prescriptions</a><li><a href="#t-visit_service_codes">12. visit_service_codes — Приём: список «услуги» — Visit.serviceCodes</a><li><a href="#t-visit_vaccine_codes">13. visit_vaccine_codes — Приём: список «прививки» — Visit.vaccineCodes</a><li><a href="#t-vaccination">14. vaccination — Прививка — Vaccination</a><li><a href="#t-pet">15. pet — Питомец — Pet</a><li><a href="#t-appointment">16. appointment — Запись на приём — Appointment</a><li><a href="#t-clinic">17. clinic — Филиал — Clinic</a><li><a href="#t-clinic_staff">18. clinic_staff — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»</a><li><a href="#t-clinic_staff_role">19. clinic_staff_role — Филиал: роли членов</a><li><a href="#t-dict_species">20. dict_species — Вид животного — DictSpecies</a><li><a href="#t-outbox">21. outbox — служебная</a><li><a href="#t-journal">journal — служебная</a><li><a href="#t-notifications">22. notification — служебная</a><li><a href="#t-auth_session">auth_session — служебная таблица сессий</a></li></ol></details>
 </aside>
@@ -1798,6 +1800,8 @@ for(const box of document.querySelectorAll('.erd')){
   const search=document.createElement('input');search.type='search';search.placeholder='Таблица или поле';
   search.setAttribute('aria-label','Поиск таблицы или поля');bar.append(search);
   let keys=false,zoom=0,selected;
+  // пришли из шага процесса: выделены его таблицы; раскрыли и закрыли таблицу — снова они
+  const asked=(new URLSearchParams(location.search).get('show')||'').split(','),shown=cards.filter(c=>asked.includes(c.name));
   const button=(label,fn)=>{
     const b=document.createElement('button');b.type='button';b.textContent=label;
     b.addEventListener('click',()=>fn(b));bar.append(b);return b;
@@ -1848,7 +1852,8 @@ for(const box of document.querySelectorAll('.erd')){
       c.node.classList.toggle('dim',!!matches.length&&!related.has(c));
       c.node.classList.toggle('chosen',matches.includes(c));
     }
-    if(matches.length===1){
+    if(matches===shown&&shown.length)info.textContent='Таблицы шага — '+shown.map(c=>c.name).join(', ');
+    else if(matches.length===1){
       const c=matches[0],a=document.createElement('a');
       const owners=document.getElementById('er-'+c.name)?.querySelector('.er-owners');
       if(owners)info.append(owners.cloneNode(true));
@@ -1872,7 +1877,7 @@ for(const box of document.querySelectorAll('.erd')){
     if(open&&!zoom&&pane.clientWidth<width*.82)zoom=1;
     draw();
     pane.scrollBy(c.link.getBoundingClientRect().left-old.left,c.link.getBoundingClientRect().top-old.top);
-    focus(open?[c]:[]);
+    focus(open?[c]:shown);
     if(location.hash!=='#erd-'+c.name||!open)history.replaceState(null,'',open?'#erd-'+c.name:'#er-map');
     if(open)c.link.scrollIntoView({block:'nearest',inline:'nearest'});
   }
@@ -1896,10 +1901,10 @@ for(const box of document.querySelectorAll('.erd')){
     box.append(...copy.childNodes,more);info.append(box);
   });
   const matches=()=>cards.filter(c=>c.node.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));
-  search.addEventListener('input',()=>focus(search.value.trim()?matches():[]));
+  search.addEventListener('input',()=>focus(search.value.trim()?matches():shown));
   search.addEventListener('keydown',e=>{if(e.key==='Enter'&&matches().length)toggle(matches()[0],true)});
   const keysOnly=button('Только ключи',b=>{keys=!keys;b.textContent=keys?'Все поля':'Только ключи';draw()});
-  button('Свернуть всё',()=>{for(const c of cards)c.open=false;selected=undefined;search.value='';zoom=0;focus([]);draw();pane.scrollTo(0,0);history.replaceState(null,'','#er-map')});
+  button('Свернуть всё',()=>{for(const c of cards)c.open=false;selected=undefined;search.value='';zoom=0;focus(shown);draw();pane.scrollTo(0,0);history.replaceState(null,'','#er-map')});
   function scale(f){
     zoom=Math.max(.35,Math.min(3,svg.clientWidth/width*f));draw();
     selected?.link.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -1949,14 +1954,23 @@ for(const box of document.querySelectorAll('.erd')){
     for(const c of cards)c.open=s.open.includes(c.name);
     if(keys!==s.keys)keysOnly.click();
     zoom=s.zoom;search.value=s.query;selected=cards.find(c=>c.name===s.selected);
-    draw();focus(selected?[selected]:s.query?matches():[]);
+    draw();focus(selected?[selected]:s.query?matches():shown);
     if(s.picked)[...svg.querySelectorAll('.erd-col')].find(a=>a.getAttribute('href')===s.picked)?.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
   });
   addEventListener('book-place',e=>{if(e.detail.er)pane.scrollTo(e.detail.er.x,e.detail.er.y)});
-  draw();addEventListener('load',openLink);addEventListener('hashchange',openLink);
+  draw();if(shown.length)focus(shown);addEventListener('load',openLink);addEventListener('hashchange',openLink);
 }
 </script>
 <script>
+{
+  const step=new URLSearchParams(location.search).get('step');
+  if(/^process-[\w-]+$/.test(step||'')){
+    const a=document.createElement('a');
+    a.className='step-back';a.href='processes.html#'+step;a.textContent='← К шагу процесса';
+    document.querySelector('main').prepend(a);
+  }
+}
+
 {
   const all=s=>[...document.querySelectorAll(s)].filter(x=>!x.closest('.erd'));
   const places='a,button,summary,input,select';
