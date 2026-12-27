@@ -11,6 +11,7 @@
 //   specscript e2e [--list] [--http] [--scenario id]… [--main ./cmd/имя] [--auth oidc] [--events] [--ui файл] [--merge отчёт]… [--tests режим] [--refusals] [--races] [--trace] [--replay отчёт] [--affected --base ревизия] [--strict] [--json] [--report-dir каталог]   сценарии через запущенный сервер и Postgres
 //   specscript play [--port N] [--no-open]   исследование в браузере: изменить вход действия и увидеть проверки, ветку, итог
 //   specscript lsp   языковой сервер: подсказки, переход и использования в условиях и сценариях (docs/editor.md)
+//   specscript e2e --services <файл> [--scenario id]… [--list] [--json] [--report-dir каталог]   обмен событиями между сервисами: свои базы и брокер, путь события
 //   specscript routes [<проект | asyncapi.json> …] [--json]  дойдут ли события до команд другого сервиса
 //   specscript contexts [--json]  зависимости и разрешения бизнес-контекстов
 //   specscript quality [--strict] [--json] [--metrics] [--against <отчёт.json>]   статический анализ Go и клиента TypeScript
@@ -72,7 +73,7 @@ switch (cmd) {
   case 'coverage': node('coverage-cli.ts', args); break;   // каких примеров нет: переходы, исходы проверок, создание
   case 'mutate': node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии
   case 'explore': node('explore.ts', ['out/model.ir.json', ...args]); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели
-  case 'e2e': node('e2e.ts', ['out/model.ir.json', ...args]); break;   // сценарии через сеть: свой сервер, своя база, отчёт
+  case 'e2e': if (args.some(a => /^--services(=|$)/.test(a))) node('e2e-services.ts', args); else node('e2e.ts', ['out/model.ir.json', ...args]); break;   // сценарии через сеть: свой сервер, своя база, отчёт
   case 'play': node('play.ts', args); break;   // исследование модели на копии состояния: страница на 127.0.0.1
   case 'lsp': node('lsp.ts', args); break;   // языковой сервер для редактора (stdin/stdout)
   case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;

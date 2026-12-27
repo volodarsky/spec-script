@@ -89,6 +89,7 @@ specscript parity [--include-reads] [--postgres] [--trace | --trace-page <фай
     [--scenario <id>] [--cases <0–100>] [--seed <n>]   #   один сценарий; дополнительные граничные входы и их seed
     [--save <файл>] [--replay <файл>]          #   сохранить первое расхождение; повторить сохранённое
 specscript e2e [--list] [--scenario <id>]… [--main <пакет>] [--auth oidc] [--events] [--ui <адаптер>] [--tests <режим>] [--refusals] [--races] [--trace] [--merge <отчёт>]… [--replay <отчёт>] [--affected --base <ревизия>] [--strict] [--report-dir <каталог>] [--json]  # сценарии через запущенный сервер и Postgres (docs/e2e.md)
+specscript e2e --services <файл> [--scenario <id>]… [--list] [--report-dir <каталог>]   # события между несколькими сервисами (docs/e2e.md)
 specscript lsp                          # языковой сервер для редактора (docs/editor.md)
 specscript play [--port N] [--no-open]   # исследование в браузере: изменить вход и увидеть проверки, ветку, итог
 specscript explore [--command А.К | --scenario id] [--seed S] [--budget N] [--depth N] [--json]  # поиск контрпримеров
@@ -742,7 +743,8 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
 | `src/simulator/` | Симулятор модели: мир сценария, команда с откатом, уведомления, запросы, сводки, чтение (для `check`, `diff`, `parity`) |
 | `src/coverage/` | Покрытие: матрица состояние × команда, ветки, представления, уведомления, эффекты агента (`coverage.*`), замечания к модели |
 | `src/review.ts`, `src/plan-diff.ts`, `src/review-model.ts`, `src/impact.ts`, `src/effects.ts`, `src/command-reads.ts` | Сравнение планов и результатов, объяснение команды, граф зависимостей |
-| `src/e2e.ts`, `src/e2e-plan.ts`, `src/e2e-verdict.ts`, `src/e2e-run.ts`, `src/e2e-go.ts`, `src/e2e-go-kafka.ts`, `src/e2e-env.ts`, `src/e2e-auth.ts`, `src/e2e-ui.ts`, `src/e2e-page.ts`, `e2e-ui.d.ts` | Сценарии через сеть: команда и отчёт, план и статусы, исполнение и сравнение, стенд и сервер на Go, процессы и уборка, вход через Keycloak, доставка в Kafka, экраны, страница отчёта |
+| `src/e2e.ts`, `src/e2e-plan.ts`, `src/e2e-verdict.ts`, `src/e2e-run.ts`, `src/e2e-go.ts`, `src/e2e-go-kafka.ts`, `src/e2e-env.ts`, `src/e2e-process.ts`, `src/e2e-auth.ts`, `src/e2e-ui.ts`, `src/e2e-page.ts`, `e2e-ui.d.ts` | Сценарии через сеть: команда и отчёт, план и статусы, исполнение и сравнение, стенд и сервер на Go, процессы и уборка, вход через Keycloak, доставка в Kafka, экраны, страница отчёта |
+| `src/e2e-services.ts`, `src/services-file.ts`, `src/services-trace.ts`, `src/services-go.ts` | Обмен между сервисами (`e2e --services`): команда, файл, путь события, помощник на Go |
 | `src/parity.ts`, `src/parity-go.ts`, `src/parity-cases.ts` | Сверка симулятора с Go, граничные примеры, сокращение и повтор расхождений |
 | `src/analyze.ts`, `src/analyze-model.ts`, `src/analyze-conditions.ts` | Граф состояний и перебор условий команд и веток: линейные формы, перечисления, неизвестные условия. `analyze-model.ts` — вычисление без CLI, его же читает книга модели |
 | `src/contexts.ts` | Зависимости агрегатов и проверка разрешений между контекстами |

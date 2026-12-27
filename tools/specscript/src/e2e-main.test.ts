@@ -78,7 +78,7 @@ test('сбой подготовки на стенде: в причине — м�
   const cwd = process.cwd();
   process.chdir(LAB);   // модуль при загрузке читает profile.yaml проекта
   try {
-    const { Peer } = await import('./e2e-env.ts');
+    const { Peer } = await import('./e2e-process.ts');
     const code = `const { writeSync } = require('fs'); process.stdin.once('data', () => { writeSync(3, '{"failed":"подготовка или наблюдение оборвались"}\\n'); setTimeout(() => console.log('=== RUN\\n    zz_e2e_test.go:12: ERROR: нет колонки "id" (SQLSTATE 42703)\\n--- FAIL: сценарий'), 60); })`;
     const p = new Peer('стенд', process.execPath, ['-e', code], cwd, process.env);
     await assert.rejects(p.ask({ Op: 'given' }), /^\w*Error: стенд: подготовка или наблюдение оборвались: zz_e2e_test\.go:12: ERROR: нет колонки "id" \(SQLSTATE 42703\)$/);

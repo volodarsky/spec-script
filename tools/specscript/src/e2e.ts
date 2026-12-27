@@ -33,7 +33,7 @@ import { loadIR, parseIR, resolveScenarioIds, type IR } from './lib.ts';
 import { goPath, loadProfile, projectOf } from './rel.ts';
 import { planDiff } from './plan-diff.ts';
 import { constructsOf, NAMES, planE2E, redact, summarize, type E2EScenario, type ScenarioResult } from './e2e-plan.ts';
-import type { Cleanup } from './e2e-env.ts';
+import { mainEnv, type Cleanup } from './e2e-process.ts';
 import { e2ePage, type Column } from './e2e-page.ts';
 import { candidateOf, revision } from './e2e-candidate.ts';
 import { bindSource, keepCopies, sourceOf, type Source } from './e2e-source.ts';
@@ -353,9 +353,7 @@ function mainOf(pkg: string, ir: IR, oidc: boolean) {
   if (path.split('/').includes('..') || !existsSync(join(goPath(), path))) invalid(`--main ${pkg}: нет такого пакета в каталоге ${goPath()} (например ./cmd/${project.name})`);
   const schemes = authSchemes(profile, ir), headers = schemes?.find(s => s.kind === 'headers');
   if (!oidc) if (schemes && !headers || !schemes && profile.api?.actor) invalid('--main: участника сценария передают заголовки, а в api.auth нет схемы kind: headers');
-  const E = (k: string) => `${profile.project?.envPrefix ?? String(project.name).toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_${k}`;
-  const on = (headers as any)?.enabled as { env?: string } | undefined;
-  return { pkg: path, env: (url: string, addr: string, brokers: string) => ({ [E('DATABASE_URL')]: url, [E('HTTP_ADDR')]: addr, [E('KAFKA_BROKERS')]: brokers, ...(on?.env ? { [on.env]: '1' } : {}) }) };
+  return { pkg: path, env: mainEnv(profile, ir) };
 }
 function kafkaBrokers(): string {
   if (process.env.SPEC_KAFKA_BROKERS) return process.env.SPEC_KAFKA_BROKERS;

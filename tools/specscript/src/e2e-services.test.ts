@@ -1,0 +1,232 @@
+// node --test: обмен между сервисами одной командой (e2e --services). Разбор файла и путь события — без окружения; прогоны — настоящие
+// процессы, им нужны Docker (Postgres и свой брокер) и Go. SPEC_KAFKA_BROKERS — признак, что окружение для Kafka есть.
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { TOOLS, brokers, exec } from './service-stand.suite.ts';
+import { eventsOf, messageKey, walk, type LogRow, type Observed } from './services-trace.ts';
+
+const BIN = join(TOOLS, 'bin/specscript.ts'), skip = !brokers && 'нужен SPEC_KAFKA_BROKERS (scripts/kafka.sh)';
+let root = '';
+const BILLING = `enum Actor { Clerk, System }
+@event model PaymentTaken { paymentId: string; orderId: string; amount: int64; }
+@error model NoMoney {}
+enum PaymentStatus { Taken }
+@aggregate @initial(PaymentStatus.Taken)
+@sample(#{ id: "p-1", orderId: "o-1", amount: 10 })
+model Payment { id: string; @status status: PaymentStatus; orderId: string; amount: int64; }
+@commands(Payment) interface PaymentCommands {
+  @by(Actor.Clerk) @factory(#{}) @guard("input.amount > 0", NoMoney)
+  @branch(#{ set: #{ orderId: "input.orderId", amount: "input.amount" }, emits: #["PaymentTaken"] })
+  Take(orderId: string, amount: int64): Payment;
+}`;
+// третий сервис — цепочка: оплаченный заказ сам пишет событие, по нему создаётся отправка
+const SHOP = `enum Actor { Clerk, System }
+@message model PaymentTaken { orderId: string; amount: int64; }
+@event model OrderPaid { orderId: string; }
+@error model TooMuch {}
+enum OrderStatus { New, Paid }
+@aggregate @initial(OrderStatus.New)
+@sample(#{ id: "o-1", total: 10, paid: 0 })
+model Order { id: string; @status status: OrderStatus; total: int64; paid: int64; }
+@commands(Order) interface OrderCommands {
+  @by(Actor.Clerk) @factory(#{})
+  @branch(#{ set: #{ total: "input.total", paid: "0" }, emits: #[] })
+  Open(total: int64): Order;
+  @by(Actor.System) @from(OrderStatus.New)
+  @guard("self.paid + input.amount <= self.total", TooMuch)
+  @branch(#{ when: "self.paid + input.amount == self.total", to: OrderStatus.Paid, set: #{ paid: "self.paid + input.amount" }, emits: #["OrderPaid"] })
+  @branch(#{ to: OrderStatus.New, set: #{ paid: "self.paid + input.amount" }, emits: #[] })
+  Receive(amount: int64): void;
+}`;
+const DEPOT = `enum Actor { Clerk, System }
+@message model OrderPaid { orderId: string; }
+enum ParcelStatus { Waiting }
+@aggregate @initial(ParcelStatus.Waiting)
+@sample(#{ id: "s-1", orderId: "o-1" })
+model Parcel { id: string; @status status: ParcelStatus; orderId: string; }
+@commands(Parcel) interface ParcelCommands {
+  @by(Actor.System) @factory(#{}) @branch(#{ set: #{ orderId: "input.orderId" }, emits: #[] })
+  Prepare(orderId: string): Parcel;
+}`;
+const PAYMENTS = '  consume:\n    payments: { topic: billing.payment, group: shop, message: PaymentTaken, command: Order.Receive, record: orderId, type: PaymentTaken, format: envelope, errors: shop.errors }\n';
+const PAID = '  consume:\n    paid: { topic: shop.order, group: depot, message: OrderPaid, command: Parcel.Prepare, type: OrderPaid, format: envelope, errors: depot.errors }\n';
+async function project(name: string, app: string, tsp: string, events: string) {
+  const dir = join(root, name), node = (...a: string[]) => exec(process.execPath, [BIN, ...a], { cwd: dir, maxBuffer: 1 << 26 });
+  await exec(process.execPath, [BIN, 'init', dir, app, `specdev/${app}`]);
+  mkdirSync(join(dir, 'node_modules/@specdev'), { recursive: true });
+  if (!existsSync(join(dir, 'node_modules/@specdev/specscript'))) symlinkSync(TOOLS, join(dir, 'node_modules/@specdev/specscript'), 'dir');
+  writeFileSync(join(dir, 'tsp/main.tsp'), `import "@specdev/specscript";\nusing SpecScript;\nnamespace T;\n${tsp}\n`);
+  writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/source: .*\n/, `source: ${app}\n${events}`) + 'journal: true\n');
+  await node('gen');
+}
+const SERVICES = 'services:\n  billing: { dir: billing, next: billing-next }\n  shop: { dir: shop, next: shop-next }\n  depot: { dir: depot }\n';
+const file = (name: string, scenarios: string, services = SERVICES) => { const p = join(root, name); writeFileSync(p, `timeout: 20s\n${services}scenarios:\n${scenarios}`); return p; };
+const run = (path: string, ...a: string[]) => new Promise<{ code: number; ok: boolean; result: any; diagnostics: any[] }>((ok, no) => {
+  execFile(process.execPath, [BIN, 'e2e', '--services', path, '--json', ...a], { cwd: root, maxBuffer: 1 << 26 }, (e, out, err) => { try { ok({ code: e ? Number(e.code) : 0, ...JSON.parse(out) }); } catch { no(new Error(`${out}${err}`)); } });
+});
+const leftovers = async (id: string) => [
+  (await exec('docker', ['ps', '-a', '--filter', `name=spec-e2e-kafka-${id.replaceAll('_', '-')}`, '--format', '{{.Names}}'])).stdout.trim(),
+  (await exec('docker', ['exec', 'spec-pg', 'psql', '-U', 'spec', '-d', 'spec', '-tAc', `SELECT datname FROM pg_database WHERE datname LIKE 'spec\\_e2e\\_${id.replaceAll('_', '\\_')}%'`])).stdout.trim()];
+
+before(async () => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'specscript-services-test-')));
+  // следующие версии: в сообщении появилась валюта, получатель её требует
+  const currency = (s: string) => s.replace('orderId: string; amount: int64; }\n@e', 'orderId: string; amount: int64; currency: string; }\n@e');
+  await Promise.all([project('billing', 'billing', BILLING, ''), project('shop', 'shop', SHOP, PAYMENTS), project('depot', 'depot', DEPOT, PAID),
+    project('billing-next', 'billing', currency(BILLING).replace('emits: #["PaymentTaken"] })', 'emits: #["PaymentTaken"] })\n  @eventField(PaymentTaken, "currency", "\'RUB\'")'), ''),
+    project('shop-next', 'shop', currency(SHOP).replace('Receive(amount: int64)', 'Receive(amount: int64, currency: string)').replace('@error model TooMuch {}', '@error model TooMuch {}\n@error model BadCurrency {}').replace('  @guard("self.paid', '  @guard("input.currency == \'RUB\'", BadCurrency)\n  @guard("self.paid'), PAYMENTS)]);
+});
+after(() => { if (root) rmSync(root, { recursive: true, force: true }); });
+
+test('ключ сообщения — тот же, что ставит kafkart', () => {
+  assert.equal(messageKey('payments', 'b b/(é)!*~', "7#'"), 'kafka-v2:payments:event:b+b%2F%28%C3%A9%29%21%2A~:7%23%27');
+  assert.match(messageKey('payments', 'я'.repeat(400), '7'), /^kafka-v2:payments:event-sha256:[0-9a-f]{64}$/);
+});
+
+test('связь — только по наблюдениям: чужая транзакция с тем же id записи не считается, двойное выполнение видно', () => {
+  const contract = { service: 'x', doc: { channels: {}, operations: {} }, operations: [] };
+  const project = (source: string, messages: object[], consumers: object[]) => ({ source, contract: { ...contract, service: source }, messages, consumers }) as any;
+  const a = project('a', [{ aggregate: 'Payment', event: 'Taken', topic: 't' }], []), b = project('b', [], [{ name: 'in', topic: 't', group: 'g', aggregate: 'Order', command: 'Receive', type: 'Taken' }]);
+  const row = (n: number, tx: string, table: string, r: object): LogRow => ({ n, tx, table, op: 'INSERT', row: r }), taken = (id: number) => ({ id, name: 'Taken', aggregate: 'Payment', aggregate_id: 'p-1' });
+  const done = (n: number, id: string, source = 'a') => row(n, `r${n}`, 'journal', { id: n, outcome: 'ok', request_key: messageKey('in', source, id) }), sent = { topic: 't', partition: 0, type: 'Taken', source: 'a' };
+  const x: Observed = { epochs: { a: [{ from: 0, project: a, version: 'now' }], b: [{ from: 0, project: b, version: 'now' }] }, messages: [{ ...sent, offset: 0, id: '1' }, { ...sent, offset: 1, id: '1', source: 'other' }, { ...sent, offset: 2, id: '2' }],
+    logs: { a: [row(1, 'mine', 'outbox', taken(1)), row(2, 'alien', 'outbox', taken(2)), row(3, 'mine', 'outbox', taken(3))], b: [done(1, '1', 'other'), done(2, '2')] } };
+  const look = () => walk(eventsOf(x, 'a', 'mine')).map(w => [w.event.outbox, w.event.stage, w.delivery?.stage, w.delivery?.runs]);
+  assert.deepEqual(look(), [['1', 'broker', undefined, undefined], ['1', 'broker', 'broker', 0], ['3', 'outbox', undefined, undefined]]);
+  x.logs.b.push(done(3, '1'), done(4, '1'));
+  assert.deepEqual(look()[1], ['1', 'broker', 'done', 2]);
+});
+
+const OK = `  - id: pay/ok
+    title: Оплата доходит до заказа, заказ — до склада
+    steps:
+      - { call: shop.Order.Open, actor: Clerk, args: { total: 10 }, as: order }
+      - { call: billing.Payment.Take, actor: { role: Clerk, id: c-7 }, args: { orderId: $order, amount: 10 }, as: payment }
+    then:
+      records:
+        - { record: shop.Order, id: $order, fields: { status: Paid, paid: 10 } }
+        - { record: billing.Payment, id: $payment, fields: { orderId: $order } }
+      effects: [{ command: shop.Order.Receive }, { command: depot.Parcel.Prepare, count: 1 }]
+`;
+test('файл проверяется до запуска: место и причина', async () => {
+  let n = 0; const all: Promise<void>[] = [];
+  const bad = (from: string, to: string, want: RegExp, services = SERVICES) => {
+    assert.ok(OK.includes(from), from);
+    all.push(run(file(`bad${n++}.yaml`, OK.replace(from, to), services), '--list').then(r => { assert.deepEqual([r.code, r.diagnostics[0].code], [1, 'e2e.services']); assert.match(r.diagnostics[0].message, want); }));
+  };
+  bad('shop.Order.Open', 'shop.Order.Close', /pay\/ok\.steps\[0\]\.call — в shop нет команды Order\.Close/);
+  bad('shop.Order.Open', 'shop.Order.Receive', /нет маршрута HTTP/);
+  bad('orderId: $order, amount', 'orderId: $other, amount', /steps\[1\]\.args\.orderId — \$other: до этого места нет вызова с as: other/);
+  bad('actor: Clerk', 'actor: System', /роль System не принимается по HTTP/);
+  bad('paid: 10 }', 'sum: 10 }', /fields\.sum — у Order нет поля sum/);
+  bad('total: 10', 'totl: 10', /args\.totl — нет такой настройки \(есть total\)/);
+  bad('    then:', '      - { start: shop }\n    then:', /shop уже работает/);
+  bad('    then:', '      - { upgrade: depot }\n    then:', /у depot нет следующей версии/);
+  bad('pay/ok', 'pay/ok', /нужны хотя бы два сервиса/, 'services:\n  shop: { dir: shop }\n');
+  bad('pay/ok', 'pay/ok', /отправитель событий тот же, что у shop/, 'services:\n  shop: { dir: shop }\n  twin: { dir: shop-next }\n');
+  bad('pay/ok', 'pay/ok', /services\.shop\.dir — .*nowhere: нет profile\.yaml/, 'services:\n  shop: { dir: nowhere }\n  depot: { dir: depot }\n');
+  await Promise.all(all);
+  const r = await run(file('list.yaml', OK), '--list');
+  assert.deepEqual([r.code, r.result.routes.map((x: any) => [x.from, x.to, x.status])], [0, [['billing', 'shop', 'ok'], ['shop', 'depot', 'ok']]]);
+  assert.equal(r.result.upgrades.find((u: any) => u.from.service === 'billing').order, 'sender-first');
+});
+
+test('контракты не сходятся: ничего не запускается', async () => {
+  const r = await run(file('mismatch.yaml', OK, 'services:\n  billing: { dir: billing }\n  shop: { dir: shop-next }\n  depot: { dir: depot }\n'));
+  assert.deepEqual([r.code, r.diagnostics.map(d => d.code), r.result.run], [1, ['routes.mismatch'], undefined]);
+  assert.match(r.diagnostics[0].message, /currency/);
+});
+
+const find = (r: any, id: string) => r.result.scenarios.find((x: any) => x.id === id);
+// у каждого прогона свои базы и брокер: идут одновременно
+describe('прогоны', { concurrency: 3 }, () => {
+test('путь события, отказ, остановка, повтор темы и обновление версий; прогон убирает за собой', { skip }, async () => {
+  const r = await run(file('all.yaml', `${OK}  - id: pay/refused
+    steps:
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: o-1, amount: 0 }, error: NoMoney }
+      - { call: shop.Order.Open, actor: Clerk, args: { total: 5 }, as: order }
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: $order, amount: 7 } }
+    then:
+      records: [{ record: shop.Order, id: $order, fields: { status: New, paid: 0 } }]
+      refused: [{ command: shop.Order.Receive, error: TooMuch }]
+  - id: pay/late
+    title: Получатель остановлен, накопленное доставлено, повтор ничего не меняет
+    steps:
+      - { call: shop.Order.Open, actor: Clerk, args: { total: 9 }, as: order }
+      - { stop: shop }
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: $order, amount: 4 } }
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: $order, amount: 5 } }
+      - { start: shop }
+      - { redeliver: shop }
+      - { redeliver: depot }
+    then:
+      records: [{ record: shop.Order, id: $order, fields: { status: Paid, paid: 9 } }]
+      effects: [{ command: shop.Order.Receive, count: 2 }, { command: depot.Parcel.Prepare }]
+  - id: upgrade/sender-first
+    title: Сначала отправитель, накопленное сообщение принято новой версией
+    steps:
+      - { call: shop.Order.Open, actor: Clerk, args: { total: 9 }, as: order }
+      - { upgrade: billing }
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: $order, amount: 4 } }
+      - { stop: shop }
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: $order, amount: 5 } }
+      - { upgrade: shop }
+      - { start: shop }
+    then:
+      records: [{ record: shop.Order, id: $order, fields: { status: Paid } }]
+      effects: [{ command: shop.Order.Receive, count: 2 }]
+  - id: upgrade/receiver-first
+    title: Сначала получатель — прежнее сообщение он не разбирает
+    steps:
+      - { call: shop.Order.Open, actor: Clerk, args: { total: 9 }, as: order }
+      - { upgrade: shop }
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: $order, amount: 4 } }
+    then:
+      records: [{ record: shop.Order, id: $order, fields: { paid: 0 } }]
+      refused: [{ command: shop.Order.Receive, error: InvalidInput }]
+`), '--report-dir', join(root, 'report'));
+  assert.deepEqual([r.code, r.diagnostics, r.result.scenarios.map((x: any) => [x.id, x.status, x.problems, x.notes])], [0, [], ['pay/ok', 'pay/refused', 'pay/late', 'upgrade/sender-first', 'upgrade/receiver-first'].map(id => [id, 'passed', [], []])]);
+  const [paid] = find(r, 'pay/ok').events, [received] = paid.deliveries, [shipped] = received.events;
+  assert.deepEqual([paid.event, paid.stage, paid.topic, received.command, received.stage, received.runs, received.forecast, shipped.event, shipped.deliveries[0].command, shipped.deliveries[0].stage],
+    ['PaymentTaken', 'broker', 'billing.payment', 'Order.Receive', 'done', 1, 'ok', 'OrderPaid', 'Parcel.Prepare', 'done']);
+  assert.ok(Number.isInteger(paid.offset) && Number.isInteger(paid.partition) && received.journal && find(r, 'pay/ok').steps[1].journal);
+  // четыре сочетания версий: прогноз routes и то, что было на брокере
+  const seen = ['pay/ok', 'upgrade/sender-first', 'upgrade/receiver-first'].flatMap(id => find(r, id).events).flatMap((e: any) => e.deliveries.map((d: any) => [e.version, d.version, d.forecast, d.stage]));
+  assert.deepEqual(seen, [['now', 'now', 'ok', 'done'], ['next', 'now', 'ok', 'done'], ['next', 'next', 'ok', 'done'], ['now', 'next', 'mismatch', 'refused']]);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, 'report/services.json'), 'utf8')).scenarios.length, 5);
+  assert.deepEqual([r.result.run.cleanup, await leftovers(r.result.run.id)], [{ status: 'done' }, ['', '']]);
+});
+
+test('сбой виден: чужой итог, пропущенный отказ, событие без получателя до конца', { skip }, async () => {
+  const wrong = OK.replace('paid: 10 }', 'paid: 11 }').replace('count: 1 }', 'count: 2 }');
+  const r = await run(file('wrong.yaml', `${wrong}  - id: down
+    steps:
+      - { call: shop.Order.Open, actor: Clerk, args: { total: 9 }, as: order }
+      - { stop: shop }
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: $order, amount: 4 } }
+  - id: refused
+    steps:
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: nobody, amount: 4 } }
+`, 'services:\n  billing: { dir: billing }\n  shop: { dir: shop }\n  depot: { dir: depot }\n'));
+  assert.deepEqual([r.code, r.diagnostics.map(d => [d.code, d.scenario])], [1, [['e2e.failed', 'pay/ok'], ['e2e.failed', 'down'], ['e2e.failed', 'refused']]]);
+  assert.match(find(r, 'pay/ok').problems.join('\n'), /depot: Parcel\.Prepare — ожидалось выполнений 2, было 1\nshop: Order .* paid — ожидалось 11, стало 10/);
+  assert.match(find(r, 'down').problems.join('\n'), /^billing: PaymentTaken → shop: Order\.Receive — не дошло; последняя подтверждённая стадия: брокер \(тема billing\.payment, раздел \d, смещение 0\): shop его не обработал$/);
+  assert.match(find(r, 'refused').problems.join('\n'), /отказ NotFound, а в then\.refused его нет/);
+  assert.ok(find(r, 'down').diagnostics.offsets.shop.shop.length);
+  assert.deepEqual(await leftovers(r.result.run.id), ['', '']);
+});
+
+test('прогон убит: базы и брокер удаляет помощник', { skip }, async () => {
+  const p = spawn(process.execPath, [join(TOOLS, 'src/e2e-services.ts'), '--services', file('kill.yaml', OK)], { cwd: root, env: { ...process.env, SPEC_TOOLS: TOOLS }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const mine = async () => (await exec('docker', ['ps', '-a', '--filter', `name=spec-e2e-kafka-${p.pid}-`, '--format', '{{.Names}}'])).stdout.trim();
+  const bases = async () => (await exec('docker', ['exec', 'spec-pg', 'psql', '-U', 'spec', '-d', 'spec', '-tAc', `SELECT datname FROM pg_database WHERE datname LIKE 'spec\\_e2e\\_${p.pid}\\_%'`])).stdout.trim();
+  const until = async (f: () => Promise<boolean>, what: string) => { for (const end = Date.now() + 60_000; !await f();) { assert.ok(Date.now() < end, what); await new Promise(r => setTimeout(r, 100)); } };
+  await until(async () => await bases() !== '', 'базы созданы');
+  p.kill('SIGKILL');
+  await until(async () => await bases() === '' && await mine() === '', 'базы и брокер удалены');
+});
+});

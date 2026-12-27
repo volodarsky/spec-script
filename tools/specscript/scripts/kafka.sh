@@ -2,10 +2,11 @@
 # Kafka для тестов в Docker (Redpanda, совместим по протоколу): поднимает контейнер spec-kafka и печатает SPEC_KAFKA_BROKERS.
 #   scripts/kafka.sh        — запустить (если ещё не запущен)
 #   scripts/kafka.sh stop   — остановить и удалить
+#   SPEC_KAFKA_NAME и SPEC_KAFKA_PORT — отдельный брокер: у e2e --services он свой на прогон
 #   scripts/kafka.sh secure — второй брокер, со входом SCRAM и TLS: печатает «адрес имя пароль файл-сертификата» (SPEC_KAFKA_SECURE);
 #                             имя с 512 на конце — SCRAM-SHA-512. secure stop — удалить
 set -euo pipefail
-NAME=spec-kafka PORT="${SPEC_KAFKA_PORT:-55492}" IMAGE=docker.redpanda.com/redpandadata/redpanda:v24.2.7
+NAME="${SPEC_KAFKA_NAME:-spec-kafka}" PORT="${SPEC_KAFKA_PORT:-55492}" IMAGE=docker.redpanda.com/redpandadata/redpanda:v24.2.7
 BROKERS="127.0.0.1:$PORT"
 
 if [ "${1:-}" = "secure" ]; then
