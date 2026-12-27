@@ -66,6 +66,8 @@ export class Peer {
   gone(ms: number): Promise<boolean> { let t: NodeJS.Timeout; return Promise.race([this.done.then(() => true), new Promise<boolean>(r => { t = setTimeout(() => r(false), ms); })]).finally(() => clearTimeout(t)); }
   // как при аварии: всей группе процессов сразу, без завершения работы
   async kill() { if (!this.exited) { try { process.kill(-this.child.pid!, 'SIGKILL'); } catch { /* уже нет */ } await this.done; } }
+  /** Процесс замер: ничего больше не отправит, пока его не завершат. */
+  freeze() { if (!this.exited) process.kill(-this.child.pid!, 'SIGSTOP'); }
   // мягко — закрытым stdin, затем SIGTERM и SIGKILL; возвращает, понадобилась ли сила
   async stop(ms = 8000): Promise<boolean> {
     if (this.exited) return false;

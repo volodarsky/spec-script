@@ -21,10 +21,11 @@ type Actor = { role: string; id: string };
 export type Value = unknown;   // $имя — id записи из ответа прежнего вызова
 export type Step =
   | { kind: 'call'; service: string; aggregate: string; command: string; actor: Actor; on?: Value; args: Record<string, Value>; as?: string; error?: string }
-  | { kind: 'stop' | 'start' | 'redeliver' | 'upgrade'; service: string };
+  | { kind: 'stop' | 'start' | 'redeliver' | 'upgrade' | 'crash'; service: string }
+  | { kind: 'resolve'; service: string; consumer: string; of?: Value; event?: string; repeat: 'yes' | 'no'; entry?: string };   // entry — прежний ключ записи журнала
 export type RecordCheck = { service: string; aggregate: string; id: Value; fields: Record<string, Value> };
 export type CommandCheck = { service: string; aggregate: string; command: string; count: number; error?: string };
-export type Exchange = { id: string; title: string; steps: Step[]; records: RecordCheck[]; effects: CommandCheck[]; refused: CommandCheck[] };
+export type Exchange = { id: string; title: string; steps: Step[]; records: RecordCheck[]; effects: CommandCheck[]; refused: CommandCheck[]; repeated: CommandCheck[] };
 export type ServicesFile = { path: string; timeoutMs: number; services: ServiceSpec[]; scenarios: Exchange[] };
 
 const chain = (p: Project) => migrations(p.migrations).length > 0;
@@ -119,14 +120,27 @@ export function loadServicesFile(path: string): ServicesFile {
       else if (map(v)) for (const [k, e] of Object.entries(v)) known(e, `${where}.${k}`);
     };
     const steps = list(x.steps, `${at}.steps`).map((rawStep, i): Step => {
-      const here = `${at}.steps[${i}]`, kind = map(rawStep) ? (['call', 'stop', 'start', 'redeliver', 'upgrade'] as const).filter(k => k in rawStep) : [];
-      if (kind.length !== 1) return fail(here, 'нужно одно действие: call, stop, start, redeliver или upgrade');
+      const here = `${at}.steps[${i}]`, kind = map(rawStep) ? (['call', 'stop', 'start', 'redeliver', 'upgrade', 'crash', 'resolve'] as const).filter(k => k in rawStep) : [];
+      if (kind.length !== 1) return fail(here, 'нужно одно действие: call, stop, start, redeliver, upgrade, crash или resolve');
+      if (kind[0] === 'resolve') {
+        const step = object(rawStep, here, ['resolve', 'of', 'event', 'repeat', 'entry']), [name, consumer, ...more] = text(step.resolve, `${here}.resolve`).split('.');
+        if (!consumer || more.length) return fail(`${here}.resolve`, 'нужно «сервис.приём»: приём — имя из events.consume');
+        const s = serviceOf(name, `${here}.resolve`), all = version(s).consumers, c = all.find(x => x.name === consumer);
+        if (!c) return fail(`${here}.resolve`, `в ${name} нет приёма ${consumer} (есть ${all.map(x => x.name).join(', ') || '—'})`);
+        if (!c.errors) return fail(`${here}.resolve`, `у приёма ${consumer} не задана тема errors: спорное сообщение не откладывается, приём на нём стоит`);
+        if (off.has(s.name)) fail(here, `${s.name} остановлен`);
+        if (step.repeat !== 'yes' && step.repeat !== 'no') return fail(`${here}.repeat`, 'нужно решение: yes — повтор, no — новое сообщение');
+        if (step.entry !== undefined && step.repeat !== 'yes') fail(`${here}.entry`, 'прежняя запись называется только при repeat: yes');
+        known(step.of, `${here}.of`);
+        return { kind: 'resolve', service: s.name, consumer, repeat: step.repeat, ...(step.of === undefined ? {} : { of: step.of }), ...(step.event === undefined ? {} : { event: text(step.event, `${here}.event`) }), ...(step.entry === undefined ? {} : { entry: text(step.entry, `${here}.entry`) }) };
+      }
       if (kind[0] !== 'call') {
         const step = object(rawStep, here, [kind[0]]), s = serviceOf(step[kind[0]], here), down = off.has(s.name);
-        if (kind[0] === 'start' ? !down : down && kind[0] !== 'upgrade') fail(here, `${s.name} ${down ? 'уже остановлен' : 'уже работает'}`);
+        if (kind[0] === 'crash' && !down) fail(here, `${s.name} работает: сначала stop, потом вызов, событие которого он возьмёт, потом crash`);
+        if (kind[0] === 'start' ? !down : down && kind[0] !== 'upgrade' && kind[0] !== 'crash') fail(here, `${s.name} ${down ? 'уже остановлен' : 'уже работает'}`);
         if (kind[0] === 'stop') off.add(s.name);
         if (kind[0] === 'start') off.delete(s.name);
-        if (kind[0] === 'redeliver' && !version(s).consumers.length) fail(here, `${s.name} сообщений не принимает: повторять нечего`);
+        if ((kind[0] === 'redeliver' || kind[0] === 'crash') && !version(s).consumers.length) fail(here, `${s.name} сообщений не принимает: ${kind[0] === 'crash' ? 'прервать нечего' : 'повторять нечего'}`);
         if (kind[0] === 'upgrade') { if (!s.next) fail(here, `у ${s.name} нет следующей версии: укажите services.${s.name}.next`); if (upgraded.has(s.name)) fail(here, `${s.name} уже обновлён`); upgraded.add(s.name); }
         return { kind: kind[0], service: s.name };
       }
@@ -144,7 +158,7 @@ export function loadServicesFile(path: string): ServicesFile {
       return { kind: 'call', service: t.s.name, aggregate: t.aggregate, command: t.command!, actor: { role, id: who.id === undefined ? 'e2e' : String(who.id) }, ...(c.on !== undefined ? { on: c.on } : {}), args, ...(c.as ? { as: c.as } : {}), ...(c.error !== undefined ? { error: c.error } : {}) };
     });
     if (!steps.some(s => s.kind === 'call')) fail(`${at}.steps`, 'нет ни одного вызова');
-    const then = x.then === undefined ? {} : object(x.then, `${at}.then`, ['records', 'effects', 'refused']), count = (v: unknown, where: string) => v === undefined ? 1 : Number.isSafeInteger(v) && (v as number) >= 0 ? v as number : fail(where, 'нужно целое число');
+    const then = x.then === undefined ? {} : object(x.then, `${at}.then`, ['records', 'effects', 'refused', 'repeated']), count = (v: unknown, where: string) => v === undefined ? 1 : Number.isSafeInteger(v) && (v as number) >= 0 ? v as number : fail(where, 'нужно целое число');
     const records = list(then.records, `${at}.then.records`).map((r, i): RecordCheck => {
       const here = `${at}.then.records[${i}]`, o = object(r, here, ['record', 'id', 'fields']), t = target(o.record, `${here}.record`, version, false);
       if (o.id === undefined) fail(here, 'нужен id'); known(o.id, `${here}.id`);
@@ -153,11 +167,11 @@ export function loadServicesFile(path: string): ServicesFile {
       for (const [f, v] of Object.entries(fields)) { const col = columnOf(t.p, t.aggregate, f); if (typeof col === 'string') fail(`${here}.fields.${f}`, col); if (typeof v === 'object' && v !== null) fail(`${here}.fields.${f}`, 'нужно простое значение'); }
       return { service: t.s.name, aggregate: t.aggregate, id: o.id, fields };
     });
-    const checks = (key: 'effects' | 'refused') => list(then[key], `${at}.then.${key}`).map((r, i): CommandCheck => {
+    const checks = (key: 'effects' | 'refused' | 'repeated') => list(then[key], `${at}.then.${key}`).map((r, i): CommandCheck => {
       const here = `${at}.then.${key}[${i}]`, o = object(r, here, ['command', 'count', ...(key === 'refused' ? ['error'] : [])]), t = target(o.command, `${here}.command`, version, true);
       return { service: t.s.name, aggregate: t.aggregate, command: t.command!, count: count(o.count, `${here}.count`), ...(key === 'refused' ? { error: text(o.error, `${here}.error`) } : {}) };
     });
-    return { id, title: x.title === undefined ? id : text(x.title, `${at}.title`), steps, records, effects: checks('effects'), refused: checks('refused') };
+    return { id, title: x.title === undefined ? id : text(x.title, `${at}.title`), steps, records, effects: checks('effects'), refused: checks('refused'), repeated: checks('repeated') };
   });
   if (!scenarios.length) fail('scenarios', 'нужен хотя бы один сценарий');
   return { path, timeoutMs: Number(limit[1]) * (limit[2] === 'm' ? 60_000 : 1000), services, scenarios };

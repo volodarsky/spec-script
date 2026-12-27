@@ -3,6 +3,7 @@ package kafkart
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -167,6 +168,33 @@ func TestConsumerKey(t *testing.T) {
 		want := append(keys{{Key: "kafka-v2:lab:" + x.key}}, x.former...)
 		if got := specrt.KnownKeys(ctx, specrt.RequestKey(ctx)); !reflect.DeepEqual(got, want) {
 			t.Errorf("%d: %+v, ожидалось %+v", i, got, want)
+		}
+	}
+}
+
+// Общие примеры ключей: по ним же их проверяет путь события в e2e --services (src/services-trace.ts).
+func TestConsumerKeyExamples(t *testing.T) {
+	b, err := os.ReadFile("testdata/keys.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var all []struct {
+		Consumer, Kind, Key string
+		Parts               []string
+	}
+	if err := json.Unmarshal(b, &all); err != nil || len(all) == 0 {
+		t.Fatal(err, len(all))
+	}
+	for _, x := range all {
+		h := func(k, v string) kgo.RecordHeader { return kgo.RecordHeader{Key: k, Value: []byte(v)} }
+		r := &kgo.Record{Topic: "other"}
+		if x.Kind == "event" {
+			r.Headers = []kgo.RecordHeader{h("source", x.Parts[0]), h("id", x.Parts[1])}
+		} else { // место — из заголовков возвращённого сообщения
+			r.Headers = []kgo.RecordHeader{h("source-topic", x.Parts[0]), h("source-partition", x.Parts[1]), h("source-offset", x.Parts[2]), h(headerRepeat, "no")}
+		}
+		if got := specrt.RequestKey(Consumer{Name: x.Consumer}.keyed(t.Context(), r, decided(t, r))); got != x.Key {
+			t.Errorf("%q: %s, ожидалось %s", x.Parts, got, x.Key)
 		}
 	}
 }

@@ -16,7 +16,7 @@ import { upgrades, upgradesText } from './event-upgrade.ts';
 import { keyOf } from './rel.ts';
 import { columnOf, loadServicesFile, resolveValue, routeFor, schemaOf, ServicesError, type Exchange, type Project, type RecordCheck, type ServiceSpec, type ServicesFile, type Step } from './services-file.ts';
 import { HELPER, helperFile } from './services-go.ts';
-import { eventsOf, journalOf, pathName, settled, stageText, walk, type EventPath, type Observed } from './services-trace.ts';
+import { eventsOf, journalOf, pathName, rowsOf, settled, UNCLEAR, stageText, walk, type EventPath, type Observed } from './services-trace.ts';
 
 const report = reportFor('e2e', process.argv.includes('--json'));
 const invalid = (message: string): never => { throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message }); };
@@ -24,7 +24,10 @@ const progress = (s: string) => { process.stderr.write(s + '\n'); };
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const PARTITIONS = 3;
 
-type StepResult = { kind: Step['kind']; service: string; command?: string; status: 'passed' | 'failed'; http?: number; journal?: string; durationMs: number };
+type StepResult = { kind: Step['kind']; service: string; command?: string; status: 'passed' | 'failed'; http?: number; journal?: string; durationMs: number;
+  crash?: Place & { journal: string; committed: number };   // что было на месте остановки: команда записана, место раздела — ещё прежнее
+  resolved?: { from: Place; to: Place; decision: string } };
+type Place = { topic: string; partition: number; offset: number };
 type Result = { id: string; title: string; status: 'passed' | 'failed' | 'error' | 'skipped'; problems: string[]; notes: string[]; steps: StepResult[]; events: EventPath[]; durationMs: number;
   diagnostics?: { logs: Record<string, string>; offsets: Record<string, unknown> } };
 
@@ -39,6 +42,7 @@ class Stand {
   private readonly peers = new Map<string, Peer>();
   readonly bases = new Map<string, string>();
   private ran = new Set<string>();
+  crashed = new Set<string>();   // убиты посреди сообщения: после запуска оно придёт снова
   x: Observed = { logs: {}, messages: [], epochs: {} };
   constructor(file: ServicesFile, helper: Peer, id: string, admin: string, brokers: string, bins: Map<Project, string>) { this.file = file; this.helper = helper; this.id = id; this.admin = admin; this.brokers = brokers; this.bins = bins; }
   spec(name: string) { return this.file.services.find(s => s.name === name)!; }
@@ -54,7 +58,10 @@ class Stand {
     await this.helper.ask({ Op: 'reset', Partitions: PARTITIONS, Topics: [...new Set(used)], Groups: [...new Set(all.flatMap(p => p.consumers.map(c => c.group)))],
       DBs: this.file.services.map(s => ({ Key: s.name, Name: addresses(this.db(s.name), this.admin).name, Schema: s.now.profile.storage?.schema ?? '', Migrations: migrations(s.now.migrations), SQL: schemaOf(s.now), Seed: s.seed ? readFileSync(s.seed, 'utf8') : '' })) }, 100_000);
     this.x = { logs: Object.fromEntries(this.file.services.map(s => [s.name, []])), messages: [], epochs: Object.fromEntries(this.file.services.map(s => [s.name, [{ from: 0, project: s.now, version: 'now' as const }]])) };
-    this.ran = new Set();
+    this.ran = new Set(); this.crashed = new Set();
+    // записи seed — до прогона
+    await this.observe();
+    for (const s of this.file.services) this.x.epochs[s.name][0].from = (this.x.logs[s.name].at(-1)?.n ?? 0) + 1;
     await Promise.all(this.file.services.map(s => this.start(s.name)));
   }
   async start(name: string) {
@@ -89,6 +96,41 @@ class Stand {
   groups(name: string) { const cs = this.project(name).consumers; return new Map(cs.map(c => [c.group, cs.filter(x => x.group === c.group)])); }
   async offsets(name: string) { const out: Record<string, any[]> = {}; for (const [g, cs] of this.groups(name)) out[g] = (await this.helper.ask({ Op: 'offsets', Group: g, Topics: cs.map(c => c.topic) })).offsets as any[]; return out; }
   async rewind(name: string) { for (const [g, cs] of this.groups(name)) await this.helper.ask({ Op: 'rewind', Group: g, Topics: cs.map(c => c.topic) }); }
+  /** Приём дочитал свои темы, а прогон увидел всё, что он отложил; иначе — чего не хватает. */
+  async caught(name: string): Promise<string | undefined> {
+    let left: string[] = [];
+    const done = await this.until(async () => {
+      left = Object.values(await this.offsets(name)).flat().filter(o => o.committed < o.end).map(o => `${o.topic}, раздел ${o.partition} — ${o.committed} из ${o.end}`);
+      if (left.length) return false;
+      for (const [g, cs] of this.groups(name)) {
+        const topics = [...new Set(cs.flatMap(c => c.errors ?? []))];
+        if (topics.length) for (const o of (await this.helper.ask({ Op: 'offsets', Group: g, Topics: topics })).offsets as any[]) if (this.x.messages.filter(m => m.topic === o.topic && m.partition === o.partition).length < o.end) left.push(`${o.topic}, раздел ${o.partition}`);
+      }
+      return !left.length;
+    });
+    return done ? undefined : `${name}: темы не прочитаны за ${this.file.timeoutMs / 1000} с: ${left.join('; ')}`;
+  }
+  /** Запуск и смерть процесса между записью команды в базу и закреплением места в теме. */
+  async crash(name: string): Promise<{ problem: string } | { crash: NonNullable<StepResult['crash']> }> {
+    const before = this.x.logs[name].at(-1)?.n ?? 0;
+    try {
+      await this.helper.ask({ Op: 'hold', Key: name });
+      await this.start(name);
+      const peer = this.peers.get(name)!;
+      if (!await this.until(async () => Number((await this.helper.ask({ Op: 'waiting', Key: name })).waiting) > 0)) { await this.stop(name); return { problem: `${name}: за ${this.file.timeoutMs / 1000} с ни одна команда по сообщению не выполнена — прерывать нечего` }; }
+      peer.freeze();
+      await this.helper.ask({ Op: 'release', Key: name });
+      await peer.kill(); this.peers.delete(name); this.crashed.add(name);
+    } finally { await this.helper.ask({ Op: 'unhold', Key: name }); }
+    for (const g of this.groups(name).keys()) await this.helper.ask({ Op: 'forget', Group: g });
+    await this.observe();
+    const offsets = Object.values(await this.offsets(name)).flat();
+    for (const m of this.x.messages) for (const c of this.project(name).consumers) if (c.topic === m.topic) {
+      const row = rowsOf(this.x, name, c.name, m).find(r => r.n > before && r.row.outcome === 'ok'), at = offsets.find(o => o.topic === m.topic && o.partition === m.partition);
+      if (row && at && at.committed <= m.offset) return { crash: { topic: m.topic, partition: m.partition, offset: m.offset, journal: String(row.row.id), committed: at.committed } };
+    }
+    return { problem: `${name}: остановлен, но записанной команды с незакреплённым местом нет` };
+  }
   async upgrade(name: string) {
     const on = this.peers.has(name), next = this.spec(name).next!;
     await this.stop(name); await this.observe();
@@ -140,6 +182,33 @@ async function call(stand: Stand, s: Step & { kind: 'call' }, ids: Map<string, s
   return { http: r.status, tx: rows[0].tx, journal: String(rows[0].row.id) };
 }
 
+/** Решение человека по отложенному сообщению: оно возвращается в исходную тему. */
+async function resolve(stand: Stand, s: Step & { kind: 'resolve' }, ids: Map<string, string>, events: () => EventPath[]): Promise<{ problem: string } | { resolved: NonNullable<StepResult['resolved']> }> {
+  const c = stand.project(s.service).consumers.find(x => x.name === s.consumer)!, of = s.of === undefined ? undefined : String(resolveValue(s.of, ids)), what = `${s.service}.${s.consumer}`;
+  const late = await stand.caught(s.service);
+  if (late) return { problem: late };
+  const mine = walk(events()).filter(w => w.delivery?.service === s.service && w.delivery.consumer === s.consumer && (of === undefined || w.event.aggregateId === of) && (s.event === undefined || w.event.event === s.event));
+  const open = mine.filter(w => w.delivery!.stage === 'refused' && w.delivery!.error === UNCLEAR);
+  if (open.length !== 1) return { problem: open.length ? `${what}: отложенных сообщений ${open.length} — уточните of или event: ${open.map(w => `${w.event.event} (of: ${w.event.aggregateId}, номер ${w.event.outbox})`).join(', ')}`
+    : `${what}: сообщения с отказом ${UNCLEAR} нет${mine.length ? `; ${mine.map(w => `${w.event.event} — ${stageText(w)}`).join('; ')}` : ''}` };
+  const { event, delivery } = open[0], source = stand.project(event.service).source, copies = stand.x.messages.filter(m => m.topic === event.topic && m.id === event.outbox && m.source === source).map(m => `${m.topic}/${m.partition}/${m.offset}`);
+  const parked = () => stand.x.messages.filter(m => m.topic === c.errors && m.from !== undefined && copies.includes(m.from)), last = parked().at(-1)!, count = parked().length;
+  let decision: string = s.repeat;
+  if (s.entry !== undefined) {
+    const rows = journalOf(stand.x.logs[s.service]).filter(r => r.row.outcome === 'ok' && typeof r.row.request_key === 'string'), row = rows.find(r => r.row.request_key === s.entry);
+    if (!row) return { problem: `${what}: в журнале нет выполненной команды под ключом ${s.entry}; есть ${rows.map(r => r.row.request_key).filter(k => k.startsWith(`kafka:${s.consumer}:`)).slice(0, 5).join(', ') || 'ни одного прежнего ключа'}` };
+    decision = `yes:${row.row.id}`;
+  }
+  const to = await stand.helper.ask({ Op: 'resend', Topic: last.topic, Partition: last.partition, Offset: last.offset, Decision: decision }) as unknown as Place;
+  copies.push(`${to.topic}/${to.partition}/${to.offset}`);
+  const stuck = await stand.caught(s.service);
+  if (stuck) return { problem: stuck };
+  // решение не принято или после него команда отказала, хотя прежняя версия её уже выполнила
+  const error = parked().length > count ? parked().at(-1)!.error : undefined;
+  if (error && (error === UNCLEAR || error === 'InvalidInput' || delivery!.runs)) return { problem: `${what}: после решения ${decision} сообщение отложено снова — ${error}` };
+  return { resolved: { from: { topic: last.topic, partition: last.partition, offset: last.offset }, to: { topic: to.topic, partition: to.partition, offset: to.offset }, decision } };
+}
+
 async function play(stand: Stand, x: Exchange): Promise<Result> {
   const began = performance.now(), problems: string[] = [], notes: string[] = [], steps: StepResult[] = [], ids = new Map<string, string>(), roots: { service: string; tx: string }[] = [];
   await stand.reset();
@@ -160,13 +229,16 @@ async function play(stand: Stand, x: Exchange): Promise<Result> {
       if (r.problem) problems.push(r.problem);
       if (r.tx) roots.push({ service: s.service, tx: r.tx });
     } else if (s.kind === 'stop') { if (await stand.stop(s.service)) notes.push(`${s.service} не остановился сам`); }
-    else if (s.kind === 'start') await stand.start(s.service);
+    else if (s.kind === 'start') {
+      await stand.start(s.service);
+      if (stand.crashed.delete(s.service)) { const late = await stand.caught(s.service); if (late) problems.push(late); }
+    } else if (s.kind === 'crash') { const r = await stand.crash(s.service); if ('problem' in r) problems.push(r.problem); else result.crash = r.crash; }
+    else if (s.kind === 'resolve') { const r = await resolve(stand, s, ids, events); if ('problem' in r) problems.push(r.problem); else result.resolved = r.resolved; }
     else if (s.kind === 'upgrade') await stand.upgrade(s.service);
     else {
       await stand.stop(s.service); await stand.rewind(s.service); await stand.start(s.service);
-      let left: any[] = [];
-      if (!await stand.until(async () => { left = Object.values(await stand.offsets(s.service)).flat().filter(o => o.committed < o.end); return !left.length; }))
-        problems.push(`${s.service}: темы не прочитаны заново за ${stand.file.timeoutMs / 1000} с: ${left.map(o => `${o.topic}, раздел ${o.partition} — ${o.committed} из ${o.end}`).join('; ')}`);
+      const late = await stand.caught(s.service);
+      if (late) problems.push(late);
     }
     if (problems.length === had) await settle();
     result.status = problems.length > had ? 'failed' : 'passed'; result.durationMs = Math.round(performance.now() - at);
@@ -182,6 +254,7 @@ async function play(stand: Stand, x: Exchange): Promise<Result> {
     const done = all.flatMap(w => w.delivery ?? []), named = (c: { service: string; aggregate: string; command: string }) => done.filter(d => d.service === c.service && d.command === `${c.aggregate}.${c.command}`);
     for (const c of x.effects) { const n = named(c).reduce((a, d) => a + d.runs, 0); if (n !== c.count) problems.push(`${c.service}: ${c.aggregate}.${c.command} — ожидалось выполнений ${c.count}, было ${n}`); }
     for (const c of x.refused) { const n = named(c).filter(d => d.stage === 'refused' && d.error === c.error).length; if (n !== c.count) problems.push(`${c.service}: ${c.aggregate}.${c.command} — ожидалось отказов ${c.error}: ${c.count}, было ${n}`); }
+    for (const c of x.repeated) { const n = named(c).filter(d => d.repeat).length; if (n !== c.count) problems.push(`${c.service}: ${c.aggregate}.${c.command} — ожидалось признанных повторов ${c.count}, было ${n}`); }
     for (const w of all) if (w.delivery?.stage === 'refused' && !x.refused.some(c => c.service === w.delivery!.service && `${c.aggregate}.${c.command}` === w.delivery!.command && c.error === w.delivery!.error)) problems.push(`${pathName(w)} — отказ ${w.delivery.error}, а в then.refused его нет`);
     for (const r of x.records) problems.push(...recordProblems(stand, r, ids));
   }

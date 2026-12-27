@@ -2,14 +2,15 @@
 // процессы, им нужны Docker (Postgres и свой брокер) и Go. SPEC_KAFKA_BROKERS — признак, что окружение для Kafka есть.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile, spawn } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TOOLS, brokers, exec } from './service-stand.suite.ts';
-import { eventsOf, messageKey, walk, type LogRow, type Observed } from './services-trace.ts';
+import { eventsOf, keyFor, messageKey, walk, type LogRow, type Observed } from './services-trace.ts';
 
 const BIN = join(TOOLS, 'bin/specscript.ts'), skip = !brokers && 'нужен SPEC_KAFKA_BROKERS (scripts/kafka.sh)';
+const OLD = 'v1.78.0', hasOld = spawnSync('git', ['-C', TOOLS, 'rev-parse', '-q', '--verify', `refs/tags/${OLD}`]).status === 0;
 let root = '';
 const BILLING = `enum Actor { Clerk, System }
 @event model PaymentTaken { paymentId: string; orderId: string; amount: int64; }
@@ -54,11 +55,11 @@ model Parcel { id: string; @status status: ParcelStatus; orderId: string; }
 }`;
 const PAYMENTS = '  consume:\n    payments: { topic: billing.payment, group: shop, message: PaymentTaken, command: Order.Receive, record: orderId, type: PaymentTaken, format: envelope, errors: shop.errors }\n';
 const PAID = '  consume:\n    paid: { topic: shop.order, group: depot, message: OrderPaid, command: Parcel.Prepare, type: OrderPaid, format: envelope, errors: depot.errors }\n';
-async function project(name: string, app: string, tsp: string, events: string) {
-  const dir = join(root, name), node = (...a: string[]) => exec(process.execPath, [BIN, ...a], { cwd: dir, maxBuffer: 1 << 26 });
-  await exec(process.execPath, [BIN, 'init', dir, app, `specdev/${app}`]);
+async function project(name: string, app: string, tsp: string, events: string, tools = TOOLS) {
+  const dir = join(root, name), bin = join(tools, 'bin/specscript.ts'), node = (...a: string[]) => exec(process.execPath, [bin, ...a], { cwd: dir, maxBuffer: 1 << 26 });
+  await exec(process.execPath, [bin, 'init', dir, app, `specdev/${app}`]);
   mkdirSync(join(dir, 'node_modules/@specdev'), { recursive: true });
-  if (!existsSync(join(dir, 'node_modules/@specdev/specscript'))) symlinkSync(TOOLS, join(dir, 'node_modules/@specdev/specscript'), 'dir');
+  if (!existsSync(join(dir, 'node_modules/@specdev/specscript'))) symlinkSync(tools, join(dir, 'node_modules/@specdev/specscript'), 'dir');
   writeFileSync(join(dir, 'tsp/main.tsp'), `import "@specdev/specscript";\nusing SpecScript;\nnamespace T;\n${tsp}\n`);
   writeFileSync(join(dir, 'profile.yaml'), readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/source: .*\n/, `source: ${app}\n${events}`) + 'journal: true\n');
   await node('gen');
@@ -83,6 +84,7 @@ before(async () => {
 after(() => { if (root) rmSync(root, { recursive: true, force: true }); });
 
 test('ключ сообщения — тот же, что ставит kafkart', () => {
+  for (const x of JSON.parse(readFileSync(join(TOOLS, 'runtime/kafkart/testdata/keys.json'), 'utf8'))) assert.equal(keyFor(x.consumer, x.kind, ...x.parts), x.key);
   assert.equal(messageKey('payments', 'b b/(é)!*~', "7#'"), 'kafka-v2:payments:event:b+b%2F%28%C3%A9%29%21%2A~:7%23%27');
   assert.match(messageKey('payments', 'я'.repeat(400), '7'), /^kafka-v2:payments:event-sha256:[0-9a-f]{64}$/);
 });
@@ -99,6 +101,16 @@ test('связь — только по наблюдениям: чужая тра
   assert.deepEqual(look(), [['1', 'broker', undefined, undefined], ['1', 'broker', 'broker', 0], ['3', 'outbox', undefined, undefined]]);
   x.logs.b.push(done(3, '1'), done(4, '1'));
   assert.deepEqual(look()[1], ['1', 'broker', 'done', 2]);
+  // признанный повтор — не выполнение; прежний ключ, который могло дать и другое сообщение темы, ничего не доказывает
+  const old = (n: number, key: string, outcome = 'ok', changes = {}) => row(n, `r${n}`, 'journal', { id: n, outcome, request_key: key, changes, aggregate: 'Order', aggregate_id: 'o-1' }), see = () => walk(eventsOf(x, 'a', 'mine')).find(w => w.delivery)!.delivery!;
+  x.logs.b = [old(1, 'kafka:in:1')];
+  assert.deepEqual([see().stage, see().runs], ['broker', 0]);
+  x.logs.b = [old(1, 'kafka:in:a#1')];
+  assert.deepEqual([see().stage, see().runs, see().repeat], ['done', 1, undefined]);
+  x.logs.b.push(old(2, messageKey('in', 'a', '1'), 'ok:repeat', { repeatOf: { from: null, to: 1 } }));
+  assert.deepEqual([see().stage, see().runs, see().repeat], ['done', 1, { journal: '2', of: '1', key: 'kafka:in:a#1', record: 'Order o-1' }]);
+  x.epochs.b[0].from = 2;   // прежняя запись — из seed, до прогона
+  assert.deepEqual([see().stage, see().runs, see().repeat!.of], ['repeat', 0, '1']);
 });
 
 const OK = `  - id: pay/ok
@@ -126,6 +138,12 @@ test('файл проверяется до запуска: место и при�
   bad('total: 10', 'totl: 10', /args\.totl — нет такой настройки \(есть total\)/);
   bad('    then:', '      - { start: shop }\n    then:', /shop уже работает/);
   bad('    then:', '      - { upgrade: depot }\n    then:', /у depot нет следующей версии/);
+  bad('    then:', '      - { crash: shop }\n    then:', /shop работает: сначала stop/);
+  bad('    then:', '      - { resolve: shop, repeat: yes }\n    then:', /resolve — нужно «сервис\.приём»/);
+  bad('    then:', '      - { resolve: shop.paid, repeat: yes }\n    then:', /в shop нет приёма paid \(есть payments\)/);
+  bad('    then:', '      - { resolve: shop.payments, repeat: maybe }\n    then:', /нужно решение: yes — повтор/);
+  bad('    then:', '      - { resolve: shop.payments, repeat: no, entry: "kafka:payments:1" }\n    then:', /entry — прежняя запись называется только при repeat: yes/);
+  bad('    then:', '      - { resolve: shop.payments, of: $none, repeat: yes }\n    then:', /\$none: до этого места нет вызова/);
   bad('pay/ok', 'pay/ok', /нужны хотя бы два сервиса/, 'services:\n  shop: { dir: shop }\n');
   bad('pay/ok', 'pay/ok', /отправитель событий тот же, что у shop/, 'services:\n  shop: { dir: shop }\n  twin: { dir: shop-next }\n');
   bad('pay/ok', 'pay/ok', /services\.shop\.dir — .*nowhere: нет profile\.yaml/, 'services:\n  shop: { dir: nowhere }\n  depot: { dir: depot }\n');
@@ -217,6 +235,103 @@ test('сбой виден: чужой итог, пропущенный отка�
   assert.match(find(r, 'down').problems.join('\n'), /^billing: PaymentTaken → shop: Order\.Receive — не дошло; последняя подтверждённая стадия: брокер \(тема billing\.payment, раздел \d, смещение 0\): shop его не обработал$/);
   assert.match(find(r, 'refused').problems.join('\n'), /отказ NotFound, а в then\.refused его нет/);
   assert.ok(find(r, 'down').diagnostics.offsets.shop.shop.length);
+  assert.deepEqual(await leftovers(r.result.run.id), ['', '']);
+});
+
+// журнал прежней версии — исходными записями: ключи с одним номером и с отправителем, номера событий billing идут с 1
+const SEED = `INSERT INTO orders (id, status, total, paid) VALUES ('o-1', 'New', 100, 1), ('o-2', 'New', 100, 2);
+INSERT INTO journal (actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, request_key) VALUES
+  ('kafka:payments', 'System', 'Receive', 'Order', 'o-1', 'ok', '{}', '[]', '[]', 'kafka:payments:1'),
+  ('kafka:payments', 'System', 'Receive', 'Order', 'o-1', 'ok', '{}', '[]', '[]', 'kafka:payments:billing#1'),
+  ('kafka:payments', 'System', 'Receive', 'Order', 'o-2', 'ok', '{}', '[]', '[]', 'kafka:payments:billing#2');`;
+const take = (order: string, amount: number, as: string) => `      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: ${order}, amount: ${amount} }, as: ${as} }\n`;
+const paid = (id: string, n: number) => `{ record: shop.Order, id: ${id}, fields: { paid: ${n} } }`;
+test('спорная доставка: решения yes, no и выбор записи остаются после перезапуска и повтора; ошибка решения видна', { skip }, async () => {
+  writeFileSync(join(root, 'shop-seed.sql'), SEED);
+  const r = await run(file('unclear.yaml', `  - id: unclear/decided
+    steps:
+${take('o-1', 10, 'first')}${take('o-2', 20, 'second')}      - { resolve: shop.payments, of: $first, repeat: yes, entry: "kafka:payments:billing#1" }
+      - { redeliver: shop }
+      - { resolve: shop.payments, of: $second, event: PaymentTaken, repeat: no }
+      - { redeliver: shop }
+      - { stop: shop }
+      - { start: shop }
+    then:
+      records: [${paid('o-1', 1)}, ${paid('o-2', 22)}]
+      effects: [{ command: shop.Order.Receive, count: 1 }]
+      repeated: [{ command: shop.Order.Receive, count: 1 }]
+  - id: unclear/two
+    title: Прежних записей две, а какая — не сказано
+    steps:
+${take('o-1', 10, 'first')}      - { resolve: shop.payments, repeat: yes }
+  - id: unclear/which
+    steps:
+${take('o-1', 10, 'first')}${take('o-2', 20, 'second')}      - { resolve: shop.payments, repeat: no }
+  - id: unclear/entry
+    steps:
+${take('o-1', 10, 'first')}      - { resolve: shop.payments, repeat: yes, entry: "kafka:payments:9" }
+  - id: unclear/none
+    steps:
+${take('nobody', 10, 'first')}      - { resolve: shop.payments, repeat: no }
+  - id: unclear/left
+    steps:
+${take('o-1', 10, 'first')}`, 'services:\n  billing: { dir: billing }\n  shop: { dir: shop, seed: shop-seed.sql }\n'));
+  const of = (id: string) => find(r, id).problems.join('\n');
+  assert.deepEqual([find(r, 'unclear/decided').problems, find(r, 'unclear/decided').notes, r.result.scenarios.map((x: any) => x.status)], [[], [], ['passed', 'failed', 'failed', 'failed', 'failed', 'failed']], JSON.stringify(r.diagnostics));
+  assert.deepEqual(find(r, 'unclear/decided').events.map((e: any) => [e.copies, e.deliveries[0].stage, e.deliveries[0].runs, e.deliveries[0].repeat?.key]), [[1, 'repeat', 0, 'kafka:payments:billing#1'], [1, 'done', 1, undefined]]);
+  assert.match(of('unclear/two'), /после решения yes сообщение отложено снова — RepeatUnclear/);
+  assert.match(of('unclear/which'), /отложенных сообщений 2 — уточните of или event: PaymentTaken \(of: /);
+  assert.match(of('unclear/entry'), /нет выполненной команды под ключом kafka:payments:9; есть kafka:payments:1, kafka:payments:billing#1/);
+  assert.match(of('unclear/none'), /сообщения с отказом RepeatUnclear нет; PaymentTaken — отказ NotFound/);
+  assert.match(of('unclear/left'), /отказ RepeatUnclear, а в then\.refused его нет/);
+  assert.deepEqual(await leftovers(r.result.run.id), ['', '']);
+});
+
+test('сервис прежней версии SpecScript обновлён: повтор темы спорен, решение остаётся; остановка между записью команды и закреплением места', { skip: skip || !hasOld && `нет тега ${OLD} (git fetch --tags)` }, async () => {
+  const tools = join(root, 'tools-old');
+  mkdirSync(tools);
+  await exec('bash', ['-c', 'git -C "$1" archive "$2" tools/specscript | tar -x --strip-components=2 -C "$3"', '-', join(TOOLS, '../..'), OLD, tools]);
+  symlinkSync(join(TOOLS, 'node_modules'), join(tools, 'node_modules'), 'dir');
+  await project('shop-old', 'shop', SHOP, PAYMENTS, tools);
+  const open = '      - { call: shop.Order.Open, actor: Clerk, args: { total: 9 }, as: order }\n';
+  const r = await run(file('old.yaml', `  - id: old/upgraded
+    steps:
+${open}${take('$order', 4, 'first')}      - { upgrade: shop }
+      - { redeliver: shop }
+      - { resolve: shop.payments, of: $first, repeat: yes }
+      - { redeliver: shop }
+${take('$order', 5, 'second')}    then:
+      records: [{ record: shop.Order, id: $order, fields: { status: Paid, paid: 9 } }]
+      effects: [{ command: shop.Order.Receive, count: 2 }]
+      repeated: [{ command: shop.Order.Receive }]
+  - id: old/wrong
+    title: Повтор назван новым сообщением — команда выполнена второй раз
+    steps:
+${open}${take('$order', 4, 'first')}      - { upgrade: shop }
+      - { redeliver: shop }
+      - { resolve: shop.payments, repeat: no }
+  - id: crash
+    steps:
+${open}      - { upgrade: shop }
+      - { stop: shop }
+${take('$order', 9, 'first')}      - { crash: shop }
+      - { start: shop }
+      - { redeliver: shop }
+    then:
+      records: [{ record: shop.Order, id: $order, fields: { status: Paid, paid: 9 } }]
+      effects: [{ command: shop.Order.Receive, count: 1 }]
+  - id: crash/empty
+    steps:
+${open}      - { stop: shop }
+      - { crash: shop }
+`, 'services:\n  billing: { dir: billing }\n  shop: { dir: shop-old, next: shop }\n'));
+  assert.deepEqual([find(r, 'old/upgraded')?.problems, find(r, 'crash')?.problems, r.result.scenarios?.map((x: any) => x.status)], [[], [], ['passed', 'failed', 'passed', 'failed']], JSON.stringify(r.diagnostics));
+  const [first] = find(r, 'old/upgraded').events;
+  assert.deepEqual([first.deliveries[0].stage, first.deliveries[0].runs, first.deliveries[0].version, first.deliveries[0].repeat.key], ['done', 1, 'now', 'kafka:payments:billing#1']);
+  assert.match(find(r, 'old/wrong').problems.join('\n'), /команда выполнена 2 раза по одному сообщению/);
+  const { crash } = find(r, 'crash').steps.find((s: any) => s.kind === 'crash');
+  assert.ok(crash.committed <= crash.offset && Number(crash.journal) > 0, JSON.stringify(crash));
+  assert.match(find(r, 'crash/empty').problems.join('\n'), /ни одна команда по сообщению не выполнена/);
   assert.deepEqual(await leftovers(r.result.run.id), ['', '']);
 });
 

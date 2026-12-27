@@ -55,7 +55,9 @@ type base struct {
 }
 
 type request struct {
-  Op, Key, Group, Brokers string
+  Op, Key, Group, Brokers, Topic, Decision string
+  Partition int32
+  Offset int64
   DBs []base
   Topics, Groups []string
   Partitions int32
@@ -78,6 +80,7 @@ type message struct {
   Source string ${'`json:"source"`'}
   Error string ${'`json:"error,omitempty"`'}
   From string ${'`json:"from,omitempty"`'}
+  Repeat *string ${'`json:"repeat,omitempty"`'}
 }
 
 type helper struct {
@@ -86,6 +89,8 @@ type helper struct {
   names map[string]bool // базы, созданные этим прогоном
   cl *kgo.Client
   reader *kgo.Client
+  parked map[string]*kgo.Record // отложенные сообщения целиком: их возвращают в исходную тему
+  held pgx.Tx
 }
 
 func (h *helper) sql(ctx context.Context, text string) error {
@@ -101,6 +106,7 @@ func (h *helper) sql(ctx context.Context, text string) error {
 
 func (h *helper) drop(ctx context.Context) error {
   var all []error
+  h.free(ctx)
   for k, p := range h.pools { p.Close(); delete(h.pools, k) }
   for name := range h.names {
     if err := h.sql(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize()+" WITH (FORCE)"); err != nil { all = append(all, fmt.Errorf("база %s: %w", name, err)); continue }
@@ -143,6 +149,7 @@ func (h *helper) create(ctx context.Context, b base) error {
 // topics — темы заново: сообщений прошлого сценария в них нет. Брокер удаляет тему не сразу
 func (h *helper) topics(ctx context.Context, m request) error {
   if h.reader != nil { h.reader.Close(); h.reader = nil }
+  h.parked = map[string]*kgo.Record{}
   for _, g := range m.Groups {
     if err := retry(ctx, func() error {
       r := kmsg.NewDeleteGroupsRequest()
@@ -209,6 +216,8 @@ func (h *helper) messages(ctx context.Context) []message {
     // отправитель — в конверте, а без конверта — в заголовке
     var e struct{ Source any }
     if _ = json.Unmarshal(r.Value, &e); m.Source == "" { m.Source, _ = e.Source.(string) }
+    if v, ok := head["specscript-repeat"]; ok { m.Repeat = &v }
+    if head["error"] != "" { h.parked[fmt.Sprint(r.Topic, "/", r.Partition, "/", r.Offset)] = r }
     if head["source-topic"] != "" { m.From = head["source-topic"] + "/" + head["source-partition"] + "/" + head["source-offset"] }
     out = append(out, m)
   })
@@ -281,6 +290,77 @@ func (h *helper) rewind(ctx context.Context, group string, topics []string) erro
   })
 }
 
+// resend — отложенное сообщение снова в исходную тему: ключ, значение и заголовки те же, добавлено решение
+func (h *helper) resend(ctx context.Context, m request) (map[string]any, error) {
+  r := h.parked[fmt.Sprint(m.Topic, "/", m.Partition, "/", m.Offset)]
+  if r == nil { return nil, errors.New("отложенного сообщения нет") }
+  to := ""
+  for _, x := range r.Headers { if x.Key == "source-topic" { to = string(x.Value) } }
+  if to == "" { return nil, errors.New("у отложенного сообщения нет source-topic") }
+  got, err := h.cl.ProduceSync(ctx, &kgo.Record{Topic: to, Key: r.Key, Value: r.Value, Headers: append(slices.Clone(r.Headers), kgo.RecordHeader{Key: "specscript-repeat", Value: []byte(m.Decision)})}).First()
+  if err != nil { return nil, err }
+  return map[string]any{"topic": got.Topic, "partition": got.Partition, "offset": got.Offset}, nil
+}
+
+// Остановка между записью команды и закреплением места. COMMIT команды из сообщения ждёт в отложенном триггере, пока прогон держит
+// блокировку: за это время процесс сервиса замораживается, потом база завершает транзакцию сама, а сервис уже ничего не отправит.
+const holdKey = 7305441
+const hold = ${'`'}CREATE OR REPLACE FUNCTION specscript_e2e.hold() RETURNS trigger LANGUAGE plpgsql AS $hold$
+BEGIN PERFORM pg_advisory_xact_lock_shared(7305441); RETURN NULL; END $hold$;
+CREATE CONSTRAINT TRIGGER specscript_e2e_hold AFTER INSERT ON journal DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW WHEN (NEW.outcome = 'ok' AND NEW.request_key LIKE 'kafka%') EXECUTE FUNCTION specscript_e2e.hold();${'`'}
+
+func (h *helper) hold(ctx context.Context, key string) error {
+  if _, err := h.pools[key].Exec(ctx, hold); err != nil { return err }
+  tx, err := h.pools[key].Begin(context.WithoutCancel(ctx))
+  if err != nil { return err }
+  h.held = tx
+  _, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", holdKey)
+  return err
+}
+
+func (h *helper) free(ctx context.Context) {
+  if h.held != nil { _ = h.held.Rollback(ctx); h.held = nil }
+}
+
+// waiting — сколько транзакций этой базы ждут в своём COMMIT
+func (h *helper) waiting(ctx context.Context, key string) (n int, err error) {
+  err = h.pools[key].QueryRow(ctx, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND objid = $1 AND database = (SELECT oid FROM pg_database WHERE datname = current_database())", holdKey).Scan(&n)
+  return
+}
+
+// release — пустить ждущие транзакции и дождаться их конца
+func (h *helper) release(ctx context.Context, key string) error {
+  h.free(ctx)
+  if err := retry(ctx, func() error {
+    var n int
+    if err := h.pools[key].QueryRow(ctx, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend' AND state = 'active' AND pid <> pg_backend_pid()").Scan(&n); err != nil { return err }
+    if n > 0 { return errors.New("транзакция сервиса не завершилась") }
+    return nil
+  }); err != nil { return err }
+  return nil
+}
+
+// forget — убитый процесс выведен из группы: иначе брокер ждал бы его до 45 секунд
+func (h *helper) forget(ctx context.Context, group string) error {
+  d := kmsg.NewDescribeGroupsRequest()
+  d.Groups = []string{group}
+  for _, s := range h.cl.RequestSharded(ctx, &d) {
+    if s.Err != nil { return s.Err }
+    for _, g := range s.Resp.(*kmsg.DescribeGroupsResponse).Groups { for _, m := range g.Members {
+      r := kmsg.NewLeaveGroupRequest()
+      r.Group, r.MemberID = group, m.MemberID
+      x := kmsg.NewLeaveGroupRequestMember()
+      x.MemberID = m.MemberID
+      r.Members = append(r.Members, x)
+      y, err := r.RequestWith(ctx, h.cl)
+      if err != nil { return err }
+      if err := kerr.ErrorForCode(y.ErrorCode); err != nil { return err }
+    } }
+  }
+  return nil
+}
+
 func (h *helper) do(ctx context.Context, m request) (map[string]any, error) {
   ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
   defer cancel()
@@ -306,6 +386,21 @@ func (h *helper) do(ctx context.Context, m request) (map[string]any, error) {
   case "offsets":
     x, err := h.offsets(ctx, m.Group, m.Topics)
     return map[string]any{"offsets": x}, err
+  case "resend":
+    return h.resend(ctx, m)
+  case "hold":
+    return nil, h.hold(ctx, m.Key)
+  case "waiting":
+    n, err := h.waiting(ctx, m.Key)
+    return map[string]any{"waiting": n}, err
+  case "release":
+    return nil, h.release(ctx, m.Key)
+  case "unhold":
+    h.free(ctx)
+    _, err := h.pools[m.Key].Exec(ctx, "DROP TRIGGER IF EXISTS specscript_e2e_hold ON journal")
+    return nil, err
+  case "forget":
+    return nil, h.forget(ctx, m.Group)
   case "rewind":
     return nil, h.rewind(ctx, m.Group, m.Topics)
   }
@@ -315,7 +410,7 @@ func (h *helper) do(ctx context.Context, m request) (map[string]any, error) {
 func main() {
   signal.Ignore(syscall.SIGINT)
   ctx, enc := context.Background(), json.NewEncoder(os.NewFile(3, "ответы"))
-  h := &helper{admin: os.Getenv("SPEC_E2E_ADMIN"), pools: map[string]*pgxpool.Pool{}, names: map[string]bool{}}
+  h := &helper{admin: os.Getenv("SPEC_E2E_ADMIN"), pools: map[string]*pgxpool.Pool{}, names: map[string]bool{}, parked: map[string]*kgo.Record{}}
   clean := func() error {
     if h.reader != nil { h.reader.Close() }
     if h.cl != nil { h.cl.Close() }
