@@ -8,6 +8,7 @@ import { fieldColumns } from '../impact-effects.ts';
 import { labelOf } from '../labels.ts';
 import type { IR } from '../lib.ts';
 import type { Profile, Rel } from '../rel.ts';
+import type { ExchangeView } from './exchange.ts';
 import { mdText } from './markdown.ts';
 import { statusGraph, type StatusGraph } from './status.ts';
 
@@ -33,7 +34,7 @@ export function circle(next: Map<string, string[]>, event: string): string[] | u
   }
 }
 
-export function processesMarkdown(ir: IR, profile: Profile, list: Process[], rel?: Rel): string {
+export function processesMarkdown(ir: IR, profile: Profile, list: Process[], rel?: Rel, exchange?: ExchangeView): string {
   const L = (key: string) => labelOf(ir, key), kafka = profile.events?.broker === 'kafka';
   const messages = kafka ? eventMessages(ir, profile) : [], incoming = kafka ? consumers(ir, profile) : [];
   const columns = rel && fieldColumns(rel), roots = new Map(rel?.tables.filter(t => t.role === 'root').map(t => [t.aggregate, t.name])), graphs = new Map<string, StatusGraph>();
@@ -86,10 +87,12 @@ export function processesMarkdown(ir: IR, profile: Profile, list: Process[], rel
       (h.runs.length ? '\n' + h.runs.map(s => runs(s.command, at)).join('\n') : '\n  - команд не названо: что дальше, известно только коду'));
     const silent = [...new Set(p.code.filter(s => !p.handlers.some(h => h.file === s.file)).map(s => s.file))];
     for (const f of silent) after.push(`- **Неизвестное звено** — на событие подписан ${code(f)}, а в ${code('profile.yaml: handlers')} его нет: что он делает, модель не знает`);
+    const receivers = topics.length ? exchange?.receivers(p.event) ?? [] : [];
     for (const t of topics) {
-      after.push(`- **Тема Kafka** ${code(t)} — сообщение ${code(p.event)}. Получателей в других системах показывает ${code('specscript routes')}`);
+      after.push(`- **Тема Kafka** ${code(t)} — сообщение ${code(p.event)}. ${receivers.length ? 'Получатели — ниже' : `Получателей в других системах показывает ${code('specscript routes')}`}`);
       for (const [c] of back.filter(([, m]) => m.topic === t)) after.push(`- **Приём той же темы** (${code(c.name)}, группа ${code(c.group)})\n${runs(`${c.aggregate}.${c.command}`, at)}`);
     }
+    after.push(...receivers);
     if (!after.length) after.push('- Дальше');
     return [`<a id="${at}"></a>\n\n## ${mdText(names.get(p.event)!)}${names.get(p.event) === p.event ? '' : ` · ${code(p.event)}`}`,
       ...(again ? [`**Круг:** ${again.map(event).join(' → ')}. Остановить его должны проверки команд или обработчик.`] : []),
@@ -98,6 +101,6 @@ export function processesMarkdown(ir: IR, profile: Profile, list: Process[], rel
   });
   const outside = incoming.filter(c => !list.some(p => own(p.event).some(([x]) => x.name === c.name)));
   if (outside.length) sections.push('<a id="process-incoming"></a>\n\n## Сообщения других систем\n\n' + outside.map(c =>
-    `- **Тема Kafka** ${code(c.topic)} — сообщение ${code(c.message)}, группа ${code(c.group)}${c.errors ? `, отказы — в ${code(c.errors)}` : ''}\n${runs(`${c.aggregate}.${c.command}`, 'process-incoming')}`).join('\n'));
-  return ['# Процессы через события', 'Путь от команды через событие к следующей команде. Это связи, возможные по модели и профилю; была ли доставка на самом деле, здесь не показано.', ...sections].join('\n\n');
+    `- **Тема Kafka** ${code(c.topic)} — сообщение ${code(c.message)}, группа ${code(c.group)}${c.errors ? `, отказы — в ${code(c.errors)}` : ''}\n${runs(`${c.aggregate}.${c.command}`, 'process-incoming')}${exchange ? exchange.senders(`${c.aggregate}.${c.command}`).map(s => `\n${s}`).join('') : ''}`).join('\n'));
+  return ['# Процессы через события', 'Путь от команды через событие к следующей команде. Это связи, возможные по модели и профилю' + (exchange ? '.' : '; была ли доставка на самом деле, здесь не показано.'), ...(exchange ? [exchange.head] : []), ...sections].join('\n\n');
 }

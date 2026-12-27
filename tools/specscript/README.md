@@ -113,6 +113,7 @@ specscript evolve --impl <имя>   # пустая миграция для св�
 specscript seed <файл> --write <имя>  # начальные строки справочников (YAML или CSV) — миграцией INSERT … ON CONFLICT DO NOTHING
 specscript vendor-runtime        # рантайм Go — копией в go/third_party/specscript: сборка сервиса без node_modules (--off — обратно)
 specscript render                # читаемый вид: out/README.md → model.md, scenarios.md, schema.md, api.md, processes.md; при render.html — и out/html/
+specscript render --services <отчёт> [--report-dir <каталог>]  # копия книги с доставкой между сервисами на странице процессов (docs/e2e.md)
 specscript render --matrix <каталог> [--report-dir <каталог>]  # ещё и копия книги с отметками прогонов e2e на схемах статусов и таблиц (docs/e2e.md)
 specscript coverage --conditions [--operation X.Y] [--role R] [--missing] [--base ревизия] [--json]  # исходы условий и их частей
 specscript coverage --mcdc [--operation X.Y] [--role R] [--missing] [--matrix каталог] [--json]  # какая часть условия сама меняет его итог

@@ -4,8 +4,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { commandEffects, eventSources } from './effects.ts';
-import type { Handler } from './handlers.ts';
+import { checkHandlers, type Handler } from './handlers.ts';
 import { transitionSources, type IR } from './lib.ts';
+import { goPath, type Profile } from './rel.ts';
 
 /** Шаг процесса: команда модели, её переход, записи, которые она меняет вместе с вызванными, события и места в книге. */
 export type Step = { command: string; from: string[]; to: string[]; records: string[]; events: string[]; book: string[] };
@@ -43,6 +44,11 @@ export function processesOf(service: string, ir: IR, handlers: Handler[], found:
 }
 
 const move = (s: Step) => { const a = s.from.join(', '), b = s.to.join(', '); return a || b ? ` (${a === b ? '' : `${a && `${a} `}→ `}${b})` : ''; };
+/** Процессы текущего проекта: обработчики профиля и подписки в go/impl. */
+export function projectProcesses(ir: IR, profile: Profile): Process[] {
+  const impl = goPath('impl');
+  return processesOf('', ir, checkHandlers(ir, profile.handlers).filter(h => !h.on.includes('.')), subscriptions(ir, impl).map(s => ({ ...s, file: `${impl}/${s.file}` })));
+}
 export const stepText = (s: Step) => `${s.command}${move(s)}`;
 
 /** listed — события, о которых уже сказано в списке тем без получателя: второй раз не называются. */

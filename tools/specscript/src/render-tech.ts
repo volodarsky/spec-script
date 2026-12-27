@@ -14,8 +14,7 @@ import { chapterKey } from './reading/book.ts';
 import { erEdges, erTables, MARK_ER } from './reading/model-views.ts';
 import { sectionOf, storageNavigation } from './reading/navigation.ts';
 import { shortInputErrors } from './diagnostics.ts';
-import { processesOf, subscriptions } from './event-process.ts';
-import { checkHandlers } from './handlers.ts';
+import { projectProcesses } from './event-process.ts';
 import { processesMarkdown } from './reading/processes.ts';
 import { readdirSync } from 'node:fs';
 
@@ -269,8 +268,7 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
 
 // ---------- processes.md: команда → событие → код или тема → следующая команда ----------
 if (Object.keys(ir.events ?? {}).length) {
-  const rel = profile.storage?.kind === 'postgres' ? buildRel(ir, profile) : undefined, impl = goPath('impl');
-  const list = processesOf('', ir, checkHandlers(ir, profile.handlers).filter(h => !h.on.includes('.')), subscriptions(ir, impl).map(s => ({ ...s, file: `${impl}/${s.file}` })));
+  const rel = profile.storage?.kind === 'postgres' ? buildRel(ir, profile) : undefined, list = projectProcesses(ir, profile);
   writeFileSync('out/processes.md', `${HEAD('модели (tsp/), profile.yaml и подписок в go/impl/')}\n\n${processesMarkdown(ir, profile, list, rel)}\n`);
   docs.push({ file: 'processes.md', title: 'Процессы через события', about: `событий: ${list.length}. Команда → событие → код проекта или тема → следующая команда` });
 } else if (existsSync('out/processes.md')) rmSync('out/processes.md');

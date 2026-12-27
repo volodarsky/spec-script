@@ -228,6 +228,15 @@ test('путь события, отказ, остановка, повтор те
   assert.deepEqual([r.result.run.cleanup, await leftovers(r.result.run.id)], [{ status: 'done' }, ['', '']]);
 });
 
+test('отчёт прогона подключается к книге отправителя и получателя', { skip }, async () => {
+  const dir = join(root, 'book-run'), r = await run(file('book.yaml', OK), '--report-dir', dir);
+  assert.equal(r.code, 0, JSON.stringify(r.diagnostics));
+  const page = async (name: string) => { const to = join(root, `book-${name}`); await exec(process.execPath, [BIN, 'render', '--services', dir, '--report-dir', to], { cwd: join(root, name), maxBuffer: 1 << 26 }); return readFileSync(join(to, 'processes.html'), 'utf8'); };
+  const [billing, shop] = await Promise.all([page('billing'), page('shop')]);
+  assert.match(billing, /Получатель<\/strong> <code>shop<\/code>[\s\S]*по контрактам сходится[\s\S]*доставлено, команда выполнена — <code>pay\/ok/);
+  assert.match(shop, /Отправитель<\/strong> <code>billing<\/code>[\s\S]*доставлено, команда выполнена — <code>pay\/ok/);
+});
+
 test('сбой виден: чужой итог, пропущенный отказ, событие без получателя до конца', { skip }, async () => {
   const wrong = OK.replace('paid: 10 }', 'paid: 11 }').replace('count: 1 }', 'count: 2 }');
   const r = await run(file('wrong.yaml', `${wrong}  - id: down

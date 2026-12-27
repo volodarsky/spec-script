@@ -44,7 +44,7 @@ const witnesses = () => transitions ??= (() => {
   const { facts, acts } = scenarioEvidence(ir(), files);
   return transitionIndex(facts, files, acts);
 })();
-const run = attached(), OUT = 'out', HTML = run?.dir ?? 'out/html';   // run — книга с исполнением (render --matrix): отдельный каталог
+const run = attached(), OUT = 'out', HTML = run?.dir ?? 'out/html';   // run — книга с исполнением (render --matrix, --services): отдельный каталог
 const UP = relative(HTML, OUT).replaceAll('\\', '/');
 // язык страницы (project.lang): атрибут lang и подписи меню
 const LANG = profile?.project?.lang ?? 'ru';
@@ -76,7 +76,7 @@ function page(md: string): string {
   if (md === 'scenarios.md') return bookPage(md);
   // явный якорь прямо перед заголовком (<a id="x"></a> + пустая строка + #…) — id самого заголовка (D09a):
   // один id вместо двух, адреса 1.8 прежние; прочие явные якоря резервируются до slug(), повторов нет
-  const src = readFileSync(`${OUT}/${md}`, 'utf8').replace(/<a id="([^"]+)"><\/a>\n\n(#{1,6} )([^\n]*)/g, (_, x, h, t) => `${h}${t} <!--id:${x}-->`);
+  const src = (run?.pages?.[md] ?? readFileSync(`${OUT}/${md}`, 'utf8')).replace(/<a id="([^"]+)"><\/a>\n\n(#{1,6} )([^\n]*)/g, (_, x, h, t) => `${h}${t} <!--id:${x}-->`);
   const heads: Head[] = [], used = new Set<string>([...src.matchAll(/<a id="([^"]+)"><\/a>|<!--id:([^>]+)-->/g)].map(m => m[1] ?? m[2]));
   let diagrams = 0;
   const baseSlug = (text: string) => text.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'section';
@@ -104,9 +104,9 @@ function page(md: string): string {
         if (t.lang === 'mermaid') {
           // схема по метке — из модели; без метки (чужой блок) — исходный текст, без загрузки скрипта
           const mark = t.text.split('\n').map(l => l.trim()).find(l => l.startsWith('%% specscript:'));
-          if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim(), book().pages.flatMap(p => p.steps ?? [p]), witnesses(), reachability(ir(), analyzed(), mark.slice(MARK_STATUS.length).trim()), run?.execution) + '\n'; }
+          if (mark?.startsWith(MARK_STATUS)) { diagrams++; return statusHtml(ir(), mark.slice(MARK_STATUS.length).trim(), book().pages.flatMap(p => p.steps ?? [p]), witnesses(), reachability(ir(), analyzed(), mark.slice(MARK_STATUS.length).trim()), run?.execution?.marks) + '\n'; }
           if (mark === MARK_CONCEPTS) { diagrams++; return conceptHtml(concepts(ir(), profile.contexts)) + '\n'; }
-          if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f, ir(), run?.execution) + '\n'; }
+          if (mark === MARK_ER) { diagrams++; return erHtml(buildRel(ir(), profile), (k, f) => ir().labels?.[k] ?? f, ir(), run?.execution?.marks) + '\n'; }
           return `<pre><code class="language-mermaid">${esc(t.text)}</code></pre>\n`;
         }
         return false;
@@ -141,9 +141,9 @@ function page(md: string): string {
   const storageLinks = md === 'model.md' && profile.storage?.kind === 'postgres';
   const css = diagrams ? FLOW_CSS + MODEL_CSS + (md === 'model.md' ? CONCEPT_CSS : '') : '';
   const model = md === 'model.md';
-  const proof = run && (model || md === 'schema.md');
+  const proof = model || md === 'schema.md' ? run?.execution : undefined;
   // пояснение — под заголовком документа
-  const shown = proof ? body.replace(/<\/h1>/, h => h + notice(run.execution, run.page, model ? 'model' : 'schema')) : body;
+  const shown = proof ? body.replace(/<\/h1>/, h => h + notice(proof.marks, proof.page, model ? 'model' : 'schema')) : body;
   return shell(md, shown, heads, diagrams, css + (model ? SEARCH_CSS : '') + (proof ? PROOF_CSS : ''), js + (storageLinks ? TABLE_LINKS : '') + (model ? SEARCH_JS : '') + (proof ? PROOF_JS : ''));
 }
 

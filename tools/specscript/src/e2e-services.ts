@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { basename, join, relative } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { fingerprint } from './generation.ts';
 import { InputError, reportFor } from './diagnostics.ts';
 import { EnvironmentError, GUARD, redact } from './e2e-plan.ts';
 import { addresses, freePort, goBuild, mainEnv, migrations, newRunId, Peer, ready, type Cleanup } from './e2e-process.ts';
@@ -267,7 +268,7 @@ async function play(stand: Stand, x: Exchange): Promise<Result> {
 }
 
 const git = (dir: string, ...a: string[]) => { try { return execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return undefined; } };
-const versionOf = (p: Project) => { const revision = git(p.dir, 'rev-parse', 'HEAD'); return { source: p.source, ...(revision ? { revision, dirty: git(p.dir, 'status', '--porcelain', '--', '.') !== '' } : {}) }; };
+const versionOf = (p: Project) => { const revision = git(p.dir, 'rev-parse', 'HEAD'); return { source: p.source, model: fingerprint(p.ir, p.profile as any), ...(revision ? { revision, dirty: git(p.dir, 'status', '--porcelain', '--', '.') !== '' } : {}) }; };
 
 async function main() {
   let opt;
@@ -286,7 +287,7 @@ async function main() {
   // контракты — до запуска: несовместимые сервисы запускать незачем
   const routes = eventRoutes(file.services.map(s => s.now.contract)), changes = file.services.some(s => s.next) ? upgrades(file.services.map(s => (s.next ?? s.now).contract), file.services.map(s => s.now.contract)) : [];
   const links = routes.routes.map(r => ({ from: r.from.service, event: r.from.event, to: r.to.service, command: r.to.command, topic: r.topic, status: r.status, problems: r.problems }));
-  const head = { schemaVersion: 1, services: file.services.map(s => ({ name: s.name, now: versionOf(s.now), ...(s.next ? { next: versionOf(s.next) } : {}) })), routes: links, upgrades: changes };
+  const head = { schemaVersion: 1, services: file.services.map(s => ({ name: s.name, contract: s.now.contract.service, now: versionOf(s.now), ...(s.next ? { next: versionOf(s.next) } : {}) })), routes: links, upgrades: changes };
   for (const u of routes.unchecked) report.add({ code: 'routes.unchecked', source: 'model', severity: 'error', message: uncheckedText(u) }, `✖ ${uncheckedText(u)}`);
   for (const r of links) if (r.status === 'mismatch') { const message = `${r.from}: ${r.event} → ${r.to}: ${r.command} — ${r.problems.join('; ')}`; report.add({ code: 'routes.mismatch', source: 'model', severity: 'error', message }, `✖ ${message}`); }
   report.log(`Сервисов: ${file.services.length}, связей по контрактам: ${links.filter(r => r.status !== 'skipped').length}`);

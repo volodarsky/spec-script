@@ -17,7 +17,7 @@
 //   specscript quality [--strict] [--json] [--metrics] [--against <отчёт.json>]   статический анализ Go и клиента TypeScript
 //   specscript lint [--json]   подписи и повторяющиеся условия
 //   specscript fmt [--check|--write] [--json] [файлы...]   форматирование TypeSpec и сценариев
-//   specscript render [--matrix каталог [--report-dir каталог]]   читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md; --matrix — копия книги с отметками прогонов e2e
+//   specscript render [--matrix каталог] [--services отчёт] [--report-dir каталог]   читаемый вид: out/README.md (содержание), model.md, scenarios.md, schema.md, api.md; --matrix, --services — копия книги с прогонами
 //   specscript gen       генерация Go (domain, tests, pg, api, kafka)
 //   specscript evolve    разница схемы и API с последней миграцией; specscript evolve --write <имя>
 //   specscript seed <файл.yaml|.csv> [--write <имя>]   начальные строки справочников миграцией
