@@ -146,16 +146,50 @@ func (c Consumer) process(ctx context.Context, cl *kgo.Client, log *slog.Logger,
 }
 
 func (c Consumer) once(ctx context.Context, r *kgo.Record) error {
+	d, err := decisionOf(r)
+	if err != nil {
+		return err
+	}
 	fields, err := c.fields(r.Value)
 	if err != nil {
 		return err
 	}
-	return c.Handle(c.keyed(ctx, r), fields)
+	return c.Handle(c.keyed(ctx, r, d), fields)
 }
 
 // headerRepeat — решение человека о сообщении, отложенном с RepeatUnclear: no — это новое сообщение, yes — повтор выполненного,
 // yes:<номер> — повтор именно этой записи журнала.
 const headerRepeat = "specscript-repeat"
+
+// decision — разобранное решение; нулевое — его нет.
+type decision struct {
+	made, repeat bool
+	entry        int64 // запись журнала, которую назвал человек; 0 — не называл
+}
+
+// decisionOf — решение из заголовка. Записано иначе, чем no, yes или yes:<номер>, — отказ: опечатка не должна ни выполнить команду
+// ещё раз, ни отменить решение. Второй такой же заголовок — тоже отказ: какое из решений верное, не видно.
+func decisionOf(r *kgo.Record) (d decision, err error) {
+	for _, h := range r.Headers {
+		if h.Key != headerRepeat {
+			continue
+		}
+		if d.made {
+			return decision{}, specrt.Invalid(headerRepeat, "single")
+		}
+		d.made = true
+		word, entry, named := strings.Cut(string(h.Value), ":")
+		d.repeat = word == "yes"
+		if named {
+			d.entry, err = strconv.ParseInt(entry, 10, 64)
+		}
+		// номер — как его пишет журнал: без знака, пробелов и нулей впереди
+		if word != "yes" && string(h.Value) != "no" || named && (err != nil || d.entry <= 0 || strconv.FormatInt(d.entry, 10) != entry) {
+			return decision{}, specrt.Invalid(headerRepeat, "oneOf", "no, yes, yes:<номер записи журнала>")
+		}
+	}
+	return d, nil
+}
 
 // From — для Consumer.FormerSource.
 func From(source string) *string { return &source }
@@ -181,14 +215,12 @@ func messageKey(consumer, kind string, parts ...string) string {
 // Прежние ключи: до 1.69.0 — «id»; 1.69–1.70 — «отправитель#id», а без отправителя — «id»; 1.71–1.78 — «отправитель#id» и «#id»;
 // без номера — «тема/раздел/смещение». В них «B#7» — и сообщение 7 от B, и сообщение с номером «B#7»: что из двух, журнал не говорит.
 // Известно это из FormerSource, PlainIDs или из решения человека, иначе сообщение откладывается.
-func (c Consumer) keyed(ctx context.Context, r *kgo.Record) context.Context {
+func (c Consumer) keyed(ctx context.Context, r *kgo.Record, d decision) context.Context {
 	id, former := header(r, "id"), "kafka:"+c.Name+":"
-	decided, entry, named := strings.Cut(header(r, headerRepeat), ":")
-	yes := decided == "yes"
 	add := func(key string, sure bool, made time.Time) {
 		switch {
-		case decided == "no":
-		case yes:
+		case d.made && !d.repeat:
+		case d.repeat:
 			ctx = specrt.WithFormerKey(ctx, former+key, time.Time{})
 		case sure:
 			ctx = specrt.WithFormerKey(ctx, former+key, made)
@@ -197,7 +229,7 @@ func (c Consumer) keyed(ctx context.Context, r *kgo.Record) context.Context {
 		}
 	}
 	if id == "" {
-		topic, partition, offset := place(r, yes || decided == "no")
+		topic, partition, offset := place(r, d.made)
 		ctx = specrt.WithMessageKey(ctx, messageKey(c.Name, "offset", topic, partition, offset))
 		add(topic+"/"+partition+"/"+offset, c.PlainIDs, time.Time{})
 	} else {
@@ -210,16 +242,12 @@ func (c Consumer) keyed(ctx context.Context, r *kgo.Record) context.Context {
 		add(url.QueryEscape(source)+"#"+id, c.PlainIDs, since)
 		// под одним номером — любой отправитель; номер с «#» или «/» выглядит и как ключ с отправителем или место в теме
 		plain := !strings.ContainsAny(id, "#/")
-		if yes || (plain || !c.PlainIDs) && (c.FormerSource == nil || *c.FormerSource == source) {
+		if d.repeat || (plain || !c.PlainIDs) && (c.FormerSource == nil || *c.FormerSource == source) {
 			add(id, c.FormerSource != nil && plain, made)
 		}
 	}
-	if yes && named {
-		n, err := strconv.ParseInt(entry, 10, 64)
-		if err != nil || n <= 0 {
-			n = -1 // такой записи нет: сообщение снова отложится
-		}
-		ctx = specrt.WithRepeatOf(ctx, n)
+	if d.entry != 0 {
+		ctx = specrt.WithRepeatOf(ctx, d.entry)
 	}
 	return ctx
 }
@@ -297,16 +325,19 @@ func RecordID(fields []byte, name string, param bool) (id string, data []byte, e
 
 var ownHeaders = []string{"error", "error-detail", "source-topic", "source-partition", "source-offset", headerRepeat}
 
-// rejected — исходное сообщение с причиной отказа в заголовках.
+// rejected — исходное сообщение с причиной отказа в заголовках. У возвращённого с решением — верным или нет — место остаётся прежним:
+// сообщение без номера узнаётся по нему, и следующее решение должно быть о том же месте.
 func (c Consumer) rejected(r *kgo.Record, err error) *kgo.Record {
 	_, code := specrt.Status(err)
+	returned := slices.ContainsFunc(r.Headers, func(h kgo.RecordHeader) bool { return h.Key == headerRepeat })
+	topic, partition, offset := place(r, returned)
 	// сообщение могли подать повторно: прежние причина и решение к новому отказу не относятся
 	h := slices.DeleteFunc(slices.Clone(r.Headers), func(h kgo.RecordHeader) bool { return slices.Contains(ownHeaders, h.Key) })
 	h = append(h,
 		kgo.RecordHeader{Key: "error", Value: []byte(code)}, kgo.RecordHeader{Key: "error-detail", Value: []byte(err.Error())},
-		kgo.RecordHeader{Key: "source-topic", Value: []byte(r.Topic)},
-		kgo.RecordHeader{Key: "source-partition", Value: []byte(strconv.Itoa(int(r.Partition)))},
-		kgo.RecordHeader{Key: "source-offset", Value: []byte(strconv.FormatInt(r.Offset, 10))})
+		kgo.RecordHeader{Key: "source-topic", Value: []byte(topic)},
+		kgo.RecordHeader{Key: "source-partition", Value: []byte(partition)},
+		kgo.RecordHeader{Key: "source-offset", Value: []byte(offset)})
 	return &kgo.Record{Topic: c.Errors, Key: r.Key, Value: r.Value, Headers: h}
 }
 

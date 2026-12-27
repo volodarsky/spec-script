@@ -137,19 +137,33 @@ for (const [i, path] of PATHS.entries()) test(`обновление с ${path.jo
   // решение человека: сообщение из темы ошибок — снова в исходную, с прежними заголовками. no — новое, yes — повтор
   const resend = async (which: (m: any) => boolean, repeat: string) => { for (const m of all.filter(which)) await send(m.headers['source-topic'], undefined, JSON.stringify(m.value), { ...m.headers, 'specscript-repeat': repeat }); };
   const isB = (m: any) => m.value.source === 'B', isRepeat = (m: any) => !isB(m);
+  // опечатка в решении — не решение: команда не выполняется, сообщение отложено с прежним местом, и вернуть можно его
+  const noId = all.findIndex(m => !m.headers.id), typo = (m: any) => m === all[noId] || m.value.source === 'A' && m.headers.id === '7' && m.headers['source-topic'] === pay;
+  assert.ok(noId >= 0);
+  await resend(typo, 'no:garbage');
+  await caught(l.next);
+  const returned = (await kept()).slice(all.length);
+  assert.deepEqual([await state(l.next), returned.map(name).sort()], [now(0), ['pay A# InvalidInput', 'pay A#7 InvalidInput']]);
+  for (const m of returned) {
+    const i = all.findIndex(x => x.headers.id === m.headers.id && x.value.source === m.value.source && x.headers['source-topic'] === pay);
+    assert.deepEqual([m.headers['specscript-repeat'], m.headers['source-offset']], [undefined, all[i].headers['source-offset']]);
+    assert.match(m.headers['error-detail'], /^specscript-repeat: /);
+    all[i] = m;
+  }
   await resend(isB, 'no');
   await resend(isRepeat, 'yes');
   await caught(l.next);
   if (path[0] === '1.68.0') { took(2); want.made++; want.ok++; }
   if (path.at(-1) !== '1.78.0') took(4);
-  assert.deepEqual([await state(l.next), (await kept()).length], [now(first.length), all.length], 'B выполнен, остальные — нет');
+  assert.deepEqual([await state(l.next), (await kept()).length], [now(first.length), all.length + returned.length], 'B выполнен, остальные — нет');
+  // копии с опечаткой при повторном чтении отклоняются снова, решения они не отменяют
   // решения остались: обе темы с начала — исходные сообщения без решения и возвращённые, после перезапуска, и поздний отказ от решения
   await again(l.next, l.next);
-  assert.deepEqual([await state(l.next), (await kept()).length], [now(first.length), all.length]);
+  assert.deepEqual([await state(l.next), (await kept()).length], [now(first.length), all.length + 2 * returned.length]);
   await resend(isRepeat, 'no');
   await resend(isB, 'yes');
   await caught(l.next);
-  assert.deepEqual([await state(l.next), (await kept()).length], [now(first.length), all.length]);
+  assert.deepEqual([await state(l.next), (await kept()).length], [now(first.length), all.length + 2 * returned.length]);
   // событие заведомо позже прежней записи — другое
   await send(pay, '9', envelope('C', paid(200), new Date(Date.now() + 3600_000).toISOString())); took(200);
   await caught(l.next);
@@ -162,5 +176,5 @@ for (const [i, path] of PATHS.entries()) test(`обновление с ${path.jo
   await caught(last);
   assert.deepEqual(await state(last), now(first.length));
   await again(last, last);
-  assert.equal((await state(last))[0], want.paid + 200 + 2 + 4 + 2 * 100, 'точка невозврата: C#9, B#7, B#8 и две возвращённые копии сообщения без номера');
+  assert.equal((await state(last))[0], want.paid + 200 + 2 + 4 + 3 * 100, 'точка невозврата: C#9, B#7, B#8 и три возвращённые копии сообщения без номера');
 });

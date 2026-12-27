@@ -55,6 +55,56 @@ func TestRecordID(t *testing.T) {
 	}
 }
 
+func decided(t *testing.T, r *kgo.Record) decision {
+	t.Helper()
+	d, err := decisionOf(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// Решение о повторе: только три записи. Остальное — отказ до команды, есть у сообщения прежний ключ или нет.
+func TestConsumerDecision(t *testing.T) {
+	for value, want := range map[string]decision{"no": {made: true}, "yes": {made: true, repeat: true}, "yes:12": {made: true, repeat: true, entry: 12}, "yes:9223372036854775807": {made: true, repeat: true, entry: 1<<63 - 1}} {
+		if got := decided(t, &kgo.Record{Headers: []kgo.RecordHeader{{Key: headerRepeat, Value: []byte(value)}}}); got != want {
+			t.Errorf("%q: %+v", value, got)
+		}
+	}
+	if got := decided(t, &kgo.Record{}); got != (decision{}) {
+		t.Errorf("без заголовка: %+v", got)
+	}
+	bad := [][]string{{"no", "no"}, {"no", "yes"}, {"yes", ""}}
+	for _, s := range []string{"", " ", "no:garbage", "no:12", "no:", "yes:", "yes:0", "yes:-1", "yes:+1", "yes:012", "yes: 1", "yes:1 ", "yes:1:2", "yes:0x1", "yes:1_0", "yes:9223372036854775808", "yes:garbage", " no", "no ", "No", "YES", "may be", "может быть", ":", ":12", "yes\x00"} {
+		bad = append(bad, []string{s})
+	}
+	bodies := map[bool]string{false: `{"id":"m"}`, true: `{"source":"A","data":{"id":"m"}}`}
+	for _, values := range bad {
+		for envelope, body := range bodies {
+			for _, id := range []string{"", "7"} {
+				r := &kgo.Record{Topic: "a", Offset: 10, Value: []byte(body), Headers: []kgo.RecordHeader{{Key: "id", Value: []byte(id)}, {Key: "source", Value: []byte("A")},
+					{Key: "source-topic", Value: []byte("a")}, {Key: "source-partition", Value: []byte("1")}, {Key: "source-offset", Value: []byte("3")}}}
+				for _, v := range values {
+					r.Headers = append(r.Headers, kgo.RecordHeader{Key: headerRepeat, Value: []byte(v)})
+				}
+				c := Consumer{Name: "readings", Errors: "e", Envelope: envelope, Fields: []string{"id"}, Handle: func(context.Context, []byte) error {
+					t.Errorf("%q: команда выполнена", values)
+					return nil
+				}}
+				err := c.once(t.Context(), r)
+				if err == nil || !permanent(err) || !strings.HasPrefix(err.Error(), headerRepeat+": ") {
+					t.Fatalf("%q: %v", values, err)
+				}
+				// исправленное решение — о том же месте
+				out := c.rejected(r, err)
+				if header(out, "error") != "InvalidInput" || header(out, headerRepeat) != "" || header(out, "source-partition")+"/"+header(out, "source-offset") != "1/3" {
+					t.Fatalf("%q: %+v", values, out.Headers)
+				}
+			}
+		}
+	}
+}
+
 func TestConsumerKey(t *testing.T) {
 	h := func(kv ...string) (out []kgo.RecordHeader) {
 		for i := 0; i < len(kv); i += 2 {
@@ -107,14 +157,13 @@ func TestConsumerKey(t *testing.T) {
 		// решение человека — важнее
 		{false, none, false, at("id", "42", "source", "shop", headerRepeat, "no"), "event:shop:42", nil},
 		{false, From("crm"), false, at("id", "42", "source", "shop", headerRepeat, "yes", "time", clock), "event:shop:42", keys{k("shop#42", never, false), k("42", never, false)}},
-		{false, none, false, at("id", "42", headerRepeat, "может быть"), "event::42", keys{k("#42", never, true), k("42", never, true)}},
 		// сообщение без номера вернули в тему: решение — о прежнем месте; без решения прежнее место ни при чём
 		{false, none, false, at(headerRepeat, "yes", "source-topic", "a", "source-partition", "1", "source-offset", "3"), "offset:a:1:3", keys{k("a/1/3", never, false)}},
 		{false, none, false, at("source-topic", "a", "source-partition", "1", "source-offset", "3"), "offset:a:2:7", keys{k("a/2/7", never, true)}},
 		// длинный номер — отпечатком, а не обрезанным
 		{false, none, true, at("id", long), fmt.Sprintf("event-sha256:%x", sha256.Sum256([]byte(":"+url.QueryEscape(long)))), keys{k("#"+long, never, false), k(long, never, true)}},
 	} {
-		ctx := Consumer{Name: "lab", Envelope: x.envelope, FormerSource: x.before, PlainIDs: x.plain}.keyed(t.Context(), x.r)
+		ctx := Consumer{Name: "lab", Envelope: x.envelope, FormerSource: x.before, PlainIDs: x.plain}.keyed(t.Context(), x.r, decided(t, x.r))
 		want := append(keys{{Key: "kafka-v2:lab:" + x.key}}, x.former...)
 		if got := specrt.KnownKeys(ctx, specrt.RequestKey(ctx)); !reflect.DeepEqual(got, want) {
 			t.Errorf("%d: %+v, ожидалось %+v", i, got, want)
@@ -129,14 +178,14 @@ func TestConsumerKeysDiffer(t *testing.T) {
 		for _, source := range parts {
 			for _, id := range parts[1:] {
 				r := &kgo.Record{Headers: []kgo.RecordHeader{{Key: "id", Value: []byte(id)}, {Key: "source", Value: []byte(source)}}}
-				key, who := specrt.RequestKey(Consumer{Name: name}.keyed(t.Context(), r)), name+"\x00"+source+"\x00"+id
+				key, who := specrt.RequestKey(Consumer{Name: name}.keyed(t.Context(), r, decision{})), name+"\x00"+source+"\x00"+id
 				if was, ok := seen[key]; ok {
 					t.Errorf("%s: %q и %q", key, was, who)
 				}
 				seen[key] = who
 			}
 		}
-		if place := specrt.RequestKey(Consumer{Name: name}.keyed(t.Context(), &kgo.Record{Topic: "a", Partition: 2, Offset: 7})); seen[place] != "" {
+		if place := specrt.RequestKey(Consumer{Name: name}.keyed(t.Context(), &kgo.Record{Topic: "a", Partition: 2, Offset: 7}, decision{})); seen[place] != "" {
 			t.Errorf("место в теме совпало с номером: %s", place)
 		}
 	}
@@ -146,9 +195,9 @@ func TestConsumerKeysDiffer(t *testing.T) {
 func TestConsumerRejectedAgain(t *testing.T) {
 	c := Consumer{Name: "lab", Errors: "e"}
 	first := c.rejected(&kgo.Record{Topic: "a", Offset: 7, Headers: []kgo.RecordHeader{{Key: "id", Value: []byte("42")}}}, specrt.ErrRepeatUnclear.With("был"))
-	first.Topic, first.Headers = "a", append(first.Headers, kgo.RecordHeader{Key: "specscript-repeat", Value: []byte("no")})
+	first.Topic, first.Offset, first.Headers = "a", 9, append(first.Headers, kgo.RecordHeader{Key: "specscript-repeat", Value: []byte("no")})
 	again := c.rejected(first, &specrt.DomainError{Code: "TooLate"})
-	if header(first, "error") != "RepeatUnclear" || header(again, "error") != "TooLate" || header(again, "specscript-repeat") != "" || header(again, "id") != "42" || len(again.Headers) != 6 {
+	if header(first, "error") != "RepeatUnclear" || header(again, "error") != "TooLate" || header(again, "specscript-repeat") != "" || header(again, "id") != "42" || len(again.Headers) != 6 || header(again, "source-offset") != "7" {
 		t.Errorf("%+v", again.Headers)
 	}
 }
