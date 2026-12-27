@@ -6,7 +6,7 @@ import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { testDatabase, type Cleanup } from './e2e-env.ts';
 import { splitRequest, type CommandCost, type CostOptions } from './explain-cost.ts';
-import { markProblem, scenariosHash, testsProblem } from './generation.ts';
+import { markProblem, profileHash, scenariosHash, testsProblem } from './generation.ts';
 import { httpEnabled, httpRoutes } from './http.ts';
 import { loadIR, type IR } from './lib.ts';
 import { buildOps, countOps, queryPlaces, timeOps, type Cost } from './measure-ops.ts';
@@ -44,7 +44,7 @@ async function measure(ir: IR, o: Task): Promise<CommandCost> {
     const tables = new Map(buildRel(ir, profile).tables.map(t => [t.name, t.aggregate])), commit = git('rev-parse', 'HEAD');
     return { format: 1, scenario: o.scenario, ...(o.step === undefined ? {} : { step: o.step }), request: cost.op, code: cost.code, ...splitRequest(cost.queries, tables, places),
       rows: cost.rows, memory: { objects: cost.objects, bytes: cost.bytes }, response: { bytes: cost.answer }, time: { samples: us.length, medianUs: quantile(us, 0.5), ...(us.length >= 20 ? { p95Us: quantile(us, 0.95) } : {}) },
-      run: { specscript: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, ...(commit ? { commit, dirty: !!git('status', '--porcelain', '--', '.') } : {}), storage: 'postgres', database: 'temporary', trace: false, machine: cpus()[0].model, ...(cost.postgres ? { postgres: cost.postgres } : {}), go: spawnSync('go', ['env', 'GOVERSION'], { encoding: 'utf8' }).stdout.trim() } };
+      run: { specscript: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, ...(commit ? { commit, dirty: !!git('status', '--porcelain', '--', '.') } : {}), storage: 'postgres', database: 'temporary', trace: false, machine: cpus()[0].model, profile: profileHash(profile as any), ...(cost.postgres ? { postgres: cost.postgres } : {}), go: spawnSync('go', ['env', 'GOVERSION'], { encoding: 'utf8' }).stdout.trim() } };
   } finally {
     process.off('SIGINT', stop).off('SIGTERM', stop);
     const left = await close?.();

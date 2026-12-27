@@ -14,7 +14,7 @@ export type Line = { what: Statement['what']; table?: string; place?: string; go
 export type Compared = {
   part: Record<'command' | 'rest', { was: number; now: number; changed: Line[] }>;   // changed — запросы, которых стало другое число, по месту модели
   grew: boolean; rows: { was: number; now: number }; memory: { was: number; now: number }; response?: { was: number; now: number };
-  time: { was: number; now: number }; notes: string[];                               // notes — почему память и время сравнивать нельзя
+  time: { was: number; now: number }; profile?: true; notes: string[];                               // profile — profile.yaml с тех пор другой; notes — почему память и время сравнивать нельзя
 };
 const refuse = (message: string): never => { throw new InputError({ code: 'explain.baseline', source: 'review', severity: 'error', message }); };
 
@@ -61,16 +61,16 @@ export function compareCost(was: CommandCost, now: CommandCost): Compared {
   const p = { command: part(was.command, now.command), rest: part(was.rest, now.rest) }, two = (a: number, b: number) => ({ was: a, now: b });
   const notes = ([['machine', 'машина'], ['postgres', 'Postgres'], ['go', 'Go']] as const).filter(([k]) => was.run[k] !== now.run[k]).map(([k, name]) => `${name}: ${was.run[k] ?? '—'} → ${now.run[k] ?? '—'}`);
   return { part: p, grew: p.command.now > p.command.was || p.rest.now > p.rest.was, rows: two(was.rows, now.rows), memory: two(was.memory.bytes, now.memory.bytes),
-    ...(was.response && now.response ? { response: two(was.response.bytes, now.response.bytes) } : {}), time: two(was.time.medianUs, now.time.medianUs), notes };
+    ...(was.response && now.response ? { response: two(was.response.bytes, now.response.bytes) } : {}), time: two(was.time.medianUs, now.time.medianUs), ...(was.run.profile && now.run.profile && was.run.profile !== now.run.profile ? { profile: true as const } : {}), notes };
 }
 
 const NAMES = { command: 'команда', rest: 'остальной запрос' };
 const lineText = (l: Line) => `${l.was} → ${l.now} × ${l.table ? `${l.table}: ` : ''}${WHAT[l.what]}${l.place ? ` — ${l.place}` : ''}${l.now > l.was && l.go ? `; ${l.go}` : ''}`;
 /** Что стало дороже — одной строкой, для диагностики. */
-export const grewText = (c: Compared) => (['command', 'rest'] as const).filter(k => c.part[k].now > c.part[k].was).map(k => `${NAMES[k]}: запросов SQL ${c.part[k].was} → ${c.part[k].now} (${c.part[k].changed.filter(l => l.now > l.was).map(lineText).join('; ')})`).join('; ');
+export const grewText = (c: Compared) => (['command', 'rest'] as const).filter(k => c.part[k].now > c.part[k].was).map(k => `${NAMES[k]}: запросов SQL ${c.part[k].was} → ${c.part[k].now} (${c.part[k].changed.filter(l => l.now > l.was).map(lineText).join('; ')})`).join('; ') + (c.profile ? '; profile.yaml с тех пор изменился' : '');
 export function comparedText(c: Compared, file: string): string[] {
   const kb = (n: number) => `${(n / 1024).toFixed(1)} КБ`, ms = (n: number) => `${(n / 1000).toFixed(2)} мс`, pair = (x: { was: number; now: number }, f: (n: number) => string = String) => `${f(x.was)} → ${f(x.now)}`;
-  return [`Против ${file}:`, ...(['command', 'rest'] as const).flatMap(k => [`  ${NAMES[k]}: запросов SQL ${c.part[k].was === c.part[k].now ? `${c.part[k].now}, столько же` : pair(c.part[k])}`, ...c.part[k].changed.map(l => `    ${lineText(l)}`)]),
+  return [`Против ${file}:`, ...(c.profile ? ['  profile.yaml с тех пор изменился: число запросов могло стать другим из-за него'] : []), ...(['command', 'rest'] as const).flatMap(k => [`  ${NAMES[k]}: запросов SQL ${c.part[k].was === c.part[k].now ? `${c.part[k].now}, столько же` : pair(c.part[k])}`, ...c.part[k].changed.map(l => `    ${lineText(l)}`)]),
     `  строк из базы ${pair(c.rows)}; память ${pair(c.memory, kb)}${c.response ? `; ответ ${pair(c.response, n => `${n} Б`)}` : ''}; время — медиана ${pair(c.time, ms)}`,
     c.notes.length ? `  Память и время несопоставимы: ${c.notes.join('; ')}` : '  Память и время — для сведения: рост по ним ошибкой не считается'];
 }

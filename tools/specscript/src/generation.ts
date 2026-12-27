@@ -33,9 +33,11 @@ const sha = (s: string | Buffer) => createHash('sha256').update(s).digest('hex')
 export function fingerprint(ir: IR, profile: Record<string, unknown> = loadProfile()): string {
   const { labels, docs, _comment, exprSrc, ...plan } = comparablePlan(ir) as any;
   for (const a of Object.values<any>(plan.aggregates ?? {})) for (const r of Object.values<any>(a.rules ?? {})) delete r.label;
-  const prof = Object.fromEntries(Object.entries(profile ?? {}).filter(([k]) => !NOT_GENERATION.includes(k)));
-  return sha(stable({ plan, profile: prof }));
+  return sha(stable({ plan, profile: ofGeneration(profile) }));
 }
+const ofGeneration = (profile: Record<string, unknown>) => Object.fromEntries(Object.entries(profile ?? {}).filter(([k]) => !NOT_GENERATION.includes(k)));
+/** Отпечаток одного профиля: настройки хранения меняют число запросов SQL при той же модели. */
+export const profileHash = (profile: Record<string, unknown>) => sha(stable(ofGeneration(profile))).slice(0, 16);
 
 // Файлы сценариев — в порядке загрузчика; имя и содержимое — с длиной, чтобы граница файлов была однозначной
 const part = (h: Hash, s: string | Buffer) => h.update(`${Buffer.byteLength(s)}\0`).update(s);

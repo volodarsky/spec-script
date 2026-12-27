@@ -1,6 +1,7 @@
 // Рост цены с числом записей (D5 плана 1.63, D3 плана 1.70) на 1, 10, 100 и 1000 элементов: массовое создание, команда у каждой записи,
-// список, добавление в конец списка записи и правка его первого элемента.
-//   SPEC_PG_URL=… node scripts/measure-scale.ts [--out <файл.json>] [--rounds N] [--sizes 1,10,100,1000] [--ops create,each,list] [--n-plus-one] [--check] [--go <каталог go другой версии lab>]
+// список, добавление в конец списка записи и правка его первого элемента,
+// запись со списком ссылок (@refs), создание по связи с условием.
+//   SPEC_PG_URL=… node scripts/measure-scale.ts [--out <файл.json>] [--rounds N] [--sizes 1,10,100,1000] [--ops create,each,list,append,first,refs,repeat] [--n-plus-one] [--check] [--go <каталог go другой версии lab>]
 // Проект — tools/lab, его файлы не меняются: измеритель подкладывается сборке через -overlay. Время снимается напрямую, запросы и
 // выделения — отдельным проходом через посредника. Подготовка записей в счёт не входит. --n-plus-one — контроль: список с лишним
 // чтением на каждую запись, рост запросов должен стать виден. --check — сверить число запросов с EXPECTED: вырос — код выхода 1 и место,
@@ -16,7 +17,7 @@ import { placeReader, placesOverlay, placeText, type Traced } from '../src/query
 import { sqlCounter, type SqlCount } from '../src/quality-run.ts';
 
 const exec = promisify(execFile), url = process.env.SPEC_PG_URL;
-const { values: o } = parseArgs({ options: { out: { type: 'string' }, rounds: { type: 'string', default: '40' }, sizes: { type: 'string', default: '1,10,100,1000' }, ops: { type: 'string', default: 'create,each,list,append,first' }, 'n-plus-one': { type: 'boolean' }, check: { type: 'boolean' }, go: { type: 'string', default: resolve(import.meta.dirname, '../../lab/go') } } }), LAB = resolve(o.go);
+const { values: o } = parseArgs({ options: { out: { type: 'string' }, rounds: { type: 'string', default: '40' }, sizes: { type: 'string', default: '1,10,100,1000' }, ops: { type: 'string', default: 'create,each,list,append,first,refs,repeat' }, 'n-plus-one': { type: 'boolean' }, check: { type: 'boolean' }, go: { type: 'string', default: resolve(import.meta.dirname, '../../lab/go') } } }), LAB = resolve(o.go);
 if (!url) { console.error('нужен SPEC_PG_URL (scripts/pg.sh)'); process.exit(1); }
 
 // метка для посредника: запрос с этим текстом открывает и закрывает счёт
@@ -72,7 +73,13 @@ func TestScale(t *testing.T) {
 					}
 					req = httptest.NewRequest(http.MethodPost, "/cases/"+c.ID+"/plan-tasks", strings.NewReader(` + '`{"tasks":[`+strings.Join(rows, ",")+`]}`' + String.raw`))
 				} else if op == "each" || op == "list" {
-					seed(t, c.ID, n)
+					seed(t, c.ID, "New", n)
+				} else if op == "repeat" { // условие when: сколько записей будет, заранее неизвестно — id берутся всё большими пачками
+					seed(t, c.ID, "Done", n)
+					req = httptest.NewRequest(http.MethodPost, "/cases/"+c.ID+"/repeat-tasks", strings.NewReader(` + '`{"dueOn":"2026-11-12T00:00:00Z"}`' + String.raw`))
+				} else if op == "refs" { // список ссылок @refs: проверка, что записи есть, и строки списка
+					ids, _ := json.Marshal(units(t, n))
+					req = httptest.NewRequest(http.MethodPost, "/cases", strings.NewReader(` + '`{"title":"со списком","unitIds":`+string(ids)+`,"tags":[],"kind":"Request","inChannel":"Mail"}`' + String.raw`))
 				}
 				m := domain.SampleMeter(domain.MeterStatusActive)
 				if op == "append" || op == "first" {
@@ -110,7 +117,7 @@ func TestScale(t *testing.T) {
 					_, _ = mark.Exec(context.Background(), "SELECT 'scale-end'")
 				}
 				queries := pg.MeasureTake()
-				if rec.Code != 200 {
+				if rec.Code != 200 && rec.Code != 201 {
 					t.Fatalf("%s %d: %d %s", op, n, rec.Code, rec.Body)
 				}
 				if op == "list" && strings.Count(rec.Body.String(), ` + '`"note"`' + String.raw`) != n {
@@ -141,20 +148,37 @@ func first(t *testing.T, h *harness, id string) {
 }
 
 // seed заводит n подзадач одним запросом: подготовка не часть замера
-func seed(t *testing.T, caseID string, n int) {
+func seed(t *testing.T, caseID, status string, n int) {
 	c, err := pgx.Connect(context.Background(), os.Getenv("SCALE_DB"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer c.Close(context.Background())
-	if _, err := c.Exec(context.Background(), "INSERT INTO lab.task (case_id, attrs, due_on, status) SELECT k.id, jsonb_build_object('note', 'n' || i), '2026-11-12T00:00:00Z', 'New' FROM lab.kno_case k, generate_series(1, $2::int) i WHERE k.external_uuid = $1::uuid", caseID, n); err != nil {
+	if _, err := c.Exec(context.Background(), "INSERT INTO lab.task (case_id, attrs, due_on, status) SELECT k.id, jsonb_build_object('note', 'n' || i), '2026-11-12T00:00:00Z', $3 FROM lab.kno_case k, generate_series(1, $2::int) i WHERE k.external_uuid = $1::uuid", caseID, n, status); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func units(t *testing.T, n int) (ids []string) {
+	c, err := pgx.Connect(context.Background(), os.Getenv("SCALE_DB"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(context.Background())
+	rows, err := c.Query(context.Background(), "INSERT INTO lab.unit (status, name) SELECT 'Active', 'u' || i FROM generate_series(1, $1::int) i RETURNING id::text", n)
+	if err == nil {
+		ids, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ids
 }
 `;
 type Row = { op: string; n: number; us: number; objects: number; queries?: Traced[] };
 // число запросов при n записях; меньше — тоже расхождение: поправьте здесь и в docs/operation-cost-1.66.md
-const EXPECTED: Record<string, (n: number) => number> = { create: () => 15, each: n => 12 + 2 * n, list: () => 6, append: () => 12, first: () => 7 };
+const EXPECTED: Record<string, (n: number) => number> = { create: () => 15, each: n => 12 + 2 * n, list: () => 6, append: () => 12, first: () => 7, refs: () => 13,
+  repeat: n => 17 + Math.floor(Math.log2(n)) };
 const work = mkdtempSync(join(tmpdir(), 'specscript-scale-')), q = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.ceil(xs.length * p) - 1)];
 try {
   const replace: Record<string, string> = {}, put = (at: string, name: string, text: string) => { writeFileSync(join(work, name), text); replace[at] = join(work, name); };

@@ -48,6 +48,9 @@ test('сравнение замеров: рост запросов — по ме
   const moved = compareCost(was, made([WRITE, WRITE], { run: { ...was.run, postgres: '17.2' } }));
   assert.deepEqual([moved.part.command.changed.map(l => [l.table, l.was, l.now]), moved.notes], [[['clinic', 1, 0], ['invoice', 1, 2]], ['Postgres: 16.10 → 17.2']]);
   assert.match(comparedText(moved, 'b.json').join('\n'), /Память и время несопоставимы: Postgres/);
+  const other = compareCost(made([READ], { run: { ...was.run, profile: 'a' } }), made([READ, READ], { run: { ...was.run, profile: 'b' } }));
+  assert.deepEqual([other.profile, other.grew, compareCost(was, made([READ], { run: { ...was.run, profile: 'b' } })).profile], [true, true, undefined], 'в прежнем отчёте профиля нет — не о чем говорить');
+  assert.match(grewText(other), /profile\.yaml с тех пор изменился$/);
   assert.throws(() => compareCost(was, made([READ], { code: 422 })), /несопоставимы — ответ был 200, стал 422/);
 });
 
@@ -113,6 +116,7 @@ test('замер против сохранённого: повтор сходи�
     const base = run();
     writeFileSync(file, base.text);
     assert.match(base.doc.result.cost.run.postgres, /^\d+/);
+    assert.match(base.doc.result.cost.run.profile, /^[0-9a-f]{16}$/);
     assert.ok(base.doc.result.cost.response.bytes > 0);
     const same = run('--was', file);
     assert.deepEqual([same.code, same.doc.diagnostics, same.doc.result.compared.part.command.changed], [0, [], []]);

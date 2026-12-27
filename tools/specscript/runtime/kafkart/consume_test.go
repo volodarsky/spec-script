@@ -12,6 +12,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -395,5 +396,136 @@ func TestConsumerBroker(t *testing.T) {
 	stop()
 	if len(out) != 0 {
 		t.Errorf("сообщение после отказа обогнало его: %+v", <-out)
+	}
+}
+
+// lines — сколько раз в журнал записано «сообщение не обработано».
+type lines struct {
+	slog.Handler
+	n *atomic.Int32
+}
+
+func (l lines) WithAttrs([]slog.Attr) slog.Handler { return l }
+func (l lines) Handle(_ context.Context, r slog.Record) error {
+	if strings.HasPrefix(r.Message, "сообщение не обработано") {
+		l.n.Add(1)
+	}
+	return nil
+}
+
+// Настоящий брокер: решение записано с опечаткой, тема ошибок не принимает, а раздел тем временем переходит другому участнику группы.
+// Команда не выполняется, сообщение не теряется, и исправленное решение — о том же месте в теме.
+func TestConsumerBadDecisionMoves(t *testing.T) {
+	brokers := os.Getenv("SPEC_KAFKA_BROKERS")
+	if brokers == "" {
+		t.Skip("нужен SPEC_KAFKA_BROKERS")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	defer cancel()
+	cl, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.RecordPartitioner(kgo.ManualPartitioner()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cl.Close()
+	topic := "test.moves." + specrt.UUIDv7()
+	create := func(name string, partitions int32) {
+		t.Helper()
+		req, x := kmsg.NewCreateTopicsRequest(), kmsg.NewCreateTopicsRequestTopic()
+		x.Topic, x.NumPartitions, x.ReplicationFactor = name, partitions, 1
+		req.Topics = append(req.Topics, x)
+		if resp, err := req.RequestWith(ctx, cl); err != nil || resp.Topics[0].ErrorCode != 0 {
+			t.Fatal(name, err, resp)
+		}
+	}
+	create(topic, 2)
+	defer func() {
+		drop := kmsg.NewDeleteTopicsRequest()
+		drop.TopicNames = []string{topic, topic + ".errors"}
+		_, _ = drop.RequestWith(context.Background(), cl)
+	}()
+	send := func(p int32, decision string, more ...kgo.RecordHeader) {
+		t.Helper()
+		r := &kgo.Record{Topic: topic, Partition: p, Value: []byte(fmt.Sprintf(`{"v":"%d"}`, p)), Headers: append(more, kgo.RecordHeader{Key: headerRepeat, Value: []byte(decision)})}
+		if err := cl.ProduceSync(ctx, r).FirstErr(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	until := func(what string, ok func() bool) {
+		t.Helper()
+		for !ok() {
+			if !sleep(ctx, 20*time.Millisecond) {
+				t.Fatal("не дождались: " + what)
+			}
+		}
+	}
+	var handled atomic.Int32
+	done := make(chan error, 100)
+	start := func() (*atomic.Int32, func()) {
+		n := &atomic.Int32{}
+		c := Consumer{Name: "lab", Topic: topic, Group: topic, Fields: []string{"v"}, Errors: topic + ".errors", Pause: 20 * time.Millisecond,
+			Handle: func(context.Context, []byte) error { handled.Add(1); return nil }, Done: func(_ *kgo.Record, err error) { done <- err }}
+		rctx, stop := context.WithCancel(ctx)
+		end := make(chan error, 1)
+		go func() { end <- c.Run(rctx, cl, slog.New(lines{slog.NewTextHandler(io.Discard, nil), n})) }()
+		return n, func() {
+			stop()
+			if err := <-end; err != nil {
+				t.Error(err)
+			}
+		}
+	}
+	send(0, "no:garbage")
+	send(1, "no:garbage")
+	first, stopFirst := start() // темы ошибок ещё нет: отложить некуда
+	until("первый участник повторяет", func() bool { return first.Load() > 0 })
+	second, stopSecond := start()
+	defer stopSecond()
+	until("раздел перешёл второму", func() bool { return second.Load() > 0 })
+	if handled.Load() != 0 || len(done) != 0 {
+		t.Fatalf("команд %d, закончено %d: отложить было некуда", handled.Load(), len(done))
+	}
+	stopFirst() // оба раздела — у второго
+	create(topic+".errors", 1)
+	rd, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.ConsumeTopics(topic+".errors"), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rd.Close()
+	kept := map[string]*kgo.Record{}
+	for len(kept) < 2 {
+		f := rd.PollFetches(ctx)
+		if ctx.Err() != nil {
+			t.Fatalf("отложено %d из 2", len(kept))
+		}
+		for _, r := range f.Records() {
+			kept[header(r, "source-partition")+"/"+header(r, "source-offset")] = r
+		}
+	}
+	for at, r := range kept {
+		if header(r, "error") != "InvalidInput" || header(r, headerRepeat) != "" || at != "0/0" && at != "1/0" {
+			t.Errorf("%s: %+v", at, r.Headers)
+		}
+	}
+	for range 2 {
+		if err := <-done; !errors.Is(err, specrt.ErrInvalidInput) {
+			t.Errorf("отказ: %v", err)
+		}
+	}
+	if handled.Load() != 0 {
+		t.Errorf("команда выполнена с неверным решением: %d", handled.Load())
+	}
+	fixed := kept["1/0"]
+	send(0, "no", fixed.Headers...) // вернули в другой раздел
+	select {
+	case err := <-done:
+		if err != nil || handled.Load() != 1 {
+			t.Errorf("исправленное решение: %v, команд %d", err, handled.Load())
+		}
+	case <-ctx.Done():
+		t.Fatal("исправленное решение не обработано")
+	}
+	back := &kgo.Record{Topic: topic, Partition: 0, Offset: 1, Headers: fixed.Headers}
+	if a, b, c := place(back, true); a+"/"+b+"/"+c != topic+"/1/0" {
+		t.Errorf("место: %s/%s/%s", a, b, c)
 	}
 }

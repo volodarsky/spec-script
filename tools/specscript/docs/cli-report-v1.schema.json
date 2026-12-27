@@ -245,6 +245,7 @@
           "compared": {
             "type": "object", "required": ["part", "grew", "rows", "memory", "time", "notes"],
             "properties": {
+              "profile": { "const": true, "description": "с 1.88.1: profile.yaml с тех пор другой" },
               "part": { "type": "object", "required": ["command", "rest"], "properties": {
                 "command": { "type": "object", "required": ["was", "now", "changed"], "properties": { "was": { "type": "integer" }, "now": { "type": "integer" }, "changed": { "type": "array", "items": { "type": "object", "required": ["what", "was", "now"], "properties": { "what": { "type": "string" }, "table": { "type": "string" }, "place": { "type": "string" }, "go": { "type": "string" }, "was": { "type": "integer" }, "now": { "type": "integer" } } } } } },
                 "rest": { "type": "object", "required": ["was", "now", "changed"], "properties": { "was": { "type": "integer" }, "now": { "type": "integer" }, "changed": { "type": "array", "items": { "type": "object", "required": ["what", "was", "now"], "properties": { "what": { "type": "string" }, "table": { "type": "string" }, "place": { "type": "string" }, "go": { "type": "string" }, "was": { "type": "integer" }, "now": { "type": "integer" } } } } } } } },
