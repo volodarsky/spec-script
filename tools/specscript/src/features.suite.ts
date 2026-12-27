@@ -5393,7 +5393,7 @@ ${extra}
   goTest(dir);
   if (HAS_GO) { const p = jsonCLI(dir, 'parity', '--cases', '60', '--seed', '7'); assert.equal(p.ok, true, JSON.stringify(p.diagnostics)); }
   const go = goText(dir);
-  assert.match(go, /for _, item := range in\.Lines \{/);
+  assert.match(go, /nItems := in\.Lines .*\n\t+for nAt, item := range nItems \{/);
   assert.match(readFileSync(join(dir, 'out/model.md'), 'utf8'), /для каждого из .* создаёт/);
   assert.match(specscript(dir, 'explain', 'Order.Open').out, /Для каждого из input\.lines создать Line/);
   // ответ — сама запись, а не одна из созданных
