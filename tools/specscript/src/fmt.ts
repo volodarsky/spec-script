@@ -7,6 +7,7 @@ import { format } from 'prettier';
 import { isMap, isSeq, parseDocument, visit } from 'yaml';
 import { compileModel } from './compile-model.ts';
 import { reportFor } from './diagnostics.ts';
+import { settled } from './fmt-settle.ts';
 import { scenarioDocument, type MomentIssue } from './scenario-yaml.ts';
 import { scenarioMoments, type IR } from './lib.ts';
 
@@ -30,7 +31,7 @@ function local(path: string) {
 
 async function formatted(file: string, text: string, ir: IR, warn = false) {
   const opts = { printWidth: 120, endOfLine: text.includes('\r\n') ? 'crlf' as const : 'lf' as const };
-  if (file.endsWith('.tsp')) return formatTypeSpec(text, opts);
+  if (file.endsWith('.tsp')) return settled(x => formatTypeSpec(x, opts), text);
   const parse = (input: string, show = false) => {
     const moments: MomentIssue[] = [];
     const { doc } = scenarioDocument(input, file, { moments, ir });
