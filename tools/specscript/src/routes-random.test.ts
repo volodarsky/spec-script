@@ -1,13 +1,16 @@
 // Генеративная проверка routes (D1 плана после 1.78): случайные пары схем из поддерживаемого подмножества. Свидетель — значение, которое по Ajv
 // вправе прислать отправитель и не примет получатель: при нём «сошлось» — ошибка. И наоборот: схема сходится сама с собой, а запись того же иначе
 // (ссылкой на компонент, другим порядком ключей, с описанием) вердикта не меняет; порча одного узла — ответ, а не исключение.
-// node --test src/routes-random.test.ts; длинный прогон — ROUTES_CASES=20000 ROUTES_SEED=7. Сбой печатает seed, номер и сокращённый пример.
+// node --test src/routes-random.test.ts; длинный прогон — ROUTES_CASES=20000 ROUTES_SEED=7. Сбой печатает команду повтора (ROUTES_ONLY — один пример)
+// и сокращённый пример; изменился сам генератор — прежние номера значат другие пары, поэтому у него есть версия.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { Ajv } from 'ajv';
 import { eventRoutes } from './event-routes.ts';
 
-const CASES = Number(process.env.ROUTES_CASES ?? 1500), SEED = Number(process.env.ROUTES_SEED ?? 1);
+const CASES = Number(process.env.ROUTES_CASES ?? 1500), SEED = Number(process.env.ROUTES_SEED ?? 1), GENERATOR = 1;
+const ONLY = process.env.ROUTES_ONLY === undefined ? undefined : Number(process.env.ROUTES_ONLY), examples = (n: number) => (ONLY === undefined ? Array.from({ length: Math.ceil(n) }, (_, i) => i) : [ONLY]);
 type Rnd = { (n: number): number };   // целое от 0 до n-1
 const random = (seed: number): Rnd => { let a = seed >>> 0; return n => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) % n; }; };
 const pick = <T>(r: Rnd, xs: T[]): T => xs[r(xs.length)];
@@ -73,7 +76,9 @@ function witness(p: Pair, seed: number, tries = 25): any {
   const a = accepts(p.a, p.as), b = accepts(lenient(p.b), lenient(p.bs)), r = random(seed);
   for (let i = 0; i < tries; i++) { const v = value(r, p.a, p.as, 5); if (a(v) && !b(v)) return { v }; }
 }
-/** Сокращение: убирает поля и заменяет узлы, пока ошибка остаётся. */
+/** Обе схемы — по-прежнему схемы: Ajv их принимает. */
+const valid = (p: Pair) => { try { accepts(p.a, p.as); accepts(p.b, p.bs); return true; } catch { return false; } };
+/** Сокращение: убирает поля и заменяет узлы, пока схемы остаются схемами, а ошибка — той же. */
 function shrink(p: Pair, fails: (p: Pair) => boolean): Pair {
   for (let again = true; again;) {
     again = false;
@@ -84,38 +89,43 @@ function shrink(p: Pair, fails: (p: Pair) => boolean): Pair {
       for (const k of path.slice(0, -1)) o = o?.[k];
       if (!o || !(path.at(-1)! in o) || JSON.stringify(o[path.at(-1)!]) === '{}' && to || Array.isArray(o) && to === undefined) continue;
       if (to === undefined) delete o[path.at(-1)!]; else o[path.at(-1)!] = to;
-      let still = false; try { still = fails(q); } catch { /* пример развалился */ }
+      let still = false; try { still = valid(q) && fails(q); } catch { /* пример развалился */ }
       if (still && JSON.stringify(q).length < JSON.stringify(p).length) { p = q; again = true; break; }
     }
   }
   return p;
 }
-const report = (p: Pair, i: number, what: string) => `${what}: ROUTES_SEED=${SEED}, пример ${i}\n${JSON.stringify(p, null, 1)}`;
+const report = (p: Pair, i: number, what: string) => `${what}: seed ${SEED}, пример ${i}, генератор ${GENERATOR}\nповтор: ROUTES_SEED=${SEED} ROUTES_ONLY=${i} node --test src/routes-random.test.ts\n${JSON.stringify(p, null, 1)}`;
 function pairOf(i: number): { p: Pair; r: Rnd } {
   const r = random(SEED * 1_000_003 + i), schemas = components(r), root = r(3) ? make(r, 2) : link('Tree'), other = edited(r, { root, schemas });
   return { r, p: r(2) ? { a: root, as: schemas, b: other.root, bs: other.schemas } : { a: other.root, as: other.schemas, b: root, bs: schemas } };
 }
 
+test('генератор пар не изменился: иначе прежние seed и номера сбоев значат другое — тогда поднять GENERATOR', () => {
+  const pairs = Array.from({ length: 50 }, (_, i) => { const r = random(1_000_003 + i), schemas = components(r), root = r(3) ? make(r, 2) : link('Tree'); return [root, schemas, edited(r, { root, schemas })]; });
+  assert.deepEqual([GENERATOR, createHash('sha256').update(JSON.stringify(pairs)).digest('hex').slice(0, 12)], [1, '32e2cdb1001e']);
+});
+
 test('routes: где есть свидетель несовместимости, «сошлось» не сказано; схема сходится сама с собой', () => {
   let found = 0, ok = 0;
-  for (let i = 0; i < CASES; i++) {
+  for (const i of examples(CASES)) {
     const { p } = pairOf(i), got = run(p), seen = got.status === 'ok' || i % 10 === 0 ? witness(p, i) : undefined;   // остальным свидетель не нужен: «сошлось» не сказано
     if (got.status === 'ok') ok++;
     if (seen) found++;
-    const wrong = (q: Pair) => !JSON.stringify(q).includes('"required":[{') && run(q).status === 'ok' && !!witness(q, i, 200);
+    const wrong = (q: Pair) => run(q).status === 'ok' && !!witness(q, i, 200);
     if (seen && got.status === 'ok') { const q = shrink(p, wrong); assert.fail(`${report(q, i, 'сошлось, хотя получатель не примет')}\nзначение: ${JSON.stringify(witness(q, i, 200))}`); }
     const own = { a: p.a, as: p.as, b: p.a, bs: p.as }, same = run(own);
     if (same.status === 'mismatch') assert.fail(report(shrink(own, q => JSON.stringify([q.a, q.as]) === JSON.stringify([q.b, q.bs]) && run(q).status === 'mismatch'), i, `схема не сошлась сама с собой: ${same.problems.join('; ')}`));
   }
   // проверка не пустая: и свидетелей, и сошедшихся пар много
-  assert.ok(found > CASES / 100 && ok > CASES / 10, `свидетелей ${found}, сошлось ${ok} из ${CASES}`);
+  if (ONLY === undefined) assert.ok(found > CASES / 100 && ok > CASES / 10, `свидетелей ${found}, сошлось ${ok} из ${CASES}`);
 });
 
 test('routes: запись того же иначе — тот же вердикт; порча одного узла — ответ, и не «сошлось» там, где схема не читается', () => {
   const said = (x: any): any => (Array.isArray(x) ? x.map(said) : x && typeof x === 'object' ? Object.fromEntries(Object.entries<any>(x).reverse().map(([k, v]) => [k, k === 'properties' ? Object.fromEntries(Object.entries<any>(v).reverse().map(([n, s]) => [n, said(s)])) : ['const', 'enum'].includes(k) ? flipped(v) : k === 'required' ? v : said(v)])) : x);
   const places = (x: { problems: string[] }) => x.problems.map(q => q.replace(/[{[].*[}\]]/, '…')).sort();   // значения показаны как записаны: порядок полей в них — свой
   const junk = [null, 5, 'текст', true, [], { type: 'bogus' }, { required: [null] }, { required: { includes: 1 } }, { $ref: '#/нет' }];
-  for (let i = 0; i < CASES / 3; i++) {
+  for (const i of examples(CASES / 3)) {
     const { p, r } = pairOf(i), was = run(p);
     const moved = run({ a: link('Moved'), as: { ...p.as, Moved: p.a }, b: link('Moved'), bs: { ...p.bs, Moved: p.b } }), turned = run({ a: { ...said(p.a), description: 'то же' }, as: said(p.as), b: said(p.b), bs: said(p.bs) });
     for (const [x, what] of [[moved, 'схема вынесена в компонент'], [turned, 'другой порядок ключей']] as const) assert.deepEqual([x.status, places(x)], [was.status, places(was)], report(p, i, what));
@@ -129,7 +139,7 @@ test('routes: запись того же иначе — тот же вердик
 
 test('routes: у перечисленных значений ответ точный — тот же, что у проверки каждого значения', () => {
   let ok = 0, bad = 0;
-  for (let i = 0; i < CASES; i++) {
+  for (const i of examples(CASES)) {
     const r = random(SEED * 2_000_003 + i), bs = components(r), as = components(r), about = pick<any>(r, [{}, record(r, 1), { type: 'number' }]), values = () => (about.type === 'number' ? pick(r, [0, 1, 1, 1.5]) : r(2) ? json(r, 2) : value(r, about, as, 3));
     const a = { ...(r(4) ? about : {}), ...listed(r, values) } as any, list = a.enum ?? [a.const], b = !r(4) ? { type: pick(r, ['integer', 'number', 'string', 'object', 'array']) } : r(3) ? make(r, 2) : { ...(r(2) ? about : {}), enum: distinct([...list.map(flipped), json(r, 1)].slice(r(2))) };
     const p = { a, as, b, bs }, refs = JSON.stringify(a).includes('$ref');
@@ -139,5 +149,5 @@ test('routes: у перечисленных значений ответ точн
     if (wrong(p)) { const q = shrink(p, wrong); assert.fail(`${report(q, i, `routes: ${run(q).status}, по значениям: ${verdict(q)}`)}${refs ? ' (есть ссылки)' : ''}`); }
     const got = run(p).status; if (got === 'ok') ok++; else if (got === 'mismatch') bad++;
   }
-  assert.ok(ok > CASES / 20 && bad > CASES / 10, `сошлось ${ok}, не сошлось ${bad} из ${CASES}`);
+  if (ONLY === undefined) assert.ok(ok > CASES / 20 && bad > CASES / 10, `сошлось ${ok}, не сошлось ${bad} из ${CASES}`);
 });

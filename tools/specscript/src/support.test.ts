@@ -46,3 +46,13 @@ test('каждая конструкция корпуса видна каждом
 });
 
 test('у каждой гарантии доставки, миграций и одновременности есть свой тест', () => assert.deepEqual(missing(), []));
+
+test('docs/defects.md: у каждой найденной ошибки есть тест, и он на месте', () => {
+  const rows = readFileSync(new URL('../../../docs/defects.md', import.meta.url), 'utf8').split('\n').filter(l => /^\| (?!Вход)/.test(l)), odd: string[] = [];
+  for (const l of rows) {
+    const [, file, name] = /\| `([^`]+)` — «(.+)» \|$/.exec(l) ?? [];
+    let text = ''; try { text = readFileSync(join(import.meta.dirname, '..', file ?? ''), 'utf8'); } catch { /* файла нет */ }
+    if (!name || !text.replaceAll('\\\\', '').replaceAll('\\', '').includes(name)) odd.push(l);
+  }
+  assert.deepEqual([odd, rows.length > 20], [[], true]);
+});

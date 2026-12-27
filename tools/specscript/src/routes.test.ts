@@ -472,6 +472,35 @@ test('единица и масштаб: та же форма с другим с�
   assert.deepEqual(upgrades(v(kop), v(rub)).map(u => [u.order, Object.values(u.fits).join(' ')]), [['transition', 'ok mismatch mismatch ok']]);
 });
 
+// Таблица D/R5 плана 1.82: ответы записаны руками по смыслу, а не взяты у routes, — Ajv единиц не проверяет и ошибку здесь не увидел бы
+test('единица и масштаб: таблица ответов для всех записей числа — с типом, без типа, ссылкой, с null', () => {
+  const FORMS: Record<string, (x: any) => { schema: any; schemas?: any; typed: boolean }> = {
+    'с типом': x => ({ schema: { type: 'integer', ...x }, typed: true }),
+    'без типа': x => ({ schema: { ...x }, typed: false }),
+    'ссылка на тип': x => ({ schema: S('Sum'), schemas: { Sum: { type: 'integer', ...x } }, typed: true }),
+    'ссылка без типа': x => ({ schema: S('Sum'), schemas: { Sum: { ...x } }, typed: false }),
+    'ссылка через ссылку': x => ({ schema: S('Sum'), schemas: { Sum: S('Base'), Base: { type: 'integer', ...x } }, typed: true }),
+  };
+  // у отправителя, у получателя → сходится ли; у кого одного названо
+  const TABLE: [string | undefined, string | undefined, 'ok' | 'mismatch', ('отправителя' | 'получателя')?][] = [
+    [undefined, undefined, 'ok'], ['A', 'A', 'ok'], ['A', 'B', 'mismatch'], ['B', 'A', 'mismatch'], ['A', undefined, 'ok', 'отправителя'], [undefined, 'A', 'ok', 'получателя'],
+  ];
+  const MEANINGS = [['x-unit', { A: 'RUB', B: 'USD' }, 'единица'], ['x-scale', { A: 0, B: 2 }, 'знаков после запятой']] as const;
+  const wrong: string[] = []; let seen = 0;
+  for (const [key, values, label] of MEANINGS) for (const [mine, its, status, only] of TABLE) for (const [an, af] of Object.entries(FORMS)) for (const [bn, bf] of Object.entries(FORMS)) {
+    const at = (k?: string) => (k ? { [key]: (values as any)[k] } : {}), a = af(at(mine)), b = bf(at(its));
+    if (!a.typed && b.typed) continue;   // отправитель не обещал и целого: это другая ошибка, о типе
+    const wrap = (x: typeof a, d: (s: any, c: any) => any) => d({ type: 'object', properties: { x: x.schema } }, x.schemas ?? {});
+    const r = between(wrap(a, external), wrap(b, receiver)), got = r.unchecked.length ? ['unchecked', ...r.unchecked.map(u => u.text)] : r.routes.flatMap(q => [q.status, ...q.problems, ...q.notes]);
+    // получатель, который о числе не сказал ничего, не обязан сверять и единицу
+    const note = only && !(only === 'отправителя' && !b.typed) ? [`смысл чисел не сверен: x (${label} ${(values as any).A} — только у ${only})`] : [];
+    const want = [status, ...(status === 'mismatch' ? [`x: ${label} у отправителя — ${(values as any)[mine!]}, у получателя — ${(values as any)[its!]}`] : note)];
+    seen++;
+    if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${key}, ${an} (${mine ?? '—'}) → ${bn} (${its ?? '—'}): ${got.join('; ')} вместо ${want.join('; ')}`);
+  }
+  assert.deepEqual([wrong, seen], [[], 2 * 6 * 19]);
+});
+
 test('выбранная схема прочитана целиком: битая ссылка видна, куда бы сверка ни дошла (R5 плана 1.70)', () => {
   const lost = { type: 'object', properties: { lost: { $ref: '#/missing' } } }, any = { type: 'object' };
   const seen = (x: ReturnType<typeof between>) => [x.routes.map(r => r.status), x.unchecked.map(u => [u.operation, u.at, u.ref])];
