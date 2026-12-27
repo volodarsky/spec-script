@@ -429,11 +429,27 @@ async function checkBook() {
   await plain.locator('#erd-invoice_lines > a').click();
   await visible(plain.locator('#er-invoice_lines'));
   await plain.goto(file(lab, 'model') + '#case');
-  await plain.locator('main a[href="schema.html#t-kno_case"]').last().click();
+  await plain.locator('main a[href="schema.html#t-kno_case"]:visible').last().click();
   await plain.locator('#t-kno_case + p a[href="#t-kno_case--review"]').click();
   await visible(plain.locator('#t-kno_case--review:target'));
   await plain.locator('#t-kno_case--review + p a[href="model.html#review"]').click();
   await visible(plain.locator('#review:target'));
+  // Транзакция и таблицы (1.89): с клавиатуры — раздел, таблица, колонка на схеме; «назад» — раскрытое, фокус и место прежние
+  for (const reader of [page, mobile]) {
+    await reader.goto(file(vet, 'model') + '#complete');
+    const box = reader.locator('#op-tables-visit-complete'), table = box.locator(':scope > details').first();
+    await box.locator(':scope > summary').press('Enter');
+    await table.locator('summary').press('Enter');
+    const column = table.locator('a[href="schema.html#erc-visit-status"]');
+    await column.focus();
+    const y = await reader.evaluate(() => scrollY);
+    await column.press('Enter');
+    await reader.waitForURL(/schema\.html#erc-visit-status$/);
+    await reader.goBack();
+    await visible(column);
+    await reader.waitForFunction(y => document.activeElement?.getAttribute('href') === 'schema.html#erc-visit-status' && Math.abs(scrollY - y) < 3, y);
+    assert.equal(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  }
   // Покрытие автомата (1.27): стрелка «выставлен → оплачен» — две ветки разных команд, пример есть у каждой;
   // из ветки «частично оплачен → оплачен» — к шагу 3 оплаты по частям и назад. С JavaScript и без, широкий экран и телефон.
   for (const reader of [page, mobile, plain]) {
