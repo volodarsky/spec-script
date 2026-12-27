@@ -42,9 +42,9 @@ async function measure(ir: IR, o: Task): Promise<CommandCost> {
     const places = traced.length === cost.queries.length && traced.every((t, i) => t.sql === cost.queries[i]) ? traced.map(placeOf) : undefined;
     const us = (await timeOps(bin, go, work, url, o.rounds, new Map(), only)).get(cost.key) ?? [];
     const tables = new Map(buildRel(ir, profile).tables.map(t => [t.name, t.aggregate])), commit = git('rev-parse', 'HEAD');
-    return { scenario: o.scenario, ...(o.step === undefined ? {} : { step: o.step }), request: cost.op, code: cost.code, ...splitRequest(cost.queries, tables, places),
-      rows: cost.rows, memory: { objects: cost.objects, bytes: cost.bytes }, time: { samples: us.length, medianUs: quantile(us, 0.5), ...(us.length >= 20 ? { p95Us: quantile(us, 0.95) } : {}) },
-      run: { specscript: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, ...(commit ? { commit, dirty: !!git('status', '--porcelain', '--', '.') } : {}), storage: 'postgres', database: 'temporary', trace: false, machine: cpus()[0].model } };
+    return { format: 1, scenario: o.scenario, ...(o.step === undefined ? {} : { step: o.step }), request: cost.op, code: cost.code, ...splitRequest(cost.queries, tables, places),
+      rows: cost.rows, memory: { objects: cost.objects, bytes: cost.bytes }, response: { bytes: cost.answer }, time: { samples: us.length, medianUs: quantile(us, 0.5), ...(us.length >= 20 ? { p95Us: quantile(us, 0.95) } : {}) },
+      run: { specscript: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, ...(commit ? { commit, dirty: !!git('status', '--porcelain', '--', '.') } : {}), storage: 'postgres', database: 'temporary', trace: false, machine: cpus()[0].model, ...(cost.postgres ? { postgres: cost.postgres } : {}), go: spawnSync('go', ['env', 'GOVERSION'], { encoding: 'utf8' }).stdout.trim() } };
   } finally {
     process.off('SIGINT', stop).off('SIGTERM', stop);
     const left = await close?.();

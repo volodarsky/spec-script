@@ -229,10 +229,21 @@
           "cost": {
             "type": "object", "required": ["scenario", "request", "code", "command", "rest", "rows", "memory", "time", "run"],
             "properties": {
+              "format": { "const": 1 }, "inputs": { "type": "string" }, "response": { "type": "object", "required": ["bytes"], "properties": { "bytes": { "type": "integer" } } },
               "scenario": { "type": "string" }, "step": { "type": "integer", "minimum": 1 }, "request": { "type": "string" }, "code": { "type": "integer" },
               "command": { "$ref": "#/definitions/sqlPart" }, "rest": { "$ref": "#/definitions/sqlPart" }, "rows": { "type": "integer" },
               "memory": { "type": "object", "required": ["objects", "bytes"] }, "time": { "type": "object", "required": ["samples", "medianUs"] },
               "run": { "type": "object", "required": ["specscript", "storage", "database", "trace", "machine"] }
+            }
+          },
+          "compared": {
+            "type": "object", "required": ["part", "grew", "rows", "memory", "time", "notes"],
+            "properties": {
+              "part": { "type": "object", "required": ["command", "rest"], "properties": {
+                "command": { "type": "object", "required": ["was", "now", "changed"], "properties": { "was": { "type": "integer" }, "now": { "type": "integer" }, "changed": { "type": "array", "items": { "type": "object", "required": ["what", "was", "now"], "properties": { "what": { "type": "string" }, "table": { "type": "string" }, "place": { "type": "string" }, "go": { "type": "string" }, "was": { "type": "integer" }, "now": { "type": "integer" } } } } } },
+                "rest": { "type": "object", "required": ["was", "now", "changed"], "properties": { "was": { "type": "integer" }, "now": { "type": "integer" }, "changed": { "type": "array", "items": { "type": "object", "required": ["what", "was", "now"], "properties": { "what": { "type": "string" }, "table": { "type": "string" }, "place": { "type": "string" }, "go": { "type": "string" }, "was": { "type": "integer" }, "now": { "type": "integer" } } } } } } } },
+              "grew": { "type": "boolean" }, "rows": { "type": "object", "required": ["was", "now"], "properties": { "was": { "type": "number" }, "now": { "type": "number" } } }, "memory": { "type": "object", "required": ["was", "now"], "properties": { "was": { "type": "number" }, "now": { "type": "number" } } },
+              "response": { "type": "object", "required": ["was", "now"], "properties": { "was": { "type": "number" }, "now": { "type": "number" } } }, "time": { "type": "object", "required": ["was", "now"], "properties": { "was": { "type": "number" }, "now": { "type": "number" } } }, "notes": { "$ref": "#/definitions/strings" }
             }
           },
           "timer": { "type": "object", "properties": { "view": { "type": "string" }, "every": { "type": "string" }, "at": { "type": "string" } } },

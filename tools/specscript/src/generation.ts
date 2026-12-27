@@ -25,7 +25,7 @@ export const MARK = 'zz_generation.json';
 const NOT_GENERATION = ['contexts', 'render', 'handlers'];
 
 // JSON с упорядоченными ключами: отпечаток не зависит от порядка записи объекта
-const stable = (v: unknown): string => Array.isArray(v) ? `[${v.map(stable).join(',')}]`
+export const stable = (v: unknown): string => Array.isArray(v) ? `[${v.map(stable).join(',')}]`
   : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter(k => (v as any)[k] !== undefined).map(k => `${JSON.stringify(k)}:${stable((v as any)[k])}`).join(',')}}`
   : JSON.stringify(v) ?? 'null';
 const sha = (s: string | Buffer) => createHash('sha256').update(s).digest('hex');

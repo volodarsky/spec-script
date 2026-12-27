@@ -25,21 +25,22 @@ import { ownerOf } from './lib.ts';
 import { buildRel, goPath, loadProfile, migrationsOf, sqlDirOf, type Profile } from './rel.ts';
 import { consequenceText } from './impact-effects.ts';
 import { commandCost, costText, type CostOptions } from './explain-cost.ts';
+import { baselineOf, comparedText, compareCost, grewText, inputsOf } from './cost-baseline.ts';
 
 const command = process.argv[2] as 'diff' | 'explain' | 'impact' | 'contexts';
 const args = process.argv.slice(3);
 const report = reportFor(command, args.includes('--json'));
 const { log } = report;
-const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>] [--report-dir <каталог> [--against <quality.json>] [--matrix <каталог>]]', explain: 'Агрегат.Команда [--checks] [--scenario <id> --postgres [--step N] [--rounds N]]', impact: 'Агрегат.<поле | правило | Команда> или таблица.колонка' };
+const usage = { diff: '--base <ревизия> [--inputs scenarios] [--seed N] [--budget N] [--page <файл.html>] [--report-dir <каталог> [--against <quality.json>] [--matrix <каталог>]]', explain: 'Агрегат.Команда [--checks] [--scenario <id> --postgres [--step N] [--rounds N] [--was <отчёт.json>]]', impact: 'Агрегат.<поле | правило | Команда> или таблица.колонка' };
 const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
 
-function costOptions(params: string[]): CostOptions | 'bad' | undefined {
+function costOptions(params: string[]): CostOptions & { was?: string } | 'bad' | undefined {
   if (!params.some(p => p.startsWith('--'))) return;
   const take = (name: string) => { const i = params.indexOf(name); return i < 0 ? undefined : params.splice(i, 2)[1] ?? ''; };
-  const scenario = take('--scenario'), step = take('--step'), rounds = take('--rounds'), at = params.indexOf('--postgres'), whole = (s: string | undefined, most: number) => s === undefined || /^[1-9]\d*$/.test(s) && Number(s) <= most;
+  const scenario = take('--scenario'), step = take('--step'), rounds = take('--rounds'), was = take('--was'), at = params.indexOf('--postgres'), whole = (s: string | undefined, most: number) => s === undefined || /^[1-9]\d*$/.test(s) && Number(s) <= most;
   if (at >= 0) params.splice(at, 1);
-  if (!scenario || at < 0 || !whole(step, 1000) || !whole(rounds, 1000)) return 'bad';
-  return { scenario, rounds: Number(rounds ?? 30), ...(step === undefined ? {} : { step: Number(step) }) };
+  if (!scenario || at < 0 || !whole(step, 1000) || !whole(rounds, 1000) || was === '' || was?.startsWith('-')) return 'bad';
+  return { scenario, rounds: Number(rounds ?? 30), ...(step === undefined ? {} : { step: Number(step) }), ...(was === undefined ? {} : { was }) };
 }
 
 async function review() {
@@ -85,9 +86,15 @@ async function review() {
     const result = explain(ir, params[0], examples, withChecks ? checksOf(ir, files) : undefined);
     if (!report.json) explainText(result, ir).forEach(log);
     if (!measure || measure === 'bad') return result;
-    const cost = await commandCost(params[0], measure, examples.get(params[0]) ?? []);
+    const { was, ...how } = measure, inputs = inputsOf(ir, files, how.scenario, params[0]);
+    const before = was === undefined ? undefined : baselineOf(was, { command: params[0], ...how, inputs });   // несопоставимое — отказ до замера
+    const cost = { ...await commandCost(params[0], how, examples.get(params[0]) ?? []), inputs };
     if (!report.json) ['', ...costText(cost, params[0])].forEach(l => log(l));
-    return { ...result, cost };
+    if (!before) return { ...result, cost };
+    const compared = compareCost(before, cost);
+    if (!report.json) ['', ...comparedText(compared, was!)].forEach(l => log(l));
+    if (compared.grew) report.error(`${params[0]}, ${how.scenario}: запросов SQL стало больше — ${grewText(compared)}`, 'review', 'explain.cost-grew');
+    return { ...result, cost, compared };
   }
   if (command === 'impact') {
     const profile = loadProfile();

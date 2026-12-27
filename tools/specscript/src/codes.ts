@@ -82,6 +82,8 @@ export const CODES = {
   'diff.base': error('review', 'нет ревизии, снимка модели или снимок не читается'),
   'explain.target': error('review', 'нет команды `Агрегат.Команда`'),
   'explain.scenario': error('review', 'замер в сценарии невозможен: сценарий не выполняет команду, у неё нет маршрута HTTP, хранение не Postgres или Go устарел'),
+  'explain.baseline': error('review', '`--was`: отчёт не читается или замеры несопоставимы — другая команда, сценарий, входы или ответ'),
+  'explain.cost-grew': error('review', '`--was`: запросов SQL у команды или остального запроса стало больше, чем в прежнем замере'),
   'impact.target': error('review', 'нет такого поля, правила, команды или колонки'),
   'diff.meaning': warning('review', 'значение поля вычисляется иначе, а его тип прежний: по таблице и API изменения не видно'),
   'diff.analysis': error('review', 'сбой `diff`'),

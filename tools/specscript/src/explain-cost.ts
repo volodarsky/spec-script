@@ -11,10 +11,11 @@ import type { Example } from './review-model.ts';
 export type Statement = { sql: string; what: 'read' | 'lock' | 'write' | 'number' | 'transaction' | 'other'; table?: string; aggregate?: string; place?: Place };
 export type Part = { statements: Statement[]; repeats: { sql: string; times: number; place?: Place }[] };   // repeats — один и тот же запрос несколько раз
 export type CommandCost = {
+  format: 1; inputs?: string;                                          // inputs — отпечаток данных сценария: другие входы — другая цена (cost-baseline.ts)
   scenario: string; step?: number; request: string; code: number;
   command: Part; rest: Part;                                           // rest — остальное в запросе: чтение записи для ответа, журнал отказа
-  rows: number; memory: { objects: number; bytes: number }; time: { samples: number; medianUs: number; p95Us?: number };   // запрос целиком
-  run: { specscript: string; commit?: string; dirty?: boolean; storage: 'postgres'; database: 'temporary'; trace: false; machine: string };
+  rows: number; memory: { objects: number; bytes: number }; response?: { bytes: number }; time: { samples: number; medianUs: number; p95Us?: number };   // запрос целиком
+  run: { specscript: string; commit?: string; dirty?: boolean; storage: 'postgres'; database: 'temporary'; trace: false; machine: string; postgres?: string; go?: string };
 };
 export type CostOptions = { scenario: string; step?: number; rounds: number };
 
@@ -67,7 +68,7 @@ export async function commandCost(command: string, o: CostOptions, examples: Exa
   return answer.cost;
 }
 
-const WHAT = { read: 'чтение', lock: 'чтение с блокировкой', write: 'запись', number: 'номер из последовательности', other: 'прочее', transaction: 'начало и конец транзакции' };
+export const WHAT = { read: 'чтение', lock: 'чтение с блокировкой', write: 'запись', number: 'номер из последовательности', other: 'прочее', transaction: 'начало и конец транзакции' };
 function partText(p: Part, within: string): string[] {
   const by = new Map<string, number>();
   for (const s of p.statements) if (s.what !== 'transaction') { const k = `${s.table ? `${s.table}${s.aggregate ? ` (${s.aggregate})` : ''}: ` : ''}${s.what === 'lock' && !s.table ? 'блокировка по ключу' : WHAT[s.what]}${s.place ? ` — ${placeText(s.place, within)}` : ''}`; by.set(k, (by.get(k) ?? 0) + 1); }

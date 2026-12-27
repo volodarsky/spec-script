@@ -15,7 +15,7 @@ import { sqlCounter, type SqlCount } from './quality-run.ts';
 
 const exec = promisify(execFile), SERVE = '\th.api.ServeHTTP(rec, req)\n', TX = 'pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n';
 export type Op = { key: string; op: string; code: number };
-export type Cost = Op & { objects: number; bytes: number; sql: SqlCount; rows: number; queries: string[] };
+export type Cost = Op & { answer: number; postgres?: string; objects: number; bytes: number; sql: SqlCount; rows: number; queries: string[] };
 export type Times = Map<string, number[]>;   // операция сценария -> микросекунды
 
 // ids: у числовых ключей id выдаёт база — тестовые id её не спрашивают, и цена вышла бы меньше рабочей
@@ -67,7 +67,7 @@ ${places ? '	pg.MeasureStart()\n' : ''}	from := time.Now()
 		row["objects"], row["bytes"] = b.Mallocs-a.Mallocs, b.TotalAlloc-a.TotalAlloc
 	}
 	mark("/end")
-${places ? '	if queries := pg.MeasureTake(); queries != nil {\n		row["queries"] = queries\n	}\n' : ''}${trace ? '	_ = r.Take()\n' : ''}	row["code"] = rec.Code
+${places ? '	if queries := pg.MeasureTake(); queries != nil {\n		row["queries"] = queries\n	}\n' : ''}${trace ? '	_ = r.Take()\n' : ''}	row["code"], row["answer"] = rec.Code, rec.Body.Len()
 	if err := measuredOut.Encode(row); err != nil {
 		panic(err)
 	}
@@ -90,7 +90,7 @@ export async function buildOps(go: string, work: string, how: { trace?: boolean;
   return bin;
 }
 
-type Row = { test: string; step: number; method: string; path: string; us: number; code: number; objects?: number; bytes?: number; queries?: Traced[] };
+type Row = { test: string; step: number; method: string; path: string; us: number; code: number; answer: number; objects?: number; bytes?: number; queries?: Traced[] };
 // адрес без ключей записей: /invoices/1/pay -> /invoices/:id/pay
 const place = (p: string) => p.split('/').map(s => (/\d/.test(s) && !/^v\d+$/.test(s) ? ':id' : s)).join('/');
 const run = async (bin: string, go: string, work: string, url: string, count: number, mark?: string, only?: string, places = false): Promise<Row[]> => {
@@ -119,7 +119,7 @@ export async function queryPlaces(bin: string, go: string, work: string, url: st
 }
 
 // строки, которые база вернула или изменила: CommandComplete ответа («SELECT 3», «INSERT 0 1»); просмотренные базой — не они
-function rowCounter(add: (n: number) => void) {
+function rowCounter(add: (n: number) => void, version: (v: string) => void) {
   let buf: Buffer = Buffer.alloc(0);
   return (chunk: Buffer) => {
     buf = buf.length ? Buffer.concat([buf, chunk]) : chunk;
@@ -128,6 +128,7 @@ function rowCounter(add: (n: number) => void) {
       if (buf.length < size) return;
       const n = buf[0] === 0x43 ? /^(?:SELECT|INSERT \d+|UPDATE|DELETE|MERGE) (\d+)/.exec(buf.toString('latin1', 5, size - 1))?.[1] : undefined;
       if (n) add(Number(n));
+      if (buf[0] === 0x53) { const [name, value] = buf.toString('latin1', 5, size).split('\0'); if (name === 'server_version') version(value.split(' ')[0]); }
       buf = buf.subarray(size);
     }
   };
@@ -136,11 +137,11 @@ function rowCounter(add: (n: number) => void) {
 /** Счёт на операцию: запросы, строки, память. Повтор даёт то же число запросов — это счёт, а не время. */
 export async function countOps(bin: string, go: string, work: string, url: string, only?: string): Promise<Cost[]> {
   const zero = (): SqlCount => ({ total: 0, reads: 0, writes: 0, transactions: 0, other: 0 }), now = zero(), seen: { sql: SqlCount; rows: number; queries: string[] }[] = [], sockets = new Set<Socket>(), to = new URL(url);
-  let rows = 0, queries: string[] = [];
+  let rows = 0, queries: string[] = [], postgres: string | undefined;
   const proxy = createServer(client => {
     const db = connect({ host: to.hostname, port: Number(to.port || 5432) });
     for (const s of [client, db]) { sockets.add(s); s.setNoDelay(true); s.on('error', () => { client.destroy(); db.destroy(); }).on('close', () => sockets.delete(s)); }
-    client.on('data', sqlCounter(now, q => { queries.push(q); })); db.on('data', rowCounter(n => { rows += n; }));
+    client.on('data', sqlCounter(now, q => { queries.push(q); })); db.on('data', rowCounter(n => { rows += n; }, v => { postgres = v; }));
     client.pipe(db).pipe(client);
   });
   const marks = http((req, res) => {
@@ -154,6 +155,6 @@ export async function countOps(bin: string, go: string, work: string, url: strin
     // второй проход: на первом pgx готовит запросы, и runtime заводит свои таблицы
     const all = await run(bin, go, work, via.href, 2, `http://127.0.0.1:${await listen(marks)}`, only), half = all.length / 2;
     if (all.length !== seen.length || !Number.isInteger(half)) throw new Error(`операций ${all.length}, отметок ${seen.length}`);
-    return all.slice(half).map((r, i) => ({ key: keyOf(r), op: `${r.method} ${place(r.path)}`, code: r.code, objects: r.objects!, bytes: r.bytes!, ...seen[half + i] }));
+    return all.slice(half).map((r, i) => ({ key: keyOf(r), op: `${r.method} ${place(r.path)}`, code: r.code, answer: r.answer, ...(postgres ? { postgres } : {}), objects: r.objects!, bytes: r.bytes!, ...seen[half + i] }));
   } finally { for (const s of sockets) s.destroy(); proxy.close(); marks.closeAllConnections(); marks.close(); }
 }
