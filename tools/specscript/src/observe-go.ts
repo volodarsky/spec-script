@@ -54,6 +54,14 @@ export const comparableNodes = (go: TraceNode[]) => go.filter(x => x.kind !== 'o
 // бывает и до входа в команду, и внутри: если решений нет у обоих, разницы нет.
 export function traceDifference(sim: TraceNode[], go: TraceNode[]): TraceDifference | undefined {
   const shown = comparableNodes(go);
+  // отказ записи пачкой: база не говорит, какая запись не принята, и принятых до неё в трассе Go нет, а у симулятора они есть
+  const failed = go.findIndex(x => x.batch);
+  if (failed >= 0) {
+    const from = comparableNodes(go.slice(0, failed)).length, { batch, at } = go[failed];
+    let n = 0;
+    while (n < batch! - 1 && sim[from + n]?.kind === 'create' && sim[from + n].at === at) n++;
+    sim = sim.toSpliced(from, n);
+  }
   const early = (xs: TraceNode[]) => xs.every(x => x.kind === 'command' && !x.ok || x.kind === 'rollback') && xs.length <= 2;
   if (early(sim) && early(shown) && !(sim.length && shown.length)) return;
   // номера у исполнителей свои: внешняя команда — по её месту среди сравниваемых

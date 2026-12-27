@@ -70,7 +70,7 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 	var invoked []func() error // invokes фабрики: после записи нового агрегата
 	calls := &specrt.Outcome{} // их события — перед событиями нового агрегата
 	x := &Deal{}
-	x.ID = s.IDs.New("Deal", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Deal", "", 1)
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Deal", ID: x.ID})
 
 	switch {

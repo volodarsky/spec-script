@@ -554,7 +554,7 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 		var createdEvents []specrt.Event
 		if doCreate {
 			n := &Invoice{Status: InvoiceStatusIssued}
-			n.ID = s.IDs.New("Invoice", x.ID)
+			n.ID = specrt.NewID(ctx, st, s.IDs, "Invoice", x.ID, 1)
 			numNumber, err := st.Numbers().Next(ctx, "Invoice.number", "СЧ-{yyyy}-{seq:5}") // @number
 			if err != nil {
 				return nil, err

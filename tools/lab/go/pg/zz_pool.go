@@ -11,6 +11,51 @@ import (
 	"specdev/specscript/specrt"
 )
 
+func (i IDs) take(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, aggregate string, n int) []string {
+	var seq string
+	switch aggregate {
+	case "Unit":
+		seq = "pg_get_serial_sequence('unit', 'id')"
+	case "Review":
+		seq = "'kno_case_review_id_seq'"
+	case "Task":
+		seq = "pg_get_serial_sequence('task', 'id')"
+	case "Link":
+		seq = "pg_get_serial_sequence('link', 'id')"
+	case "Probe":
+		seq = "pg_get_serial_sequence('probe', 'id')"
+	case "Label":
+		seq = "pg_get_serial_sequence('label', 'id')"
+	case "Pool":
+		seq = "pg_get_serial_sequence('pool', 'id')"
+	case "DealExtra":
+		seq = "pg_get_serial_sequence('deal_extra', 'id')"
+	case "Deal":
+		seq = "pg_get_serial_sequence('deal', 'id')"
+	case "Ticket":
+		seq = "pg_get_serial_sequence('ticket', 'id')"
+	case "Lot":
+		seq = "pg_get_serial_sequence('lot', 'id')"
+	case "Meter":
+		seq = "pg_get_serial_sequence('meter', 'id')"
+	case "Payment":
+		seq = "pg_get_serial_sequence('payment', 'id')"
+	case "Board", "Case":
+		ids := make([]string, n)
+		for k := range ids {
+			ids[k] = specrt.UUIDv7()
+		}
+		return ids
+	default:
+		panic("pg.IDs: нет агрегата " + aggregate)
+	}
+	rows, err := db.Query(ctx, "SELECT nextval("+seq+")::text FROM generate_series(1, $1::int)", n)
+	specrt.Must(0, err)
+	return specrt.Must(pgx.CollectRows(rows, pgx.RowTo[string]))
+}
+
 type poolRepo struct{ t *txStore }
 
 // Peek — без блокировки: чтение (API, представления, связанные агрегаты для правил).

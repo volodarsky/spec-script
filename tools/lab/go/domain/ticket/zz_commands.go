@@ -70,7 +70,7 @@ func (s *TicketService) openTicket(ctx context.Context, st Store, actor Actor, i
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Ticket{}
-	x.ID = s.IDs.New("Ticket", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Ticket", "", 1)
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Ticket", ID: x.ID})
 
 	switch {

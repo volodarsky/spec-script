@@ -72,7 +72,7 @@ func (s *CaseService) open(ctx context.Context, st Store, actor Actor, in OpenIn
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Case{}
-	x.ID = s.IDs.New("Case", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Case", "", 1)
 	numNumber, err := st.Numbers().Next(ctx, "Case.number", "КНО-{yyyy}-{seq:5}") // @number
 	if err != nil {
 		return nil, err
@@ -108,7 +108,7 @@ func (s *CaseService) open(ctx context.Context, st Store, actor Actor, in OpenIn
 		doCreate := x.PreviousID != nil // создать Link, если has(self.previousId)
 		if doCreate {
 			n := &Link{Status: LinkStatusActive}
-			n.ID = s.IDs.New("Link", x.ID)
+			n.ID = specrt.NewID(ctx, st, s.IDs, "Link", x.ID, 1)
 			n.ChildCaseID = x.ID             // self.id
 			n.ParentCaseID = (*x.PreviousID) // self.previousId
 			if err := CheckLink(n); err != nil {
@@ -189,7 +189,7 @@ func (s *CaseService) addTask(ctx context.Context, st Store, actor Actor, x *Cas
 	var created []func() error
 
 	n := &Task{Status: TaskStatusNew}
-	n.ID = s.IDs.New("Task", x.ID)
+	n.ID = specrt.NewID(ctx, st, s.IDs, "Task", x.ID, 1)
 	n.CaseID = x.ID
 	n.Note = in.Note                              // input.note
 	n.CaseTypeCode = x.CaseTypeCode               // self.caseTypeCode
@@ -270,7 +270,7 @@ func (s *CaseService) addTaskTaken(ctx context.Context, st Store, actor Actor, x
 	var created []func() error
 
 	n := &Task{Status: TaskStatusNew}
-	n.ID = s.IDs.New("Task", x.ID)
+	n.ID = specrt.NewID(ctx, st, s.IDs, "Task", x.ID, 1)
 	n.CaseID = x.ID
 	n.Note = in.Note                              // input.note
 	n.DueOn = specrt.EndOfDay(in.DueOn, TimeZone) // endOfDay(input.dueOn)
@@ -354,7 +354,7 @@ func (s *CaseService) remark(ctx context.Context, st Store, actor Actor, x *Case
 	switch {
 	case in.Urgent: // input.urgent
 		n := &Task{Status: TaskStatusNew}
-		n.ID = s.IDs.New("Task", x.ID)
+		n.ID = specrt.NewID(ctx, st, s.IDs, "Task", x.ID, 1)
 		n.CaseID = x.ID
 		n.Note = "срочно"                                                 // 'срочно'
 		n.DueOn = specrt.EndOfDay(specrt.DateOf(now, TimeZone), TimeZone) // endOfDay(date(now))
@@ -552,7 +552,7 @@ func (s *CaseService) plan(ctx context.Context, st Store, actor Actor, x *Case, 
 	switch {
 	default:
 		n := &Task{Status: TaskStatusNew}
-		n.ID = s.IDs.New("Task", x.ID)
+		n.ID = specrt.NewID(ctx, st, s.IDs, "Task", x.ID, 1)
 		n.CaseID = x.ID
 		n.Note = "работа"                                                 // 'работа'
 		n.DueOn = specrt.EndOfDay(specrt.DateOf(now, TimeZone), TimeZone) // endOfDay(date(now))
@@ -562,7 +562,7 @@ func (s *CaseService) plan(ctx context.Context, st Store, actor Actor, x *Case, 
 		created = append(created, func() error { return st.Tasks().Create(ctx, n) })
 		out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
 		n2 := &Task{Status: TaskStatusNew}
-		n2.ID = s.IDs.New("Task", x.ID)
+		n2.ID = specrt.NewID(ctx, st, s.IDs, "Task", x.ID, 1)
 		n2.CaseID = x.ID
 		n2.Note = "проверка"                                               // 'проверка'
 		n2.DueOn = specrt.EndOfDay(specrt.DateOf(now, TimeZone), TimeZone) // endOfDay(date(now))
@@ -646,7 +646,7 @@ func (s *CaseService) fork(ctx context.Context, st Store, actor Actor, x *Case, 
 
 	doCreate2 := x.PreviousID != nil // создать Link, если has(self.previousId)
 	n := &Task{Status: TaskStatusNew}
-	n.ID = s.IDs.New("Task", x.ID)
+	n.ID = specrt.NewID(ctx, st, s.IDs, "Task", x.ID, 1)
 	n.CaseID = x.ID
 	n.Note = "ответвление"                                            // 'ответвление'
 	n.DueOn = specrt.EndOfDay(specrt.DateOf(now, TimeZone), TimeZone) // endOfDay(date(now))
@@ -657,7 +657,7 @@ func (s *CaseService) fork(ctx context.Context, st Store, actor Actor, x *Case, 
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
 	if doCreate2 {
 		n2 := &Link{Status: LinkStatusActive}
-		n2.ID = s.IDs.New("Link", x.ID)
+		n2.ID = specrt.NewID(ctx, st, s.IDs, "Link", x.ID, 1)
 		n2.ChildCaseID = x.ID             // self.id
 		n2.ParentCaseID = (*x.PreviousID) // self.previousId
 		if err := CheckLink(n2); err != nil {
@@ -740,7 +740,7 @@ func (s *CaseService) startReview(ctx context.Context, st Store, actor Actor, x 
 	var created []func() error
 
 	n := &Review{Status: ReviewStatusOpen}
-	n.ID = s.IDs.New("Review", x.ID)
+	n.ID = specrt.NewID(ctx, st, s.IDs, "Review", x.ID, 1)
 	n.CaseID = x.ID
 	n.Score = in.Score                         // input.score
 	n.StartedOn = specrt.DateOf(now, TimeZone) // date(now)
@@ -1082,7 +1082,7 @@ func (s *CaseService) escalate(ctx context.Context, st Store, actor Actor, x *Ca
 	switch {
 	case x.PreviousID != nil: // has(self.previousId)
 		n := &Task{Status: TaskStatusNew}
-		n.ID = s.IDs.New("Task", x.ID)
+		n.ID = specrt.NewID(ctx, st, s.IDs, "Task", x.ID, 1)
 		n.CaseID = x.ID
 		n.Note = "эскалация"                                              // 'эскалация'
 		n.DueOn = specrt.EndOfDay(specrt.DateOf(now, TimeZone), TimeZone) // endOfDay(date(now))
@@ -1092,7 +1092,7 @@ func (s *CaseService) escalate(ctx context.Context, st Store, actor Actor, x *Ca
 		created = append(created, func() error { return st.Tasks().Create(ctx, n) })
 		out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
 		n2 := &Link{Status: LinkStatusActive}
-		n2.ID = s.IDs.New("Link", x.ID)
+		n2.ID = specrt.NewID(ctx, st, s.IDs, "Link", x.ID, 1)
 		n2.ChildCaseID = x.ID             // self.id
 		n2.ParentCaseID = (*x.PreviousID) // self.previousId
 		if err := CheckLink(n2); err != nil {
@@ -1103,7 +1103,7 @@ func (s *CaseService) escalate(ctx context.Context, st Store, actor Actor, x *Ca
 		out.Events = append(out.Events, specrt.Event{Name: "TaskAdded", Aggregate: "Task", ID: n.ID, Data: TaskAdded{TaskID: n.ID, CaseID: n.CaseID, Note: n.Note, DueOn: n.DueOn}})
 	default:
 		n := &Task{Status: TaskStatusNew}
-		n.ID = s.IDs.New("Task", x.ID)
+		n.ID = specrt.NewID(ctx, st, s.IDs, "Task", x.ID, 1)
 		n.CaseID = x.ID
 		n.Note = "эскалация"                                              // 'эскалация'
 		n.DueOn = specrt.EndOfDay(specrt.DateOf(now, TimeZone), TimeZone) // endOfDay(date(now))
@@ -1188,7 +1188,7 @@ func (s *CaseService) split(ctx context.Context, st Store, actor Actor, x *Case,
 	default:
 		doCreate2 := x.PreviousID != nil // создать Link, если has(self.previousId)
 		n := &Task{Status: TaskStatusNew}
-		n.ID = s.IDs.New("Task", x.ID)
+		n.ID = specrt.NewID(ctx, st, s.IDs, "Task", x.ID, 1)
 		n.CaseID = x.ID
 		n.Note = "копия"                                                  // 'копия'
 		n.DueOn = specrt.EndOfDay(specrt.DateOf(now, TimeZone), TimeZone) // endOfDay(date(now))
@@ -1199,7 +1199,7 @@ func (s *CaseService) split(ctx context.Context, st Store, actor Actor, x *Case,
 		out.Created = append(out.Created, specrt.Ref{Aggregate: "Task", ID: n.ID})
 		if doCreate2 {
 			n2 := &Link{Status: LinkStatusActive}
-			n2.ID = s.IDs.New("Link", x.ID)
+			n2.ID = specrt.NewID(ctx, st, s.IDs, "Link", x.ID, 1)
 			n2.ChildCaseID = x.ID             // self.id
 			n2.ParentCaseID = (*x.PreviousID) // self.previousId
 			if err := CheckLink(n2); err != nil {
@@ -1676,7 +1676,7 @@ func (s *CaseService) openWithTasks(ctx context.Context, st Store, actor Actor, 
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Case{}
-	x.ID = s.IDs.New("Case", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Case", "", 1)
 	numNumber, err := st.Numbers().Next(ctx, "Case.number", "КНО-{yyyy}-{seq:5}") // @number
 	if err != nil {
 		return nil, err
@@ -1703,13 +1703,14 @@ func (s *CaseService) openWithTasks(ctx context.Context, st Store, actor Actor, 
 		x.InChannel = setInChannel
 		x.Status = CaseStatusOpen
 		var nList []*Task
-		for _, item := range in.Tasks { // input.tasks
+		nItems := in.Tasks // input.tasks
+		for nAt, item := range nItems {
 			// item.note != ''
 			if !(item.Note != "") {
 				continue
 			}
 			n := &Task{Status: TaskStatusNew}
-			n.ID = s.IDs.New("Task", specrt.NthSource(x.ID, "Task", out.Created[1:]))
+			n.ID = specrt.NewID(ctx, st, s.IDs, "Task", specrt.NthSource(x.ID, "Task", out.Created[1:]), min(len(nItems)-nAt, len(nList)+1))
 			n.CaseID = x.ID
 			n.Note = item.Note                              // item.note
 			n.DueOn = specrt.EndOfDay(item.DueOn, TimeZone) // endOfDay(item.dueOn)
@@ -1797,9 +1798,10 @@ func (s *CaseService) planTasks(ctx context.Context, st Store, actor Actor, x *C
 	default:
 		var createdEvents []specrt.Event
 		var nList []*Task
-		for _, item := range in.Tasks { // input.tasks
+		nItems := in.Tasks // input.tasks
+		for nAt, item := range nItems {
 			n := &Task{Status: TaskStatusNew}
-			n.ID = s.IDs.New("Task", specrt.NthSource(x.ID, "Task", out.Created))
+			n.ID = specrt.NewID(ctx, st, s.IDs, "Task", specrt.NthSource(x.ID, "Task", out.Created), len(nItems)-nAt)
 			n.CaseID = x.ID
 			n.Note = item.Note                              // item.note
 			n.DueOn = specrt.EndOfDay(item.DueOn, TimeZone) // endOfDay(item.dueOn)
@@ -1888,13 +1890,14 @@ func (s *CaseService) repeatTasks(ctx context.Context, st Store, actor Actor, x 
 	default:
 		var createdEvents []specrt.Event
 		var nList []*Task
-		for _, item := range tasks() { // tasks
+		nItems := tasks() // tasks
+		for nAt, item := range nItems {
 			// item.status == 'Done'
 			if !(item.Status == TaskStatusDone) {
 				continue
 			}
 			n := &Task{Status: TaskStatusNew}
-			n.ID = s.IDs.New("Task", specrt.NthSource(x.ID, "Task", out.Created))
+			n.ID = specrt.NewID(ctx, st, s.IDs, "Task", specrt.NthSource(x.ID, "Task", out.Created), min(len(nItems)-nAt, len(nList)+1))
 			n.CaseID = x.ID
 			n.Note = "повтор: " + item.Note              // 'повтор: ' + item.note
 			n.DueOn = in.DueOn                           // input.dueOn

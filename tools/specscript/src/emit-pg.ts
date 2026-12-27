@@ -570,18 +570,22 @@ if (KEYS) {
   const num = roots.filter(t => keyOf(t).issued === 'db'), uu = roots.filter(t => keyOf(t).issued === 'code');
   st += `// IDs — id новых агрегатов (storage.keys: bigint): число — из последовательности таблицы (оно же первичный ключ),\n` +
     `// UUIDv7 внешнего идентификатора — в коде. Сбой базы прерывает команду (Store.Do вернёт ошибку).\n` +
+    `// Команда берёт id через NewIn — в своей транзакции; New — вне команды: отдельным запросом через пул.\n` +
     `type IDs struct{ db *pgxpool.Pool }\n\n` +
-    `func NewIDs(db *pgxpool.Pool) IDs { return IDs{db} }\n\nfunc (i IDs) New(aggregate, source string) string {\n\tswitch aggregate {\n` +
-    num.map(t => `\tcase ${q(t.aggregate)}:\n\t\treturn ${t.hosted?.seq ? `i.nextSeq(${q(t.hosted.seq)})` : `i.next(${q(t.name)})`}\n`).join('') +
-    (uu.length ? `\tcase ${uu.map(t => q(t.aggregate)).join(', ')}:\n\t\treturn specrt.UUIDv7()\n` : '') +
-    `\t}\n\tpanic("pg.IDs: нет агрегата " + aggregate)\n}\n\n` +
-    `func (i IDs) next(table string) string {\n` +
-      `\tvar id int64\n` +
-      `\tspecrt.Must(0, i.db.QueryRow(context.Background(), "SELECT nextval(pg_get_serial_sequence($1, 'id'))", table).Scan(&id))\n` +
-      `\treturn strconv.FormatInt(id, 10)\n` +
-      `}\n\n` +
-    (num.some(t => t.hosted?.seq) ? `// nextSeq — id гостя (hostedIn): своя последовательность, таблица — хозяина.\nfunc (i IDs) nextSeq(seq string) string {\n` +
-      `\tvar id int64\n\tspecrt.Must(0, i.db.QueryRow(context.Background(), "SELECT nextval($1)", seq).Scan(&id))\n\treturn strconv.FormatInt(id, 10)\n}\n\n` : '') +
+    `func NewIDs(db *pgxpool.Pool) IDs { return IDs{db} }\n\n` +
+    `func (i IDs) New(aggregate, source string) string {\n\treturn i.take(context.Background(), i.db, aggregate, 1)[0]\n}\n\n` +
+    `// NewIn — specrt.TxIDs: need id одним запросом; оставшиеся ждут следующих записей этой же транзакции.\n` +
+    `func (i IDs) NewIn(ctx context.Context, st any, aggregate, source string, need int) string {\n` +
+    `\tt, ok := st.(*txStore)\n\tif !ok {\n\t\treturn i.New(aggregate, source)\n\t}\n` +
+    `\tif len(t.ids[aggregate]) == 0 {\n\t\tt.ids[aggregate] = i.take(ctx, t.tx, aggregate, max(need, 1))\n\t}\n` +
+    `\tid := t.ids[aggregate][0]\n\tt.ids[aggregate] = t.ids[aggregate][1:]\n\treturn id\n}\n\n` +
+    `func (i IDs) take(ctx context.Context, db interface {\n\tQuery(ctx context.Context, sql string, args ...any) (pgx.Rows, error)\n}, aggregate string, n int) []string {\n` +
+    (num.length ? `\tvar seq string\n` : '') + `\tswitch aggregate {\n` +
+    num.map(t => `\tcase ${q(t.aggregate)}:\n\t\tseq = ${t.hosted?.seq ? q(`'${t.hosted.seq}'`) : q(`pg_get_serial_sequence('${t.name}', 'id')`)}\n`).join('') +
+    (uu.length ? `\tcase ${uu.map(t => q(t.aggregate)).join(', ')}:\n\t\tids := make([]string, n)\n\t\tfor k := range ids {\n\t\t\tids[k] = specrt.UUIDv7()\n\t\t}\n\t\treturn ids\n` : '') +
+    `\tdefault:\n\t\tpanic("pg.IDs: нет агрегата " + aggregate)\n\t}\n` +
+    (num.length ? `\trows, err := db.Query(ctx, "SELECT nextval("+seq+")::text FROM generate_series(1, $1::int)", n)\n\tspecrt.Must(0, err)\n` +
+      `\treturn specrt.Must(pgx.CollectRows(rows, pgx.RowTo[string]))\n` : '') + `}\n\n` +
     '';
 }
 if (HAS_KEYS) st += `// badKey — id не того вида, что ключ (не число, не UUID): строки с таким id нет.\n` +
@@ -594,10 +598,10 @@ st += `// Do — транзакция; взаимная блокировка и�
   `\t\tif attempt >= specrt.RetryAttempts || !specrt.Retryable(err) {\n\t\t\treturn err\n\t\t}\n\t\tif err := specrt.RetryPause(ctx); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n}\n\n`;
 st += `func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {\n` +
   `\tdefer specrt.Recover(&err) // ${KEYS ? 'сбой выдачи id, ' : ''}прерванное вычисление в коде impl/\n\treturn pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n` +
-  `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}})\n` +
+  `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}${KEYS ? ', ids: map[string][]string{}' : ''}})\n` +
   `\t})\n` +
   `}\n\n`;
-st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n}\n\n`;
+st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.${KEYS ? '\n// ids — id, уже взятые из базы для следующих записей (IDs.NewIn).' : ''}\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n${KEYS ? '\tids  map[string][]string\n' : ''}}\n\n`;
 st += `func (t *txStore) Outbox() domain.Outbox { return outbox{t.tx} }\n\n`;
 for (const t of roots) {
   const A = t.aggregate, lists = listsOf(A), R = `${lowerFirst(A)}Repo`;

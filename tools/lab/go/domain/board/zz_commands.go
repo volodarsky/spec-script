@@ -57,7 +57,7 @@ func (s *BoardService) createBoard(ctx context.Context, st Store, actor Actor, i
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Board{}
-	x.ID = s.IDs.New("Board", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Board", "", 1)
 	x.ExpertIds = []string{}
 	x.HeadIds = []string{}
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Board", ID: x.ID})

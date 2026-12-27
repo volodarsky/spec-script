@@ -12,7 +12,7 @@ import type { IR } from './lib.ts';
 export type Frame = { file: string; line: number; func: string };   // file — от каталога go
 export type Traced = { sql: string; frames: Frame[] };              // от запроса наружу, только код проекта
 export type Place = {
-  kind: 'own' | 'link' | 'each' | 'read' | 'view' | 'create' | 'save' | 'number' | 'repeat' | 'journal' | 'events' | 'notify' | 'answer' | 'code';
+  kind: 'own' | 'link' | 'each' | 'read' | 'view' | 'create' | 'save' | 'id' | 'number' | 'repeat' | 'journal' | 'events' | 'notify' | 'answer' | 'code';
   through: string[];             // команды от внешней к той, что обратилась к базе
   name?: string;                 // связь, вид записи, поле номера
   usedBy?: string;               // чему понадобилась связь: адрес проверки или поле
@@ -156,6 +156,8 @@ export function placeReader(ir: IR, root: string, read = (file: string) => readF
     if (call?.[1] === 'Outbox') return place('events');
     if (call?.[1] === 'Notifications' || own.some(f => /\(\*Base\)\.Notify\b/.test(f.func))) return place('notify');
     if (call?.[1] === 'Numbers') return place('number', /"([^"]+)"/.exec(xs[0])?.[1]);
+    const made = /specrt\.NewID\(ctx, st, s\.IDs, "(\w+)"/.exec(xs[0])?.[1];
+    if (made) return place('id', made);
     if (!op) return place('answer', type ?? undefined);
     if (type && call![2] === 'Create') return place('create', type, source?.creates?.length === 1 ? { location: source.creates[0] } : {});
     if (type && call![2] === 'Save') return place('save', type);
@@ -173,7 +175,7 @@ export function placeReader(ir: IR, root: string, read = (file: string) => readF
   };
 }
 
-const TEXT: Record<Place['kind'], string> = { own: 'запись команды', link: 'связь', each: 'вызов у каждой записи', read: 'чтение', view: 'отбор списка', create: 'создание', save: 'сохранение', number: 'номер',
+const TEXT: Record<Place['kind'], string> = { own: 'запись команды', link: 'связь', each: 'вызов у каждой записи', read: 'чтение', view: 'отбор списка', create: 'создание', save: 'сохранение', id: 'id новой записи', number: 'номер',
   repeat: 'не повтор ли это запроса', journal: 'журнал действий', events: 'события', notify: 'уведомления', answer: 'ответ на запрос', code: 'код проекта' };
 /** Место словами: «Visit.Complete: связь services — для Invoice.lines (tsp/visit.tsp:153)». within — о какой команде речь: её имя не повторяется. */
 export const placeText = (p: Place, within?: string) => `${p.through.length && !(p.through.length === 1 && p.through[0] === within) ? `${p.through.join(' → ')}: ` : ''}${TEXT[p.kind]}${p.name ? ` ${p.name}` : ''}${p.usedBy ? ` — для ${p.usedBy}` : ''}${p.location ? ` (${p.location.file}:${p.location.line})` : ''}`;

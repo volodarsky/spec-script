@@ -36,7 +36,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"specdev/lab/domain"
+	"specdev/lab/impl"
 	"specdev/lab/pg"
 )
 
@@ -83,6 +85,9 @@ func TestScale(t *testing.T) {
 				if op == "each" {
 					req = httptest.NewRequest(http.MethodPost, "/cases/"+c.ID+"/retitle", strings.NewReader(` + '`{"title":"новое"}`' + String.raw`))
 				}
+				// служба — как в рабочей сборке (zz_app.go): id выдаёт база, а не тестовый генератор
+				db := h.st.(interface{ DB() *pgxpool.Pool }).DB()
+				h.api = newAPI(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects()))
 				req.Header.Set("Content-Type", "application/json")
 				req.Header.Set("X-Actor", "Clerk")
 				req.Header.Set("X-Actor-Id", "e-1")
@@ -149,7 +154,7 @@ func seed(t *testing.T, caseID string, n int) {
 `;
 type Row = { op: string; n: number; us: number; objects: number; queries?: Traced[] };
 // число запросов при n записях; меньше — тоже расхождение: поправьте здесь и в docs/operation-cost-1.66.md
-const EXPECTED: Record<string, (n: number) => number> = { create: () => 14, each: n => 12 + 2 * n, list: () => 6, append: () => 12, first: () => 7 };
+const EXPECTED: Record<string, (n: number) => number> = { create: () => 15, each: n => 12 + 2 * n, list: () => 6, append: () => 12, first: () => 7 };
 const work = mkdtempSync(join(tmpdir(), 'specscript-scale-')), q = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.ceil(xs.length * p) - 1)];
 try {
   const replace: Record<string, string> = {}, put = (at: string, name: string, text: string) => { writeFileSync(join(work, name), text); replace[at] = join(work, name); };

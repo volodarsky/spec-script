@@ -37,55 +37,27 @@ const SchemaName = "lab"
 
 // IDs — id новых агрегатов (storage.keys: bigint): число — из последовательности таблицы (оно же первичный ключ),
 // UUIDv7 внешнего идентификатора — в коде. Сбой базы прерывает команду (Store.Do вернёт ошибку).
+// Команда берёт id через NewIn — в своей транзакции; New — вне команды: отдельным запросом через пул.
 type IDs struct{ db *pgxpool.Pool }
 
 func NewIDs(db *pgxpool.Pool) IDs { return IDs{db} }
 
 func (i IDs) New(aggregate, source string) string {
-	switch aggregate {
-	case "Unit":
-		return i.next("unit")
-	case "Review":
-		return i.nextSeq("kno_case_review_id_seq")
-	case "Task":
-		return i.next("task")
-	case "Link":
-		return i.next("link")
-	case "Probe":
-		return i.next("probe")
-	case "Label":
-		return i.next("label")
-	case "Pool":
-		return i.next("pool")
-	case "DealExtra":
-		return i.next("deal_extra")
-	case "Deal":
-		return i.next("deal")
-	case "Ticket":
-		return i.next("ticket")
-	case "Lot":
-		return i.next("lot")
-	case "Meter":
-		return i.next("meter")
-	case "Payment":
-		return i.next("payment")
-	case "Board", "Case":
-		return specrt.UUIDv7()
+	return i.take(context.Background(), i.db, aggregate, 1)[0]
+}
+
+// NewIn — specrt.TxIDs: need id одним запросом; оставшиеся ждут следующих записей этой же транзакции.
+func (i IDs) NewIn(ctx context.Context, st any, aggregate, source string, need int) string {
+	t, ok := st.(*txStore)
+	if !ok {
+		return i.New(aggregate, source)
 	}
-	panic("pg.IDs: нет агрегата " + aggregate)
-}
-
-func (i IDs) next(table string) string {
-	var id int64
-	specrt.Must(0, i.db.QueryRow(context.Background(), "SELECT nextval(pg_get_serial_sequence($1, 'id'))", table).Scan(&id))
-	return strconv.FormatInt(id, 10)
-}
-
-// nextSeq — id гостя (hostedIn): своя последовательность, таблица — хозяина.
-func (i IDs) nextSeq(seq string) string {
-	var id int64
-	specrt.Must(0, i.db.QueryRow(context.Background(), "SELECT nextval($1)", seq).Scan(&id))
-	return strconv.FormatInt(id, 10)
+	if len(t.ids[aggregate]) == 0 {
+		t.ids[aggregate] = i.take(ctx, t.tx, aggregate, max(need, 1))
+	}
+	id := t.ids[aggregate][0]
+	t.ids[aggregate] = t.ids[aggregate][1:]
+	return id
 }
 
 // badKey — id не того вида, что ключ (не число, не UUID): строки с таким id нет.
@@ -110,17 +82,19 @@ func (s *Store) Do(ctx context.Context, fn func(domain.Store) error) error {
 func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {
 	defer specrt.Recover(&err) // сбой выдачи id, прерванное вычисление в коде impl/
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		return fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}})
+		return fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}, ids: map[string][]string{}})
 	})
 }
 
 // txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,
 // даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).
 // rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.
+// ids — id, уже взятые из базы для следующих записей (IDs.NewIn).
 type txStore struct {
 	tx   pgx.Tx
 	seen map[string]any
 	rows map[any][][]string
+	ids  map[string][]string
 }
 
 func (t *txStore) Outbox() domain.Outbox { return outbox{t.tx} }

@@ -57,7 +57,7 @@ func (s *PaymentService) openPayment(ctx context.Context, st Store, actor Actor,
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Payment{}
-	x.ID = s.IDs.New("Payment", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Payment", "", 1)
 	x.History = []AttemptLine{}
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Payment", ID: x.ID})
 

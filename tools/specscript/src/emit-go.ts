@@ -614,7 +614,7 @@ for (const [name, a] of aggs) {
         if (FI) s += `\tvar invoked []func() error // invokes фабрики: после записи нового агрегата\n\tcalls := &${RT}.Outcome{}    // их события — перед событиями нового агрегата\n`;
         if (F) {
           s += `\tx := &${name}{}\n`;
-          s += c.factory.id ? `\tx.ID = ${cg.translate(c.factory.id, scopeAt(`${op}.@factory.id`, c.factory.id)).code} // ${c.factory.id}\n` : `\tx.ID = s.IDs.New(${q(name)}, "")\n`;
+          s += c.factory.id ? `\tx.ID = ${cg.translate(c.factory.id, scopeAt(`${op}.@factory.id`, c.factory.id)).code} // ${c.factory.id}\n` : `\tx.ID = ${RT}.NewID(ctx, st, s.IDs, ${q(name)}, "", 1)\n`;
           s += numbersGo(name, 'x', '\t');
           for (const [f, fd] of Object.entries<any>(a.fields)) if (fd.type === 'list' || fd.type === 'json') s += `\tx.${pascal(f)} = ${goType(fd)}{}\n`;
           s += `\tout.Created = append(out.Created, ${RT}.Ref{Aggregate: ${q(name)}, ID: x.ID})\n`;
@@ -739,12 +739,15 @@ for (const [name, a] of aggs) {
             // createsEach: по записи на элемент; закрывает цикл check-created. Элемент без чтений — без переменной
             const uses = dependencies([cr.id, cr.when, ...Object.values(cr.set ?? {})]).roots.has('item');
             o += `${indent}var ${n}List []*${T}\n`;   // запись — пачкой, после цикла
-            o += `${indent}for ${uses ? '_, item := ' : ''}range ${cg.translate(cr.items, crAt(k, 'items', cr.items), undefined, b.when).code} { // ${written(cr.items)}\n`;
+            const list = cg.translate(cr.items, crAt(k, 'items', cr.items), undefined, b.when).code;
+            // id берутся из базы пачкой: сколько их ещё понадобится, видно по остатку списка (при when — не больше, чем уже создано: лишние пропадают)
+            o += cr.id ? `${indent}for ${uses ? '_, item := ' : ''}range ${list} { // ${written(cr.items)}\n`
+              : `${indent}${n}Items := ${list} // ${written(cr.items)}\n${indent}for ${n}At${uses ? ', item' : ''} := range ${n}Items {\n`;
             indent += '\t';
             if (cr.when) o += `${indent}// ${written(cr.when)}\n${indent}if ${negatedBoolExpr(cr.when, crAt(k, 'when', cr.when), b.when)} {\n${indent}\tcontinue\n${indent}}\n`;
           } else if (cr.when) { o += `${indent}if ${deferred[k] ? boolExpr(cr.when, crAt(k, 'when', cr.when), b.when) : dv(k)} {\n`; indent += '\t'; }
           o += `${indent}${n} := &${T}{${pascal(tgt.stateField)}: ${enumConst(tgt.fields[tgt.stateField].enum!, cr.status)}}\n`;
-          o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crAt(k, 'id', cr.id), undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = s.IDs.New(${q(T)}, ${cr.items === undefined ? 'x.ID' : `${RT}.NthSource(x.ID, ${q(T)}, out.Created${F ? '[1:]' : ''})`})\n`;
+          o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crAt(k, 'id', cr.id), undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = ${RT}.NewID(ctx, st, s.IDs, ${q(T)}, ${cr.items === undefined ? 'x.ID, 1' : `${RT}.NthSource(x.ID, ${q(T)}, out.Created${F ? '[1:]' : ''}), ${cr.when ? `min(len(${n}Items)-${n}At, len(${n}List)+1)` : `len(${n}Items)-${n}At`}`})\n`;
           o += numbersGo(T, n, indent, [...cr.copy ?? [], ...Object.keys(cr.set ?? {})]);
           // списки — пустые, а не nil: так же, как после чтения из хранилища (JSON [] и в памяти, и в Postgres, и по HTTP)
           for (const [f, fd] of Object.entries<any>(tgt.fields)) if (fd.type === 'list' || fd.type === 'json') o += `${indent}${n}.${pascal(f)} = ${goType(fd)}{}\n`;

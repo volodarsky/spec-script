@@ -61,7 +61,7 @@ func (s *MeterService) installMeter(ctx context.Context, st Store, actor Actor, 
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Meter{}
-	x.ID = s.IDs.New("Meter", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Meter", "", 1)
 	x.Marks = []int64{}
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Meter", ID: x.ID})
 
@@ -340,7 +340,7 @@ func (s *MeterService) importMeter(ctx context.Context, st Store, actor Actor, i
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Meter{}
-	x.ID = s.IDs.New("Meter", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Meter", "", 1)
 	x.Marks = []int64{}
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Meter", ID: x.ID})
 

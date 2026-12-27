@@ -6,7 +6,7 @@
 export type TraceKind = 'command' | 'status' | 'guard' | 'branch' | 'write' | 'create' | 'event' | 'outbox' | 'commit' | 'rollback';
 // n — порядковый номер с 1; in — номер команды, внутри которой это произошло; at — место модели, у guard и branch — адрес
 // (addresses.ts); ok — исход решения и команды; error — отказ или нарушенная гарантия
-export type TraceNode = { n: number; in?: number; kind: TraceKind; at: string; ok?: boolean; error?: string };
+export type TraceNode = { n: number; in?: number; kind: TraceKind; at: string; ok?: boolean; error?: string; batch?: number };
 
 export function tracer() {
   let nodes: TraceNode[] = [], inside: number | undefined;

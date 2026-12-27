@@ -110,7 +110,7 @@ func (s *AppointmentService) request(ctx context.Context, st Store, actor Actor,
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Appointment{}
-	x.ID = s.IDs.New("Appointment", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Appointment", "", 1)
 	numNumber, err := st.Numbers().Next(ctx, "Appointment.number", "ПР-{yyyy}-{seq:5}") // @number
 	if err != nil {
 		return nil, err
@@ -242,7 +242,7 @@ func (s *AppointmentService) book(ctx context.Context, st Store, actor Actor, in
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Appointment{}
-	x.ID = s.IDs.New("Appointment", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Appointment", "", 1)
 	numNumber, err := st.Numbers().Next(ctx, "Appointment.number", "ПР-{yyyy}-{seq:5}") // @number
 	if err != nil {
 		return nil, err
@@ -370,7 +370,7 @@ func (s *AppointmentService) walkIn(ctx context.Context, st Store, actor Actor, 
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Appointment{}
-	x.ID = s.IDs.New("Appointment", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Appointment", "", 1)
 	numNumber, err := st.Numbers().Next(ctx, "Appointment.number", "ПР-{yyyy}-{seq:5}") // @number
 	if err != nil {
 		return nil, err
@@ -1077,7 +1077,7 @@ func (s *AppointmentService) startVisit(ctx context.Context, st Store, actor Act
 	var created []func() error
 
 	n := &Visit{Status: VisitStatusInProgress}
-	n.ID = s.IDs.New("Visit", x.ID)
+	n.ID = specrt.NewID(ctx, st, s.IDs, "Visit", x.ID, 1)
 	n.Prescriptions = []Prescription{}
 	n.ServiceCodes = []string{}
 	n.VaccineCodes = []string{}

@@ -68,7 +68,7 @@ func (s *LabelService) createLabel(ctx context.Context, st Store, actor Actor, i
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Label{}
-	x.ID = s.IDs.New("Label", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Label", "", 1)
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Label", ID: x.ID})
 
 	switch {

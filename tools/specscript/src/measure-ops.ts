@@ -18,7 +18,8 @@ export type Op = { key: string; op: string; code: number };
 export type Cost = Op & { objects: number; bytes: number; sql: SqlCount; rows: number; queries: string[] };
 export type Times = Map<string, number[]>;   // операция сценария -> микросекунды
 
-const measurer = (trace: string | undefined, places?: string) => `package tests
+// ids: у числовых ключей id выдаёт база — тестовые id её не спрашивают, и цена вышла бы меньше рабочей
+const measurer = (trace: string | undefined, places?: string, ids?: string) => `package tests
 
 import (
 	"encoding/json"
@@ -28,9 +29,9 @@ import (
 	"runtime"
 	"testing"
 	"time"
-${trace ? `\n	"${trace}"\n` : ''}${places ? `\n	"${places}"\n` : ''})
+${trace ? `\n	"${trace}"\n` : ''}${places ?? ids ? `\n	"${places ?? ids}"\n` : ''})
 
-var measuredSteps = map[*testing.T]int{}
+${ids ? 'func init() { testIDs.Shadow = pg.NewIDs(nil) }\n\n' : ''}var measuredSteps = map[*testing.T]int{}
 var measuredOut *json.Encoder
 
 func (h *harness) measured(rec *httptest.ResponseRecorder, req *http.Request) {
@@ -81,7 +82,7 @@ export async function buildOps(go: string, work: string, how: { trace?: boolean;
   const swap = (path: string, from: string, to: string) => { const s = readFileSync(path, 'utf8'); if (s.split(from).length !== 2) throw new Error(`${path}: не найдено место измерения`); return s.replace(from, () => to); };
   const replace: Record<string, string> = how.trace ? observeGo(loadIR(join(go, '../out/model.ir.json')), module, go, work) : {};
   replace[harness] = put('harness.go', swap(harness, SERVE, '\th.measured(rec, req)\n'));
-  replace[join(go, 'tests/zz_measure_test.go')] = put('measure.go', measurer(how.trace ? `${module}/zzspectrace` : undefined, how.places ? `${module}/pg` : undefined));
+  replace[join(go, 'tests/zz_measure_test.go')] = put('measure.go', measurer(how.trace ? `${module}/zzspectrace` : undefined, how.places ? `${module}/pg` : undefined, /func \(i IDs\) NewIn\(/.test(readFileSync(store, 'utf8')) ? `${module}/pg` : undefined));
   if (how.places) Object.assign(replace, placesOverlay(go, module, work));
   if (how.extra) replace[store] = put('store.go', swap(store, TX, `${TX}\t\tif _, err := tx.Exec(ctx, "SELECT 1"); err != nil {\n\t\t\treturn err\n\t\t}\n`));
   const bin = join(work, 'ops.test');

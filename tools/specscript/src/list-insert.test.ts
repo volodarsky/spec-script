@@ -54,7 +54,9 @@ model Node { id: string; @status status: BS; title: string; @ref(Node, "parent")
 }
 @commands(Bag) interface BagCommands { @by(Actor.Clerk) @from(BS.Open) @to(BS.Closed) Close(): void; }
 `;
-const scenarios = 'title: t\nsections: { s: { title: Раздел } }\nscenarios:\n - { section: s, id: bag/close, title: закрыть, given: { Bag: { status: Open } }, when: { Close: {}, by: Clerk }, then: { Bag: { status: Closed } } }\n';
+const scenarios = 'title: t\nsections: { s: { title: Раздел } }\nscenarios:\n - { section: s, id: bag/close, title: закрыть, given: { Bag: { status: Open } }, when: { Close: {}, by: Clerk }, then: { Bag: { status: Closed } } }\n'
+  + ' - { section: s, id: part/fill, title: заполнить, given: { Part: { status: Open } }, when: { Fill: { names: [a, b] }, by: Clerk }, then: { Part: { status: Open } } }\n'
+  + ' - { section: s, id: part/same, title: код повторился, given: { Part: { status: Open } }, when: { Fill: { names: [a, b, a] }, by: Clerk }, then: { error: CodeTaken } }\n';
 const TEST = `package pg
 
 import (
@@ -273,6 +275,8 @@ test('список одним запросом: все типы, пустые з
       const r = await run(go, 'go', 'test', '-count=1', '-run', '^Test(ListInsert|CreateMany)$', '-v', './pg');
       assert.equal(r.code, 0, r.out);
       for (const name of ['TestListInsert', 'TestCreateMany']) assert.match(r.out, new RegExp(`--- PASS: ${name}`));
+      // отказ пачки: ход исполнения тот же, что у модели, хотя какая запись не принята, база не говорит (1.78.1)
+      if (c.name === 'text') { const p = await run(dir, process.execPath, BIN, 'parity', '--postgres', '--trace', '--cases', '0'); assert.equal(p.code, 0, p.out); }
     })));
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

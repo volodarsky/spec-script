@@ -484,7 +484,7 @@ func (s *PetService) RecordVaccinationTx(ctx context.Context, st Store, actor Ac
 		}
 		eachIDs := specrt.Map(eachList, func(e Vaccination) string { return e.ID })
 		n := &Vaccination{Status: VaccinationStatusActive}
-		n.ID = s.IDs.New("Vaccination", x.ID)
+		n.ID = specrt.NewID(ctx, st, s.IDs, "Vaccination", x.ID, 1)
 		n.PetID = x.ID                                                                               // self.id
 		n.OwnerID = x.OwnerID                                                                        // self.ownerId
 		n.ClinicID = in.ClinicID                                                                     // input.clinicId

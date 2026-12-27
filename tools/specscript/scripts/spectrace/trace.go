@@ -20,6 +20,7 @@ type Node struct {
 	At    string `json:"at"`
 	OK    *bool  `json:"ok,omitempty"`
 	Error string `json:"error,omitempty"`
+	Batch int    `json:"batch,omitempty"` // отказ записи пачкой: сколько записей в ней было
 }
 
 // Limit — больше узлов одна операция не собирает; дальше трасса помечена неполной.
@@ -201,7 +202,13 @@ func Write(ctx context.Context, kind, aggregate string, err error) error {
 // Creates — n новых записей одним вызовом (createsEach); отказ — один узел: какая из них не принята, база не говорит.
 func Creates(ctx context.Context, aggregate string, n int, err error) error {
 	if err != nil {
-		return Write(ctx, "create", aggregate, err)
+		_ = Write(ctx, "create", aggregate, err)
+		locked(ctx, func(t *Trace) {
+			if len(t.Nodes) > 0 && n > 1 {
+				t.Nodes[len(t.Nodes)-1].Batch = n
+			}
+		})
+		return err
 	}
 	for range n {
 		add(ctx, "create", aggregate, nil, "")

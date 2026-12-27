@@ -1,6 +1,7 @@
 package specrt
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/binary"
 	"encoding/hex"
@@ -39,9 +40,10 @@ func formatUUID(b [16]byte) string {
 // этого вида из given (в given kno_case_1 и kno_case_2 — созданная будет 3); у @idKey("uuid") — UUID из того же числа.
 // То же правило — в симуляторе (src/lib.ts: nextId). Строковые id — как у DerivedIDs.
 type ScenarioIDs struct {
-	kinds map[string]string
-	mu    sync.Mutex
-	last  map[string]int64
+	Shadow TxIDs // замер цены: настоящая выдача id — ради её запросов; сами id остаются тестовыми
+	kinds  map[string]string
+	mu     sync.Mutex
+	last   map[string]int64
 }
 
 // NewScenarioIDs: kinds — вид id агрегата (IDNumber, IDUUID); нет в списке — строка.
@@ -71,6 +73,29 @@ func (s *ScenarioIDs) New(aggregate, source string) string {
 		return ScenarioUUID(s.last[aggregate])
 	}
 	return strconv.FormatInt(s.last[aggregate], 10)
+}
+
+// NewIn — id теста; при Shadow рядом выполняется и рабочая выдача.
+func (s *ScenarioIDs) NewIn(ctx context.Context, st any, aggregate, source string, need int) string {
+	if s.Shadow != nil {
+		s.Shadow.NewIn(ctx, st, aggregate, source, need)
+	}
+	return s.New(aggregate, source)
+}
+
+// TxIDs — выдача id в транзакции команды: st — её хранилище, need — сколько id этого вида понадобится ей подряд, считая этот
+// (их можно взять из базы одним запросом). Второе соединение из пула, пока команда держит своё, — взаимная блокировка:
+// когда все соединения у таких команд, свободного не дождётся никто.
+type TxIDs interface {
+	NewIn(ctx context.Context, st any, aggregate, source string, need int) string
+}
+
+// NewID — id новой записи: в транзакции команды, если ids это умеет (TxIDs), иначе — IDs.New.
+func NewID(ctx context.Context, st any, ids IDs, aggregate, source string, need int) string {
+	if in, ok := ids.(TxIDs); ok {
+		return in.NewIn(ctx, st, aggregate, source, need)
+	}
+	return ids.New(aggregate, source)
 }
 
 // ScenarioUUID — UUID агрегата с @idKey("uuid") в сценариях и тестах: запись kno_case_7 — это ScenarioUUID(7).

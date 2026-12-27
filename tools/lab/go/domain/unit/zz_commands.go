@@ -70,7 +70,7 @@ func (s *UnitService) createUnit(ctx context.Context, st Store, actor Actor, in 
 	var invoked []func() error // invokes фабрики: после записи нового агрегата
 	calls := &specrt.Outcome{} // их события — перед событиями нового агрегата
 	x := &Unit{}
-	x.ID = s.IDs.New("Unit", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Unit", "", 1)
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Unit", ID: x.ID})
 
 	switch {

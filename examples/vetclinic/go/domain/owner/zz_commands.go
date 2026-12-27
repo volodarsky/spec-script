@@ -76,7 +76,7 @@ func (s *OwnerService) register(ctx context.Context, st Store, actor Actor, in R
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Owner{}
-	x.ID = s.IDs.New("Owner", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Owner", "", 1)
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Owner", ID: x.ID})
 
 	switch {
@@ -283,7 +283,7 @@ func (s *OwnerService) addPet(ctx context.Context, st Store, actor Actor, x *Own
 	var created []func() error
 
 	n := &Pet{Status: PetStatusAlive}
-	n.ID = s.IDs.New("Pet", x.ID)
+	n.ID = specrt.NewID(ctx, st, s.IDs, "Pet", x.ID, 1)
 	n.Allergies = []string{}
 	n.Extra = map[string]any{}
 	n.OwnerID = x.ID

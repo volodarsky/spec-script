@@ -71,7 +71,7 @@ func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in Cr
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Lot{}
-	x.ID = s.IDs.New("Lot", "")
+	x.ID = specrt.NewID(ctx, st, s.IDs, "Lot", "", 1)
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Lot", ID: x.ID})
 
 	// @let weight — вес партии (т): input.wagons * input.norm
