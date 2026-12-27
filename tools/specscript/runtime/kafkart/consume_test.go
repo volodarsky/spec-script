@@ -2,9 +2,12 @@ package kafkart
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
 	"os"
 	"reflect"
 	"strings"
@@ -66,58 +69,76 @@ func TestConsumerKey(t *testing.T) {
 	at := func(kv ...string) *kgo.Record {
 		return &kgo.Record{Topic: "a", Partition: 2, Offset: 7, Headers: h(kv...)}
 	}
-	exact := func(key string) []specrt.KnownKey { return []specrt.KnownKey{{Key: "kafka:lab:" + key}} }
-	former := func(key string, since time.Time, unsure bool) []specrt.KnownKey {
-		return append(exact(key), specrt.KnownKey{Key: "kafka:lab:42", Since: since, Unsure: unsure})
+	k := func(key string, since time.Time, unsure bool) specrt.KnownKey {
+		return specrt.KnownKey{Key: "kafka:lab:" + key, Since: since, Unsure: unsure}
 	}
-	none, never := (*string)(nil), time.Time{}
+	none, never, long := (*string)(nil), time.Time{}, strings.Repeat("я", 400)
+	const clock = "2026-12-26T10:00:00Z"
+	type keys = []specrt.KnownKey
 	for i, x := range []struct {
 		envelope bool
 		before   *string // FormerSource
+		plain    bool    // PlainIDs
 		r        *kgo.Record
-		want     []specrt.KnownKey
+		key      string
+		former   keys
 	}{
-		{false, none, at(), exact("a/2/7")},
-		// до 1.71.0 под номером без отправителя могло быть записано и чужое сообщение
-		{false, none, at("id", "42"), former("#42", never, true)},
-		{false, none, at("id", "42", "source", "a#b"), former("a%23b#42", never, true)},
-		{false, none, at("id", "42", "source", "shop", "time", "2026-12-26T10:00:00Z"), former("shop#42", since, true)},
-		{false, none, at("id", "42", "source", "shop", "time", "вчера"), former("shop#42", never, true)},
+		// без номера — место в теме; до 1.71.0 так мог выглядеть и чей-то номер
+		{false, none, false, at(), "offset:a:2:7", keys{k("a/2/7", never, true)}},
+		{false, none, true, at(), "offset:a:2:7", keys{k("a/2/7", never, false)}},
+		{false, none, true, at("id", ""), "offset:a:2:7", keys{k("a/2/7", never, false)}},
+		{false, none, false, at("id", "42"), "event::42", keys{k("#42", never, true), k("42", never, true)}},
+		{false, none, false, at("id", "42", "source", "a#b"), "event:a%23b:42", keys{k("a%23b#42", never, true), k("42", never, true)}},
+		{false, none, false, at("id", "42", "source", "shop", "time", clock), "event:shop:42", keys{k("shop#42", since, true), k("42", since, true)}},
+		{false, none, false, at("id", "42", "source", "shop", "time", "вчера"), "event:shop:42", keys{k("shop#42", never, true), k("42", never, true)}},
+		// в номерах не было «#» и «/»: ключ с отправителем однозначен, а время, поставленное заново, его не отменяет
+		{false, none, true, at("id", "42", "source", "shop", "time", clock), "event:shop:42", keys{k("shop#42", never, false), k("42", since, true)}},
+		{false, none, true, at("id", "B#7", "source", "shop"), "event:shop:B%237", keys{k("shop#B#7", never, false)}},
 		// конверт: заголовок source — поле события, а не отправитель
-		{true, none, env(`{"source":"shop","time":"2026-12-26T10:00:00Z","data":{}}`), former("shop#42", since, true)},
-		{true, none, env(`{"data":{}}`), former("#42", never, true)},
-		// прежний отправитель известен: его повтор узнаётся, чужому сообщению прежний журнал не мешает
-		{false, From("shop"), at("id", "42", "source", "shop", "time", "2026-12-26T10:00:00Z"), former("shop#42", since, false)},
-		{false, From("shop"), at("id", "42", "source", "crm"), exact("crm#42")},
-		{false, From("shop"), at("id", "42"), exact("#42")},
-		{false, From(""), at("id", "42"), former("#42", never, false)},
-		{false, From(""), at("id", "42", "source", "shop"), exact("shop#42")},
+		{true, none, false, env(`{"source":"shop","time":"2026-12-26T10:00:00Z","data":{}}`), "event:shop:42", keys{k("shop#42", since, true), k("42", since, true)}},
+		{true, none, false, env(`{"data":{}}`), "event::42", keys{k("#42", never, true), k("42", never, true)}},
+		// прежний отправитель известен: его повтор узнаётся, чужому сообщению номер без отправителя не мешает
+		{false, From("shop"), true, at("id", "42", "source", "shop", "time", clock), "event:shop:42", keys{k("shop#42", never, false), k("42", since, false)}},
+		{false, From("shop"), true, at("id", "42", "source", "crm"), "event:crm:42", keys{k("crm#42", never, false)}},
+		{false, From("shop"), true, at("id", "42"), "event::42", keys{k("#42", never, false)}},
+		{false, From(""), true, at("id", "42"), "event::42", keys{k("#42", never, false), k("42", never, false)}},
+		// номер «B#7» под ключом без отправителя мог быть и номером 7 от B
+		{false, From(""), false, at("id", "B#7"), "event::B%237", keys{k("#B#7", never, true), k("B#7", never, true)}},
 		// решение человека — важнее
-		{false, none, at("id", "42", "source", "shop", "specscript-repeat", "no"), exact("shop#42")},
-		{false, From("crm"), at("id", "42", "source", "shop", "specscript-repeat", "yes", "time", "2026-12-26T10:00:00Z"), former("shop#42", never, false)},
+		{false, none, false, at("id", "42", "source", "shop", headerRepeat, "no"), "event:shop:42", nil},
+		{false, From("crm"), false, at("id", "42", "source", "shop", headerRepeat, "yes", "time", clock), "event:shop:42", keys{k("shop#42", never, false), k("42", never, false)}},
+		{false, none, false, at("id", "42", headerRepeat, "может быть"), "event::42", keys{k("#42", never, true), k("42", never, true)}},
+		// сообщение без номера вернули в тему: решение — о прежнем месте; без решения прежнее место ни при чём
+		{false, none, false, at(headerRepeat, "yes", "source-topic", "a", "source-partition", "1", "source-offset", "3"), "offset:a:1:3", keys{k("a/1/3", never, false)}},
+		{false, none, false, at("source-topic", "a", "source-partition", "1", "source-offset", "3"), "offset:a:2:7", keys{k("a/2/7", never, true)}},
+		// длинный номер — отпечатком, а не обрезанным
+		{false, none, true, at("id", long), fmt.Sprintf("event-sha256:%x", sha256.Sum256([]byte(":"+url.QueryEscape(long)))), keys{k("#"+long, never, false), k(long, never, true)}},
 	} {
-		ctx := Consumer{Name: "lab", Envelope: x.envelope, FormerSource: x.before}.keyed(t.Context(), x.r)
-		if got := specrt.KnownKeys(ctx, specrt.RequestKey(ctx)); !reflect.DeepEqual(got, x.want) {
-			t.Errorf("%d: %+v, ожидалось %+v", i, got, x.want)
+		ctx := Consumer{Name: "lab", Envelope: x.envelope, FormerSource: x.before, PlainIDs: x.plain}.keyed(t.Context(), x.r)
+		want := append(keys{{Key: "kafka-v2:lab:" + x.key}}, x.former...)
+		if got := specrt.KnownKeys(ctx, specrt.RequestKey(ctx)); !reflect.DeepEqual(got, want) {
+			t.Errorf("%d: %+v, ожидалось %+v", i, got, want)
 		}
 	}
 }
 
 // Составные части ключа не сливаются: у разных отправителя, номера и места в теме ключи разные.
 func TestConsumerKeysDiffer(t *testing.T) {
-	parts, seen := []string{"", "a", "b", "a#", "#b", "a#b", "a%23", "7", "#7", "a/2/7", ":", "поле", " "}, map[string]string{}
-	for _, source := range parts {
-		for _, id := range parts[1:] {
-			r := &kgo.Record{Headers: []kgo.RecordHeader{{Key: "id", Value: []byte(id)}, {Key: "source", Value: []byte(source)}}}
-			key, who := specrt.RequestKey(Consumer{Name: "lab"}.keyed(t.Context(), r)), source+"\x00"+id
-			if was, ok := seen[key]; ok {
-				t.Errorf("%s: %q и %q", key, was, who)
+	parts, seen := []string{"", "a", "b", "a#", "#b", "a#b", "a%23", "7", "#7", "a/2/7", "a:2:7", ":", "::", "+", " ", "%", "поле", "\x00", "\xff"}, map[string]string{}
+	for _, name := range []string{"lab", "lab-event"} {
+		for _, source := range parts {
+			for _, id := range parts[1:] {
+				r := &kgo.Record{Headers: []kgo.RecordHeader{{Key: "id", Value: []byte(id)}, {Key: "source", Value: []byte(source)}}}
+				key, who := specrt.RequestKey(Consumer{Name: name}.keyed(t.Context(), r)), name+"\x00"+source+"\x00"+id
+				if was, ok := seen[key]; ok {
+					t.Errorf("%s: %q и %q", key, was, who)
+				}
+				seen[key] = who
 			}
-			seen[key] = who
 		}
-	}
-	if place := specrt.RequestKey(Consumer{Name: "lab"}.keyed(t.Context(), &kgo.Record{Topic: "a", Partition: 2, Offset: 7})); seen[place] != "" {
-		t.Errorf("место в теме совпало с номером: %s", place)
+		if place := specrt.RequestKey(Consumer{Name: name}.keyed(t.Context(), &kgo.Record{Topic: "a", Partition: 2, Offset: 7})); seen[place] != "" {
+			t.Errorf("место в теме совпало с номером: %s", place)
+		}
 	}
 }
 

@@ -83,7 +83,7 @@ jobs:
         working-directory: tools/specscript
         run: |
           set -o pipefail
-          git fetch --quiet --depth 1 origin tag v1.68.0 tag v1.70.0
+          git fetch --quiet --depth 1 origin tag v1.68.0 tag v1.70.0 tag v1.78.0
           node --test --test-reporter=spec src/two-services.test.ts src/consume-upgrade.test.ts | tee "$RUNNER_TEMP/exchange.txt"
           grep -q '^ℹ skipped 0$' "$RUNNER_TEMP/exchange.txt" || { echo '✖ есть пропущенные тесты'; exit 1; }
       # --tests --affected против полного прогона пакета; режим memory — в ci.yml

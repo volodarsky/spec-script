@@ -197,11 +197,9 @@ func (s *MeterService) read(ctx context.Context, st Store, actor Actor, x *Meter
 func (s *MeterService) Report(ctx context.Context, actor Actor, id string, in ReportInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
 	err := s.UOW.Do(ctx, func(st Store) error {
-		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+		if done, err := specrt.Repeat(ctx, st.Journal(), actor.ID, string(actor.Role), "Report", "Meter", id); err != nil {
 			return err
-		} else if again, err := specrt.Repeated(ctx, done, "Report", "Meter", id); err != nil {
-			return err
-		} else if again {
+		} else if done != nil {
 			res = specrt.Replayed(*done)
 			return nil
 		}
@@ -294,11 +292,9 @@ func (s *MeterService) report(ctx context.Context, st Store, actor Actor, x *Met
 func (s *MeterService) ImportMeter(ctx context.Context, actor Actor, in ImportMeterInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
 	err := s.UOW.Do(ctx, func(st Store) error {
-		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+		if done, err := specrt.Repeat(ctx, st.Journal(), actor.ID, string(actor.Role), "ImportMeter", "Meter"); err != nil {
 			return err
-		} else if again, err := specrt.Repeated(ctx, done, "ImportMeter", "Meter"); err != nil {
-			return err
-		} else if again {
+		} else if done != nil {
 			res = specrt.Replayed(*done)
 			return nil
 		}

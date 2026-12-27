@@ -3,6 +3,11 @@
 import { ir, RT, NOTIFY, JOURNAL, NUMBERS, plural, files, aggs, backFields, cg, q } from './go-ctx.ts';
 import { pascal } from './cel-go.ts';
 import { heldAggregates } from './lib.ts';
+import { consumers } from './events-contract.ts';
+import { loadProfile } from './rel.ts';
+
+const CONSUMES = consumers(ir, loadProfile()).length > 0;   // нужен Journal.Found
+
 
 export function emitMemstore(): void {
   let s = `package domain\n\n`;
@@ -93,6 +98,9 @@ export function emitMemstore(): void {
       `\tfor _, k := range ${RT}.KnownKeys(ctx, key) {\n\t\tfor i := range j.d.Journal_ {\n` +
       `\t\t\tif e := j.d.Journal_[i]; e.RequestKey == k.Key && e.Outcome == ${RT}.JournalOK && !e.At.Before(k.Since) {\n\t\t\t\treturn &e, nil\n\t\t\t}\n\t\t}\n\t}\n` +
       `\treturn nil, nil\n}\n\n` +
+    (CONSUMES ? `func (j memJournal) Found(_ context.Context, keys []string) ([]${RT}.JournalEntry, error) {\n\tvar out []${RT}.JournalEntry\n` +
+      `\tfor _, e := range j.d.Journal_ {\n\t\tif slices.Contains(keys, e.RequestKey) && (e.Outcome == ${RT}.JournalOK || e.Outcome == ${RT}.JournalRepeat) {\n` +
+      `\t\t\tout = append(out, e)\n\t\t}\n\t}\n\treturn out, nil\n}\n\n` : '') +
     `func (j memJournal) Of(_ context.Context, refs []${RT}.Ref, after int64, limit int) ([]${RT}.JournalEntry, error) {\n` +
       `\tvar out []${RT}.JournalEntry\n` +
       `\tfor _, e := range j.d.Journal_ {\n` +

@@ -61,7 +61,7 @@ const messages = async (t: string): Promise<Message[]> => (await probe('read', t
 async function stage(paymentId: string): Promise<{ at: 'outbox' | 'broker' | 'refused' | 'done' | 'lost'; id?: string; error?: string }> {
   const m = (await messages(topic)).find(x => x.data.paymentId === paymentId);
   if (!m) return { at: await sql(services.billing, `SELECT count(*) FROM outbox WHERE aggregate_id = '${paymentId}'`) === '1' ? 'outbox' : 'lost' };
-  if (await sql(services.shop, `SELECT count(*) FROM journal WHERE outcome = 'ok' AND request_key = 'kafka:payments:${m.source}#${m.id}'`) === '1') return { at: 'done', id: m.id };
+  if (await sql(services.shop, `SELECT count(*) FROM journal WHERE outcome = 'ok' AND request_key = 'kafka-v2:payments:event:${m.source}:${m.id}'`) === '1') return { at: 'done', id: m.id };
   const e = (await messages(errors)).find(x => x.id === m.id);
   return e ? { at: 'refused', id: m.id, error: e.error } : { at: 'broker', id: m.id };
 }
@@ -147,7 +147,7 @@ test('обновление сообщения: порядок по контра�
   // повторная доставка всей темы: каждый эффект — один раз
   await stop(services.shop2);
   await probe('rewind', group2, topic);
-  const end = (await messages(topic)).length, done = "SELECT count(*) FROM journal WHERE outcome = 'ok' AND request_key LIKE 'kafka:%'", before = await sql(services.shop2, done);
+  const end = (await messages(topic)).length, done = "SELECT count(*) FROM journal WHERE outcome = 'ok' AND request_key LIKE 'kafka-v2:%'", before = await sql(services.shop2, done);
   await start(services.shop2);
   await until('тема прочитана заново', async () => (await probe('offset', group2, topic))[0] === end, async () => `закреплено ${await probe('offset', group2, topic)} из ${end}`);
   assert.deepEqual([before, await sql(services.shop2, done), await state(nn), await state(on)], ['1', '1', 'Paid 10', 'New 0']);

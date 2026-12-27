@@ -6,6 +6,7 @@ package kafkart
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -33,6 +35,9 @@ type Consumer struct {
 	// FormerSource — единственный отправитель темы до 1.71.0 (From; пустой — он себя не называл). nil — неизвестно: сообщение, номер
 	// которого есть в журнале прежней версии, откладывается с RepeatUnclear.
 	FormerSource *string
+	// PlainIDs — до 1.71.0 ни у одного сообщения в номере (заголовок id) не было «#» и «/»: прежний ключ с отправителем или местом в
+	// теме тогда однозначен. false — неизвестно: совпадение с ним откладывается с RepeatUnclear.
+	PlainIDs bool
 	// Handle выполняет команду; fields — только поля из Fields.
 	Handle func(ctx context.Context, fields []byte) error
 	// Done — сообщение обработано, err — отказ, с которым оно ушло в Errors. Для метрик и тестов; можно не задавать.
@@ -148,33 +153,83 @@ func (c Consumer) once(ctx context.Context, r *kgo.Record) error {
 	return c.Handle(c.keyed(ctx, r), fields)
 }
 
-// headerRepeat — решение человека о сообщении, отложенном с RepeatUnclear: no — это новое сообщение, yes — повтор выполненного.
+// headerRepeat — решение человека о сообщении, отложенном с RepeatUnclear: no — это новое сообщение, yes — повтор выполненного,
+// yes:<номер> — повтор именно этой записи журнала.
 const headerRepeat = "specscript-repeat"
 
 // From — для Consumer.FormerSource.
 func From(source string) *string { return &source }
 
-// keyed — ключ запроса: отправитель и номер сообщения у него; отправителя нет — «#номер»; нет номера (заголовок id) — место в теме.
-// Номера у каждого отправителя свои, поэтому одного номера мало: два сервиса в одной теме совпали бы. До 1.69.0 отправителя в ключе
-// не было, а до 1.71.0 — у сообщений без отправителя. Чьё сообщение записано под таким ключом, журнал не говорит: известно это из
-// FormerSource или из решения человека (заголовок specscript-repeat), иначе сообщение откладывается.
+// maxKey — длиннее ключ в индекс журнала может не поместиться: вместо него — отпечаток.
+const maxKey = 1000
+
+// messageKey — ключ сообщения. Каждая часть закодирована отдельно, поэтому разные части не дают одинакового ключа.
+func messageKey(consumer, kind string, parts ...string) string {
+	for i, p := range parts {
+		parts[i] = url.QueryEscape(p)
+	}
+	key := strings.Join(parts, ":")
+	if len(key) > maxKey {
+		kind, key = kind+"-sha256", fmt.Sprintf("%x", sha256.Sum256([]byte(key)))
+	}
+	return specrt.MessageKeys + consumer + ":" + kind + ":" + key
+}
+
+// keyed — ключ запроса: отправитель и номер сообщения у него, а без номера (заголовок id) — место в теме. Номера у каждого
+// отправителя свои, поэтому одного номера мало: два сервиса в одной теме совпали бы.
+//
+// Прежние ключи: до 1.69.0 — «id»; 1.69–1.70 — «отправитель#id», а без отправителя — «id»; 1.71–1.78 — «отправитель#id» и «#id»;
+// без номера — «тема/раздел/смещение». В них «B#7» — и сообщение 7 от B, и сообщение с номером «B#7»: что из двух, журнал не говорит.
+// Известно это из FormerSource, PlainIDs или из решения человека, иначе сообщение откладывается.
 func (c Consumer) keyed(ctx context.Context, r *kgo.Record) context.Context {
-	id := header(r, "id")
+	id, former := header(r, "id"), "kafka:"+c.Name+":"
+	decided, entry, named := strings.Cut(header(r, headerRepeat), ":")
+	yes := decided == "yes"
+	add := func(key string, sure bool, made time.Time) {
+		switch {
+		case decided == "no":
+		case yes:
+			ctx = specrt.WithFormerKey(ctx, former+key, time.Time{})
+		case sure:
+			ctx = specrt.WithFormerKey(ctx, former+key, made)
+		default:
+			ctx = specrt.WithUnsureKey(ctx, former+key, made)
+		}
+	}
 	if id == "" {
-		return specrt.WithRequestKey(ctx, fmt.Sprintf("kafka:%s:%s/%d/%d", c.Name, r.Topic, r.Partition, r.Offset))
+		topic, partition, offset := place(r, yes || decided == "no")
+		ctx = specrt.WithMessageKey(ctx, messageKey(c.Name, "offset", topic, partition, offset))
+		add(topic+"/"+partition+"/"+offset, c.PlainIDs, time.Time{})
+	} else {
+		source, made := c.origin(r)
+		ctx = specrt.WithMessageKey(ctx, messageKey(c.Name, "event", source, id))
+		since := made
+		if c.PlainIDs { // запись точно об этом сообщении: время, которое отправитель мог поставить заново, её не отменяет
+			since = time.Time{}
+		}
+		add(url.QueryEscape(source)+"#"+id, c.PlainIDs, since)
+		// под одним номером — любой отправитель; номер с «#» или «/» выглядит и как ключ с отправителем или место в теме
+		plain := !strings.ContainsAny(id, "#/")
+		if yes || (plain || !c.PlainIDs) && (c.FormerSource == nil || *c.FormerSource == source) {
+			add(id, c.FormerSource != nil && plain, made)
+		}
 	}
-	source, made := c.origin(r)
-	ctx = specrt.WithRequestKey(ctx, "kafka:"+c.Name+":"+url.QueryEscape(source)+"#"+id)
-	former, decided := "kafka:"+c.Name+":"+id, header(r, headerRepeat)
-	switch {
-	case decided == "no", decided != "yes" && c.FormerSource != nil && *c.FormerSource != source:
-		return ctx
-	case decided == "yes":
-		return specrt.WithFormerKey(ctx, former, time.Time{})
-	case c.FormerSource != nil:
-		return specrt.WithFormerKey(ctx, former, made)
+	if yes && named {
+		n, err := strconv.ParseInt(entry, 10, 64)
+		if err != nil || n <= 0 {
+			n = -1 // такой записи нет: сообщение снова отложится
+		}
+		ctx = specrt.WithRepeatOf(ctx, n)
 	}
-	return specrt.WithUnsureKey(ctx, former, made)
+	return ctx
+}
+
+// place — место сообщения в теме. У сообщения, которое человек вернул с решением, — прежнее, из заголовков отказа: решение о нём.
+func place(r *kgo.Record, decided bool) (topic, partition, offset string) {
+	if topic, partition, offset = header(r, "source-topic"), header(r, "source-partition"), header(r, "source-offset"); decided && topic != "" && partition != "" && offset != "" {
+		return topic, partition, offset
+	}
+	return r.Topic, strconv.Itoa(int(r.Partition)), strconv.FormatInt(r.Offset, 10)
 }
 
 // origin — отправитель и время события: из конверта, а без него — из заголовков source и time. Время прочитать нельзя — нулевое.

@@ -331,6 +331,18 @@ func (j journal) Done(ctx context.Context, key string) (*specrt.JournalEntry, er
 	return nil, nil
 }
 
+// Found: ключи блокируются до конца транзакции — параллельная доставка ждёт и видит итог или решение первой.
+func (j journal) Found(ctx context.Context, keys []string) ([]specrt.JournalEntry, error) {
+	if _, err := j.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('request:' || k)) FROM unnest($1::text[]) WITH ORDINALITY AS x(k, n) ORDER BY n", keys); err != nil {
+		return nil, err
+	}
+	rows, err := j.tx.Query(ctx, "SELECT id, at, actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, COALESCE(request_key, ''), refs FROM journal WHERE request_key = ANY($1) AND outcome IN ('ok', 'ok:repeat') ORDER BY id", keys)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scanJournal)
+}
+
 func (j journal) Of(ctx context.Context, refs []specrt.Ref, after int64, limit int) ([]specrt.JournalEntry, error) {
 	if len(refs) == 0 {
 		return nil, nil

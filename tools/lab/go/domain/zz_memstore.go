@@ -182,6 +182,16 @@ func (j memJournal) Done(ctx context.Context, key string) (*specrt.JournalEntry,
 	return nil, nil
 }
 
+func (j memJournal) Found(_ context.Context, keys []string) ([]specrt.JournalEntry, error) {
+	var out []specrt.JournalEntry
+	for _, e := range j.d.Journal_ {
+		if slices.Contains(keys, e.RequestKey) && (e.Outcome == specrt.JournalOK || e.Outcome == specrt.JournalRepeat) {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
 func (j memJournal) Of(_ context.Context, refs []specrt.Ref, after int64, limit int) ([]specrt.JournalEntry, error) {
 	var out []specrt.JournalEntry
 	for _, e := range j.d.Journal_ {

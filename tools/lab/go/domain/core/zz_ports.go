@@ -520,6 +520,8 @@ type Journal interface {
 	Before(ctx context.Context, before int64, limit int) ([]specrt.JournalEntry, error)
 	// Done — успешная команда, выполненная по этому ключу запроса (specrt.WithRequestKey, WithFormerKey, WithUnsureKey); нет или ключ пуст — nil.
 	Done(ctx context.Context, requestKey string) (*specrt.JournalEntry, error)
+	// Found — записи с итогом specrt.JournalOK и specrt.JournalRepeat под ключами, по порядку: повтор сообщения (specrt.Repeat).
+	Found(ctx context.Context, keys []string) ([]specrt.JournalEntry, error)
 }
 
 // Numbers — номера из последовательностей (@number): очередной номер поля — в транзакции команды.

@@ -22,6 +22,7 @@ import { goType, failingParts } from './go-ctx.ts';
 import { splitByAggregate } from './go-split.ts';
 import { writeGo } from './go-write.ts';
 import { IMPL_MARK, implTables } from './evolve.ts';
+import { consumers } from './events-contract.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
 const ir = loadIR(process.argv[2] ?? 'out/model.ir.json');
@@ -913,6 +914,11 @@ if (rel.journal) {
     `\t\trows, err := j.tx.Query(ctx, ${q(`SELECT ${JC} FROM journal WHERE request_key = $1 AND outcome = 'ok'`)}, k.Key)\n` +
     `\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\txs, err := pgx.CollectRows(rows, scanJournal)\n` +
     `\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tif len(xs) > 0 && !xs[0].At.Before(k.Since) {\n\t\t\treturn &xs[0], nil\n\t\t}\n\t}\n\treturn nil, nil\n}\n\n`;
+  if (consumers(ir, profile).length) st += `// Found: ключи блокируются до конца транзакции — параллельная доставка ждёт и видит итог или решение первой.\n` +
+    `func (j journal) Found(ctx context.Context, keys []string) ([]specrt.JournalEntry, error) {\n` +
+    `\tif _, err := j.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('request:' || k)) FROM unnest($1::text[]) WITH ORDINALITY AS x(k, n) ORDER BY n", keys); err != nil {\n\t\treturn nil, err\n\t}\n` +
+    `\trows, err := j.tx.Query(ctx, ${q(`SELECT ${JC} FROM journal WHERE request_key = ANY($1) AND outcome IN ('ok', 'ok:repeat') ORDER BY id`)}, keys)\n` +
+    `\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn pgx.CollectRows(rows, scanJournal)\n}\n\n`;
   // хронология объектов: команда над объектом — по (aggregate, aggregate_id); создан командой — created @> [ссылка] (GIN)
   st += `func (j journal) Of(ctx context.Context, refs []specrt.Ref, after int64, limit int) ([]specrt.JournalEntry, error) {\n\tif len(refs) == 0 {\n\t\treturn nil, nil\n\t}\n\tif limit <= 0 {\n\t\tlimit = 1000\n\t}\n` +
     `\targs := []any{after, limit}\n\tvar or []string\n\tfor _, r := range refs {\n` +

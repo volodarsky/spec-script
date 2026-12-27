@@ -12,6 +12,7 @@ import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, heldAggregates, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
+import { consumers } from './events-contract.ts';
 import { RUNTIME, goPath, projectOf, buildRel, loadProfile, extraReserved } from './rel.ts';
 import { allowedGroups, allowedPlan, SYSTEM } from './http.ts';
 import { writeTemplates } from './templates.ts';
@@ -31,6 +32,7 @@ import { GenRefusal, probing } from './gen-refusal.ts';
 
 // ключи настраиваемых полей, занятые полями модели (Postgres: storage.tables.<А>.extra)
 const PG_REL = loadProfile().storage?.kind === 'postgres' ? buildRel(ir, loadProfile()) : undefined;
+const CONSUMED = new Set(consumers(ir, loadProfile()).map(c => `${c.aggregate}.${c.command}`));   // команды приёма сообщений (events.consume)
 const ID_KINDS = idKinds(ir, loadProfile());   // числовые id сравниваются как числа (порядок представлений)
 const EXTRA_RES = PG_REL ? extraReserved(PG_REL) : {};
 // значения условий представления для SQL (Postgres): выражения без self — их считает Service, по порядку $1, $2, … (src/sql-filter.ts)
@@ -215,6 +217,8 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
       `\tBefore(ctx context.Context, before int64, limit int) ([]${RT}.JournalEntry, error)\n` +
       `\t// Done — успешная команда, выполненная по этому ключу запроса (specrt.WithRequestKey, WithFormerKey, WithUnsureKey); нет или ключ пуст — nil.\n` +
       `\tDone(ctx context.Context, requestKey string) (*${RT}.JournalEntry, error)\n` +
+      (CONSUMED.size ? `\t// Found — записи с итогом ${RT}.JournalOK и ${RT}.JournalRepeat под ключами, по порядку: повтор сообщения (${RT}.Repeat).\n` +
+      `\tFound(ctx context.Context, keys []string) ([]${RT}.JournalEntry, error)\n` : '') +
       `}\n\n`;
   if (NUMBERS.length) s += `// Numbers — номера из последовательностей (@number): очередной номер поля — в транзакции команды.\ntype ${define('type', 'Numbers')} interface {\n` +
     `\t// Next — номер по шаблону для поля key ("Агрегат.поле").\n\tNext(ctx context.Context, key, template string) (string, error)\n}\n\n`;
@@ -429,10 +433,12 @@ for (const [name, a] of aggs) {
       `\t\t\treturn err\n` +
       `\t\t}\n` : '';
     // повтор запроса: этот ключ уже выполнила эта команда — её итог без повторного выполнения; ключ другой команды — Conflict
-    const replay = (idArgs: string) => JOURNAL ? `\t\tif done, err := st.Journal().Done(ctx, ${RT}.RequestKey(ctx)); err != nil {\n\t\t\treturn err\n` +
+    // команда приёма сообщений: ещё и по ключам прежних версий, а решение «это повтор» сохраняется в журнале
+    const replay = (idArgs: string) => !JOURNAL ? '' : CONSUMED.has(`${name}.${cn}`) ? `\t\tif done, err := ${RT}.Repeat(ctx, st.Journal(), actor.ID, string(actor.Role), ${q(cn)}, ${q(name)}${idArgs}); err != nil {\n\t\t\treturn err\n` +
+      `\t\t} else if done != nil {\n\t\t\tres = ${RT}.Replayed(*done)\n\t\t\treturn nil\n\t\t}\n` : `\t\tif done, err := st.Journal().Done(ctx, ${RT}.RequestKey(ctx)); err != nil {\n\t\t\treturn err\n` +
       `\t\t} else if again, err := ${RT}.Repeated(ctx, done, ${q(cn)}, ${q(name)}${idArgs}); err != nil {\n\t\t\treturn err\n` +
       `\t\t} else if again {\n` +
-      `\t\t\tres = ${RT}.Replayed(*done)\n\t\t\treturn nil\n\t\t}\n` : '';
+      `\t\t\tres = ${RT}.Replayed(*done)\n\t\t\treturn nil\n\t\t}\n`;
     const jRefused = (id: string) => JOURNAL ? `\tif err != nil {\n\t\ts.Refused(ctx, actor, ${q(cn)}, ${q(name)}, ${id}, err)\n\t}\n` : '';
     if (F) s += `func (s *${place.receiver}) ${cn}(ctx context.Context, actor Actor, in ${cn}Input) (${RT}.Outcome, error) {\n` +
       `\tvar res ${RT}.Outcome\n\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay('') +

@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -19,7 +22,7 @@ type JournalEntry struct {
 	Command     string            `json:"command"`
 	Aggregate   string            `json:"aggregate"`
 	AggregateID string            `json:"aggregateId"`
-	Outcome     string            `json:"outcome"` // "ok" или код ошибки (отказ)
+	Outcome     string            `json:"outcome"` // "ok", "ok:repeat" (JournalRepeat) или код ошибки (отказ)
 	Changes     map[string]Change `json:"changes,omitempty"`
 	Events      []string          `json:"events,omitempty"`     // имена событий команды (и вызванных ею), по порядку
 	Created     []Ref             `json:"created,omitempty"`    // созданные агрегаты
@@ -93,18 +96,30 @@ func Refusal(actorID, role, command, aggregate, id string, err error) *JournalEn
 type requestKeyCtx struct{}
 
 type requestKey struct {
-	key    string
-	former *KnownKey
+	key     string
+	known   []KnownKey
+	message bool  // ключ сообщения брокера (WithMessageKey)
+	entry   int64 // запись журнала, которую назвал человек (WithRepeatOf); 0 — не называл
 }
 
 // WithRequestKey — ключ запроса в контексте: журнал действий пишет его в запись команды (и отказа), вызванные команды — тот же.
 // Ставит код сервиса: обработчик запросов (Idempotency-Key, квитанция), таймер или фоновая работа (daily:<день>:<команда>:<id>).
+// Ключ от клиента дополните своим префиксом (http:…): начало MessageKeys занято сообщениями брокера, команда с ним не выполнится.
 func WithRequestKey(ctx context.Context, key string) context.Context {
 	return context.WithValue(ctx, requestKeyCtx{}, requestKey{key: key})
 }
 
+// MessageKeys — начало ключей сообщений брокера (kafkart).
+const MessageKeys = "kafka-v2:"
+
+// WithMessageKey — как WithRequestKey, для ключа сообщения брокера (MessageKeys). Ставит kafkart.
+func WithMessageKey(ctx context.Context, key string) context.Context {
+	return context.WithValue(ctx, requestKeyCtx{}, requestKey{key: key, message: true})
+}
+
 // WithFormerKey — ключ, под которым этот же запрос записала бы прежняя версия сервиса: повтор ищется и по нему, а запись идёт под
 // новым. made — когда запрос появился; журнал, записанный раньше, — о другом запросе. Не известно — нулевое время: подходит любой.
+// Прежних ключей может быть несколько.
 func WithFormerKey(ctx context.Context, former string, made time.Time) context.Context {
 	return withFormer(ctx, former, made, false)
 }
@@ -115,13 +130,23 @@ func WithUnsureKey(ctx context.Context, former string, made time.Time) context.C
 	return withFormer(ctx, former, made, true)
 }
 
+// WithRepeatOf — человек назвал запись журнала, повтором которой он считает запрос. Среди прежних записей запроса её нет — ErrRepeatUnclear.
+func WithRepeatOf(ctx context.Context, entry int64) context.Context {
+	k, _ := ctx.Value(requestKeyCtx{}).(requestKey)
+	k.entry = entry
+	return context.WithValue(ctx, requestKeyCtx{}, k)
+}
+
 func withFormer(ctx context.Context, former string, made time.Time, unsure bool) context.Context {
 	k, _ := ctx.Value(requestKeyCtx{}).(requestKey)
+	if former == "" || former == k.key || slices.ContainsFunc(k.known, func(x KnownKey) bool { return x.Key == former }) {
+		return ctx
+	}
 	f := KnownKey{Key: former, Unsure: unsure}
 	if !made.IsZero() {
 		f.Since = made.Add(-clockSkew)
 	}
-	k.former = &f
+	k.known = append(slices.Clone(k.known), f)
 	return context.WithValue(ctx, requestKeyCtx{}, k)
 }
 
@@ -142,14 +167,14 @@ type KnownKey struct {
 	Unsure bool
 }
 
-// KnownKeys — где искать запрос с ключом key: под ним самим и под прежним (WithFormerKey, WithUnsureKey).
+// KnownKeys — где искать запрос с ключом key: под ним самим и под прежними (WithFormerKey, WithUnsureKey).
 func KnownKeys(ctx context.Context, key string) []KnownKey {
 	if key == "" {
 		return nil
 	}
 	out := []KnownKey{{Key: key}}
-	if k, _ := ctx.Value(requestKeyCtx{}).(requestKey); k.key == key && k.former != nil && k.former.Key != "" && k.former.Key != key {
-		out = append(out, *k.former)
+	if k, _ := ctx.Value(requestKeyCtx{}).(requestKey); k.key == key {
+		out = append(out, k.known...)
 	}
 	return out
 }
@@ -163,24 +188,107 @@ var ErrRequestKeyRace = errors.New("ключ запроса: параллель�
 // ErrRepeatUnclear — запрос с этим номером уже выполнен прежней версией сервиса, а от того же ли он отправителя, журнал не говорит.
 var ErrRepeatUnclear = &DomainError{Code: "RepeatUnclear"}
 
+// ErrReservedKey — ключ запроса начинается с MessageKeys, а поставил его не приём сообщений: такой ключ выдал бы запрос за сообщение.
+var ErrReservedKey = Invalid("requestKey", "reserved")
+
+func reserved(k requestKey) bool { return !k.message && strings.HasPrefix(k.key, MessageKeys) }
+
 // Repeated — done (Journal.Done) — это та же команда: выполнять её второй раз не нужно. id — запись команды; фабрика его не передаёт.
 // Ключ занят другой командой — Conflict. Найден только прежний ключ: другая команда или запись — другой запрос с тем же номером;
 // та же, но отправитель неизвестен (WithUnsureKey), — ErrRepeatUnclear.
 func Repeated(ctx context.Context, done *JournalEntry, command, aggregate string, id ...string) (bool, error) {
+	k, _ := ctx.Value(requestKeyCtx{}).(requestKey)
+	if reserved(k) {
+		return false, ErrReservedKey
+	}
 	if done == nil {
 		return false, nil
 	}
-	same := done.Command == command && done.Aggregate == aggregate && (len(id) == 0 || done.AggregateID == id[0])
-	k, _ := ctx.Value(requestKeyCtx{}).(requestKey)
+	same := sameCommand(*done, command, aggregate, id)
 	if exact := done.RequestKey == k.key; !exact && !same {
 		return false, nil
-	} else if !exact && k.former != nil && k.former.Unsure {
+	} else if !exact && slices.ContainsFunc(k.known, func(x KnownKey) bool { return x.Key == done.RequestKey && x.Unsure }) {
 		return false, ErrRepeatUnclear.With("тот же номер уже выполнен под ключом " + done.RequestKey + ": " + done.Command + " " + done.AggregateID)
 	}
 	if same {
 		return true, nil
 	}
-	return false, ErrConflict.With("ключ запроса уже использован: " + done.Command + " " + done.AggregateID)
+	return false, conflictOf(*done)
+}
+
+func sameCommand(e JournalEntry, command, aggregate string, id []string) bool {
+	return e.Command == command && e.Aggregate == aggregate && (len(id) == 0 || e.AggregateID == id[0])
+}
+
+func conflictOf(e JournalEntry) error {
+	return ErrConflict.With("ключ запроса уже использован: " + e.Command + " " + e.AggregateID)
+}
+
+// ---------- повтор сообщения: записи прежних версий и сохранённое решение ----------
+
+// JournalRepeat — итог записи «это повтор»: команда не выполнялась, её сделала прежняя запись журнала (Changes: repeatOf — её
+// номер). Пишется под новым ключом сообщения, поэтому следующая доставка узнаётся по нему и без решения человека.
+const JournalRepeat = "ok:repeat"
+
+// RepeatJournal — журнал команды, которую вызывает приём сообщений.
+type RepeatJournal interface {
+	Add(ctx context.Context, e JournalEntry) error
+	// Found — записи с итогом JournalOK и JournalRepeat под этими ключами, по порядку. До конца транзакции другая с теми же ключами ждёт.
+	Found(ctx context.Context, keys []string) ([]JournalEntry, error)
+}
+
+// Repeat — запись журнала, повтором которой оказалось сообщение; nil — сообщение новое, команду выполнить.
+// Сначала — ключ сообщения: он решает всё, в том числе против более позднего решения человека. Потом — прежние ключи: другая
+// команда или запись — другое сообщение; подошла одна запись, и она точно об этом сообщении, — повтор, и это сохраняется;
+// подошло несколько или толкований два — ErrRepeatUnclear.
+func Repeat(ctx context.Context, j RepeatJournal, actorID, role, command, aggregate string, id ...string) (*JournalEntry, error) {
+	k, _ := ctx.Value(requestKeyCtx{}).(requestKey)
+	if k.key == "" {
+		return nil, nil
+	}
+	if reserved(k) {
+		return nil, ErrReservedKey
+	}
+	known := KnownKeys(ctx, k.key)
+	keys := make([]string, len(known))
+	for i, x := range known {
+		keys[i] = x.Key
+	}
+	found, err := j.Found(ctx, keys)
+	if err != nil {
+		return nil, err
+	}
+	var past []JournalEntry
+	sure := true
+	for _, e := range found {
+		same := sameCommand(e, command, aggregate, id)
+		if e.RequestKey == k.key {
+			if !same {
+				return nil, conflictOf(e)
+			}
+			return &e, nil
+		}
+		at := slices.IndexFunc(known, func(x KnownKey) bool { return x.Key == e.RequestKey })
+		if !same || at < 0 || e.Outcome != JournalOK || e.At.Before(known[at].Since) || k.entry != 0 && e.ID != k.entry {
+			continue
+		}
+		past, sure = append(past, e), sure && !known[at].Unsure
+	}
+	switch {
+	case k.entry != 0 && len(past) == 0:
+		return nil, ErrRepeatUnclear.With("записи журнала " + strconv.FormatInt(k.entry, 10) + " среди прежних записей этого сообщения нет")
+	case len(past) == 0:
+		return nil, nil
+	case len(past) > 1 || !sure:
+		var list []string
+		for _, e := range past {
+			list = append(list, strings.TrimSpace("запись журнала "+strconv.FormatInt(e.ID, 10)+" под ключом "+e.RequestKey+": "+e.Command+" "+e.AggregateID))
+		}
+		return nil, ErrRepeatUnclear.With("тот же номер уже выполнен: " + strings.Join(list, "; "))
+	}
+	e := past[0]
+	return &e, j.Add(ctx, JournalEntry{ActorID: actorID, ActorRole: role, Command: command, Aggregate: aggregate, AggregateID: e.AggregateID,
+		Outcome: JournalRepeat, Created: e.Created, Refs: e.Refs, Changes: map[string]Change{"repeatOf": {To: e.ID}}})
 }
 
 // Replayed — итог команды, уже выполненной по этому ключу запроса: созданные агрегаты (события повторно не публикуются).
