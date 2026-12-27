@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { commandPlan, planProblems } from '../exec-plan.ts';
 import { loadIR } from '../lib.ts';
 import type { Case, Tool } from './corpus.ts';
+import { guaranteeTable } from './guarantees.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '../..'), BIN = join(TOOLS, 'bin/specscript.ts');
 export const TOOL_NAMES: Record<Tool, string> = { plan: 'план исполнения', check: 'симулятор', go: 'Go, память', http: 'Go, HTTP', postgres: 'Go, Postgres', coverage: 'coverage', impact: 'impact', explain: 'explain', diff: 'diff', routes: 'routes', book: 'книга' };
@@ -153,11 +154,18 @@ ${rows.map(r => `| ${r.construct} | ${TOOL_LIST.map(t => MARK[r.cells[t].status]
 
 ${notes.join('\n')}
 
-Не таблицей, а своими тестами проверяются:
+## Доставка, миграции, одновременные команды
 
-- одновременные команды, \`@hold\` и очередь к записи — \`src/transactions.test.ts\`, \`tools/lab/go/tests/hold_test.go\` (нужен Postgres; без блокировки тест падает);
-- обмен сервисов через Kafka, повтор и обновление приёма с прежних выпусков — \`src/two-services.test.ts\`, \`src/consume-upgrade.test.ts\` (нужен брокер);
-- миграции: схема из миграций та же, что из модели, — \`TestMigrationsMatchModel\` в проектах (CI и \`verify\`, нужен Postgres).
+Одной моделью и одним ответом это не проверить: нужны база, брокер, несколько процессов или прежний выпуск. За каждой гарантией — тест (\`src/support/guarantees.ts\`); пути — от \`tools/specscript\`.
+Таблица говорит, чем гарантия проверяется, а не чем кончился последний прогон. Итог — у команды:
+
+\`\`\`bash
+node scripts/support.ts --guarantees              # нет базы или брокера — «не запускалось» с причиной, а не «подтверждено»
+node scripts/support.ts --guarantees --strict     # не запускалось — тоже ошибка
+node scripts/support.ts --guarantees --broken     # каждая поломка — в копии репозитория: тест обязан её заметить
+\`\`\`
+
+${guaranteeTable()}
 
 Замечают ли поломку сами проверки проекта — \`src/controls.test.ts\` (нужен Postgres). В копии проекта ломается код, и каждую поломку называет своя проверка:
 

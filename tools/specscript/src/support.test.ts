@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { CORPUS } from './support/corpus.ts';
+import { missing } from './support/guarantees.ts';
 import { rowOf, table, TOOL_LIST, type Reports } from './support/matrix.ts';
 import { supportRows } from './support/run.ts';
 
@@ -43,3 +44,5 @@ test('каждая конструкция корпуса видна каждом
   if (reports.get('hold')!.http) assert.match(broken('hold', 'http', r => { r.out = r.out.replace(/--- PASS: \S*start_closed/, '--- FAIL: start_closed'); }), /не исполнены: start\/closed/);   // искажён ответ
   if (reports.get('creates')!.go) assert.match(broken('creates', 'go', r => { r.out = r.out.replace(/--- PASS: \S*add_ok/, '--- SKIP: add_ok'); }), /не исполнены: add\/ok/);
 });
+
+test('у каждой гарантии доставки, миграций и одновременности есть свой тест', () => assert.deepEqual(missing(), []));

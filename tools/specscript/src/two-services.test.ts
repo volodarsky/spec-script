@@ -154,6 +154,7 @@ test('обновление сообщения: порядок по контра�
 });
 
 test('два отправителя с одинаковыми номерами: не теряется ни один платёж, повтор каждого узнаётся', { skip }, async () => {
+  if (!services.billing2.proc) await start(services.billing2);   // тест запущен один: соседний его не поднял
   const numbers = (n: number) => Promise.all(['billing', 'billing2'].map(s => sql(services[s], `SELECT setval(pg_get_serial_sequence('outbox', 'id'), ${n})`)));
   await numbers(5000);
   const o = await post(services.shop, '/orders', { total: 100 }), pay = (from: string, amount: number) => post(services[from], '/payments', { orderId: o.id, amount });
