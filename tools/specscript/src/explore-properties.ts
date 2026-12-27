@@ -131,6 +131,18 @@ export function propertyCheck(ir: IR, texts: string[], areas: (string[] | undefi
   };
 }
 
+// Сценарии команды, по порядку файлов: спрашивает каждый шаг поиска, а сценариев тысячи. Набор файлов поиск не меняет; дополнили — пересчитать
+const byCommand = new WeakMap<LoadedScenarios[], { size: number; of: Map<string, CommandScenario[]> }>();
+export function scenariosOf(files: LoadedScenarios[], command: string): CommandScenario[] {
+  const size = files.reduce((n, f) => n + f.scenarios.length, 0);
+  let x = byCommand.get(files);
+  if (x?.size !== size) {
+    byCommand.set(files, x = { size, of: new Map() });
+    for (const f of files) for (const s of f.scenarios as CommandScenario[]) if (s.when) x.of.set(s.when.command, [...x.of.get(s.when.command) ?? [], s]);
+  }
+  return x!.of.get(command) ?? [];
+}
+
 // Цепочки через связанные виды: свойство счёта и приёма ломает и команда приёма. Команды видов свойства — над записями
 // мира по их статусу (и создание — фабрикой), параметры — из сценариев; ссылка на запись, которой в мире нет, — на
 // имеющуюся того же вида. Вширь: сначала короткие; limit — сколько цепочек проверить.
@@ -138,14 +150,8 @@ export type CrossMove = Action & { command: string; on?: string };
 export function crossSequences(ir: IR, files: LoadedScenarios[], sc: CommandScenario, action: CrossMove, start: World, kinds: ReadonlySet<string>,
   opt: { depth: number; limit: number }, run: (seq: CrossMove[]) => { world?: World }): { sequences: CrossMove[][]; truncated: boolean } {
   const out: CrossMove[][] = [], own = ownerOf(ir, sc.when.command)!;
-  const examples = new Map<string, CommandScenario>();
-  for (const s of files.flatMap(f => f.scenarios) as CommandScenario[]) if (s.when) {
-    const type = ownerOf(ir, s.when.command), prior = examples.get(s.when.command);
-    const good = (x: CommandScenario) => !('error' in x.then) && ir.aggregates[type!]!.commands[x.when.command]!.actors.includes(x.when.actor);
-    if (type && (!prior || (!good(prior) && good(s)))) examples.set(s.when.command, s);
-  }
   const move = (world: World, type: string, name: string, on?: string): CrossMove | undefined => {
-    const ex = examples.get(name), cmd = ir.aggregates[type]!.commands[name]!;
+    const cmd = ir.aggregates[type]!.commands[name]!, all = scenariosOf(files, name), ex = all.find(x => !('error' in x.then) && cmd.actors.includes(x.when.actor)) ?? all[0];
     if (!ex) return;
     const args = { ...ex.when.args };
     for (const r of refParams(cmd as any)) {

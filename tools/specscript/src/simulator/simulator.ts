@@ -113,7 +113,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     }
     return state;
   };
-  const profile = once(ir, 'profile', () => loadProfile()), KINDS = idKinds(ir, profile);
+  const profile = once(ir, 'profile', () => loadProfile()), KINDS = once(ir, 'idKinds', () => idKinds(ir, profile));
   const EXTRA_RESERVED = profile.storage?.kind === 'postgres' ? once(ir, 'reserved', () => extraReserved(buildRel(ir, profile))) : {};
   const reservedIn = (agg: string, v: unknown): string[] => {
     const r = EXTRA_RESERVED[agg];
@@ -121,7 +121,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   };
   const reservedText = (agg: string, k: string) => `ключ «${k}» занят полем модели ${EXTRA_RESERVED[agg].keys[k]} (storage.tables.${agg}.extra)`;
   // id в сообщении — как они записаны в сценарии (kno_case_1); у числа — подписью в скобках
-  const PREFIX = idPrefixes(ir, profile);
+  const PREFIX = once(ir, 'idPrefixes', () => idPrefixes(ir, profile));
   // id домена -> как его пишут в сценарии (kno_case_1): по виду агрегата
   const asWritten = (type: string | undefined, id: unknown): string => {
     const n = type && PREFIX[type] ? idNumber(KINDS[type], String(id)) : undefined;
@@ -129,7 +129,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   };
   const refType = (f: Field | undefined): string | undefined => [f?.type, f?.of?.type].find(x => typeof x === 'string' && x.startsWith('ref:'))?.slice(4);
   // значения наборов (Record<unknown>) по ключу — строкой, как в Go
-  setJsonFields([...new Set(Object.values<any>(ir.aggregates).flatMap(a => Object.entries<any>(a.fields).filter(([, f]) => f.type === 'json').map(([n]) => n)))]);
+  setJsonFields(once(ir, 'jsonFields', () => [...new Set(Object.values<any>(ir.aggregates).flatMap(a => Object.entries<any>(a.fields).filter(([, f]) => f.type === 'json').map(([n]) => n)))]));
 
   // Нарушения записи — как Check<Агрегат> в Go и в том же порядке (R33): целые int32/int16 — в диапазоне колонки
   // (range-<поле>), элементы списка таких целых, значение enum — из списка (enum-<поле>), затем явные инварианты.

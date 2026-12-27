@@ -449,7 +449,9 @@
           "replay": { "type": "boolean" }, "reproduced": { "type": "boolean" },
           "backends": { "$ref": "#/definitions/strings" }, "truncated": { "$ref": "#/definitions/strings" }, "actions": { "$ref": "#/definitions/count" },
           "limit": { "type": "object", "required": ["seconds", "unsearched"], "properties": { "seconds": { "$ref": "#/definitions/count" },
-            "unsearched": { "type": "array", "items": { "type": "object", "required": ["scenario", "command"], "properties": { "scenario": { "type": "string" }, "command": { "type": "string" } } } } } },
+            "unsearched": { "type": "array", "items": { "type": "object", "required": ["scenario", "command"], "properties": { "scenario": { "type": "string" }, "command": { "type": "string" } } } },
+            "spent": { "type": "array", "items": { "type": "object", "required": ["command", "actions", "sequences", "seconds"], "properties": {
+              "command": { "type": "string" }, "actions": { "$ref": "#/definitions/count" }, "sequences": { "$ref": "#/definitions/count" }, "seconds": { "type": "number", "minimum": 0 } } } } } },
           "properties": { "type": "array", "items": { "type": "object", "required": ["property", "checked", "unverified", "reasons", "given"], "properties": {
             "property": { "type": "string" }, "checked": { "$ref": "#/definitions/count" }, "unverified": { "$ref": "#/definitions/count" },
             "reasons": { "$ref": "#/definitions/strings" }, "given": { "$ref": "#/definitions/strings" } } } },

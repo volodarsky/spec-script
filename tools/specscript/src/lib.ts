@@ -1,3 +1,4 @@
+import { isHeld, once } from './held.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { stringify as stringifyYaml } from 'yaml';
@@ -191,8 +192,14 @@ export const BUILTIN_ERRORS = Object.keys(BUILTIN_ERROR_STATUS);
 export const errGo = (e: string) => (BUILTIN_ERRORS.includes(e) ? `specrt.Err${e}` : `domain.Err${e}`);
 
 // Найти агрегат, которому принадлежит команда.
-export const ownerOf = (ir: IR, cmdName: string): string | undefined =>
-  Object.entries(ir.aggregates).find(([, a]) => a.commands[cmdName])?.[0];
+export function ownerOf(ir: IR, cmdName: string): string | undefined {
+  if (isHeld(ir)) return once(ir, 'owners', () => {   // поиск спрашивает на каждом шаге: перебор всех видов на большой модели — половина времени
+    const m = new Map<string, string>();
+    for (const [type, a] of Object.entries(ir.aggregates)) for (const c of Object.keys(a.commands)) if (!m.has(c)) m.set(c, type);
+    return m;
+  }).get(cmdName);
+  for (const type of Object.keys(ir.aggregates)) if (ir.aggregates[type]!.commands[cmdName]) return type;
+}
 export const viewOwnerOf = (ir: IR, view: string): string | undefined =>
   Object.entries(ir.aggregates).find(([, a]) => a.views?.[view])?.[0];
 
@@ -921,23 +928,32 @@ export class MissingRecord extends Error {
   readonly relation: string; readonly given?: string;
   constructor(relation: string, given?: string) { super(given ?? `нет записи по связи «${relation}»`); this.relation = relation; this.given = given; }
 }
+// разобранное выражение: условия модели вычисляются тысячи раз. Типы переменных от данных не зависят — все dyn
+type Parsed = { run: (ctx: Dict) => unknown; names: string[]; fields: boolean };   // names — все слова выражения; fields — self встречается только как self.поле: остальные поля записи не нужны
+const parsedCel = new Map<string, Parsed>();
+const parsed = (expr: string): Parsed => parsedCel.get(expr) ?? parsedCel.set(expr, { run: env.parse(rewrite(arithRewrite(jsonRewrite(expr)))) as Parsed['run'], names: [...new Set(expr.match(/[\p{L}_][\p{L}\p{N}_]*/gu) ?? [])], fields: !/\bself\b(?!\.\w)/.test(expr) }).get(expr)!;
 export const celValue = (expr: string, ctx: Dict, integer: IntegerResult = scenarioInteger): unknown => {
   let touched: Missing | undefined;
   arithmetic = undefined;
   // метка — и в контексте, и внутри значения (self.team по полю, R10): обращение к ней — MissingRecord
-  const object = (v: Dict): Dict => {
+  // used — только эти имена: в мире записей много, а условие смотрит на одну-две и на несколько их полей
+  const object = (v: Dict, used?: string[]): Dict => {
     const out: Dict = {};
-    for (const [k, x] of Object.entries(v)) {
+    for (const k of used ?? Object.keys(v)) {
+      if (used && !Object.hasOwn(v, k)) continue;
+      const x = v[k];
       if (x instanceof Missing) Object.defineProperty(out, k, { enumerable: true, get() { if (!arithmetic) touched ??= x; throw new MissingRecord(x.relation, x.given); } });
-      else out[k] = conv(x);
+      else out[k] = used && k === 'self' && code?.fields && plain(x) ? object(x, used) : conv(x);
     }
     return out;
   };
-  const conv = (v: unknown): unknown => v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype
-    ? object(v as Dict) : Array.isArray(v) ? v.map(conv) : toCel(v);
-  const top = object(ctx);
-  let out: { v: unknown } | { e: unknown };
-  try { out = { v: env.evaluate(rewrite(arithRewrite(jsonRewrite(expr))), top) }; } catch (e) { out = { e }; }
+  const plain = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+  const conv = (v: unknown): unknown => plain(v)
+    ? object(v) : Array.isArray(v) ? v.map(conv) : toCel(v);
+  let out: { v: unknown } | { e: unknown }, code: Parsed | undefined, broken: { e: unknown } | undefined;
+  try { code = parsed(expr); } catch (e) { broken = { e }; }
+  const top = object(ctx, code?.names);
+  try { if (broken) throw broken.e; out = { v: code!.run(top) }; } catch (e) { out = { e }; }
   if (touched) throw new MissingRecord(touched.relation, touched.given);   // прочитано раньше отказа арифметики
   if (arithmetic) throw arithmetic;
   if ('e' in out) throw out.e;
@@ -978,7 +994,10 @@ function arithRewrite(expr: string): string {
 // self.extra[k] -> specJsonStr; k in self.extra -> specJsonHas (ключ есть и не null). Сам набор (merge, has) — как есть.
 let JSON_FIELDS = new Set<string>();
 const jsonRw = new Map<string, string>();
-export const setJsonFields = (names: string[]) => { JSON_FIELDS = new Set(names); jsonRw.clear(); };
+export const setJsonFields = (names: string[]) => {
+  if (names.length === JSON_FIELDS.size && names.every(n => JSON_FIELDS.has(n))) return;   // та же модель: разобранное остаётся
+  JSON_FIELDS = new Set(names); jsonRw.clear(); parsedCel.clear();
+};
 function jsonRewrite(expr: string): string {
   if (!JSON_FIELDS.size || ![...JSON_FIELDS].some(f => expr.includes(f))) return expr;
   if (jsonRw.has(expr)) return jsonRw.get(expr)!;

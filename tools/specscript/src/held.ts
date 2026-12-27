@@ -12,6 +12,8 @@ export function hold<T extends object>(ir: T): T {
   if (!held.has(ir)) { freeze(ir); held.set(ir, new Map()); }
   return ir;
 }
+/** Модель удержана: посчитанное по ней можно хранить. */
+export const isHeld = (ir: object): boolean => held.has(ir);
 /** Значение, которое зависит только от модели (и файлов проекта на время процесса): у удержанной — одно на все вызовы. */
 export function once<T>(ir: object, key: string, make: () => T): T {
   const kept = held.get(ir);

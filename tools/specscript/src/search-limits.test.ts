@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { Ajv } from 'ajv';
 import { hold, once } from './held.ts';
+import { Missing, MissingRecord, celValue, ownerOf } from './lib.ts';
 
 const TOOLS = join(import.meta.dirname, '..'), VET = join(TOOLS, '../../examples/vetclinic');
 const dir = mkdtempSync(join(tmpdir(), 'specscript-limits-'));
@@ -33,6 +34,25 @@ test('hold: удержанная модель разбирается один р
   assert.equal(made, 3);
   assert.throws(() => { kept.a.b = 2; }, TypeError);
   free.a.b = 2;
+});
+
+test('ownerOf: у удержанной модели — тот же ответ, что перебором', () => {
+  const ir = JSON.parse(readFileSync(join(VET, 'out/model.ir.json'), 'utf8')), kept = hold(structuredClone(ir));
+  for (const name of [...Object.values<any>(ir.aggregates).flatMap(a => Object.keys(a.commands)), 'Nope']) assert.equal(ownerOf(kept, name), ownerOf(ir, name), name);
+});
+
+test('celValue: в условие переводится только нужное — ответ прежний', () => {
+  const self = { n: 2, list: [1, 2], state: 'Open', other: new Missing('other') }, ctx = { self, note: 'x', input: { self: 5 } };
+  assert.equal(celValue("self.n + 1 == 3 && self.state == 'Open'", ctx), true);
+  assert.equal(celValue('has(self.absent)', ctx), false);
+  assert.equal(celValue("self['n']", ctx), 2);                       // поле по имени в скобках
+  assert.equal(celValue('[self].exists(s, s.n == 2)', ctx), true);     // запись целиком
+  assert.deepEqual(celValue('self', { self: { a: 1, b: { c: 2 } } }), { a: 1, b: { c: 2 } });
+  assert.equal(celValue('input.self', ctx), 5);
+  assert.throws(() => celValue('self.other.name == "a"', ctx), MissingRecord);
+  assert.throws(() => celValue('absent == 1', ctx), /absent/);
+  assert.throws(() => celValue('self.n +', ctx));
+  for (const [v, want] of [[1, true], ['a', false], [1, true]] as const) assert.equal(celValue('self.v == 1', { self: { v } }), want);   // разобранное не помнит типов
 });
 
 test('explore --properties: объём назван до начала; область (commands) сужает поиск', () => {
@@ -63,6 +83,11 @@ test('explore --time-limit: недопроверенное посчитано; �
   assert.equal(d.result.limit.seconds, 1);
   assert.ok(d.result.limit.unsearched.length > 0 && d.result.limit.unsearched.length <= d.result.actions);
   assert.deepEqual(d.diagnostics.map((x: any) => [x.code, x.severity]), [['explore.limit', 'warning']]);
+  // на какие команды ушло время — по убыванию; последовательности сходятся с общим числом
+  const spent = d.result.limit.spent;
+  assert.ok(spent.length > 0 && spent.every((x: any, i: number) => !i || spent[i - 1].seconds >= x.seconds), JSON.stringify(spent));
+  assert.equal(spent.reduce((n: number, x: any) => n + x.sequences, 0), d.result.tried);
+  assert.match(run('explore', '--properties', '--time-limit', '1', '--budget', '10000', '--depth', '5').out, /Время поиска по командам:\n {2}\w+\.\w+ — \d+ с \(\d+ %\), действий \d+/);
   assert.equal(json('explore', '--mutants', '--time-limit', '1').diagnostics[0].code, 'cli.option');
 });
 
