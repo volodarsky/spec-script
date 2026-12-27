@@ -155,6 +155,12 @@
         "properties": {
           "base": { "type": "string" }, "commit": { "type": "string" },
           "changes": { "type": "array" }, "commands": { "type": "array" },
+          "calls": { "type": "array", "items": {
+            "type": "object", "required": ["change", "kind", "what", "command", "callers"],
+            "properties": { "change": { "enum": ["added", "removed"] }, "kind": { "enum": ["lock", "read", "write", "create", "transition", "event", "call", "unique", "code"] },
+              "what": { "type": "string" }, "command": { "type": "string" },
+              "callers": { "type": "array", "items": { "type": "object", "required": ["command", "path"], "properties": { "command": { "type": "string" }, "path": { "$ref": "#/definitions/strings" } } } } }
+          } },
           "migrations": { "$ref": "#/definitions/strings" },
           "observations": {
             "type": "object", "required": ["compared", "changed", "skipped"],
