@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync
 import { parse as parseYaml } from 'yaml';
 import { loadProfile, migrationsOf, sqlDirOf, upgradeRel, keyOf, pkColumn, type Column, type Rel, type Table, goPath } from './rel.ts';
 import { JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
+import { shortInputErrors } from './diagnostics.ts';
 import { localEvents } from './events-contract.ts';
 import { RERUN_MARK, colExists, doIf, formatSQL, goose, groupByTable, rerunnable, splitSQL, tableExists } from './migration-sql.ts';
 
@@ -838,7 +839,9 @@ function compareSchemas(olds: any, curs: any, isReq: (name: string) => boolean, 
 }
 
 // ---------- CLI ----------
-const MIG = migrationsOf(), DIR = MIG.dir, SNAP = `${DIR}/snapshot.json`, NEXT = `${DIR}/next.yaml`;   // storage.migrations.dir
+// профиль читает сама команда: другим (explain, diff) отсюда нужны только функции сравнения, а о профиле они отчитаются сами
+if (import.meta.main) shortInputErrors();
+const MIG = migrationsOf(import.meta.main ? loadProfile() : {}), DIR = MIG.dir, SNAP = `${DIR}/snapshot.json`, NEXT = `${DIR}/next.yaml`;   // storage.migrations.dir
 const readJSON = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : undefined);
 
 // Формат migrations/snapshot.json. Снимки без номера (до 1.1.0) читаются как прежние: rel приводит upgradeRel.

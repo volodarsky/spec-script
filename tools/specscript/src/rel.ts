@@ -1,6 +1,8 @@
 // Реляционная модель: выводится из доменной (IR) по правилам, профиль задаёт исключения.
 // Результат — отдельное представление (таблицы, колонки, ключи), из него генерируются SQL и маппинг.
 
+import { InputError } from './diagnostics.ts';
+import { profileProblems } from './profile-shape.ts';
 import { createsOf, branchesOf } from './lib.ts';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { parse as parseYaml } from 'yaml';
@@ -222,8 +224,15 @@ export function retiredKeys(p: Profile) {
   if (any.api?.scenarioInputs !== undefined) throw new Error('profile.yaml: api.scenarioInputs больше не нужен — с 1.17 вход сценария проверяется как его примет HTTP всегда; удалите ключ');
 }
 
-export const loadProfile = (path = 'profile.yaml'): Profile =>
-  existsSync(path) ? parseYaml(readFileSync(path, 'utf8')) ?? {} : {};
+// ошибка профиля — всегда с файлом: и отчёт в JSON, и отдельный шаг печатают её одной строкой, без стека
+export function loadProfile(path = 'profile.yaml'): Profile {
+  const bad = (message: string) => new InputError({ code: 'profile.invalid', source: 'profile', severity: 'error', message, location: { file: path } });
+  let profile: unknown;
+  try { profile = existsSync(path) ? parseYaml(readFileSync(path, 'utf8')) ?? {} : {}; } catch (e) { throw bad(`${path}: ${(e as Error).message}`); }
+  const problems = profileProblems(profile);
+  if (problems.length) throw bad(problems.map(p => `${path}: ${p}`).join('\n'));
+  return profile as Profile;
+}
 
 // параметры проекта из профиля: без них генерировать нельзя
 export function projectOf(p: Profile = loadProfile()) {
