@@ -85,6 +85,9 @@ export function loadServicesFile(path: string): ServicesFile {
     const now = project(`${at}.dir`, s.dir, s.main), next = s.next === undefined ? undefined : project(`${at}.next`, s.next, s.main);
     if (next && next.source !== now.source) fail(`${at}.next`, `отправитель событий ${next.source}, а у прежней версии ${now.source}: это другой сервис`);
     if (next && chain(now) !== chain(next)) fail(`${at}.next`, 'миграции есть только у одной версии: обновить базу нечем');
+    // базе прежней версии достанутся только новые миграции: изменённая прежняя осталась бы незамеченной
+    const later = next ? migrations(next.migrations) : [], changed = next && migrations(now.migrations).find(m => later.find(x => x.Version === m.Version)?.SQL !== m.SQL);
+    if (changed) fail(`${at}.next`, `миграция ${String(changed.Version).padStart(4, '0')}_${changed.Name} не та же, что у прежней версии: применённые миграции не меняют`);
     if (next && !chain(next) && schemaOf(now) !== schemaOf(next)) fail(`${at}.next`, 'схема базы изменилась, а миграций нет: запишите их командой specscript evolve --write');
     const env = s.env === undefined ? {} : object(s.env, `${at}.env`, Object.keys(map(s.env) ? s.env : {})), odd = Object.entries(env).find(([, v]) => typeof v === 'object');
     if (odd) fail(`${at}.env.${odd[0]}`, 'нужно простое значение');

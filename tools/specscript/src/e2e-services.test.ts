@@ -3,7 +3,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TOOLS, brokers, exec } from './service-stand.suite.ts';
@@ -147,6 +147,15 @@ test('файл проверяется до запуска: место и при�
   bad('pay/ok', 'pay/ok', /нужны хотя бы два сервиса/, 'services:\n  shop: { dir: shop }\n');
   bad('pay/ok', 'pay/ok', /отправитель событий тот же, что у shop/, 'services:\n  shop: { dir: shop }\n  twin: { dir: shop-next }\n');
   bad('pay/ok', 'pay/ok', /services\.shop\.dir — .*nowhere: нет profile\.yaml/, 'services:\n  shop: { dir: nowhere }\n  depot: { dir: depot }\n');
+  // применённая миграция у следующей версии изменена, удалена; только новая — порядок
+  for (const [n, sql] of [['m-now', ['SELECT 1;']], ['m-edited', ['SELECT 2;', 'SELECT 3;']], ['m-next', ['SELECT 1;', 'SELECT 3;']]] as const) {
+    cpSync(join(root, 'billing'), join(root, n), { recursive: true, verbatimSymlinks: true }); mkdirSync(join(root, n, 'migrations'), { recursive: true });
+    sql.forEach((s, i) => writeFileSync(join(root, n, `migrations/000${i + 1}_step.sql`), s));
+  }
+  const pair = (now: string, next: string) => `services:\n  billing: { dir: ${now}, next: ${next} }\n  shop: { dir: shop }\n  depot: { dir: depot }\n`;
+  bad('pay/ok', 'pay/ok', /services\.billing\.next — миграция 0001_step не та же, что у прежней версии/, pair('m-now', 'm-edited'));
+  bad('pay/ok', 'pay/ok', /миграция 0002_step не та же/, pair('m-next', 'm-now'));
+  all.push(run(file('chain.yaml', OK, pair('m-now', 'm-next')), '--list').then(r => assert.equal(r.code, 0, JSON.stringify(r.diagnostics))));
   await Promise.all(all);
   const r = await run(file('list.yaml', OK), '--list');
   assert.deepEqual([r.code, r.result.routes.map((x: any) => [x.from, x.to, x.status])], [0, [['billing', 'shop', 'ok'], ['shop', 'depot', 'ok']]]);
@@ -333,6 +342,19 @@ ${open}      - { stop: shop }
   assert.ok(crash.committed <= crash.offset && Number(crash.journal) > 0, JSON.stringify(crash));
   assert.match(find(r, 'crash/empty').problems.join('\n'), /ни одна команда по сообщению не выполнена/);
   assert.deepEqual(await leftovers(r.result.run.id), ['', '']);
+});
+
+test('прогон прерван через команду specscript: она ждёт уборки, код — не 0, соседний прогон цел', { skip }, async () => {
+  const path = file('stop.yaml', OK), neighbour = run(path), p = spawn(process.execPath, [BIN, 'e2e', '--services', path, '--json'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '', err = '';
+  p.stdout.setEncoding('utf8').on('data', b => { out += b; }); p.stderr.setEncoding('utf8').on('data', b => { err += b; });
+  const done = new Promise<number | null>(r => p.on('close', r));
+  for (const end = Date.now() + 60_000; !err.includes('Сборка');) { assert.ok(Date.now() < end, err); await new Promise(r => setTimeout(r, 50)); }
+  p.kill('SIGTERM');
+  assert.equal(await done, 1);
+  const { ok, result } = JSON.parse(out);
+  assert.deepEqual([ok, result.run.interrupted, result.run.cleanup, await leftovers(result.run.id)], [false, true, { status: 'done' }, ['', '']]);
+  assert.equal((await neighbour).code, 0);
 });
 
 test('прогон убит: базы и брокер удаляет помощник', { skip }, async () => {

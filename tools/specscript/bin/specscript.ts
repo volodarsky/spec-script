@@ -29,9 +29,9 @@
 //   specscript init <каталог> <имя> <go-модуль>   новый проект
 //   specscript version   версия инструментов
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, writeSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, constants } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -39,9 +39,21 @@ const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..');
 import { RENDER, GEN, runSteps, startNode } from '../src/steps.ts';
 const src = (f: string) => join(TOOLS, 'src', f);
 
-function run(cmd: string, args: string[], quiet = false): void {
-  const r = spawnSync(cmd, args, { stdio: quiet ? ['inherit', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, SPEC_TOOLS: TOOLS } });
-  if (r.status !== 0) process.exit(r.status ?? 1);
+// Сигнал получает и сама программа: иначе прерванный прогон продолжал бы работать без родителя, со своими базами и серверами.
+// Ctrl-C в терминале приходит всей группе процессов — там её не повторяем, только ждём, пока программа уберёт за собой
+async function run(cmd: string, args: string[], quiet = false): Promise<void> {
+  const child = spawn(cmd, args, { stdio: quiet ? ['inherit', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, SPEC_TOOLS: TOOLS } });
+  let got: NodeJS.Signals | undefined;
+  const pass = (s: NodeJS.Signals) => { got = s; if (s !== 'SIGINT' || !process.stdin.isTTY) child.kill(s); }, signals = ['SIGTERM', 'SIGINT', 'SIGHUP'] as const;
+  for (const s of signals) process.on(s, pass);
+  const status = await new Promise<number | null>(res => {
+    child.on('error', e => { console.error(`✖ ${cmd}: ${e.message}`); res(1); });
+    child.on('exit', code => res(code));
+  });
+  for (const s of signals) process.off(s, pass);
+  // прерванная команда не бывает успешной и не идёт дальше, даже если программа успела закончить
+  if (got) process.exit(status || 128 + constants.signals[got]);
+  if (status !== 0) process.exit(status ?? 1);
 }
 const node = (f: string, args: string[] = [], quiet = false) => run(process.execPath, [src(f), ...args], quiet);
 // Вывод целиком: канал принимает его частями или занят; читатель ушёл (gen | head) — генерация всё равно идёт до конца
@@ -59,48 +71,48 @@ const steps = async (list: string[], quiet = false) => {
 };
 // полная генерация: отметка (go/zz_generation.json) снимается до шагов и пишется после всех — parity сверяет её
 const clear = (...a: string[]) => { const r = spawnSync(process.execPath, [src('generation.ts'), '--clear', ...a], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'], env: { ...process.env, SPEC_TOOLS: TOOLS } }); if (r.status !== 0) process.exit(r.status ?? 1); return r.stdout.trim(); };
-const gen = async (quiet = false) => { const was = clear(); await steps(GEN, quiet); node('generation.ts', ['--write', was, '--same']); };
+const gen = async (quiet = false) => { const was = clear(); await steps(GEN, quiet); await node('generation.ts', ['--write', was, '--same']); };
 // шаг, который после полной генерации меняет сгенерированное (встроенный список миграций): отметка — заново после него (R11);
 // сбой шага оставляет проект без отметки, а не с отметкой успешной генерации
-const regen = (f: string) => { const was = clear('--keep'); node(f, [], true); node('generation.ts', ['--write', was]); };
+const regen = async (f: string) => { const was = clear('--keep'); await node(f, [], true); await node('generation.ts', ['--write', was]); };
 
 const [cmd, ...args] = process.argv.slice(2);
 switch (cmd) {
-  case 'ir': node('tsp-to-ir.ts', args); break;
-  case 'check': node('check.ts', args); break;
-  case 'parity': node('parity.ts', ['out/model.ir.json', ...args]); break;
-  case 'analyze': node('analyze.ts', args); break;
-  case 'coverage': node('coverage-cli.ts', args); break;   // каких примеров нет: переходы, исходы проверок, создание
-  case 'mutate': node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии
-  case 'explore': node('explore.ts', ['out/model.ir.json', ...args]); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели
-  case 'e2e': if (args.some(a => /^--services(=|$)/.test(a))) node('e2e-services.ts', args); else node('e2e.ts', ['out/model.ir.json', ...args]); break;   // сценарии через сеть: свой сервер, своя база, отчёт
-  case 'play': node('play.ts', args); break;   // исследование модели на копии состояния: страница на 127.0.0.1
-  case 'lsp': node('lsp.ts', args); break;   // языковой сервер для редактора (stdin/stdout)
-  case 'diff': case 'explain': case 'impact': case 'contexts': node('review.ts', [cmd, ...args]); break;
-  case 'routes': node('routes.ts', args); break;   // события одного сервиса и команды другого: сойдутся ли контракты
-  case 'lint': node('lint.ts', args); break;
-  case 'quality': node('quality.ts', args); break;
-  case 'fmt': node('fmt.ts', args); break;
-  case 'render': node('tsp-to-ir.ts', [], true); await steps(RENDER); if (args.length) node('render-matrix.ts', args); break;
+  case 'ir': await node('tsp-to-ir.ts', args); break;
+  case 'check': await node('check.ts', args); break;
+  case 'parity': await node('parity.ts', ['out/model.ir.json', ...args]); break;
+  case 'analyze': await node('analyze.ts', args); break;
+  case 'coverage': await node('coverage-cli.ts', args); break;   // каких примеров нет: переходы, исходы проверок, создание
+  case 'mutate': await node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии
+  case 'explore': await node('explore.ts', ['out/model.ir.json', ...args]); break;   // поиск контрпримеров: входы, на которых нарушена гарантия модели
+  case 'e2e': if (args.some(a => /^--services(=|$)/.test(a))) await node('e2e-services.ts', args); else await node('e2e.ts', ['out/model.ir.json', ...args]); break;   // сценарии через сеть: свой сервер, своя база, отчёт
+  case 'play': await node('play.ts', args); break;   // исследование модели на копии состояния: страница на 127.0.0.1
+  case 'lsp': await node('lsp.ts', args); break;   // языковой сервер для редактора (stdin/stdout)
+  case 'diff': case 'explain': case 'impact': case 'contexts': await node('review.ts', [cmd, ...args]); break;
+  case 'routes': await node('routes.ts', args); break;   // события одного сервиса и команды другого: сойдутся ли контракты
+  case 'lint': await node('lint.ts', args); break;
+  case 'quality': await node('quality.ts', args); break;
+  case 'fmt': await node('fmt.ts', args); break;
+  case 'render': await node('tsp-to-ir.ts', [], true); await steps(RENDER); if (args.length) await node('render-matrix.ts', args); break;
   case 'steps': await gen(); break;   // все шаги генерации (verify; модель уже собрана)
-  case 'gen': node('tsp-to-ir.ts'); await gen(); break;
+  case 'gen': await node('tsp-to-ir.ts'); await gen(); break;
   // --write добавляет миграцию в папку миграций: при storage.migrations.embed встроенный список (go/pg/zz_migrations.go) — заново
-  case 'evolve': node('tsp-to-ir.ts', [], true); await gen(true); node('evolve.ts', args); if (args[0] === '--write' || args[0] === '--impl') regen('emit-pg.ts'); break;
+  case 'evolve': await node('tsp-to-ir.ts', [], true); await gen(true); await node('evolve.ts', args); if (args[0] === '--write' || args[0] === '--impl') await regen('emit-pg.ts'); break;
   // начальные строки справочников — миграцией (INSERT … ON CONFLICT DO NOTHING); при embed — встроенный список заново
-  case 'seed': node('tsp-to-ir.ts', [], true); await gen(true); node('seed.ts', args); if (args.includes('--write')) regen('emit-pg.ts'); break;
+  case 'seed': await node('tsp-to-ir.ts', [], true); await gen(true); await node('seed.ts', args); if (args.includes('--write')) await regen('emit-pg.ts'); break;
   // разовые переходы проекта: отдельно от команд языка
   case 'migrate': {
     const MIGRATIONS: Record<string, string> = { ids: 'migrate-ids.ts', strict: 'migrate-strict.ts', addresses: 'migrate-addresses.ts', decorators: 'migrate-decorators.ts' };
     if (!MIGRATIONS[args[0]]) { console.log(`specscript migrate <${Object.keys(MIGRATIONS).join('|')}> [--write] — разовые переходы проекта, см. README: «Переходы проекта»`); process.exit(args[0] ? 1 : 0); }
     // strict, addresses и decorators собирают модель сами; strict — на копии: профиль с прежним adopt здесь не собрался бы
-    if (args[0] === 'ids') node('tsp-to-ir.ts', [], true);
-    node(MIGRATIONS[args[0]], args.slice(1));
+    if (args[0] === 'ids') await node('tsp-to-ir.ts', [], true);
+    await node(MIGRATIONS[args[0]], args.slice(1));
     break;
   }
   // рантайм Go — копией в проект: сборка без node_modules (--off — обратно)
-  case 'vendor-runtime': node('vendor-runtime.ts', args); break;
-  case 'verify': run('bash', [join(TOOLS, 'scripts', 'verify.sh'), ...args]); break;
-  case 'init': node('init.ts', args); break;
+  case 'vendor-runtime': await node('vendor-runtime.ts', args); break;
+  case 'verify': await run('bash', [join(TOOLS, 'scripts', 'verify.sh'), ...args]); break;
+  case 'init': await node('init.ts', args); break;
   case 'version': case '--version': {
     const p = JSON.parse(readFileSync(join(TOOLS, 'package.json'), 'utf8'));
     console.log(`${p.version}${p.specscript?.release ? '' : ' (рабочая копия)'}`);
