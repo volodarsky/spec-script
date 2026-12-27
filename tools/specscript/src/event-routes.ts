@@ -2,7 +2,7 @@
 // контракты zz_asyncapi.json: модель чужого сервиса не нужна. Одной темы мало: сверяются тип, формат, поля, их значения и
 // ключ. Это статическая связь — что сообщение на самом деле прошло, показывает прогон (e2e --events).
 import { processesText, stepText, type Process, type Step } from './event-process.ts';
-import { attempt, child, malformed, operationsOf, schema, stop, type Body, type Doc, type Message, type Node, type Operation, type Read, type Unread } from './asyncapi.ts';
+import { attempt, child, flawsOf, operationsOf, schema, stop, type Body, type Doc, type Message, type Node, type Operation, type Read, type Unread } from './asyncapi.ts';
 import type { Handler } from './handlers.ts';
 
 // handlers — ручные обработчики событий из profile.yaml: в контракте их нет, известны только у проекта, заданного каталогом
@@ -55,7 +55,7 @@ const UNKNOWN = ['allOf', 'anyOf', 'oneOf', 'not', 'if', 'patternProperties', 'd
 const NOTES = new Set(['description', 'title', 'examples', 'default', 'deprecated', 'readOnly', 'writeOnly', '$comment', '$id', '$schema']);
 const anything = (s: Schema) => Object.keys(s).every(k => NOTES.has(k) || k.startsWith('x-'));
 const MEANING = [['x-unit', 'единица'], ['x-scale', 'знаков после запятой']] as const;
-const DEPTH = 100, PAIRS = 20_000;
+const DEPTH = 100, PAIRS = 20_000, FREE = {};   // FREE — «любое значение»: у отправителя на этом месте ничего не описано
 
 /** Что получатель не примет из того, что отправитель вправе прислать; unread — что сверить не удалось. */
 function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node): { problems: string[]; unread: Unread[]; vague: string[] } {
@@ -88,23 +88,38 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
     return undefined;
   };
   const known = (name: 'a' | 'b', x: { node: Node; value: Schema; may: Allowed }): boolean => {
-    const { who } = sides[name], bad = UNKNOWN.find(k => Object.hasOwn(x.value, k)) ?? (Array.isArray(x.value.items) ? 'items списком' : undefined), wrong = malformed(x.value);
-    if (bad || wrong) unread.push({ ...who, at: x.node.at, reason: bad ? 'unsupported' : 'type', text: bad ? `${bad} не сверяется` : wrong! });
+    const { who } = sides[name], bad = UNKNOWN.find(k => Object.hasOwn(x.value, k)) ?? (Array.isArray(x.value.items) ? 'items списком' : undefined), wrong = flawsOf(x.node);
+    if (wrong.length) unread.push(...wrong.map(w => ({ ...who, ...w })));
+    else if (bad) unread.push({ ...who, at: x.node.at, reason: 'unsupported', text: `${bad} не сверяется` });
     else if (nothing(x.may)) unread.push({ ...who, at: x.node.at, reason: 'unsupported', text: 'схема не допускает ни одного значения' });
-    return !bad && !wrong && !nothing(x.may);
+    return !bad && !wrong.length && !nothing(x.may);
+  };
+  // единица и масштаб узла: записаны в самой схеме или на обёртке «или null»; по-разному — смысл не известен
+  const meaning = (name: 'a' | 'b', x: Side, key: string): unknown => {
+    const own = x.value[key], around = x.around?.[key];
+    if (own !== undefined && around !== undefined && !same(own, around)) unread.push({ ...sides[name].who, at: x.node.at, reason: 'unsupported', text: `${key} записан дважды по-разному: ${own} и ${around}` });
+    return own ?? around;
+  };
+  // то же целое с другой единицей или масштабом — другое значение: форма сходится, а смысл нет (D5 плана 1.70)
+  const meanings = (a: Side, b: Side, name: string, free: boolean): void => {
+    for (const [key, label] of MEANING) {
+      const own = meaning('a', a, key), need = meaning('b', b, key);
+      if (own !== undefined && need !== undefined && !same(own, need)) problems.push(`${name}: ${label} у отправителя — ${own}, у получателя — ${need}`);
+      else if (need !== undefined && own === undefined || own !== undefined && need === undefined && !free) vague.push(`${name} (${label} ${own ?? need} — только у ${own === undefined ? 'получателя' : 'отправителя'})`);
+    }
   };
   const compare = (a0: Node, b0: Node, path: string, depth: number): void => {
     const b = side('b', b0), a = side('a', a0);
-    if (!a || !b || anything(b.value) && b.may.nullable) return;
+    if (!a || !b) return;
+    const name = path || 'данные';
+    // получателю всё равно, какой тип, — но единица, если он её назвал, должна быть той же (R6 плана 1.78)
+    if (anything(b.value) && b.may.nullable) { if (!onlyNull(a.may)) meanings(a, b, name, true); return; }
     if (!known('b', b) || !known('a', a)) return;
-    // рекурсивная схема: эта же пара уже сверяется выше
-    const pair = `${a.node.at}|${b.node.at}`;
-    if (active.has(pair)) return;
     if (depth > DEPTH || ++pairs > PAIRS) {
       if (!unread.some(u => u.reason === 'limit')) unread.push({ ...sides.b.who, at: b.node.at, reason: 'limit', text: depth > DEPTH ? `вложенность больше ${DEPTH}` : `сверено ${PAIRS} пар схем — остальное не проверялось` });
       return;
     }
-    const x = a.value, y = b.value, name = path || 'данные', want = b.may.kinds, has = a.may.kinds;
+    const x = a.value, y = b.value, want = b.may.kinds, has = a.may.kinds;
     // null и остальные значения — отдельно: поле может быть обязательным и всё же приходить с null
     if (!onlyNull(a.may)) {
       if (want && (!has || has.some(k => !want.includes(k) && !(k === 'integer' && want.includes('number'))) || (y.format ?? '') !== (x.format ?? ''))) { problems.push(`${name}: приходит ${shape(a.may, x)}, а нужно ${shape(b.may, y)}`); return; }
@@ -114,16 +129,14 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
         else if (extra.length) problems.push(`${name}: получатель не знает значений ${extra.join(', ')}`);
       }
     }
-    // то же целое с другой единицей или масштабом — другое значение: форма сходится, а смысл нет (D5 плана 1.70)
-    for (const [key, label] of MEANING) {
-      const [own, need] = [a, b].map(z => z.value[key] ?? z.around?.[key]);
-      if (own !== undefined && need !== undefined && own !== need) problems.push(`${name}: ${label} у отправителя — ${own}, у получателя — ${need}`);
-      else if ((own === undefined) !== (need === undefined)) vague.push(`${name} (${label} ${own ?? need} — только у ${own === undefined ? 'получателя' : 'отправителя'})`);
-    }
+    if (!onlyNull(a.may)) meanings(a, b, name, false);
     if (a.may.nullable && !b.may.nullable) problems.push(`${name}: приходит null, а получатель его не принимает`);
     if (onlyNull(a.may)) return;
+    // рекурсивная схема: поля этой пары уже сверяются выше. Само поле — сверено: null и единица записаны не в дереве, а у ссылки на него
+    const pair = JSON.stringify([a.value === FREE, a.node.at, b.node.at]);
+    if (active.has(pair)) return;
     active.add(pair);
-    const any = (n: Node): Node => ({ value: {}, at: n.at });
+    const any = (n: Node): Node => ({ value: FREE, at: n.at });
     const items = child(b.node, 'items');
     if (items) compare(child(a.node, 'items') ?? any(a.node), items, `${path}[]`, depth + 1);
     const own = child(a.node, 'properties'), props = child(b.node, 'properties'), required: string[] = x.required ?? [], more = child(a.node, 'additionalProperties'), isSchema = (v: unknown) => typeof v === 'object' && v !== null;
@@ -131,6 +144,7 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
       const need = (y.required ?? []).includes(k), p = `${path ? `${path}.` : ''}${k}`, field = own && child(own, k);
       // поле отправитель не описал: значение — из словаря, а без него — любое; любое подходит, только если получателю всё равно
       const loose = more && isSchema(more.value) ? more : undefined;
+      if (!field && !loose && !need && required.includes(k)) { compare(any(a.node), child(props!, k)!, p, depth + 1); continue; }   // обещано, но не описано: придёт что угодно
       if (!field && !loose) { const to = need ? side('b', child(props!, k)!) : undefined; if (to && !(required.includes(k) && anything(to.value) && to.may.nullable)) problems.push(`нет поля ${p}`); continue; }
       if (need && !required.includes(k)) problems.push(`${p}: у отправителя необязательное, а нужно всегда`);
       compare(field ?? loose!, child(props!, k)!, p, depth + 1);

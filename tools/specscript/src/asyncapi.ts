@@ -78,11 +78,38 @@ export const schema = (doc: any, n: Node): Node => {
   if (x.value === true) return { value: {}, at: x.at };
   return x.value === false ? stop('unsupported', x.at, 'схема false не принимает ничего') : object(doc, n, 'схема');
 };
-/** Запись, которую схемой не прочитать: properties списком, required строкой. */
-export const malformed = (x: Record<string, any>): string | undefined => {
-  const k = (['properties', 'required', 'enum'] as const).find(k => x[k] !== undefined && (k === 'properties' ? !isObject(x[k]) : !Array.isArray(x[k])));
-  return k && `${k} записан с ошибкой`;
-};
+const TYPES = ['null', 'boolean', 'object', 'array', 'number', 'string', 'integer'];
+type Flaw = { at: string; reason: 'type'; text: string };
+/** Список разных строк (required, type): место первой ошибки — сам список или его элемент. */
+function namesOf(n: Node, what: string, allowed?: string[]): Flaw[] {
+  if (!Array.isArray(n.value)) return [{ at: n.at, reason: 'type', text: `${what} — не список, а ${nameOf(n.value)}` }];
+  return n.value.flatMap((x: unknown, i: number): Flaw[] => {
+    const text = typeof x !== 'string' ? `${what}: нужна строка, а не ${nameOf(x)}` : allowed && !allowed.includes(x) ? `${what}: нет такого типа ${JSON.stringify(x)}` : n.value.indexOf(x) < i ? `${what}: ${JSON.stringify(x)} повторяется` : undefined;
+    return text ? [{ at: `${n.at}/${i}`, reason: 'type', text }] : [];
+  });
+}
+/** Ошибки записи самого узла схемы, без вложенных схем. Незнакомое слово — не ошибка. Одни и те же проверки — до распознавания конверта, при
+ *  обходе всей схемы и при сверке. */
+export function flawsOf(n: Node): Flaw[] {
+  if (!isObject(n.value)) return [];
+  const out: Flaw[] = [], get = (k: string) => (n.value[k] === undefined ? undefined : child(n, k)), wrong = (c: Node, k: string, want: string) => out.push({ at: c.at, reason: 'type', text: `${k} — не ${want}, а ${nameOf(c.value)}` });
+  const type = get('type'), required = get('required'), one = get('enum'), need = get('dependentRequired'), deps = get('dependencies'), format = get('format');
+  if (type) { if (Array.isArray(type.value) && !type.value.length) out.push({ at: type.at, reason: 'type', text: 'type — пустой список' }); else out.push(...(Array.isArray(type.value) ? namesOf(type, 'type', TYPES) : typeof type.value === 'string' ? namesOf({ value: [type.value], at: type.at }, 'type', TYPES).map(f => ({ ...f, at: type.at })) : namesOf(type, 'type'))); }
+  if (required) out.push(...namesOf(required, 'required'));
+  if (one && !Array.isArray(one.value)) wrong(one, 'enum', 'список');
+  if (format && typeof format.value !== 'string') wrong(format, 'format', 'строка');
+  for (const k of MAP) { const c = get(k); if (c && !isObject(c.value)) wrong(c, k, 'объект'); }
+  for (const k of LIST) { const c = get(k); if (c && k !== 'items' && (!Array.isArray(c.value) || !c.value.length)) wrong(c, k, 'непустой список'); }
+  for (const c of [need, deps]) if (c) {
+    const k = c === need ? 'dependentRequired' : 'dependencies';
+    if (!isObject(c.value)) { wrong(c, k, 'объект'); continue; }
+    // dependencies: у поля — или имена других полей, или схема (её читает обход)
+    for (const f of Object.keys(c.value)) if (c === need || Array.isArray(c.value[f])) out.push(...namesOf(child(c, f)!, `${k}.${f}`));
+  }
+  return out;
+}
+/** Схема, у которой можно спрашивать поля: запись узла без ошибок. */
+const sound = (doc: any, n: Node): Node => { const x = schema(doc, n), f = flawsOf(x)[0]; return f ? stop(f.reason, f.at, f.text) : x; };
 // где внутри схемы стоят другие схемы. В examples, default, const и enum — данные: $ref там обычный ключ
 const ONE = ['items', 'additionalItems', 'additionalProperties', 'unevaluatedItems', 'unevaluatedProperties', 'not', 'if', 'then', 'else', 'contains', 'propertyNames'], LIST = ['items', 'prefixItems', 'allOf', 'anyOf', 'oneOf'], MAP = ['properties', 'patternProperties', 'dependentSchemas'];
 const NODES = 20_000;
@@ -97,12 +124,13 @@ function damageOf(doc: any, start: Node): Problem[] {
     const n = x.value;
     if (seen.has(n.at)) continue;
     seen.add(n.at);
-    const bad = malformed(n.value);
-    if (bad) out.set(`${n.at}|${bad}`, { at: n.at, reason: 'type', text: bad });
+    for (const f of flawsOf(n)) out.set(`${f.at}|${f.text}`, f);
     const into = (k: string, map: boolean) => { const c = child(n, k); if (c && (map ? isObject(c.value) : Array.isArray(c.value))) for (const key of Object.keys(c.value)) queue.push(child(c, key)!); };
-    for (const k of ONE) { const c = child(n, k); if (c && !Array.isArray(c.value)) queue.push(c); }
+    for (const k of ONE) { const c = child(n, k); if (c && !(k === 'items' && Array.isArray(c.value))) queue.push(c); }
     for (const k of LIST) into(k, false);
     for (const k of MAP) into(k, true);
+    const deps = child(n, 'dependencies');
+    if (deps && isObject(deps.value)) for (const key of Object.keys(deps.value)) if (!Array.isArray(deps.value[key])) queue.push(child(deps, key)!);
   }
   return [...out.values()];
 }
@@ -118,17 +146,16 @@ function bodyOf(doc: any, message: Node): { type?: string; body: Body } {
     if (!/^application\/(vnd\.aai\.asyncapi|schema)\+(json|yaml)\b/.test(format)) stop('unsupported', payload.at, `схема в формате ${format} не сверяется`);
     payload = child(payload, 'schema') ?? stop('missing', payload.at, 'schemaFormat есть, а schema нет');
   }
-  const top = schema(doc, payload), all = child(top, 'allOf');
-  if (all && !Array.isArray(all.value)) stop('type', all.at, `allOf — не список, а ${nameOf(all.value)}`);
-  const parts = all ? all.value.map((_: unknown, i: number) => schema(doc, child(all, String(i))!)) as Node[] : [top];
-  const fields = parts.map(p => child(p, 'properties')).filter(p => p !== undefined && isObject(p.value)) as Node[];   // ключ $ref здесь — имя поля
+  const top = sound(doc, payload), all = child(top, 'allOf');
+  const parts = all ? all.value.map((_: unknown, i: number) => sound(doc, child(all, String(i))!)) as Node[] : [top];
+  const fields = parts.map(p => child(p, 'properties')).filter(p => p !== undefined) as Node[];   // ключ $ref здесь — имя поля
   if (ENVELOPE.every(k => fields.some(p => Object.hasOwn(p.value, k)))) {
     const own = fields.map(p => child(p, 'data')).filter(d => d !== undefined), exact = own.filter(d => d.value?.$ref !== undefined || d.value?.properties || d.value?.type);
     const types = fields.map(p => at(doc, p, 'type')?.value.const).filter(t => typeof t === 'string');
     return { ...(types[0] ? { type: types[0] } : {}), body: { envelope: true, data: exact.at(-1) ?? own.at(-1)! } };
   }
   // приём SpecScript записывает конверт коротко — прямо в сообщении: объект с одним полем data
-  const only = !payload.value.$ref && Object.keys(top.value.properties ?? {}).join() === 'data' && top.value.required?.includes?.('data');
+  const only = !payload.value.$ref && Object.keys(top.value.properties ?? {}).join() === 'data' && top.value.required?.includes('data');
   return { body: only ? { envelope: true, data: child(child(top, 'properties')!, 'data')! } : { envelope: false, data: payload } };
 }
 
@@ -179,19 +206,20 @@ export function operationsOf({ service, doc, file }: Doc): Operation[] {
       if (taken.has(name)) continue;   // одна и та же ссылка дважды
       taken.add(name);
       const m = attempt(here, () => {
-        const message = object(doc, node, 'сообщение'), type = at(doc, at(doc, at(doc, message, 'headers'), 'properties'), 'type')?.value;
+        const message = object(doc, node, 'сообщение'), headers = child(message, 'headers'), fields = headers && child(sound(doc, headers), 'properties'), type = at(doc, fields, 'type')?.value;
         const key = message.value.bindings?.kafka?.key?.['x-event-field'];
         return { message, type: typeof type?.const === 'string' ? type.const as string : undefined, key: typeof key === 'string' ? key : undefined };
       });
       if (!m.ok) { unread.push(m.problem); continue; }
       const body = attempt(here, () => bodyOf(doc, m.value.message)), type = m.value.type ?? (body.ok ? body.value.type : undefined);
-      const payload = body.ok ? child(m.value.message, 'payload')! : undefined, wrapped = payload && isObject(payload.value) && Object.hasOwn(payload.value, 'schemaFormat') ? child(payload, 'schema')! : payload;
+      // схема читается целиком и тогда, когда само сообщение не разобрано; чужой формат — не наша схема
+      const payload = body.ok || body.problem.reason === 'type' ? child(m.value.message, 'payload') : undefined, wrapped = payload && isObject(payload.value) && Object.hasOwn(payload.value, 'schemaFormat') ? child(payload, 'schema') : payload;
       if (wrapped && !checked.has(wrapped.at)) checked.set(wrapped.at, damageOf(doc, wrapped));
       const damage = (wrapped ? checked.get(wrapped.at)! : []).map((p): Unread => ({ ...here, ...p }));
       unread.push(...damage);
       made.messages.push({ id: name, damage, ...(type === undefined ? {} : { type }), ...(m.value.key ? { key: m.value.key } : {}), body: body.ok ? { ok: true, value: body.value.body } : body });
       // битая ссылка — ошибка документа, кто бы сообщение ни брал; незнакомая запись мешает только сверке
-      if (!body.ok && body.problem.reason !== 'unsupported') unread.push(body.problem);
+      if (!body.ok && body.problem.reason !== 'unsupported' && !damage.some(d => d.at === body.problem.at && d.text === body.problem.text)) unread.push(body.problem);
     }
   }
   return out;

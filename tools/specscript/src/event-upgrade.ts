@@ -24,14 +24,14 @@ function combination(senders: Prepared[], receivers: Prepared[]): { of(key: stri
   const x = eventRoutes([...senders.map(c => sideOf(c, 'из')), ...receivers.map(c => sideOf(c, 'в'))]), name = (s: string) => s.slice(s.indexOf(' ') + 1);
   const seen = new Map<string, Seen>(), keys: ReturnType<typeof combination>['keys'] = new Map();
   for (const r of x.routes) if (r.status !== 'skipped') {
-    const from = { service: name(r.from.service), event: r.from.event }, to = { service: name(r.to.service), consumer: r.to.consumer, command: r.to.command }, key = [from.service, from.event, r.topic, to.service, to.consumer].join('|');
+    const from = { service: name(r.from.service), event: r.from.event }, to = { service: name(r.to.service), consumer: r.to.consumer, command: r.to.command }, key = JSON.stringify([from.service, from.event, r.topic, to.service, to.consumer]);
     keys.set(key, { from, to, topic: r.topic });
     // два сообщения одного события: хватает одного несходящегося
     const was = seen.get(key);
     if (!was || r.status === 'mismatch') seen.set(key, { fit: r.status as Fit, problems: [...was?.problems ?? [], ...r.problems], unread: [] });
   }
   return { keys, of: key => {
-    const [s, , topic, r] = key.split('|'), torn = x.unchecked.filter(u => (u.service === `из ${s}` || u.service === `в ${r}`) && (u.topic === undefined || u.topic === topic));
+    const [s, , topic, r] = JSON.parse(key) as string[], torn = x.unchecked.filter(u => (u.service === `из ${s}` || u.service === `в ${r}`) && (u.topic === undefined || u.topic === topic));
     return torn.length ? { fit: 'unchecked', problems: [], unread: torn.map(u => ({ ...u, service: name(u.service) })) } : seen.get(key) ?? { fit: 'absent', problems: [], unread: [] };
   } };
 }

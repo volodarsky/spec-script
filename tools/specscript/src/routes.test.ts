@@ -380,6 +380,7 @@ test('null и обязательность — отдельно: каждое з
   // обещанный ключ без описания годится, только если получателю всё равно, что в нём; словарь отправителя описывает и его
   const promised = { type: 'object', required: ['x'] };
   assert.deepEqual([got(promised, o({}, true)), got(promised, o(int, true)), got(promised, { type: 'object', required: ['x'] }), got({ type: 'object' }, { type: 'object', required: ['x'] })], ['ok', 'нет поля x', 'ok', 'нет поля x']);
+  assert.deepEqual([got(promised, o(int, false)), got(promised, o({}, false)), got({ type: 'object' }, o(int, false))], ['x: приходит любое, а нужно integer', 'ok', 'ok']);   // обещано, но не описано (1.79.0)
   assert.equal(got({ type: 'object', additionalProperties: str }, o(int, false)), 'x: приходит string, а нужно integer');
   // порядок обновления: отправитель начал слать null — сначала получатель; получатель перестал брать — дочитать тему
   const v = (a: any, b: any) => [{ service: 'a', doc: external(o(a, true)) }, { service: 'b', doc: receiver(o(b, true)) }], order = (was: any[], now: any[]) => upgrades(now, was).map(u => u.order);
@@ -427,6 +428,83 @@ test('выбранная схема прочитана целиком: бита�
   assert.deepEqual(eventRoutes([{ service: 'a', doc: external(S('T'), { T: { type: 'object', properties: { kids: { type: 'array', items: S('T') } } } }) }]).unchecked, []);
   const huge = { type: 'object', properties: Object.fromEntries(Array.from({ length: 21_000 }, (_, i) => [`f${i}`, str])) };
   assert.deepEqual(eventRoutes([{ service: 'a', doc: external(huge) }]).unchecked.map(u => u.reason), ['limit']);
+});
+
+// --- план после 1.78.0 ---
+const tree = (next: any, more: any = {}) => ({ Tree: { type: 'object', properties: { next }, ...more } }), T = { $ref: '#/components/schemas/Tree' }, orNull = (x: any) => ({ anyOf: [x, { type: 'null' }] });
+const pair = (a: any, b: any) => [{ service: 'a', doc: external(T, a) }, { service: 'b', doc: receiver(T, b) }];
+
+test('рекурсивная схема: null, тип и единица сверяются и там, где дерево замыкается; порядок обновления — receiver-first (R2 плана 1.78)', () => {
+  const old = tree(T), next = tree(orNull(T)), NULL = 'next: приходит null, а получатель его не принимает';
+  const seen = (a: any, b: any) => { const x = eventRoutes(pair(a, b)); assert.deepEqual(x.unchecked, []); return x.routes.flatMap(r => r.problems); };
+  assert.deepEqual([seen(next, old), seen(old, old), seen(next, next), seen(old, next)], [[NULL], [], [], []]);
+  const up = (was: any[], now: any[]) => upgrades(now, was).map(u => [u.order, u.fits, u.problems.newToOld, u.problems.oldToNew]);
+  assert.deepEqual(up(pair(old, old), pair(next, next)), [['receiver-first', { oldOld: 'ok', newToOld: 'mismatch', oldToNew: 'ok', newNew: 'ok' }, [NULL], []]]);
+  assert.deepEqual(up(pair(next, next), pair(old, old)), [['sender-first', { oldOld: 'ok', newToOld: 'ok', oldToNew: 'mismatch', newNew: 'ok' }, [], [NULL]]]);
+  assert.match(upgradesText(upgrades(pair(old, old), pair(next, next))).join('\n'), /дочит|когда прочитаны все сообщения прежнего/);
+  assert.deepEqual(up(pair(old, old), pair(old, next)).map(u => u[0]), ['any']);
+  // круг через две схемы, список потомков, oneOf, единица у ссылки на то же дерево, два пути к одной паре
+  const two = (n: any) => ({ Tree: { type: 'object', properties: { b: S('B') } }, B: { type: 'object', properties: { a: n } } });
+  assert.deepEqual(seen(two(orNull(T)), two(T)), ['b.a: приходит null, а получатель его не принимает']);
+  const kids = (n: any) => tree(T, { properties: { kids: { type: 'array', items: n } } });
+  assert.deepEqual(seen(kids(orNull(T)), kids(T)), ['kids[]: приходит null, а получатель его не принимает']);
+  assert.deepEqual(seen(kids({ oneOf: [T, { type: 'null' }] }), kids(orNull(T))), []);
+  const unit = (u: string) => tree(orNull(T), { properties: { next: { anyOf: [T, { type: 'null' }], 'x-unit': u } } });
+  assert.deepEqual(seen(unit('RUB'), unit('USD')), ['next: единица у отправителя — RUB, у получателя — USD']);
+  const both = (l: any, r: any) => tree(T, { properties: { left: l, right: r } });
+  assert.deepEqual(seen(both(T, orNull(T)), both(T, T)), ['right: приходит null, а получатель его не принимает']);
+  assert.deepEqual(seen(both(orNull(T), orNull(T)), both(T, T)).length, 2);
+  // «любое» на том же месте — не то же, что само дерево: поля, которых отправитель не описал, не сошлись
+  assert.deepEqual(seen({ Tree: { type: 'object', properties: { next: T } } }, tree(T, { required: ['id'], properties: { id: str, next: T } })), ['нет поля id']);
+  // чистый круг ссылок — не дерево
+  assert.deepEqual(eventRoutes(pair({ Tree: S('Loop'), Loop: T }, old)).unchecked.map(u => u.reason), ['cycle']);
+});
+
+test('единицы сверяются и без типа: корень, поле, список, словарь, дерево, null (R6 плана 1.78)', () => {
+  const o = (x: any) => ({ type: 'object', properties: { x } }), RUB = { type: 'integer', 'x-unit': 'RUB' }, USD = { 'x-unit': 'USD' };
+  const got = (a: any, b: any) => { const x = between(external(a), receiver(b)); return x.unchecked.length ? x.unchecked.map(u => u.text) : x.routes.flatMap(r => [r.status, ...r.problems, ...r.notes]); };
+  const places: [(x: any) => any, string][] = [[x => x, 'данные'], [o, 'x'], [x => ({ type: 'array', items: x }), '[]'], [x => ({ type: 'object', additionalProperties: x }), '{}'], [x => o(o(x)), 'x.x']];
+  for (const [at, name] of places) {
+    assert.deepEqual(got(at(RUB), at(USD)), ['mismatch', `${name}: единица у отправителя — RUB, у получателя — USD`]);
+    assert.deepEqual(got(at({ type: 'integer', 'x-scale': 0 }), at({ 'x-scale': 2 })), ['mismatch', `${name}: знаков после запятой у отправителя — 0, у получателя — 2`]);
+    assert.deepEqual(got(at(RUB), at({ 'x-unit': 'RUB' })), ['ok']);
+    assert.deepEqual([got(at(RUB), at({})), got(at({ type: 'integer' }), at({}))], [['ok'], ['ok']]);   // получатель о числе ничего не сказал
+    assert.deepEqual(got(at({ type: 'integer' }), at(USD)), ['ok', `смысл чисел не сверен: ${name} (единица USD — только у получателя)`]);
+    assert.deepEqual(got(at(orNull(RUB)), at(USD)), ['mismatch', `${name}: единица у отправителя — RUB, у получателя — USD`]);
+  }
+  assert.deepEqual(got(o({ type: 'null' }), o(USD)), ['ok']);
+  assert.deepEqual(got(o({ anyOf: [RUB, { type: 'null' }], 'x-unit': 'USD' }), o(orNull(RUB))), ['x-unit записан дважды по-разному: RUB и USD']);
+  const v = (x: any) => [{ service: 'a', doc: external(o({ type: 'integer', ...x })) }, { service: 'b', doc: receiver(o(x)) }];
+  assert.deepEqual(upgrades(v(USD), v({ 'x-unit': 'RUB' })).map(u => u.order), ['transition']);
+});
+
+test('ошибка записи схемы названа точным местом; те же слова в данных и незнакомая запись — не ошибка (R4, R5 плана 1.78)', () => {
+  const of = (x: any) => eventRoutes([{ service: 'a', doc: external(x) }]).unchecked.map(u => [u.reason, u.at.replace(PAIR, ''), u.text]), id = { id: str }, gone = { $ref: '#/missing' };
+  const wrong: [any, string, RegExp][] = [
+    [{ type: 'object', required: { includes: 1 }, properties: { data: { type: 'integer' } } }, '/required', /^required — не список, а объект/],
+    [{ type: 'object', required: 5, properties: { data: str } }, '/required', /number 5/],
+    [{ required: [null] }, '/required/0', /нужна строка, а не null/], [{ required: ['id', 'id'], properties: id }, '/required/1', /"id" повторяется/],
+    [{ properties: { x: { type: 'bogus' } } }, '/properties/x/type', /нет такого типа "bogus"/], [{ type: ['string', 'bogus'] }, '/type/1', /нет такого типа/],
+    [{ type: [] }, '/type', /пустой список/], [{ type: 5 }, '/type', /number 5/], [{ type: ['null', 'null'] }, '/type/1', /повторяется/], [{ type: null }, '/type', /null/],
+    [{ dependencies: { x: gone } }, '/dependencies/x', /по ссылке ничего нет/], [{ dependencies: { x: [1] } }, '/dependencies/x/0', /нужна строка/], [{ dependencies: [] }, '/dependencies', /не объект/], [{ dependencies: { x: 'y' } }, '/dependencies/x', /схема — не объект/],
+    [{ dependentRequired: { x: 'y' } }, '/dependentRequired/x', /не список/], [{ dependentSchemas: { x: gone } }, '/dependentSchemas/x', /ничего нет/], [{ patternProperties: { a: { items: { required: [null] } } } }, '/patternProperties/a/items/required/0', /null/],
+    [{ properties: [] }, '/properties', /не объект, а список/], [{ properties: { a: 5 } }, '/properties/a', /схема — не объект/], [{ items: 'x' }, '/items', /схема — не объект/], [{ items: [{ items: [{ type: 'x' }] }] }, '/items/0/items/0/type', /типа/],
+    [{ additionalProperties: 'x' }, '/additionalProperties', /не объект/], [{ additionalProperties: [] }, '/additionalProperties', /не объект/], [{ enum: 'a' }, '/enum', /не список/], [{ format: 5 }, '/format', /не строка/], [{ anyOf: [] }, '/anyOf', /непустой/], [{ oneOf: {} }, '/oneOf', /непустой/], [{ allOf: 5 }, '/allOf', /непустой/], [{ anyOf: [str, gone] }, '/anyOf/1', /ничего нет/]];
+  for (const [x, at, text] of wrong) { const u = of(x); assert.equal(u.length, 1, JSON.stringify([x, u])); assert.equal(u[0][1], at, JSON.stringify(x)); assert.match(u[0][2], text); assert.notEqual(u[0][0], 'unsupported'); }
+  for (const x of [{ required: ['id'], properties: id }, { required: [] }, { dependencies: { x: ['id'], y: str } }, { dependencies: { x: true } }, { examples: [{ dependencies: { x: gone } }], default: { type: 'bogus' }, const: { required: [null] }, enum: [{ type: 5 }] },
+    { properties: { $ref: str, type: { type: 'integer' }, required: str } }, { 'x-мой': { type: 'bogus' } }, { items: true }, { additionalProperties: {} }, { незнакомое: 5 }]) assert.deepEqual(of(x), [], JSON.stringify(x));
+  // ошибка видна при свободном получателе, при раннем расхождении и при подходящем варианте; исправный маршрут того же файла цел
+  const bad = { type: 'object', properties: { x: { type: 'bogus' } } };
+  for (const b of [{}, str, { type: 'object' }]) { const x = between(external(bad), receiver(b)); assert.deepEqual([x.routes.filter(r => r.status === 'ok').length, x.unchecked.map(u => u.operation)], [0, ['sendA']], JSON.stringify(b)); }
+  // конверт: узнаётся по-прежнему, а его поля могут называться как угодно
+  const short = (required: any) => ({ type: 'object', required, properties: { data: { type: 'integer' } } });
+  assert.deepEqual(between(external({ type: 'integer' }), receiver(short(['data']))).routes[0].problems, ['приходят только данные, а получатель ждёт конверт: format: data у получателя или format: envelope у отправителя']);
+  assert.deepEqual(between(external({ type: 'integer' }), receiver(short({ includes: 1 }))).unchecked.map(u => u.at.split('/').at(-1)), ['required']);
+  // заголовки — тоже схема; пределы видны
+  const head = external(str, {}, d => { const m = Object.values<any>(d.channels.a.messages)[0]; m.headers = { type: 'object', properties: 5 }; });
+  assert.deepEqual(eventRoutes([{ service: 'a', doc: head }]).unchecked.map(u => u.text), ['properties — не объект, а number 5']);
+  let deep: any = str; for (let i = 0; i < 150; i++) deep = { type: 'object', properties: { a: deep } };
+  assert.deepEqual([between(external(deep), receiver(deep)).routes, between(external(deep), receiver(deep)).unchecked.map(u => u.reason)], [[], ['limit']]);
 });
 
 test('порча контракта в любом месте — всегда ответ, а не исключение (R3 плана 1.70)', () => {
@@ -483,6 +561,16 @@ test('команда routes: код выхода, код диагностики,
     assert.equal(validate(w.d) as boolean, true, JSON.stringify(validate.errors));
     assert.deepEqual([w.status, w.d.diagnostics.map((x: any) => [x.code, x.severity, x.location.file]), w.d.result.wasUnchecked.length, w.d.result.upgrades.map((u: any) => u.order)], [0, [['routes.was-unchecked', 'warning', f]], 1, ['unknown']]);
   }
+  // повреждённый required (R4 плана 1.78): публичная команда — один документ, место названо, соседний маршрут цел; тот же файл прежним контрактом — предупреждение
+  const torn = file('required.json', hurt(d => { d.channels.a.messages.Broken = { payload: { type: 'object', required: { includes: 1 }, properties: { data: { type: 'integer' } } } }; d.operations.op.messages = [{ $ref: '#/channels/a/messages/Broken' }]; }));
+  for (const json of [true, false]) {
+    const raw = spawnSync(process.execPath, [new URL('../bin/specscript.ts', import.meta.url).pathname, 'routes', torn, ...(json ? ['--json'] : [])], { cwd: LAB, encoding: 'utf8' });
+    assert.deepEqual([raw.status, raw.stderr], [1, '']);
+    assert.match(raw.stdout, /op, сообщение Broken — #\/channels\/a\/messages\/Broken\/payload\/required: required — не список, а объект/);
+    if (json) { const d = JSON.parse(raw.stdout); assert.equal(d.ok, false); assert.ok(d.diagnostics.every((x: any) => x.code === 'routes.unchecked')); }
+  }
+  const before = run(next, '--was', was, '--was', torn).d;
+  assert.equal(before.command, 'routes');
   assert.match(run(next, '--was', was, '--was', was).d.diagnostics[0].message, /прежний контракт registry уже задан/);
   for (const [arg, want] of [[join(dir, 'none.json'), /нет файла/], [dir, /нет контракта событий/], [file('x.json', '{'), /x\.json/], [file('y.json', {}), /не контракт AsyncAPI/], [file('v2.json', { asyncapi: '2.6.0', channels: {}, operations: {} }), /AsyncAPI 2\.6\.0 не читается/], [file('l.json', { asyncapi: '3.0.0', channels: [], operations: {} }), /не контракт AsyncAPI/], [file('n.json', 'null'), /не контракт AsyncAPI/], [LAB, /два сервиса с именем lab/], ['--what', /неизвестный аргумент/]] as const) {
     const r = run(arg);
