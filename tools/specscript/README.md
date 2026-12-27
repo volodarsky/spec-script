@@ -114,6 +114,7 @@ specscript seed <файл> --write <имя>  # начальные строки �
 specscript vendor-runtime        # рантайм Go — копией в go/third_party/specscript: сборка сервиса без node_modules (--off — обратно)
 specscript render                # читаемый вид: out/README.md → model.md, scenarios.md, schema.md, api.md, processes.md; при render.html — и out/html/
 specscript render --services <отчёт> [--report-dir <каталог>]  # копия книги с доставкой между сервисами на странице процессов (docs/e2e.md)
+specscript render --cost <отчёт explain | каталог> [--report-dir <каталог>]  # копия книги с запросами SQL у команд, из замеров explain --scenario
 specscript render --matrix <каталог> [--report-dir <каталог>]  # ещё и копия книги с отметками прогонов e2e на схемах статусов и таблиц (docs/e2e.md)
 specscript coverage --conditions [--operation X.Y] [--role R] [--missing] [--base ревизия] [--json]  # исходы условий и их частей
 specscript coverage --mcdc [--operation X.Y] [--role R] [--missing] [--matrix каталог] [--json]  # какая часть условия сама меняет его итог
@@ -234,6 +235,8 @@ npx specscript explain Visit.Complete --scenario visit/complete --postgres --was
 ```
 
 Запросов SQL стало больше — `explain.cost-grew` и код 1: названы таблица, место модели, сколько было и сколько стало. Строки, память, размер ответа и время показаны, но ошибкой не считаются: время и память зависят от машины. Изменились данные сценария, образец или код ответа — `explain.baseline`: такие замеры не сравнить, снимите базу заново. Изменился `profile.yaml` — сравнение идёт, но об этом сказано (с 1.88.1): настройки хранения тоже меняют число запросов. Рост нужен — тоже снимите её заново, и разница будет видна в коммите.
+
+Тот же отчёт можно открыть в книге (с 1.89.0): `npx specscript render --cost perf` запишет `perf/book/model.html`, где в разделе команды «Транзакция и таблицы» перечислены запросы этого сценария.
 
 **Что зависит от суммы оплаты?** В `impact` каждый путь идёт от поля к зависимой операции. В `result.affected` есть `path` и `via`: чтение (`reads`), запись (`writes`), вызов предыдущей команды (`calls`). Учитываются выражения CEL, вычисляемые поля, инварианты, выборки и сводки, создание агрегатов, `invokes` и `invokesEach`. Например, `Invoice.paid` читают и записывают `Pay` и `PayByInsurance` (9 и 6 сценариев), а `Visit.Complete` задаёт начальное значение при создании счёта. Это возможные зависимости по модели. Сценарий может получить отказ ещё до чтения поля; произвольный код `impl/` анализу не виден.
 

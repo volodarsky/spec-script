@@ -366,6 +366,19 @@ stateDiagram-v2
 - **Примеры:** [Добавить значение справочника — код задаёт сотрудник](scenarios.md#sc-dict-create)
 - **Отказы:** [Такой код уже есть — отказ](scenarios.md#sc-dict-create-dup) (AlreadyExists) · [Код не по формату — отказ](scenarios.md#sc-dict-bad-code) (DictionaryCodeInvalid)
 
+<details class="check-examples op-tables" id="op-tables-casetype-createcasetype"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>dict_case_type</code> — пишет</summary>
+
+- пишет: [`code`](schema.md#t-dict_case_type "erc-dict_case_type-code"), [`is_active`](schema.md#t-dict_case_type "erc-dict_case_type-is_active"), [`title`](schema.md#t-dict_case_type "erc-dict_case_type-title"), [`sort_order`](schema.md#t-dict_case_type "erc-dict_case_type-sort_order"), [`description`](schema.md#t-dict_case_type "erc-dict_case_type-description"), [`valid_from`](schema.md#t-dict_case_type "erc-dict_case_type-valid_from"), [`valid_to`](schema.md#t-dict_case_type "erc-dict_case_type-valid_to"), [`region`](schema.md#t-dict_case_type "erc-dict_case_type-region")
+- [вся таблица](schema.md#t-dict_case_type)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -417,6 +430,21 @@ stateDiagram-v2
 - **Примеры:** [Изменить значение (и неактивное тоже)](scenarios.md#sc-dict-update)
 - **Отказы:** [«Действует по» раньше «действует с» — отказ](scenarios.md#sc-dict-bad-period) (DictionaryPeriodInvalid)
 
+<details class="check-examples op-tables" id="op-tables-casetype-updatecasetype"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** CaseType
+
+<details><summary><code>dict_case_type</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_case_type "erc-dict_case_type-is_active"), [`title`](schema.md#t-dict_case_type "erc-dict_case_type-title"), [`sort_order`](schema.md#t-dict_case_type "erc-dict_case_type-sort_order"), [`description`](schema.md#t-dict_case_type "erc-dict_case_type-description"), [`valid_from`](schema.md#t-dict_case_type "erc-dict_case_type-valid_from"), [`valid_to`](schema.md#t-dict_case_type "erc-dict_case_type-valid_to"), [`region`](schema.md#t-dict_case_type "erc-dict_case_type-region")
+- [вся таблица](schema.md#t-dict_case_type)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -460,6 +488,21 @@ stateDiagram-v2
    - переходы: [действует → не действует](#casetype-states "fsm-CaseType-edge-1"), [не действует → действует](#casetype-states "fsm-CaseType-edge-2")
    - колонки: [`dict_case_type.is_active`](schema.md#t-dict_case_type "erc-dict_case_type-is_active")
 - **Примеры:** [Сделать неактивным](scenarios.md#sc-dict-deactivate)
+
+<details class="check-examples op-tables" id="op-tables-casetype-setcasetypeactive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** CaseType
+
+<details><summary><code>dict_case_type</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_case_type "erc-dict_case_type-is_active")
+- [вся таблица](schema.md#t-dict_case_type)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
 
@@ -579,6 +622,37 @@ stateDiagram-v2
 - **Примеры:** [Создать подразделение](scenarios.md#sc-unit-create) · [Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)](scenarios.md#sc-unit-create-attach)
 - **Отказы:** [Заявки нет — отдел не создаётся](scenarios.md#sc-unit-create-no-case) (NotFound) · [Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)](scenarios.md#sc-unit-create-empty-case) (InvalidInput) · [Заявка закрыта — вызванная команда отказывает, отдел не создаётся](scenarios.md#sc-unit-create-closed-case) (CaseNotOpen)
 
+<details class="check-examples op-tables" id="op-tables-unit-createunit"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка (`kase`) → Unit (`kase.added`, разделяемо)
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`unit_id`](schema.md#t-kno_case "erc-kno_case-unit_id") → `unit`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>unit</code> — запирает разделяемо, пишет</summary>
+
+- пишет: [`id`](schema.md#t-unit "erc-unit-id"), [`status`](schema.md#t-unit "erc-unit-status"), [`name`](schema.md#t-unit "erc-unit-name")
+- [вся таблица](schema.md#t-unit)
+
+</details>
+
+<details><summary><code>case_unit_ids</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value")
+- ссылается: [`case_id`](schema.md#t-case_unit_ids "erc-case_unit_ids-case_id") → `kno_case`, [`value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value") → `unit`
+- [вся таблица](schema.md#t-case_unit_ids)
+
+</details>
+
+</details>
+
 <a id="unit-fields"></a>
 
 ### 2.4. Поля
@@ -662,6 +736,19 @@ stateDiagram-v2
    - переходы: [создание → Active](#staff-states "fsm-Staff-create-0")
    - колонки: [`staff.name`](schema.md#t-staff "erc-staff-name"), [`staff.status`](schema.md#t-staff "erc-staff-status")
 - **Примеры:** [Сотрудник — ключ задаёт фабрика (табельный номер)](scenarios.md#sc-key-staff-create)
+
+<details class="check-examples op-tables" id="op-tables-staff-createstaff"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>staff</code> — пишет</summary>
+
+- пишет: [`employee_id`](schema.md#t-staff "erc-staff-employee_id"), [`status`](schema.md#t-staff "erc-staff-status"), [`name`](schema.md#t-staff "erc-staff-name")
+- [вся таблица](schema.md#t-staff)
+
+</details>
+
+</details>
 
 <a id="staff-fields"></a>
 
@@ -749,6 +836,27 @@ stateDiagram-v2
    - колонки: [`board.name`](schema.md#t-board "erc-board-name"), [`board_member.staff_id`](schema.md#t-board_member "erc-board_member-staff_id"), [`board_member.staff_id`](schema.md#t-board_member "erc-board_member-staff_id"), [`board.status`](schema.md#t-board "erc-board-status")
 - **Примеры:** [Совет — UUID выдаёт код](scenarios.md#sc-key-board-create)
 
+<details class="check-examples op-tables" id="op-tables-board-createboard"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>board</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-board "erc-board-id"), [`status`](schema.md#t-board "erc-board-status"), [`name`](schema.md#t-board "erc-board-name")
+- [вся таблица](schema.md#t-board)
+
+</details>
+
+<details><summary><code>board_member</code> — пишет</summary>
+
+- пишет: [`staff_id`](schema.md#t-board_member "erc-board_member-staff_id")
+- ссылается: [`board_id`](schema.md#t-board_member "erc-board_member-board_id") → `board`
+- [вся таблица](schema.md#t-board_member)
+
+</details>
+
+</details>
+
 <a id="addexpert"></a>
 
 #### AddExpert
@@ -760,6 +868,29 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`board_member.staff_id`](schema.md#t-board_member "erc-board_member-staff_id")
 - **Примеры:** [Эксперт совета — ссылка на сотрудника в членстве; сотрудника из образца нет в given](scenarios.md#sc-key-board-add-expert)
+
+<details class="check-examples op-tables" id="op-tables-board-addexpert"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Board
+
+<details><summary><code>board</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-board "erc-board-status")
+- [вся таблица](schema.md#t-board)
+
+</details>
+
+<details><summary><code>board_member</code> — пишет</summary>
+
+- пишет: [`staff_id`](schema.md#t-board_member "erc-board_member-staff_id")
+- ссылается: [`board_id`](schema.md#t-board_member "erc-board_member-board_id") → `board`
+- [вся таблица](schema.md#t-board_member)
+
+</details>
+
+</details>
 
 <a id="board-views"></a>
 
@@ -879,6 +1010,21 @@ stateDiagram-v2
    - колонки: [`kno_case.review_note`](schema.md#t-kno_case "erc-kno_case-review_note"), [`kno_case.review_status`](schema.md#t-kno_case "erc-kno_case-review_status")
 - **Примеры:** [Завершить проверку](scenarios.md#sc-l66-finish-review)
 
+<details class="check-examples op-tables" id="op-tables-review-finishreview"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Review
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`review_status`](schema.md#t-kno_case "erc-kno_case-review_status"), [`review_note`](schema.md#t-kno_case "erc-kno_case-review_note")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
+
 <a id="rescore"></a>
 
 #### Rescore
@@ -891,6 +1037,21 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`kno_case.review_score`](schema.md#t-kno_case "erc-kno_case-review_score")
 - **Примеры:** [Переоценить проверку](scenarios.md#sc-l66-rescore)
+
+<details class="check-examples op-tables" id="op-tables-review-rescore"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Review
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`review_status`](schema.md#t-kno_case "erc-kno_case-review_status"), [`review_score`](schema.md#t-kno_case "erc-kno_case-review_score")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
 
 <a id="review-views"></a>
 
@@ -1055,6 +1216,21 @@ stateDiagram-v2
    - колонки: [`task.attrs`](schema.md#t-task "erc-task-attrs")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-task-annotate"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Task
+
+<details><summary><code>task</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-task "erc-task-status"), [`attrs`](schema.md#t-task "erc-task-attrs")
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
+
 <a id="finish"></a>
 
 #### Finish
@@ -1069,6 +1245,30 @@ stateDiagram-v2
    - колонки: [`task.status`](schema.md#t-task "erc-task-status")
 - **Примеры:** [Завершить подзадачу открытой заявки](scenarios.md#sc-finish-ok) · [(проверка инструмента) нечисловой id отклоняется](scenarios.md#sc-given-bad-id) · [Заявка ссылается на подзадачу, подзадача — на заявку](scenarios.md#sc-l34-cycle) · [Две подзадачи одной заявки, сама заявка — после них](scenarios.md#sc-l34-dangling-then-given) · [Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)](scenarios.md#sc-key-case-refs) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3](scenarios.md#sc-l112-case-flow.3) · [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1](scenarios.md#sc-l113-flow-guarantees.1)
 - **Отказы:** [Заявка закрыта — отказ](scenarios.md#sc-finish-closed) (CaseNotOpen)
+
+<details class="check-examples op-tables" id="op-tables-task-finish"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Task
+
+<details><summary><code>task</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-task "erc-task-status")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+<details><summary><code>kno_case</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -1110,6 +1310,21 @@ stateDiagram-v2
    - переходы: [New → Cancelled](#task-states "fsm-Task-edge-1")
    - колонки: [`task.status`](schema.md#t-task "erc-task-status")
 - **Примеры:** [Подзадача ссылается на заявку, которой нет в given](scenarios.md#sc-l34-dangling)
+
+<details class="check-examples op-tables" id="op-tables-task-cancel"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Task
+
+<details><summary><code>task</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-task "erc-task-status")
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
 
 <a id="task-views"></a>
 
@@ -1265,6 +1480,39 @@ stateDiagram-v2
 - **Примеры:** [Открыть заявку — id выдаёт код (UUID)](scenarios.md#sc-open-ok) · [Номера заявок из given заняты — новая получает следующий](scenarios.md#sc-l34-number-next) · [Повтор — фабрика создаёт связь, если указано предыдущее обращение](scenarios.md#sc-l36-repeat) · [Без предыдущего обращения связи нет](scenarios.md#sc-l36-no-repeat)
 - **Отказы:** [Такая заявка подразделения уже есть — отказ (длинное имя индекса)](scenarios.md#sc-l34-duplicate) (DuplicateCase)
 
+<details class="check-examples op-tables" id="op-tables-case-open"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Не повторяется:** `number` у «Заявка» — иначе `CaseNotOpen`
+- **Не повторяется:** `title` + `inChannel` + `kind` + `unitId` у «Заявка» — иначе `DuplicateCase`
+- **Не повторяется:** `childCaseId` + `parentCaseId` у «Link» — иначе `LinkExists`
+
+<details><summary><code>kno_case</code> — пишет</summary>
+
+- пишет: [`external_uuid`](schema.md#t-kno_case "erc-kno_case-external_uuid"), [`number`](schema.md#t-kno_case "erc-kno_case-number"), [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`title`](schema.md#t-kno_case "erc-kno_case-title"), [`unit_id`](schema.md#t-kno_case "erc-kno_case-unit_id"), [`tags`](schema.md#t-kno_case "erc-kno_case-tags"), [`previous_id`](schema.md#t-kno_case "erc-kno_case-previous_id"), [`extra`](schema.md#t-kno_case "erc-kno_case-extra"), [`kind`](schema.md#t-kno_case "erc-kno_case-kind"), [`in_channel`](schema.md#t-kno_case "erc-kno_case-in_channel")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>case_unit_ids</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value")
+- ссылается: [`case_id`](schema.md#t-case_unit_ids "erc-case_unit_ids-case_id") → `kno_case`
+- [вся таблица](schema.md#t-case_unit_ids)
+
+</details>
+
+<details><summary><code>link</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-link "erc-link-id"), [`status`](schema.md#t-link "erc-link-status"), [`child_case_id`](schema.md#t-link "erc-link-child_case_id"), [`parent_case_id`](schema.md#t-link "erc-link-parent_case_id")
+- ссылается: [`child_case_id`](schema.md#t-link "erc-link-child_case_id") → `kno_case`, [`parent_case_id`](schema.md#t-link "erc-link-parent_case_id") → `kno_case`
+- [вся таблица](schema.md#t-link)
+
+</details>
+
+</details>
+
 <a id="addtask"></a>
 
 #### AddTask
@@ -1277,6 +1525,30 @@ stateDiagram-v2
 - **События:** [TaskAdded](#taskadded) (о созданном).
 - **Примеры:** [Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID](scenarios.md#sc-add-task-ok) · [(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)](scenarios.md#sc-l77-add-task-urgent) · [Подзадача получает тип заявки — значения справочника в given нет](scenarios.md#sc-l35-dict-copy) · [Срок подзадачи — конец дня по Москве, а не дата из параметра](scenarios.md#sc-l46-create-set) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1](scenarios.md#sc-l112-case-flow.1)
 
+<details class="check-examples op-tables" id="op-tables-case-addtask"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`case_type_code`](schema.md#t-task "erc-task-case_type_code"), [`due_on`](schema.md#t-task "erc-task-due_on")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
+
 <a id="addtasktaken"></a>
 
 #### AddTaskTaken
@@ -1288,6 +1560,30 @@ stateDiagram-v2
 - **Меняет:** создаёт: task в статусе «New» (ссылка `caseId`; `note` ← *note*, `срок` ← endOfDay(*dueOn*)).
 - **События:** [TaskAdded](#taskadded) (о созданном), [TaskTaken](#tasktaken) (о созданном).
 - **Примеры:** [Подзадачу сразу взяли — уведомление о ней не отправляется](scenarios.md#sc-l72-add-task-taken)
+
+<details class="check-examples op-tables" id="op-tables-case-addtasktaken"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`due_on`](schema.md#t-task "erc-task-due_on")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
 
 <a id="remark"></a>
 
@@ -1304,6 +1600,31 @@ stateDiagram-v2
 - **Где это видно:**
    - код вне модели (указан в `profile.yaml`): `go/impl/effects.go` — порт вызывается, данные не меняются
 - **Примеры:** [Срочное замечание создаёт подзадачу](scenarios.md#sc-l46-remark-urgent) · [Обычное замечание — без подзадачи](scenarios.md#sc-l46-remark-plain)
+
+<details class="check-examples op-tables" id="op-tables-case-remark"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+- **По модели не видно:** эффект impl/
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`due_on`](schema.md#t-task "erc-task-due_on")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Исходы условий · 2</summary>
 
@@ -1332,6 +1653,31 @@ stateDiagram-v2
    - колонки: [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra"), [`kno_case.status`](schema.md#t-kno_case "erc-kno_case-status")
 - **Примеры:** [Закрыть — новые подзадачи отменяются; момент закрытия — время команды](scenarios.md#sc-close-ok) · [Момент закрытия — время команды (в поясе сценария)](scenarios.md#sc-time-close-at) · [(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи](scenarios.md#sc-l113-close-guarantees) · [(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5](scenarios.md#sc-l112-case-flow.5) · [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2](scenarios.md#sc-l113-flow-guarantees.2)
 - **Отказы:** [Предыдущая заявка открыта — отказ](scenarios.md#sc-close-previous-open) (CaseNotOpen) · [(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3](scenarios.md#sc-l113-flow-guarantees.3) (RecordClosed)
+
+<details class="check-examples op-tables" id="op-tables-case-close"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка → Task (`tasks`, каждая из списка)
+
+<details><summary><code>kno_case</code> — запирает, пишет, читает без блокировки</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`extra`](schema.md#t-kno_case "erc-kno_case-extra")
+- читает без блокировки: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-task "erc-task-status")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -1373,6 +1719,30 @@ stateDiagram-v2
 - **События:** [TaskAdded](#taskadded) (о созданном).
 - **Примеры:** [Работа и её проверка — проверка ссылается на работу, созданную в той же ветке](scenarios.md#sc-l51-plan)
 
+<details class="check-examples op-tables" id="op-tables-case-plan"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`due_on`](schema.md#t-task "erc-task-due_on"), [`parent_task_id`](schema.md#t-task "erc-task-parent_task_id")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
+
 <a id="fork"></a>
 
 #### Fork
@@ -1382,6 +1752,39 @@ stateDiagram-v2
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** создаёт: task в статусе «New» (ссылка `caseId`; `note` ← «ответвление», `срок` ← endOfDay(date(now))); создаёт: link в статусе «Active» (`childCaseId` ← `id`, `parentCaseId` ← `previousId`) — если `previousId` указан.
 - **Примеры:** [Два @creates — создаются оба, по порядку](scenarios.md#sc-l59-fork)
+
+<details class="check-examples op-tables" id="op-tables-case-fork"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+- **Не повторяется:** `childCaseId` + `parentCaseId` у «Link» — иначе `LinkExists`
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`due_on`](schema.md#t-task "erc-task-due_on")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+<details><summary><code>link</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-link "erc-link-id"), [`status`](schema.md#t-link "erc-link-status"), [`child_case_id`](schema.md#t-link "erc-link-child_case_id"), [`parent_case_id`](schema.md#t-link "erc-link-parent_case_id")
+- ссылается: [`child_case_id`](schema.md#t-link "erc-link-child_case_id") → `kno_case`, [`parent_case_id`](schema.md#t-link "erc-link-parent_case_id") → `kno_case`
+- [вся таблица](schema.md#t-link)
+
+</details>
+
+</details>
 
 <a id="startreview"></a>
 
@@ -1394,6 +1797,22 @@ stateDiagram-v2
 - **Меняет:** создаёт: review в статусе «Open» (ссылка `caseId`; `оценка` ← *score*, `начата` ← date(now)).
 - **Примеры:** [Проверка заявки — одна на заявку](scenarios.md#sc-l66-start-review)
 - **Отказы:** [Вторую проверку той же заявки не начать](scenarios.md#sc-l66-start-review-twice) (ReviewExists)
+
+<details class="check-examples op-tables" id="op-tables-case-startreview"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+- **Не повторяется:** `caseId` у «Review» — иначе `ReviewExists`
+
+<details><summary><code>kno_case</code> — запирает, создаёт запись</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`review_id`](schema.md#t-kno_case "erc-kno_case-review_id"), [`review_status`](schema.md#t-kno_case "erc-kno_case-review_status"), [`id`](schema.md#t-kno_case "erc-kno_case-id"), [`review_score`](schema.md#t-kno_case "erc-kno_case-review_score"), [`review_started_on`](schema.md#t-kno_case "erc-kno_case-review_started_on")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
 
 <a id="requestextension"></a>
 
@@ -1410,6 +1829,21 @@ stateDiagram-v2
    - колонки: [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra")
 - **Примеры:** [Продление — за рабочий день до срока; срок +10 рабочих дней](scenarios.md#sc-l61-extension)
 - **Отказы:** [В последний рабочий день продлить нельзя](scenarios.md#sc-l61-extension-late) (ExtensionTooLate)
+
+<details class="check-examples op-tables" id="op-tables-case-requestextension"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`extra`](schema.md#t-kno_case "erc-kno_case-extra")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -1451,6 +1885,30 @@ stateDiagram-v2
 - **Примеры:** [Вид заявки — только на уровень не ниже (уровни из справочника)](scenarios.md#sc-l50-kind-up) · [Уровень, изменённый администратором, действует в правилах](scenarios.md#sc-l50-kind-edited-level)
 - **Отказы:** [Ниже по уровню — нельзя](scenarios.md#sc-l50-kind-down) (KindLevelDown)
 
+<details class="check-examples op-tables" id="op-tables-case-setkind"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+- **Не повторяется:** `title` + `inChannel` + `kind` + `unitId` у «Заявка» — иначе `DuplicateCase`
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`kind`](schema.md#t-kno_case "erc-kno_case-kind")
+- ссылается: [`kind`](schema.md#t-kno_case "erc-kno_case-kind") → `dict_case_kind`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>dict_case_kind</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`level`](schema.md#t-dict_case_kind "erc-dict_case_kind-level")
+- [вся таблица](schema.md#t-dict_case_kind)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -1490,6 +1948,22 @@ stateDiagram-v2
 - **Примеры:** [Каналы ответа — список значений, по порядку](scenarios.md#sc-l48-channels)
 - **Отказы:** [Внешнее правило по всей заявке не выполнено — отказ](scenarios.md#sc-l55-fields-missing) (FieldsMissing)
 
+<details class="check-examples op-tables" id="op-tables-case-setchannels"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+- **По модели не видно:** внешнее правило fieldsFilled
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`out_channels`](schema.md#t-kno_case "erc-kno_case-out_channels")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -1524,6 +1998,39 @@ stateDiagram-v2
    2. иначе → статус не меняется: создаёт: task в статусе «New» (ссылка `caseId`; `note` ← «эскалация», `срок` ← endOfDay(date(now))); события: [TaskAdded](#taskadded) (о созданном)
 - **Примеры:** [Эскалация связанной заявки — подзадача и связь с прежней](scenarios.md#sc-l49-escalate-linked) · [Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)](scenarios.md#sc-l49-escalate)
 
+<details class="check-examples op-tables" id="op-tables-case-escalate"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+- **Не повторяется:** `childCaseId` + `parentCaseId` у «Link» — иначе `LinkExists`
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`due_on`](schema.md#t-task "erc-task-due_on")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+<details><summary><code>link</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-link "erc-link-id"), [`status`](schema.md#t-link "erc-link-status"), [`child_case_id`](schema.md#t-link "erc-link-child_case_id"), [`parent_case_id`](schema.md#t-link "erc-link-parent_case_id")
+- ссылается: [`child_case_id`](schema.md#t-link "erc-link-child_case_id") → `kno_case`, [`parent_case_id`](schema.md#t-link "erc-link-parent_case_id") → `kno_case`
+- [вся таблица](schema.md#t-link)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Исходы условий · 2</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
@@ -1546,6 +2053,39 @@ stateDiagram-v2
 - **События:** [TaskAdded](#taskadded) (о созданном).
 - **Примеры:** [Список созданных — подзадача и связь, по порядку](scenarios.md#sc-l49-split-linked) · [Список созданных — связь по условию не создаётся](scenarios.md#sc-l49-split)
 
+<details class="check-examples op-tables" id="op-tables-case-split"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+- **Не повторяется:** `childCaseId` + `parentCaseId` у «Link» — иначе `LinkExists`
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`due_on`](schema.md#t-task "erc-task-due_on")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+<details><summary><code>link</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-link "erc-link-id"), [`status`](schema.md#t-link "erc-link-status"), [`child_case_id`](schema.md#t-link "erc-link-child_case_id"), [`parent_case_id`](schema.md#t-link "erc-link-parent_case_id")
+- ссылается: [`child_case_id`](schema.md#t-link "erc-link-child_case_id") → `kno_case`, [`parent_case_id`](schema.md#t-link "erc-link-parent_case_id") → `kno_case`
+- [вся таблица](schema.md#t-link)
+
+</details>
+
+</details>
+
 <a id="archive"></a>
 
 #### Archive
@@ -1560,6 +2100,21 @@ stateDiagram-v2
    - колонки: [`kno_case.archived_at`](schema.md#t-kno_case "erc-kno_case-archived_at"), [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra")
 - **Примеры:** [Закрытую больше 30 дней назад заявку можно перенести в архив](scenarios.md#sc-l47-archive)
 - **Отказы:** [Открытую заявку в архив не перенести](scenarios.md#sc-l47-archive-open) (CaseNotClosed) · [Раньше 30 дней после закрытия — в архив нельзя](scenarios.md#sc-l47-too-early) (TooEarlyToArchive)
+
+<details class="check-examples op-tables" id="op-tables-case-archive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`archived_at`](schema.md#t-kno_case "erc-kno_case-archived_at"), [`extra`](schema.md#t-kno_case "erc-kno_case-extra")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -1598,6 +2153,21 @@ stateDiagram-v2
    - колонки: [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra")
 - **Примеры:** [Срок — конец дня через 15 дней по Москве](scenarios.md#sc-time-deadline)
 
+<details class="check-examples op-tables" id="op-tables-case-setdeadline"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`extra`](schema.md#t-kno_case "erc-kno_case-extra")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
+
 <a id="updateextra"></a>
 
 #### UpdateExtra
@@ -1613,6 +2183,22 @@ stateDiagram-v2
    - колонки: [`kno_case.extra`](schema.md#t-kno_case "erc-kno_case-extra")
 - **Примеры:** [Настраиваемые поля — слияние, null удаляет ключ](scenarios.md#sc-extra-update)
 - **Отказы:** [Профиль полей не выполнен — отказ (заглушка внешнего правила)](scenarios.md#sc-extra-invalid) (ExtraInvalid) · [Настраиваемое поле с ключом, занятым полем модели, — отказ](scenarios.md#sc-l56-extra-reserved) (InvalidInput)
+
+<details class="check-examples op-tables" id="op-tables-case-updateextra"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+- **По модели не видно:** внешнее правило extraValid
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`extra`](schema.md#t-kno_case "erc-kno_case-extra")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -1649,6 +2235,31 @@ stateDiagram-v2
    - колонки: [`kno_case.title`](schema.md#t-kno_case "erc-kno_case-title")
 - **Примеры:** [Новое название — в заявку, прежнее — в заметки подзадач (всё по состоянию до команды)](scenarios.md#sc-l57-retitle)
 
+<details class="check-examples op-tables" id="op-tables-case-retitle"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка → Task (`tasks`, каждая из списка)
+- **Не повторяется:** `title` + `inChannel` + `kind` + `unitId` у «Заявка» — иначе `DuplicateCase`
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`title`](schema.md#t-kno_case "erc-kno_case-title")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-task "erc-task-status"), [`attrs`](schema.md#t-task "erc-task-attrs")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
+
 <a id="takecase"></a>
 
 #### TakeCase
@@ -1660,6 +2271,21 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`kno_case.owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
 - **Примеры:** [Участник берёт заявку себе — сотрудника нет в given](scenarios.md#sc-l44-take)
+
+<details class="check-examples op-tables" id="op-tables-case-takecase"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
 
 <a id="openwithtasks"></a>
 
@@ -1677,6 +2303,38 @@ stateDiagram-v2
    - колонки: [`kno_case.title`](schema.md#t-kno_case "erc-kno_case-title"), [`case_unit_ids.value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value"), [`kno_case.tags`](schema.md#t-kno_case "erc-kno_case-tags"), [`kno_case.kind`](schema.md#t-kno_case "erc-kno_case-kind"), [`kno_case.in_channel`](schema.md#t-kno_case "erc-kno_case-in_channel"), [`kno_case.status`](schema.md#t-kno_case "erc-kno_case-status")
 - **Примеры:** [Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)](scenarios.md#sc-with-tasks-ok) · [Пустой список — только заявка](scenarios.md#sc-with-tasks-none)
 
+<details class="check-examples op-tables" id="op-tables-case-openwithtasks"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Не повторяется:** `number` у «Заявка» — иначе `CaseNotOpen`
+
+<details><summary><code>kno_case</code> — пишет</summary>
+
+- пишет: [`external_uuid`](schema.md#t-kno_case "erc-kno_case-external_uuid"), [`number`](schema.md#t-kno_case "erc-kno_case-number"), [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`title`](schema.md#t-kno_case "erc-kno_case-title"), [`tags`](schema.md#t-kno_case "erc-kno_case-tags"), [`kind`](schema.md#t-kno_case "erc-kno_case-kind"), [`in_channel`](schema.md#t-kno_case "erc-kno_case-in_channel")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>case_unit_ids</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value")
+- ссылается: [`case_id`](schema.md#t-case_unit_ids "erc-case_unit_ids-case_id") → `kno_case`
+- [вся таблица](schema.md#t-case_unit_ids)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`due_on`](schema.md#t-task "erc-task-due_on")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
+
 <a id="plantasks"></a>
 
 #### PlanTasks
@@ -1692,6 +2350,30 @@ stateDiagram-v2
 - **Примеры:** [Подзадачи списком](scenarios.md#sc-plan-tasks-ok)
 - **Отказы:** [К закрытой заявке подзадачи не добавить](scenarios.md#sc-plan-tasks-closed) (CaseNotOpen)
 
+<details class="check-examples op-tables" id="op-tables-case-plantasks"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`due_on`](schema.md#t-task "erc-task-due_on")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
+
 <a id="repeattasks"></a>
 
 #### RepeatTasks
@@ -1706,6 +2388,31 @@ stateDiagram-v2
 - **События:** [TaskAdded](#taskadded) (о созданном).
 - **Примеры:** [Повторяются только выполненные подзадачи](scenarios.md#sc-repeat-tasks-ok)
 - **Отказы:** [У закрытой заявки повторять нельзя](scenarios.md#sc-repeat-tasks-closed) (CaseNotOpen)
+
+<details class="check-examples op-tables" id="op-tables-case-repeattasks"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`last_task_id`](schema.md#t-kno_case "erc-kno_case-last_task_id") → `task`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>task</code> — создаёт запись, читает без блокировки</summary>
+
+- пишет: [`id`](schema.md#t-task "erc-task-id"), [`status`](schema.md#t-task "erc-task-status"), [`case_id`](schema.md#t-task "erc-task-case_id"), [`attrs`](schema.md#t-task "erc-task-attrs"), [`due_on`](schema.md#t-task "erc-task-due_on"), [`parent_task_id`](schema.md#t-task "erc-task-parent_task_id")
+- читает без блокировки: [`case_id`](schema.md#t-task "erc-task-case_id")
+- ссылается: [`case_id`](schema.md#t-task "erc-task-case_id") → `kno_case`, [`review_id`](schema.md#t-task "erc-task-review_id") → `kno_case`
+- [вся таблица](schema.md#t-task)
+
+</details>
+
+</details>
 
 <a id="releasecase"></a>
 
@@ -1723,6 +2430,21 @@ stateDiagram-v2
    - колонки: [`kno_case.owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
 - **Примеры:** [Сотрудник отказывается от своей заявки](scenarios.md#sc-release-own)
 - **Отказы:** [Своя закрытая заявка — отказ по статусу](scenarios.md#sc-release-own-closed) (CaseNotOpen) · [Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)](scenarios.md#sc-release-foreign-closed) (NotYourCase)
+
+<details class="check-examples op-tables" id="op-tables-case-releasecase"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -1766,6 +2488,36 @@ stateDiagram-v2
    - колонки: [`case_unit_ids.value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-case-attachunit"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка → Unit (`added`, разделяемо)
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status")
+- ссылается: [`unit_id`](schema.md#t-kno_case "erc-kno_case-unit_id") → `unit`
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+<details><summary><code>unit</code> — запирает разделяемо</summary>
+
+- [вся таблица](schema.md#t-unit)
+
+</details>
+
+<details><summary><code>case_unit_ids</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value")
+- ссылается: [`case_id`](schema.md#t-case_unit_ids "erc-case_unit_ids-case_id") → `kno_case`, [`value`](schema.md#t-case_unit_ids "erc-case_unit_ids-value") → `unit`
+- [вся таблица](schema.md#t-case_unit_ids)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -1799,6 +2551,21 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`kno_case.owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
 - **Примеры:** [Отдать заявку сотруднику из параметра — его нет в given](scenarios.md#sc-l44-give)
+
+<details class="check-examples op-tables" id="op-tables-case-givecase"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Заявка
+
+<details><summary><code>kno_case</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-kno_case "erc-kno_case-status"), [`owner_id`](schema.md#t-kno_case "erc-kno_case-owner_id")
+- [вся таблица](schema.md#t-kno_case)
+
+</details>
+
+</details>
 
 <a id="case-views"></a>
 
@@ -2039,6 +2806,19 @@ stateDiagram-v2
    - колонки: [`work_calendar.holidays`](schema.md#t-work_calendar "erc-work_calendar-holidays"), [`work_calendar.workdays`](schema.md#t-work_calendar "erc-work_calendar-workdays"), [`work_calendar.short_hours`](schema.md#t-work_calendar "erc-work_calendar-short_hours"), [`work_calendar.status`](schema.md#t-work_calendar "erc-work_calendar-status")
 - **Примеры:** [Календарь года — даты и целые колонками-массивами, по порядку](scenarios.md#sc-l65-publish-year)
 
+<details class="check-examples op-tables" id="op-tables-workcalendar-publishyear"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>work_calendar</code> — пишет</summary>
+
+- пишет: [`year`](schema.md#t-work_calendar "erc-work_calendar-year"), [`status`](schema.md#t-work_calendar "erc-work_calendar-status"), [`holidays`](schema.md#t-work_calendar "erc-work_calendar-holidays"), [`workdays`](schema.md#t-work_calendar "erc-work_calendar-workdays"), [`short_hours`](schema.md#t-work_calendar "erc-work_calendar-short_hours")
+- [вся таблица](schema.md#t-work_calendar)
+
+</details>
+
+</details>
+
 <a id="workcalendar-fields"></a>
 
 ### 8.4. Поля
@@ -2221,6 +3001,19 @@ stateDiagram-v2
    - колонки: [`region.name`](schema.md#t-region "erc-region-name"), [`region.status`](schema.md#t-region "erc-region-status")
 - **Примеры:** [Свой ключ-строка — код задаёт сотрудник](scenarios.md#sc-own-region)
 
+<details class="check-examples op-tables" id="op-tables-region-createregion"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>region</code> — пишет</summary>
+
+- пишет: [`code`](schema.md#t-region "erc-region-code"), [`status`](schema.md#t-region "erc-region-status"), [`name`](schema.md#t-region "erc-region-name")
+- [вся таблица](schema.md#t-region)
+
+</details>
+
+</details>
+
 <a id="region-fields"></a>
 
 ### 10.4. Поля
@@ -2309,6 +3102,19 @@ stateDiagram-v2
 - **Примеры:** [Свой ключ-число — год; ссылки на регион и прошлый период](scenarios.md#sc-own-period)
 - **Отказы:** [Период этого года уже есть — отказ](scenarios.md#sc-own-period-dup) (AlreadyExists)
 
+<details class="check-examples op-tables" id="op-tables-period-openperiod"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>period</code> — пишет</summary>
+
+- пишет: [`year`](schema.md#t-period "erc-period-year"), [`status`](schema.md#t-period "erc-period-status"), [`note`](schema.md#t-period "erc-period-note"), [`region_id`](schema.md#t-period "erc-period-region_id"), [`previous_id`](schema.md#t-period "erc-period-previous_id")
+- [вся таблица](schema.md#t-period)
+
+</details>
+
+</details>
+
 <a id="renameperiod"></a>
 
 #### RenamePeriod
@@ -2322,6 +3128,22 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`period.note`](schema.md#t-period "erc-period-note")
 - **Примеры:** [Команда по своему ключу и связь на агрегат того же вида](scenarios.md#sc-own-period-rename)
+
+<details class="check-examples op-tables" id="op-tables-period-renameperiod"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Period
+
+<details><summary><code>period</code> — запирает, пишет, читает без блокировки</summary>
+
+- пишет: [`status`](schema.md#t-period "erc-period-status"), [`note`](schema.md#t-period "erc-period-note")
+- читает без блокировки: [`note`](schema.md#t-period "erc-period-note")
+- [вся таблица](schema.md#t-period)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -2831,6 +3653,19 @@ stateDiagram-v2
 - **Примеры:** [Название — без пробелов по краям и в нижнем регистре](scenarios.md#sc-label-create)
 - **Отказы:** [Название — не длиннее 20 символов](scenarios.md#sc-label-create-long) (LabelNameTooLong) · [Цвет — из списка](scenarios.md#sc-label-create-color) (LabelColorInvalid)
 
+<details class="check-examples op-tables" id="op-tables-label-createlabel"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>label</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-label "erc-label-id"), [`status`](schema.md#t-label "erc-label-status"), [`name`](schema.md#t-label "erc-label-name"), [`color`](schema.md#t-label "erc-label-color")
+- [вся таблица](schema.md#t-label)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -2873,6 +3708,21 @@ stateDiagram-v2
    - колонки: [`label.color`](schema.md#t-label "erc-label-color")
 - **Примеры:** [Сменить цвет (маршрут HTTP — в impl/)](scenarios.md#sc-label-recolor)
 - **Отказы:** [Цвет — из списка и при смене](scenarios.md#sc-label-recolor-color) (LabelColorInvalid)
+
+<details class="check-examples op-tables" id="op-tables-label-recolor"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Label
+
+<details><summary><code>label</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-label "erc-label-status"), [`color`](schema.md#t-label "erc-label-color")
+- [вся таблица](schema.md#t-label)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -2994,6 +3844,21 @@ stateDiagram-v2
    - колонки: [`pool.free`](schema.md#t-pool "erc-pool-free")
 - **Примеры:** [Параметр wagons, который читает эффект, не перезаписывает поле wagons](scenarios.md#sc-sim-param-read)
 
+<details class="check-examples op-tables" id="op-tables-pool-load"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Pool
+
+<details><summary><code>pool</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pool "erc-pool-status"), [`free`](schema.md#t-pool "erc-pool-free")
+- [вся таблица](schema.md#t-pool)
+
+</details>
+
+</details>
+
 <a id="take"></a>
 
 #### Take
@@ -3008,6 +3873,21 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`pool.free`](schema.md#t-pool "erc-pool-free")
 - **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-pool-take"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Pool
+
+<details><summary><code>pool</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pool "erc-pool-status"), [`free`](schema.md#t-pool "erc-pool-free")
+- [вся таблица](schema.md#t-pool)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
@@ -3051,6 +3931,21 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`pool.note`](schema.md#t-pool "erc-pool-note"), [`pool.last_deal_id`](schema.md#t-pool "erc-pool-last_deal_id")
 - **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-pool-mark"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Pool
+
+<details><summary><code>pool</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pool "erc-pool-status"), [`note`](schema.md#t-pool "erc-pool-note"), [`last_deal_id`](schema.md#t-pool "erc-pool-last_deal_id")
+- [вся таблица](schema.md#t-pool)
+
+</details>
+
+</details>
 
 <a id="pool-fields"></a>
 
@@ -3223,6 +4118,29 @@ stateDiagram-v2
 - **Примеры:** [Фабрика вызывает две команды — args второй по состоянию до команды](scenarios.md#sc-sim-factory-two-invokes)
 - **Отказы:** [Вызванная отказала — сделки нет, склады не тронуты](scenarios.md#sc-sim-factory-invoke-refused) (NothingFree) · [Один склад в обеих ролях — второй вызов видит изменения первого и отказывает](scenarios.md#sc-sim-factory-same-pool) (NotEnough)
 
+<details class="check-examples op-tables" id="op-tables-deal-createdeal"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Pool (`a`) → Pool (`b`)
+
+<details><summary><code>pool</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pool "erc-pool-status"), [`free`](schema.md#t-pool "erc-pool-free"), [`note`](schema.md#t-pool "erc-pool-note"), [`last_deal_id`](schema.md#t-pool "erc-pool-last_deal_id")
+- [вся таблица](schema.md#t-pool)
+
+</details>
+
+<details><summary><code>deal</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-deal "erc-deal-id"), [`status`](schema.md#t-deal "erc-deal-status"), [`a_id`](schema.md#t-deal "erc-deal-a_id"), [`b_id`](schema.md#t-deal "erc-deal-b_id"), [`qty`](schema.md#t-deal "erc-deal-qty"), [`level`](schema.md#t-deal "erc-deal-level")
+- ссылается: [`a_id`](schema.md#t-deal "erc-deal-a_id") → `pool`, [`b_id`](schema.md#t-deal "erc-deal-b_id") → `pool`
+- [вся таблица](schema.md#t-deal)
+
+</details>
+
+</details>
+
 <a id="touch"></a>
 
 #### Touch
@@ -3235,6 +4153,29 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`deal.status`](schema.md#t-deal "erc-deal-status")
 - **Примеры:** [Обычная команда передаёт id сделки в необязательный параметр вызванной](scenarios.md#sc-sim-invoke-optional-param)
+
+<details class="check-examples op-tables" id="op-tables-deal-touch"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Deal → Pool (`b`)
+
+<details><summary><code>deal</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-deal "erc-deal-status")
+- ссылается: [`a_id`](schema.md#t-deal "erc-deal-a_id") → `pool`, [`b_id`](schema.md#t-deal "erc-deal-b_id") → `pool`
+- [вся таблица](schema.md#t-deal)
+
+</details>
+
+<details><summary><code>pool</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pool "erc-pool-status"), [`note`](schema.md#t-pool "erc-pool-note"), [`last_deal_id`](schema.md#t-pool "erc-pool-last_deal_id")
+- [вся таблица](schema.md#t-pool)
+
+</details>
+
+</details>
 
 <a id="deal-views"></a>
 
@@ -3394,6 +4335,19 @@ stateDiagram-v2
 - **Примеры:** [Срок — 36 рабочих часов с пятницы 15:00 — вторник 03:00; краткое наименование без формы собственности и кавычек](scenarios.md#sc-hours-open) · [Срок ровно на конце рабочего дня — 24:00 пятницы, а не понедельник; кавычки "…" тоже убираются](scenarios.md#sc-hours-open-end-of-day) · [Открыто в субботу — отсчёт с 00:00 понедельника](scenarios.md#sc-hours-open-weekend) · [Праздник (04.11) — ноль часов](scenarios.md#sc-hours-open-holiday) · [Рабочая суббота — сутки рабочих часов](scenarios.md#sc-hours-open-workday-saturday) · [Через Новый год — календари двух лет](scenarios.md#sc-hours-open-new-year)
 - **Отказы:** [Срок уходит в год без календаря — отказ](scenarios.md#sc-hours-open-no-calendar) (NoWorkCalendar)
 
+<details class="check-examples op-tables" id="op-tables-ticket-openticket"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>ticket</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-ticket "erc-ticket-id"), [`status`](schema.md#t-ticket "erc-ticket-status"), [`name`](schema.md#t-ticket "erc-ticket-name"), [`short_name`](schema.md#t-ticket "erc-ticket-short_name"), [`deadline_at`](schema.md#t-ticket "erc-ticket-deadline_at")
+- [вся таблица](schema.md#t-ticket)
+
+</details>
+
+</details>
+
 <a id="allocate"></a>
 
 #### Allocate
@@ -3407,6 +4361,21 @@ stateDiagram-v2
    - колонки: [`ticket.allocated_at`](schema.md#t-ticket "erc-ticket-allocated_at"), [`ticket.reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at"), [`ticket.status`](schema.md#t-ticket "erc-ticket-status")
 - **Примеры:** [Выделено — время команды](scenarios.md#sc-hours-allocate)
 - **Отказы:** [Распределённую заявку не распределить снова](scenarios.md#sc-hours-allocate-twice) (AlreadyAllocated)
+
+<details class="check-examples op-tables" id="op-tables-ticket-allocate"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Обращение
+
+<details><summary><code>ticket</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-ticket "erc-ticket-status"), [`allocated_at`](schema.md#t-ticket "erc-ticket-allocated_at"), [`reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at")
+- [вся таблица](schema.md#t-ticket)
+
+</details>
+
+</details>
 
 <a id="remind"></a>
 
@@ -3422,6 +4391,21 @@ stateDiagram-v2
    - колонки: [`ticket.reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at")
 - **Примеры:** [Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)](scenarios.md#sc-hours-remind)
 - **Отказы:** [Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)](scenarios.md#sc-hours-remind-early) (TooEarlyToRemind) · [Нераспределённой заявке не напоминают](scenarios.md#sc-hours-remind-new) (NotAllocated)
+
+<details class="check-examples op-tables" id="op-tables-ticket-remind"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Обращение
+
+<details><summary><code>ticket</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-ticket "erc-ticket-status"), [`reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at")
+- [вся таблица](schema.md#t-ticket)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -3463,6 +4447,21 @@ stateDiagram-v2
    - колонки: [`ticket.reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at")
 - **Примеры:** [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later) · [Отложить можно и на минуту](scenarios.md#sc-hours-remind-later-minute) · [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day)
 - **Отказы:** [В 22:00 откладывать уже нельзя](scenarios.md#sc-hours-remind-later-quiet) (QuietHours) · [Отложить на ноль минут нельзя](scenarios.md#sc-hours-remind-later-zero) (DelayInvalid) · [Отложить больше чем на сутки нельзя](scenarios.md#sc-hours-remind-later-too-far) (DelayInvalid) · [Откладывать напоминание у невыделенного обращения — отказ по умолчанию](scenarios.md#sc-hours-remind-later-new) (NotAllocated)
+
+<details class="check-examples op-tables" id="op-tables-ticket-remindlater"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Обращение
+
+<details><summary><code>ticket</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-ticket "erc-ticket-status"), [`reminded_at`](schema.md#t-ticket "erc-ticket-reminded_at")
+- [вся таблица](schema.md#t-ticket)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
@@ -3524,6 +4523,21 @@ stateDiagram-v2
    - колонки: [`ticket.deadline_at`](schema.md#t-ticket "erc-ticket-deadline_at")
 - **Примеры:** [Срок раньше на 36 рабочих часов — через выходные назад](scenarios.md#sc-hours-shift-back) · [Без срока — переносить нечего](scenarios.md#sc-hours-shift-none)
 
+<details class="check-examples op-tables" id="op-tables-ticket-shiftdeadline"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Обращение
+
+<details><summary><code>ticket</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-ticket "erc-ticket-status"), [`deadline_at`](schema.md#t-ticket "erc-ticket-deadline_at")
+- [вся таблица](schema.md#t-ticket)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Исходы условий · 2</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
@@ -3548,6 +4562,21 @@ stateDiagram-v2
    - колонки: [`ticket.hours_spent`](schema.md#t-ticket "erc-ticket-hours_spent"), [`ticket.status`](schema.md#t-ticket "erc-ticket-status")
 - **Примеры:** [Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)](scenarios.md#sc-hours-close)
 - **Отказы:** [Нераспределённую заявку не закрыть](scenarios.md#sc-hours-close-new) (NotAllocated)
+
+<details class="check-examples op-tables" id="op-tables-ticket-closeticket"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Обращение
+
+<details><summary><code>ticket</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-ticket "erc-ticket-status"), [`hours_spent`](schema.md#t-ticket "erc-ticket-hours_spent")
+- [вся таблица](schema.md#t-ticket)
+
+</details>
+
+</details>
 
 <a id="ticket-views"></a>
 
@@ -3697,6 +4726,19 @@ stateDiagram-v2
 - **Примеры:** [Создать партию — вес считается целыми (вагоны × норма в сотых тонны)](scenarios.md#sc-lot-create)
 - **Отказы:** [Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)](scenarios.md#sc-lot-create-too-light) (TooLight)
 
+<details class="check-examples op-tables" id="op-tables-lot-createlot"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>lot</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-lot "erc-lot-id"), [`status`](schema.md#t-lot "erc-lot-status"), [`wagons`](schema.md#t-lot "erc-lot-wagons"), [`norm`](schema.md#t-lot "erc-lot-norm"), [`tons`](schema.md#t-lot "erc-lot-tons"), [`price`](schema.md#t-lot "erc-lot-price")
+- [вся таблица](schema.md#t-lot)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -3733,6 +4775,21 @@ stateDiagram-v2
 - **Примеры:** [Влажность — один знак после запятой](scenarios.md#sc-lot-moisture)
 - **Отказы:** [Отгруженную партию не меняют](scenarios.md#sc-lot-shipped) (LotIsShipped)
 
+<details class="check-examples op-tables" id="op-tables-lot-setmoisture"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Lot
+
+<details><summary><code>lot</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lot "erc-lot-status"), [`moisture`](schema.md#t-lot "erc-lot-moisture")
+- [вся таблица](schema.md#t-lot)
+
+</details>
+
+</details>
+
 <a id="ship"></a>
 
 #### Ship
@@ -3755,6 +4812,21 @@ stateDiagram-v2
    - колонки: [`lot.status`](schema.md#t-lot "erc-lot-status")
 - **Примеры:** [Отгрузить партию не легче заданного веса — событие с весом](scenarios.md#sc-lot-ship)
 - **Отказы:** [Партия легче заданного веса — отказ](scenarios.md#sc-lot-ship-too-light) (TooLight)
+
+<details class="check-examples op-tables" id="op-tables-lot-ship"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Lot
+
+<details><summary><code>lot</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lot "erc-lot-status")
+- [вся таблица](schema.md#t-lot)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -3935,6 +5007,27 @@ stateDiagram-v2
 - **Примеры:** [Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела](scenarios.md#sc-meter-install) · [Номер у нижнего предела int64](scenarios.md#sc-meter-install-min)
 - **Отказы:** [Отрицательное показание при установке — отказ](scenarios.md#sc-meter-install-negative) (TooMuch)
 
+<details class="check-examples op-tables" id="op-tables-meter-installmeter"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>meter</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-meter "erc-meter-id"), [`status`](schema.md#t-meter "erc-meter-status"), [`serial`](schema.md#t-meter "erc-meter-serial"), [`reading`](schema.md#t-meter "erc-meter-reading"), [`tariff`](schema.md#t-meter "erc-meter-tariff"), [`step`](schema.md#t-meter "erc-meter-step")
+- [вся таблица](schema.md#t-meter)
+
+</details>
+
+<details><summary><code>meter_marks</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-meter_marks "erc-meter_marks-value")
+- ссылается: [`meter_id`](schema.md#t-meter_marks "erc-meter_marks-meter_id") → `meter`
+- [вся таблица](schema.md#t-meter_marks)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -3979,6 +5072,29 @@ stateDiagram-v2
    - колонки: [`meter.reading`](schema.md#t-meter "erc-meter-reading"), [`meter_marks.value`](schema.md#t-meter_marks "erc-meter_marks-value"), [`meter.step`](schema.md#t-meter "erc-meter-step")
 - **Примеры:** [Снять показание — прирост на единицу за 2^53, отметка и событие](scenarios.md#sc-meter-read) · [Нулевой прирост — можно, отметка с тем же показанием](scenarios.md#sc-meter-read-zero) · [Показание до верхнего предела — можно](scenarios.md#sc-meter-read-to-limit)
 - **Отказы:** [Прирост больше запаса до предела — отказ](scenarios.md#sc-meter-read-over-limit) (TooMuch) · [Отрицательный прирост — отказ](scenarios.md#sc-meter-read-negative) (TooMuch) · [Опломбированный счётчик не снимают](scenarios.md#sc-meter-sealed) (MeterIsSealed)
+
+<details class="check-examples op-tables" id="op-tables-meter-read"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Meter
+
+<details><summary><code>meter</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-meter "erc-meter-status"), [`reading`](schema.md#t-meter "erc-meter-reading"), [`step`](schema.md#t-meter "erc-meter-step")
+- [вся таблица](schema.md#t-meter)
+
+</details>
+
+<details><summary><code>meter_marks</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-meter_marks "erc-meter_marks-value")
+- ссылается: [`meter_id`](schema.md#t-meter_marks "erc-meter_marks-meter_id") → `meter`
+- [вся таблица](schema.md#t-meter_marks)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
@@ -4033,6 +5149,21 @@ stateDiagram-v2
    - вызывается сообщением темы `gateway.readings` (группа `lab`, сообщение `ReadingArrived`, отказы — в `gateway.readings.lab-errors`)
 - **Примеры:** [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report) · [Показание не изменилось — можно](scenarios.md#sc-meter-report-same)
 - **Отказы:** [Показание меньше прежнего — отказ](scenarios.md#sc-meter-report-back) (ReadingWentBack) · [Отметок больше трёх — отказ](scenarios.md#sc-meter-report-many) (TooManyMarks) · [Показание за завтра — отказ](scenarios.md#sc-meter-report-future) (FromFuture) · [Показание опломбированного счётчика — отказ](scenarios.md#sc-meter-report-sealed) (MeterIsSealed)
+
+<details class="check-examples op-tables" id="op-tables-meter-report"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Meter
+
+<details><summary><code>meter</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-meter "erc-meter-status"), [`reading`](schema.md#t-meter "erc-meter-reading"), [`step`](schema.md#t-meter "erc-meter-step")
+- [вся таблица](schema.md#t-meter)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
@@ -4094,6 +5225,27 @@ stateDiagram-v2
 - **Примеры:** [Прибор из реестра другого сервиса](scenarios.md#sc-meter-import) · [Простой прибор из реестра — шаг один](scenarios.md#sc-meter-import-basic)
 - **Отказы:** [Прибор из будущего — отказ](scenarios.md#sc-meter-import-future) (FromFuture)
 
+<details class="check-examples op-tables" id="op-tables-meter-importmeter"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>meter</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-meter "erc-meter-id"), [`status`](schema.md#t-meter "erc-meter-status"), [`serial`](schema.md#t-meter "erc-meter-serial"), [`reading`](schema.md#t-meter "erc-meter-reading"), [`tariff`](schema.md#t-meter "erc-meter-tariff"), [`step`](schema.md#t-meter "erc-meter-step")
+- [вся таблица](schema.md#t-meter)
+
+</details>
+
+<details><summary><code>meter_marks</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-meter_marks "erc-meter_marks-value")
+- ссылается: [`meter_id`](schema.md#t-meter_marks "erc-meter_marks-meter_id") → `meter`
+- [вся таблица](schema.md#t-meter_marks)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4128,6 +5280,21 @@ stateDiagram-v2
    - переходы: [Active → Sealed](#meter-states "fsm-Meter-edge-0")
    - колонки: [`meter.status`](schema.md#t-meter "erc-meter-status")
 - **Примеры:** [Опломбировать счётчик](scenarios.md#sc-meter-seal)
+
+<details class="check-examples op-tables" id="op-tables-meter-seal"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Meter
+
+<details><summary><code>meter</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-meter "erc-meter-status")
+- [вся таблица](schema.md#t-meter)
+
+</details>
+
+</details>
 
 <a id="meter-views"></a>
 
@@ -4271,6 +5438,27 @@ stateDiagram-v2
    - колонки: [`payment_history.attempt_id`](schema.md#t-payment_history "erc-payment_history-attempt_id"), [`payment_history.fee_rate`](schema.md#t-payment_history "erc-payment_history-fee_rate"), [`payment_history.fee_amount`](schema.md#t-payment_history "erc-payment_history-fee_amount"), [`payment_history.reply_code`](schema.md#t-payment_history "erc-payment_history-reply_code"), [`payment_history.reply_at`](schema.md#t-payment_history "erc-payment_history-reply_at"), [`payment_history.reply_note`](schema.md#t-payment_history "erc-payment_history-reply_note"), [`payment.status`](schema.md#t-payment "erc-payment-status")
 - **Примеры:** [Открыть платёж — попытки ещё нет](scenarios.md#sc-payment-open)
 
+<details class="check-examples op-tables" id="op-tables-payment-openpayment"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>payment</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-payment "erc-payment-id"), [`status`](schema.md#t-payment "erc-payment-status")
+- [вся таблица](schema.md#t-payment)
+
+</details>
+
+<details><summary><code>payment_history</code> — пишет</summary>
+
+- пишет: [`attempt_id`](schema.md#t-payment_history "erc-payment_history-attempt_id"), [`fee_rate`](schema.md#t-payment_history "erc-payment_history-fee_rate"), [`fee_amount`](schema.md#t-payment_history "erc-payment_history-fee_amount"), [`reply_code`](schema.md#t-payment_history "erc-payment_history-reply_code"), [`reply_at`](schema.md#t-payment_history "erc-payment_history-reply_at"), [`reply_note`](schema.md#t-payment_history "erc-payment_history-reply_note")
+- ссылается: [`payment_id`](schema.md#t-payment_history "erc-payment_history-payment_id") → `payment`
+- [вся таблица](schema.md#t-payment_history)
+
+</details>
+
+</details>
+
 <a id="try"></a>
 
 #### Try
@@ -4289,6 +5477,21 @@ stateDiagram-v2
    - колонки: [`payment.attempt_attempt_id`](schema.md#t-payment "erc-payment-attempt_attempt_id"), [`payment.attempt_amount`](schema.md#t-payment "erc-payment-attempt_amount"), [`payment.attempt_method`](schema.md#t-payment "erc-payment-attempt_method"), [`payment.attempt_day`](schema.md#t-payment "erc-payment-attempt_day"), [`payment.attempt_final`](schema.md#t-payment "erc-payment-attempt_final"), [`payment.attempt_retries`](schema.md#t-payment "erc-payment-attempt_retries"), [`payment.attempt_fee_rate`](schema.md#t-payment "erc-payment-attempt_fee_rate"), [`payment.attempt_fee_amount`](schema.md#t-payment "erc-payment-attempt_fee_amount"), [`payment.attempt_reply_code`](schema.md#t-payment "erc-payment-attempt_reply_code"), [`payment.attempt_reply_at`](schema.md#t-payment "erc-payment-attempt_reply_at"), [`payment.attempt_reply_note`](schema.md#t-payment "erc-payment-attempt_reply_note")
 - **Примеры:** [Попытка с ответом банка](scenarios.md#sc-payment-try-full) · [Попытка с нулевой комиссией — ответа банка ещё нет](scenarios.md#sc-payment-try) · [Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 1](scenarios.md#sc-payment-installment-steps.1)
 - **Отказы:** [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) (AmountNotPositive) · [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) (AttemptExists) · [Завершённый платёж не меняется](scenarios.md#sc-payment-done) (PaymentDone)
+
+<details class="check-examples op-tables" id="op-tables-payment-try"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Payment
+
+<details><summary><code>payment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-payment "erc-payment-status"), [`attempt_attempt_id`](schema.md#t-payment "erc-payment-attempt_attempt_id"), [`attempt_amount`](schema.md#t-payment "erc-payment-attempt_amount"), [`attempt_method`](schema.md#t-payment "erc-payment-attempt_method"), [`attempt_day`](schema.md#t-payment "erc-payment-attempt_day"), [`attempt_final`](schema.md#t-payment "erc-payment-attempt_final"), [`attempt_retries`](schema.md#t-payment "erc-payment-attempt_retries"), [`attempt_fee_rate`](schema.md#t-payment "erc-payment-attempt_fee_rate"), [`attempt_fee_amount`](schema.md#t-payment "erc-payment-attempt_fee_amount"), [`attempt_reply_code`](schema.md#t-payment "erc-payment-attempt_reply_code"), [`attempt_reply_at`](schema.md#t-payment "erc-payment-attempt_reply_at"), [`attempt_reply_note`](schema.md#t-payment "erc-payment-attempt_reply_note")
+- [вся таблица](schema.md#t-payment)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
@@ -4343,6 +5546,29 @@ stateDiagram-v2
 - **Примеры:** [Отказ банка — попытка снята и записана в историю с ответом](scenarios.md#sc-payment-reject)
 - **Отказы:** [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty) (NoAttempt)
 
+<details class="check-examples op-tables" id="op-tables-payment-reject"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Payment
+
+<details><summary><code>payment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-payment "erc-payment-status"), [`attempt_attempt_id`](schema.md#t-payment "erc-payment-attempt_attempt_id"), [`attempt_amount`](schema.md#t-payment "erc-payment-attempt_amount"), [`attempt_method`](schema.md#t-payment "erc-payment-attempt_method"), [`attempt_day`](schema.md#t-payment "erc-payment-attempt_day"), [`attempt_final`](schema.md#t-payment "erc-payment-attempt_final"), [`attempt_retries`](schema.md#t-payment "erc-payment-attempt_retries"), [`attempt_fee_rate`](schema.md#t-payment "erc-payment-attempt_fee_rate"), [`attempt_fee_amount`](schema.md#t-payment "erc-payment-attempt_fee_amount"), [`attempt_reply_code`](schema.md#t-payment "erc-payment-attempt_reply_code"), [`attempt_reply_at`](schema.md#t-payment "erc-payment-attempt_reply_at"), [`attempt_reply_note`](schema.md#t-payment "erc-payment-attempt_reply_note")
+- [вся таблица](schema.md#t-payment)
+
+</details>
+
+<details><summary><code>payment_history</code> — пишет</summary>
+
+- пишет: [`attempt_id`](schema.md#t-payment_history "erc-payment_history-attempt_id"), [`fee_rate`](schema.md#t-payment_history "erc-payment_history-fee_rate"), [`fee_amount`](schema.md#t-payment_history "erc-payment_history-fee_amount"), [`reply_code`](schema.md#t-payment_history "erc-payment_history-reply_code"), [`reply_at`](schema.md#t-payment_history "erc-payment_history-reply_at"), [`reply_note`](schema.md#t-payment_history "erc-payment_history-reply_note")
+- ссылается: [`payment_id`](schema.md#t-payment_history "erc-payment_history-payment_id") → `payment`
+- [вся таблица](schema.md#t-payment_history)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4379,6 +5605,21 @@ stateDiagram-v2
    - колонки: [`payment.status`](schema.md#t-payment "erc-payment-status")
 - **Примеры:** [Завершить платёж — попытка сохраняется](scenarios.md#sc-payment-finish)
 - **Отказы:** [Завершить платёж без попытки нельзя](scenarios.md#sc-payment-finish-empty) (NoAttempt)
+
+<details class="check-examples op-tables" id="op-tables-payment-settle"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Payment
+
+<details><summary><code>payment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-payment "erc-payment-status")
+- [вся таблица](schema.md#t-payment)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
@@ -4617,6 +5858,21 @@ stateDiagram-v2
 - **Примеры:** [У системного значения меняется название и порядок](scenarios.md#sc-sysdict-update)
 - **Отказы:** [Уровень вне диапазона smallint — отказ ввода](scenarios.md#sc-l54-level-range) (InvalidInput)
 
+<details class="check-examples op-tables" id="op-tables-dictcasekind-updatedictcasekind"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** DictCaseKind
+
+<details><summary><code>dict_case_kind</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_case_kind "erc-dict_case_kind-is_active"), [`title`](schema.md#t-dict_case_kind "erc-dict_case_kind-title"), [`sort_order`](schema.md#t-dict_case_kind "erc-dict_case_kind-sort_order"), [`description`](schema.md#t-dict_case_kind "erc-dict_case_kind-description"), [`valid_from`](schema.md#t-dict_case_kind "erc-dict_case_kind-valid_from"), [`valid_to`](schema.md#t-dict_case_kind "erc-dict_case_kind-valid_to"), [`level`](schema.md#t-dict_case_kind "erc-dict_case_kind-level")
+- [вся таблица](schema.md#t-dict_case_kind)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4659,6 +5915,21 @@ stateDiagram-v2
    - переходы: [действует → не действует](#dictcasekind-states "fsm-DictCaseKind-edge-1"), [не действует → действует](#dictcasekind-states "fsm-DictCaseKind-edge-2")
    - колонки: [`dict_case_kind.is_active`](schema.md#t-dict_case_kind "erc-dict_case_kind-is_active")
 - **Примеры:** [Системное значение отключается и включается](scenarios.md#sc-sysdict-deactivate)
+
+<details class="check-examples op-tables" id="op-tables-dictcasekind-setdictcasekindactive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** DictCaseKind
+
+<details><summary><code>dict_case_kind</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_case_kind "erc-dict_case_kind-is_active")
+- [вся таблица](schema.md#t-dict_case_kind)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
 
@@ -4798,6 +6069,21 @@ stateDiagram-v2
    - колонки: [`dict_channel.title`](schema.md#t-dict_channel "erc-dict_channel-title"), [`dict_channel.sort_order`](schema.md#t-dict_channel "erc-dict_channel-sort_order"), [`dict_channel.description`](schema.md#t-dict_channel "erc-dict_channel-description"), [`dict_channel.valid_from`](schema.md#t-dict_channel "erc-dict_channel-valid_from"), [`dict_channel.valid_to`](schema.md#t-dict_channel "erc-dict_channel-valid_to")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-dictchannel-updatedictchannel"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Канал связи
+
+<details><summary><code>dict_channel</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_channel "erc-dict_channel-is_active"), [`title`](schema.md#t-dict_channel "erc-dict_channel-title"), [`sort_order`](schema.md#t-dict_channel "erc-dict_channel-sort_order"), [`description`](schema.md#t-dict_channel "erc-dict_channel-description"), [`valid_from`](schema.md#t-dict_channel "erc-dict_channel-valid_from"), [`valid_to`](schema.md#t-dict_channel "erc-dict_channel-valid_to")
+- [вся таблица](schema.md#t-dict_channel)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4839,6 +6125,21 @@ stateDiagram-v2
    - переходы: [действует → не действует](#dictchannel-states "fsm-DictChannel-edge-1"), [не действует → действует](#dictchannel-states "fsm-DictChannel-edge-2")
    - колонки: [`dict_channel.is_active`](schema.md#t-dict_channel "erc-dict_channel-is_active")
 - **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-dictchannel-setdictchannelactive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Канал связи
+
+<details><summary><code>dict_channel</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_channel "erc-dict_channel-is_active")
+- [вся таблица](schema.md#t-dict_channel)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
 

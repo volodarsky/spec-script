@@ -120,6 +120,18 @@ test('замер против сохранённого: повтор сходи�
     assert.ok(base.doc.result.cost.response.bytes > 0);
     const same = run('--was', file);
     assert.deepEqual([same.code, same.doc.diagnostics, same.doc.result.compared.part.command.changed], [0, [], []]);
+    // тот же отчёт — в книге: запросы стоят у своей команды, текста SQL нет; отчёт с другой моделью не показан
+    const book = (name: string) => { const r = spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'render', '--cost', join(root, name), '--report-dir', join(root, 'book')], { cwd: dir, encoding: 'utf8' }); return { code: r.status, text: r.stdout + r.stderr, page: readFileSync(join(root, 'book/model.html'), 'utf8') }; };
+    const shown = book('base.json'), of = (page: string) => /id="op-tables-visit-complete">[\s\S]*?<details><summary>/.exec(page)![0];
+    assert.equal(shown.code, 0, shown.text);
+    assert.match(of(shown.page), /SQL в прогоне visit\/complete · \d+[\s\S]*<code>dict_service<\/code>: чтение — [\s\S]*Чтение записи для ответа · \d+/);
+    assert.doesNotMatch(of(shown.page), /SELECT|WHERE/);
+    assert.equal(shown.page.match(/class="op-sql"/g)!.length, 1);
+    const old = structuredClone(base.doc); old.result.cost.run.model = 'other';
+    writeFileSync(join(root, 'old.json'), JSON.stringify(old));
+    const stale = book('old.json');
+    assert.deepEqual([stale.code, /class="op-sql"/.test(stale.page)], [1, false]);
+    assert.match(of(stale.page), /не показан:<\/b> модель или профиль с тех пор изменились/);
     // контроль N+1: каждая услуга прейскуранта читается ещё раз по одной
     const repo = join(dir, 'go/pg/zz_dictionaries.go'), text = readFileSync(repo, 'utf8'), at = 'func (r priceItemRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.PriceItem, error) {\n', mark = join(dir, 'go/zz_generation.json');
     assert.equal(text.split(at).length, 2);

@@ -27,6 +27,9 @@ import { formatScaled, scaleNote } from './scale.ts';
 import { buildRel, loadProfile, type Profile } from './rel.ts';
 import { fieldColumns } from './impact-effects.ts';
 import { contextOverview, storageNavigation } from './reading/navigation.ts';
+import { physical } from './reading/catalog.ts';
+import { opTables } from './reading/op-tables.ts';
+import { resolvedExpressions } from './expr-scope.ts';
 import { conceptMarkdown, concepts } from './reading/concepts.ts';
 import { httpRoutes, allowedEnabled, allowedPlan } from './http.ts';
 import { hasNotify } from './cel-go.ts';
@@ -152,7 +155,8 @@ const rel = navigation?.storage?.kind === 'postgres' ? buildRel(ir, navigation) 
 const storage = rel && storageNavigation(rel, label);
 // Связи команды: переходы, колонки изменяемых полей, ручной код. Точный адрес страницы (fsm-…, erc-…) — в title ссылки:
 // в Markdown такого места нет, там ссылка ведёт к разделу; в HTML её переводит html-book.ts.
-const columnsOf = rel && fieldColumns(rel), handlers = navigation?.handlers ?? [], taken = navigation ? consumers(ir, navigation) : [];
+const tablesOf = rel && { rel, edges: physical(rel).edges, columns: fieldColumns(rel), label, all: resolvedExpressions(ir) };
+const columnsOf = tablesOf?.columns, handlers = navigation?.handlers ?? [], taken = navigation ? consumers(ir, navigation) : [];
 const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]+/g, '-');
 const handledBy = (on: string) => handlers.filter(h => h.on === on).map(h => `${code(h.file)}${h.note ? ` — ${mdText(h.note)}` : ''}`);
 const linksOf = (name: string, cn: string, c: any): string[] => {
@@ -478,7 +482,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     if (ok.length) li.push('**Примеры:** ' + ok.map(scLink).join(' · '));
     if (bad.length) li.push('**Отказы:** ' + bad.map(x => `${scLink(x)} (${errL((x.sc.then as any).error)})`).join(' · '));
     if (!scs.length) li.push('**Примеров нет.**');
-    out.push(li.map(l => `- ${l}`).join('\n'), ...examplesFor(name, cn));
+    out.push(li.map(l => `- ${l}`).join('\n'), ...(tablesOf ? opTables(ir, `${name}.${cn}`, tablesOf) : []), ...examplesFor(name, cn));
   }
 
   // представления

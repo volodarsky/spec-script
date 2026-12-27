@@ -15,7 +15,7 @@ export type CommandCost = {
   scenario: string; step?: number; request: string; code: number;
   command: Part; rest: Part;                                           // rest — остальное в запросе: чтение записи для ответа, журнал отказа
   rows: number; memory: { objects: number; bytes: number }; response?: { bytes: number }; time: { samples: number; medianUs: number; p95Us?: number };   // запрос целиком
-  run: { specscript: string; commit?: string; dirty?: boolean; storage: 'postgres'; database: 'temporary'; trace: false; machine: string; postgres?: string; go?: string; profile?: string };   // profile — отпечаток profile.yaml
+  run: { specscript: string; commit?: string; dirty?: boolean; storage: 'postgres'; database: 'temporary'; trace: false; machine: string; postgres?: string; go?: string; profile?: string; model?: string };   // profile — отпечаток profile.yaml, model — модели с профилем
 };
 export type CostOptions = { scenario: string; step?: number; rounds: number };
 

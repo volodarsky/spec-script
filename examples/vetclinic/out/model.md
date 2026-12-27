@@ -333,6 +333,19 @@ stateDiagram-v2
 - **Примеры:** [Администратор добавляет породу](scenarios.md#sc-dict-breed-create) · [Порода может действовать ровно один день](scenarios.md#sc-dict-breed-one-day)
 - **Отказы:** [Код породы — латиницей](scenarios.md#sc-dict-breed-code) (DictionaryCodeInvalid) · [Порода — «действует по» не раньше «действует с»](scenarios.md#sc-dict-breed-period-reversed) (DictionaryPeriodInvalid)
 
+<details class="check-examples op-tables" id="op-tables-breed-createbreed"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>dict_breed</code> — пишет</summary>
+
+- пишет: [`code`](schema.md#t-dict_breed "erc-dict_breed-code"), [`is_active`](schema.md#t-dict_breed "erc-dict_breed-is_active"), [`title`](schema.md#t-dict_breed "erc-dict_breed-title"), [`sort_order`](schema.md#t-dict_breed "erc-dict_breed-sort_order"), [`description`](schema.md#t-dict_breed "erc-dict_breed-description"), [`valid_from`](schema.md#t-dict_breed "erc-dict_breed-valid_from"), [`valid_to`](schema.md#t-dict_breed "erc-dict_breed-valid_to"), [`species`](schema.md#t-dict_breed "erc-dict_breed-species")
+- [вся таблица](schema.md#t-dict_breed)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -385,6 +398,21 @@ stateDiagram-v2
    - колонки: [`dict_breed.title`](schema.md#t-dict_breed "erc-dict_breed-title"), [`dict_breed.sort_order`](schema.md#t-dict_breed "erc-dict_breed-sort_order"), [`dict_breed.description`](schema.md#t-dict_breed "erc-dict_breed-description"), [`dict_breed.valid_from`](schema.md#t-dict_breed "erc-dict_breed-valid_from"), [`dict_breed.valid_to`](schema.md#t-dict_breed "erc-dict_breed-valid_to"), [`dict_breed.species`](schema.md#t-dict_breed "erc-dict_breed-species")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-breed-updatebreed"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Порода
+
+<details><summary><code>dict_breed</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_breed "erc-dict_breed-is_active"), [`title`](schema.md#t-dict_breed "erc-dict_breed-title"), [`sort_order`](schema.md#t-dict_breed "erc-dict_breed-sort_order"), [`description`](schema.md#t-dict_breed "erc-dict_breed-description"), [`valid_from`](schema.md#t-dict_breed "erc-dict_breed-valid_from"), [`valid_to`](schema.md#t-dict_breed "erc-dict_breed-valid_to"), [`species`](schema.md#t-dict_breed "erc-dict_breed-species")
+- [вся таблица](schema.md#t-dict_breed)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -426,6 +454,21 @@ stateDiagram-v2
    - переходы: [действует → не действует](#breed-states "fsm-Breed-edge-1"), [не действует → действует](#breed-states "fsm-Breed-edge-2")
    - колонки: [`dict_breed.is_active`](schema.md#t-dict_breed "erc-dict_breed-is_active")
 - **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-breed-setbreedactive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Порода
+
+<details><summary><code>dict_breed</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_breed "erc-dict_breed-is_active")
+- [вся таблица](schema.md#t-dict_breed)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
 
@@ -574,6 +617,19 @@ stateDiagram-v2
 - **Примеры:** [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price) · [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day)
 - **Отказы:** [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) (DictionaryPeriodInvalid) · [Код услуги — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-dict-service-price-code-invalid) (DictionaryCodeInvalid)
 
+<details class="check-examples op-tables" id="op-tables-priceitem-createpriceitem"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>dict_service</code> — пишет</summary>
+
+- пишет: [`code`](schema.md#t-dict_service "erc-dict_service-code"), [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price")
+- [вся таблица](schema.md#t-dict_service)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -626,6 +682,21 @@ stateDiagram-v2
    - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-priceitem-updatepriceitem"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Услуга
+
+<details><summary><code>dict_service</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price")
+- [вся таблица](schema.md#t-dict_service)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -667,6 +738,21 @@ stateDiagram-v2
    - переходы: [действует → не действует](#priceitem-states "fsm-PriceItem-edge-1"), [не действует → действует](#priceitem-states "fsm-PriceItem-edge-2")
    - колонки: [`dict_service.is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
 - **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-priceitem-setpriceitemactive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Услуга
+
+<details><summary><code>dict_service</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
+- [вся таблица](schema.md#t-dict_service)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
 
@@ -812,6 +898,19 @@ stateDiagram-v2
    - колонки: [`dict_diagnosis.title`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-title"), [`dict_diagnosis.sort_order`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-sort_order"), [`dict_diagnosis.description`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-description"), [`dict_diagnosis.valid_from`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_from"), [`dict_diagnosis.valid_to`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_to"), [`dict_diagnosis.is_active`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-is_active")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-diagnosis-creatediagnosis"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>dict_diagnosis</code> — пишет</summary>
+
+- пишет: [`code`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-code"), [`is_active`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-is_active"), [`title`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-title"), [`sort_order`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-sort_order"), [`description`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-description"), [`valid_from`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_from"), [`valid_to`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_to")
+- [вся таблица](schema.md#t-dict_diagnosis)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -857,6 +956,21 @@ stateDiagram-v2
    - колонки: [`dict_diagnosis.title`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-title"), [`dict_diagnosis.sort_order`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-sort_order"), [`dict_diagnosis.description`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-description"), [`dict_diagnosis.valid_from`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_from"), [`dict_diagnosis.valid_to`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_to")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-diagnosis-updatediagnosis"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Диагноз
+
+<details><summary><code>dict_diagnosis</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-is_active"), [`title`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-title"), [`sort_order`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-sort_order"), [`description`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-description"), [`valid_from`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_from"), [`valid_to`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-valid_to")
+- [вся таблица](schema.md#t-dict_diagnosis)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -898,6 +1012,21 @@ stateDiagram-v2
    - переходы: [действует → не действует](#diagnosis-states "fsm-Diagnosis-edge-1"), [не действует → действует](#diagnosis-states "fsm-Diagnosis-edge-2")
    - колонки: [`dict_diagnosis.is_active`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-is_active")
 - **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-diagnosis-setdiagnosisactive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Диагноз
+
+<details><summary><code>dict_diagnosis</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-is_active")
+- [вся таблица](schema.md#t-dict_diagnosis)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
 
@@ -1042,6 +1171,19 @@ stateDiagram-v2
    - колонки: [`dict_vaccine.title`](schema.md#t-dict_vaccine "erc-dict_vaccine-title"), [`dict_vaccine.sort_order`](schema.md#t-dict_vaccine "erc-dict_vaccine-sort_order"), [`dict_vaccine.description`](schema.md#t-dict_vaccine "erc-dict_vaccine-description"), [`dict_vaccine.valid_from`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_from"), [`dict_vaccine.valid_to`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_to"), [`dict_vaccine.is_active`](schema.md#t-dict_vaccine "erc-dict_vaccine-is_active")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-vaccine-createvaccine"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>dict_vaccine</code> — пишет</summary>
+
+- пишет: [`code`](schema.md#t-dict_vaccine "erc-dict_vaccine-code"), [`is_active`](schema.md#t-dict_vaccine "erc-dict_vaccine-is_active"), [`title`](schema.md#t-dict_vaccine "erc-dict_vaccine-title"), [`sort_order`](schema.md#t-dict_vaccine "erc-dict_vaccine-sort_order"), [`description`](schema.md#t-dict_vaccine "erc-dict_vaccine-description"), [`valid_from`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_from"), [`valid_to`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_to")
+- [вся таблица](schema.md#t-dict_vaccine)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -1087,6 +1229,21 @@ stateDiagram-v2
    - колонки: [`dict_vaccine.title`](schema.md#t-dict_vaccine "erc-dict_vaccine-title"), [`dict_vaccine.sort_order`](schema.md#t-dict_vaccine "erc-dict_vaccine-sort_order"), [`dict_vaccine.description`](schema.md#t-dict_vaccine "erc-dict_vaccine-description"), [`dict_vaccine.valid_from`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_from"), [`dict_vaccine.valid_to`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_to")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-vaccine-updatevaccine"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Вакцина
+
+<details><summary><code>dict_vaccine</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_vaccine "erc-dict_vaccine-is_active"), [`title`](schema.md#t-dict_vaccine "erc-dict_vaccine-title"), [`sort_order`](schema.md#t-dict_vaccine "erc-dict_vaccine-sort_order"), [`description`](schema.md#t-dict_vaccine "erc-dict_vaccine-description"), [`valid_from`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_from"), [`valid_to`](schema.md#t-dict_vaccine "erc-dict_vaccine-valid_to")
+- [вся таблица](schema.md#t-dict_vaccine)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -1128,6 +1285,21 @@ stateDiagram-v2
    - переходы: [действует → не действует](#vaccine-states "fsm-Vaccine-edge-1"), [не действует → действует](#vaccine-states "fsm-Vaccine-edge-2")
    - колонки: [`dict_vaccine.is_active`](schema.md#t-dict_vaccine "erc-dict_vaccine-is_active")
 - **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-vaccine-setvaccineactive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Вакцина
+
+<details><summary><code>dict_vaccine</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_vaccine "erc-dict_vaccine-is_active")
+- [вся таблица](schema.md#t-dict_vaccine)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
 
@@ -1281,6 +1453,19 @@ stateDiagram-v2
 - **Примеры:** [Принять врача на работу](scenarios.md#sc-staff-hire)
 - **Отказы:** [Табельный номер — 4–8 цифр](scenarios.md#sc-staff-hire-id) (EmployeeIdInvalid) · [Табельный номер занят](scenarios.md#sc-staff-hire-twice) (AlreadyExists) · [Без имени сотрудника на работу не принимают](scenarios.md#sc-staff-hire-name-empty) (NameEmpty)
 
+<details class="check-examples op-tables" id="op-tables-staff-hire"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>staff</code> — пишет</summary>
+
+- пишет: [`employee_id`](schema.md#t-staff "erc-staff-employee_id"), [`status`](schema.md#t-staff "erc-staff-status"), [`name`](schema.md#t-staff "erc-staff-name"), [`position`](schema.md#t-staff "erc-staff-position")
+- [вся таблица](schema.md#t-staff)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -1328,6 +1513,21 @@ stateDiagram-v2
 - **Примеры:** [Сменить должность](scenarios.md#sc-staff-position)
 - **Отказы:** [Уволенному должность не меняют](scenarios.md#sc-staff-dismissed-position) (StaffIsDismissed)
 
+<details class="check-examples op-tables" id="op-tables-staff-changeposition"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Сотрудник
+
+<details><summary><code>staff</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-staff "erc-staff-status"), [`position`](schema.md#t-staff "erc-staff-position")
+- [вся таблица](schema.md#t-staff)
+
+</details>
+
+</details>
+
 <a id="dismiss"></a>
 
 #### Уволить · `Dismiss`
@@ -1344,6 +1544,21 @@ stateDiagram-v2
    - колонки: [`staff.dismissed_on`](schema.md#t-staff "erc-staff-dismissed_on"), [`staff.status`](schema.md#t-staff "erc-staff-status")
 - **Примеры:** [Уволить — дата увольнения сегодня](scenarios.md#sc-staff-dismiss)
 - **Отказы:** [Уволенного не уволить снова](scenarios.md#sc-staff-dismissed-again) (StaffIsDismissed)
+
+<details class="check-examples op-tables" id="op-tables-staff-dismiss"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Сотрудник
+
+<details><summary><code>staff</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-staff "erc-staff-status"), [`dismissed_on`](schema.md#t-staff "erc-staff-dismissed_on")
+- [вся таблица](schema.md#t-staff)
+
+</details>
+
+</details>
 
 <a id="staff-views"></a>
 
@@ -1521,6 +1736,21 @@ stateDiagram-v2
 - **Примеры:** [Зарегистрировать владельца](scenarios.md#sc-owner-register) · [Email — по желанию](scenarios.md#sc-owner-register-no-email)
 - **Отказы:** [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name) (NameEmpty) · [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) (PhoneTaken) · [Email — с @ и доменом](scenarios.md#sc-owner-register-email) (EmailInvalid) · [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid) (PhoneInvalid)
 
+<details class="check-examples op-tables" id="op-tables-owner-register"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Не повторяется:** `phone` у «Владелец» — иначе `PhoneTaken`
+
+<details><summary><code>owner</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-owner "erc-owner-id"), [`status`](schema.md#t-owner "erc-owner-status"), [`name`](schema.md#t-owner "erc-owner-name"), [`phone`](schema.md#t-owner "erc-owner-phone"), [`email`](schema.md#t-owner "erc-owner-email")
+- [вся таблица](schema.md#t-owner)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -1586,6 +1816,22 @@ stateDiagram-v2
    - колонки: [`owner.name`](schema.md#t-owner "erc-owner-name"), [`owner.phone`](schema.md#t-owner "erc-owner-phone"), [`owner.email`](schema.md#t-owner "erc-owner-email")
 - **Примеры:** [Заблокированный владелец меняет свои контакты](scenarios.md#sc-owner-contacts-blocked) · [Владелец меняет свои контакты](scenarios.md#sc-owner-contacts-self)
 - **Отказы:** [Чужие контакты владелец не меняет](scenarios.md#sc-owner-contacts-other) (NotYourRecord) · [Имя владельца не стирают](scenarios.md#sc-owner-contacts-name-empty) (NameEmpty) · [Email без «@» владелец не сохраняет](scenarios.md#sc-owner-contacts-email-invalid) (EmailInvalid) · [Новый телефон владельца — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-owner-contacts-phone-invalid) (PhoneInvalid)
+
+<details class="check-examples op-tables" id="op-tables-owner-updatecontacts"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Владелец
+- **Не повторяется:** `phone` у «Владелец» — иначе `PhoneTaken`
+
+<details><summary><code>owner</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-owner "erc-owner-status"), [`name`](schema.md#t-owner "erc-owner-name"), [`phone`](schema.md#t-owner "erc-owner-phone"), [`email`](schema.md#t-owner "erc-owner-email")
+- [вся таблица](schema.md#t-owner)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
 
@@ -1665,6 +1911,36 @@ stateDiagram-v2
 - **Примеры:** [Владелец заводит питомца](scenarios.md#sc-pet-add)
 - **Отказы:** [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) (BreedOfOtherSpecies) · [Заблокированный владелец питомцев не заводит](scenarios.md#sc-pet-add-blocked) (OwnerBlocked) · [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other) (NotYourRecord) · [Питомца без клички не добавляют](scenarios.md#sc-pet-add-name-empty) (NameEmpty)
 
+<details class="check-examples op-tables" id="op-tables-owner-addpet"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Владелец
+
+<details><summary><code>owner</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-owner "erc-owner-status")
+- [вся таблица](schema.md#t-owner)
+
+</details>
+
+<details><summary><code>pet</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-pet "erc-pet-id"), [`status`](schema.md#t-pet "erc-pet-status"), [`owner_id`](schema.md#t-pet "erc-pet-owner_id"), [`name`](schema.md#t-pet "erc-pet-name"), [`species`](schema.md#t-pet "erc-pet-species"), [`breed_code`](schema.md#t-pet "erc-pet-breed_code"), [`birth_date`](schema.md#t-pet "erc-pet-birth_date"), [`sex`](schema.md#t-pet "erc-pet-sex")
+- ссылается: [`owner_id`](schema.md#t-pet "erc-pet-owner_id") → `owner`, [`breed_code`](schema.md#t-pet "erc-pet-breed_code") → `dict_breed`
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+<details><summary><code>dict_breed</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`species`](schema.md#t-dict_breed "erc-dict_breed-species")
+- [вся таблица](schema.md#t-dict_breed)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -1723,6 +1999,21 @@ stateDiagram-v2
 - **Примеры:** [Управляющий блокирует владельца](scenarios.md#sc-owner-block)
 - **Отказы:** [Заблокированного не заблокировать снова](scenarios.md#sc-owner-block-twice) (OwnerBlocked) · [Владельца блокируют только с причиной](scenarios.md#sc-owner-block-reason-empty) (ReasonEmpty)
 
+<details class="check-examples op-tables" id="op-tables-owner-block"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Владелец
+
+<details><summary><code>owner</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-owner "erc-owner-status"), [`block_reason`](schema.md#t-owner "erc-owner-block_reason")
+- [вся таблица](schema.md#t-owner)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -1758,6 +2049,21 @@ stateDiagram-v2
    - колонки: [`owner.block_reason`](schema.md#t-owner "erc-owner-block_reason"), [`owner.status`](schema.md#t-owner "erc-owner-status")
 - **Примеры:** [Разблокировать — причина снимается](scenarios.md#sc-owner-unblock)
 - **Отказы:** [Активного не разблокировать](scenarios.md#sc-owner-unblock-active) (OwnerNotBlocked)
+
+<details class="check-examples op-tables" id="op-tables-owner-unblock"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Владелец
+
+<details><summary><code>owner</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-owner "erc-owner-status"), [`block_reason`](schema.md#t-owner "erc-owner-block_reason")
+- [вся таблица](schema.md#t-owner)
+
+</details>
+
+</details>
 
 <a id="owner-views"></a>
 
@@ -2039,6 +2345,36 @@ stateDiagram-v2
 - **Примеры:** [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part) · [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min) · [Остаток наличными — счёт оплачен](scenarios.md#sc-inv-pay-rest) · [Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change) · [Переплата до 100 ₽ картой — сдача, в учёт идёт остаток](scenarios.md#sc-inv-pay-change-card) · [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full) · [Ещё одна часть суммы — счёт остаётся частично оплаченным](scenarios.md#sc-inv-pay-second-part) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 1](scenarios.md#sc-inv-pay-flow.1) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 3](scenarios.md#sc-inv-pay-flow.3)
 - **Отказы:** [Больше остатка заплатить нельзя](scenarios.md#sc-inv-overpay) (Overpayment) · [Переплата наличными больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit) (Overpayment) · [Переплата картой больше 100 ₽ — отказ](scenarios.md#sc-inv-overpay-limit-card) (Overpayment) · [Сумма платежа — больше нуля](scenarios.md#sc-inv-pay-zero) (AmountInvalid) · [Страховкой — отдельной командой, с полисом](scenarios.md#sc-inv-pay-insurance-method) (UseInsurancePayment) · [Оплаченный счёт больше не оплачивают](scenarios.md#sc-inv-pay-paid) (AlreadyPaid) · [Регистратура другого филиала оплату не принимает](scenarios.md#sc-inv-pay-other-clinic) (NotClinicStaff) · [Отменённый счёт не оплачивают](scenarios.md#sc-inv-closed) (InvoiceClosed) · [Оплата по частям с отказом посередине — счёт оплачен — шаг 2](scenarios.md#sc-inv-pay-flow.2) (Overpayment)
 
+<details class="check-examples op-tables" id="op-tables-invoice-pay"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Счёт
+
+<details><summary><code>invoice</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-invoice "erc-invoice-status"), [`paid`](schema.md#t-invoice "erc-invoice-paid")
+- [вся таблица](schema.md#t-invoice)
+
+</details>
+
+<details><summary><code>invoice_payments</code> — пишет</summary>
+
+- пишет: [`method`](schema.md#t-invoice_payments "erc-invoice_payments-method"), [`amount`](schema.md#t-invoice_payments "erc-invoice_payments-amount"), [`paid_at`](schema.md#t-invoice_payments "erc-invoice_payments-paid_at")
+- ссылается: [`invoice_id`](schema.md#t-invoice_payments "erc-invoice_payments-invoice_id") → `invoice`
+- [вся таблица](schema.md#t-invoice_payments)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -2153,6 +2489,37 @@ stateDiagram-v2
    - код вне модели (указан в `profile.yaml`): `go/impl/effects.go` — спрашивает страховую, покрывает ли полис сумму; данные не меняет
 - **Примеры:** [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance) · [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole) · [После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным](scenarios.md#sc-inv-insurance-second-part) · [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full) · [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck)
 - **Отказы:** [Страховая не подтвердила сумму — платежа нет](scenarios.md#sc-inv-insurance-denied) (InsuranceDenied) · [Страховку по счёту применяют один раз](scenarios.md#sc-inv-insurance-twice) (InsuranceAlreadyUsed) · [Страховкой — не больше остатка](scenarios.md#sc-inv-insurance-overpay) (Overpayment) · [Оплаченный счёт страховкой не оплачивают](scenarios.md#sc-inv-insurance-paid) (AlreadyPaid) · [Страховая оплата — только с номером полиса](scenarios.md#sc-inv-insurance-policy-empty) (PolicyEmpty) · [Страховую оплату на 0 ₽ не принимают](scenarios.md#sc-inv-insurance-zero) (AmountInvalid) · [Страховую оплату проводит регистратура своего филиала](scenarios.md#sc-inv-insurance-other-clinic) (NotClinicStaff)
+
+<details class="check-examples op-tables" id="op-tables-invoice-paybyinsurance"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Счёт
+- **По модели не видно:** внешнее правило insuranceCovers
+
+<details><summary><code>invoice</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-invoice "erc-invoice-status"), [`paid`](schema.md#t-invoice "erc-invoice-paid"), [`insurance_policy`](schema.md#t-invoice "erc-invoice-insurance_policy")
+- [вся таблица](schema.md#t-invoice)
+
+</details>
+
+<details><summary><code>invoice_payments</code> — пишет</summary>
+
+- пишет: [`method`](schema.md#t-invoice_payments "erc-invoice_payments-method"), [`amount`](schema.md#t-invoice_payments "erc-invoice_payments-amount"), [`paid_at`](schema.md#t-invoice_payments "erc-invoice_payments-paid_at")
+- ссылается: [`invoice_id`](schema.md#t-invoice_payments "erc-invoice_payments-invoice_id") → `invoice`
+- [вся таблица](schema.md#t-invoice_payments)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 6</summary>
 
@@ -2271,6 +2638,28 @@ stateDiagram-v2
 - **Примеры:** [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel)
 - **Отказы:** [Счёт с платежами не отменяют](scenarios.md#sc-inv-cancel-partly-paid) (HasPayments) · [Оплаченный счёт не отменяют — только возврат](scenarios.md#sc-inv-cancel-paid) (HasPayments) · [Управляющий другого филиала счёт не отменит](scenarios.md#sc-inv-cancel-other-clinic) (NotClinicStaff) · [Счёт отменяют только с причиной](scenarios.md#sc-inv-cancel-reason-empty) (ReasonEmpty)
 
+<details class="check-examples op-tables" id="op-tables-invoice-cancelinvoice"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Счёт
+
+<details><summary><code>invoice</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-invoice "erc-invoice-status"), [`cancel_reason`](schema.md#t-invoice "erc-invoice-cancel_reason")
+- [вся таблица](schema.md#t-invoice)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -2320,6 +2709,28 @@ stateDiagram-v2
    - колонки: [`invoice.refund_reason`](schema.md#t-invoice "erc-invoice-refund_reason"), [`invoice.status`](schema.md#t-invoice "erc-invoice-status")
 - **Примеры:** [Возврат оплаченного счёта — целиком](scenarios.md#sc-inv-refund) · [Частично оплаченный — возвращается всё оплаченное](scenarios.md#sc-inv-refund-partly-paid)
 - **Отказы:** [Возврат без причины — отказ](scenarios.md#sc-inv-refund-empty-reason) (ReasonEmpty) · [Без платежей возвращать нечего](scenarios.md#sc-inv-refund-unpaid) (NothingToRefund) · [Управляющий другого филиала возврат не делает](scenarios.md#sc-inv-refund-other-clinic) (NotClinicStaff)
+
+<details class="check-examples op-tables" id="op-tables-invoice-refund"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Счёт
+
+<details><summary><code>invoice</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-invoice "erc-invoice-status"), [`refund_reason`](schema.md#t-invoice "erc-invoice-refund_reason")
+- [вся таблица](schema.md#t-invoice)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
@@ -2682,6 +3093,36 @@ stateDiagram-v2
 - **Примеры:** [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam)
 - **Отказы:** [Недействующий диагноз не поставить](scenarios.md#sc-visit-exam-inactive-diagnosis) (DiagnosisInactive) · [Осмотр записывает только врач филиала](scenarios.md#sc-visit-exam-nurse) (NotClinicVet) · [Осмотр без описания не записывают](scenarios.md#sc-visit-exam-empty) (ExamEmpty)
 
+<details class="check-examples op-tables" id="op-tables-visit-recordexam"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status"), [`examination`](schema.md#t-visit "erc-visit-examination"), [`diagnosis_code`](schema.md#t-visit "erc-visit-diagnosis_code")
+- ссылается: [`diagnosis_code`](schema.md#t-visit "erc-visit-diagnosis_code") → `dict_diagnosis`
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+<details><summary><code>dict_diagnosis</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`is_active`](schema.md#t-dict_diagnosis "erc-dict_diagnosis-is_active")
+- [вся таблица](schema.md#t-dict_diagnosis)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -2740,6 +3181,36 @@ stateDiagram-v2
    - колонки: [`visit_prescriptions.drug`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-drug"), [`visit_prescriptions.dosage`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-dosage"), [`visit_prescriptions.days`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-days")
 - **Примеры:** [Врач назначает лечение](scenarios.md#sc-visit-prescribe) · [Назначение на 1 день принимается](scenarios.md#sc-visit-prescribe-one-day)
 - **Отказы:** [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days) (DaysInvalid) · [Назначение без препарата не принимают](scenarios.md#sc-visit-prescribe-drug-empty) (DrugEmpty) · [Назначение без дозировки не принимают](scenarios.md#sc-visit-prescribe-dosage-empty) (DosageEmpty) · [Назначает врач своего филиала](scenarios.md#sc-visit-prescribe-other-clinic) (NotClinicVet)
+
+<details class="check-examples op-tables" id="op-tables-visit-prescribe"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>visit_prescriptions</code> — пишет</summary>
+
+- пишет: [`drug`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-drug"), [`dosage`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-dosage"), [`days`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-days")
+- ссылается: [`visit_id`](schema.md#t-visit_prescriptions "erc-visit_prescriptions-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_prescriptions)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
 
@@ -2811,6 +3282,43 @@ stateDiagram-v2
 - **Примеры:** [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
 - **Отказы:** [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) (ServiceAlreadyAdded) · [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) (ServiceInactive) · [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) (NotClinicStaff) · [Завершённый приём не меняется](scenarios.md#sc-visit-closed) (VisitClosed)
 
+<details class="check-examples op-tables" id="op-tables-visit-addservice"><summary>Транзакция и таблицы · 4</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>visit_service_codes</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
+- ссылается: [`visit_id`](schema.md#t-visit_service_codes "erc-visit_service_codes-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_service_codes)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+<details><summary><code>dict_service</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
+- [вся таблица](schema.md#t-dict_service)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -2868,6 +3376,36 @@ stateDiagram-v2
 - **Примеры:** [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
 - **Отказы:** [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) (ServiceNotAdded) · [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) (NotClinicStaff)
 
+<details class="check-examples op-tables" id="op-tables-visit-removeservice"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>visit_service_codes</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
+- ссылается: [`visit_id`](schema.md#t-visit_service_codes "erc-visit_service_codes-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_service_codes)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -2918,6 +3456,67 @@ stateDiagram-v2
    - колонки: [`visit_vaccine_codes.value`](schema.md#t-visit_vaccine_codes "erc-visit_vaccine_codes-value"), [`visit.status`](schema.md#t-visit "erc-visit-status")
 - **Примеры:** [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate) · [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval) · [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active)
 - **Отказы:** [Одной вакциной на приёме — один раз](scenarios.md#sc-visit-vaccinate-twice) (AlreadyVaccinated) · [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive) (VaccineInactive) · [Прививку делает персонал своего филиала](scenarios.md#sc-visit-vaccinate-other-clinic) (NotClinicStaff)
+
+<details class="check-examples op-tables" id="op-tables-visit-vaccinate"><summary>Транзакция и таблицы · 7</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём → Питомец (`pet`) → Прививка (`pet.vaccinations`, каждая из списка)
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- ссылается: [`pet_id`](schema.md#t-visit "erc-visit-pet_id") → `pet`
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>pet</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status")
+- ссылается: [`species`](schema.md#t-pet "erc-pet-species") → `dict_species`
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+<details><summary><code>vaccination</code> — запирает, создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-vaccination "erc-vaccination-id"), [`status`](schema.md#t-vaccination "erc-vaccination-status"), [`pet_id`](schema.md#t-vaccination "erc-vaccination-pet_id"), [`owner_id`](schema.md#t-vaccination "erc-vaccination-owner_id"), [`clinic_id`](schema.md#t-vaccination "erc-vaccination-clinic_id"), [`visit_id`](schema.md#t-vaccination "erc-vaccination-visit_id"), [`vaccine_code`](schema.md#t-vaccination "erc-vaccination-vaccine_code"), [`given_on`](schema.md#t-vaccination "erc-vaccination-given_on"), [`due_on`](schema.md#t-vaccination "erc-vaccination-due_on")
+- ссылается: [`pet_id`](schema.md#t-vaccination "erc-vaccination-pet_id") → `pet`, [`visit_id`](schema.md#t-vaccination "erc-vaccination-visit_id") → `visit`, [`vaccine_code`](schema.md#t-vaccination "erc-vaccination-vaccine_code") → `dict_vaccine`
+- [вся таблица](schema.md#t-vaccination)
+
+</details>
+
+<details><summary><code>visit_vaccine_codes</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-visit_vaccine_codes "erc-visit_vaccine_codes-value")
+- ссылается: [`visit_id`](schema.md#t-visit_vaccine_codes "erc-visit_vaccine_codes-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_vaccine_codes)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+<details><summary><code>dict_vaccine</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`is_active`](schema.md#t-dict_vaccine "erc-dict_vaccine-is_active")
+- [вся таблица](schema.md#t-dict_vaccine)
+
+</details>
+
+<details><summary><code>dict_species</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`vaccination_interval_days`](schema.md#t-dict_species "erc-dict_species-vaccination_interval_days")
+- [вся таблица](schema.md#t-dict_species)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
@@ -2984,6 +3583,69 @@ stateDiagram-v2
    - колонки: [`visit.completed_at`](schema.md#t-visit "erc-visit-completed_at"), [`visit.status`](schema.md#t-visit "erc-visit-status")
 - **Примеры:** [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) · [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
 - **Отказы:** [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) (ExamMissing) · [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in) (NotCheckedIn) · [По заявке приём не завершить](scenarios.md#sc-visit-complete-requested) (NotCheckedIn) · [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic) (NotClinicVet)
+
+<details class="check-examples op-tables" id="op-tables-visit-complete"><summary>Транзакция и таблицы · 7</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём → Запись на приём (`appointment`)
+- **Не повторяется:** `number` у «Счёт» — иначе `InvoiceNumberTaken`
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status"), [`completed_at`](schema.md#t-visit "erc-visit-completed_at"), [`invoice_id`](schema.md#t-visit "erc-visit-invoice_id")
+- ссылается: [`appointment_id`](schema.md#t-visit "erc-visit-appointment_id") → `appointment`, [`invoice_id`](schema.md#t-visit "erc-visit-invoice_id") → `invoice`
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status")
+- ссылается: [`visit_id`](schema.md#t-appointment "erc-appointment-visit_id") → `visit`
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>invoice</code> — создаёт запись</summary>
+
+- пишет: [`external_uuid`](schema.md#t-invoice "erc-invoice-external_uuid"), [`status`](schema.md#t-invoice "erc-invoice-status"), [`visit_id`](schema.md#t-invoice "erc-invoice-visit_id"), [`clinic_id`](schema.md#t-invoice "erc-invoice-clinic_id"), [`pet_id`](schema.md#t-invoice "erc-invoice-pet_id"), [`owner_id`](schema.md#t-invoice "erc-invoice-owner_id"), [`total`](schema.md#t-invoice "erc-invoice-total"), [`paid`](schema.md#t-invoice "erc-invoice-paid"), [`issued_at`](schema.md#t-invoice "erc-invoice-issued_at"), [`number`](schema.md#t-invoice "erc-invoice-number")
+- ссылается: [`visit_id`](schema.md#t-invoice "erc-invoice-visit_id") → `visit`
+- [вся таблица](schema.md#t-invoice)
+
+</details>
+
+<details><summary><code>invoice_lines</code> — пишет</summary>
+
+- пишет: [`service_code`](schema.md#t-invoice_lines "erc-invoice_lines-service_code"), [`title`](schema.md#t-invoice_lines "erc-invoice_lines-title"), [`price`](schema.md#t-invoice_lines "erc-invoice_lines-price")
+- ссылается: [`invoice_id`](schema.md#t-invoice_lines "erc-invoice_lines-invoice_id") → `invoice`
+- [вся таблица](schema.md#t-invoice_lines)
+
+</details>
+
+<details><summary><code>invoice_payments</code> — пишет</summary>
+
+- пишет: [`method`](schema.md#t-invoice_payments "erc-invoice_payments-method"), [`amount`](schema.md#t-invoice_payments "erc-invoice_payments-amount"), [`paid_at`](schema.md#t-invoice_payments "erc-invoice_payments-paid_at")
+- ссылается: [`invoice_id`](schema.md#t-invoice_payments "erc-invoice_payments-invoice_id") → `invoice`
+- [вся таблица](schema.md#t-invoice_payments)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+<details><summary><code>dict_service</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`code`](schema.md#t-dict_service "erc-dict_service-code"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`price`](schema.md#t-dict_service "erc-dict_service-price")
+- [вся таблица](schema.md#t-dict_service)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
@@ -3241,6 +3903,21 @@ stateDiagram-v2
 - **Примеры:** [За неделю до срока — напоминание](scenarios.md#sc-vacc-remind-soon)
 - **Отказы:** [Раньше чем за неделю не напоминают](scenarios.md#sc-vacc-remind-soon-early) (NotDueSoon) · [За неделю напоминают один раз](scenarios.md#sc-vacc-remind-soon-twice) (AlreadyRemindedSoon) · [Просроченной не напоминают за неделю](scenarios.md#sc-vacc-overdue-no-remind) (AlreadyOverdue)
 
+<details class="check-examples op-tables" id="op-tables-vaccination-remindsoon"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Прививка
+
+<details><summary><code>vaccination</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-vaccination "erc-vaccination-status"), [`reminded_soon_at`](schema.md#t-vaccination "erc-vaccination-reminded_soon_at")
+- [вся таблица](schema.md#t-vaccination)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -3290,6 +3967,21 @@ stateDiagram-v2
 - **Примеры:** [В день срока — напоминание записаться](scenarios.md#sc-vacc-remind-due)
 - **Отказы:** [До срока «в срок» не напоминают](scenarios.md#sc-vacc-remind-due-early) (NotDueYet) · [В срок напоминают один раз](scenarios.md#sc-vacc-remind-due-twice) (AlreadyRemindedDue) · [Просроченной не напоминают в срок](scenarios.md#sc-vacc-overdue-no-remind-due) (AlreadyOverdue) · [О заменённой прививке не напоминают](scenarios.md#sc-vacc-renewed) (VaccinationRenewed)
 
+<details class="check-examples op-tables" id="op-tables-vaccination-reminddue"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Прививка
+
+<details><summary><code>vaccination</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-vaccination "erc-vaccination-status"), [`reminded_due_at`](schema.md#t-vaccination "erc-vaccination-reminded_due_at")
+- [вся таблица](schema.md#t-vaccination)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -3338,6 +4030,21 @@ stateDiagram-v2
 - **Примеры:** [На следующий день после срока — просрочена](scenarios.md#sc-vacc-overdue)
 - **Отказы:** [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day) (NotOverdueYet) · [Просрочку отмечают один раз](scenarios.md#sc-vacc-overdue-twice) (AlreadyOverdue)
 
+<details class="check-examples op-tables" id="op-tables-vaccination-markoverdue"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Прививка
+
+<details><summary><code>vaccination</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-vaccination "erc-vaccination-status")
+- [вся таблица](schema.md#t-vaccination)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -3374,6 +4081,21 @@ stateDiagram-v2
    - переходы: [действует → заменена новой](#vaccination-states "fsm-Vaccination-edge-1"), [просрочена → заменена новой](#vaccination-states "fsm-Vaccination-edge-2")
    - колонки: [`vaccination.status`](schema.md#t-vaccination "erc-vaccination-status")
 - **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-vaccination-renew"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Прививка
+
+<details><summary><code>vaccination</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-vaccination "erc-vaccination-status")
+- [вся таблица](schema.md#t-vaccination)
+
+</details>
+
+</details>
 
 <a id="vaccination-views"></a>
 
@@ -3618,6 +4340,21 @@ stateDiagram-v2
 - **Примеры:** [Владелец уточняет сведения о питомце](scenarios.md#sc-pet-update)
 - **Отказы:** [Чужого питомца владелец не меняет](scenarios.md#sc-pet-update-other) (NotYourPet) · [Кличку питомца не стирают](scenarios.md#sc-pet-update-name-empty) (NameEmpty)
 
+<details class="check-examples op-tables" id="op-tables-pet-updatepet"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Питомец
+
+<details><summary><code>pet</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status"), [`name`](schema.md#t-pet "erc-pet-name"), [`birth_date`](schema.md#t-pet "erc-pet-birth_date"), [`extra`](schema.md#t-pet "erc-pet-extra")
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -3666,6 +4403,22 @@ stateDiagram-v2
 - **Примеры:** [Врач записывает номер чипа](scenarios.md#sc-pet-chip)
 - **Отказы:** [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken) (ChipTaken) · [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid) (ChipInvalid)
 
+<details class="check-examples op-tables" id="op-tables-pet-setchip"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Питомец
+- **Не повторяется:** `chipNumber` у «Питомец» — иначе `ChipTaken`
+
+<details><summary><code>pet</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status"), [`chip_number`](schema.md#t-pet "erc-pet-chip_number")
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -3705,6 +4458,21 @@ stateDiagram-v2
    - колонки: [`pet.allergies`](schema.md#t-pet "erc-pet-allergies")
 - **Примеры:** [Медсестра добавляет аллергию](scenarios.md#sc-pet-allergy)
 - **Отказы:** [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) (AllergyKnown) · [Сведения умершего питомца не меняются](scenarios.md#sc-pet-deceased-update) (PetDeceased) · [Пустую аллергию не записывают](scenarios.md#sc-pet-allergy-empty) (NameEmpty)
+
+<details class="check-examples op-tables" id="op-tables-pet-addallergy"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Питомец
+
+<details><summary><code>pet</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status"), [`allergies`](schema.md#t-pet "erc-pet-allergies")
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
@@ -3752,6 +4520,21 @@ stateDiagram-v2
 - **Примеры:** [Врач убирает аллергию](scenarios.md#sc-pet-allergy-remove)
 - **Отказы:** [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) (AllergyUnknown)
 
+<details class="check-examples op-tables" id="op-tables-pet-removeallergy"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Питомец
+
+<details><summary><code>pet</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status"), [`allergies`](schema.md#t-pet "erc-pet-allergies")
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -3789,6 +4572,21 @@ stateDiagram-v2
    - колонки: [`pet.extra`](schema.md#t-pet "erc-pet-extra")
 - **Примеры:** [Дополнительные сведения — поверх прежних, пустое удаляет](scenarios.md#sc-pet-extra)
 
+<details class="check-examples op-tables" id="op-tables-pet-updateextra"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Питомец
+
+<details><summary><code>pet</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status"), [`extra`](schema.md#t-pet "erc-pet-extra")
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+</details>
+
 <a id="recordvaccination"></a>
 
 #### Записать прививку · `RecordVaccination`
@@ -3805,6 +4603,37 @@ stateDiagram-v2
    - колонки: [`pet.status`](schema.md#t-pet "erc-pet-status")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-pet-recordvaccination"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Питомец → Прививка (`vaccinations`, каждая из списка)
+
+<details><summary><code>pet</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status")
+- ссылается: [`species`](schema.md#t-pet "erc-pet-species") → `dict_species`
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+<details><summary><code>vaccination</code> — запирает, создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-vaccination "erc-vaccination-id"), [`status`](schema.md#t-vaccination "erc-vaccination-status"), [`pet_id`](schema.md#t-vaccination "erc-vaccination-pet_id"), [`owner_id`](schema.md#t-vaccination "erc-vaccination-owner_id"), [`clinic_id`](schema.md#t-vaccination "erc-vaccination-clinic_id"), [`visit_id`](schema.md#t-vaccination "erc-vaccination-visit_id"), [`vaccine_code`](schema.md#t-vaccination "erc-vaccination-vaccine_code"), [`given_on`](schema.md#t-vaccination "erc-vaccination-given_on"), [`due_on`](schema.md#t-vaccination "erc-vaccination-due_on")
+- ссылается: [`pet_id`](schema.md#t-vaccination "erc-vaccination-pet_id") → `pet`
+- [вся таблица](schema.md#t-vaccination)
+
+</details>
+
+<details><summary><code>dict_species</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`vaccination_interval_days`](schema.md#t-dict_species "erc-dict_species-vaccination_interval_days")
+- [вся таблица](schema.md#t-dict_species)
+
+</details>
+
+</details>
+
 <a id="markdeceased"></a>
 
 #### Отметить смерть · `MarkDeceased`
@@ -3820,6 +4649,29 @@ stateDiagram-v2
    - переходы: [жив → умер](#pet-states "fsm-Pet-edge-1")
    - колонки: [`pet.died_on`](schema.md#t-pet "erc-pet-died_on"), [`pet.status`](schema.md#t-pet "erc-pet-status")
 - **Примеры:** [Смерть питомца отменяет его будущие записи](scenarios.md#sc-appt-pet-died) · [Запись, по которой питомец уже пришёл, при его смерти не отменяется](scenarios.md#sc-appt-pet-died-in-visit) · [Врач отмечает смерть питомца](scenarios.md#sc-pet-died)
+
+<details class="check-examples op-tables" id="op-tables-pet-markdeceased"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Питомец → Запись на приём (`appointments`, каждая из списка)
+
+<details><summary><code>pet</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status"), [`died_on`](schema.md#t-pet "erc-pet-died_on")
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status"), [`cancel_reason`](schema.md#t-appointment "erc-appointment-cancel_reason")
+- ссылается: [`pet_id`](schema.md#t-appointment "erc-appointment-pet_id") → `pet`
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+</details>
 
 <a id="pet-views"></a>
 
@@ -4106,6 +4958,45 @@ stateDiagram-v2
 - **Примеры:** [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request) · [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
 - **Отказы:** [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) (NotYourPet) · [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) (NotYourRecord) · [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) (OwnerBlocked) · [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) (PetDeceased) · [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) (ClinicSuspended) · [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) (NotClinicVet) · [На прошедшее время не записать](scenarios.md#sc-appt-request-past) (StartsInPast) · [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now) (StartsInPast) · [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken) (SlotTaken) · [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) (ReasonEmpty)
 
+<details class="check-examples op-tables" id="op-tables-appointment-request"><summary>Транзакция и таблицы · 4</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал (`clinic`, разделяемо)
+- **Не повторяется:** `number` у «Запись на приём» — иначе `AppointmentNumberTaken`
+- **Не повторяется:** `vetId` + `startsAt` у «Запись на приём» — иначе `SlotTaken`
+
+<details><summary><code>clinic</code> — запирает разделяемо</summary>
+
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>appointment</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-appointment "erc-appointment-id"), [`number`](schema.md#t-appointment "erc-appointment-number"), [`status`](schema.md#t-appointment "erc-appointment-status"), [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`reason`](schema.md#t-appointment "erc-appointment-reason")
+- ссылается: [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id") → `clinic`, [`pet_id`](schema.md#t-appointment "erc-appointment-pet_id") → `pet`, [`owner_id`](schema.md#t-appointment "erc-appointment-owner_id") → `owner`
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>pet</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`owner_id`](schema.md#t-pet "erc-pet-owner_id"), [`status`](schema.md#t-pet "erc-pet-status")
+- ссылается: [`owner_id`](schema.md#t-pet "erc-pet-owner_id") → `owner`
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+<details><summary><code>owner</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`status`](schema.md#t-owner "erc-owner-status")
+- [вся таблица](schema.md#t-owner)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 8</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4254,6 +5145,45 @@ stateDiagram-v2
 - **Примеры:** [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
 - **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty) · [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) (OwnerBlocked) · [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) (PetDeceased) · [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) (ClinicSuspended) · [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) (NotClinicVet) · [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet) (NotYourPet)
 
+<details class="check-examples op-tables" id="op-tables-appointment-book"><summary>Транзакция и таблицы · 4</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал (`clinic`, разделяемо)
+- **Не повторяется:** `number` у «Запись на приём» — иначе `AppointmentNumberTaken`
+- **Не повторяется:** `vetId` + `startsAt` у «Запись на приём» — иначе `SlotTaken`
+
+<details><summary><code>clinic</code> — запирает разделяемо</summary>
+
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>appointment</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-appointment "erc-appointment-id"), [`number`](schema.md#t-appointment "erc-appointment-number"), [`status`](schema.md#t-appointment "erc-appointment-status"), [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`reason`](schema.md#t-appointment "erc-appointment-reason")
+- ссылается: [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id") → `clinic`, [`pet_id`](schema.md#t-appointment "erc-appointment-pet_id") → `pet`, [`owner_id`](schema.md#t-appointment "erc-appointment-owner_id") → `owner`
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>pet</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`owner_id`](schema.md#t-pet "erc-pet-owner_id"), [`status`](schema.md#t-pet "erc-pet-status")
+- ссылается: [`owner_id`](schema.md#t-pet "erc-pet-owner_id") → `owner`
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+<details><summary><code>owner</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`status`](schema.md#t-owner "erc-owner-status")
+- [вся таблица](schema.md#t-owner)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 8</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4376,6 +5306,45 @@ stateDiagram-v2
 - **Примеры:** [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in)
 - **Отказы:** [Без записи — тоже с причиной обращения](scenarios.md#sc-appt-walk-in-reason-empty) (ReasonEmpty) · [Без записи оформляет регистратура своего филиала](scenarios.md#sc-appt-walk-in-other-clinic) (NotClinicStaff) · [Без записи не принять — владелец заблокирован](scenarios.md#sc-appt-walk-in-owner-blocked) (OwnerBlocked) · [Без записи не принять — питомец умер](scenarios.md#sc-appt-walk-in-pet-deceased) (PetDeceased) · [Без записи не принять — филиал временно закрыт](scenarios.md#sc-appt-walk-in-clinic-suspended) (ClinicSuspended) · [Без записи не принять — врач не работает в этом филиале](scenarios.md#sc-appt-walk-in-vet-other-clinic) (NotClinicVet) · [Без записи не принять — питомец другого владельца](scenarios.md#sc-appt-walk-in-other-pet) (NotYourPet)
 
+<details class="check-examples op-tables" id="op-tables-appointment-walkin"><summary>Транзакция и таблицы · 4</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал (`clinic`, разделяемо)
+- **Не повторяется:** `number` у «Запись на приём» — иначе `AppointmentNumberTaken`
+- **Не повторяется:** `vetId` + `startsAt` у «Запись на приём» — иначе `SlotTaken`
+
+<details><summary><code>clinic</code> — запирает разделяемо</summary>
+
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>appointment</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-appointment "erc-appointment-id"), [`number`](schema.md#t-appointment "erc-appointment-number"), [`status`](schema.md#t-appointment "erc-appointment-status"), [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`checked_in_at`](schema.md#t-appointment "erc-appointment-checked_in_at"), [`reason`](schema.md#t-appointment "erc-appointment-reason")
+- ссылается: [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id") → `clinic`, [`pet_id`](schema.md#t-appointment "erc-appointment-pet_id") → `pet`, [`owner_id`](schema.md#t-appointment "erc-appointment-owner_id") → `owner`
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>pet</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`owner_id`](schema.md#t-pet "erc-pet-owner_id"), [`status`](schema.md#t-pet "erc-pet-status")
+- ссылается: [`owner_id`](schema.md#t-pet "erc-pet-owner_id") → `owner`
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+<details><summary><code>owner</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`status`](schema.md#t-owner "erc-owner-status")
+- [вся таблица](schema.md#t-owner)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 7</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4471,6 +5440,28 @@ stateDiagram-v2
 - **Примеры:** [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm) · [Управляющий филиала подтверждает заявку](scenarios.md#sc-appt-confirm-manager)
 - **Отказы:** [Подтверждённую не подтверждают снова](scenarios.md#sc-appt-confirm-twice) (AlreadyConfirmed) · [Подтверждает регистратура своего филиала](scenarios.md#sc-appt-confirm-other-clinic) (NotClinicStaff) · [Пришедшего не подтверждают](scenarios.md#sc-appt-confirm-checked-in) (AlreadyCheckedIn) · [Врач филиала заявку не подтверждает — только регистратура или управляющий](scenarios.md#sc-appt-confirm-vet) (NotClinicStaff)
 
+<details class="check-examples op-tables" id="op-tables-appointment-confirm"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status")
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4519,6 +5510,28 @@ stateDiagram-v2
    - колонки: [`appointment.cancel_reason`](schema.md#t-appointment "erc-appointment-cancel_reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner) · [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h) · [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late) · [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager)
 - **Отказы:** [Позже чем за 2 часа владелец не отменяет](scenarios.md#sc-appt-cancel-owner-late) (CancelTooLate) · [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) (NotYourAppointment) · [После прихода запись не отменить](scenarios.md#sc-appt-cancel-checked-in) (AlreadyCheckedIn) · [Закрытая запись не меняется](scenarios.md#sc-appt-cancel-closed) (AppointmentClosed) · [Запись отменяют только с причиной](scenarios.md#sc-appt-cancel-reason-empty) (ReasonEmpty) · [Врач филиала запись не отменяет — только регистратура или управляющий](scenarios.md#sc-appt-cancel-vet) (NotClinicStaff)
+
+<details class="check-examples op-tables" id="op-tables-appointment-cancel"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status"), [`cancel_reason`](schema.md#t-appointment "erc-appointment-cancel_reason")
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
 
@@ -4603,6 +5616,28 @@ stateDiagram-v2
 - **Примеры:** [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in) · [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager)
 - **Отказы:** [Неподтверждённая заявка — сначала подтвердить](scenarios.md#sc-appt-check-in-unconfirmed) (NotConfirmed) · [Приход отмечают один раз](scenarios.md#sc-appt-check-in-twice) (AlreadyCheckedIn) · [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) (NotClinicStaff)
 
+<details class="check-examples op-tables" id="op-tables-appointment-checkin"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status"), [`checked_in_at`](schema.md#t-appointment "erc-appointment-checked_in_at")
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4647,6 +5682,29 @@ stateDiagram-v2
    - колонки: [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.reminded_at`](schema.md#t-appointment "erc-appointment-reminded_at")
 - **Примеры:** [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule) · [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request) · [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
 - **Отказы:** [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) (NotClinicVet) · [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) (StartsInPast) · [После прихода не переносят](scenarios.md#sc-appt-reschedule-checked-in) (AlreadyCheckedIn) · [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) (NotClinicStaff)
+
+<details class="check-examples op-tables" id="op-tables-appointment-reschedule"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+- **Не повторяется:** `vetId` + `startsAt` у «Запись на приём» — иначе `SlotTaken`
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status"), [`starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`reminded_at`](schema.md#t-appointment "erc-appointment-reminded_at")
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
@@ -4712,6 +5770,21 @@ stateDiagram-v2
 - **Примеры:** [Напоминание — за сутки до начала](scenarios.md#sc-appt-remind) · [Напоминание ровно за сутки до начала — отправляется](scenarios.md#sc-appt-remind-24h)
 - **Отказы:** [Раньше чем за сутки не напоминают](scenarios.md#sc-appt-remind-early) (TooEarlyToRemind) · [Напоминают один раз](scenarios.md#sc-appt-remind-twice) (AlreadyReminded) · [Неподтверждённой заявке не напоминают](scenarios.md#sc-appt-remind-requested) (NotConfirmed)
 
+<details class="check-examples op-tables" id="op-tables-appointment-remind"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status"), [`reminded_at`](schema.md#t-appointment "erc-appointment-reminded_at")
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4762,6 +5835,21 @@ stateDiagram-v2
 - **Примеры:** [Не пришёл за 30 минут — неявка](scenarios.md#sc-appt-no-show)
 - **Отказы:** [Через 20 минут — ещё ждём](scenarios.md#sc-appt-no-show-early) (TooEarlyForNoShow) · [Пришедшего неявкой не отметить](scenarios.md#sc-appt-no-show-checked-in) (AlreadyCheckedIn)
 
+<details class="check-examples op-tables" id="op-tables-appointment-marknoshow"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status")
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4803,6 +5891,21 @@ stateDiagram-v2
 - **Примеры:** [Заявку не подтвердили до начала — она отменяется](scenarios.md#sc-appt-expire-request)
 - **Отказы:** [До начала приёма заявку ещё можно подтвердить](scenarios.md#sc-appt-expire-request-early) (TooEarlyToExpire) · [Подтверждённая запись не отменяется как неподтверждённая](scenarios.md#sc-appt-expire-confirmed) (AlreadyConfirmed) · [Пришедшего не отменить](scenarios.md#sc-appt-expire-checked-in) (AlreadyCheckedIn)
 
+<details class="check-examples op-tables" id="op-tables-appointment-expirerequest"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status"), [`cancel_reason`](schema.md#t-appointment "erc-appointment-cancel_reason")
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -4841,6 +5944,37 @@ stateDiagram-v2
 - **События:** [Приём начат](#visitstarted) (о созданном).
 - **Примеры:** [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start)
 - **Отказы:** [Пока питомец не пришёл, приём не начать](scenarios.md#sc-visit-start-not-checked-in) (NotCheckedIn) · [По заявке приём не начать](scenarios.md#sc-visit-start-requested) (NotCheckedIn) · [На одну запись — один приём](scenarios.md#sc-visit-start-twice) (VisitAlreadyStarted) · [Врач другого филиала приём не начнёт](scenarios.md#sc-visit-start-other-clinic) (NotClinicVet) · [По завершённой записи приём не начать](scenarios.md#sc-visit-start-closed) (AppointmentClosed)
+
+<details class="check-examples op-tables" id="op-tables-appointment-startvisit"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status"), [`visit_id`](schema.md#t-appointment "erc-appointment-visit_id")
+- ссылается: [`visit_id`](schema.md#t-appointment "erc-appointment-visit_id") → `visit`
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>visit</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-visit "erc-visit-id"), [`status`](schema.md#t-visit "erc-visit-status"), [`appointment_id`](schema.md#t-visit "erc-visit-appointment_id"), [`clinic_id`](schema.md#t-visit "erc-visit-clinic_id"), [`pet_id`](schema.md#t-visit "erc-visit-pet_id"), [`owner_id`](schema.md#t-visit "erc-visit-owner_id"), [`vet_id`](schema.md#t-visit "erc-visit-vet_id"), [`started_at`](schema.md#t-visit "erc-visit-started_at")
+- ссылается: [`appointment_id`](schema.md#t-visit "erc-visit-appointment_id") → `appointment`
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
@@ -4886,6 +6020,21 @@ stateDiagram-v2
    - колонки: [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеров нет.**
 
+<details class="check-examples op-tables" id="op-tables-appointment-completevisit"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status")
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+</details>
+
 <a id="cancelfordeceased"></a>
 
 #### Отменить: питомец умер · `CancelForDeceased`
@@ -4901,6 +6050,21 @@ stateDiagram-v2
    - переходы: [заявка → отменена](#appointment-states "fsm-Appointment-edge-3"), [подтверждена → отменена](#appointment-states "fsm-Appointment-edge-7")
    - колонки: [`appointment.cancel_reason`](schema.md#t-appointment "erc-appointment-cancel_reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Отказы:** [Отмена из-за смерти не трогает запись, по которой питомец уже пришёл](scenarios.md#sc-appt-cancel-deceased-checked-in) (AlreadyCheckedIn)
+
+<details class="check-examples op-tables" id="op-tables-appointment-cancelfordeceased"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Запись на приём
+
+<details><summary><code>appointment</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-appointment "erc-appointment-status"), [`cancel_reason`](schema.md#t-appointment "erc-appointment-cancel_reason")
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+</details>
 
 <a id="appointment-views"></a>
 
@@ -5174,6 +6338,27 @@ stateDiagram-v2
 - **Примеры:** [Открыть филиал](scenarios.md#sc-clinic-open)
 - **Отказы:** [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid) · [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) (NameEmpty) · [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) (ClinicCodeInvalid)
 
+<details class="check-examples op-tables" id="op-tables-clinic-openclinic"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>clinic</code> — пишет</summary>
+
+- пишет: [`code`](schema.md#t-clinic "erc-clinic-code"), [`status`](schema.md#t-clinic "erc-clinic-status"), [`name`](schema.md#t-clinic "erc-clinic-name"), [`address`](schema.md#t-clinic "erc-clinic-address"), [`phone`](schema.md#t-clinic "erc-clinic-phone")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — пишет</summary>
+
+- пишет: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- ссылается: [`clinic_id`](schema.md#t-clinic_staff "erc-clinic_staff-clinic_id") → `clinic`
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -5227,6 +6412,21 @@ stateDiagram-v2
 - **Примеры:** [Управляющий меняет сведения временно закрытого филиала](scenarios.md#sc-clinic-update-suspended) · [Управляющий меняет сведения филиала](scenarios.md#sc-clinic-update)
 - **Отказы:** [Название филиала не стирают](scenarios.md#sc-clinic-update-name-empty) (NameEmpty) · [Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-update-phone-invalid) (PhoneInvalid)
 
+<details class="check-examples op-tables" id="op-tables-clinic-updateinfo"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status"), [`name`](schema.md#t-clinic "erc-clinic-name"), [`address`](schema.md#t-clinic "erc-clinic-address"), [`phone`](schema.md#t-clinic "erc-clinic-phone")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -5275,6 +6475,36 @@ stateDiagram-v2
    - колонки: [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
 - **Примеры:** [Врач попадает в список врачей филиала](scenarios.md#sc-clinic-assign-vet) · [Управляющий — в список управляющих](scenarios.md#sc-clinic-assign-manager) · [Медсестра — в список медсестёр](scenarios.md#sc-clinic-assign-nurse) · [Регистратор — в регистратуру](scenarios.md#sc-clinic-assign-receptionist)
 - **Отказы:** [Уволенного в персонал не включить](scenarios.md#sc-clinic-assign-dismissed) (StaffNotActive) · [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice) (AlreadyOnStaff) · [Нет такого сотрудника](scenarios.md#sc-clinic-assign-unknown) (NotFound) · [Регистратура персонал не меняет](scenarios.md#sc-clinic-receptionist-cannot) (ActorNotAllowed)
+
+<details class="check-examples op-tables" id="op-tables-clinic-assignstaff"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — пишет</summary>
+
+- пишет: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- ссылается: [`clinic_id`](schema.md#t-clinic_staff "erc-clinic_staff-clinic_id") → `clinic`, [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id") → `staff`
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+<details><summary><code>staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`status`](schema.md#t-staff "erc-staff-status"), [`position`](schema.md#t-staff "erc-staff-position")
+- [вся таблица](schema.md#t-staff)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
@@ -5331,6 +6561,29 @@ stateDiagram-v2
 - **Примеры:** [Исключить из персонала временно закрытого филиала](scenarios.md#sc-clinic-unassign-suspended) · [Исключить из персонала](scenarios.md#sc-clinic-unassign) · [Исключить медсестру — из его списка](scenarios.md#sc-clinic-unassign-nurse) · [Исключить регистратора — из его списка](scenarios.md#sc-clinic-unassign-receptionist) · [Исключить управляющего — из его списка](scenarios.md#sc-clinic-unassign-manager)
 - **Отказы:** [Исключить можно только того, кто в персонале](scenarios.md#sc-clinic-unassign-absent) (NotOnStaff)
 
+<details class="check-examples op-tables" id="op-tables-clinic-unassignstaff"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — пишет</summary>
+
+- пишет: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- ссылается: [`clinic_id`](schema.md#t-clinic_staff "erc-clinic_staff-clinic_id") → `clinic`
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -5378,6 +6631,29 @@ stateDiagram-v2
 - **Примеры:** [Прошедшие записи закрыть филиал не мешают](scenarios.md#sc-appt-suspend-past-only) · [Временно закрыть филиал](scenarios.md#sc-clinic-suspend)
 - **Отказы:** [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future) (HasFutureAppointments) · [Закрытый не закрыть снова](scenarios.md#sc-clinic-suspend-twice) (ClinicSuspended)
 
+<details class="check-examples op-tables" id="op-tables-clinic-suspend"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>appointment</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`status`](schema.md#t-appointment "erc-appointment-status"), [`starts_at`](schema.md#t-appointment "erc-appointment-starts_at")
+- ссылается: [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id") → `clinic`
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -5414,6 +6690,21 @@ stateDiagram-v2
    - колонки: [`clinic.status`](schema.md#t-clinic "erc-clinic-status")
 - **Примеры:** [Открыть снова](scenarios.md#sc-clinic-resume)
 - **Отказы:** [Работающий не открыть снова](scenarios.md#sc-clinic-resume-open) (ClinicNotSuspended)
+
+<details class="check-examples op-tables" id="op-tables-clinic-resume"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+</details>
 
 <a id="clinic-views"></a>
 
@@ -5554,6 +6845,21 @@ stateDiagram-v2
 - **Примеры:** [Администратор сети меняет интервал прививок для кошек](scenarios.md#sc-dict-species-interval) · [Вид животного может действовать ровно один день](scenarios.md#sc-dict-species-one-day)
 - **Отказы:** [Интервал прививок — целое в своём диапазоне](scenarios.md#sc-dict-species-interval-range) (InvalidInput) · [Вид животного — «действует по» не раньше «действует с»](scenarios.md#sc-dict-species-period-reversed) (DictionaryPeriodInvalid)
 
+<details class="check-examples op-tables" id="op-tables-dictspecies-updatedictspecies"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Вид животного
+
+<details><summary><code>dict_species</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_species "erc-dict_species-is_active"), [`title`](schema.md#t-dict_species "erc-dict_species-title"), [`sort_order`](schema.md#t-dict_species "erc-dict_species-sort_order"), [`description`](schema.md#t-dict_species "erc-dict_species-description"), [`valid_from`](schema.md#t-dict_species "erc-dict_species-valid_from"), [`valid_to`](schema.md#t-dict_species "erc-dict_species-valid_to"), [`vaccination_interval_days`](schema.md#t-dict_species "erc-dict_species-vaccination_interval_days")
+- [вся таблица](schema.md#t-dict_species)
+
+</details>
+
+</details>
+
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
@@ -5598,6 +6904,21 @@ stateDiagram-v2
    - переходы: [действует → не действует](#dictspecies-states "fsm-DictSpecies-edge-1"), [не действует → действует](#dictspecies-states "fsm-DictSpecies-edge-2")
    - колонки: [`dict_species.is_active`](schema.md#t-dict_species "erc-dict_species-is_active")
 - **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-dictspecies-setdictspeciesactive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Вид животного
+
+<details><summary><code>dict_species</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_species "erc-dict_species-is_active")
+- [вся таблица](schema.md#t-dict_species)
+
+</details>
+
+</details>
 
 <details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
 

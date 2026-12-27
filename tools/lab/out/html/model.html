@@ -900,7 +900,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-create">Добавить значение справочника — код задаёт сотрудник</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-create-dup">Такой код уже есть — отказ</a> (AlreadyExists) · <a href="scenarios.html#sc-dict-bad-code">Код не по формату — отказ</a> (DictionaryCodeInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-casetype-createcasetype"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>dict_case_type</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_case_type-code"><code>code</code></a>, <a href="schema.html#erc-dict_case_type-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_case_type-title"><code>title</code></a>, <a href="schema.html#erc-dict_case_type-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_case_type-description"><code>description</code></a>, <a href="schema.html#erc-dict_case_type-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_case_type-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_case_type-region"><code>region</code></a></li>
+<li><a href="schema.html#t-dict_case_type">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-casetype-createcasetype-guard-code-dictionarycodeinvalid"></a><a id="evidence-casetype-createcasetype-guard-0"></a><strong>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;) → DictionaryCodeInvalid</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -988,7 +993,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-update">Изменить значение (и неактивное тоже)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-bad-period">«Действует по» раньше «действует с» — отказ</a> (DictionaryPeriodInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-casetype-updatecasetype"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> CaseType</li>
+</ul>
+<details><summary><code>dict_case_type</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_case_type-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_case_type-title"><code>title</code></a>, <a href="schema.html#erc-dict_case_type-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_case_type-description"><code>description</code></a>, <a href="schema.html#erc-dict_case_type-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_case_type-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_case_type-region"><code>region</code></a></li>
+<li><a href="schema.html#t-dict_case_type">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-casetype-updatecasetype-guard-dictionaryperiodinvalid"></a><a id="evidence-casetype-updatecasetype-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -1061,7 +1074,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-deactivate">Сделать неактивным</a></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-casetype-setcasetypeactive"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> CaseType</li>
+</ul>
+<details><summary><code>dict_case_type</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_case_type-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_case_type">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1215,7 +1236,25 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-unit-create">Создать подразделение</a> · <a href="scenarios.html#sc-unit-create-attach">Новый отдел сразу в заявке — фабрика вызывает команду заявки (после записи отдела, его id — из базы)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-unit-create-no-case">Заявки нет — отдел не создаётся</a> (NotFound) · <a href="scenarios.html#sc-unit-create-empty-case">Пустой код заявки — ошибка ввода, а не «не найдено» (необязательная ссылка, 1.8.0)</a> (InvalidInput) · <a href="scenarios.html#sc-unit-create-closed-case">Заявка закрыта — вызванная команда отказывает, отдел не создаётся</a> (CaseNotOpen)</li>
 </ul>
-<h3 id="unit-fields"><a id="2-4-поля"></a>2.4. Поля</h3>
+<details class="check-examples op-tables" id="op-tables-unit-createunit"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка (<code>kase</code>) → Unit (<code>kase.added</code>, разделяемо)</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-unit_id"><code>unit_id</code></a> → <code>unit</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>unit</code> — запирает разделяемо, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-unit-id"><code>id</code></a>, <a href="schema.html#erc-unit-status"><code>status</code></a>, <a href="schema.html#erc-unit-name"><code>name</code></a></li>
+<li><a href="schema.html#t-unit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>case_unit_ids</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-case_unit_ids-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-case_unit_ids-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-case_unit_ids-value"><code>value</code></a> → <code>unit</code></li>
+<li><a href="schema.html#t-case_unit_ids">вся таблица</a></li>
+</ul>
+</details></details><h3 id="unit-fields"><a id="2-4-поля"></a>2.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1302,7 +1341,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-staff-create">Сотрудник — ключ задаёт фабрика (табельный номер)</a></li>
 </ul>
-<h3 id="staff-fields"><a id="3-4-поля"></a>3.4. Поля</h3>
+<details class="check-examples op-tables" id="op-tables-staff-createstaff"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>staff</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-staff-employee_id"><code>employee_id</code></a>, <a href="schema.html#erc-staff-status"><code>status</code></a>, <a href="schema.html#erc-staff-name"><code>name</code></a></li>
+<li><a href="schema.html#t-staff">вся таблица</a></li>
+</ul>
+</details></details><h3 id="staff-fields"><a id="3-4-поля"></a>3.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1404,7 +1448,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-board-create">Совет — UUID выдаёт код</a></li>
 </ul>
-<h4 id="addexpert">AddExpert</h4>
+<details class="check-examples op-tables" id="op-tables-board-createboard"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>board</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-board-id"><code>id</code></a>, <a href="schema.html#erc-board-status"><code>status</code></a>, <a href="schema.html#erc-board-name"><code>name</code></a></li>
+<li><a href="schema.html#t-board">вся таблица</a></li>
+</ul>
+</details><details><summary><code>board_member</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-board_member-staff_id"><code>staff_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-board_member-board_id"><code>board_id</code></a> → <code>board</code></li>
+<li><a href="schema.html#t-board_member">вся таблица</a></li>
+</ul>
+</details></details><h4 id="addexpert">AddExpert</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>staffId</em> (ссылка: staff).</li>
@@ -1416,7 +1470,20 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-key-board-add-expert">Эксперт совета — ссылка на сотрудника в членстве; сотрудника из образца нет в given</a></li>
 </ul>
-<h3 id="board-views"><a id="4-4-представления"></a>4.4. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-board-addexpert"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Board</li>
+</ul>
+<details><summary><code>board</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-board-status"><code>status</code></a></li>
+<li><a href="schema.html#t-board">вся таблица</a></li>
+</ul>
+</details><details><summary><code>board_member</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-board_member-staff_id"><code>staff_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-board_member-board_id"><code>board_id</code></a> → <code>board</code></li>
+<li><a href="schema.html#t-board_member">вся таблица</a></li>
+</ul>
+</details></details><h3 id="board-views"><a id="4-4-представления"></a>4.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="boardsofexpert">BoardsOfExpert</h4>
 <ul>
@@ -1573,7 +1640,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l66-finish-review">Завершить проверку</a></li>
 </ul>
-<h4 id="rescore">Rescore</h4>
+<details class="check-examples op-tables" id="op-tables-review-finishreview"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Review</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-review_status"><code>review_status</code></a>, <a href="schema.html#erc-kno_case-review_note"><code>review_note</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><h4 id="rescore">Rescore</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>score</em> (целое).</li>
@@ -1586,7 +1661,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l66-rescore">Переоценить проверку</a></li>
 </ul>
-<h3 id="review-views"><a id="5-4-представления"></a>5.4. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-review-rescore"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Review</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-review_status"><code>review_status</code></a>, <a href="schema.html#erc-kno_case-review_score"><code>review_score</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><h3 id="review-views"><a id="5-4-представления"></a>5.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="reviewstats">ReviewStats</h4>
 <ul>
@@ -1886,7 +1969,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h4 id="finish">Finish</h4>
+<details class="check-examples op-tables" id="op-tables-task-annotate"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Task</li>
+</ul>
+<details><summary><code>task</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><h4 id="finish">Finish</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «New» → «Done».</li>
@@ -1903,7 +1994,21 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-finish-ok">Завершить подзадачу открытой заявки</a> · <a href="scenarios.html#sc-given-bad-id">(проверка инструмента) нечисловой id отклоняется</a> · <a href="scenarios.html#sc-l34-cycle">Заявка ссылается на подзадачу, подзадача — на заявку</a> · <a href="scenarios.html#sc-l34-dangling-then-given">Две подзадачи одной заявки, сама заявка — после них</a> · <a href="scenarios.html#sc-key-case-refs">Заявка ссылается на совет (UUID) и на сотрудника (суррогатный ключ)</a> · <a href="scenarios.html#sc-l112-case-flow.3">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 3</a> · <a href="scenarios.html#sc-l113-flow-guarantees.1">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 1</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-finish-closed">Заявка закрыта — отказ</a> (CaseNotOpen)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-task-finish"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Task</li>
+</ul>
+<details><summary><code>task</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details><details><summary><code>kno_case</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-task-finish-guard-casenotopen"></a><a id="evidence-task-finish-guard-0"></a><strong>kase.status == &#39;Open&#39; → CaseNotOpen</strong><ul>
 <li><strong>Условие выполнено · 7</strong><ul>
@@ -1952,7 +2057,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l34-dangling">Подзадача ссылается на заявку, которой нет в given</a></li>
 </ul>
-<h3 id="task-views"><a id="6-4-представления"></a>6.4. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-task-cancel"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Task</li>
+</ul>
+<details><summary><code>task</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-status"><code>status</code></a></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><h3 id="task-views"><a id="6-4-представления"></a>6.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="tasksofcase">TasksOfCase</h4>
 <ul>
@@ -2229,7 +2342,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-open-ok">Открыть заявку — id выдаёт код (UUID)</a> · <a href="scenarios.html#sc-l34-number-next">Номера заявок из given заняты — новая получает следующий</a> · <a href="scenarios.html#sc-l36-repeat">Повтор — фабрика создаёт связь, если указано предыдущее обращение</a> · <a href="scenarios.html#sc-l36-no-repeat">Без предыдущего обращения связи нет</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l34-duplicate">Такая заявка подразделения уже есть — отказ (длинное имя индекса)</a> (DuplicateCase)</li>
 </ul>
-<h4 id="addtask">AddTask</h4>
+<details class="check-examples op-tables" id="op-tables-case-open"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Не повторяется:</strong> <code>number</code> у «Заявка» — иначе <code>CaseNotOpen</code></li>
+<li><strong>Не повторяется:</strong> <code>title</code> + <code>inChannel</code> + <code>kind</code> + <code>unitId</code> у «Заявка» — иначе <code>DuplicateCase</code></li>
+<li><strong>Не повторяется:</strong> <code>childCaseId</code> + <code>parentCaseId</code> у «Link» — иначе <code>LinkExists</code></li>
+</ul>
+<details><summary><code>kno_case</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-external_uuid"><code>external_uuid</code></a>, <a href="schema.html#erc-kno_case-number"><code>number</code></a>, <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-title"><code>title</code></a>, <a href="schema.html#erc-kno_case-unit_id"><code>unit_id</code></a>, <a href="schema.html#erc-kno_case-tags"><code>tags</code></a>, <a href="schema.html#erc-kno_case-previous_id"><code>previous_id</code></a>, <a href="schema.html#erc-kno_case-extra"><code>extra</code></a>, <a href="schema.html#erc-kno_case-kind"><code>kind</code></a>, <a href="schema.html#erc-kno_case-in_channel"><code>in_channel</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>case_unit_ids</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-case_unit_ids-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-case_unit_ids-case_id"><code>case_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-case_unit_ids">вся таблица</a></li>
+</ul>
+</details><details><summary><code>link</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-link-id"><code>id</code></a>, <a href="schema.html#erc-link-status"><code>status</code></a>, <a href="schema.html#erc-link-child_case_id"><code>child_case_id</code></a>, <a href="schema.html#erc-link-parent_case_id"><code>parent_case_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-link-child_case_id"><code>child_case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-link-parent_case_id"><code>parent_case_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-link">вся таблица</a></li>
+</ul>
+</details></details><h4 id="addtask">AddTask</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>note</em> (строка), <em>dueOn</em> (дата).</li>
@@ -2239,7 +2372,21 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>События:</strong> <a href="#taskadded">TaskAdded</a> (о созданном).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-add-task-ok">Подзадача — id выдаёт база (число), ссылка на заявку — по её UUID</a> · <a href="scenarios.html#sc-l77-add-task-urgent">(проверка инструмента) срок подзадачи — меньше суток от времени команды — второе уведомление «срочно» (now в @notify)</a> · <a href="scenarios.html#sc-l35-dict-copy">Подзадача получает тип заявки — значения справочника в given нет</a> · <a href="scenarios.html#sc-l46-create-set">Срок подзадачи — конец дня по Москве, а не дата из параметра</a> · <a href="scenarios.html#sc-l112-case-flow.1">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 1</a></li>
 </ul>
-<h4 id="addtasktaken">AddTaskTaken</h4>
+<details class="check-examples op-tables" id="op-tables-case-addtask"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-case_type_code"><code>case_type_code</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><h4 id="addtasktaken">AddTaskTaken</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>note</em> (строка), <em>dueOn</em> (дата).</li>
@@ -2249,7 +2396,21 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>События:</strong> <a href="#taskadded">TaskAdded</a> (о созданном), <a href="#tasktaken">TaskTaken</a> (о созданном).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l72-add-task-taken">Подзадачу сразу взяли — уведомление о ней не отправляется</a></li>
 </ul>
-<h4 id="remark">Remark</h4>
+<details class="check-examples op-tables" id="op-tables-case-addtasktaken"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><h4 id="remark">Remark</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>urgent</em> (да/нет), <em>remark</em> (строка).</li>
@@ -2267,7 +2428,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l46-remark-urgent">Срочное замечание создаёт подзадачу</a> · <a href="scenarios.html#sc-l46-remark-plain">Обычное замечание — без подзадачи</a></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-case-remark"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+<li><strong>По модели не видно:</strong> эффект impl/</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2307,7 +2483,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-close-ok">Закрыть — новые подзадачи отменяются; момент закрытия — время команды</a> · <a href="scenarios.html#sc-time-close-at">Момент закрытия — время команды (в поясе сценария)</a> · <a href="scenarios.html#sc-l113-close-guarantees">(проверка инструмента) гарантии — порядок событий с вложенным вызовом, неизменные поля, запись целиком и остальные записи</a> · <a href="scenarios.html#sc-l112-case-flow.5">(проверка инструмента) шаги — подзадача с id от базы, запрос, другой участник и время, чтение, закрытие — шаг 5</a> · <a href="scenarios.html#sc-l113-flow-guarantees.2">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 2</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-close-previous-open">Предыдущая заявка открыта — отказ</a> (CaseNotOpen) · <a href="scenarios.html#sc-l113-flow-guarantees.3">(проверка инструмента) гарантии в шагах — как перед шагом; отказ с unchanged — шаг 3</a> (RecordClosed)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-case-close"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка → Task (<code>tasks</code>, каждая из списка)</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет, читает без блокировки</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-extra"><code>extra</code></a></li>
+<li>читает без блокировки: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-case-close-guard-casenotopen"></a><a id="evidence-case-close-guard-0"></a><strong>!has(self.previousId) || previous.status == &#39;Closed&#39; → CaseNotOpen</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -2365,7 +2556,21 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>События:</strong> <a href="#taskadded">TaskAdded</a> (о созданном).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l51-plan">Работа и её проверка — проверка ссылается на работу, созданную в той же ветке</a></li>
 </ul>
-<h4 id="fork">Fork</h4>
+<details class="check-examples op-tables" id="op-tables-case-plan"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a>, <a href="schema.html#erc-task-parent_task_id"><code>parent_task_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><h4 id="fork">Fork</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
@@ -2373,7 +2578,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Меняет:</strong> создаёт: task в статусе «New» (ссылка <code>caseId</code>; <code>note</code> ← «ответвление», <code>срок</code> ← endOfDay(date(now))); создаёт: link в статусе «Active» (<code>childCaseId</code> ← <code>id</code>, <code>parentCaseId</code> ← <code>previousId</code>) — если <code>previousId</code> указан.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l59-fork">Два @creates — создаются оба, по порядку</a></li>
 </ul>
-<h4 id="startreview">StartReview</h4>
+<details class="check-examples op-tables" id="op-tables-case-fork"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+<li><strong>Не повторяется:</strong> <code>childCaseId</code> + <code>parentCaseId</code> у «Link» — иначе <code>LinkExists</code></li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details><details><summary><code>link</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-link-id"><code>id</code></a>, <a href="schema.html#erc-link-status"><code>status</code></a>, <a href="schema.html#erc-link-child_case_id"><code>child_case_id</code></a>, <a href="schema.html#erc-link-parent_case_id"><code>parent_case_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-link-child_case_id"><code>child_case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-link-parent_case_id"><code>parent_case_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-link">вся таблица</a></li>
+</ul>
+</details></details><h4 id="startreview">StartReview</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>score</em> (целое).</li>
@@ -2383,7 +2608,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l66-start-review">Проверка заявки — одна на заявку</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l66-start-review-twice">Вторую проверку той же заявки не начать</a> (ReviewExists)</li>
 </ul>
-<h4 id="requestextension">RequestExtension</h4>
+<details class="check-examples op-tables" id="op-tables-case-startreview"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+<li><strong>Не повторяется:</strong> <code>caseId</code> у «Review» — иначе <code>ReviewExists</code></li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-review_id"><code>review_id</code></a>, <a href="schema.html#erc-kno_case-review_status"><code>review_status</code></a>, <a href="schema.html#erc-kno_case-id"><code>id</code></a>, <a href="schema.html#erc-kno_case-review_score"><code>review_score</code></a>, <a href="schema.html#erc-kno_case-review_started_on"><code>review_started_on</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><h4 id="requestextension">RequestExtension</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Open».</li>
@@ -2403,7 +2637,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l61-extension">Продление — за рабочий день до срока; срок +10 рабочих дней</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l61-extension-late">В последний рабочий день продлить нельзя</a> (ExtensionTooLate)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-case-requestextension"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-extra"><code>extra</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-case-requestextension-guard-extensiontoolate"></a><a id="evidence-case-requestextension-guard-0"></a><strong>has(self.deadlineAt) &amp;&amp; date(now) &lt;= addWorkDays(date(self.deadlineAt), -1) → ExtensionTooLate</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -2461,7 +2703,21 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l50-kind-up">Вид заявки — только на уровень не ниже (уровни из справочника)</a> · <a href="scenarios.html#sc-l50-kind-edited-level">Уровень, изменённый администратором, действует в правилах</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l50-kind-down">Ниже по уровню — нельзя</a> (KindLevelDown)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-case-setkind"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+<li><strong>Не повторяется:</strong> <code>title</code> + <code>inChannel</code> + <code>kind</code> + <code>unitId</code> у «Заявка» — иначе <code>DuplicateCase</code></li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-kind"><code>kind</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-kind"><code>kind</code></a> → <code>dict_case_kind</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>dict_case_kind</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-dict_case_kind-level"><code>level</code></a></li>
+<li><a href="schema.html#t-dict_case_kind">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-case-setkind-guard-kindleveldown"></a><a id="evidence-case-setkind-guard-0"></a><strong>target.level &gt;= kindRow.level → KindLevelDown</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -2510,7 +2766,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l48-channels">Каналы ответа — список значений, по порядку</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l55-fields-missing">Внешнее правило по всей заявке не выполнено — отказ</a> (FieldsMissing)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-case-setchannels"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+<li><strong>По модели не видно:</strong> внешнее правило fieldsFilled</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-out_channels"><code>out_channels</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-case-setchannels-guard-fieldsmissing"></a><a id="evidence-case-setchannels-guard-0"></a><strong>fieldsFilled(self, (has(self.unitId) ? [&#39;unitId&#39;] : []) + [&#39;title&#39;]) → FieldsMissing</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -2552,7 +2817,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l49-escalate-linked">Эскалация связанной заявки — подзадача и связь с прежней</a> · <a href="scenarios.html#sc-l49-escalate">Эскалация без прежней заявки — только подзадача (общий @creates — в каждой ветке)</a></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-case-escalate"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+<li><strong>Не повторяется:</strong> <code>childCaseId</code> + <code>parentCaseId</code> у «Link» — иначе <code>LinkExists</code></li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details><details><summary><code>link</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-link-id"><code>id</code></a>, <a href="schema.html#erc-link-status"><code>status</code></a>, <a href="schema.html#erc-link-child_case_id"><code>child_case_id</code></a>, <a href="schema.html#erc-link-parent_case_id"><code>parent_case_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-link-child_case_id"><code>child_case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-link-parent_case_id"><code>parent_case_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-link">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2582,7 +2867,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>События:</strong> <a href="#taskadded">TaskAdded</a> (о созданном).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l49-split-linked">Список созданных — подзадача и связь, по порядку</a> · <a href="scenarios.html#sc-l49-split">Список созданных — связь по условию не создаётся</a></li>
 </ul>
-<h4 id="archive">Archive</h4>
+<details class="check-examples op-tables" id="op-tables-case-split"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+<li><strong>Не повторяется:</strong> <code>childCaseId</code> + <code>parentCaseId</code> у «Link» — иначе <code>LinkExists</code></li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details><details><summary><code>link</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-link-id"><code>id</code></a>, <a href="schema.html#erc-link-status"><code>status</code></a>, <a href="schema.html#erc-link-child_case_id"><code>child_case_id</code></a>, <a href="schema.html#erc-link-parent_case_id"><code>parent_case_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-link-child_case_id"><code>child_case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-link-parent_case_id"><code>parent_case_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-link">вся таблица</a></li>
+</ul>
+</details></details><h4 id="archive">Archive</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Closed» — статус не меняется.</li>
@@ -2599,7 +2904,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l47-archive">Закрытую больше 30 дней назад заявку можно перенести в архив</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l47-archive-open">Открытую заявку в архив не перенести</a> (CaseNotClosed) · <a href="scenarios.html#sc-l47-too-early">Раньше 30 дней после закрытия — в архив нельзя</a> (TooEarlyToArchive)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-case-archive"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-archived_at"><code>archived_at</code></a>, <a href="schema.html#erc-kno_case-extra"><code>extra</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-case-archive-guard-tooearlytoarchive"></a><a id="evidence-case-archive-guard-0"></a><strong>has(self.closedAt) &amp;&amp; addDays(date(self.closedAt), 30) &lt;= date(now) → TooEarlyToArchive</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -2652,7 +2965,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-time-deadline">Срок — конец дня через 15 дней по Москве</a></li>
 </ul>
-<h4 id="updateextra">UpdateExtra</h4>
+<details class="check-examples op-tables" id="op-tables-case-setdeadline"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-extra"><code>extra</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><h4 id="updateextra">UpdateExtra</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>extra</em> (набор значений (json)).</li>
@@ -2670,7 +2991,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-extra-update">Настраиваемые поля — слияние, null удаляет ключ</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-extra-invalid">Профиль полей не выполнен — отказ (заглушка внешнего правила)</a> (ExtraInvalid) · <a href="scenarios.html#sc-l56-extra-reserved">Настраиваемое поле с ключом, занятым полем модели, — отказ</a> (InvalidInput)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-case-updateextra"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+<li><strong>По модели не видно:</strong> внешнее правило extraValid</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-extra"><code>extra</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-case-updateextra-guard-extrainvalid"></a><a id="evidence-case-updateextra-guard-0"></a><strong>extraValid(self.status, input.extra) → ExtraInvalid</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -2713,7 +3043,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l57-retitle">Новое название — в заявку, прежнее — в заметки подзадач (всё по состоянию до команды)</a></li>
 </ul>
-<h4 id="takecase">TakeCase</h4>
+<details class="check-examples op-tables" id="op-tables-case-retitle"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка → Task (<code>tasks</code>, каждая из списка)</li>
+<li><strong>Не повторяется:</strong> <code>title</code> + <code>inChannel</code> + <code>kind</code> + <code>unitId</code> у «Заявка» — иначе <code>DuplicateCase</code></li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-title"><code>title</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><h4 id="takecase">TakeCase</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «Open» — статус не меняется.</li>
@@ -2725,7 +3070,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l44-take">Участник берёт заявку себе — сотрудника нет в given</a></li>
 </ul>
-<h4 id="openwithtasks">OpenWithTasks</h4>
+<details class="check-examples op-tables" id="op-tables-case-takecase"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-owner_id"><code>owner_id</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><h4 id="openwithtasks">OpenWithTasks</h4>
 <p>Заявка сразу с подзадачами: по одной на строку списка, в той же транзакции (createsEach у фабрики; без маршрута).</p>
 <ul>
 <li><strong>Кто:</strong> система.</li>
@@ -2740,7 +3093,26 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-with-tasks-ok">Заявка сразу с подзадачами — по одной на строку, пустая строка пропущена (createsEach)</a> · <a href="scenarios.html#sc-with-tasks-none">Пустой список — только заявка</a></li>
 </ul>
-<h4 id="plantasks">PlanTasks</h4>
+<details class="check-examples op-tables" id="op-tables-case-openwithtasks"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Не повторяется:</strong> <code>number</code> у «Заявка» — иначе <code>CaseNotOpen</code></li>
+</ul>
+<details><summary><code>kno_case</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-external_uuid"><code>external_uuid</code></a>, <a href="schema.html#erc-kno_case-number"><code>number</code></a>, <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-title"><code>title</code></a>, <a href="schema.html#erc-kno_case-tags"><code>tags</code></a>, <a href="schema.html#erc-kno_case-kind"><code>kind</code></a>, <a href="schema.html#erc-kno_case-in_channel"><code>in_channel</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>case_unit_ids</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-case_unit_ids-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-case_unit_ids-case_id"><code>case_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-case_unit_ids">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><h4 id="plantasks">PlanTasks</h4>
 <p>Добавить подзадачи списком: список структур в теле запроса.</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2752,7 +3124,21 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-plan-tasks-ok">Подзадачи списком</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-plan-tasks-closed">К закрытой заявке подзадачи не добавить</a> (CaseNotOpen)</li>
 </ul>
-<h4 id="repeattasks">RepeatTasks</h4>
+<details class="check-examples op-tables" id="op-tables-case-plantasks"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><h4 id="repeattasks">RepeatTasks</h4>
 <p>Повторить выполненные подзадачи: новая на каждую (createsEach по связи).</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2764,7 +3150,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-repeat-tasks-ok">Повторяются только выполненные подзадачи</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-repeat-tasks-closed">У закрытой заявки повторять нельзя</a> (CaseNotOpen)</li>
 </ul>
-<h4 id="releasecase">ReleaseCase</h4>
+<details class="check-examples op-tables" id="op-tables-case-repeattasks"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-last_task_id"><code>last_task_id</code></a> → <code>task</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>task</code> — создаёт запись, читает без блокировки</summary><ul>
+<li>пишет: <a href="schema.html#erc-task-id"><code>id</code></a>, <a href="schema.html#erc-task-status"><code>status</code></a>, <a href="schema.html#erc-task-case_id"><code>case_id</code></a>, <a href="schema.html#erc-task-attrs"><code>attrs</code></a>, <a href="schema.html#erc-task-due_on"><code>due_on</code></a>, <a href="schema.html#erc-task-parent_task_id"><code>parent_task_id</code></a></li>
+<li>читает без блокировки: <a href="schema.html#erc-task-case_id"><code>case_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-task-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-task-review_id"><code>review_id</code></a> → <code>kno_case</code></li>
+<li><a href="schema.html#t-task">вся таблица</a></li>
+</ul>
+</details></details><h4 id="releasecase">ReleaseCase</h4>
 <p>Отказаться от заявки: чужой сотрудник узнаёт только то, что заявка не его, а не её статус.</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -2782,7 +3183,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-release-own">Сотрудник отказывается от своей заявки</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-release-own-closed">Своя закрытая заявка — отказ по статусу</a> (CaseNotOpen) · <a href="scenarios.html#sc-release-foreign-closed">Чужая закрытая заявка — отказ о праве, статус не раскрывается (@guardFirst)</a> (NotYourCase)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-case-releasecase"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-owner_id"><code>owner_id</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-case-releasecase-guard-notyourcase"></a><a id="evidence-case-releasecase-guard-0"></a><strong>has(self.ownerId) &amp;&amp; self.ownerId == actor.id → NotYourCase</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -2842,7 +3251,24 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-case-attachunit"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка → Unit (<code>added</code>, разделяемо)</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-kno_case-unit_id"><code>unit_id</code></a> → <code>unit</code></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details><details><summary><code>unit</code> — запирает разделяемо</summary><ul>
+<li><a href="schema.html#t-unit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>case_unit_ids</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-case_unit_ids-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-case_unit_ids-case_id"><code>case_id</code></a> → <code>kno_case</code>, <a href="schema.html#erc-case_unit_ids-value"><code>value</code></a> → <code>unit</code></li>
+<li><a href="schema.html#t-case_unit_ids">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-case-attachunit-guard-unitnotactive"></a><a id="evidence-case-attachunit-guard-0"></a><strong>added.status == &#39;Active&#39; → UnitNotActive</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -2882,7 +3308,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l44-give">Отдать заявку сотруднику из параметра — его нет в given</a></li>
 </ul>
-<h3 id="case-views"><a id="7-4-представления"></a>7.4. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-case-givecase"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Заявка</li>
+</ul>
+<details><summary><code>kno_case</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-kno_case-status"><code>status</code></a>, <a href="schema.html#erc-kno_case-owner_id"><code>owner_id</code></a></li>
+<li><a href="schema.html#t-kno_case">вся таблица</a></li>
+</ul>
+</details></details><h3 id="case-views"><a id="7-4-представления"></a>7.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="caseflow">CaseFlow</h4>
 <ul>
@@ -3197,7 +3631,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-l65-publish-year">Календарь года — даты и целые колонками-массивами, по порядку</a></li>
 </ul>
-<h3 id="workcalendar-fields"><a id="8-4-поля"></a>8.4. Поля</h3>
+<details class="check-examples op-tables" id="op-tables-workcalendar-publishyear"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>work_calendar</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-work_calendar-year"><code>year</code></a>, <a href="schema.html#erc-work_calendar-status"><code>status</code></a>, <a href="schema.html#erc-work_calendar-holidays"><code>holidays</code></a>, <a href="schema.html#erc-work_calendar-workdays"><code>workdays</code></a>, <a href="schema.html#erc-work_calendar-short_hours"><code>short_hours</code></a></li>
+<li><a href="schema.html#t-work_calendar">вся таблица</a></li>
+</ul>
+</details></details><h3 id="workcalendar-fields"><a id="8-4-поля"></a>8.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3431,7 +3870,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-region">Свой ключ-строка — код задаёт сотрудник</a></li>
 </ul>
-<h3 id="region-fields"><a id="10-4-поля"></a>10.4. Поля</h3>
+<details class="check-examples op-tables" id="op-tables-region-createregion"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>region</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-region-code"><code>code</code></a>, <a href="schema.html#erc-region-status"><code>status</code></a>, <a href="schema.html#erc-region-name"><code>name</code></a></li>
+<li><a href="schema.html#t-region">вся таблица</a></li>
+</ul>
+</details></details><h3 id="region-fields"><a id="10-4-поля"></a>10.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3535,7 +3979,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-period">Свой ключ-число — год; ссылки на регион и прошлый период</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-own-period-dup">Период этого года уже есть — отказ</a> (AlreadyExists)</li>
 </ul>
-<h4 id="renameperiod">RenamePeriod</h4>
+<details class="check-examples op-tables" id="op-tables-period-openperiod"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>period</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-period-year"><code>year</code></a>, <a href="schema.html#erc-period-status"><code>status</code></a>, <a href="schema.html#erc-period-note"><code>note</code></a>, <a href="schema.html#erc-period-region_id"><code>region_id</code></a>, <a href="schema.html#erc-period-previous_id"><code>previous_id</code></a></li>
+<li><a href="schema.html#t-period">вся таблица</a></li>
+</ul>
+</details></details><h4 id="renameperiod">RenamePeriod</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>note</em> (строка).</li>
@@ -3551,7 +4000,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-own-period-rename">Команда по своему ключу и связь на агрегат того же вида</a></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-period-renameperiod"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Period</li>
+</ul>
+<details><summary><code>period</code> — запирает, пишет, читает без блокировки</summary><ul>
+<li>пишет: <a href="schema.html#erc-period-status"><code>status</code></a>, <a href="schema.html#erc-period-note"><code>note</code></a></li>
+<li>читает без блокировки: <a href="schema.html#erc-period-note"><code>note</code></a></li>
+<li><a href="schema.html#t-period">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-period-renameperiod-guard-casenotopen"></a><a id="evidence-period-renameperiod-guard-0"></a><strong>!has(self.previousId) || previous.note != &#39;&#39; → CaseNotOpen</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -4130,7 +4588,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-create">Название — без пробелов по краям и в нижнем регистре</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-label-create-long">Название — не длиннее 20 символов</a> (LabelNameTooLong) · <a href="scenarios.html#sc-label-create-color">Цвет — из списка</a> (LabelColorInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-label-createlabel"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>label</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-label-id"><code>id</code></a>, <a href="schema.html#erc-label-status"><code>status</code></a>, <a href="schema.html#erc-label-name"><code>name</code></a>, <a href="schema.html#erc-label-color"><code>color</code></a></li>
+<li><a href="schema.html#t-label">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-label-createlabel-guard-name-labelnametoolong"></a><a id="evidence-label-createlabel-guard-0"></a><strong>name · atMost → LabelNameTooLong</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -4193,7 +4656,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-label-recolor">Сменить цвет (маршрут HTTP — в impl/)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-label-recolor-color">Цвет — из списка и при смене</a> (LabelColorInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-label-recolor"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Label</li>
+</ul>
+<details><summary><code>label</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-label-status"><code>status</code></a>, <a href="schema.html#erc-label-color"><code>color</code></a></li>
+<li><a href="schema.html#t-label">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-label-recolor-guard-color-labelcolorinvalid"></a><a id="evidence-label-recolor-guard-0"></a><strong>color · oneOf → LabelColorInvalid</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -4339,7 +4810,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sim-param-read">Параметр wagons, который читает эффект, не перезаписывает поле wagons</a></li>
 </ul>
-<h4 id="take">Take</h4>
+<details class="check-examples op-tables" id="op-tables-pool-load"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Pool</li>
+</ul>
+<details><summary><code>pool</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pool-status"><code>status</code></a>, <a href="schema.html#erc-pool-free"><code>free</code></a></li>
+<li><a href="schema.html#t-pool">вся таблица</a></li>
+</ul>
+</details></details><h4 id="take">Take</h4>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
 <li><strong>Параметры:</strong> <em>n</em> (целое).</li>
@@ -4356,7 +4835,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-pool-take"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Pool</li>
+</ul>
+<details><summary><code>pool</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pool-status"><code>status</code></a>, <a href="schema.html#erc-pool-free"><code>free</code></a></li>
+<li><a href="schema.html#t-pool">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-pool-take-guard-nothingfree"></a><a id="evidence-pool-take-guard-0"></a><strong>input.n &gt; 0 → NothingFree</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -4417,7 +4904,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h3 id="pool-fields"><a id="14-4-поля"></a>14.4. Поля</h3>
+<details class="check-examples op-tables" id="op-tables-pool-mark"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Pool</li>
+</ul>
+<details><summary><code>pool</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pool-status"><code>status</code></a>, <a href="schema.html#erc-pool-note"><code>note</code></a>, <a href="schema.html#erc-pool-last_deal_id"><code>last_deal_id</code></a></li>
+<li><a href="schema.html#t-pool">вся таблица</a></li>
+</ul>
+</details></details><h3 id="pool-fields"><a id="14-4-поля"></a>14.4. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -4655,7 +5150,20 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sim-factory-two-invokes">Фабрика вызывает две команды — args второй по состоянию до команды</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-sim-factory-invoke-refused">Вызванная отказала — сделки нет, склады не тронуты</a> (NothingFree) · <a href="scenarios.html#sc-sim-factory-same-pool">Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</a> (NotEnough)</li>
 </ul>
-<h4 id="touch">Touch</h4>
+<details class="check-examples op-tables" id="op-tables-deal-createdeal"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Pool (<code>a</code>) → Pool (<code>b</code>)</li>
+</ul>
+<details><summary><code>pool</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pool-status"><code>status</code></a>, <a href="schema.html#erc-pool-free"><code>free</code></a>, <a href="schema.html#erc-pool-note"><code>note</code></a>, <a href="schema.html#erc-pool-last_deal_id"><code>last_deal_id</code></a></li>
+<li><a href="schema.html#t-pool">вся таблица</a></li>
+</ul>
+</details><details><summary><code>deal</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-deal-id"><code>id</code></a>, <a href="schema.html#erc-deal-status"><code>status</code></a>, <a href="schema.html#erc-deal-a_id"><code>a_id</code></a>, <a href="schema.html#erc-deal-b_id"><code>b_id</code></a>, <a href="schema.html#erc-deal-qty"><code>qty</code></a>, <a href="schema.html#erc-deal-level"><code>level</code></a></li>
+<li>ссылается: <a href="schema.html#erc-deal-a_id"><code>a_id</code></a> → <code>pool</code>, <a href="schema.html#erc-deal-b_id"><code>b_id</code></a> → <code>pool</code></li>
+<li><a href="schema.html#t-deal">вся таблица</a></li>
+</ul>
+</details></details><h4 id="touch">Touch</h4>
 <p>Обычная команда: id сделки — в необязательный параметр вызванной.</p>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
@@ -4667,7 +5175,20 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sim-invoke-optional-param">Обычная команда передаёт id сделки в необязательный параметр вызванной</a></li>
 </ul>
-<h3 id="deal-views"><a id="16-5-представления"></a>16.5. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-deal-touch"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Deal → Pool (<code>b</code>)</li>
+</ul>
+<details><summary><code>deal</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-deal-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-deal-a_id"><code>a_id</code></a> → <code>pool</code>, <a href="schema.html#erc-deal-b_id"><code>b_id</code></a> → <code>pool</code></li>
+<li><a href="schema.html#t-deal">вся таблица</a></li>
+</ul>
+</details><details><summary><code>pool</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pool-status"><code>status</code></a>, <a href="schema.html#erc-pool-note"><code>note</code></a>, <a href="schema.html#erc-pool-last_deal_id"><code>last_deal_id</code></a></li>
+<li><a href="schema.html#t-pool">вся таблица</a></li>
+</ul>
+</details></details><h3 id="deal-views"><a id="16-5-представления"></a>16.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="dealstatsbylevel">DealStatsByLevel</h4>
 <ul>
@@ -4914,7 +5435,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-open">Срок — 36 рабочих часов с пятницы 15:00 — вторник 03:00; краткое наименование без формы собственности и кавычек</a> · <a href="scenarios.html#sc-hours-open-end-of-day">Срок ровно на конце рабочего дня — 24:00 пятницы, а не понедельник; кавычки &quot;…&quot; тоже убираются</a> · <a href="scenarios.html#sc-hours-open-weekend">Открыто в субботу — отсчёт с 00:00 понедельника</a> · <a href="scenarios.html#sc-hours-open-holiday">Праздник (04.11) — ноль часов</a> · <a href="scenarios.html#sc-hours-open-workday-saturday">Рабочая суббота — сутки рабочих часов</a> · <a href="scenarios.html#sc-hours-open-new-year">Через Новый год — календари двух лет</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-open-no-calendar">Срок уходит в год без календаря — отказ</a> (NoWorkCalendar)</li>
 </ul>
-<h4 id="allocate">Allocate</h4>
+<details class="check-examples op-tables" id="op-tables-ticket-openticket"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>ticket</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-ticket-id"><code>id</code></a>, <a href="schema.html#erc-ticket-status"><code>status</code></a>, <a href="schema.html#erc-ticket-name"><code>name</code></a>, <a href="schema.html#erc-ticket-short_name"><code>short_name</code></a>, <a href="schema.html#erc-ticket-deadline_at"><code>deadline_at</code></a></li>
+<li><a href="schema.html#t-ticket">вся таблица</a></li>
+</ul>
+</details></details><h4 id="allocate">Allocate</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Когда:</strong> «New» → «Allocated».</li>
@@ -4928,7 +5454,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-allocate">Выделено — время команды</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-allocate-twice">Распределённую заявку не распределить снова</a> (AlreadyAllocated)</li>
 </ul>
-<h4 id="remind">Remind</h4>
+<details class="check-examples op-tables" id="op-tables-ticket-allocate"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Обращение</li>
+</ul>
+<details><summary><code>ticket</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-ticket-status"><code>status</code></a>, <a href="schema.html#erc-ticket-allocated_at"><code>allocated_at</code></a>, <a href="schema.html#erc-ticket-reminded_at"><code>reminded_at</code></a></li>
+<li><a href="schema.html#t-ticket">вся таблица</a></li>
+</ul>
+</details></details><h4 id="remind">Remind</h4>
 <ul>
 <li><strong>Кто:</strong> система.</li>
 <li><strong>Когда:</strong> «Allocated» — статус не меняется.</li>
@@ -4945,7 +5479,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-remind">Напоминание — прошло 4 рабочих часа и больше (пятница 9 + понедельник 2)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-remind-early">Рано напоминать — выходные не в счёт (пятница 2 + понедельник 1)</a> (TooEarlyToRemind) · <a href="scenarios.html#sc-hours-remind-new">Нераспределённой заявке не напоминают</a> (NotAllocated)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-ticket-remind"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Обращение</li>
+</ul>
+<details><summary><code>ticket</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-ticket-status"><code>status</code></a>, <a href="schema.html#erc-ticket-reminded_at"><code>reminded_at</code></a></li>
+<li><a href="schema.html#t-ticket">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-ticket-remind-guard-tooearlytoremind"></a><a id="evidence-ticket-remind-guard-0"></a><strong>has(self.remindedAt) &amp;&amp; workHoursBetween(self.remindedAt, now) &gt;= 4 → TooEarlyToRemind</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -5006,7 +5548,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-remind-later">Отложить напоминание на полтора часа — ровно в 07:00 уже можно</a> · <a href="scenarios.html#sc-hours-remind-later-minute">Отложить можно и на минуту</a> · <a href="scenarios.html#sc-hours-remind-later-day">Отложить можно не больше чем на сутки — ровно сутки подходят</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-remind-later-quiet">В 22:00 откладывать уже нельзя</a> (QuietHours) · <a href="scenarios.html#sc-hours-remind-later-zero">Отложить на ноль минут нельзя</a> (DelayInvalid) · <a href="scenarios.html#sc-hours-remind-later-too-far">Отложить больше чем на сутки нельзя</a> (DelayInvalid) · <a href="scenarios.html#sc-hours-remind-later-new">Откладывать напоминание у невыделенного обращения — отказ по умолчанию</a> (NotAllocated)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-ticket-remindlater"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Обращение</li>
+</ul>
+<details><summary><code>ticket</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-ticket-status"><code>status</code></a>, <a href="schema.html#erc-ticket-reminded_at"><code>reminded_at</code></a></li>
+<li><a href="schema.html#t-ticket">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-ticket-remindlater-guard-minutes-atleast-delayinvalid"></a><a id="evidence-ticket-remindlater-guard-0"></a><strong>minutes · atLeast → DelayInvalid</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -5104,7 +5654,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-shift-back">Срок раньше на 36 рабочих часов — через выходные назад</a> · <a href="scenarios.html#sc-hours-shift-none">Без срока — переносить нечего</a></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-ticket-shiftdeadline"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Обращение</li>
+</ul>
+<details><summary><code>ticket</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-ticket-status"><code>status</code></a>, <a href="schema.html#erc-ticket-deadline_at"><code>deadline_at</code></a></li>
+<li><a href="schema.html#t-ticket">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -5139,7 +5697,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-hours-close">Закрыто — рабочих часов в работе (пятница 9 + понедельник 24 + вторник 3, неполный час не в счёт)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-hours-close-new">Нераспределённую заявку не закрыть</a> (NotAllocated)</li>
 </ul>
-<h3 id="ticket-views"><a id="17-4-представления"></a>17.4. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-ticket-closeticket"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Обращение</li>
+</ul>
+<details><summary><code>ticket</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-ticket-status"><code>status</code></a>, <a href="schema.html#erc-ticket-hours_spent"><code>hours_spent</code></a></li>
+<li><a href="schema.html#t-ticket">вся таблица</a></li>
+</ul>
+</details></details><h3 id="ticket-views"><a id="17-4-представления"></a>17.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="staletickets">StaleTickets</h4>
 <ul>
@@ -5343,7 +5909,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-create">Создать партию — вес считается целыми (вагоны × норма в сотых тонны)</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-create-too-light">Норма вагона меньше 1,00 т — отказ (ограничение ввода в сотых)</a> (TooLight)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-lot-createlot"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>lot</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-lot-id"><code>id</code></a>, <a href="schema.html#erc-lot-status"><code>status</code></a>, <a href="schema.html#erc-lot-wagons"><code>wagons</code></a>, <a href="schema.html#erc-lot-norm"><code>norm</code></a>, <a href="schema.html#erc-lot-tons"><code>tons</code></a>, <a href="schema.html#erc-lot-price"><code>price</code></a></li>
+<li><a href="schema.html#t-lot">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-lot-createlot-guard-norm-toolight"></a><a id="evidence-lot-createlot-guard-0"></a><strong>norm · atLeast → TooLight</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -5387,7 +5958,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-moisture">Влажность — один знак после запятой</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-shipped">Отгруженную партию не меняют</a> (LotIsShipped)</li>
 </ul>
-<h4 id="ship">Ship</h4>
+<details class="check-examples op-tables" id="op-tables-lot-setmoisture"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Lot</li>
+</ul>
+<details><summary><code>lot</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-lot-status"><code>status</code></a>, <a href="schema.html#erc-lot-moisture"><code>moisture</code></a></li>
+<li><a href="schema.html#t-lot">вся таблица</a></li>
+</ul>
+</details></details><h4 id="ship">Ship</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>minTons</em> (число, 2 знака после запятой; хранится целым × 100, единица t).</li>
@@ -5416,7 +5995,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-lot-ship">Отгрузить партию не легче заданного веса — событие с весом</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-lot-ship-too-light">Партия легче заданного веса — отказ</a> (TooLight)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-lot-ship"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Lot</li>
+</ul>
+<details><summary><code>lot</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-lot-status"><code>status</code></a></li>
+<li><a href="schema.html#t-lot">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-lot-ship-guard-toolight"></a><a id="evidence-lot-ship-guard-0"></a><strong>enough → TooLight</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -5677,7 +6264,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-meter-install">Поставить счётчик — номер у верхнего предела, показание за 2^53, тариф с сотыми у предела</a> · <a href="scenarios.html#sc-meter-install-min">Номер у нижнего предела int64</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-meter-install-negative">Отрицательное показание при установке — отказ</a> (TooMuch)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-meter-installmeter"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>meter</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-meter-id"><code>id</code></a>, <a href="schema.html#erc-meter-status"><code>status</code></a>, <a href="schema.html#erc-meter-serial"><code>serial</code></a>, <a href="schema.html#erc-meter-reading"><code>reading</code></a>, <a href="schema.html#erc-meter-tariff"><code>tariff</code></a>, <a href="schema.html#erc-meter-step"><code>step</code></a></li>
+<li><a href="schema.html#t-meter">вся таблица</a></li>
+</ul>
+</details><details><summary><code>meter_marks</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-meter_marks-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-meter_marks-meter_id"><code>meter_id</code></a> → <code>meter</code></li>
+<li><a href="schema.html#t-meter_marks">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-meter-installmeter-guard-reading-toomuch"></a><a id="evidence-meter-installmeter-guard-0"></a><strong>reading · atLeast → TooMuch</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -5736,7 +6333,20 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-meter-read">Снять показание — прирост на единицу за 2^53, отметка и событие</a> · <a href="scenarios.html#sc-meter-read-zero">Нулевой прирост — можно, отметка с тем же показанием</a> · <a href="scenarios.html#sc-meter-read-to-limit">Показание до верхнего предела — можно</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-meter-read-over-limit">Прирост больше запаса до предела — отказ</a> (TooMuch) · <a href="scenarios.html#sc-meter-read-negative">Отрицательный прирост — отказ</a> (TooMuch) · <a href="scenarios.html#sc-meter-sealed">Опломбированный счётчик не снимают</a> (MeterIsSealed)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-meter-read"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Meter</li>
+</ul>
+<details><summary><code>meter</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-meter-status"><code>status</code></a>, <a href="schema.html#erc-meter-reading"><code>reading</code></a>, <a href="schema.html#erc-meter-step"><code>step</code></a></li>
+<li><a href="schema.html#t-meter">вся таблица</a></li>
+</ul>
+</details><details><summary><code>meter_marks</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-meter_marks-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-meter_marks-meter_id"><code>meter_id</code></a> → <code>meter</code></li>
+<li><a href="schema.html#t-meter_marks">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-meter-read-guard-delta-toomuch"></a><a id="evidence-meter-read-guard-0"></a><strong>delta · atLeast → TooMuch</strong><ul>
 <li><strong>Условие выполнено · 4</strong><ul>
@@ -5810,7 +6420,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-meter-report">Показание из сообщения шлюза — целое за 2^53, список и дата</a> · <a href="scenarios.html#sc-meter-report-same">Показание не изменилось — можно</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-meter-report-back">Показание меньше прежнего — отказ</a> (ReadingWentBack) · <a href="scenarios.html#sc-meter-report-many">Отметок больше трёх — отказ</a> (TooManyMarks) · <a href="scenarios.html#sc-meter-report-future">Показание за завтра — отказ</a> (FromFuture) · <a href="scenarios.html#sc-meter-report-sealed">Показание опломбированного счётчика — отказ</a> (MeterIsSealed)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-meter-report"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Meter</li>
+</ul>
+<details><summary><code>meter</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-meter-status"><code>status</code></a>, <a href="schema.html#erc-meter-reading"><code>reading</code></a>, <a href="schema.html#erc-meter-step"><code>step</code></a></li>
+<li><a href="schema.html#t-meter">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-meter-report-guard-readingwentback"></a><a id="evidence-meter-report-guard-0"></a><strong>input.reading &gt;= self.reading → ReadingWentBack</strong><ul>
 <li><strong>Условие выполнено · 4</strong><ul>
@@ -5912,7 +6530,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-meter-import">Прибор из реестра другого сервиса</a> · <a href="scenarios.html#sc-meter-import-basic">Простой прибор из реестра — шаг один</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-meter-import-future">Прибор из будущего — отказ</a> (FromFuture)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-meter-importmeter"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>meter</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-meter-id"><code>id</code></a>, <a href="schema.html#erc-meter-status"><code>status</code></a>, <a href="schema.html#erc-meter-serial"><code>serial</code></a>, <a href="schema.html#erc-meter-reading"><code>reading</code></a>, <a href="schema.html#erc-meter-tariff"><code>tariff</code></a>, <a href="schema.html#erc-meter-step"><code>step</code></a></li>
+<li><a href="schema.html#t-meter">вся таблица</a></li>
+</ul>
+</details><details><summary><code>meter_marks</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-meter_marks-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-meter_marks-meter_id"><code>meter_id</code></a> → <code>meter</code></li>
+<li><a href="schema.html#t-meter_marks">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-meter-importmeter-guard-fromfuture"></a><a id="evidence-meter-importmeter-guard-0"></a><strong>input.takenAt &lt;= now → FromFuture</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -5955,7 +6583,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-meter-seal">Опломбировать счётчик</a></li>
 </ul>
-<h3 id="meter-views"><a id="19-4-представления"></a>19.4. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-meter-seal"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Meter</li>
+</ul>
+<details><summary><code>meter</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-meter-status"><code>status</code></a></li>
+<li><a href="schema.html#t-meter">вся таблица</a></li>
+</ul>
+</details></details><h3 id="meter-views"><a id="19-4-представления"></a>19.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="metersfrom">MetersFrom</h4>
 <ul>
@@ -6176,7 +6812,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-payment-open">Открыть платёж — попытки ещё нет</a></li>
 </ul>
-<h4 id="try">Try</h4>
+<details class="check-examples op-tables" id="op-tables-payment-openpayment"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>payment</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-payment-id"><code>id</code></a>, <a href="schema.html#erc-payment-status"><code>status</code></a></li>
+<li><a href="schema.html#t-payment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>payment_history</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-payment_history-attempt_id"><code>attempt_id</code></a>, <a href="schema.html#erc-payment_history-fee_rate"><code>fee_rate</code></a>, <a href="schema.html#erc-payment_history-fee_amount"><code>fee_amount</code></a>, <a href="schema.html#erc-payment_history-reply_code"><code>reply_code</code></a>, <a href="schema.html#erc-payment_history-reply_at"><code>reply_at</code></a>, <a href="schema.html#erc-payment_history-reply_note"><code>reply_note</code></a></li>
+<li>ссылается: <a href="schema.html#erc-payment_history-payment_id"><code>payment_id</code></a> → <code>payment</code></li>
+<li><a href="schema.html#t-payment_history">вся таблица</a></li>
+</ul>
+</details></details><h4 id="try">Try</h4>
 <ul>
 <li><strong>Кто:</strong> Clerk.</li>
 <li><strong>Параметры:</strong> <em>attemptId</em> (строка), <em>amount</em> (целое), <em>method</em> (<a href="#paymethod">PayMethod</a>), <em>rate</em> (целое), <em>retries</em> (целое), <em>note</em> (строка), <em>code</em> (целое, необязательное).</li>
@@ -6199,7 +6845,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-payment-try-full">Попытка с ответом банка</a> · <a href="scenarios.html#sc-payment-try">Попытка с нулевой комиссией — ответа банка ещё нет</a> · <a href="scenarios.html#sc-payment-installment-steps.1">Попытка не мешает расчёту по частям — ответ один на весь сценарий — шаг 1</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-payment-try-zero">Попытка на ноль у открытого платежа — отказ</a> (AmountNotPositive) · <a href="scenarios.html#sc-payment-try-twice">Вторая попытка при действующей — отказ</a> (AttemptExists) · <a href="scenarios.html#sc-payment-done">Завершённый платёж не меняется</a> (PaymentDone)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-payment-try"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Payment</li>
+</ul>
+<details><summary><code>payment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-payment-status"><code>status</code></a>, <a href="schema.html#erc-payment-attempt_attempt_id"><code>attempt_attempt_id</code></a>, <a href="schema.html#erc-payment-attempt_amount"><code>attempt_amount</code></a>, <a href="schema.html#erc-payment-attempt_method"><code>attempt_method</code></a>, <a href="schema.html#erc-payment-attempt_day"><code>attempt_day</code></a>, <a href="schema.html#erc-payment-attempt_final"><code>attempt_final</code></a>, <a href="schema.html#erc-payment-attempt_retries"><code>attempt_retries</code></a>, <a href="schema.html#erc-payment-attempt_fee_rate"><code>attempt_fee_rate</code></a>, <a href="schema.html#erc-payment-attempt_fee_amount"><code>attempt_fee_amount</code></a>, <a href="schema.html#erc-payment-attempt_reply_code"><code>attempt_reply_code</code></a>, <a href="schema.html#erc-payment-attempt_reply_at"><code>attempt_reply_at</code></a>, <a href="schema.html#erc-payment-attempt_reply_note"><code>attempt_reply_note</code></a></li>
+<li><a href="schema.html#t-payment">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-payment-try-guard-attemptexists"></a><a id="evidence-payment-try-guard-0"></a><strong>!has(self.attempt) → AttemptExists</strong><ul>
 <li><strong>Условие выполнено · 4</strong><ul>
@@ -6284,7 +6938,20 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-payment-reject">Отказ банка — попытка снята и записана в историю с ответом</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-payment-reject-empty">Отказ банка без попытки</a> (NoAttempt)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-payment-reject"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Payment</li>
+</ul>
+<details><summary><code>payment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-payment-status"><code>status</code></a>, <a href="schema.html#erc-payment-attempt_attempt_id"><code>attempt_attempt_id</code></a>, <a href="schema.html#erc-payment-attempt_amount"><code>attempt_amount</code></a>, <a href="schema.html#erc-payment-attempt_method"><code>attempt_method</code></a>, <a href="schema.html#erc-payment-attempt_day"><code>attempt_day</code></a>, <a href="schema.html#erc-payment-attempt_final"><code>attempt_final</code></a>, <a href="schema.html#erc-payment-attempt_retries"><code>attempt_retries</code></a>, <a href="schema.html#erc-payment-attempt_fee_rate"><code>attempt_fee_rate</code></a>, <a href="schema.html#erc-payment-attempt_fee_amount"><code>attempt_fee_amount</code></a>, <a href="schema.html#erc-payment-attempt_reply_code"><code>attempt_reply_code</code></a>, <a href="schema.html#erc-payment-attempt_reply_at"><code>attempt_reply_at</code></a>, <a href="schema.html#erc-payment-attempt_reply_note"><code>attempt_reply_note</code></a></li>
+<li><a href="schema.html#t-payment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>payment_history</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-payment_history-attempt_id"><code>attempt_id</code></a>, <a href="schema.html#erc-payment_history-fee_rate"><code>fee_rate</code></a>, <a href="schema.html#erc-payment_history-fee_amount"><code>fee_amount</code></a>, <a href="schema.html#erc-payment_history-reply_code"><code>reply_code</code></a>, <a href="schema.html#erc-payment_history-reply_at"><code>reply_at</code></a>, <a href="schema.html#erc-payment_history-reply_note"><code>reply_note</code></a></li>
+<li>ссылается: <a href="schema.html#erc-payment_history-payment_id"><code>payment_id</code></a> → <code>payment</code></li>
+<li><a href="schema.html#t-payment_history">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-payment-reject-guard-noattempt"></a><a id="evidence-payment-reject-guard-0"></a><strong>has(self.attempt) → NoAttempt</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -6331,7 +6998,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-payment-finish">Завершить платёж — попытка сохраняется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-payment-finish-empty">Завершить платёж без попытки нельзя</a> (NoAttempt)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-payment-settle"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Payment</li>
+</ul>
+<details><summary><code>payment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-payment-status"><code>status</code></a></li>
+<li><a href="schema.html#t-payment">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-payment-settle-guard-noattempt"></a><a id="evidence-payment-settle-guard-0"></a><strong>has(self.attempt) → NoAttempt</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -6643,7 +7318,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-update">У системного значения меняется название и порядок</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-l54-level-range">Уровень вне диапазона smallint — отказ ввода</a> (InvalidInput)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-dictcasekind-updatedictcasekind"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> DictCaseKind</li>
+</ul>
+<details><summary><code>dict_case_kind</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_case_kind-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_case_kind-title"><code>title</code></a>, <a href="schema.html#erc-dict_case_kind-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_case_kind-description"><code>description</code></a>, <a href="schema.html#erc-dict_case_kind-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_case_kind-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_case_kind-level"><code>level</code></a></li>
+<li><a href="schema.html#t-dict_case_kind">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-dictcasekind-updatedictcasekind-guard-dictionaryperiodinvalid"></a><a id="evidence-dictcasekind-updatedictcasekind-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -6713,7 +7396,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-deactivate">Системное значение отключается и включается</a></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-dictcasekind-setdictcasekindactive"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> DictCaseKind</li>
+</ul>
+<details><summary><code>dict_case_kind</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_case_kind-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_case_kind">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -6929,7 +7620,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-dictchannel-updatedictchannel"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Канал связи</li>
+</ul>
+<details><summary><code>dict_channel</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_channel-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_channel-title"><code>title</code></a>, <a href="schema.html#erc-dict_channel-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_channel-description"><code>description</code></a>, <a href="schema.html#erc-dict_channel-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_channel-valid_to"><code>valid_to</code></a></li>
+<li><a href="schema.html#t-dict_channel">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-dictchannel-updatedictchannel-guard-dictionaryperiodinvalid"></a><a id="evidence-dictchannel-updatedictchannel-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 0</strong> — нет примера</li>
@@ -6996,7 +7695,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-dictchannel-setdictchannelactive"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Канал связи</li>
+</ul>
+<details><summary><code>dict_channel</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_channel-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_channel">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>

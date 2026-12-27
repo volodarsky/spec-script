@@ -27,6 +27,7 @@ import { analyzeModel, type Analysis } from './analyze-model.ts';
 import { reachability } from './reading/reachability.ts';
 import { notice, PROOF_CSS, PROOF_JS } from './reading/execution.ts';
 import { attached } from './reading/attached.ts';
+import { opAnchor } from './reading/op-tables.ts';
 import { BOOK_MARK } from './artifacts.ts';
 import { relative } from 'node:path';
 
@@ -44,7 +45,7 @@ const witnesses = () => transitions ??= (() => {
   const { facts, acts } = scenarioEvidence(ir(), files);
   return transitionIndex(facts, files, acts);
 })();
-const run = attached(), OUT = 'out', HTML = run?.dir ?? 'out/html';   // run — книга с исполнением (render --matrix, --services): отдельный каталог
+const run = attached(), OUT = 'out', HTML = run?.dir ?? 'out/html';   // run — книга с исполнением (render --matrix, --services, --cost): отдельный каталог
 const UP = relative(HTML, OUT).replaceAll('\\', '/');
 // язык страницы (project.lang): атрибут lang и подписи меню
 const LANG = profile?.project?.lang ?? 'ru';
@@ -124,7 +125,7 @@ function page(md: string): string {
     },
   });
   // ссылки на документы в сыром HTML (<a href="model.md#…">) — тоже на страницы (ссылки Markdown уже переведены)
-  const body = (marked.parse(src) as string).replace(/href="([\w.-]+\.md(?:#[^"]*)?)"/g, (_, h) => `href="${esc(href(h.replace(/&amp;/g, '&')))}"`);
+  let body = (marked.parse(src) as string).replace(/href="([\w.-]+\.md(?:#[^"]*)?)"/g, (_, h) => `href="${esc(href(h.replace(/&amp;/g, '&')))}"`);
   if (md === 'api.md' && existsSync(goPath('api/zz_openapi.json'))) {
     const examples = new Map<string, Example[]>();
     for (const p of book().pages.flatMap(x => x.steps ?? [x])) {   // многошаговый — пример каждой операции шага
@@ -143,6 +144,8 @@ function page(md: string): string {
   const model = md === 'model.md';
   const proof = model || md === 'schema.md' ? run?.execution : undefined;
   // пояснение — под заголовком документа
+  // замер — в разделе «Транзакция и таблицы» своей команды
+  if (model) for (const [op, html] of run?.costs ?? []) body = body.replace(new RegExp(`(<details class="check-examples op-tables" id="${opAnchor(op)}"><summary>[^<]*</summary>)`), (_, x) => x + html);
   const shown = proof ? body.replace(/<\/h1>/, h => h + notice(proof.marks, proof.page, model ? 'model' : 'schema')) : body;
   return shell(md, shown, heads, diagrams, css + (model ? SEARCH_CSS : '') + (proof ? PROOF_CSS : ''), js + (storageLinks ? TABLE_LINKS : '') + (model ? SEARCH_JS : '') + (proof ? PROOF_JS : ''));
 }

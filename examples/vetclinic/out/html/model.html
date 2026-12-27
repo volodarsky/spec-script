@@ -813,7 +813,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-breed-create">Администратор добавляет породу</a> · <a href="scenarios.html#sc-dict-breed-one-day">Порода может действовать ровно один день</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-breed-code">Код породы — латиницей</a> (DictionaryCodeInvalid) · <a href="scenarios.html#sc-dict-breed-period-reversed">Порода — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-breed-createbreed"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>dict_breed</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_breed-code"><code>code</code></a>, <a href="schema.html#erc-dict_breed-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_breed-title"><code>title</code></a>, <a href="schema.html#erc-dict_breed-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_breed-description"><code>description</code></a>, <a href="schema.html#erc-dict_breed-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_breed-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_breed-species"><code>species</code></a></li>
+<li><a href="schema.html#t-dict_breed">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-breed-createbreed-guard-code-dictionarycodeinvalid"></a><a id="evidence-breed-createbreed-guard-0"></a><strong>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;) → DictionaryCodeInvalid</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -904,7 +909,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-breed-updatebreed"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Порода</li>
+</ul>
+<details><summary><code>dict_breed</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_breed-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_breed-title"><code>title</code></a>, <a href="schema.html#erc-dict_breed-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_breed-description"><code>description</code></a>, <a href="schema.html#erc-dict_breed-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_breed-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_breed-species"><code>species</code></a></li>
+<li><a href="schema.html#t-dict_breed">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-breed-updatebreed-guard-dictionaryperiodinvalid"></a><a id="evidence-breed-updatebreed-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 0</strong> — нет примера</li>
@@ -971,7 +984,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-breed-setbreedactive"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Порода</li>
+</ul>
+<details><summary><code>dict_breed</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_breed-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_breed">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1204,7 +1225,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a> · <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-service-price-period-reversed">Услуга прейскуранта — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid) · <a href="scenarios.html#sc-dict-service-price-code-invalid">Код услуги — строчные латинские буквы, цифры и подчёркивание</a> (DictionaryCodeInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-priceitem-createpriceitem"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>dict_service</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_service-code"><code>code</code></a>, <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_service-title"><code>title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>price</code></a></li>
+<li><a href="schema.html#t-dict_service">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-priceitem-createpriceitem-guard-code-dictionarycodeinvalid"></a><a id="evidence-priceitem-createpriceitem-guard-0"></a><strong>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;) → DictionaryCodeInvalid</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -1295,7 +1321,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-priceitem-updatepriceitem"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Услуга</li>
+</ul>
+<details><summary><code>dict_service</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_service-title"><code>title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>price</code></a></li>
+<li><a href="schema.html#t-dict_service">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-priceitem-updatepriceitem-guard-dictionaryperiodinvalid"></a><a id="evidence-priceitem-updatepriceitem-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 0</strong> — нет примера</li>
@@ -1362,7 +1396,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-priceitem-setpriceitemactive"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Услуга</li>
+</ul>
+<details><summary><code>dict_service</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_service">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1591,7 +1633,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-diagnosis-creatediagnosis"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>dict_diagnosis</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_diagnosis-code"><code>code</code></a>, <a href="schema.html#erc-dict_diagnosis-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_diagnosis-title"><code>title</code></a>, <a href="schema.html#erc-dict_diagnosis-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_diagnosis-description"><code>description</code></a>, <a href="schema.html#erc-dict_diagnosis-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_diagnosis-valid_to"><code>valid_to</code></a></li>
+<li><a href="schema.html#t-dict_diagnosis">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-diagnosis-creatediagnosis-guard-code-dictionarycodeinvalid"></a><a id="evidence-diagnosis-creatediagnosis-guard-0"></a><strong>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;) → DictionaryCodeInvalid</strong><ul>
 <li><strong>Условие выполнено · 0</strong> — нет примера</li>
@@ -1667,7 +1714,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-diagnosis-updatediagnosis"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Диагноз</li>
+</ul>
+<details><summary><code>dict_diagnosis</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_diagnosis-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_diagnosis-title"><code>title</code></a>, <a href="schema.html#erc-dict_diagnosis-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_diagnosis-description"><code>description</code></a>, <a href="schema.html#erc-dict_diagnosis-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_diagnosis-valid_to"><code>valid_to</code></a></li>
+<li><a href="schema.html#t-dict_diagnosis">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-diagnosis-updatediagnosis-guard-dictionaryperiodinvalid"></a><a id="evidence-diagnosis-updatediagnosis-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 0</strong> — нет примера</li>
@@ -1734,7 +1789,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-diagnosis-setdiagnosisactive"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Диагноз</li>
+</ul>
+<details><summary><code>dict_diagnosis</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_diagnosis-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_diagnosis">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1957,7 +2020,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-vaccine-createvaccine"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>dict_vaccine</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_vaccine-code"><code>code</code></a>, <a href="schema.html#erc-dict_vaccine-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_vaccine-title"><code>title</code></a>, <a href="schema.html#erc-dict_vaccine-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_vaccine-description"><code>description</code></a>, <a href="schema.html#erc-dict_vaccine-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_vaccine-valid_to"><code>valid_to</code></a></li>
+<li><a href="schema.html#t-dict_vaccine">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-vaccine-createvaccine-guard-code-dictionarycodeinvalid"></a><a id="evidence-vaccine-createvaccine-guard-0"></a><strong>input.code.matches(&#39;^[a-z][a-z0-9_]*$&#39;) → DictionaryCodeInvalid</strong><ul>
 <li><strong>Условие выполнено · 0</strong> — нет примера</li>
@@ -2033,7 +2101,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-vaccine-updatevaccine"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Вакцина</li>
+</ul>
+<details><summary><code>dict_vaccine</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_vaccine-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_vaccine-title"><code>title</code></a>, <a href="schema.html#erc-dict_vaccine-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_vaccine-description"><code>description</code></a>, <a href="schema.html#erc-dict_vaccine-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_vaccine-valid_to"><code>valid_to</code></a></li>
+<li><a href="schema.html#t-dict_vaccine">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-vaccine-updatevaccine-guard-dictionaryperiodinvalid"></a><a id="evidence-vaccine-updatevaccine-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 0</strong> — нет примера</li>
@@ -2100,7 +2176,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-vaccine-setvaccineactive"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Вакцина</li>
+</ul>
+<details><summary><code>dict_vaccine</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_vaccine-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_vaccine">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2320,7 +2404,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-hire">Принять врача на работу</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-hire-id">Табельный номер — 4–8 цифр</a> (EmployeeIdInvalid) · <a href="scenarios.html#sc-staff-hire-twice">Табельный номер занят</a> (AlreadyExists) · <a href="scenarios.html#sc-staff-hire-name-empty">Без имени сотрудника на работу не принимают</a> (NameEmpty)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-staff-hire"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>staff</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-staff-employee_id"><code>employee_id</code></a>, <a href="schema.html#erc-staff-status"><code>status</code></a>, <a href="schema.html#erc-staff-name"><code>name</code></a>, <a href="schema.html#erc-staff-position"><code>position</code></a></li>
+<li><a href="schema.html#t-staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-staff-hire-guard-employeeid-employeeidinvalid"></a><a id="evidence-staff-hire-guard-0"></a><strong>employeeId · matches → EmployeeIdInvalid</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -2384,7 +2473,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-position">Сменить должность</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-dismissed-position">Уволенному должность не меняют</a> (StaffIsDismissed)</li>
 </ul>
-<h4 id="dismiss"><a id="уволить-dismiss"></a>Уволить · <code>Dismiss</code></h4>
+<details class="check-examples op-tables" id="op-tables-staff-changeposition"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Сотрудник</li>
+</ul>
+<details><summary><code>staff</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-staff-status"><code>status</code></a>, <a href="schema.html#erc-staff-position"><code>position</code></a></li>
+<li><a href="schema.html#t-staff">вся таблица</a></li>
+</ul>
+</details></details><h4 id="dismiss"><a id="уволить-dismiss"></a>Уволить · <code>Dismiss</code></h4>
 <p>Уволить: дата увольнения — сегодня.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
@@ -2400,7 +2497,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-staff-dismiss">Уволить — дата увольнения сегодня</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-staff-dismissed-again">Уволенного не уволить снова</a> (StaffIsDismissed)</li>
 </ul>
-<h3 id="staff-views"><a id="5-4-представления"></a>5.4. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-staff-dismiss"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Сотрудник</li>
+</ul>
+<details><summary><code>staff</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-staff-status"><code>status</code></a>, <a href="schema.html#erc-staff-dismissed_on"><code>dismissed_on</code></a></li>
+<li><a href="schema.html#t-staff">вся таблица</a></li>
+</ul>
+</details></details><h3 id="staff-views"><a id="5-4-представления"></a>5.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="staffbyposition"><a id="сотрудники-по-должности-staffbyposition"></a>Сотрудники по должности · <code>StaffByPosition</code></h4>
 <p>Действующие сотрудники по должности — для назначения в филиал.</p>
@@ -2662,7 +2767,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a> · <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-register-empty-name">Регистрация владельца без имени — отказ</a> (NameEmpty) · <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a> (PhoneTaken) · <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a> (EmailInvalid) · <a href="scenarios.html#sc-owner-register-phone-invalid">Телефон владельца — в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-owner-register"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Не повторяется:</strong> <code>phone</code> у «Владелец» — иначе <code>PhoneTaken</code></li>
+</ul>
+<details><summary><code>owner</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-owner-id"><code>id</code></a>, <a href="schema.html#erc-owner-status"><code>status</code></a>, <a href="schema.html#erc-owner-name"><code>name</code></a>, <a href="schema.html#erc-owner-phone"><code>phone</code></a>, <a href="schema.html#erc-owner-email"><code>email</code></a></li>
+<li><a href="schema.html#t-owner">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-owner-register-guard-name-nameempty"></a><a id="evidence-owner-register-guard-0"></a><strong>name · nonEmpty → NameEmpty</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -2771,7 +2884,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-contacts-blocked">Заблокированный владелец меняет свои контакты</a> · <a href="scenarios.html#sc-owner-contacts-self">Владелец меняет свои контакты</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-contacts-other">Чужие контакты владелец не меняет</a> (NotYourRecord) · <a href="scenarios.html#sc-owner-contacts-name-empty">Имя владельца не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-owner-contacts-email-invalid">Email без «@» владелец не сохраняет</a> (EmailInvalid) · <a href="scenarios.html#sc-owner-contacts-phone-invalid">Новый телефон владельца — тоже в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-owner-updatecontacts"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Владелец</li>
+<li><strong>Не повторяется:</strong> <code>phone</code> у «Владелец» — иначе <code>PhoneTaken</code></li>
+</ul>
+<details><summary><code>owner</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-owner-status"><code>status</code></a>, <a href="schema.html#erc-owner-name"><code>name</code></a>, <a href="schema.html#erc-owner-phone"><code>phone</code></a>, <a href="schema.html#erc-owner-email"><code>email</code></a></li>
+<li><a href="schema.html#t-owner">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-owner-updatecontacts-guard-name-nameempty"></a><a id="evidence-owner-updatecontacts-guard-0"></a><strong>name · nonEmpty → NameEmpty</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -2908,7 +3030,24 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a> (BreedOfOtherSpecies) · <a href="scenarios.html#sc-pet-add-blocked">Заблокированный владелец питомцев не заводит</a> (OwnerBlocked) · <a href="scenarios.html#sc-pet-add-other">Владелец не заводит питомца другому</a> (NotYourRecord) · <a href="scenarios.html#sc-pet-add-name-empty">Питомца без клички не добавляют</a> (NameEmpty)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-owner-addpet"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Владелец</li>
+</ul>
+<details><summary><code>owner</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-owner-status"><code>status</code></a></li>
+<li><a href="schema.html#t-owner">вся таблица</a></li>
+</ul>
+</details><details><summary><code>pet</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-id"><code>id</code></a>, <a href="schema.html#erc-pet-status"><code>status</code></a>, <a href="schema.html#erc-pet-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-pet-name"><code>name</code></a>, <a href="schema.html#erc-pet-species"><code>species</code></a>, <a href="schema.html#erc-pet-breed_code"><code>breed_code</code></a>, <a href="schema.html#erc-pet-birth_date"><code>birth_date</code></a>, <a href="schema.html#erc-pet-sex"><code>sex</code></a></li>
+<li>ссылается: <a href="schema.html#erc-pet-owner_id"><code>owner_id</code></a> → <code>owner</code>, <a href="schema.html#erc-pet-breed_code"><code>breed_code</code></a> → <code>dict_breed</code></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details><details><summary><code>dict_breed</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-dict_breed-species"><code>species</code></a></li>
+<li><a href="schema.html#t-dict_breed">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-owner-addpet-guard-name-nameempty"></a><a id="evidence-owner-addpet-guard-0"></a><strong>name · nonEmpty → NameEmpty</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -3016,7 +3155,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-block">Управляющий блокирует владельца</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-block-twice">Заблокированного не заблокировать снова</a> (OwnerBlocked) · <a href="scenarios.html#sc-owner-block-reason-empty">Владельца блокируют только с причиной</a> (ReasonEmpty)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-owner-block"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Владелец</li>
+</ul>
+<details><summary><code>owner</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-owner-status"><code>status</code></a>, <a href="schema.html#erc-owner-block_reason"><code>block_reason</code></a></li>
+<li><a href="schema.html#t-owner">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-owner-block-guard-reason-reasonempty"></a><a id="evidence-owner-block-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -3060,7 +3207,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-unblock">Разблокировать — причина снимается</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-unblock-active">Активного не разблокировать</a> (OwnerNotBlocked)</li>
 </ul>
-<h3 id="owner-views"><a id="6-5-представления"></a>6.5. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-owner-unblock"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Владелец</li>
+</ul>
+<details><summary><code>owner</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-owner-status"><code>status</code></a>, <a href="schema.html#erc-owner-block_reason"><code>block_reason</code></a></li>
+<li><a href="schema.html#t-owner">вся таблица</a></li>
+</ul>
+</details></details><h3 id="owner-views"><a id="6-5-представления"></a>6.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="ownerbyphone"><a id="владелец-по-телефону-ownerbyphone"></a>Владелец по телефону · <code>OwnerByPhone</code></h4>
 <p>Найти владельца по телефону — в регистратуре; по нему же система находит владельца при входе.</p>
@@ -3628,7 +3783,24 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-pay-part">Часть суммы картой — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-min">Оплата в 1 копейку принимается — счёт частично оплачен</a> · <a href="scenarios.html#sc-inv-pay-rest">Остаток наличными — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-change">Переплата до 100 ₽ наличными — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-change-card">Переплата до 100 ₽ картой — сдача, в учёт идёт остаток</a> · <a href="scenarios.html#sc-inv-pay-full">Вся сумма сразу — счёт оплачен</a> · <a href="scenarios.html#sc-inv-pay-second-part">Ещё одна часть суммы — счёт остаётся частично оплаченным</a> · <a href="scenarios.html#sc-inv-pay-flow.1">Оплата по частям с отказом посередине — счёт оплачен — шаг 1</a> · <a href="scenarios.html#sc-inv-pay-flow.3">Оплата по частям с отказом посередине — счёт оплачен — шаг 3</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-overpay">Больше остатка заплатить нельзя</a> (Overpayment) · <a href="scenarios.html#sc-inv-overpay-limit">Переплата наличными больше 100 ₽ — отказ</a> (Overpayment) · <a href="scenarios.html#sc-inv-overpay-limit-card">Переплата картой больше 100 ₽ — отказ</a> (Overpayment) · <a href="scenarios.html#sc-inv-pay-zero">Сумма платежа — больше нуля</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-pay-insurance-method">Страховкой — отдельной командой, с полисом</a> (UseInsurancePayment) · <a href="scenarios.html#sc-inv-pay-paid">Оплаченный счёт больше не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-pay-other-clinic">Регистратура другого филиала оплату не принимает</a> (NotClinicStaff) · <a href="scenarios.html#sc-inv-closed">Отменённый счёт не оплачивают</a> (InvoiceClosed) · <a href="scenarios.html#sc-inv-pay-flow.2">Оплата по частям с отказом посередине — счёт оплачен — шаг 2</a> (Overpayment)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-invoice-pay"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Счёт</li>
+</ul>
+<details><summary><code>invoice</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-invoice-status"><code>status</code></a>, <a href="schema.html#erc-invoice-paid"><code>paid</code></a></li>
+<li><a href="schema.html#t-invoice">вся таблица</a></li>
+</ul>
+</details><details><summary><code>invoice_payments</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-invoice_payments-method"><code>method</code></a>, <a href="schema.html#erc-invoice_payments-amount"><code>amount</code></a>, <a href="schema.html#erc-invoice_payments-paid_at"><code>paid_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-invoice_payments-invoice_id"><code>invoice_id</code></a> → <code>invoice</code></li>
+<li><a href="schema.html#t-invoice_payments">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-invoice-pay-guard-amount-amountinvalid"></a><a id="evidence-invoice-pay-guard-0"></a><strong>amount · atLeast → AmountInvalid</strong><ul>
 <li><strong>Условие выполнено · 13</strong><ul>
@@ -3802,7 +3974,25 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-insurance">Страховая покрывает часть — остаток платит владелец</a> · <a href="scenarios.html#sc-inv-insurance-whole">Страховая покрывает весь счёт — он сразу оплачен</a> · <a href="scenarios.html#sc-inv-insurance-second-part">После оплаты картой страховая покрывает часть остатка — счёт остаётся частично оплаченным</a> · <a href="scenarios.html#sc-inv-insurance-full">Страховая покрывает остаток — счёт оплачен</a> · <a href="scenarios.html#sc-inv-insurance-one-kopeck">Страховая может покрыть и одну копейку</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-insurance-denied">Страховая не подтвердила сумму — платежа нет</a> (InsuranceDenied) · <a href="scenarios.html#sc-inv-insurance-twice">Страховку по счёту применяют один раз</a> (InsuranceAlreadyUsed) · <a href="scenarios.html#sc-inv-insurance-overpay">Страховкой — не больше остатка</a> (Overpayment) · <a href="scenarios.html#sc-inv-insurance-paid">Оплаченный счёт страховкой не оплачивают</a> (AlreadyPaid) · <a href="scenarios.html#sc-inv-insurance-policy-empty">Страховая оплата — только с номером полиса</a> (PolicyEmpty) · <a href="scenarios.html#sc-inv-insurance-zero">Страховую оплату на 0 ₽ не принимают</a> (AmountInvalid) · <a href="scenarios.html#sc-inv-insurance-other-clinic">Страховую оплату проводит регистратура своего филиала</a> (NotClinicStaff)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 6</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-invoice-paybyinsurance"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Счёт</li>
+<li><strong>По модели не видно:</strong> внешнее правило insuranceCovers</li>
+</ul>
+<details><summary><code>invoice</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-invoice-status"><code>status</code></a>, <a href="schema.html#erc-invoice-paid"><code>paid</code></a>, <a href="schema.html#erc-invoice-insurance_policy"><code>insurance_policy</code></a></li>
+<li><a href="schema.html#t-invoice">вся таблица</a></li>
+</ul>
+</details><details><summary><code>invoice_payments</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-invoice_payments-method"><code>method</code></a>, <a href="schema.html#erc-invoice_payments-amount"><code>amount</code></a>, <a href="schema.html#erc-invoice_payments-paid_at"><code>paid_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-invoice_payments-invoice_id"><code>invoice_id</code></a> → <code>invoice</code></li>
+<li><a href="schema.html#t-invoice_payments">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 6</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-invoice-paybyinsurance-guard-policynumber-policyempty"></a><a id="evidence-invoice-paybyinsurance-guard-0"></a><strong>policyNumber · nonEmpty → PolicyEmpty</strong><ul>
 <li><strong>Условие выполнено · 10</strong><ul>
@@ -4000,7 +4190,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-cancel">Управляющий отменяет неоплаченный счёт</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-cancel-partly-paid">Счёт с платежами не отменяют</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-paid">Оплаченный счёт не отменяют — только возврат</a> (HasPayments) · <a href="scenarios.html#sc-inv-cancel-other-clinic">Управляющий другого филиала счёт не отменит</a> (NotClinicStaff) · <a href="scenarios.html#sc-inv-cancel-reason-empty">Счёт отменяют только с причиной</a> (ReasonEmpty)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-invoice-cancelinvoice"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Счёт</li>
+</ul>
+<details><summary><code>invoice</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-invoice-status"><code>status</code></a>, <a href="schema.html#erc-invoice-cancel_reason"><code>cancel_reason</code></a></li>
+<li><a href="schema.html#t-invoice">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-invoice-cancelinvoice-guard-reason-reasonempty"></a><a id="evidence-invoice-cancelinvoice-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -4071,7 +4273,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-inv-refund">Возврат оплаченного счёта — целиком</a> · <a href="scenarios.html#sc-inv-refund-partly-paid">Частично оплаченный — возвращается всё оплаченное</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-inv-refund-empty-reason">Возврат без причины — отказ</a> (ReasonEmpty) · <a href="scenarios.html#sc-inv-refund-unpaid">Без платежей возвращать нечего</a> (NothingToRefund) · <a href="scenarios.html#sc-inv-refund-other-clinic">Управляющий другого филиала возврат не делает</a> (NotClinicStaff)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-invoice-refund"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Счёт</li>
+</ul>
+<details><summary><code>invoice</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-invoice-status"><code>status</code></a>, <a href="schema.html#erc-invoice-refund_reason"><code>refund_reason</code></a></li>
+<li><a href="schema.html#t-invoice">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-invoice-refund-guard-reason-reasonempty"></a><a id="evidence-invoice-refund-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -4731,7 +4945,24 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-exam-inactive-diagnosis">Недействующий диагноз не поставить</a> (DiagnosisInactive) · <a href="scenarios.html#sc-visit-exam-nurse">Осмотр записывает только врач филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-visit-exam-empty">Осмотр без описания не записывают</a> (ExamEmpty)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-visit-recordexam"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Приём</li>
+</ul>
+<details><summary><code>visit</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-status"><code>status</code></a>, <a href="schema.html#erc-visit-examination"><code>examination</code></a>, <a href="schema.html#erc-visit-diagnosis_code"><code>diagnosis_code</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit-diagnosis_code"><code>diagnosis_code</code></a> → <code>dict_diagnosis</code></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details><details><summary><code>dict_diagnosis</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-dict_diagnosis-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_diagnosis">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-recordexam-guard-examination-examempty"></a><a id="evidence-visit-recordexam-guard-0"></a><strong>examination · nonEmpty → ExamEmpty</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -4834,7 +5065,24 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-prescribe">Врач назначает лечение</a> · <a href="scenarios.html#sc-visit-prescribe-one-day">Назначение на 1 день принимается</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-prescribe-days">Срок лечения — хотя бы день</a> (DaysInvalid) · <a href="scenarios.html#sc-visit-prescribe-drug-empty">Назначение без препарата не принимают</a> (DrugEmpty) · <a href="scenarios.html#sc-visit-prescribe-dosage-empty">Назначение без дозировки не принимают</a> (DosageEmpty) · <a href="scenarios.html#sc-visit-prescribe-other-clinic">Назначает врач своего филиала</a> (NotClinicVet)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-visit-prescribe"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Приём</li>
+</ul>
+<details><summary><code>visit</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-status"><code>status</code></a></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>visit_prescriptions</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit_prescriptions-drug"><code>drug</code></a>, <a href="schema.html#erc-visit_prescriptions-dosage"><code>dosage</code></a>, <a href="schema.html#erc-visit_prescriptions-days"><code>days</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit_prescriptions-visit_id"><code>visit_id</code></a> → <code>visit</code></li>
+<li><a href="schema.html#t-visit_prescriptions">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-prescribe-guard-drug-drugempty"></a><a id="evidence-visit-prescribe-guard-0"></a><strong>drug · nonEmpty → DrugEmpty</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -4943,7 +5191,28 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a> (ServiceAlreadyAdded) · <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a> (ServiceInactive) · <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a> (NotClinicStaff) · <a href="scenarios.html#sc-visit-closed">Завершённый приём не меняется</a> (VisitClosed)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-visit-addservice"><summary>Транзакция и таблицы · 4</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Приём</li>
+</ul>
+<details><summary><code>visit</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-status"><code>status</code></a></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>visit_service_codes</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit_service_codes-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit_service_codes-visit_id"><code>visit_id</code></a> → <code>visit</code></li>
+<li><a href="schema.html#t-visit_service_codes">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details><details><summary><code>dict_service</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_service">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-addservice-guard-notclinicstaff"></a><a id="evidence-visit-addservice-guard-0"></a><strong>clinicMedic → NotClinicStaff</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -5042,7 +5311,24 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-remove-service">Ошибочно отмеченную услугу убирают</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-remove-service-absent">Неотмеченную услугу не убрать</a> (ServiceNotAdded) · <a href="scenarios.html#sc-visit-remove-service-other-clinic">Услугу убирает персонал своего филиала</a> (NotClinicStaff)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-visit-removeservice"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Приём</li>
+</ul>
+<details><summary><code>visit</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-status"><code>status</code></a></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>visit_service_codes</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit_service_codes-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit_service_codes-visit_id"><code>visit_id</code></a> → <code>visit</code></li>
+<li><a href="schema.html#t-visit_service_codes">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-removeservice-guard-notclinicstaff"></a><a id="evidence-visit-removeservice-guard-0"></a><strong>clinicMedic → NotClinicStaff</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -5120,7 +5406,43 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a> · <a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a> · <a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-vaccinate-twice">Одной вакциной на приёме — один раз</a> (AlreadyVaccinated) · <a href="scenarios.html#sc-visit-vaccinate-inactive">Недействующей вакциной не привить</a> (VaccineInactive) · <a href="scenarios.html#sc-visit-vaccinate-other-clinic">Прививку делает персонал своего филиала</a> (NotClinicStaff)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-visit-vaccinate"><summary>Транзакция и таблицы · 7</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Приём → Питомец (<code>pet</code>) → Прививка (<code>pet.vaccinations</code>, каждая из списка)</li>
+</ul>
+<details><summary><code>visit</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit-pet_id"><code>pet_id</code></a> → <code>pet</code></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>pet</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-pet-species"><code>species</code></a> → <code>dict_species</code></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details><details><summary><code>vaccination</code> — запирает, создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-vaccination-id"><code>id</code></a>, <a href="schema.html#erc-vaccination-status"><code>status</code></a>, <a href="schema.html#erc-vaccination-pet_id"><code>pet_id</code></a>, <a href="schema.html#erc-vaccination-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-vaccination-clinic_id"><code>clinic_id</code></a>, <a href="schema.html#erc-vaccination-visit_id"><code>visit_id</code></a>, <a href="schema.html#erc-vaccination-vaccine_code"><code>vaccine_code</code></a>, <a href="schema.html#erc-vaccination-given_on"><code>given_on</code></a>, <a href="schema.html#erc-vaccination-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-vaccination-pet_id"><code>pet_id</code></a> → <code>pet</code>, <a href="schema.html#erc-vaccination-visit_id"><code>visit_id</code></a> → <code>visit</code>, <a href="schema.html#erc-vaccination-vaccine_code"><code>vaccine_code</code></a> → <code>dict_vaccine</code></li>
+<li><a href="schema.html#t-vaccination">вся таблица</a></li>
+</ul>
+</details><details><summary><code>visit_vaccine_codes</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit_vaccine_codes-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit_vaccine_codes-visit_id"><code>visit_id</code></a> → <code>visit</code></li>
+<li><a href="schema.html#t-visit_vaccine_codes">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details><details><summary><code>dict_vaccine</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-dict_vaccine-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_vaccine">вся таблица</a></li>
+</ul>
+</details><details><summary><code>dict_species</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-dict_species-vaccination_interval_days"><code>vaccination_interval_days</code></a></li>
+<li><a href="schema.html#t-dict_species">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-vaccinate-guard-notclinicstaff"></a><a id="evidence-visit-vaccinate-guard-0"></a><strong>clinicMedic → NotClinicStaff</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -5227,7 +5549,45 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a> · <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-complete-no-exam">Без осмотра приём не завершить</a> (ExamMissing) · <a href="scenarios.html#sc-visit-complete-not-checked-in">Запись без отметки о приходе приёмом не завершить</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-complete-requested">По заявке приём не завершить</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-complete-other-clinic">Приём завершает врач своего филиала</a> (NotClinicVet)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-visit-complete"><summary>Транзакция и таблицы · 7</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Приём → Запись на приём (<code>appointment</code>)</li>
+<li><strong>Не повторяется:</strong> <code>number</code> у «Счёт» — иначе <code>InvoiceNumberTaken</code></li>
+</ul>
+<details><summary><code>visit</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-status"><code>status</code></a>, <a href="schema.html#erc-visit-completed_at"><code>completed_at</code></a>, <a href="schema.html#erc-visit-invoice_id"><code>invoice_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit-appointment_id"><code>appointment_id</code></a> → <code>appointment</code>, <a href="schema.html#erc-visit-invoice_id"><code>invoice_id</code></a> → <code>invoice</code></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-appointment-visit_id"><code>visit_id</code></a> → <code>visit</code></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>invoice</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-invoice-external_uuid"><code>external_uuid</code></a>, <a href="schema.html#erc-invoice-status"><code>status</code></a>, <a href="schema.html#erc-invoice-visit_id"><code>visit_id</code></a>, <a href="schema.html#erc-invoice-clinic_id"><code>clinic_id</code></a>, <a href="schema.html#erc-invoice-pet_id"><code>pet_id</code></a>, <a href="schema.html#erc-invoice-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-invoice-total"><code>total</code></a>, <a href="schema.html#erc-invoice-paid"><code>paid</code></a>, <a href="schema.html#erc-invoice-issued_at"><code>issued_at</code></a>, <a href="schema.html#erc-invoice-number"><code>number</code></a></li>
+<li>ссылается: <a href="schema.html#erc-invoice-visit_id"><code>visit_id</code></a> → <code>visit</code></li>
+<li><a href="schema.html#t-invoice">вся таблица</a></li>
+</ul>
+</details><details><summary><code>invoice_lines</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-invoice_lines-service_code"><code>service_code</code></a>, <a href="schema.html#erc-invoice_lines-title"><code>title</code></a>, <a href="schema.html#erc-invoice_lines-price"><code>price</code></a></li>
+<li>ссылается: <a href="schema.html#erc-invoice_lines-invoice_id"><code>invoice_id</code></a> → <code>invoice</code></li>
+<li><a href="schema.html#t-invoice_lines">вся таблица</a></li>
+</ul>
+</details><details><summary><code>invoice_payments</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-invoice_payments-method"><code>method</code></a>, <a href="schema.html#erc-invoice_payments-amount"><code>amount</code></a>, <a href="schema.html#erc-invoice_payments-paid_at"><code>paid_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-invoice_payments-invoice_id"><code>invoice_id</code></a> → <code>invoice</code></li>
+<li><a href="schema.html#t-invoice_payments">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details><details><summary><code>dict_service</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-dict_service-code"><code>code</code></a>, <a href="schema.html#erc-dict_service-title"><code>title</code></a>, <a href="schema.html#erc-dict_service-price"><code>price</code></a></li>
+<li><a href="schema.html#t-dict_service">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-complete-guard-notclinicvet"></a><a id="evidence-visit-complete-guard-0"></a><strong>clinicVet → NotClinicVet</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -5670,7 +6030,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-remind-soon">За неделю до срока — напоминание</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-remind-soon-early">Раньше чем за неделю не напоминают</a> (NotDueSoon) · <a href="scenarios.html#sc-vacc-remind-soon-twice">За неделю напоминают один раз</a> (AlreadyRemindedSoon) · <a href="scenarios.html#sc-vacc-overdue-no-remind">Просроченной не напоминают за неделю</a> (AlreadyOverdue)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-vaccination-remindsoon"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Прививка</li>
+</ul>
+<details><summary><code>vaccination</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-vaccination-status"><code>status</code></a>, <a href="schema.html#erc-vaccination-reminded_soon_at"><code>reminded_soon_at</code></a></li>
+<li><a href="schema.html#t-vaccination">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-vaccination-remindsoon-guard-notduesoon"></a><a id="evidence-vaccination-remindsoon-guard-0"></a><strong>date(now) &gt;= addDays(self.dueOn, -7) → NotDueSoon</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -5742,7 +6110,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-remind-due">В день срока — напоминание записаться</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-remind-due-early">До срока «в срок» не напоминают</a> (NotDueYet) · <a href="scenarios.html#sc-vacc-remind-due-twice">В срок напоминают один раз</a> (AlreadyRemindedDue) · <a href="scenarios.html#sc-vacc-overdue-no-remind-due">Просроченной не напоминают в срок</a> (AlreadyOverdue) · <a href="scenarios.html#sc-vacc-renewed">О заменённой прививке не напоминают</a> (VaccinationRenewed)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-vaccination-reminddue"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Прививка</li>
+</ul>
+<details><summary><code>vaccination</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-vaccination-status"><code>status</code></a>, <a href="schema.html#erc-vaccination-reminded_due_at"><code>reminded_due_at</code></a></li>
+<li><a href="schema.html#t-vaccination">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-vaccination-reminddue-guard-notdueyet"></a><a id="evidence-vaccination-reminddue-guard-0"></a><strong>date(now) &gt;= self.dueOn → NotDueYet</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -5813,7 +6189,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-vacc-overdue">На следующий день после срока — просрочена</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-vacc-overdue-due-day">В день срока ещё не просрочена</a> (NotOverdueYet) · <a href="scenarios.html#sc-vacc-overdue-twice">Просрочку отмечают один раз</a> (AlreadyOverdue)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-vaccination-markoverdue"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Прививка</li>
+</ul>
+<details><summary><code>vaccination</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-vaccination-status"><code>status</code></a></li>
+<li><a href="schema.html#t-vaccination">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-vaccination-markoverdue-guard-notoverdueyet"></a><a id="evidence-vaccination-markoverdue-guard-0"></a><strong>date(now) &gt; self.dueOn → NotOverdueYet</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -5857,7 +6241,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h3 id="vaccination-views"><a id="9-5-представления"></a>9.5. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-vaccination-renew"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Прививка</li>
+</ul>
+<details><summary><code>vaccination</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-vaccination-status"><code>status</code></a></li>
+<li><a href="schema.html#t-vaccination">вся таблица</a></li>
+</ul>
+</details></details><h3 id="vaccination-views"><a id="9-5-представления"></a>9.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="vaccinationsofpet"><a id="прививки-питомца-vaccinationsofpet"></a>Прививки питомца · <code>VaccinationsOfPet</code></h4>
 <p>Прививки питомца — ближайший срок первым.</p>
@@ -6235,7 +6627,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-update">Владелец уточняет сведения о питомце</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-update-other">Чужого питомца владелец не меняет</a> (NotYourPet) · <a href="scenarios.html#sc-pet-update-name-empty">Кличку питомца не стирают</a> (NameEmpty)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-pet-updatepet"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Питомец</li>
+</ul>
+<details><summary><code>pet</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a>, <a href="schema.html#erc-pet-name"><code>name</code></a>, <a href="schema.html#erc-pet-birth_date"><code>birth_date</code></a>, <a href="schema.html#erc-pet-extra"><code>extra</code></a></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-pet-updatepet-guard-name-nameempty"></a><a id="evidence-pet-updatepet-guard-0"></a><strong>name · nonEmpty → NameEmpty</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -6310,7 +6710,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-chip">Врач записывает номер чипа</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-chip-taken">Номер чипа уже у другого питомца</a> (ChipTaken) · <a href="scenarios.html#sc-pet-chip-invalid">Номер чипа — 15 цифр</a> (ChipInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-pet-setchip"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Питомец</li>
+<li><strong>Не повторяется:</strong> <code>chipNumber</code> у «Питомец» — иначе <code>ChipTaken</code></li>
+</ul>
+<details><summary><code>pet</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a>, <a href="schema.html#erc-pet-chip_number"><code>chip_number</code></a></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-pet-setchip-guard-chipnumber-chipinvalid"></a><a id="evidence-pet-setchip-guard-0"></a><strong>chipNumber · matches → ChipInvalid</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -6362,7 +6771,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-allergy">Медсестра добавляет аллергию</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-allergy-known">Аллергия уже записана</a> (AllergyKnown) · <a href="scenarios.html#sc-pet-deceased-update">Сведения умершего питомца не меняются</a> (PetDeceased) · <a href="scenarios.html#sc-pet-allergy-empty">Пустую аллергию не записывают</a> (NameEmpty)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-pet-addallergy"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Питомец</li>
+</ul>
+<details><summary><code>pet</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a>, <a href="schema.html#erc-pet-allergies"><code>allergies</code></a></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-pet-addallergy-guard-allergy-nameempty"></a><a id="evidence-pet-addallergy-guard-0"></a><strong>allergy · nonEmpty → NameEmpty</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -6432,7 +6849,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-allergy-remove">Врач убирает аллергию</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-allergy-remove-unknown">Убрать можно только записанную аллергию</a> (AllergyUnknown)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-pet-removeallergy"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Питомец</li>
+</ul>
+<details><summary><code>pet</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a>, <a href="schema.html#erc-pet-allergies"><code>allergies</code></a></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-pet-removeallergy-guard-allergyunknown"></a><a id="evidence-pet-removeallergy-guard-0"></a><strong>input.allergy in self.allergies → AllergyUnknown</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -6476,7 +6901,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-extra">Дополнительные сведения — поверх прежних, пустое удаляет</a></li>
 </ul>
-<h4 id="recordvaccination"><a id="записать-прививку-recordvaccination"></a>Записать прививку · <code>RecordVaccination</code></h4>
+<details class="check-examples op-tables" id="op-tables-pet-updateextra"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Питомец</li>
+</ul>
+<details><summary><code>pet</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a>, <a href="schema.html#erc-pet-extra"><code>extra</code></a></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details></details><h4 id="recordvaccination"><a id="записать-прививку-recordvaccination"></a>Записать прививку · <code>RecordVaccination</code></h4>
 <p>Прививка сделана на приёме (вызывает «Сделать прививку»): срок следующей — через интервал вида животного; прежняя той же вакциной заменяется.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
@@ -6491,7 +6924,25 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h4 id="markdeceased"><a id="отметить-смерть-markdeceased"></a>Отметить смерть · <code>MarkDeceased</code></h4>
+<details class="check-examples op-tables" id="op-tables-pet-recordvaccination"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Питомец → Прививка (<code>vaccinations</code>, каждая из списка)</li>
+</ul>
+<details><summary><code>pet</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-pet-species"><code>species</code></a> → <code>dict_species</code></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details><details><summary><code>vaccination</code> — запирает, создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-vaccination-id"><code>id</code></a>, <a href="schema.html#erc-vaccination-status"><code>status</code></a>, <a href="schema.html#erc-vaccination-pet_id"><code>pet_id</code></a>, <a href="schema.html#erc-vaccination-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-vaccination-clinic_id"><code>clinic_id</code></a>, <a href="schema.html#erc-vaccination-visit_id"><code>visit_id</code></a>, <a href="schema.html#erc-vaccination-vaccine_code"><code>vaccine_code</code></a>, <a href="schema.html#erc-vaccination-given_on"><code>given_on</code></a>, <a href="schema.html#erc-vaccination-due_on"><code>due_on</code></a></li>
+<li>ссылается: <a href="schema.html#erc-vaccination-pet_id"><code>pet_id</code></a> → <code>pet</code></li>
+<li><a href="schema.html#t-vaccination">вся таблица</a></li>
+</ul>
+</details><details><summary><code>dict_species</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-dict_species-vaccination_interval_days"><code>vaccination_interval_days</code></a></li>
+<li><a href="schema.html#t-dict_species">вся таблица</a></li>
+</ul>
+</details></details><h4 id="markdeceased"><a id="отметить-смерть-markdeceased"></a>Отметить смерть · <code>MarkDeceased</code></h4>
 <p>Отметить смерть: будущие записи питомца отменяются в той же транзакции.</p>
 <ul>
 <li><strong>Кто:</strong> врач, администратор регистратуры.</li>
@@ -6506,7 +6957,20 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-pet-died">Смерть питомца отменяет его будущие записи</a> · <a href="scenarios.html#sc-appt-pet-died-in-visit">Запись, по которой питомец уже пришёл, при его смерти не отменяется</a> · <a href="scenarios.html#sc-pet-died">Врач отмечает смерть питомца</a></li>
 </ul>
-<h3 id="pet-views"><a id="10-5-представления"></a>10.5. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-pet-markdeceased"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Питомец → Запись на приём (<code>appointments</code>, каждая из списка)</li>
+</ul>
+<details><summary><code>pet</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a>, <a href="schema.html#erc-pet-died_on"><code>died_on</code></a></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details><details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-cancel_reason"><code>cancel_reason</code></a></li>
+<li>ссылается: <a href="schema.html#erc-appointment-pet_id"><code>pet_id</code></a> → <code>pet</code></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details></details><h3 id="pet-views"><a id="10-5-представления"></a>10.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="petsofowner"><a id="питомцы-владельца-petsofowner"></a>Питомцы владельца · <code>PetsOfOwner</code></h4>
 <p>Питомцы владельца: владелец — только свои.</p>
@@ -7116,7 +7580,30 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a> · <a href="scenarios.html#sc-appt-request-slot-freed">Время отменённой записи снова свободно</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-request-other-pet">Чужого питомца не записать</a> (NotYourPet) · <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a> (NotYourRecord) · <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a> (PetDeceased) · <a href="scenarios.html#sc-appt-request-suspended">В закрытый филиал не записать</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-request-past">На прошедшее время не записать</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-now">На текущий момент не записать — время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-slot-taken">У врача на это время уже есть запись</a> (SlotTaken) · <a href="scenarios.html#sc-appt-request-reason-empty">Заявка — только с причиной обращения</a> (ReasonEmpty)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 8</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-request"><summary>Транзакция и таблицы · 4</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Филиал (<code>clinic</code>, разделяемо)</li>
+<li><strong>Не повторяется:</strong> <code>number</code> у «Запись на приём» — иначе <code>AppointmentNumberTaken</code></li>
+<li><strong>Не повторяется:</strong> <code>vetId</code> + <code>startsAt</code> у «Запись на приём» — иначе <code>SlotTaken</code></li>
+</ul>
+<details><summary><code>clinic</code> — запирает разделяемо</summary><ul>
+<li><a href="schema.html#t-clinic">вся таблица</a></li>
+</ul>
+</details><details><summary><code>appointment</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-id"><code>id</code></a>, <a href="schema.html#erc-appointment-number"><code>number</code></a>, <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-clinic_id"><code>clinic_id</code></a>, <a href="schema.html#erc-appointment-pet_id"><code>pet_id</code></a>, <a href="schema.html#erc-appointment-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-appointment-vet_id"><code>vet_id</code></a>, <a href="schema.html#erc-appointment-starts_at"><code>starts_at</code></a>, <a href="schema.html#erc-appointment-reason"><code>reason</code></a></li>
+<li>ссылается: <a href="schema.html#erc-appointment-clinic_id"><code>clinic_id</code></a> → <code>clinic</code>, <a href="schema.html#erc-appointment-pet_id"><code>pet_id</code></a> → <code>pet</code>, <a href="schema.html#erc-appointment-owner_id"><code>owner_id</code></a> → <code>owner</code></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>pet</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-pet-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-pet-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-pet-owner_id"><code>owner_id</code></a> → <code>owner</code></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details><details><summary><code>owner</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-owner-status"><code>status</code></a></li>
+<li><a href="schema.html#t-owner">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 8</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-request-guard-reason-reasonempty"></a><a id="evidence-appointment-request-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
 <li><strong>Условие выполнено · 11</strong><ul>
@@ -7345,7 +7832,30 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-book-now">Запись на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-book-other-clinic">Регистратура записывает только в свой филиал</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-book-reason-empty">Запись — только с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-book-owner-blocked">Записать нельзя — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-book-pet-deceased">Записать нельзя — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-book-clinic-suspended">Записать нельзя — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-book-vet-other-clinic">Записать нельзя — врач не работает в этом филиале</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-book-other-pet">Записать нельзя — питомец другого владельца</a> (NotYourPet)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 8</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-book"><summary>Транзакция и таблицы · 4</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Филиал (<code>clinic</code>, разделяемо)</li>
+<li><strong>Не повторяется:</strong> <code>number</code> у «Запись на приём» — иначе <code>AppointmentNumberTaken</code></li>
+<li><strong>Не повторяется:</strong> <code>vetId</code> + <code>startsAt</code> у «Запись на приём» — иначе <code>SlotTaken</code></li>
+</ul>
+<details><summary><code>clinic</code> — запирает разделяемо</summary><ul>
+<li><a href="schema.html#t-clinic">вся таблица</a></li>
+</ul>
+</details><details><summary><code>appointment</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-id"><code>id</code></a>, <a href="schema.html#erc-appointment-number"><code>number</code></a>, <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-clinic_id"><code>clinic_id</code></a>, <a href="schema.html#erc-appointment-pet_id"><code>pet_id</code></a>, <a href="schema.html#erc-appointment-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-appointment-vet_id"><code>vet_id</code></a>, <a href="schema.html#erc-appointment-starts_at"><code>starts_at</code></a>, <a href="schema.html#erc-appointment-reason"><code>reason</code></a></li>
+<li>ссылается: <a href="schema.html#erc-appointment-clinic_id"><code>clinic_id</code></a> → <code>clinic</code>, <a href="schema.html#erc-appointment-pet_id"><code>pet_id</code></a> → <code>pet</code>, <a href="schema.html#erc-appointment-owner_id"><code>owner_id</code></a> → <code>owner</code></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>pet</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-pet-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-pet-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-pet-owner_id"><code>owner_id</code></a> → <code>owner</code></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details><details><summary><code>owner</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-owner-status"><code>status</code></a></li>
+<li><a href="schema.html#t-owner">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 8</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-book-guard-reason-reasonempty"></a><a id="evidence-appointment-book-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
 <li><strong>Условие выполнено · 8</strong><ul>
@@ -7548,7 +8058,30 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-walk-in">Пришли без записи — сразу «пришёл»</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-walk-in-reason-empty">Без записи — тоже с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-walk-in-other-clinic">Без записи оформляет регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-walk-in-owner-blocked">Без записи не принять — владелец заблокирован</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-walk-in-pet-deceased">Без записи не принять — питомец умер</a> (PetDeceased) · <a href="scenarios.html#sc-appt-walk-in-clinic-suspended">Без записи не принять — филиал временно закрыт</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-walk-in-vet-other-clinic">Без записи не принять — врач не работает в этом филиале</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-walk-in-other-pet">Без записи не принять — питомец другого владельца</a> (NotYourPet)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 7</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-walkin"><summary>Транзакция и таблицы · 4</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Филиал (<code>clinic</code>, разделяемо)</li>
+<li><strong>Не повторяется:</strong> <code>number</code> у «Запись на приём» — иначе <code>AppointmentNumberTaken</code></li>
+<li><strong>Не повторяется:</strong> <code>vetId</code> + <code>startsAt</code> у «Запись на приём» — иначе <code>SlotTaken</code></li>
+</ul>
+<details><summary><code>clinic</code> — запирает разделяемо</summary><ul>
+<li><a href="schema.html#t-clinic">вся таблица</a></li>
+</ul>
+</details><details><summary><code>appointment</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-id"><code>id</code></a>, <a href="schema.html#erc-appointment-number"><code>number</code></a>, <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-clinic_id"><code>clinic_id</code></a>, <a href="schema.html#erc-appointment-pet_id"><code>pet_id</code></a>, <a href="schema.html#erc-appointment-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-appointment-vet_id"><code>vet_id</code></a>, <a href="schema.html#erc-appointment-starts_at"><code>starts_at</code></a>, <a href="schema.html#erc-appointment-checked_in_at"><code>checked_in_at</code></a>, <a href="schema.html#erc-appointment-reason"><code>reason</code></a></li>
+<li>ссылается: <a href="schema.html#erc-appointment-clinic_id"><code>clinic_id</code></a> → <code>clinic</code>, <a href="schema.html#erc-appointment-pet_id"><code>pet_id</code></a> → <code>pet</code>, <a href="schema.html#erc-appointment-owner_id"><code>owner_id</code></a> → <code>owner</code></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>pet</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-pet-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-pet-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-pet-owner_id"><code>owner_id</code></a> → <code>owner</code></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details><details><summary><code>owner</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-owner-status"><code>status</code></a></li>
+<li><a href="schema.html#t-owner">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 7</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-walkin-guard-reason-reasonempty"></a><a id="evidence-appointment-walkin-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
 <li><strong>Условие выполнено · 7</strong><ul>
@@ -7713,7 +8246,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a> · <a href="scenarios.html#sc-appt-confirm-manager">Управляющий филиала подтверждает заявку</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-confirm-twice">Подтверждённую не подтверждают снова</a> (AlreadyConfirmed) · <a href="scenarios.html#sc-appt-confirm-other-clinic">Подтверждает регистратура своего филиала</a> (NotClinicStaff) · <a href="scenarios.html#sc-appt-confirm-checked-in">Пришедшего не подтверждают</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-confirm-vet">Врач филиала заявку не подтверждает — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-confirm"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-confirm-guard-notclinicstaff"></a><a id="evidence-appointment-confirm-guard-0"></a><strong>clinicDesk → NotClinicStaff</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -7781,7 +8326,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-cancel-owner">Владелец отменяет за сутки — уведомление о записи снимается</a> · <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a> · <a href="scenarios.html#sc-appt-cancel-reception-late">Регистратура отменяет и в последний момент</a> · <a href="scenarios.html#sc-appt-cancel-manager">Управляющий филиала отменяет запись и в последний момент</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-cancel-owner-late">Позже чем за 2 часа владелец не отменяет</a> (CancelTooLate) · <a href="scenarios.html#sc-appt-cancel-owner-other">Чужую запись владелец не отменяет</a> (NotYourAppointment) · <a href="scenarios.html#sc-appt-cancel-checked-in">После прихода запись не отменить</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-cancel-closed">Закрытая запись не меняется</a> (AppointmentClosed) · <a href="scenarios.html#sc-appt-cancel-reason-empty">Запись отменяют только с причиной</a> (ReasonEmpty) · <a href="scenarios.html#sc-appt-cancel-vet">Врач филиала запись не отменяет — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-cancel"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-cancel_reason"><code>cancel_reason</code></a></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-cancel-guard-reason-reasonempty"></a><a id="evidence-appointment-cancel-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
 <li><strong>Условие выполнено · 7</strong><ul>
@@ -7936,7 +8493,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-check-in">Регистратура отмечает приход — напоминание снимается</a> · <a href="scenarios.html#sc-appt-check-in-manager">Управляющий филиала отмечает приход</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-check-in-unconfirmed">Неподтверждённая заявка — сначала подтвердить</a> (NotConfirmed) · <a href="scenarios.html#sc-appt-check-in-twice">Приход отмечают один раз</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-check-in-vet">Врач филиала приход не отмечает — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-checkin"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-checked_in_at"><code>checked_in_at</code></a></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-checkin-guard-notclinicstaff"></a><a id="evidence-appointment-checkin-guard-0"></a><strong>clinicDesk → NotClinicStaff</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -7998,7 +8567,20 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-reschedule">Перенос к другому врачу — напоминание придёт заново</a> · <a href="scenarios.html#sc-appt-reschedule-request">Заявку тоже можно перенести — она остаётся заявкой</a> · <a href="scenarios.html#sc-appt-reschedule-manager">Управляющий филиала переносит запись</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-reschedule-other-vet">Перенести можно только к врачу этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-reschedule-now">Перенос на текущий момент — отказ, время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-reschedule-checked-in">После прихода не переносят</a> (AlreadyCheckedIn) · <a href="scenarios.html#sc-appt-reschedule-vet">Врач филиала запись не переносит — только регистратура или управляющий</a> (NotClinicStaff)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-reschedule"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+<li><strong>Не повторяется:</strong> <code>vetId</code> + <code>startsAt</code> у «Запись на приём» — иначе <code>SlotTaken</code></li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-starts_at"><code>starts_at</code></a>, <a href="schema.html#erc-appointment-vet_id"><code>vet_id</code></a>, <a href="schema.html#erc-appointment-reminded_at"><code>reminded_at</code></a></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-reschedule-guard-notclinicstaff"></a><a id="evidence-appointment-reschedule-guard-0"></a><strong>clinicDesk → NotClinicStaff</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -8099,7 +8681,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-remind">Напоминание — за сутки до начала</a> · <a href="scenarios.html#sc-appt-remind-24h">Напоминание ровно за сутки до начала — отправляется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-remind-early">Раньше чем за сутки не напоминают</a> (TooEarlyToRemind) · <a href="scenarios.html#sc-appt-remind-twice">Напоминают один раз</a> (AlreadyReminded) · <a href="scenarios.html#sc-appt-remind-requested">Неподтверждённой заявке не напоминают</a> (NotConfirmed)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-remind"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-reminded_at"><code>reminded_at</code></a></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-remind-guard-alreadyreminded"></a><a id="evidence-appointment-remind-guard-0"></a><strong>!has(self.remindedAt) → AlreadyReminded</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -8172,7 +8762,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-no-show">Не пришёл за 30 минут — неявка</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-no-show-early">Через 20 минут — ещё ждём</a> (TooEarlyForNoShow) · <a href="scenarios.html#sc-appt-no-show-checked-in">Пришедшего неявкой не отметить</a> (AlreadyCheckedIn)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-marknoshow"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-marknoshow-guard-tooearlyfornoshow"></a><a id="evidence-appointment-marknoshow-guard-0"></a><strong>minutesBetween(self.startsAt, now) &gt;= 30 → TooEarlyForNoShow</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -8222,7 +8820,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-expire-request">Заявку не подтвердили до начала — она отменяется</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-expire-request-early">До начала приёма заявку ещё можно подтвердить</a> (TooEarlyToExpire) · <a href="scenarios.html#sc-appt-expire-confirmed">Подтверждённая запись не отменяется как неподтверждённая</a> (AlreadyConfirmed) · <a href="scenarios.html#sc-appt-expire-checked-in">Пришедшего не отменить</a> (AlreadyCheckedIn)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-expirerequest"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-cancel_reason"><code>cancel_reason</code></a></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-expirerequest-guard-tooearlytoexpire"></a><a id="evidence-appointment-expirerequest-guard-0"></a><strong>minutesBetween(self.startsAt, now) &gt;= 0 → TooEarlyToExpire</strong><ul>
 <li><strong>Условие выполнено · 1</strong><ul>
@@ -8268,7 +8874,25 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-start">Врач начинает приём пришедшего питомца</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-start-not-checked-in">Пока питомец не пришёл, приём не начать</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-start-requested">По заявке приём не начать</a> (NotCheckedIn) · <a href="scenarios.html#sc-visit-start-twice">На одну запись — один приём</a> (VisitAlreadyStarted) · <a href="scenarios.html#sc-visit-start-other-clinic">Врач другого филиала приём не начнёт</a> (NotClinicVet) · <a href="scenarios.html#sc-visit-start-closed">По завершённой записи приём не начать</a> (AppointmentClosed)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-appointment-startvisit"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-visit_id"><code>visit_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-appointment-visit_id"><code>visit_id</code></a> → <code>visit</code></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details><details><summary><code>visit</code> — создаёт запись</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-id"><code>id</code></a>, <a href="schema.html#erc-visit-status"><code>status</code></a>, <a href="schema.html#erc-visit-appointment_id"><code>appointment_id</code></a>, <a href="schema.html#erc-visit-clinic_id"><code>clinic_id</code></a>, <a href="schema.html#erc-visit-pet_id"><code>pet_id</code></a>, <a href="schema.html#erc-visit-owner_id"><code>owner_id</code></a>, <a href="schema.html#erc-visit-vet_id"><code>vet_id</code></a>, <a href="schema.html#erc-visit-started_at"><code>started_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit-appointment_id"><code>appointment_id</code></a> → <code>appointment</code></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-startvisit-guard-notclinicvet"></a><a id="evidence-appointment-startvisit-guard-0"></a><strong>actor.id in clinic.vetIds → NotClinicVet</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -8333,7 +8957,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<h4 id="cancelfordeceased"><a id="отменить-питомец-умер-cancelfordeceased"></a>Отменить: питомец умер · <code>CancelForDeceased</code></h4>
+<details class="check-examples op-tables" id="op-tables-appointment-completevisit"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details></details><h4 id="cancelfordeceased"><a id="отменить-питомец-умер-cancelfordeceased"></a>Отменить: питомец умер · <code>CancelForDeceased</code></h4>
 <p>Питомец умер — его будущие записи отменяются (вызывает «Отметить смерть»).</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
@@ -8348,7 +8980,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-cancel-deceased-checked-in">Отмена из-за смерти не трогает запись, по которой питомец уже пришёл</a> (AlreadyCheckedIn)</li>
 </ul>
-<h3 id="appointment-views"><a id="11-5-представления"></a>11.5. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-appointment-cancelfordeceased"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Запись на приём</li>
+</ul>
+<details><summary><code>appointment</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-cancel_reason"><code>cancel_reason</code></a></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details></details><h3 id="appointment-views"><a id="11-5-представления"></a>11.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="appointmentsofowner"><a id="мои-записи-appointmentsofowner"></a>Мои записи · <code>AppointmentsOfOwner</code></h4>
 <p>Записи владельца: ему в приложении — все, регистратуре — записи своего филиала.</p>
@@ -8767,7 +9407,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-open">Открыть филиал</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-open-phone">Телефон — в формате +7XXXXXXXXXX</a> (PhoneInvalid) · <a href="scenarios.html#sc-clinic-open-name-empty">Филиал без названия не открывают</a> (NameEmpty) · <a href="scenarios.html#sc-clinic-open-code-invalid">Код филиала — строчные латинские буквы, цифры и подчёркивание</a> (ClinicCodeInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-clinic-openclinic"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>clinic</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-clinic-code"><code>code</code></a>, <a href="schema.html#erc-clinic-status"><code>status</code></a>, <a href="schema.html#erc-clinic-name"><code>name</code></a>, <a href="schema.html#erc-clinic-address"><code>address</code></a>, <a href="schema.html#erc-clinic-phone"><code>phone</code></a></li>
+<li><a href="schema.html#t-clinic">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-clinic_staff-clinic_id"><code>clinic_id</code></a> → <code>clinic</code></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-clinic-openclinic-guard-code-cliniccodeinvalid"></a><a id="evidence-clinic-openclinic-guard-0"></a><strong>code · matches → ClinicCodeInvalid</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -8850,7 +9500,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-update-suspended">Управляющий меняет сведения временно закрытого филиала</a> · <a href="scenarios.html#sc-clinic-update">Управляющий меняет сведения филиала</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-update-name-empty">Название филиала не стирают</a> (NameEmpty) · <a href="scenarios.html#sc-clinic-update-phone-invalid">Телефон филиала при смене сведений — тоже в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-clinic-updateinfo"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Филиал</li>
+</ul>
+<details><summary><code>clinic</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-clinic-status"><code>status</code></a>, <a href="schema.html#erc-clinic-name"><code>name</code></a>, <a href="schema.html#erc-clinic-address"><code>address</code></a>, <a href="schema.html#erc-clinic-phone"><code>phone</code></a></li>
+<li><a href="schema.html#t-clinic">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-clinic-updateinfo-guard-name-nameempty"></a><a id="evidence-clinic-updateinfo-guard-0"></a><strong>name · nonEmpty → NameEmpty</strong><ul>
 <li><strong>Условие выполнено · 3</strong><ul>
@@ -8918,7 +9576,24 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-assign-vet">Врач попадает в список врачей филиала</a> · <a href="scenarios.html#sc-clinic-assign-manager">Управляющий — в список управляющих</a> · <a href="scenarios.html#sc-clinic-assign-nurse">Медсестра — в список медсестёр</a> · <a href="scenarios.html#sc-clinic-assign-receptionist">Регистратор — в регистратуру</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-assign-dismissed">Уволенного в персонал не включить</a> (StaffNotActive) · <a href="scenarios.html#sc-clinic-assign-twice">Сотрудник уже в персонале</a> (AlreadyOnStaff) · <a href="scenarios.html#sc-clinic-assign-unknown">Нет такого сотрудника</a> (NotFound) · <a href="scenarios.html#sc-clinic-receptionist-cannot">Регистратура персонал не меняет</a> (ActorNotAllowed)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-clinic-assignstaff"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Филиал</li>
+</ul>
+<details><summary><code>clinic</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-clinic-status"><code>status</code></a></li>
+<li><a href="schema.html#t-clinic">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-clinic_staff-clinic_id"><code>clinic_id</code></a> → <code>clinic</code>, <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a> → <code>staff</code></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details><details><summary><code>staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-staff-status"><code>status</code></a>, <a href="schema.html#erc-staff-position"><code>position</code></a></li>
+<li><a href="schema.html#t-staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-clinic-assignstaff-guard-staffnotactive"></a><a id="evidence-clinic-assignstaff-guard-0"></a><strong>staff.status == &#39;Active&#39; → StaffNotActive</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -9013,7 +9688,20 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-unassign-suspended">Исключить из персонала временно закрытого филиала</a> · <a href="scenarios.html#sc-clinic-unassign">Исключить из персонала</a> · <a href="scenarios.html#sc-clinic-unassign-nurse">Исключить медсестру — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-receptionist">Исключить регистратора — из его списка</a> · <a href="scenarios.html#sc-clinic-unassign-manager">Исключить управляющего — из его списка</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-unassign-absent">Исключить можно только того, кто в персонале</a> (NotOnStaff)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-clinic-unassignstaff"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Филиал</li>
+</ul>
+<details><summary><code>clinic</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-clinic-status"><code>status</code></a></li>
+<li><a href="schema.html#t-clinic">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-clinic_staff-clinic_id"><code>clinic_id</code></a> → <code>clinic</code></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-clinic-unassignstaff-guard-notonstaff"></a><a id="evidence-clinic-unassignstaff-guard-0"></a><strong>onStaff → NotOnStaff</strong><ul>
 <li><strong>Условие выполнено · 5</strong><ul>
@@ -9085,7 +9773,20 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-suspend-past-only">Прошедшие записи закрыть филиал не мешают</a> · <a href="scenarios.html#sc-clinic-suspend">Временно закрыть филиал</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-suspend-with-future">Филиал с будущими записями не закрыть</a> (HasFutureAppointments) · <a href="scenarios.html#sc-clinic-suspend-twice">Закрытый не закрыть снова</a> (ClinicSuspended)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-clinic-suspend"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Филиал</li>
+</ul>
+<details><summary><code>clinic</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-clinic-status"><code>status</code></a></li>
+<li><a href="schema.html#t-clinic">вся таблица</a></li>
+</ul>
+</details><details><summary><code>appointment</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-appointment-clinic_id"><code>clinic_id</code></a>, <a href="schema.html#erc-appointment-status"><code>status</code></a>, <a href="schema.html#erc-appointment-starts_at"><code>starts_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-appointment-clinic_id"><code>clinic_id</code></a> → <code>clinic</code></li>
+<li><a href="schema.html#t-appointment">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-clinic-suspend-guard-hasfutureappointments"></a><a id="evidence-clinic-suspend-guard-0"></a><strong>!appointments.exists(a, a.status in [&#39;Requested&#39;, &#39;Confirmed&#39;] &amp;&amp; a.startsAt &gt; now) → HasFutureAppointments</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -9134,7 +9835,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-clinic-resume">Открыть снова</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-clinic-resume-open">Работающий не открыть снова</a> (ClinicNotSuspended)</li>
 </ul>
-<h3 id="clinic-views"><a id="12-5-представления"></a>12.5. Представления</h3>
+<details class="check-examples op-tables" id="op-tables-clinic-resume"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Филиал</li>
+</ul>
+<details><summary><code>clinic</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-clinic-status"><code>status</code></a></li>
+<li><a href="schema.html#t-clinic">вся таблица</a></li>
+</ul>
+</details></details><h3 id="clinic-views"><a id="12-5-представления"></a>12.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="openclinics"><a id="работающие-филиалы-openclinics"></a>Работающие филиалы · <code>OpenClinics</code></h4>
 <p>Работающие филиалы — для записи на приём.</p>
@@ -9334,7 +10043,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-species-interval">Администратор сети меняет интервал прививок для кошек</a> · <a href="scenarios.html#sc-dict-species-one-day">Вид животного может действовать ровно один день</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-dict-species-interval-range">Интервал прививок — целое в своём диапазоне</a> (InvalidInput) · <a href="scenarios.html#sc-dict-species-period-reversed">Вид животного — «действует по» не раньше «действует с»</a> (DictionaryPeriodInvalid)</li>
 </ul>
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<details class="check-examples op-tables" id="op-tables-dictspecies-updatedictspecies"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Вид животного</li>
+</ul>
+<details><summary><code>dict_species</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_species-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_species-title"><code>title</code></a>, <a href="schema.html#erc-dict_species-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_species-description"><code>description</code></a>, <a href="schema.html#erc-dict_species-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_species-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_species-vaccination_interval_days"><code>vaccination_interval_days</code></a></li>
+<li><a href="schema.html#t-dict_species">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-dictspecies-updatedictspecies-guard-dictionaryperiodinvalid"></a><a id="evidence-dictspecies-updatedictspecies-guard-0"></a><strong>!has(input.validFrom) || !has(input.validTo) || input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid</strong><ul>
 <li><strong>Условие выполнено · 2</strong><ul>
@@ -9408,7 +10125,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Примеров нет.</strong></li>
 </ul>
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<details class="check-examples op-tables" id="op-tables-dictspecies-setdictspeciesactive"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Вид животного</li>
+</ul>
+<details><summary><code>dict_species</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-dict_species-is_active"><code>is_active</code></a></li>
+<li><a href="schema.html#t-dict_species">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
