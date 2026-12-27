@@ -15,15 +15,21 @@ const link = (n: string) => ({ $ref: `#/components/schemas/${n}` });
 const COMPONENTS = ['Tree', 'Leaf'], FIELDS = ['id', 'next', 'more', 'type'];   // не data: объект с одним этим полем — краткая запись конверта
 
 type Schemas = Record<string, any>;
+const json = (r: Rnd, depth: number): any => pick(r, [() => r(3), () => 1.5, () => pick(r, ['x', 'y', '']), () => null, () => !r(2), ...(depth > 0 ? [() => Object.fromEntries(FIELDS.filter(() => !r(3)).map(n => [n, json(r, depth - 1)])), () => Array.from({ length: r(3) }, () => json(r, depth - 1))] : [])])();
+/** То же значение: поля объектов — в обратном порядке. */
+const flipped = (v: any): any => (Array.isArray(v) ? v.map(flipped) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, flipped(x)])) : v);
+const sorted = (v: any): any => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v);
+const distinct = (list: any[]) => [...new Map(list.map(v => [JSON.stringify(sorted(v)), v])).values()];
+const listed = (r: Rnd, make: () => any) => { const list = distinct(Array.from({ length: 1 + r(3) }, make)); return r(3) ? { enum: list } : { const: list[0] }; };
 type Pair = { a: any; as: Schemas; b: any; bs: Schemas };
 function make(r: Rnd, depth: number): any {
-  const leaf = () => pick(r, [() => ({ type: 'string' }), () => ({ type: 'integer' }), () => ({ type: 'number' }), () => ({ type: 'boolean' }), () => ({ type: ['integer', 'null'] }), () => ({ type: 'string', enum: ['x', 'y'].slice(r(2)) }), () => ({ const: pick(r, ['x', 1, null]) }), () => ({}), () => ({ type: ['string', 'null'], enum: ['x', null] })])();
+  const leaf = () => pick(r, [() => ({ type: 'string' }), () => ({ type: 'integer' }), () => ({ type: 'number' }), () => ({ type: 'boolean' }), () => ({ type: ['integer', 'null'] }), () => ({ type: 'string', enum: ['x', 'y'].slice(r(2)) }), () => ({ const: pick(r, ['x', 1, null]) }), () => ({}), () => ({ type: ['string', 'null'], enum: ['x', null] }), () => listed(r, () => json(r, 2)), () => ({ type: 'number', ...listed(r, () => pick(r, [0, 1, 1.5])) })])();
   if (depth <= 0) return r(4) ? leaf() : link(pick(r, COMPONENTS));
   return pick(r, [leaf, () => link(pick(r, COMPONENTS)), () => ({ type: 'array', items: make(r, depth - 1) }), () => ({ [pick(r, ['anyOf', 'oneOf'])]: r(2) ? [make(r, depth - 1), { type: 'null' }] : [{ type: 'null' }, make(r, depth - 1)] }), () => ({ type: 'object', additionalProperties: make(r, depth - 1) }), () => record(r, depth), () => record(r, depth)])();
 }
 function record(r: Rnd, depth: number): any {
   const names = FIELDS.filter(() => r(2)), need = names.filter(() => r(2));
-  return { type: 'object', properties: Object.fromEntries(names.map(n => [n, make(r, depth - 1)])), ...(need.length ? { required: need } : {}) };
+  return { type: 'object', properties: Object.fromEntries(names.map(n => [n, make(r, depth - 1)])), ...(need.length ? { required: need } : {}), ...pick(r, [{ additionalProperties: false }, { additionalProperties: false }, { additionalProperties: false }, {}, { additionalProperties: true }, { additionalProperties: {} }]) };
 }
 const components = (r: Rnd): Schemas => ({ Tree: record(r, 2), Leaf: record(r, 1) });
 /** Другая версия той же схемы: правка одного-двух мест. */
@@ -32,7 +38,7 @@ function edited(r: Rnd, x: { root: any; schemas: Schemas }): { root: any; schema
   const walk = (o: any, k: string) => {
     const s = o[k]; spots.push([o, k]);
     if (s.items) walk(s, 'items');
-    if (s.additionalProperties) walk(s, 'additionalProperties');
+    if (s.additionalProperties && s.additionalProperties !== true) walk(s, 'additionalProperties');
     for (const p of Object.keys(s.properties ?? {})) walk(s.properties, p);
     for (const l of [s.anyOf, s.oneOf]) l?.forEach((_: any, i: number) => walk(l, String(i)));
   };
@@ -53,16 +59,18 @@ function value(r: Rnd, s: any, schemas: Schemas, depth: number): any {
   const either = s.anyOf ?? s.oneOf;
   if (either) return value(r, depth <= 0 ? either.find((x: any) => x.type === 'null') ?? either[0] : pick(r, either), schemas, depth - 1);
   const type = s.type === undefined ? pick(r, ['string', 'null', 'integer', 'object', 'array']) : pick(r, [s.type].flat());
-  if (type === 'object') return Object.fromEntries([...Object.entries<any>(s.properties ?? {}).filter(([k]) => s.required?.includes(k) || depth > 0 && r(3)).map(([k, x]) => [k, value(r, x, schemas, depth - 1)]), ...(typeof s.additionalProperties === 'object' && depth > 0 && r(2) ? [[pick(r, FIELDS), value(r, s.additionalProperties, schemas, depth - 1)]] : []), ...(s.required ?? []).filter((k: string) => !s.properties?.[k]).map((k: string) => [k, 'что угодно'])]);
+  if (type === 'object') return Object.fromEntries([...Object.entries<any>(s.properties ?? {}).filter(([k]) => s.required?.includes(k) || depth > 0 && r(3)).map(([k, x]) => [k, value(r, x, schemas, depth - 1)]), ...(s.additionalProperties !== false && depth > 0 && r(2) ? [pick(r, FIELDS)].filter(k => !s.properties?.[k]).map(k => [k, typeof s.additionalProperties === 'object' && Object.keys(s.additionalProperties).length ? value(r, s.additionalProperties, schemas, depth - 1) : json(r, 1)]) : []), ...(s.required ?? []).filter((k: string) => !s.properties?.[k]).map((k: string) => [k, 'что угодно'])]);
   return type === 'array' ? (depth > 0 ? Array.from({ length: r(3) }, () => (s.items ? value(r, s.items, schemas, depth - 1) : 1)) : []) : type === 'null' ? null : type === 'integer' ? r(5) - 2 : type === 'number' ? pick(r, [1, 1.5]) : type === 'boolean' ? !r(2) : pick(r, ['x', 'y', 'z']);
 }
 
 const doc = (action: string, payload: any, schemas: Schemas) => ({ asyncapi: '3.0.0', info: { title: 'x' }, channels: { a: { address: 't', messages: { M: { payload } } } }, operations: { [`${action}_m`]: { action, channel: { $ref: '#/channels/a' } } }, components: { schemas } });
 const run = (p: Pair) => { const x = eventRoutes([{ service: 'a', doc: doc('send', p.a, p.as) }, { service: 'b', doc: doc('receive', p.b, p.bs) }]); return { status: x.unchecked.length ? 'unchecked' : x.routes[0]?.status, problems: x.routes[0]?.problems ?? [], unchecked: x.unchecked }; };
 const accepts = (root: any, schemas: Schemas) => new Ajv({ strict: false, logger: false }).compile({ ...root, components: { schemas } });
+// лишние поля приём отбрасывает, и routes их не сверяет: запрет у получателя для проверки снят
+const lenient = (x: any): any => (Array.isArray(x) ? x.map(lenient) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k, v]) => k !== 'additionalProperties' || v !== false).map(([k, v]) => [k, lenient(v)])) : x);
 /** Свидетель несовместимости: отправитель вправе прислать, получатель не примет. */
 function witness(p: Pair, seed: number, tries = 25): any {
-  const a = accepts(p.a, p.as), b = accepts(p.b, p.bs), r = random(seed);
+  const a = accepts(p.a, p.as), b = accepts(lenient(p.b), lenient(p.bs)), r = random(seed);
   for (let i = 0; i < tries; i++) { const v = value(r, p.a, p.as, 5); if (a(v) && !b(v)) return { v }; }
 }
 /** Сокращение: убирает поля и заменяет узлы, пока ошибка остаётся. */
@@ -104,16 +112,32 @@ test('routes: где есть свидетель несовместимости,
 });
 
 test('routes: запись того же иначе — тот же вердикт; порча одного узла — ответ, и не «сошлось» там, где схема не читается', () => {
-  const said = (x: any): any => (Array.isArray(x) ? x.map(said) : x && typeof x === 'object' ? Object.fromEntries(Object.entries<any>(x).reverse().map(([k, v]) => [k, k === 'properties' ? Object.fromEntries(Object.entries<any>(v).reverse().map(([n, s]) => [n, said(s)])) : ['const', 'enum', 'required'].includes(k) ? v : said(v)])) : x);
+  const said = (x: any): any => (Array.isArray(x) ? x.map(said) : x && typeof x === 'object' ? Object.fromEntries(Object.entries<any>(x).reverse().map(([k, v]) => [k, k === 'properties' ? Object.fromEntries(Object.entries<any>(v).reverse().map(([n, s]) => [n, said(s)])) : ['const', 'enum'].includes(k) ? flipped(v) : k === 'required' ? v : said(v)])) : x);
+  const places = (x: { problems: string[] }) => x.problems.map(q => q.replace(/[{[].*[}\]]/, '…')).sort();   // значения показаны как записаны: порядок полей в них — свой
   const junk = [null, 5, 'текст', true, [], { type: 'bogus' }, { required: [null] }, { required: { includes: 1 } }, { $ref: '#/нет' }];
   for (let i = 0; i < CASES / 3; i++) {
     const { p, r } = pairOf(i), was = run(p);
     const moved = run({ a: link('Moved'), as: { ...p.as, Moved: p.a }, b: link('Moved'), bs: { ...p.bs, Moved: p.b } }), turned = run({ a: { ...said(p.a), description: 'то же' }, as: said(p.as), b: said(p.b), bs: said(p.bs) });
-    for (const [x, what] of [[moved, 'схема вынесена в компонент'], [turned, 'другой порядок ключей']] as const) assert.deepEqual([x.status, x.problems.toSorted()], [was.status, was.problems.toSorted()], report(p, i, what));
+    for (const [x, what] of [[moved, 'схема вынесена в компонент'], [turned, 'другой порядок ключей']] as const) assert.deepEqual([x.status, places(x)], [was.status, places(was)], report(p, i, what));
     const q = structuredClone(p), side = pick(r, ['a', 'b'] as const), x = pick(r, junk), at = q[side], where = at.items ? [at, 'items'] : at.properties && Object.keys(at.properties).length ? [at.properties, Object.keys(at.properties)[0]] : [q, side];
     where[0][where[1]] = x;
     let got: ReturnType<typeof run>;
     try { got = run(q); } catch (e) { assert.fail(`${report(q, i, 'исключение')}\n${(e as Error).stack}`); }
     if (x !== true) assert.equal(got.status, 'unchecked', report(q, i, `испорчено: ${JSON.stringify(x)}`));
   }
+});
+
+test('routes: у перечисленных значений ответ точный — тот же, что у проверки каждого значения', () => {
+  let ok = 0, bad = 0;
+  for (let i = 0; i < CASES; i++) {
+    const r = random(SEED * 2_000_003 + i), bs = components(r), as = components(r), about = pick<any>(r, [{}, record(r, 1), { type: 'number' }]), values = () => (about.type === 'number' ? pick(r, [0, 1, 1, 1.5]) : r(2) ? json(r, 2) : value(r, about, as, 3));
+    const a = { ...(r(4) ? about : {}), ...listed(r, values) } as any, list = a.enum ?? [a.const], b = !r(4) ? { type: pick(r, ['integer', 'number', 'string', 'object', 'array']) } : r(3) ? make(r, 2) : { ...(r(2) ? about : {}), enum: distinct([...list.map(flipped), json(r, 1)].slice(r(2))) };
+    const p = { a, as, b, bs }, refs = JSON.stringify(a).includes('$ref');
+    const verdict = (q: Pair, closed = false) => { const mine = accepts(q.a, q.as), its = accepts(closed ? q.b : lenient(q.b), closed ? q.bs : lenient(q.bs)), real = (q.a.enum ?? [q.a.const]).filter((v: any) => mine(v)); return !real.length ? 'пусто' : real.every((v: any) => its(v)) ? 'ok' : 'mismatch'; };
+    // значение, которое получатель перечислил, но сам же запретил лишним полем, — не примет: здесь верны оба ответа
+    const wrong = (q: Pair) => { if (!q.a.enum && !Object.hasOwn(q.a, 'const')) return false; const got = run(q).status, want = verdict(q); return got !== 'unchecked' && got !== want && got !== verdict(q, true); };
+    if (wrong(p)) { const q = shrink(p, wrong); assert.fail(`${report(q, i, `routes: ${run(q).status}, по значениям: ${verdict(q)}`)}${refs ? ' (есть ссылки)' : ''}`); }
+    const got = run(p).status; if (got === 'ok') ok++; else if (got === 'mismatch') bad++;
+  }
+  assert.ok(ok > CASES / 20 && bad > CASES / 10, `сошлось ${ok}, не сошлось ${bad} из ${CASES}`);
 });

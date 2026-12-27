@@ -26,7 +26,7 @@ const sender = (edit: (d: any) => void = () => {}) => {
     components: { messages: { MeterRegistered: msg('MeterRegistered', true), MeterLost: msg('MeterLost', true), Sent: msg('Sent', false, 'meterId') }, schemas: { Envelope: { type: 'object', required: ['id', 'type', 'source', 'data'], properties: { id: { type: 'string' }, type: { type: 'string' }, source: { type: 'string' }, data: { description: 'данные' } } },
       MeterRegistered: { type: 'object', required: ['serial', 'kind', 'takenAt', 'extra'], properties: { serial: int64, kind: { type: 'string', enum: ['Basic'] }, takenAt: { type: 'string', format: 'date-time' }, extra: { type: 'string' } } },
       MeterLost: { type: 'object', properties: {} },
-      Sent: { type: 'object', required: ['meterId', 'reading', 'marks'], properties: { meterId: { type: 'string' }, reading: int64, marks: { type: 'array', items: { type: 'integer', format: 'int64' } } } } } } };
+      Sent: { type: 'object', additionalProperties: false, required: ['meterId', 'reading', 'marks'], properties: { meterId: { type: 'string' }, reading: int64, marks: { type: 'array', items: { type: 'integer', format: 'int64' } } } } } } };
   edit(d);
   return d;
 };
@@ -48,13 +48,13 @@ test('совпадения темы мало: формат, поля, типы, 
   const cases: [string, (d: any) => void, RegExp][] = [
     ['Sent', d => { d.components.messages.Sent.payload = { allOf: [{ $ref: '#/components/schemas/Envelope' }, { properties: { data: { $ref: '#/components/schemas/Sent' } } }] }; }, /^приходит конверт/],
     ['MeterRegistered', d => { d.components.messages.MeterRegistered.payload = { $ref: '#/components/schemas/MeterRegistered' }; }, /^приходят только данные/],
-    ['Sent', d => { delete schema(d).properties.reading; }, /^нет поля reading$/],
+    ['Sent', d => { delete schema(d).properties.reading; schema(d).required = ['meterId', 'marks']; }, /^нет поля reading$/],
     ['Sent', d => { schema(d).properties.reading = { type: 'integer', format: 'int64' }; }, /^reading: приходит integer \(int64\), а нужно string \(int64-decimal\)$/],
     ['Sent', d => { schema(d).properties.marks.items = { type: 'string' }; }, /^marks\[\]: приходит string/],
     ['Sent', d => { schema(d).required = ['reading', 'marks']; }, /^meterId: у отправителя необязательное/],
     ['Sent', d => { schema(d).properties.day = { type: 'string' }; }, /^day: приходит string, а нужно string \(date\)$/],
-    ['MeterRegistered', d => { schema(d, 'MeterRegistered').properties.kind.enum.push('Solar'); }, /^kind: получатель не знает значений Solar$/],
-    ['MeterRegistered', d => { delete schema(d, 'MeterRegistered').properties.kind.enum; }, /^kind: приходит любая строка/],
+    ['MeterRegistered', d => { schema(d, 'MeterRegistered').properties.kind.enum.push('Solar'); }, /^kind: получатель не знает значений "Solar"$/],
+    ['MeterRegistered', d => { delete schema(d, 'MeterRegistered').properties.kind.enum; }, /^kind: приходит любое значение string, а нужно одно из "/],
   ];
   for (const [event, edit, want] of cases) {
     const r = of(routes(edit), event);
@@ -302,7 +302,7 @@ test('получатель: сообщения операции — вариан
 });
 
 test('порядок обновления: четыре сочетания прежних и новых версий; тема с прежними сообщениями; удалённое и новое сообщение', () => {
-  const obj = (props: any, required = Object.keys(props)) => ({ type: 'object', required, properties: props });
+  const obj = (props: any, required = Object.keys(props)) => ({ type: 'object', additionalProperties: false, required, properties: props });
   const v = (send: any, take: any) => [{ service: 'a', doc: external(send) }, { service: 'b', doc: receiver(take) }], x = str, y = { type: 'integer' };
   const order = (was: any[], now: any[]) => { const u = upgrades(now, was); assert.equal(u.length, 1); return [u[0].order, Object.values(u[0].fits).join(' ')]; };
   const one = obj({ x }), two = obj({ x, y });
@@ -347,6 +347,7 @@ test('порядок обновления: операция записана п�
   assert.deepEqual(was(d => { d.channels.b = { address: 'other', messages: { X: { payload: S('Gone') } } }; d.operations.sendB = { action: 'send', channel: { $ref: '#/channels/b' } }; }).map(u => u.order), ['transition']);
 });
 
+const LOOSE = ' (отправитель это поле не описал и лишних полей не запретил)';
 test('null и обязательность — отдельно: каждое значение отправителя должен принять получатель (R4 плана 1.70)', () => {
   const got = (a: any, b: any) => { const x = between(external(a), receiver(b)); return x.unchecked.length ? `? ${x.unchecked.map(u => u.text).join()}` : x.routes.flatMap(r => r.problems).join('; ') || 'ok'; };
   const o = (x: any, need: boolean) => ({ type: 'object', ...(need ? { required: ['x'] } : {}), properties: { x } }), int = { type: 'integer' }, maybe = { type: ['integer', 'null'] };
@@ -371,7 +372,7 @@ test('null и обязательность — отдельно: каждое з
   assert.equal(got(o({ const: null }, true), o(int, true)), NULL);
   assert.equal(got(o({ const: null }, true), o(maybe, true)), 'ok');
   assert.equal(got(o(maybe, true), o({ const: null }, true)), 'x: приходит integer, а нужно только null');
-  assert.equal(got(o({ enum: ['a', 'b'] }, true), o({ type: 'string', enum: ['a'] }, true)), 'x: получатель не знает значений b');
+  assert.equal(got(o({ enum: ['a', 'b'] }, true), o({ type: 'string', enum: ['a'] }, true)), 'x: получатель не знает значений "b"');
   assert.match(got(o({ type: 'string', enum: [null] }, true), o(str, true)), /^\? схема не допускает ни одного значения/);
   assert.match(got(o({ type: 'string', oneOf: [str, { type: 'null' }] }, true), o(str, true)), /^\? oneOf вместе с type не сверяется/);
   assert.equal(got(o({}, true), o(int, true)), 'x: приходит любое, а нужно integer');
@@ -379,12 +380,79 @@ test('null и обязательность — отдельно: каждое з
   assert.deepEqual([got(o(int, true), o({ type: 'number' }, true)), got(o({ type: 'number' }, true), o(int, true))], ['ok', 'x: приходит number, а нужно integer']);
   // обещанный ключ без описания годится, только если получателю всё равно, что в нём; словарь отправителя описывает и его
   const promised = { type: 'object', required: ['x'] };
-  assert.deepEqual([got(promised, o({}, true)), got(promised, o(int, true)), got(promised, { type: 'object', required: ['x'] }), got({ type: 'object' }, { type: 'object', required: ['x'] })], ['ok', 'нет поля x', 'ok', 'нет поля x']);
-  assert.deepEqual([got(promised, o(int, false)), got(promised, o({}, false)), got({ type: 'object' }, o(int, false))], ['x: приходит любое, а нужно integer', 'ok', 'ok']);   // обещано, но не описано (1.79.0)
+  assert.deepEqual([got(promised, o({}, true)), got(promised, o(int, true)), got(promised, { type: 'object', required: ['x'] }), got({ type: 'object' }, { type: 'object', required: ['x'] })], ['ok', `x: приходит любое, а нужно integer${LOOSE}`, 'ok', 'нет поля x']);
+  assert.deepEqual([got(promised, o(int, false)), got(promised, o({}, false)), got({ type: 'object' }, o(int, false))], [`x: приходит любое, а нужно integer${LOOSE}`, 'ok', `x: приходит любое, а нужно integer${LOOSE}`]);   // не описано и не запрещено: придёт что угодно
   assert.equal(got({ type: 'object', additionalProperties: str }, o(int, false)), 'x: приходит string, а нужно integer');
   // порядок обновления: отправитель начал слать null — сначала получатель; получатель перестал брать — дочитать тему
   const v = (a: any, b: any) => [{ service: 'a', doc: external(o(a, true)) }, { service: 'b', doc: receiver(o(b, true)) }], order = (was: any[], now: any[]) => upgrades(now, was).map(u => u.order);
   assert.deepEqual([order(v(int, int), v(maybe, maybe)), order(v(maybe, maybe), v(int, int))], [['receiver-first'], ['sender-first']]);
+});
+
+const said = (a: any, b: any) => { const x = between(external(a), receiver(b)); return x.unchecked.length ? `? ${x.unchecked.map(u => u.text).join()}` : x.routes.flatMap(r => r.problems).join('; ') || 'ok'; };
+test('поле, которого отправитель не описал: открытая схема пропустит любое значение, закрытая — ни одного (R2 плана 1.82)', () => {
+  const int = { type: 'integer' }, want = { type: 'object', properties: { x: int } }, open = { type: 'object' }, ANY = `x: приходит любое, а нужно integer${LOOSE}`;
+  for (const [more, verdict] of [[undefined, ANY], [true, ANY], [{}, ANY], [{ description: 'что угодно' }, ANY], [false, 'ok'], [int, 'ok'], [str, 'x: приходит string, а нужно integer']] as const) {
+    const a = { ...open, ...(more === undefined ? {} : { additionalProperties: more }) };
+    assert.equal(said(a, want), verdict, JSON.stringify(more));
+    const nested = (s: any) => ({ type: 'object', additionalProperties: false, required: ['in'], properties: { in: s } }), list = (s: any) => ({ type: 'array', items: s }), maybe = (s: any) => ({ oneOf: [s, { type: 'null' }] });
+    assert.deepEqual([said(nested(a), nested(want)), said(list(a), list(want)), said(maybe(a), maybe(want))], [verdict.replace('x:', 'in.x:'), verdict.replace('x:', '[].x:'), verdict]);
+    // явное поле важнее словаря; лишнее, о котором получатель не говорит, не мешает
+    assert.equal(said({ ...a, properties: { x: int } }, want), 'ok');
+    assert.equal(said(a, { type: 'object', properties: { y: {} } }), 'ok');
+  }
+  // одноимённые поля разных уровней
+  assert.equal(said({ type: 'object', properties: { x: int, in: { type: 'object' } }, required: ['in'] }, { type: 'object', properties: { x: int, in: want } }), ANY.replace('x:', 'in.x:'));
+  // обязательное поле не описано, а лишние запрещены: такого сообщения не бывает — ни «сошлось», ни «не сошлось»
+  for (const [a, b] of [[{ ...open, required: ['x'], additionalProperties: false }, want], [open, { ...open, required: ['x'], additionalProperties: false }]]) assert.match(said(a, b), /^\? схема не допускает ни одного объекта: x — обязательное/);
+  // получатель без типа: правила об объекте чисел не касаются
+  assert.equal(said(int, { properties: { x: int }, required: ['x'], items: str }), 'ok');
+  // отправитель открыл схему — сначала получатель
+  const v = (a: any, b: any) => [{ service: 'a', doc: external(a) }, { service: 'b', doc: receiver(b) }], shut = { ...open, additionalProperties: false }, all = { type: 'object', properties: { x: {} } };
+  assert.deepEqual([...upgrades(v(open, all), v(shut, want)), ...upgrades(v(shut, want), v(open, all))].map(u => [u.order, Object.values(u.fits).join(' ')]), [['receiver-first', 'ok mismatch ok ok'], ['sender-first', 'ok ok mismatch ok']]);
+});
+
+test('const и enum: порядок полей объекта не важен, элементов списка — важен (R3 плана 1.82)', () => {
+  const xy = { x: 1, y: 2 }, yx = { y: 2, x: 1 }, forms: ((v: any) => any)[] = [v => ({ const: v }), v => ({ enum: [v] }), v => ({ enum: ['другое', v] }), v => ({ const: { in: v } }), v => ({ const: [0, v] })];
+  for (const f of forms) {
+    assert.equal(said(f(xy), f(yx)), 'ok');
+    for (const other of [{ x: 1, y: 3 }, { x: 1 }, { x: 1, y: null }, { x: 1, y: '2' }, { x: 1, y: 2, z: 0 }]) for (const [a, b] of [[xy, other], [other, xy]]) assert.match(said(f(a), f(b)), /^данные: получатель не знает значений /, JSON.stringify([a, b]));
+  }
+  assert.equal(said({ const: xy, enum: [yx, 5] }, { enum: [yx] }), 'ok');
+  assert.equal(said({ enum: [xy, 'a', 0] }, { enum: [0, 'a', yx] }), 'ok');
+  assert.equal(said({ const: [1, 2] }, { const: [2, 1] }), 'данные: получатель не знает значений [1,2]');
+  assert.equal(said({ const: '1' }, { enum: [1, '2'] }), 'данные: получатель не знает значений "1"');
+  assert.equal(said({ const: xy }, { const: { x: 1, y: 3 } }), 'данные: получатель не знает значений {"x":1,"y":2}');
+  assert.equal(said({ type: 'boolean' }, { enum: [true, false] }), 'ok');
+  assert.equal(said({ type: 'integer' }, { enum: [1, 2, 3, 4, 5, 6, 7] }), 'данные: приходит любое значение integer, а нужно одно из 1, 2, 3, 4, 5 и ещё 2');
+  assert.ok(said({ const: 'я'.repeat(5000) }, { const: 'б' }).length < 200);
+  const v = (x: any) => [{ service: 'a', doc: external({ const: x }) }, { service: 'b', doc: receiver({ const: x }) }];
+  assert.deepEqual(upgrades(v(xy), v(yx)).map(u => u.order), ['any']);
+});
+
+test('перечисленные значения сверяются по одному: тип, поля, элементы, null, пустой набор (R4 плана 1.82)', () => {
+  const int = { type: 'integer' }, num = (x: any) => ({ type: 'number', ...x }), obj = { type: 'object', required: ['x'], properties: { x: int } }, NONE = /^\? схема не допускает ни одного значения/;
+  assert.deepEqual([num({ const: 1 }), num({ enum: [1, 2] }), num({ enum: [1, 1.5] }), num({}), { enum: [1, null] }, num({ const: 0 })].map(a => said(a, int)),
+    ['ok', 'ok', 'данные: приходит 1.5, а нужно integer', 'данные: приходит number, а нужно integer', 'данные: приходит null, а получатель его не принимает', 'ok']);
+  for (const v of [0, false, '']) assert.deepEqual([said({ const: v }, { enum: [v] }), said({ const: v }, { type: 'array' })], ['ok', `данные: приходит ${JSON.stringify(v)}, а нужно array`]);
+  for (const b of [int, str, {}, { enum: [1, 2] }]) assert.match(said({ const: 1, enum: [2] }, b), NONE);
+  // объект и список: поле за полем
+  assert.equal(said({ const: { x: 1 } }, obj), 'ok');
+  assert.equal(said({ const: { x: 'a' } }, obj), 'x: приходит "a", а нужно integer');
+  assert.equal(said({ enum: [{ x: 1 }, { y: 1 }] }, obj), 'нет поля x в значении {"y":1}');
+  assert.equal(said({ const: { x: 1, y: 'a' } }, { type: 'object', properties: { x: int }, additionalProperties: int }), 'y: приходит "a", а нужно integer');
+  assert.equal(said({ const: [{ x: 1 }, { x: null }] }, { type: 'array', items: obj }), '[].x: приходит null, а получатель его не принимает');
+  // значение, которое не подходит под свою же схему, не бывает — у обеих сторон
+  assert.equal(said({ ...obj, enum: [{ x: 1 }, { x: 'a' }, {}] }, obj), 'ok');
+  assert.match(said({ ...obj, const: { x: 'a' } }, obj), NONE);
+  assert.match(said({ const: { x: 1 } }, { const: { x: 1 }, properties: { x: str } }), NONE);
+  // чего в схеме отправителя не прочитать, то и о значении не сказать
+  assert.match(said({ const: { x: 1 }, properties: { x: { not: str } } }, obj), /^\? по этой схеме не проверить значение из const или enum/);
+  // единица записана у поля — сверяется и у перечисленных значений
+  assert.equal(said({ const: { x: 1 }, properties: { x: { type: 'integer', 'x-unit': 'rub' } } }, { type: 'object', properties: { x: { type: 'integer', 'x-unit': 'kopeck' } } }), 'x: единица у отправителя — rub, у получателя — kopeck');
+  // дерево у получателя: обход кончается вместе со значением
+  const tree = { type: 'object', properties: { next: { $ref: '#/components/schemas/Tree' } } };
+  const x = between(external({ const: { next: { next: {} } } }), external(S('Tree'), { Tree: tree }, d => { d.operations = receiver(str).operations; d.channels = receiver(S('Tree')).channels; }));
+  assert.deepEqual([x.unchecked, x.routes.map(r => r.status)], [[], ['ok']]);
 });
 
 test('единица и масштаб: та же форма с другим смыслом — не «сошлось»; названы одной стороной — предупреждение (D5 плана 1.70)', () => {
@@ -530,7 +598,7 @@ test('команда routes: код выхода, код диагностики,
   const validate = new Ajv().compile(JSON.parse(readFileSync(new URL('../docs/cli-report-v1.schema.json', import.meta.url), 'utf8')));
   assert.equal(validate(good.d) as boolean, true, JSON.stringify(validate.errors));
   assert.deepEqual([good.status, good.d.result.services, good.d.diagnostics], [0, ['lab', 'registry'], []]);
-  const bad = run(file('bad.json', sender(d => { delete d.components.schemas.Sent.properties.reading; })));
+  const bad = run(file('bad.json', sender(d => { delete d.components.schemas.Sent.properties.reading; d.components.schemas.Sent.required = ['meterId', 'marks']; })));
   assert.deepEqual([bad.status, bad.d.diagnostics.map((x: any) => x.code)], [1, ['routes.mismatch']]);
   // прежний контракт: порядок обновления — в отчёте, на код выхода не влияет
   const next = file('next.json', sender()), was = file('was.json', sender(d => { delete d.components.schemas.Sent.properties.reading; d.components.schemas.Sent.required = ['meterId', 'marks']; }));
