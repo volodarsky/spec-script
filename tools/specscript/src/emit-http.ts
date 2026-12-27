@@ -334,10 +334,28 @@ type ActorFunc func(r *http.Request, allowed []domain.Role) (domain.Actor, error
 // Option — настройка API.
 type Option func(*config)
 
-type config struct{ actor ActorFunc }
+type config struct {
+\tactor   ActorFunc
+\ttimeout time.Duration
+}
 
 // WithActor — свой способ узнать участника (сессия, токен) вместо заголовков X-Actor / X-Actor-Id.
 func WithActor(f ActorFunc) Option { return func(c *config) { c.actor = f } }
+
+// WithTimeout — срок одного запроса API: ожидание соединения с базой, блокировок и сама команда. Истёк — 504 Timeout; 0 — без срока.
+// Команда к этому времени могла и выполниться: повторять её безопасно с тем же ключом запроса (journal: true).
+func WithTimeout(d time.Duration) Option { return func(c *config) { c.timeout = d } }
+
+func (c config) limited(h http.HandlerFunc) http.HandlerFunc {
+\tif c.timeout <= 0 {
+\t\treturn h
+\t}
+\treturn func(w http.ResponseWriter, r *http.Request) {
+\t\tctx, cancel := context.WithTimeout(r.Context(), c.timeout)
+\t\tdefer cancel()
+\t\th(w, r.WithContext(ctx))
+\t}
+}
 
 // HeaderActor — по умолчанию: роль из X-Actor (одна из External), идентификатор из X-Actor-Id.
 // Прототип доверяет клиенту; в продакшене — WithActor или шлюз, который ставит заголовки после аутентификации.
@@ -375,11 +393,11 @@ h += `// Routes регистрирует маршруты API в mux проек�
 // чтение по id: только агрегаты без @noRead
 const readable = (agg: string) => !ir.aggregates[agg].read?.none;
 const readRoles = (agg: string) => ir.aggregates[agg].read?.actors ?? external;
-for (const [agg, b] of Object.entries(routes.bases)) if (readable(agg)) h += `\tmux.HandleFunc(${q(`GET ${BASE}${b}/{id}`)}, get${agg}(svc, c))\n`;
-for (const r of routes.views) h += `\tmux.HandleFunc(${q(`GET ${BASE}${r.path}`)}, view${r.view}(svc, c))\n`;
-for (const r of routes.views.filter(r => ir.aggregates[r.agg].views[r.view].count)) h += `\tmux.HandleFunc(${q(`GET ${BASE}${r.path}/count`)}, view${r.view}Count(svc, c))\n`;
-for (const r of routes.commands) h += `\tmux.HandleFunc(${q(`POST ${BASE}${r.path}`)}, cmd${r.cmd}(svc, c))\n`;
-if (NOTIFY) h += `\tmux.HandleFunc(${q(`GET ${BASE}${NOTES_PATH}`)}, listNotifications(svc, c))\n`;
+for (const [agg, b] of Object.entries(routes.bases)) if (readable(agg)) h += `\tmux.HandleFunc(${q(`GET ${BASE}${b}/{id}`)}, c.limited(get${agg}(svc, c)))\n`;
+for (const r of routes.views) h += `\tmux.HandleFunc(${q(`GET ${BASE}${r.path}`)}, c.limited(view${r.view}(svc, c)))\n`;
+for (const r of routes.views.filter(r => ir.aggregates[r.agg].views[r.view].count)) h += `\tmux.HandleFunc(${q(`GET ${BASE}${r.path}/count`)}, c.limited(view${r.view}Count(svc, c)))\n`;
+for (const r of routes.commands) h += `\tmux.HandleFunc(${q(`POST ${BASE}${r.path}`)}, c.limited(cmd${r.cmd}(svc, c)))\n`;
+if (NOTIFY) h += `\tmux.HandleFunc(${q(`GET ${BASE}${NOTES_PATH}`)}, c.limited(listNotifications(svc, c)))\n`;
 h += `}\n\n`;
 if (NOTIFY) h += `// listNotifications: GET ${NOTES_PATH}?after=<курсор>&limit=<n> — по возрастанию; ?before=<курсор>&limit=<n> — от новых к старым.\n` +
   `func listNotifications(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +

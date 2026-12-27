@@ -25,12 +25,15 @@ import (
 
 // Config — настройки сервиса из переменных окружения.
 type Config struct {
-	DatabaseURL  string              // VET_DATABASE_URL — обязательна; схема уже создана миграциями (init-контейнер)
-	HTTPAddr     string              // VET_HTTP_ADDR, по умолчанию :8080
-	KafkaBrokers []string            // VET_KAFKA_BROKERS через запятую; не заданы — события копятся в outbox
-	Kafka        kafkart.Config      // подключение: ещё VET_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD, VET_KAFKA_TLS, VET_KAFKA_TLS_CA
-	Loc          *time.Location      // VET_TZ, по умолчанию Europe/Moscow (пояс проекта)
-	Env          func(string) string // откуда читать (os.Getenv) — и настройки входа (api.auth)
+	DatabaseURL string // VET_DATABASE_URL — обязательна; схема уже создана миграциями (init-контейнер)
+	HTTPAddr    string // VET_HTTP_ADDR, по умолчанию :8080
+	// RequestTimeout — VET_REQUEST_TIMEOUT: срок запроса API (30s, 2m), по умолчанию 30s; 0 — без срока. Истёк — 504 Timeout:
+	// под перегрузкой клиент получает ошибку, а не ждёт свободного соединения с базой без конца.
+	RequestTimeout time.Duration
+	KafkaBrokers   []string            // VET_KAFKA_BROKERS через запятую; не заданы — события копятся в outbox
+	Kafka          kafkart.Config      // подключение: ещё VET_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD, VET_KAFKA_TLS, VET_KAFKA_TLS_CA
+	Loc            *time.Location      // VET_TZ, по умолчанию Europe/Moscow (пояс проекта)
+	Env            func(string) string // откуда читать (os.Getenv) — и настройки входа (api.auth)
 }
 
 // FromEnv — настройки из окружения.
@@ -41,6 +44,14 @@ func FromEnv(env func(string) string) (Config, error) {
 	}
 	if c.HTTPAddr == "" {
 		c.HTTPAddr = ":8080"
+	}
+	c.RequestTimeout = 30 * time.Second
+	if s := env("VET_REQUEST_TIMEOUT"); s != "" {
+		d, err := time.ParseDuration(s)
+		if err != nil || d < 0 {
+			return c, fmt.Errorf("VET_REQUEST_TIMEOUT: %q — нужен срок (30s, 2m) или 0", s)
+		}
+		c.RequestTimeout = d
 	}
 	kc, err := kafkart.FromEnv("VET", env)
 	if err != nil {
@@ -95,7 +106,7 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 	}
 	mux := http.NewServeMux()
 	if opt.Actor != nil {
-		api.Routes(mux, svc, api.WithActor(opt.Actor))
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(opt.Actor))
 	} else if err := authRoutes(mux, svc, db, cfg, log); err != nil {
 		return err
 	}
@@ -171,6 +182,6 @@ func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg C
 		return fmt.Errorf("ни одной схемы входа (api.auth): задайте адреса провайдеров или включите заголовки для разработки")
 	}
 	a.Routes(mux)
-	api.Routes(mux, svc, api.WithActor(api.AuthActor(a)))
+	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(api.AuthActor(a)))
 	return nil
 }

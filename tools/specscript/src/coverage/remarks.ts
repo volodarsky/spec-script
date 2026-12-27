@@ -89,5 +89,7 @@ export function remarks(ir: IR, kinds: Record<string, IdKind>, early: string[]):
     const how = address.includes('.@branch.') ? '@branch(#{ name: "…", … })' : address.includes('@readGuard') ? '@readGuard("…", "имя")' : '@guard("…", Ошибка, "имя")';
     remarks.push(`${address}: один адрес у нескольких ${address.includes('.@branch.') ? 'веток' : 'проверок'} — дайте им имена: ${how}; без имени ссылки и исключения mutations.yaml меняются вместе с выражением`);
   }
+  for (const address of ambiguousAddresses(ir, true))
+    remarks.push(`${address}: один адрес у нескольких ограничений параметра — дайте им разные ошибки или сделайте одно ограничение; иначе ссылки и исключения mutations.yaml меняются вместе с выражением`);
   return remarks;
 }

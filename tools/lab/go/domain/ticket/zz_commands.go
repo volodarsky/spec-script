@@ -319,11 +319,11 @@ func (s *TicketService) remindLater(ctx context.Context, st Store, actor Actor, 
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	// Ticket.RemindLater.@guard.minutes.DelayInvalid~13f895: input.minutes >= 1
+	// Ticket.RemindLater.@guard.minutes.atLeast.DelayInvalid: input.minutes >= 1
 	if !(in.Minutes >= 1) {
 		return nil, ErrDelayInvalid
 	}
-	// Ticket.RemindLater.@guard.minutes.DelayInvalid~48719b: input.minutes <= 1440
+	// Ticket.RemindLater.@guard.minutes.atMost.DelayInvalid: input.minutes <= 1440
 	if !(in.Minutes <= 1440) {
 		return nil, ErrDelayInvalid
 	}

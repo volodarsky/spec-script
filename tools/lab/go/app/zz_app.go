@@ -24,12 +24,15 @@ import (
 
 // Config — настройки сервиса из переменных окружения.
 type Config struct {
-	DatabaseURL  string              // LAB_DATABASE_URL — обязательна; схема уже создана миграциями (init-контейнер)
-	HTTPAddr     string              // LAB_HTTP_ADDR, по умолчанию :8080
-	KafkaBrokers []string            // LAB_KAFKA_BROKERS через запятую; не заданы — события копятся в outbox
-	Kafka        kafkart.Config      // подключение: ещё LAB_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD, LAB_KAFKA_TLS, LAB_KAFKA_TLS_CA
-	Loc          *time.Location      // LAB_TZ, по умолчанию Europe/Moscow (пояс проекта)
-	Env          func(string) string // откуда читать (os.Getenv)
+	DatabaseURL string // LAB_DATABASE_URL — обязательна; схема уже создана миграциями (init-контейнер)
+	HTTPAddr    string // LAB_HTTP_ADDR, по умолчанию :8080
+	// RequestTimeout — LAB_REQUEST_TIMEOUT: срок запроса API (30s, 2m), по умолчанию 30s; 0 — без срока. Истёк — 504 Timeout:
+	// под перегрузкой клиент получает ошибку, а не ждёт свободного соединения с базой без конца.
+	RequestTimeout time.Duration
+	KafkaBrokers   []string            // LAB_KAFKA_BROKERS через запятую; не заданы — события копятся в outbox
+	Kafka          kafkart.Config      // подключение: ещё LAB_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD, LAB_KAFKA_TLS, LAB_KAFKA_TLS_CA
+	Loc            *time.Location      // LAB_TZ, по умолчанию Europe/Moscow (пояс проекта)
+	Env            func(string) string // откуда читать (os.Getenv)
 }
 
 // FromEnv — настройки из окружения.
@@ -40,6 +43,14 @@ func FromEnv(env func(string) string) (Config, error) {
 	}
 	if c.HTTPAddr == "" {
 		c.HTTPAddr = ":8080"
+	}
+	c.RequestTimeout = 30 * time.Second
+	if s := env("LAB_REQUEST_TIMEOUT"); s != "" {
+		d, err := time.ParseDuration(s)
+		if err != nil || d < 0 {
+			return c, fmt.Errorf("LAB_REQUEST_TIMEOUT: %q — нужен срок (30s, 2m) или 0", s)
+		}
+		c.RequestTimeout = d
 	}
 	kc, err := kafkart.FromEnv("LAB", env)
 	if err != nil {
@@ -94,10 +105,10 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 	}
 	mux := http.NewServeMux()
 	if opt.Actor != nil {
-		api.Routes(mux, svc, api.WithActor(opt.Actor))
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(opt.Actor))
 	} else {
 		log.Warn("участник — из заголовков X-Actor / X-Actor-Id без проверки: сервис доступен только через шлюз (свой вход — Options.Actor или api.auth в профиле)")
-		api.Routes(mux, svc)
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout))
 	}
 	if opt.Routes != nil {
 		opt.Routes(mux, svc)

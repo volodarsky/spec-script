@@ -24,6 +24,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"specdev/lab/api"
+	"specdev/lab/app"
 	"specdev/lab/domain"
 	"specdev/lab/impl"
 	"specdev/lab/pg"
@@ -49,7 +51,7 @@ func TestPool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	api := newAPI(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects()))
+	h1 := newAPI(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects()))
 	codes := make(chan string, 60)
 	for r := range 20 {
 		for _, id := range ids {
@@ -59,7 +61,7 @@ func TestPool(t *testing.T) {
 				req.Header.Set("X-Actor", "Clerk")
 				req.Header.Set("X-Actor-Id", "e-1")
 				rec := httptest.NewRecorder()
-				api.ServeHTTP(rec, req)
+				h1.ServeHTTP(rec, req)
 				codes <- fmt.Sprint(rec.Code, " ", rec.Body)
 			}()
 		}
@@ -93,10 +95,56 @@ func TestPool(t *testing.T) {
 	if len(seen) != 6 {
 		t.Fatal(seen)
 	}
+	// все соединения заняты: со сроком запрос получает ответ, а не ждёт (1.81.0); освободились — снова выполняется
+	limited := api.New(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects()), api.WithTimeout(300*time.Millisecond))
+	get := func() int {
+		req := httptest.NewRequest(http.MethodGet, "/cases/"+ids[0], nil)
+		req.Header.Set("X-Actor", "Clerk")
+		req.Header.Set("X-Actor-Id", "e-1")
+		rec := httptest.NewRecorder()
+		limited.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	var held []*pgxpool.Conn
+	for range 2 {
+		c, err := db.Acquire(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		held = append(held, c)
+	}
+	start, busy := time.Now(), get()
+	if took := time.Since(start); busy != http.StatusGatewayTimeout || took > 5*time.Second {
+		t.Fatal("пул занят: ", busy, " за ", took)
+	}
+	for _, c := range held {
+		c.Release()
+	}
+	if free := get(); free != http.StatusOK {
+		t.Fatal("пул свободен: ", free)
+	}
+	for set, want := range map[string]string{"": "30s", "2m": "2m0s", "0": "0s", "-1s": "ошибка", "30": "ошибка"} {
+		cfg, err := app.FromEnv(func(k string) string {
+			switch {
+			case strings.HasSuffix(k, "_REQUEST_TIMEOUT"):
+				return set
+			case strings.HasSuffix(k, "_DATABASE_URL"):
+				return "postgres://x"
+			}
+			return ""
+		})
+		got := cfg.RequestTimeout.String()
+		if err != nil {
+			got = "ошибка"
+		}
+		if got != want {
+			t.Errorf("срок %q: %s, ожидалось %s (%v)", set, got, want, err)
+		}
+	}
 }
 `;
 
-test('команд больше, чем соединений: все выполнены, id не повторяются', { skip, timeout: 120_000 }, async () => {
+test('команд больше, чем соединений: все выполнены, id не повторяются; занятый пул — 504 в срок', { skip, timeout: 120_000 }, async () => {
   const work = mkdtempSync(join(tmpdir(), 'specscript-pool-')), db = pg();
   try {
     assert.equal(db.status, 0, db.stderr);

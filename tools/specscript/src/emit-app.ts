@@ -53,6 +53,9 @@ package app
 type Config struct {
 	DatabaseURL string         // ${E('DATABASE_URL')} — обязательна${embed ? '' : '; схема уже создана миграциями (init-контейнер)'}
 	HTTPAddr    string         // ${E('HTTP_ADDR')}, по умолчанию :8080
+	// RequestTimeout — ${E('REQUEST_TIMEOUT')}: срок запроса API (30s, 2m), по умолчанию 30s; 0 — без срока. Истёк — 504 Timeout:
+	// под перегрузкой клиент получает ошибку, а не ждёт свободного соединения с базой без конца.
+	RequestTimeout time.Duration
 ${kafka ? `	KafkaBrokers []string      // ${E('KAFKA_BROKERS')} через запятую; не заданы — события копятся в outbox\n	Kafka       kafkart.Config // подключение: ещё ${E('KAFKA_SASL_MECHANISM')}, _USERNAME, _PASSWORD, ${E('KAFKA_TLS')}, ${E('KAFKA_TLS_CA')}\n` : ''}	Loc         *time.Location // ${E('TZ')}, по умолчанию ${tz} (пояс проекта)
 	Env         func(string) string // откуда читать (os.Getenv)${auth ? ' — и настройки входа (api.auth)' : ''}
 }
@@ -65,6 +68,14 @@ func FromEnv(env func(string) string) (Config, error) {
 	}
 	if c.HTTPAddr == "" {
 		c.HTTPAddr = ":8080"
+	}
+	c.RequestTimeout = 30 * time.Second
+	if s := env(${q(E('REQUEST_TIMEOUT'))}); s != "" {
+		d, err := time.ParseDuration(s)
+		if err != nil || d < 0 {
+			return c, fmt.Errorf("${E('REQUEST_TIMEOUT')}: %q — нужен срок (30s, 2m) или 0", s)
+		}
+		c.RequestTimeout = d
 	}
 ${kafka ? `	kc, err := kafkart.FromEnv(${q(prefixRaw)}, env)\n	if err != nil {\n\t\treturn c, err\n\t}\n	c.Kafka, c.KafkaBrokers = kc, kc.Brokers\n` : ''}	tz := env(${q(E('TZ'))})
 	if tz == "" {
@@ -111,16 +122,16 @@ ${embed ? `	if err := pg.Migrate(ctx, db); err != nil {\n\t\treturn fmt.Errorf("
 	mux := http.NewServeMux()
 `;
 if (auth) g += `	if opt.Actor != nil {
-		api.Routes(mux, svc, api.WithActor(opt.Actor))
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(opt.Actor))
 	} else if err := authRoutes(mux, svc, db, cfg, log); err != nil {
 		return err
 	}
 `;
 else g += `	if opt.Actor != nil {
-		api.Routes(mux, svc, api.WithActor(opt.Actor))
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(opt.Actor))
 	} else {
 		log.Warn("участник — из заголовков X-Actor / X-Actor-Id без проверки: сервис доступен только через шлюз (свой вход — Options.Actor или api.auth в профиле)")
-		api.Routes(mux, svc)
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout))
 	}
 `;
 const authFn = !auth ? '' : `
@@ -137,7 +148,7 @@ func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg C
 		return fmt.Errorf("ни одной схемы входа (api.auth): задайте адреса провайдеров или включите заголовки для разработки")
 	}
 	a.Routes(mux)
-	api.Routes(mux, svc, api.WithActor(api.AuthActor(a)))
+	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(api.AuthActor(a)))
 	return nil
 }
 `;

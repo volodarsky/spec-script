@@ -18,7 +18,7 @@ import { loadScenarioSet, scenarioFailures, type LoadedScenarios } from './check
 import { branchesOf, parseIR, type IR } from './lib.ts';
 import { goPath } from './rel.ts';
 import { hold, once } from './held.ts';
-import { addressId, isNumbered, siteAddresses } from './addresses.ts';
+import { addressId, isNumbered, siteAddresses, formerAddresses, movedId } from './addresses.ts';
 import { expressionIndex } from './expr-scope.ts';
 import type { SourcePoint } from './command-ir.ts';
 
@@ -515,12 +515,12 @@ if (import.meta.main) {
     }
     if (summary.survived > summary.new) report.log(`  известных выживших (mutations.yaml, known): ${summary.survived - summary.new} — список: --json`);
     // исключение, которое больше не нужно: мутация обнаруживается или её больше нет (проверяется в своём режиме)
-    const mine = (id: string) => id.startsWith('go-') === !!opt.go;
+    const mine = (id: string) => id.startsWith('go-') === !!opt.go, former = formerAddresses(ir);
     for (const id of [...exceptions.equivalent.keys(), ...exceptions.known].filter(mine)) {
-      const r = results.find(x => x.id === id), gone = !all.some(m => m.id === id);
+      const r = results.find(x => x.id === id), gone = !all.some(m => m.id === id), moved = gone && movedId(id, former);
       if (r?.status === 'killed' || gone)
-        report.add({ code: 'mutate.exception', source: 'mutate', severity: 'warning', message: `${EXCEPTIONS}: ${id} — ${gone ? 'такой мутации нет' : 'теперь обнаруживается'}: исключение не нужно`, location: { file: EXCEPTIONS } },
-          `  ! ${EXCEPTIONS}: ${id} — ${gone ? 'такой мутации нет' : 'теперь обнаруживается'}`);
+        report.add({ code: 'mutate.exception', source: 'mutate', severity: 'warning', message: `${EXCEPTIONS}: ${id} — ${moved ? `адрес теперь ${moved}: npx specscript migrate addresses --write` : `${gone ? 'такой мутации нет' : 'теперь обнаруживается'}: исключение не нужно`}`, location: { file: EXCEPTIONS } },
+          `  ! ${EXCEPTIONS}: ${id} — ${moved ? `адрес теперь ${moved}: npx specscript migrate addresses --write` : gone ? 'такой мутации нет' : 'теперь обнаруживается'}`);
     }
     // сбой — не результат: known по такому набору не записывается
     if (opt.record && summary.errors) report.add({ code: 'mutate.environment', source: 'mutate', severity: 'error', message: `--record: сбоев ${summary.errors} — ${EXCEPTIONS} не изменён` }, `  ✖ --record: сбоев ${summary.errors} — ${EXCEPTIONS} не изменён`);

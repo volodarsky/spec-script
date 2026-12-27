@@ -2,13 +2,14 @@
 // он точен для одной модели, но вставка соседа его сдвигает. Всё, что живёт дольше одной модели, — исключения
 // mutations.yaml, ссылки книги, повтор мутации — держится на адресе:
 //   Invoice.Pay.@guard.<имя | ошибка>          Invoice.Pay.@guard.<параметр>.<ошибка>     Visit.@readGuard[.<имя>]
+//   Invoice.Pay.@guard.<параметр>.<вид>.<ошибка>          (у параметра два ограничения с одной ошибкой: hour.atLeast.BadHour)
 //   Invoice.Pay.@branch.<имя | статус | same | else>     (same — статус не меняется, else — ветка без условия)
 // Адрес занят двумя — к нему добавляется отпечаток выражения («…NotYourPet~3f2a91»): исключение не достаётся соседу.
 import { createHash } from 'node:crypto';
 import { canonicalExpr } from './plan-diff.ts';
 import type { IR } from './lib.ts';
 
-type Item = { site: string; base: string; expr: string; param?: boolean };
+type Item = { site: string; base: string; expr: string; param?: boolean; former?: string };   // former — основа адреса до 1.81.0
 
 const print = (expr: string) => {
   let text = expr;
@@ -18,16 +19,26 @@ const print = (expr: string) => {
 
 function groups(ir: IR): Item[][] {
   const out: Item[][] = [];
-  const guards = (op: string, list: any[] | undefined) => out.push((list ?? []).map((g, i) => ({ site: `${op}.@guard#${i}`,
-    base: `${op}.@guard.${g.param ? `${g.param}.${g.error}` : g.name ?? g.error}`, expr: g.expr, ...(g.param ? { param: true } : {}) })));
+  const guards = (op: string, o: any) => {
+    const list = (o.guards ?? []) as { expr: string; error: string; param?: string; name?: string }[], nth = new Map<string, number>();
+    out.push(list.map((g, i) => {
+      const site = `${op}.@guard#${i}`;
+      if (!g.param) return { site, base: `${op}.@guard.${g.name ?? g.error}`, expr: g.expr };
+      // ограничения параметра стоят в проверках в том же порядке, что в описании параметра: там записан вид
+      const n = nth.get(g.param) ?? 0, plain = `${op}.@guard.${g.param}.${g.error}`, kind = o.params?.[g.param]?.checks?.[n]?.kind;
+      nth.set(g.param, n + 1);
+      const twin = kind && list.some(x => x !== g && x.param === g.param && x.error === g.error);
+      return { site, base: twin ? `${op}.@guard.${g.param}.${kind}.${g.error}` : plain, expr: g.expr, param: true, ...(twin ? { former: plain } : {}) };
+    }));
+  };
   for (const [an, a] of Object.entries<any>(ir.aggregates)) {
     out.push((a.read?.guards ?? []).map((expr: string, i: number) => {
       const name = a.read.guardNames?.[i];
       return { site: `${an}.@readGuard#${i}`, base: `${an}.@readGuard${name ? `.${name}` : ''}`, expr };
     }));
-    for (const [vn, v] of Object.entries<any>(a.views ?? {})) guards(`${an}.${vn}`, v.guards);
+    for (const [vn, v] of Object.entries<any>(a.views ?? {})) guards(`${an}.${vn}`, v);
     for (const [cn, c] of Object.entries<any>(a.commands)) {
-      guards(`${an}.${cn}`, c.guards);
+      guards(`${an}.${cn}`, c);
       out.push(c.branches.map((b: any, i: number) => ({ site: `${an}.${cn}#${i}`,
         base: `${an}.${cn}.@branch.${b.name ?? (b.when ? b.to ?? 'same' : 'else')}`, expr: b.when ?? '' })));
     }
@@ -52,9 +63,15 @@ export function siteAddresses(ir: IR): Map<string, string> {
   return res;
 }
 
-// адреса, которые заняты двумя и которым поможет имя (ограничению параметра имя не дать — у него своя ошибка)
-export function ambiguousAddresses(ir: IR): string[] {
-  return groups(ir).flatMap(items => [...new Set(items.filter(x => !x.param).map(x => x.base))].filter(b => items.filter(x => x.base === b).length > 1));
+// адреса, которые заняты двумя. Проверке и ветке поможет имя, ограничению параметра (param) — своя ошибка: имени у него нет
+export function ambiguousAddresses(ir: IR, param = false): string[] {
+  return groups(ir).flatMap(items => [...new Set(items.filter(x => !!x.param === param).map(x => x.base))].filter(b => items.filter(x => x.base === b).length > 1));
+}
+
+// адрес с отпечатком до 1.81.0 → нынешний, с видом ограничения
+export function formerAddresses(ir: IR): Map<string, string> {
+  const now = siteAddresses(ir);
+  return new Map(groups(ir).flat().filter(x => x.former).map(x => [`${x.former}~${print(x.expr)}`, now.get(x.site)!]));
 }
 
 // id мутации до 1.25 — с номером проверки или ветки; у мутаций Go (go-…) — номер внутри функции, он остаётся
@@ -63,7 +80,12 @@ export const isNumbered = (id: string) => NUMBERED.test(id);
 // перевод по номерам этой модели; нет такого места — undefined
 export function addressId(ir: IR, id: string, map = siteAddresses(ir)): string | undefined {
   const m = NUMBERED.exec(id);
-  if (!m) return id;
+  if (!m) return movedId(id, formerAddresses(ir)) ?? id;
   const to = map.get(m[2]);
   return to && `${m[1]}${to}${m[3]}`;
+}
+// id мутации с адресом до 1.81.0 (formerAddresses); нет — undefined
+export function movedId(id: string, former: Map<string, string>): string | undefined {
+  const m = /^([\w-]+:)([^:]*~[0-9a-f]{6})(.*)$/.exec(id), to = m && !id.startsWith('go-') ? former.get(m[2]) : undefined;
+  return to && `${m![1]}${to}${m![3]}`;
 }

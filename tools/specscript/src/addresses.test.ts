@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { loadIR, type IR } from './lib.ts';
-import { addressId, ambiguousAddresses, isNumbered, siteAddresses } from './addresses.ts';
+import { addressId, ambiguousAddresses, formerAddresses, isNumbered, siteAddresses } from './addresses.ts';
 import { planDiff } from './plan-diff.ts';
 
 const TOOLS = join(import.meta.dirname, '..');
@@ -94,6 +94,28 @@ test('две проверки с одной ошибкой: отпечаток �
   const n = byExpr(named);
   assert.deepEqual([n['self.size > 1'], n['input.n > 0'], n['read self.size > 0'], n['read self.size > 1'], n['branch input.n > 7'], n['branch input.n > 5']],
     ['Doc.Move.@guard.big', 'Doc.Move.@guard.Bad', 'Doc.@readGuard.own', 'Doc.@readGuard', 'Doc.Move.@branch.huge', 'Doc.Move.@branch.Closed']);
+});
+
+test('два ограничения параметра с одной ошибкой: вид в адресе, выражение на адрес не влияет; прежний отпечаток переводится', () => {
+  const twins = (from: number, to: number) => `@atLeast(${from}, Many) @atMost(${to}, Many) n: int32, @atMost(5, Many) k: int32`;
+  const ir = irOf({ params: twins(0, 9) }), now = byExpr(ir);
+  assert.deepEqual([now['input.n >= 0'], now['input.n <= 9'], now['input.k <= 5']], ['Doc.Move.@guard.n.atLeast.Many', 'Doc.Move.@guard.n.atMost.Many', 'Doc.Move.@guard.k.Many']);
+  const other = byExpr(irOf({ params: twins(1, 8) }));
+  assert.deepEqual([other['input.n >= 1'], other['input.n <= 8']], [now['input.n >= 0'], now['input.n <= 9']]);
+  const former = [...formerAddresses(ir)];
+  assert.deepEqual(former.map(([a, b]) => [a.replace(/~[0-9a-f]{6}$/, '~'), b]), [['Doc.Move.@guard.n.Many~', now['input.n >= 0']], ['Doc.Move.@guard.n.Many~', now['input.n <= 9']]]);
+  assert.equal(addressId(ir, `cmp:${former[0][0]}:0`), `cmp:${former[0][1]}:0`);
+  assert.equal(addressId(ir, 'cmp:Doc.Move.@guard.n.Many~000000:0'), 'cmp:Doc.Move.@guard.n.Many~000000:0', 'другое выражение не угадывается');
+  assert.deepEqual([ambiguousAddresses(ir), ambiguousAddresses(ir, true)], [[], []]);
+  // один вид дважды различает только отпечаток: об этом пишет check
+  const dir = project({ params: '@atMost(9, Many) @atMost(8, Many) n: int32' }), r = cli(dir, 'check');
+  assert.match(r.out, /Doc\.Move\.@guard\.n\.atMost\.Many: один адрес у нескольких ограничений параметра/);
+  // исключение, записанное до 1.81.0
+  const old = project({ params: twins(0, 9) }), yaml = join(old, 'mutations.yaml');
+  writeFileSync(yaml, `known:\n  - true:${former[1][0]} # предел\n`);
+  assert.match(cli(old, 'mutate').out, /адрес теперь true:Doc\.Move\.@guard\.n\.atMost\.Many: npx specscript migrate addresses --write/);
+  assert.ok(cli(old, 'migrate', 'addresses', '--write').ok);
+  assert.equal(readFileSync(yaml, 'utf8'), 'known:\n  - true:Doc.Move.@guard.n.atMost.Many # предел\n');
 });
 
 test('перевод id: по номерам этой модели; мутации Go и адреса не трогаются', () => {

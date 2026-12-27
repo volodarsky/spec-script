@@ -3468,7 +3468,7 @@ stateDiagram-v2
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
-- <a id="evidence-ticket-remindlater-guard-minutes-delayinvalid-13f895"></a><a id="evidence-ticket-remindlater-guard-0"></a>**minutes · atLeast → DelayInvalid**
+- <a id="evidence-ticket-remindlater-guard-minutes-atleast-delayinvalid"></a><a id="evidence-ticket-remindlater-guard-0"></a>**minutes · atLeast → DelayInvalid**
   - **Условие выполнено · 5**
     - [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later)
     - [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day)
@@ -3477,7 +3477,7 @@ stateDiagram-v2
     - [Отложить больше чем на сутки нельзя](scenarios.md#sc-hours-remind-later-too-far)
   - **Отказ на этом условии · 1**
     - [Отложить на ноль минут нельзя](scenarios.md#sc-hours-remind-later-zero)
-- <a id="evidence-ticket-remindlater-guard-minutes-delayinvalid-48719b"></a><a id="evidence-ticket-remindlater-guard-1"></a>**minutes · atMost → DelayInvalid**
+- <a id="evidence-ticket-remindlater-guard-minutes-atmost-delayinvalid"></a><a id="evidence-ticket-remindlater-guard-1"></a>**minutes · atMost → DelayInvalid**
   - **Условие выполнено · 4**
     - [Отложить напоминание на полтора часа — ровно в 07:00 уже можно](scenarios.md#sc-hours-remind-later)
     - [Отложить можно не больше чем на сутки — ровно сутки подходят](scenarios.md#sc-hours-remind-later-day)
