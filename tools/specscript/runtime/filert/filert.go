@@ -7,8 +7,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"time"
+
+	"specdev/specscript/specrt"
 )
 
 // Ошибки хранилища: проверяются errors.Is; причина поставщика — внутри (errors.As).
@@ -19,8 +22,8 @@ var (
 	ErrIntegrity = errors.New("содержимое файла не совпадает с заявленным")
 	ErrTooLarge  = errors.New("файл больше допустимого")
 	ErrLocked    = errors.New("файл под защитой от удаления")
-	// ErrUnknown — ответа нет (таймаут, обрыв, 5xx): действие могло выполниться. Put и Delete в этом случае повторяют.
-	ErrUnknown = errors.New("исход обращения к хранилищу неизвестен")
+	// ErrUnknown — ответа нет (таймаут, обрыв, 5xx): действие могло выполниться. Put и Delete в этом случае повторяют. В HTTP — 503.
+	ErrUnknown = fmt.Errorf("исход обращения к хранилищу неизвестен: %w", specrt.ErrUnavailable)
 )
 
 // Content — что кладём: размер и SHA-256 (hex) известны заранее, их сверяет хранилище.

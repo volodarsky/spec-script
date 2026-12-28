@@ -186,6 +186,58 @@ func RunTimers(ctx context.Context, loc *time.Location, log *slog.Logger, timers
 	return ctx.Err()
 }
 
+// ErrStopTimeout — при остановке часть сервиса не уложилась в срок (RunAllFor) и продолжает работать.
+var ErrStopTimeout = errors.New("остановка: фоновая задача не завершилась в срок")
+
+// RunAllFor — RunAll с пределом остановки: после отмены ctx или ошибки одной части ждёт остальные не дольше limit
+// и возвращает ErrStopTimeout вместе с причиной. Незавершённое прервёт только выход процесса.
+func RunAllFor(ctx context.Context, limit time.Duration, parts ...func(ctx context.Context) error) error {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	done := make(chan error, 1)
+	guarded := make([]func(ctx context.Context) error, len(parts))
+	for i, p := range parts {
+		guarded[i] = func(c context.Context) error {
+			err := p(c)
+			if err != nil && c.Err() == nil {
+				cancel(err)
+			}
+			return err
+		}
+	}
+	go func() { done <- RunAll(ctx, guarded...) }()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+	}
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(limit):
+		return errors.Join(context.Cause(ctx), ErrStopTimeout)
+	}
+}
+
+// CheckEvery — проверка не чаще раза в every: между запусками отдаёт прошлый итог. Для маршрута готовности, который опрашивают часто.
+func CheckEvery(every time.Duration, check func(ctx context.Context) error) func(ctx context.Context) error {
+	var mu sync.Mutex
+	var at time.Time
+	var last error
+	return func(ctx context.Context) error {
+		mu.Lock()
+		defer mu.Unlock()
+		if at.IsZero() || time.Since(at) >= every {
+			err := check(ctx)
+			if ctx.Err() != nil { // спросивший ушёл: это не итог проверки
+				return err
+			}
+			at, last = time.Now(), err
+		}
+		return last
+	}
+}
+
 // RunAll — части сервиса (HTTP, таймеры, доставка событий) параллельно, пока не отменят ctx; ошибка одной
 // останавливает остальные и возвращается (остановка по ctx — ctx.Err()).
 func RunAll(ctx context.Context, parts ...func(ctx context.Context) error) error {

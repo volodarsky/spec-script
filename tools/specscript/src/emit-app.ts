@@ -13,6 +13,8 @@ import { loadProfile, projectOf, goPath, RUNTIME } from './rel.ts';
 import { writeGo } from './go-write.ts';
 import { authSchemes } from './http.ts';
 import { consumers } from './events-contract.ts';
+import { replaceTarget } from './vendor-runtime.ts';
+import { envPrefixOf, readResources } from './resources.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
 const ir = loadIR(process.argv[2] ?? 'out/model.ir.json');
@@ -31,7 +33,7 @@ if (!PROJECT.app) {
   process.exit(0);
 }
 
-const prefixRaw = P.project?.envPrefix ?? String(PROJECT.name).toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+const prefixRaw = envPrefixOf(P);
 if (!/^[A-Z][A-Z0-9_]*$/.test(prefixRaw)) throw new Error('профиль: project.envPrefix — латиница в верхнем регистре, цифры, _ (например VET)');
 const E = (k: string) => `${prefixRaw}_${k}`;
 const tz: string = P.project?.timezone ?? 'UTC';
@@ -42,6 +44,7 @@ const embed = !!P.storage?.migrations?.embed;
 const schema = !!P.storage?.schema;
 const bigint = P.storage?.keys === 'bigint';
 const events = Object.keys(ir.events ?? {}).length > 0;
+const res = readResources(P).list;   // ошибки раздела уже назвал loadProfile
 const timers = Object.values<any>(ir.aggregates).some(a => Object.values<any>(a.commands).some(c => c.timerRun));
 
 const q = JSON.stringify;
@@ -56,7 +59,9 @@ type Config struct {
 	// RequestTimeout — ${E('REQUEST_TIMEOUT')}: срок запроса API (30s, 2m), по умолчанию 30s; 0 — без срока. Истёк — 504 Timeout:
 	// под перегрузкой клиент получает ошибку, а не ждёт свободного соединения с базой без конца.
 	RequestTimeout time.Duration
-${kafka ? `	KafkaBrokers []string      // ${E('KAFKA_BROKERS')} через запятую; не заданы — события копятся в outbox\n	Kafka       kafkart.Config // подключение: ещё ${E('KAFKA_SASL_MECHANISM')}, _USERNAME, _PASSWORD, ${E('KAFKA_TLS')}, ${E('KAFKA_TLS_CA')}\n` : ''}	Loc         *time.Location // ${E('TZ')}, по умолчанию ${tz} (пояс проекта)
+${kafka ? `	KafkaBrokers []string      // ${E('KAFKA_BROKERS')} через запятую; не заданы — события копятся в outbox\n	Kafka       kafkart.Config // подключение: ещё ${E('KAFKA_SASL_MECHANISM')}, _USERNAME, _PASSWORD, ${E('KAFKA_TLS')}, ${E('KAFKA_TLS_CA')}\n` : ''}${res.length ? `	// StopTimeout — ${E('STOP_TIMEOUT')}: сколько при остановке ждать запросы и фоновые задачи, по умолчанию 30s; дольше — specrt.ErrStopTimeout.
+	StopTimeout time.Duration
+` : ''}	Loc         *time.Location // ${E('TZ')}, по умолчанию ${tz} (пояс проекта)
 	Env         func(string) string // откуда читать (os.Getenv)${auth ? ' — и настройки входа (api.auth)' : ''}
 }
 
@@ -77,7 +82,15 @@ func FromEnv(env func(string) string) (Config, error) {
 		}
 		c.RequestTimeout = d
 	}
-${kafka ? `	kc, err := kafkart.FromEnv(${q(prefixRaw)}, env)\n	if err != nil {\n\t\treturn c, err\n\t}\n	c.Kafka, c.KafkaBrokers = kc, kc.Brokers\n` : ''}	tz := env(${q(E('TZ'))})
+${res.length ? `	c.StopTimeout = 30 * time.Second
+	if s := env(${q(E('STOP_TIMEOUT'))}); s != "" {
+		d, err := time.ParseDuration(s)
+		if err != nil || d <= 0 {
+			return c, fmt.Errorf("${E('STOP_TIMEOUT')}: %q — нужен срок (30s, 2m)", s)
+		}
+		c.StopTimeout = d
+	}
+` : ''}${kafka ? `	kc, err := kafkart.FromEnv(${q(prefixRaw)}, env)\n	if err != nil {\n\t\treturn c, err\n\t}\n	c.Kafka, c.KafkaBrokers = kc, kc.Brokers\n` : ''}	tz := env(${q(E('TZ'))})
 	if tz == "" {
 		tz = ${q(tz)}
 	}
@@ -101,16 +114,24 @@ type Options struct {
 	Setup func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service) error
 	// Actor — кто выполняет запрос (свой вход: api.actor: session, сессия в cookie)${auth ? '; без него — схемы api.auth' : '; без него — заголовки X-Actor (только за шлюзом)'}.
 	Actor api.ActorFunc
-${events ? `	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox${kafka ? '; при Kafka — после подтверждения брокера' : ''}.\n	Subscribers *domain.Subscribers\n` : ''}${kafka ? `	// KafkaClient — свой клиент вместо подключения по настройкам (сертификат клиента, шлюз); app его и закроет.\n	KafkaClient func(cfg Config) (*kgo.Client, error)\n` : ''}}
+${res.length ? `	// Resources — свои хранилища вместо подключения по настройкам: тесты (filert.Mem), свой источник ключей. Закрывает их вызывающий.
+	Resources Resources
+	// SetupResources — как Setup, но уже с хранилищами: собрать filert.Uploads, запомнить для маршрутов и фоновых задач.
+	SetupResources func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service, r Resources) error
+` : ''}${events ? `	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox${kafka ? '; при Kafka — после подтверждения брокера' : ''}.\n	Subscribers *domain.Subscribers\n` : ''}${kafka ? `	// KafkaClient — свой клиент вместо подключения по настройкам (сертификат клиента, шлюз); app его и закроет.\n	KafkaClient func(cfg Config) (*kgo.Client, error)\n` : ''}}
 
 // Run — сервис, пока не отменят ctx (SIGTERM): HTTP${timers ? ', таймеры' : ''}${kafka ? ', доставка событий' : ''} и фоновые задачи проекта.
-func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, opt Options) error {
+func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, opt Options) ${res.length ? '(err error)' : 'error'} {
 	db, err := ${schema ? 'pg.Open(ctx, cfg.DatabaseURL)' : 'pgxpool.New(ctx, cfg.DatabaseURL)'}
 	if err != nil {
 		return fmt.Errorf("база: %w", err)
 	}
-	defer db.Close()
-	if err := db.Ping(ctx); err != nil {
+${res.length ? `	defer func() {
+		if !errors.Is(err, specrt.ErrStopTimeout) { // задача не завершилась и держит соединение: Close ждал бы её без конца
+			db.Close()
+		}
+	}()
+` : '	defer db.Close()\n'}	if err := db.Ping(ctx); err != nil {
 		return fmt.Errorf("база: %w", err)
 	}
 ${embed ? `	if err := pg.Migrate(ctx, db); err != nil {\n\t\treturn fmt.Errorf("миграции: %w", err)\n\t}\n` : ''}	svc := domain.NewService(pg.New(db), ${bigint ? 'pg.NewIDs(db)' : `${'specrt'}.UUIDs{}`}, fx)
@@ -119,7 +140,17 @@ ${embed ? `	if err := pg.Migrate(ctx, db); err != nil {\n\t\treturn fmt.Errorf("
 			return err
 		}
 	}
-	mux := http.NewServeMux()
+${res.length ? `	r, closeResources, err := openResources(ctx, log, cfg, opt.Resources)
+	if err != nil {
+		return err
+	}
+	defer closeResources()
+	if opt.SetupResources != nil {
+		if err := opt.SetupResources(ctx, db, svc, r); err != nil {
+			return err
+		}
+	}
+` : ''}	mux := http.NewServeMux()
 `;
 if (auth) g += `	if opt.Actor != nil {
 		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(opt.Actor))
@@ -175,8 +206,11 @@ g += `	if opt.Routes != nil {
 			<-ctx.Done()
 			sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			defer cancel()
-			return srv.Shutdown(sctx)
-		},
+${res.length ? `			if err := srv.Shutdown(sctx); err != nil {
+				return errors.Join(err, srv.Close()) // передача файла не уложилась: обрываем её, а не ждём
+			}
+			return nil
+` : '			return srv.Shutdown(sctx)\n'}		},
 `;
 if (timers) g += `		func(ctx context.Context) error { return domain.RunTimers(ctx, svc, cfg.Loc, log) },\n`;
 g += `	}\n`;
@@ -219,9 +253,97 @@ else if (events) g += `	if opt.Subscribers != nil {
 g += `	for _, b := range opt.Background {
 		parts = append(parts, func(ctx context.Context) error { return b(ctx, svc) })
 	}
-	return specrt.RunAll(ctx, parts...)
+	return ${res.length ? 'specrt.RunAllFor(ctx, cfg.StopTimeout, parts...)' : 'specrt.RunAll(ctx, parts...)'}
 }
 `;
+if (res.length) g += resourcesGo();
+
+// хранилища профиля: поля Resources, подключение при запуске, готовность
+function resourcesGo(): string {
+  const env = (r: typeof res[number]) => `${r.envPrefix}_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY`;
+  return `
+// Resources — внешние хранилища (resources в профиле).
+type Resources struct {
+${res.map(r => `	${r.go} filert.Store // ${r.name}: ${env(r)}…; ${r.required ? 'обязательно' : 'необязательно — не настроено, и методы отвечают filert.ErrUnavailable (503)'}`).join('\n')}
+}
+
+// Problems — недоступные хранилища по имени; пусто — все в порядке. В хранилищах ничего не меняет.
+func (r Resources) Problems(ctx context.Context) map[string]error {
+	return filert.Problems(ctx, map[string]filert.Need{
+${res.map(r => `		${q(r.name)}: {Store: r.${r.go}, Lock: ${r.retention}},`).join('\n')}
+	})
+}
+
+// Ready — готовы ли обязательные хранилища; необязательные не проверяет. Для частых проверок оберните в specrt.CheckEvery.
+func (r Resources) Ready(ctx context.Context) error {
+	return filert.Join(filert.Problems(ctx, map[string]filert.Need{
+${res.filter(r => r.required).map(r => `		${q(r.name)}: {Store: r.${r.go}, Lock: ${r.retention}},\n`).join('')}	}))
+}
+
+// OpenResources готовит клиентов по переменным окружения; в сеть не ходит. Вместе с Problems — проверка среды до запуска.
+// Возвращённую функцию вызывают один раз: она закрывает открытое здесь, в обратном порядке.
+func OpenResources(cfg Config) (Resources, func(), error) { return connectResources(cfg, Resources{}) }
+
+func connectResources(cfg Config, r Resources) (Resources, func(), error) {
+	var opened []*s3rt.Store
+	closeAll := func() {
+		for i := len(opened) - 1; i >= 0; i-- {
+			opened[i].Close()
+		}
+	}
+	for _, x := range []struct {
+		name, prefix string
+		required     bool
+		to           *filert.Store
+	}{
+${res.map(r => `		{${q(r.name)}, ${q(r.envPrefix)}, ${r.required}, &r.${r.go}},`).join('\n')}
+	} {
+		if *x.to != nil {
+			continue // своё, из Options
+		}
+		c, err := s3rt.FromEnv(x.prefix, cfg.Env)
+		if errors.Is(err, s3rt.ErrNotConfigured) && !x.required {
+			*x.to = filert.Off(x.name)
+			continue
+		}
+		if errors.Is(err, s3rt.ErrNotConfigured) {
+			err = fmt.Errorf("%w: задайте %s_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY", err, x.prefix)
+		}
+		var s *s3rt.Store
+		if err == nil {
+			s, err = s3rt.New(c)
+		}
+		if err != nil {
+			closeAll()
+			return Resources{}, func() {}, fmt.Errorf("хранилище %s: %w", x.name, err)
+		}
+		opened, *x.to = append(opened, s), s
+	}
+	return r, closeAll, nil
+}
+
+// openResources — хранилища к запуску: обязательное недоступно — сервис не стартует; необязательное — предупреждение,
+// остальные маршруты работают, а клиент подключится сам, когда хранилище вернётся.
+func openResources(ctx context.Context, log *slog.Logger, cfg Config, own Resources) (Resources, func(), error) {
+	r, closeAll, err := connectResources(cfg, own)
+	if err != nil {
+		return r, closeAll, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	bad := r.Problems(ctx)
+${res.filter(r => !r.required).map(r => `	if err := bad[${q(r.name)}]; err != nil {
+		log.Warn("хранилище недоступно", "name", ${q(r.name)}, "err", err)
+		delete(bad, ${q(r.name)})
+	}
+`).join('')}	if err := filert.Join(bad); err != nil {
+		closeAll()
+		return Resources{}, func() {}, err
+	}
+	return r, closeAll, nil
+}
+`;
+}
 
 // Go-зависимости сервиса — в go.mod проекта: тех же версий, что у инструментов (runtime/go.mod); нет — go get (нужна сеть)
 {
@@ -229,6 +351,13 @@ g += `	for _, b := range opt.Background {
   const need = ['github.com/jackc/pgx/v5', ...(kafka ? ['github.com/twmb/franz-go', 'golang.org/x/crypto'] : []), ...(auth ? ['github.com/coreos/go-oidc/v3', 'golang.org/x/oauth2'] : [])]
     .filter(m => !new RegExp(`^\\s*(require\\s+)?${m.replace(/[./]/g, '\\$&')}\\s`, 'm').test(mod));
   const ver = (m: string) => new RegExp(`${m.replace(/[./]/g, '\\$&')}\\s+(v\\S+)`).exec(rt)?.[1] ?? 'latest';
+  // S3 — отдельный модуль рантайма: своя строка replace, путь — рядом с рантаймом; его зависимости добавляет go get
+  if (res.length && !new RegExp(`^\\s*(require\\s+)?${RUNTIME}/s3rt\\s`, 'm').test(mod)) {
+    const go = (...args: string[]) => execFileSync('go', args, { cwd: goPath(), stdio: 'pipe' }), s3 = `${RUNTIME}/s3rt`;
+    go('mod', 'edit', `-require=${s3}@v0.0.0`, `-replace=${s3}=${replaceTarget(mod)}/s3rt`);
+    try { go('get', s3); console.log(`go.mod: добавлен ${s3}`); }
+    catch (e: any) { console.log(`! go.mod: не удалось добавить зависимости ${s3} (${String(e.stderr ?? e.message).trim().split('\n')[0]}) — выполните: cd ${goPath()} && go get ${s3}`); }
+  }
   if (need.length) {
     const args = need.map(m => `${m}@${ver(m)}`);
     try { execFileSync('go', ['get', ...args], { cwd: goPath(), stdio: 'pipe' }); console.log(`go.mod: добавлены ${args.join(', ')}`); }
@@ -240,6 +369,6 @@ g += authFn;
 const written = writeGo({ [`${DIR}/zz_app.go`]: g }, HEADER, {
   known: { context: 'context', errors: 'errors', fmt: 'fmt', http: 'net/http', slog: 'log/slog', strings: 'strings', time: 'time',
     pgxpool: 'github.com/jackc/pgx/v5/pgxpool', kgo: 'github.com/twmb/franz-go/pkg/kgo', kafkart: `${RUNTIME}/kafkart`,
-    api: `${MOD}/api`, domain: `${MOD}/domain`, pg: `${MOD}/pg`, kafka: `${MOD}/kafka`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` },
+    api: `${MOD}/api`, domain: `${MOD}/domain`, pg: `${MOD}/pg`, kafka: `${MOD}/kafka`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt`, filert: `${RUNTIME}/filert`, s3rt: `${RUNTIME}/s3rt` },
   own: [MOD, RUNTIME] });
 console.log(`Записано: ${written.join(', ')}`);

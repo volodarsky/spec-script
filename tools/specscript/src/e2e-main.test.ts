@@ -21,6 +21,7 @@ import (
 	"specdev/lab/app"
 	"specdev/lab/domain"
 	"specdev/lab/impl"
+	"specdev/specscript/filert"
 )
 
 func main() {
@@ -28,6 +29,7 @@ func main() {
 	if err != nil { panic(err) }
 	var pool *pgxpool.Pool
 	opt := app.Options{
+		Resources: app.Resources{Documents: &filert.Mem{}}, // обязательное хранилище — в памяти
 		Setup: func(_ context.Context, db *pgxpool.Pool, _ *domain.Service) error { pool = db; return nil },
 		Wrap: func(next http.Handler) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

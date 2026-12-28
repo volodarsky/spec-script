@@ -50,7 +50,8 @@ jobs:
         run: |
           set -o pipefail
           export SPEC_S3="$(scripts/minio.sh)"
-          (cd runtime && go test -race -count=1 -v ./filert && cd s3rt && go vet . && go test -race -count=1 -v .) | tee "$RUNNER_TEMP/s3.txt"
+          (set -e; cd runtime; go test -race -count=1 -v ./filert; cd s3rt && go vet .; go test -race -count=1 -v .
+            cd ../../../lab/go && go test -race -count=1 -v ./impl -run "Resource|StopTimeout") | tee "$RUNNER_TEMP/s3.txt"
           ! grep -q -- '--- SKIP' "$RUNNER_TEMP/s3.txt" || { echo '✖ есть пропущенные тесты'; exit 1; }
       - name: Тесты итога E2E, diff и verify
         working-directory: tools/specscript

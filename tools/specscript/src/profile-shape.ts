@@ -1,6 +1,8 @@
 // Форма profile.yaml: где нужен объект, где список, где строка. Проверяется один раз при чтении профиля, поэтому дальше ни генератор, ни
 // отчёт не наткнутся на null вместо настроек. Смысл значений (есть ли такой агрегат, верен ли пояс) проверяет тот, кто их берёт;
-// незнакомые ключи не ошибка. Пустое значение ключа («tables:») — то же, что его отсутствие; пустой элемент списка или карты — ошибка.
+// незнакомые ключи не ошибка (кроме resources — resources.ts). Пустое значение ключа («tables:») — то же, что его отсутствие; пустой элемент списка или карты — ошибка.
+import { readResources } from './resources.ts';
+
 type Shape = { is: 'строка' | 'любое' } | { is: 'объект'; keys?: Record<string, Shape>; each?: Shape } | { is: 'список'; each: Shape } | { is: 'одно из'; of: Shape[] };
 const text: Shape = { is: 'строка' }, any: Shape = { is: 'любое' };
 const obj = (keys: Record<string, Shape>): Shape => ({ is: 'объект', keys }), map = (each: Shape): Shape => ({ is: 'объект', each }), list = (each: Shape): Shape => ({ is: 'список', each });
@@ -16,6 +18,7 @@ const PROFILE: Shape = obj({
       members: obj({ roles: obj({}), fields: map(text) }), part: map(obj({ fields: map(text) })) })) }),
   events: obj({ topics: map(either(text, map(either(text, obj({ topic: text, key: text, headers: list(text), format: text }))))) }),
   api: obj({ session: obj({}), ts: obj({}), auth: map(obj({})) }),
+  resources: map(obj({})),
 });
 
 const nameOf = (s: Shape): string => (s.is === 'одно из' ? s.of.map(nameOf).join(' или ') : s.is);
@@ -36,5 +39,5 @@ export function profileProblems(profile: unknown): string[] {
     }
   };
   walk(profile, PROFILE, []);
-  return out;
+  return [...out, ...readResources(profile).problems];
 }

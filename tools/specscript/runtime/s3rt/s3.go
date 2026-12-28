@@ -86,6 +86,7 @@ type Store struct {
 	c      Config
 	client *minio.Client
 	public *minio.Client
+	idle   func() // закрыть свободные соединения; nil — транспорт чужой
 }
 
 var _ filert.Store = (*Store)(nil)
@@ -106,6 +107,14 @@ func New(c Config) (*Store, error) {
 	if c.PathStyle {
 		lookup = minio.BucketLookupPath
 	}
+	var idle func()
+	if c.Transport == nil {
+		t, err := minio.DefaultTransport(!c.Insecure)
+		if err != nil {
+			return nil, fmt.Errorf("s3: %w", err)
+		}
+		c.Transport, idle = t, t.CloseIdleConnections
+	}
 	open := func(endpoint string) (*minio.Client, error) {
 		cl, err := minio.New(endpoint, &minio.Options{Creds: creds, Secure: !c.Insecure, Region: c.Region, BucketLookup: lookup, Transport: c.Transport, MaxRetries: 3,
 			TrailingHeaders: true})
@@ -118,13 +127,20 @@ func New(c Config) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{c: c, client: cl, public: cl}
+	s := &Store{c: c, client: cl, public: cl, idle: idle}
 	if c.Public != "" {
 		if s.public, err = open(c.Public); err != nil {
 			return nil, err
 		}
 	}
 	return s, nil
+}
+
+// Close закрывает свободные соединения; идущие запросы не обрывает (их срок — у ctx). Повторный вызов безвреден.
+func (s *Store) Close() {
+	if s.idle != nil {
+		s.idle()
+	}
 }
 
 // Check — готовность корзины: есть, доступна, хранит версии; lock — ещё и умеет защищать от удаления. Ничего не меняет.

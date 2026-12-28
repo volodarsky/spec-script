@@ -18,7 +18,9 @@ import (
 	"specdev/lab/domain"
 	"specdev/lab/kafka"
 	"specdev/lab/pg"
+	"specdev/specscript/filert"
 	"specdev/specscript/kafkart"
+	"specdev/specscript/s3rt"
 	"specdev/specscript/specrt"
 )
 
@@ -29,10 +31,12 @@ type Config struct {
 	// RequestTimeout — LAB_REQUEST_TIMEOUT: срок запроса API (30s, 2m), по умолчанию 30s; 0 — без срока. Истёк — 504 Timeout:
 	// под перегрузкой клиент получает ошибку, а не ждёт свободного соединения с базой без конца.
 	RequestTimeout time.Duration
-	KafkaBrokers   []string            // LAB_KAFKA_BROKERS через запятую; не заданы — события копятся в outbox
-	Kafka          kafkart.Config      // подключение: ещё LAB_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD, LAB_KAFKA_TLS, LAB_KAFKA_TLS_CA
-	Loc            *time.Location      // LAB_TZ, по умолчанию Europe/Moscow (пояс проекта)
-	Env            func(string) string // откуда читать (os.Getenv)
+	KafkaBrokers   []string       // LAB_KAFKA_BROKERS через запятую; не заданы — события копятся в outbox
+	Kafka          kafkart.Config // подключение: ещё LAB_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD, LAB_KAFKA_TLS, LAB_KAFKA_TLS_CA
+	// StopTimeout — LAB_STOP_TIMEOUT: сколько при остановке ждать запросы и фоновые задачи, по умолчанию 30s; дольше — specrt.ErrStopTimeout.
+	StopTimeout time.Duration
+	Loc         *time.Location      // LAB_TZ, по умолчанию Europe/Moscow (пояс проекта)
+	Env         func(string) string // откуда читать (os.Getenv)
 }
 
 // FromEnv — настройки из окружения.
@@ -51,6 +55,14 @@ func FromEnv(env func(string) string) (Config, error) {
 			return c, fmt.Errorf("LAB_REQUEST_TIMEOUT: %q — нужен срок (30s, 2m) или 0", s)
 		}
 		c.RequestTimeout = d
+	}
+	c.StopTimeout = 30 * time.Second
+	if s := env("LAB_STOP_TIMEOUT"); s != "" {
+		d, err := time.ParseDuration(s)
+		if err != nil || d <= 0 {
+			return c, fmt.Errorf("LAB_STOP_TIMEOUT: %q — нужен срок (30s, 2m)", s)
+		}
+		c.StopTimeout = d
 	}
 	kc, err := kafkart.FromEnv("LAB", env)
 	if err != nil {
@@ -81,6 +93,10 @@ type Options struct {
 	Setup func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service) error
 	// Actor — кто выполняет запрос (свой вход: api.actor: session, сессия в cookie); без него — заголовки X-Actor (только за шлюзом).
 	Actor api.ActorFunc
+	// Resources — свои хранилища вместо подключения по настройкам: тесты (filert.Mem), свой источник ключей. Закрывает их вызывающий.
+	Resources Resources
+	// SetupResources — как Setup, но уже с хранилищами: собрать filert.Uploads, запомнить для маршрутов и фоновых задач.
+	SetupResources func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service, r Resources) error
 	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox; при Kafka — после подтверждения брокера.
 	Subscribers *domain.Subscribers
 	// KafkaClient — свой клиент вместо подключения по настройкам (сертификат клиента, шлюз); app его и закроет.
@@ -88,18 +104,32 @@ type Options struct {
 }
 
 // Run — сервис, пока не отменят ctx (SIGTERM): HTTP, доставка событий и фоновые задачи проекта.
-func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, opt Options) error {
+func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, opt Options) (err error) {
 	db, err := pg.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return fmt.Errorf("база: %w", err)
 	}
-	defer db.Close()
+	defer func() {
+		if !errors.Is(err, specrt.ErrStopTimeout) { // задача не завершилась и держит соединение: Close ждал бы её без конца
+			db.Close()
+		}
+	}()
 	if err := db.Ping(ctx); err != nil {
 		return fmt.Errorf("база: %w", err)
 	}
 	svc := domain.NewService(pg.New(db), pg.NewIDs(db), fx)
 	if opt.Setup != nil {
 		if err := opt.Setup(ctx, db, svc); err != nil {
+			return err
+		}
+	}
+	r, closeResources, err := openResources(ctx, log, cfg, opt.Resources)
+	if err != nil {
+		return err
+	}
+	defer closeResources()
+	if opt.SetupResources != nil {
+		if err := opt.SetupResources(ctx, db, svc, r); err != nil {
 			return err
 		}
 	}
@@ -133,7 +163,10 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			<-ctx.Done()
 			sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			defer cancel()
-			return srv.Shutdown(sctx)
+			if err := srv.Shutdown(sctx); err != nil {
+				return errors.Join(err, srv.Close()) // передача файла не уложилась: обрываем её, а не ждём
+			}
+			return nil
 		},
 	}
 	undelivered := func(err error) { log.Error("события не доставлены, повторю", "err", err) }
@@ -166,5 +199,90 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 	for _, b := range opt.Background {
 		parts = append(parts, func(ctx context.Context) error { return b(ctx, svc) })
 	}
-	return specrt.RunAll(ctx, parts...)
+	return specrt.RunAllFor(ctx, cfg.StopTimeout, parts...)
+}
+
+// Resources — внешние хранилища (resources в профиле).
+type Resources struct {
+	Documents filert.Store // documents: LAB_DOCUMENTS_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY…; обязательно
+	Previews  filert.Store // previews: LAB_PREVIEW_FILES_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY…; необязательно — не настроено, и методы отвечают filert.ErrUnavailable (503)
+}
+
+// Problems — недоступные хранилища по имени; пусто — все в порядке. В хранилищах ничего не меняет.
+func (r Resources) Problems(ctx context.Context) map[string]error {
+	return filert.Problems(ctx, map[string]filert.Need{
+		"documents": {Store: r.Documents, Lock: true},
+		"previews":  {Store: r.Previews, Lock: false},
+	})
+}
+
+// Ready — готовы ли обязательные хранилища; необязательные не проверяет. Для частых проверок оберните в specrt.CheckEvery.
+func (r Resources) Ready(ctx context.Context) error {
+	return filert.Join(filert.Problems(ctx, map[string]filert.Need{
+		"documents": {Store: r.Documents, Lock: true},
+	}))
+}
+
+// OpenResources готовит клиентов по переменным окружения; в сеть не ходит. Вместе с Problems — проверка среды до запуска.
+// Возвращённую функцию вызывают один раз: она закрывает открытое здесь, в обратном порядке.
+func OpenResources(cfg Config) (Resources, func(), error) { return connectResources(cfg, Resources{}) }
+
+func connectResources(cfg Config, r Resources) (Resources, func(), error) {
+	var opened []*s3rt.Store
+	closeAll := func() {
+		for i := len(opened) - 1; i >= 0; i-- {
+			opened[i].Close()
+		}
+	}
+	for _, x := range []struct {
+		name, prefix string
+		required     bool
+		to           *filert.Store
+	}{
+		{"documents", "LAB_DOCUMENTS", true, &r.Documents},
+		{"previews", "LAB_PREVIEW_FILES", false, &r.Previews},
+	} {
+		if *x.to != nil {
+			continue // своё, из Options
+		}
+		c, err := s3rt.FromEnv(x.prefix, cfg.Env)
+		if errors.Is(err, s3rt.ErrNotConfigured) && !x.required {
+			*x.to = filert.Off(x.name)
+			continue
+		}
+		if errors.Is(err, s3rt.ErrNotConfigured) {
+			err = fmt.Errorf("%w: задайте %s_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY", err, x.prefix)
+		}
+		var s *s3rt.Store
+		if err == nil {
+			s, err = s3rt.New(c)
+		}
+		if err != nil {
+			closeAll()
+			return Resources{}, func() {}, fmt.Errorf("хранилище %s: %w", x.name, err)
+		}
+		opened, *x.to = append(opened, s), s
+	}
+	return r, closeAll, nil
+}
+
+// openResources — хранилища к запуску: обязательное недоступно — сервис не стартует; необязательное — предупреждение,
+// остальные маршруты работают, а клиент подключится сам, когда хранилище вернётся.
+func openResources(ctx context.Context, log *slog.Logger, cfg Config, own Resources) (Resources, func(), error) {
+	r, closeAll, err := connectResources(cfg, own)
+	if err != nil {
+		return r, closeAll, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	bad := r.Problems(ctx)
+	if err := bad["previews"]; err != nil {
+		log.Warn("хранилище недоступно", "name", "previews", "err", err)
+		delete(bad, "previews")
+	}
+	if err := filert.Join(bad); err != nil {
+		closeAll()
+		return Resources{}, func() {}, err
+	}
+	return r, closeAll, nil
 }

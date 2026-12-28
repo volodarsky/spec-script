@@ -108,6 +108,9 @@ func Actor[A ~string](r *http.Request, external ...A) (A, error) {
 // StatusClientClosedRequest — клиент закрыл соединение, не дождавшись ответа (код nginx; в net/http его нет).
 const StatusClientClosedRequest = 499
 
+// ErrUnavailable — внешний ресурс не подключён или не отвечает: 503, остальные маршруты работают.
+var ErrUnavailable = errors.New("внешний ресурс недоступен")
+
 // Status — код ответа для ошибки.
 //
 //	400 InvalidInput      — запрос не соответствует DTO или типу параметра
@@ -119,6 +122,7 @@ const StatusClientClosedRequest = 499
 //	422 <ошибка модели>   — бизнес-правило отказало (@error)
 //	499 ClientClosedRequest — клиент оборвал запрос (ушёл со страницы): не сбой сервиса, в журнал — без ERROR (как у nginx)
 //	500                   — ячейка не решена, нет ветки, нарушен инвариант: ошибка модели или реализации
+//	503 Unavailable       — внешний ресурс не подключён или не отвечает (ErrUnavailable): сбой не сервиса, в журнал — WARN
 //	504 Timeout           — истёк срок запроса на стороне сервера (context.DeadlineExceeded): сбой, в журнал — ERROR
 func Status(err error) (int, string) {
 	switch {
@@ -126,6 +130,8 @@ func Status(err error) (int, string) {
 		return StatusClientClosedRequest, "ClientClosedRequest"
 	case errors.Is(err, context.DeadlineExceeded):
 		return http.StatusGatewayTimeout, "Timeout"
+	case errors.Is(err, ErrUnavailable):
+		return http.StatusServiceUnavailable, "Unavailable"
 	}
 	var in *InputError
 	if errors.As(err, &in) {
@@ -178,6 +184,8 @@ func WriteError(w http.ResponseWriter, err error) {
 		slog.Error("ответ 500", "ошибка", err) // причина — в журнал сервиса (и у чтений)
 	case http.StatusGatewayTimeout:
 		slog.Error("ответ 504: истёк срок запроса", "ошибка", err)
+	case http.StatusServiceUnavailable:
+		slog.Warn("ответ 503: внешний ресурс недоступен", "ошибка", err)
 	case StatusClientClosedRequest:
 		slog.Info("запрос оборван клиентом (499)", "ошибка", err) // ушёл со страницы: не сбой сервиса
 	}
