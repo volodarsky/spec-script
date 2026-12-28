@@ -45,12 +45,13 @@ const src = (f: string) => join(TOOLS, 'src', f);
 // Ctrl-C в терминале приходит всей группе процессов — там её не повторяем, только ждём, пока программа уберёт за собой
 // quiet — вывод вспомогательного шага не нужен, пока он удался: при сбое в нём причина (ошибки модели), и она — в stderr
 async function run(cmd: string, args: string[], quiet = false): Promise<void> {
+  let got: NodeJS.Signals | undefined;
+  const pass = (s: NodeJS.Signals) => { got = s; if (s !== 'SIGINT' || !process.stdin.isTTY) child.kill(s); }, signals = ['SIGTERM', 'SIGINT', 'SIGHUP'] as const;
+  // слушаем до запуска: сигнал сразу после него завершил бы нас, а программа осталась бы одна (pass выполнится, когда child уже есть)
+  for (const s of signals) process.on(s, pass);
   const child = spawn(cmd, args, { stdio: quiet ? ['inherit', 'pipe', 'inherit'] : 'inherit', env: { ...process.env, SPEC_TOOLS: TOOLS } });
   const out: Buffer[] = [];
   child.stdout?.on('data', d => out.push(d));
-  let got: NodeJS.Signals | undefined;
-  const pass = (s: NodeJS.Signals) => { got = s; if (s !== 'SIGINT' || !process.stdin.isTTY) child.kill(s); }, signals = ['SIGTERM', 'SIGINT', 'SIGHUP'] as const;
-  for (const s of signals) process.on(s, pass);
   const status = await new Promise<number | null>(res => {
     child.on('error', e => { console.error(`✖ ${cmd}: ${e.message}`); res(1); });
     child.on(quiet ? 'close' : 'exit', code => res(code));

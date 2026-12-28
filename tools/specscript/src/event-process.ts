@@ -4,14 +4,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { commandEffects, eventSources } from './effects.ts';
-import { checkHandlers, type Handler } from './handlers.ts';
+import { checkHandlers, handlerCalls, refusedAfterUnclear, type External, type Handler } from './handlers.ts';
 import { transitionSources, type IR } from './lib.ts';
 import { goPath, type Profile } from './rel.ts';
 
 /** Шаг процесса: команда модели, её переход, записи, которые она меняет вместе с вызванными, события и места в книге. */
 export type Step = { command: string; from: string[]; to: string[]; records: string[]; events: string[]; book: string[] };
 export type Subscription = { event: string; file: string; line: number };
-export type Process = { service: string; event: string; steps: Step[]; handlers: { file: string; changes?: string[]; note?: string; runs: Step[] }[]; code: Subscription[] };
+export type Process = { service: string; event: string; steps: Step[]; handlers: { file: string; changes?: string[]; note?: string; external?: External & { late: string[] }; runs: Step[] }[]; code: Subscription[] };
 
 /** tables — таблица агрегата в out/schema.md; нет (память) — ссылки на неё нет. */
 export function stepOf(ir: IR, op: string, tables: Record<string, string> = {}): Step {
@@ -39,7 +39,7 @@ export function processesOf(service: string, ir: IR, handlers: Handler[], found:
   // событие пишет сама команда, а не та, что её вызвала: иначе источник назван несколько раз
   const sources = eventSources(ir);
   return Object.keys(ir.events ?? {}).map(event => ({ service, event, steps: sources.get(event)!.map(op => stepOf(ir, op, tables)),
-    handlers: handlers.filter(h => h.on === event).map(h => ({ file: h.file, ...(h.changes ? { changes: h.changes } : {}), ...(h.note ? { note: h.note } : {}), runs: (h.calls ?? []).map(c => stepOf(ir, c, tables)) })),
+    handlers: handlers.filter(h => h.on === event).map(h => ({ file: h.file, ...(h.changes ? { changes: h.changes } : {}), ...(h.note ? { note: h.note } : {}), ...(h.external ? { external: { ...h.external, late: h.external.answer.filter(c => refusedAfterUnclear(ir, h.external!, c).length) } } : {}), runs: handlerCalls(h).map(c => stepOf(ir, c, tables)) })),
     code: found.filter(s => s.event === event) }));
 }
 
@@ -59,6 +59,8 @@ export function processesText(list: Process[], listed = new Set<string>()): stri
     out.push(`  ${p.service}: ${p.event}`, ...p.steps.map(s => `    записывает ${stepText(s)} — ${s.book[0]}`));
     for (const h of p.handlers) {
       out.push(`    берёт ${h.file}${h.changes ? `; меняет: ${h.changes.join(', ')}` : ''}${h.note ? `; ${h.note}` : ''}`);
+      if (h.external) out.push(`      обращается: ${h.external.to}; ответ — ${h.external.answer.join(', ')}; исход неизвестен — ${h.external.unclear}, отправить снова — ${h.external.again}${h.external.repeats ? `; сам повторяет: ${h.external.repeats}` : ''}`);
+      if (h.external?.late.length) out.push(`      ⚠ ответ, опоздавший после ${h.external.unclear}, модель не примет: ${h.external.late.join(', ')}`);
       for (const s of h.runs) out.push(`      выполняет ${stepText(s)} — ${s.book[0]}${s.events.length ? `; события: ${s.events.join(', ')}` : ''}`);
     }
   }

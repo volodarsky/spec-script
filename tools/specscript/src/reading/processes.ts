@@ -83,8 +83,15 @@ export function processesMarkdown(ir: IR, profile: Profile, list: Process[], rel
   };
   const sections = list.map(p => {
     const at = eventAnchor(p.event), topics = [...new Set(messages.filter(m => m.event === p.event).map(m => m.topic))], back = own(p.event), again = circle(next, p.event), after: string[] = [];
+    const external = (x: NonNullable<Process['handlers'][number]['external']>) => {
+      const [a, c] = x.again.split('.'), who = (ir.aggregates[a].commands[c].actors ?? []).map((r: string) => mdText(L(`Actor.${r}`))).join(', ');
+      return `\n  - **обращается к чужому сервису:** ${mdText(x.to)}\n${lines([`есть ответ: ${x.answer.map(commandName).join(', ')}`,
+        `точно не дошло: ${x.repeats ? `код повторяет сам — ${mdText(x.repeats)}` : 'что делает код, в профиле не сказано'}`,
+        `исход неизвестен: ${commandName(x.unclear)}; сам код запрос не повторяет`, `отправить снова: ${commandName(x.again)}${who ? ` — ${who}` : ''}`,
+        ...(x.late.length ? [`**опоздавший ответ модель не примет:** после ${commandName(x.unclear)} не выполняется ${x.late.map(commandName).join(', ')}`] : [])], '    ')}`;
+    };
     for (const h of p.handlers) after.push(`- **Код проекта** ${code(h.file)}${h.note ? ` — ${mdText(h.note)}` : ''}` + (h.changes ? `; меняет: ${h.changes.map(mdText).join(', ')}` : '') +
-      (h.runs.length ? '\n' + h.runs.map(s => runs(s.command, at)).join('\n') : '\n  - команд не названо: что дальше, известно только коду'));
+      (h.external ? external(h.external) : '') + (h.runs.length ? '\n' + h.runs.map(s => runs(s.command, at)).join('\n') : '\n  - команд не названо: что дальше, известно только коду'));
     const silent = [...new Set(p.code.filter(s => !p.handlers.some(h => h.file === s.file)).map(s => s.file))];
     for (const f of silent) after.push(`- **Неизвестное звено** — на событие подписан ${code(f)}, а в ${code('profile.yaml: handlers')} его нет: что он делает, модель не знает`);
     const receivers = topics.length ? exchange?.receivers(p.event) ?? [] : [];

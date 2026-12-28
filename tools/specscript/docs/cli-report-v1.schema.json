@@ -39,6 +39,8 @@
         "repeats": { "type": "array", "items": { "type": "object", "required": ["sql", "times"], "properties": { "sql": { "type": "string" }, "times": { "type": "integer", "minimum": 2 }, "place": { "$ref": "#/definitions/sqlPlace" } } } }
       }
     },
+    "externalCall": { "type": "object", "required": ["to", "answer", "unclear", "again"], "description": "с 1.96.0: обращение к чужому сервису; late — команды ответа, которые после unclear не выполнятся",
+      "properties": { "to": { "type": "string" }, "answer": { "$ref": "#/definitions/strings" }, "unclear": { "type": "string" }, "again": { "type": "string" }, "repeats": { "type": "string" }, "late": { "$ref": "#/definitions/strings" } } },
     "processStep": { "type": "object", "required": ["command", "from", "to", "records", "events", "book"], "description": "команда, статусы до и после, виды записей, события и места в книге",
       "properties": { "command": { "type": "string" }, "from": { "$ref": "#/definitions/strings" }, "to": { "$ref": "#/definitions/strings" }, "records": { "$ref": "#/definitions/strings" }, "events": { "$ref": "#/definitions/strings" }, "book": { "$ref": "#/definitions/strings" } } },
     "metricRuns": { "type": "object", "oneOf": [
@@ -311,7 +313,7 @@
         "properties": {
           "field": { "type": "string", "description": "цель, как передана; с 1.25.0 — ещё правило, команда, колонка" },
           "target": { "enum": ["field", "rule", "command", "column"] }, "fields": { "$ref": "#/definitions/strings" }, "limits": { "$ref": "#/definitions/strings" },
-          "handlers": { "type": "array", "items": { "type": "object", "required": ["on", "file"], "properties": { "on": { "type": "string" }, "file": { "type": "string" }, "changes": { "$ref": "#/definitions/strings" }, "note": { "type": "string" } } } },
+          "handlers": { "type": "array", "items": { "type": "object", "required": ["on", "file"], "properties": { "on": { "type": "string" }, "file": { "type": "string" }, "changes": { "$ref": "#/definitions/strings" }, "note": { "type": "string" }, "external": { "$ref": "#/definitions/externalCall" } } } },
           "operations": { "type": "array", "items": {
             "type": "object", "required": ["operation", "kind", "roles", "uses", "errors", "transitions", "writes", "columns", "events", "limits"],
             "properties": {
@@ -364,9 +366,9 @@
           "wasUnchecked": { "type": "array", "description": "с 1.70.1, --was: чего не удалось прочитать в прежних контрактах", "items": { "type": "object", "required": ["service", "operation", "at", "reason", "text"] } },
           "unchecked": { "type": "array", "description": "с 1.65.0: что в контрактах прочитать не удалось — маршрут не проверен", "items": { "type": "object", "required": ["service", "operation", "at", "reason", "text"],
             "properties": { "reason": { "enum": ["missing", "type", "external", "cycle", "limit", "unsupported"] }, "at": { "type": "string" }, "ref": { "type": "string" }, "file": { "type": "string" }, "message": { "type": "string" }, "topic": { "type": "string" } } } },
-          "manual": { "type": "array", "items": { "type": "object", "required": ["service", "event", "topic", "file"], "properties": { "changes": { "$ref": "#/definitions/strings" }, "note": { "type": "string" } } } },
+          "manual": { "type": "array", "items": { "type": "object", "required": ["service", "event", "topic", "file"], "properties": { "changes": { "$ref": "#/definitions/strings" }, "note": { "type": "string" }, "external": { "$ref": "#/definitions/externalCall" } } } },
           "processes": { "type": "array", "description": "с 1.61.0: события внутри сервиса — команда, код проекта, его команды", "items": { "type": "object", "required": ["service", "event", "steps", "handlers", "code"],
-            "properties": { "steps": { "type": "array", "items": { "$ref": "#/definitions/processStep" } }, "handlers": { "type": "array", "items": { "type": "object", "required": ["file", "runs"], "properties": { "runs": { "type": "array", "items": { "$ref": "#/definitions/processStep" } } } } },
+            "properties": { "steps": { "type": "array", "items": { "$ref": "#/definitions/processStep" } }, "handlers": { "type": "array", "items": { "type": "object", "required": ["file", "runs"], "properties": { "external": { "$ref": "#/definitions/externalCall" }, "runs": { "type": "array", "items": { "$ref": "#/definitions/processStep" } } } } },
               "code": { "type": "array", "items": { "type": "object", "required": ["event", "file", "line"] } } } } },
           "routes": { "type": "array", "items": { "type": "object", "required": ["from", "to", "topic", "status", "problems", "notes"],
             "properties": { "status": { "enum": ["ok", "mismatch", "skipped"] }, "problems": { "$ref": "#/definitions/strings" }, "notes": { "$ref": "#/definitions/strings" } } } }

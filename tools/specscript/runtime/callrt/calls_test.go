@@ -345,3 +345,77 @@ func TestRace(t *testing.T) {
 		b.sentOnly(2)
 	})
 }
+
+// Что ждёт, сколько, почему и что дальше: Next говорит то же, что ответил бы Begin.
+func TestOpen(t *testing.T) {
+	both(t, func(t *testing.T, setup func() *bench) {
+		b := setup()
+		add := func(ref string, answer string, err error) {
+			var k Ticket
+			b.must(b.tx(func(tx pgx.Tx) (e error) { k, e = b.j.Begin(b.ctx, tx, ref, "d1"); return e }))
+			if ref == "в пути" {
+				return
+			}
+			_, e := b.run(k, answer, err)
+			b.must(e)
+		}
+		for _, c := range []struct {
+			ref, answer string
+			err         error
+		}{{"в пути", "", nil}, {"отказ", "", refused}, {"ответ", "117", nil}, {"неясно", "", lost}, {"у человека", "", lost}, {"готово", "118", nil}} {
+			add(c.ref, c.answer, c.err)
+			b.skip(time.Second)
+		}
+		b.must(b.tx(func(tx pgx.Tx) error {
+			return errors.Join(b.j.Done(b.ctx, tx, "готово"), b.j.Asked(b.ctx, tx, "у человека", "d1"))
+		}))
+		check := func(want map[string]Step) {
+			t.Helper()
+			open, err := b.j.Open(b.ctx, 100)
+			b.must(err)
+			if len(open) != len(want) || open[0].Ref != "в пути" {
+				t.Fatalf("незавершённые: %+v", open)
+			}
+			for _, r := range open {
+				next := b.j.Next(r, b.j.Now())
+				var k Ticket
+				rollback := errors.New("только посмотреть")
+				if b.j.DB != nil {
+					if err := b.tx(func(tx pgx.Tx) (e error) { k, e = b.j.Begin(b.ctx, tx, r.Ref, "d1"); return errors.Join(e, rollback) }); !errors.Is(err, rollback) {
+						t.Fatal(err)
+					}
+				} else {
+					k.Step = next
+				}
+				if next != want[r.Ref] || k.Step != next {
+					t.Errorf("%s: Next %d, Begin %d, ждали %d", r.Ref, next, k.Step, want[r.Ref])
+				}
+			}
+		}
+		check(map[string]Step{"в пути": Wait, "отказ": Wait, "ответ": Answer, "неясно": Ask, "у человека": Ask})
+		b.skip(time.Hour)
+		check(map[string]Step{"в пути": Ask, "отказ": Send, "ответ": Answer, "неясно": Ask, "у человека": Ask})
+		if open, err := b.j.Open(b.ctx, 2); err != nil || len(open) != 2 {
+			t.Fatal(open, err)
+		}
+	})
+}
+
+// Контроль: журнал утрачен — второй запрос уходит. Один запрос в остальных тестах — заслуга журнала, а не стенда.
+func TestLostJournal(t *testing.T) {
+	both(t, func(t *testing.T, setup func() *bench) {
+		b := setup()
+		_, err := b.run(b.begin("d1"), "", lost)
+		b.must(err)
+		b.step("журнал цел", b.begin("d1"), Ask)
+		b.sentOnly(1)
+		if b.j.DB == nil {
+			b.j.mem = nil
+		} else if _, err := b.j.DB.Exec(b.ctx, "DELETE FROM external_calls"); err != nil {
+			t.Fatal(err)
+		}
+		_, err = b.run(b.step("журнал утрачен", b.begin("d1"), Send), "", lost)
+		b.must(err)
+		b.sentOnly(2)
+	})
+}

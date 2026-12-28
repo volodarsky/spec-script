@@ -7,6 +7,7 @@
 package callrt
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -379,6 +380,33 @@ func (j *Journal) Pending(ctx context.Context) ([]Record, error) {
 	}
 	rows, _ := j.DB.Query(ctx, "SELECT "+cols+" FROM external_calls WHERE kind = $1 AND state = 'answered' ORDER BY updated_at, ref LIMIT 100", j.Kind)
 	return pgx.CollectRows(rows, scan)
+}
+
+// Open — незавершённые обращения, старые — первыми: для экрана поддержки и метрик. Причина — Error, возраст — от Since,
+// следующий шаг — Next.
+func (j *Journal) Open(ctx context.Context, limit int) ([]Record, error) {
+	if j.DB == nil {
+		j.mu.Lock()
+		defer j.mu.Unlock()
+		var out []Record
+		for _, r := range j.mem {
+			if r.State != Finished {
+				out = append(out, r)
+			}
+		}
+		slices.SortFunc(out, func(a, b Record) int { return cmp.Or(a.Since.Compare(b.Since), cmp.Compare(a.Ref, b.Ref)) })
+		return out[:min(limit, len(out))], nil
+	}
+	rows, _ := j.DB.Query(ctx, "SELECT "+cols+" FROM external_calls WHERE kind = $1 AND state <> 'done' ORDER BY since, ref LIMIT $2", j.Kind, limit)
+	return pgx.CollectRows(rows, scan)
+}
+
+// Next — что с обращением можно сделать в момент now, если человек ничего не решал заново: то же, что ответил бы Begin.
+func (j *Journal) Next(r Record, now time.Time) Step {
+	if r.State == AskedFor {
+		return Ask
+	}
+	return j.decide(&r, true, r.Decision, now)
 }
 
 // Get — обращение: для экрана и разбора. false — его не было.

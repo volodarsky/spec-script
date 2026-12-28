@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { processesOf } from './event-process.ts';
+import { processesOf, processesText } from './event-process.ts';
+import { checkHandlers } from './handlers.ts';
+import { impact } from './impact.ts';
 import { loadIR } from './lib.ts';
 import { circle, eventAnchor, processesMarkdown } from './reading/processes.ts';
 import { buildRel, loadProfile, type Profile } from './rel.ts';
@@ -56,4 +58,26 @@ test('HTML: место шага — запросом к странице; в Mar
   assert.match(html, /href="model\.html\?step=process-taskadded&(amp;)?show=Case\.OpenWithTasks#fsm-Case-create-\d+"/);
   assert.match(html, /href="schema\.html\?step=process-taskadded&(amp;)?show=kno_case,case_unit_ids,task#er-map"/);
   assert.doesNotMatch(html, /title="step-/);
+});
+
+test('external: исходы обращения в книге и routes; статус без выхода — ошибка; опоздавший ответ — предупреждение', () => {
+  const local = { ...profile, events: { delivery: 'outbox' } } as Profile;
+  const handler = (external: any, more = {}) => [{ on: 'CaseOpened', file: 'go/impl/effects.go', ...more, external }];
+  const x = { to: 'реестр', answer: ['Ticket.Allocate'], unclear: 'Ticket.Allocate', again: 'Ticket.CloseTicket', repeats: 'сутки' };
+  const list = checkHandlers(ir, handler(x), LAB), s = section(render(local, list), 'CaseOpened'), text = processesText(processesOf('', ir, list, [])).join('\n');
+  assert.match(s, /обращается к чужому сервису:\*\* реестр\n    - есть ответ: \[`Ticket\.Allocate`\][\s\S]*точно не дошло: код повторяет сам — сутки[\s\S]*исход неизвестен: \[`Ticket\.Allocate`\][\s\S]*отправить снова: \[`Ticket\.CloseTicket`\]\(model\.md#closeticket\) — \S+/);
+  assert.match(s, /опоздавший ответ модель не примет:\*\* после \[`Ticket\.Allocate`\]/);
+  assert.equal(s.match(/- выполняет \[`Ticket\.Allocate`\]/g)?.length, 1, 'ответ и «неясно» одной командой — один шаг');
+  assert.doesNotMatch(s, /выполняет \[`Ticket\.CloseTicket`\]/, 'снова отправляет человек, а не код');
+  assert.match(text, /обращается: реестр; ответ — Ticket\.Allocate; исход неизвестен — Ticket\.Allocate, отправить снова — Ticket\.CloseTicket; сам повторяет: сутки\n      ⚠ ответ, опоздавший/);
+  const kept = section(render(local, checkHandlers(ir, handler({ ...x, answer: ['Ticket.CloseTicket'], unclear: 'Ticket.Remind', repeats: undefined }), LAB)), 'CaseOpened');
+  assert.match(kept, /что делает код, в профиле не сказано/);
+  assert.doesNotMatch(kept, /опоздавший/, 'статус не меняется, и ответ из него принимается');
+  for (const op of ['Ticket.Allocate', 'Ticket.CloseTicket']) assert.equal(impact(ir, op, [] as any, undefined, list).handlers.length, 1, op);
+  for (const [bad, want] of [
+    [{ ...x, again: 'Ticket.Allocate' }, /Ticket\.Allocate не выполняется из статуса Allocated, а Ticket\.Allocate оставляет запись в нём/],
+    [{ ...x, unclear: 'Ticket.Nope' }, /external\.unclear — команда .*нет команды Ticket\.Nope/],
+    [{ ...x, answer: [] }, /external\.answer — непустой список/], [{ ...x, to: '' }, /external\.to/], [{ ...x, retry: 3 }, /нет такой настройки «retry»/], [null, /external — запись/],
+  ] as [any, RegExp][]) assert.throws(() => checkHandlers(ir, handler(bad), LAB), want);
+  assert.throws(() => checkHandlers(ir, handler(x, { on: 'Ticket.Allocate' }), LAB), /external — у обработчика события/);
 });
