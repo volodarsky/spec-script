@@ -13,7 +13,7 @@ export type What =
   | { kind: 'create'; aggregate: string; status: string }
   | { kind: 'write'; aggregate: string; field: string; created?: true; by?: 'impl' }   // created — поле новой записи
   | { kind: 'event'; event: string; about: string; created?: true }                // about — о какой записи; пишет — command
-  | { kind: 'call'; target: string };
+  | { kind: 'call'; target: string; relation: string };
 export type Effect = What & { command: string; branch: number; times: Times; path: string[]; location?: SourcePoint };
 
 // поля, которые при создании записи заполняет сам сервис: номер по шаблону (@number)
@@ -45,7 +45,7 @@ export function directEffects(ir: IR, op: string): Effect[] {
     }
     for (const [list, each] of [[b.invokes, false], [eachesOf(b), true]] as const) for (const i of list) {
       const rel = relOrMany(agg, cmd, i.relation);
-      if (rel) add({ kind: 'call', target: `${rel.aggregate}.${i.command}` }, each ? 'each' : i.when ? 'maybe' : 'once');
+      if (rel) add({ kind: 'call', target: `${rel.aggregate}.${i.command}`, relation: i.relation }, each ? 'each' : i.when ? 'maybe' : 'once');
     }
   }
   return out;
@@ -65,6 +65,33 @@ export function commandEffects(ir: IR, op: string): Effect[] {
     level = next;
   }
   return out;
+}
+/** Один вызов в пути: через какую связь, сколько раз; nth — который такой же вызов в одной ветке. */
+export type Hop = { from: string; to: string; relation: string; times: Times; nth: number };
+export type Route = { key: string; parent: string; hops: Hop[]; times: Times };
+/** Все пути вызовов из команды, а не только кратчайшие: в ромбе одна и та же команда выполняется по каждому. Круг обрывается на команде, которая
+ *  уже есть в пути; путей больше предела — limited, и сравнивать их нельзя. */
+export function callRoutes(ir: IR, op: string, limit = 200): { routes: Route[]; circle: boolean; limited: boolean } {
+  const routes: Route[] = []; let circle = false, level: { op: string; hops: Hop[]; key: string; times: Times }[] = [{ op, hops: [], key: '', times: 'once' }];
+  const direct = new Map<string, Hop[]>(), hopsOf = (at: string) => direct.get(at) ?? direct.set(at, (() => {
+    const out = new Map<string, Hop>(), count = new Map<string, number>();
+    for (const e of directEffects(ir, at)) if (e.kind === 'call') {
+      const id = `${e.relation} ${e.target} ${e.times}`, n = (count.get(`${e.branch} ${id}`) ?? 0) + 1;
+      count.set(`${e.branch} ${id}`, n); out.set(`${id} ${n}`, { from: at, to: e.target, relation: e.relation, times: e.times, nth: n });   // ветки исключают друг друга: одинаковый вызов — один
+    }
+    return [...out.values()];
+  })()).get(at)!;
+  while (level.length) {
+    const next: typeof level = [];
+    for (const at of level) for (const h of hopsOf(at.op)) {
+      if (h.to === op || at.hops.some(x => x.to === h.to)) { circle = true; continue; }
+      if (routes.length >= limit) return { routes, circle, limited: true };
+      const r = { op: h.to, hops: [...at.hops, h], key: `${at.key}/${h.relation}:${h.to}:${h.times}:${h.nth}`, times: more(at.times, h.times) };
+      routes.push({ key: r.key, parent: at.key, hops: r.hops, times: r.times }); next.push(r);
+    }
+    level = next;
+  }
+  return { routes, circle, limited: false };
 }
 export const allCommands = (ir: IR) => Object.entries<any>(ir.aggregates).flatMap(([type, a]) => Object.keys(a.commands).map(c => `${type}.${c}`));
 /** Событие → команды, которые пишут его сами: о своей записи или о созданной. */

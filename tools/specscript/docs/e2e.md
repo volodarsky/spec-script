@@ -10,6 +10,7 @@
 | `go test`, `SPEC_VIA=http` | Сгенерированный Go внутри процесса теста, без сети |
 | `parity` | Модель и Go на одинаковых входах, прямым вызовом |
 | `e2e` | Собранный сервер, сетевой клиент, миграции проекта и Postgres |
+| `parity --all` | Всё сразу: `parity` и `e2e` на одних сценариях, итог по слоям |
 
 Нужны `storage.kind: postgres`, `api.kind: http`, Go полной генерацией (`specscript gen`) и Docker или `SPEC_PG_URL`. В `verify` прогон не входит.
 

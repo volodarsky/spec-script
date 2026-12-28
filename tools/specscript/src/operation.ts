@@ -6,7 +6,7 @@
 import { ruleCall, relOrMany } from './cel-go.ts';
 import { commandReads } from './command-reads.ts';
 import { freeIdentifiers } from './dependencies.ts';
-import { commandEffects, directEffects, type Effect } from './effects.ts';
+import { callRoutes, commandEffects, directEffects, type Effect, type Times } from './effects.ts';
 import { resolvedExpressions, type ResolvedExpr } from './expr-scope.ts';
 import { agentParams, branchesOf, cel, eachesOf, type IR } from './lib.ts';
 
@@ -16,7 +16,8 @@ export type Read = { command: string; aggregate: string; field: string; via: str
 export type Lock = { command: string; aggregate: string; via: string; many: boolean; path: string[]; shared?: true };   // shared — @hold
 /** Отказ базы и симулятора при записи: такое значение уже есть (@unique, @uniqueBy). command — кто записывает: сама операция или вызванная. */
 export type Unique = { command: string; aggregate: string; fields: string[]; error: string; when?: string };
-export type Operation = { command: string; locks: Lock[][]; reads: Read[]; nested: Effect[]; unique: Unique[]; unknown: string[] };
+export type Operation = { command: string; locks: Lock[][]; reads: Read[]; nested: Effect[]; unique: Unique[]; unknown: string[];
+  again: { path: string[]; relation: string; times: Times }[]; againLimited?: true };   // againLimited — путей больше предела, again неполон; again — остальные пути к вызванной команде: она выполняется и по ним; nested знает только кратчайший
 
 /** Записи, которые команда запирает, — по порядку в каждом пути по веткам. Повтор того же вида по той же связи не считается. */
 export function lockPaths(ir: IR, op: string): Lock[][] {
@@ -97,7 +98,8 @@ const conditionFields = (when: string): string[] => [...when.matchAll(/\bself\.(
 export function operation(ir: IR, op: string, all: ResolvedExpr[] = resolvedExpressions(ir)): Operation {
   const nested = commandEffects(ir, op).filter(e => e.path.length), commands = [op, ...new Set(nested.map(e => e.command))];
   const locks = new Map(lockPaths(ir, op).map(p => [JSON.stringify(p.map(l => [l.aggregate, l.via, l.shared])), p]));   // ветки с одинаковыми блокировками — один раз
-  return { command: op, locks: [...locks.values()], reads: unlockedReads(ir, op, all), nested, unique: commands.flatMap(c => uniqueRefusals(ir, c)),
+  const seen = new Set<string>(), routes = callRoutes(ir, op), again = routes.routes.flatMap(r => { const to = r.hops.at(-1)!.to, first = !seen.has(to); seen.add(to); return first ? [] : [{ path: r.hops.map(h => h.to), relation: r.hops.at(-1)!.relation, times: r.times }]; });
+  return { command: op, again, ...(routes.limited ? { againLimited: true as const } : {}), locks: [...locks.values()], reads: unlockedReads(ir, op, all), nested, unique: commands.flatMap(c => uniqueRefusals(ir, c)),
     unknown: commands.flatMap(c => projectCode(ir, c).map(w => (c === op ? w : `${c}: ${w}`))) };
 }
 
@@ -114,6 +116,8 @@ export function operationText(x: Operation): string[] {
     const of = (f: (e: Effect) => string[]) => [...new Set(es.flatMap(f))], writes = of(e => (e.kind === 'write' && !e.created ? [e.field] : [])), made = of(e => (e.kind === 'create' ? [e.aggregate] : [])), events = of(e => (e.kind === 'event' ? [e.event] : []));
     out.push(`  Через вызов ${es[0].path.join(' → ')}: ${[writes.length ? `пишет ${writes.join(', ')}` : '', made.length ? `создаёт ${made.join(', ')}` : '', events.length ? `события ${events.join(', ')}` : ''].filter(Boolean).join('; ') || 'ничего не меняет'}`);
   }
+  for (const a of x.again) out.push(`  Ещё путь: ${a.path.join(' → ')} (${a.relation})${{ once: '', maybe: ' — при условии', each: ' — на каждый элемент списка' }[a.times]}`);
+  if (x.againLimited) out.push('  Ещё пути: их слишком много, показаны не все');
   for (const u of x.unique) out.push(`  Не повторяется: ${u.aggregate}.${u.fields.join(' + ')} → отказ ${u.error}${u.command === x.command ? '' : ` (${u.command})`}`);
   if (x.unknown.length) out.push(`  По модели не видно: ${x.unknown.join(', ')}`);
   return out;

@@ -21,6 +21,7 @@
     "result": { "type": "object" }
   },
   "definitions": {
+    "layerVerdict": { "enum": ["matched", "mismatch", "partial", "not_applicable", "not_run", "unavailable"] },
     "sqlPlace": {
       "type": "object", "required": ["kind", "through", "go"], "description": "с 1.75.0: какое место модели порождает запрос",
       "properties": {
@@ -157,10 +158,11 @@
           "changes": { "type": "array" }, "commands": { "type": "array" },
           "calls": { "type": "array", "items": {
             "type": "object", "required": ["change", "kind", "what", "command", "callers"],
-            "properties": { "change": { "enum": ["added", "removed"] }, "kind": { "enum": ["lock", "read", "write", "create", "transition", "event", "call", "unique", "code"] },
-              "what": { "type": "string" }, "command": { "type": "string" },
+            "properties": { "change": { "enum": ["added", "removed"] }, "kind": { "enum": ["lock", "read", "write", "create", "transition", "event", "call", "unique", "code", "path", "order"] },
+              "what": { "type": "string" }, "fact": { "type": "object" }, "command": { "type": "string" },
               "callers": { "type": "array", "items": { "type": "object", "required": ["command", "path"], "properties": { "command": { "type": "string" }, "path": { "$ref": "#/definitions/strings" } } } } }
           } },
+          "callsLimited": { "$ref": "#/definitions/strings" },
           "migrations": { "$ref": "#/definitions/strings" },
           "observations": {
             "type": "object", "required": ["compared", "changed", "skipped"],
@@ -273,7 +275,10 @@
                 "type": "object", "required": ["command", "aggregate", "fields", "error"],
                 "properties": { "command": { "type": "string" }, "aggregate": { "type": "string" }, "fields": { "$ref": "#/definitions/strings" }, "error": { "type": "string" }, "when": { "type": "string" } }
               } },
-              "unknown": { "$ref": "#/definitions/strings" }
+              "unknown": { "$ref": "#/definitions/strings" },
+              "again": { "type": "array", "items": { "type": "object", "required": ["path", "relation", "times"],
+                "properties": { "path": { "$ref": "#/definitions/strings" }, "relation": { "type": "string" }, "times": { "enum": ["once", "maybe", "each"] } } } },
+              "againLimited": { "const": true }
             }
           },
           "lets": { "type": "array", "items": {
@@ -394,7 +399,7 @@
     {
       "if": { "properties": { "command": { "const": "mutate" } } },
       "then": { "properties": { "result": {
-        "if": { "required": ["list"] },
+        "if": { "type": "object", "required": ["list"] },
         "then": {
           "type": "object", "required": ["summary", "mutations"],
           "properties": {
@@ -428,8 +433,21 @@
     {
       "if": { "properties": { "command": { "const": "parity" } } },
       "then": { "properties": { "result": {
-        "type": "object", "required": ["seed", "model", "scenarios", "sequences", "steps", "backends", "failures", "skipped"],
+        "type": "object",
+        "if": { "type": "object", "required": ["schemaVersion"] },
+        "then": { "type": "object", "required": ["schemaVersion", "run", "cases", "differences", "layers"] },
+        "else": { "type": "object", "required": ["seed", "model", "scenarios", "sequences", "steps", "backends", "failures", "skipped"] },
         "properties": {
+          "schemaVersion": { "const": 1 }, "run": { "type": "object" },
+          "cases": { "type": "array", "items": { "type": "object", "required": ["id", "title", "file", "layers"], "properties": {
+            "id": { "type": "string" }, "title": { "type": "string" }, "file": { "type": "string" }, "line": { "$ref": "#/definitions/count" },
+            "layers": { "type": "object", "additionalProperties": { "type": "object", "required": ["status"], "properties": {
+              "status": { "$ref": "#/definitions/layerVerdict" }, "reason": { "type": "string" }, "expected": { "const": true } } } } } } },
+          "differences": { "type": "array", "items": { "type": "object", "required": ["scenario", "layer", "path", "repeat"], "properties": {
+            "scenario": { "type": "string" }, "layer": { "enum": ["memory", "postgres", "http", "kafka"] }, "step": { "$ref": "#/definitions/count" },
+            "operation": { "type": "string" }, "path": { "type": "string" }, "repeat": { "type": "string" } } } },
+          "layers": { "type": "object", "additionalProperties": { "type": "object", "required": ["status", "matched", "mismatch", "partial", "not_applicable", "not_run", "unavailable"],
+            "properties": { "status": { "$ref": "#/definitions/layerVerdict" }, "reason": { "type": "string" }, "checks": { "type": "object" } } } },
           "seed": { "$ref": "#/definitions/count" }, "model": { "type": "string" },
           "scenarios": { "$ref": "#/definitions/count" }, "sequences": { "$ref": "#/definitions/count" },
           "steps": { "$ref": "#/definitions/count" }, "backends": { "$ref": "#/definitions/strings" },

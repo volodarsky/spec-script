@@ -6,7 +6,8 @@
 #
 # После обновления сохраняется контракт (docs/compatibility.md): прежние сценарии проходят,
 # evolve не видит изменений схемы, OpenAPI и AsyncAPI, прежние объявления Go и экспорты
-# TypeScript на месте, прежние вызовы SDK совместимы с новыми сигнатурами; diff со старыми снимками без различий; verify --ci и parity проходят.
+# TypeScript на месте, прежние вызовы SDK совместимы с новыми сигнатурами; отчёты CLI на одних входах — с прежним смыслом
+# (scripts/reports.mjs; намеренные отличия — scripts/reports-expected.json); diff со старыми снимками без различий; verify --ci и parity проходят.
 set -euo pipefail
 T="$(cd "$(dirname "$0")/.." && pwd)"
 R="$(git -C "$T" rev-parse --show-toplevel)"
@@ -91,6 +92,10 @@ upgrade() {
   [ -z "$web" ] || cp -R "$ts" "$W/sdk-before"
   git_ commit -qam "Пакет $base из тега"
 
+  # Отчёты CLI на одних входах: здесь — прежний выпуск, после обновления — кандидат. У 0.x формат другой: контракт JSON — с 1.0
+  rm -rf "$W/reports-before" "$W/reports-after"
+  [[ "$base" == 0.* ]] || node "$T/scripts/reports.mjs" collect "$W/reports-before" "$project"
+
   install_package "$tgz" "$version"
   # Переход из «⚠ при обновлении» (CHANGELOG): с 1.17 — строгие формы сценариев и профиль без adopt,
   # с 1.25 — замены убранных декораторов (первыми: без них модель не собирается) и адреса в mutations.yaml.
@@ -141,6 +146,10 @@ upgrade() {
   git diff --stat -- . | tail -1 | sed 's/^/  генерация: /'
   git diff --exit-code --stat -- go/impl spec tsp migrations
   git_ add -A . && git_ commit -qm "Обновление на $version" --allow-empty
+  if [[ "$base" != 0.* ]]; then
+    node "$T/scripts/reports.mjs" collect "$W/reports-after" "$project"
+    node "$T/scripts/reports.mjs" compare "$W/reports-before" "$W/reports-after" "$base"
+  fi
 
   # Наблюдений — по сценарию и по шагу сценария с шагами (1.12): их число — из diff проекта с самим собой
   report diff diff --base HEAD

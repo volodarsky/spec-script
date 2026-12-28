@@ -1,0 +1,30 @@
+{
+ "asyncapi": "3.0.0",
+ "info": {
+  "title": "sender",
+  "version": "1"
+ },
+ "channels": {
+  "c": {
+   "address": "t",
+   "messages": {
+    "M": {
+     "payload": {
+      "type": "object",
+      "additionalProperties": {
+       "x-unit": "RUB"
+      }
+     }
+    }
+   }
+  }
+ },
+ "operations": {
+  "sender_m": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/c"
+   }
+  }
+ }
+}

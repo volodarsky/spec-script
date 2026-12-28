@@ -1,0 +1,20 @@
+[
+  {
+    "base": "1.89.4",
+    "report": "routes-off-by-one",
+    "path": "^(code|report\\.(ok|summary\\.errors|diagnostics\\[\\]|result\\.routes\\[0\\]\\.(status|problems\\[\\]|notes\\[\\])))$",
+    "why": "1.90.0, R3 плана 1.89: числа контракта сравниваются по цифрам, 9007199254740993 и …992 больше не равны"
+  },
+  {
+    "base": "1.89.4",
+    "report": "routes-upgrade",
+    "path": "^report\\.result\\.upgrades\\[0\\]\\.(fits\\.(newToOld|oldToNew)|order|problems\\.(newToOld|oldToNew)\\[\\])$",
+    "why": "1.90.0, R3 плана 1.89: числа контракта сравниваются по цифрам, 9007199254740993 и …992 больше не равны"
+  },
+  {
+    "base": "1.89.4",
+    "report": "routes-units",
+    "path": "^(code|report\\.(ok|summary\\.errors|diagnostics\\[\\]|result\\.routes\\[0\\]\\.(status|problems\\[\\]|notes\\[\\])))$",
+    "why": "1.90.0, R4 плана 1.89: у словаря сверяется единица значений — RUB против USD"
+  }
+]

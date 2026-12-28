@@ -97,6 +97,8 @@ export const CODES = {
 
   'parity.mismatch': error('parity', 'симулятор и Go разошлись'),
   'parity.trace': error('parity', 'результат симулятора и Go одинаков, а ход исполнения — нет (--trace)'),
+  'parity.incomplete': warning('parity', '`--all`: слой не запускался, его среда недоступна или проверено не всё'),
+  'parity.strict': error('parity', '`--all --strict`: обязательный слой проверен не полностью'),
   'parity.replay': error('parity', 'файл повтора не читается или не подходит к модели и стенду'),
   'parity.snapshot': error('parity', '`out/model.ir.json` или сгенерированный Go (zz_generation.json) не соответствует модели: нужна генерация'),
   'parity.execution': error('parity', 'сбой сравнения'),

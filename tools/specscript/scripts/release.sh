@@ -101,6 +101,9 @@ step_parity() {
     (cd "$R/$project" && node "$T/bin/specscript.ts" parity --trace --postgres >"$log" 2>&1) || { tail -20 "$log"; echo "✖ $project: parity --trace"; exit 1; }
     grep '^Ход исполнения' "$log"
   done
+  # все исполнители на одних сценариях; пропуск обязательного — ошибка
+  (cd "$R/tools/lab" && node "$T/bin/specscript.ts" parity --all --strict >"$log" 2>&1) || { tail -20 "$log"; echo "✖ tools/lab: parity --all"; exit 1; }
+  sed -n '1,5p' "$log"
 }
 # Контрольные изменения: все мутации модели и детерминированная выборка мутаций Go (8, seed 27 — GO_LIMIT, GO_SEED
 # в mutate-check.mjs: он же проверяет полноту набора и сводку по массиву мутаций). Падает только на новой

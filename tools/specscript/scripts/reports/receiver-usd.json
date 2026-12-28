@@ -1,0 +1,32 @@
+{
+ "asyncapi": "3.0.0",
+ "info": {
+  "title": "receiver",
+  "version": "1"
+ },
+ "channels": {
+  "c": {
+   "address": "t",
+   "messages": {
+    "M": {
+     "payload": {
+      "type": "object",
+      "properties": {
+       "amount": {
+        "x-unit": "USD"
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "operations": {
+  "receiver_m": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/c"
+   }
+  }
+ }
+}

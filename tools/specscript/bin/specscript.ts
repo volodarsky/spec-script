@@ -6,6 +6,7 @@
 //   specscript explain Агрегат.Команда [--checks] [--json]  проверки и эффекты по веткам; --checks — проходы и отказы проверок по сценариям
 //   specscript impact Агрегат.поле [--json]  зависимости и связанные сценарии
 //   specscript parity [--postgres] [--trace | --trace-page файл] [--json]  сверка симулятора с Go
+//   specscript parity --all [--layers …] [--strict] [--json]  одни сценарии на всех исполнителях: память, Postgres, HTTP, Kafka
 //   specscript analyze [--json]  достижимость состояний и противоречия
 //   specscript explore [--scenario id] [--command Агрегат.Команда] [--seed S] [--budget N] [--depth N] [--go | --postgres] [--mutants [--only id,…] [--drafts каталог]] [--property "Агрегат: условие"… | --properties] [--save файл] [--replay файл] [--json]  поиск контрпримеров
 //   specscript e2e [--list] [--http] [--scenario id]… [--main ./cmd/имя] [--auth oidc] [--events] [--ui файл] [--merge отчёт]… [--tests режим] [--refusals] [--races] [--trace] [--replay отчёт] [--affected --base ревизия] [--strict] [--json] [--report-dir каталог]   сценарии через запущенный сервер и Postgres
@@ -110,7 +111,7 @@ if (wrong) { console.error(`✖ ${wrong}\nспособ вызова: specscript 
 switch (cmd) {
   case 'ir': await node('tsp-to-ir.ts', args); break;
   case 'check': await node('check.ts', args); break;
-  case 'parity': await node('parity.ts', ['out/model.ir.json', ...args]); break;
+  case 'parity': if (args.includes('--all')) await node('parity-all.ts', args); else await node('parity.ts', ['out/model.ir.json', ...args]); break;   // --all — все исполнители: память, Postgres, HTTP, Kafka
   case 'analyze': await node('analyze.ts', args); break;
   case 'coverage': await node('coverage-cli.ts', args); break;   // каких примеров нет: переходы, исходы проверок, создание
   case 'mutate': await node('mutate.ts', args); break;   // контрольные изменения модели (и Go с --go): полезны ли сценарии

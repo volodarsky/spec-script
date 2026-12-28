@@ -142,8 +142,9 @@ async function review() {
     log(`${path.join(' → ')} — роли в двух моделях: ${actors.join(', ')}`);
     log(`  Связанные сценарии (${scenarios.length}): ${scenarios.map(exampleName).join(', ') || '—'}`);
   }
-  const calls = callChanges(snapshot.ir, ir);
+  const limited: string[] = [], calls = callChanges(snapshot.ir, ir, limited);
   callsText(calls).forEach(l => log(l));
+  if (limited.length) log(`Пути вызовов не сравнены — их слишком много: ${limited.join(', ')}`);
   log(`Симулятор: сравнено ${observations.compared}/${ids.length}, различий: ${observations.changed.length}`);
   const named = (x: { scenario: string; step?: number }) => x.step === undefined ? x.scenario : `${x.scenario} (шаг ${x.step})`;
   for (const c of observations.changed) {
@@ -206,7 +207,7 @@ async function review() {
     structure = { error: (e as Error).message.split('\n')[0] };
     log(`Переходы, таблицы и контракты: не сравнивались — ${structure.error}`);
   }
-  const result = { base, commit: snapshot.commit, changes, commands, calls, migrations, observations, described, limits, meaning, structure, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
+  const result = { base, commit: snapshot.commit, changes, commands, calls, ...(limited.length ? { callsLimited: limited } : {}), migrations, observations, described, limits, meaning, structure, ...(behavior ? { behavior: { inputs, ...behavior } } : {}) };
   if (opts['--page'] || opts['--report-dir']) {
     const scenarios = new Map<string, { title: string; why?: string }>();
     for (const f of files) for (const sc of [...f.scenarios, ...(f.flows ?? [])]) scenarios.set(sc.id, { title: sc.title, ...((sc as any).why ? { why: (sc as any).why } : {}) });
