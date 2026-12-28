@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseJsonExact } from './bigint.ts';
-import { ir, MOD, NOTIFY, q } from './go-ctx.ts';
+import { ir, JOURNAL, MOD, NOTIFY, q } from './go-ctx.ts';
 import { rulesGo } from './calc.ts';
 import { idKinds, type Dict } from './lib.ts';
 import { exploreSource, standSource, type Fixture } from './parity-go.ts';
@@ -17,7 +17,7 @@ export type RaceStep = { command: string; role: string; as: string; at: string; 
 /** schedules пуст — все: оба порядка подряд, затем пауза перед каждым запросом каждой команды. */
 export type RaceRun = { fixture: number; steps: [RaceStep, RaceStep]; schedules: Schedule[] };
 export type Observed = Schedule & { run: number; executed: boolean; timeout?: string; blocked: boolean; errors: [string, string]; retried: [number, number]; statements: [string[], string[]];
-  states: Dict; created: Dict[]; events: Dict[]; notified: Dict[] };
+  states: Dict; created: Dict[]; events: Dict[]; notified: Dict[]; journal: Dict[] };
 
 const MAX_PAUSE = 60;
 function source(fixtures: Fixture[]): string {
@@ -190,6 +190,10 @@ func TestSpecScriptRace(t *testing.T) {
 		refs := parityGiven(h, fixture)
 		offset := len(h.st.Events())
 		${NOTIFY ? 'notes := len(h.st.Notifications())' : ''}
+		${JOURNAL ? `var written int64
+		if err := watch.QueryRow(h.ctx, "SELECT coalesce(max(id), 0) FROM journal").Scan(&written); err != nil {
+			t.Fatal(err)
+		}` : ''}
 		var actors [2]*raceActor
 		var outs [2]specrt.Outcome
 		start := func(i int) {
@@ -290,15 +294,22 @@ func TestSpecScriptRace(t *testing.T) {
 			}
 			states[ref.Aggregate][ref.ID] = parityRead(h, ref)
 		}
-		events, notified := []any{}, []any{}
+		events, notified, journal := []any{}, []any{}, []json.RawMessage{}
 		for _, e := range h.st.Events()[offset:] {
 			events = append(events, map[string]any{"name": e.Name, "data": e.Data})
 		}
 		${NOTIFY ? `for _, n := range h.st.Notifications()[notes:] {
 			notified = append(notified, map[string]any{"to": n.To, "text": n.Text, "key": n.Key, "withdrawn": n.Withdrawn})
 		}` : ''}
+		${JOURNAL ? `rows, err := watch.Query(h.ctx, "SELECT to_jsonb(j) - 'id' - 'at' FROM journal j WHERE id > $1 ORDER BY id", written)
+		if err == nil {
+			journal, err = pgx.CollectRows(rows, pgx.RowTo[json.RawMessage])
+		}
+		if err != nil {
+			t.Fatal(err)
+		}` : ''}
 		out["errors"], out["retried"], out["statements"], out["states"] = codes, retried, logs, states
-		out["created"], out["events"], out["notified"] = created, events, notified
+		out["created"], out["events"], out["notified"], out["journal"] = created, events, notified, journal
 		if err := enc.Encode(out); err != nil {
 			t.Fatal(err)
 		}

@@ -14,7 +14,7 @@ import { folderProject, HELD, RISKY } from './support/folder-project.ts';
 
 const TOOLS = join(import.meta.dirname, '..'), BIN = join(TOOLS, 'bin/specscript.ts'), root = mkdtempSync(join(tmpdir(), 'specscript-race-'));
 after(() => rmSync(root, { recursive: true, force: true }));
-const seen = (x: Partial<Observed>): Observed => ({ run: 0, first: 0, pause: -1, executed: true, blocked: false, errors: ['', ''], retried: [0, 0], statements: [['begin', 'SELECT 1', 'UPDATE a SET b = 1'], []], states: {}, created: [], events: [], notified: [], ...x });
+const seen = (x: Partial<Observed>): Observed => ({ run: 0, first: 0, pause: -1, executed: true, blocked: false, errors: ['', ''], retried: [0, 0], statements: [['begin', 'SELECT 1', 'UPDATE a SET b = 1'], []], states: {}, created: [], events: [], notified: [], journal: [], ...x });
 
 test('суд: законен итог любого из двух порядков; повтор после взаимной блокировки — не находка', () => {
   const a = seen({ errors: ['', 'Busy'], states: { A: { 1: 5 } } }), b = seen({ first: 1, errors: ['Busy', ''], states: { A: { 1: 7 } } }), at = (x: Partial<Observed>) => judge([a, b, seen({ pause: 2, ...x })]);
@@ -22,6 +22,7 @@ test('суд: законен итог любого из двух порядко�
   assert.deepEqual([at({ errors: ['Busy', ''], states: { A: { 1: 7 } }, retried: [1, 0], blocked: true })].map(r => [r.schedules, r.blocked, r.retries]), [[1, 1, 1]]);
   const both = at({ errors: ['', ''], states: { A: { 1: 7 } } }).found!;
   assert.deepEqual([both.kind, both.before, both.schedule, both.outcome, both.serial], ['not-serial', 'UPDATE a', { first: 0, pause: 2 }, ['выполнена', 'выполнена'], [['выполнена', 'отказ Busy'], ['отказ Busy', 'выполнена']]]);
+  assert.equal(at({ errors: ['', 'Busy'], states: { A: { 1: 5 } }, journal: [{ command: 'X', outcome: 'ok' }, { command: 'X', outcome: 'ok' }] }).found?.path.split('[')[0], 'journal');
   // исходы как по очереди, а запись другая — тоже находка, отличие — от порядка с теми же исходами
   assert.deepEqual([at({ errors: ['Busy', ''], states: { A: { 1: 6 } } }).found].map(f => [f!.path, f!.expected, f!.actual]), [['states.A.1', 7, 6]]);
   assert.equal(at({ errors: ['', '!conn closed'], states: {} }).found!.kind, 'failure');

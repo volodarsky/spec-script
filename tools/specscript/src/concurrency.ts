@@ -95,11 +95,11 @@ function plainNumbers(x: Observed, numbers: Record<string, string[]>): Observed 
   for (const [i, c] of x.created.entries()) for (const f of numbers[c.type] ?? []) { const v = c.state?.fields?.[f]; if (typeof v === 'string' && v) given.set(v, [...given.get(v) ?? [], `№${c.by}.${c.type}.${x.created.slice(0, i).filter(y => y.by === c.by && y.type === c.type).length}`]); }
   const unique = [...given].filter(([, names]) => names.length === 1);
   if (!unique.length) return x;
-  let text = JSON.stringify({ states: x.states, created: x.created, events: x.events, notified: x.notified });
+  let text = JSON.stringify({ states: x.states, created: x.created, events: x.events, notified: x.notified, journal: x.journal });
   for (const [v, [name]] of unique.sort(([a], [b]) => b.length - a.length)) text = text.replaceAll(JSON.stringify(v).slice(1, -1), name);
   return { ...x, ...parseJsonExact(text) };
 }
-const canon = (o: Observed, numbers: Record<string, string[]>) => { const x = plainNumbers(o, numbers); const by = (v: unknown[]) => [...v].sort((p, q) => { const [a, b] = [JSON.stringify(p), JSON.stringify(q)]; return a < b ? -1 : a > b ? 1 : 0; }); return { errors: x.errors, states: x.states, created: by(x.created), events: by(x.events), notified: by(x.notified) }; };
+const canon = (o: Observed, numbers: Record<string, string[]>) => { const x = plainNumbers(o, numbers); const by = (v: unknown[]) => [...v].sort((p, q) => { const [a, b] = [JSON.stringify(p), JSON.stringify(q)]; return a < b ? -1 : a > b ? 1 : 0; }); return { errors: x.errors, states: x.states, created: by(x.created), events: by(x.events), notified: by(x.notified), journal: by(x.journal) }; };
 const outcomeText = (e: string) => (!e ? 'выполнена' : e.startsWith('!') ? `сбой: ${e.slice(1)}` : `отказ ${e}`);
 
 export type Judged = { schedules: number; blocked: number; retries: number; late?: string; found?: Pick<Finding, 'kind' | 'schedule' | 'before' | 'outcome' | 'serial' | 'path' | 'expected' | 'actual'> };

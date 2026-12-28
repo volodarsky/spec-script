@@ -84,6 +84,17 @@ test('const и enum: соседние большие числа — разные
   }
 });
 
+// моменты домена приводит к UTC сам домен (moment.test.ts); в контракте значение — текст: получатель сверяет его побуквенно
+test('моменты, даты и Unicode в контракте: равны только одинаково записанные; формат момента и даты — разные', () => {
+  const str = (v: string, more = '') => `{"type":"string","const":${JSON.stringify(v)}${more}}`, time = ',"format":"date-time"', day = ',"format":"date"', zulu = '2026-11-03T07:00:00Z', msk = '2026-11-03T10:00:00+03:00', nfc = '\u00e9', nfd = 'e\u0301';
+  const cases: [string, string, 'ok' | 'mismatch'][] = [
+    [str(zulu, time), str(zulu, time), 'ok'], [str(msk, time), str(zulu, time), 'mismatch'], [str('2026-11-03', day), str(zulu, time), 'mismatch'],
+    ['{"type":"string","format":"date"}', '{"type":"string","format":"date-time"}', 'mismatch'], ['{"type":"string","format":"date-time"}', '{"type":"string","format":"date-time"}', 'ok'],
+    [str(nfc), str(nfc), 'ok'], [str(nfd), str(nfc), 'mismatch'], [str(nfc), `{"enum":[${JSON.stringify(nfd)},${JSON.stringify(nfc)}]}`, 'ok'],
+  ];
+  for (const [a, b, status] of cases) { const got = verdict(obj(a), obj(b)); assert.equal(got.status, status, `${a} → ${b}: ${got.problems}`); }
+});
+
 test('число, которого не представить, — «не проверено» с местом, а не «сошлось»', () => {
   for (const schema of ['{"const":1.0000000000000001}', '{"enum":[1,{"a":[1e-400]}]}', '{"const":1e999999999}']) {
     const got = verdict(obj(schema), obj(schema));
