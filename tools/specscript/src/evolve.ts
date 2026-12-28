@@ -932,7 +932,15 @@ export function plan(): Plan & { first: boolean; same: boolean; unrecorded?: boo
   const before173 = !JSON.stringify(snap.openapi ?? {}).includes('"x-normalized"');
   const known = (v: any): any => !before173 || !v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(known)
     : Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'x-normalized').map(([k, x]) => [k, known(x)]));
-  const same = (['rel', 'openapi', 'events'] as const).every(k => JSON.stringify(canon(noDoc(snap[k]))) === JSON.stringify(canon(noDoc(k === 'rel' ? relOf : k === 'openapi' ? known(cur[k]) : cur[k]))));
+  // хранилище у @file и ответ 408 (1.98) — так же
+  const before198 = !Object.values<any>(snap.openapi?.paths ?? {}).some(p => Object.values<any>(p).some(o => o?.['x-file']?.resource));
+  const files = (api: any): any => !before198 || !api?.paths ? api : { ...api, paths: Object.fromEntries(Object.entries<any>(api.paths).map(([p, ops]) =>
+    [p, Object.fromEntries(Object.entries<any>(ops).map(([m, o]) => {
+      if (!o?.['x-file']) return [m, o];
+      const { resource: _r, ...file } = o['x-file'], { 408: _s, ...responses } = o.responses;
+      return [m, { ...o, 'x-file': file, responses }];
+    }))])) };
+  const same = (['rel', 'openapi', 'events'] as const).every(k => JSON.stringify(canon(noDoc(snap[k]))) === JSON.stringify(canon(noDoc(k === 'rel' ? relOf : k === 'openapi' ? files(known(cur[k])) : cur[k]))));
   const schema = snap.rel && cur.rel ? planSchema(snap.rel, cur.rel, decisions) : { sql: [], problems: [] };
   const http = planApi(snap.openapi, cur.openapi), events = planEvents(snap.events, cur.events);
   const api = { breaking: [...http.breaking, ...events.breaking], compatible: [...http.compatible, ...events.compatible] };
@@ -996,8 +1004,6 @@ if (import.meta.main) {
   if (p.same && !(p.unrecorded && args[0] === '--write')) { console.log(p.unrecorded ? `изменений нет\n${UNRECORDED}` : 'изменений нет'); process.exit(0); }
   if (p.sql.length) console.log(`Схема (${p.first ? 'первая миграция — вся схема' : 'SQL миграции'}):\n${p.sql.map(s => '  ' + s.replace(/\n/g, '\n  ')).join('\n')}`);
   else console.log(p.problems.length ? 'Схема: план не построен — сначала решения ниже' : 'Схема: без изменений');
-  if (!p.sql.length && !p.problems.length && !p.api.breaking.length && !p.api.compatible.length)
-    console.log('Описание API или событий изменилось, для клиентов — совместимо (так бывает после обновления инструментов): --write обновит только снимок');
   // устанавливаемые клиенты (profile.yaml: clients — всё, кроме web) обновляются не сразу: старые версии живут дольше сайта
   const prof = loadProfile(), cl = prof.clients ?? prof.project?.clients;   // clients — в корне профиля или в project
   if (cl !== undefined && (!Array.isArray(cl) || cl.some(x => typeof x !== 'string'))) { console.log('✖ profile.yaml: clients — список имён клиентов, например [web, android]'); process.exit(1); }

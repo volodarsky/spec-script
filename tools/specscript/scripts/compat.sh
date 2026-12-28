@@ -107,9 +107,17 @@ upgrade() {
   for step in decorators strict addresses; do
     "$cli" migrate "$step" --write > "$log" 2>&1 || { cat "$log"; echo "✖ migrate $step не прошёл"; exit 1; }
   done
+  # 1.98: то, что CHANGELOG просит сделать руками, — новая миграция учёта файлов; тесты проекта с прежним Done(id) и прежним сроком хранения
+  # заменены нынешними. Остальной impl/ остаётся прежним.
+  case "$base" in 1.9[2-7].*)
+    local file
+    for file in $(git -C "$R" ls-files -- "$project/migrations/*_file_uploads_keep.sql" "$project/go/impl/files_test.go" "$project/go/impl/calls_test.go"); do
+      git -C "$R" show "HEAD:$file" > "$repo/$file"
+    done ;;
+  esac
   if [ -n "$(git status --porcelain -- .)" ]; then
-    echo "  переход (migrate): $(git status --porcelain -- . | awk '{print $2}' | tr '\n' ' ')"
-    git_ add -A . && git_ commit -qm "Переход на $version: migrate"
+    echo "  переход: $(git status --porcelain -- . | awk '{print $2}' | tr '\n' ' ')"
+    git_ add -A . && git_ commit -qm "Переход на $version"
   fi
   report ir ir
   report after check --strict
