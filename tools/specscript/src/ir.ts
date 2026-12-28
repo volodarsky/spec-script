@@ -260,8 +260,11 @@ export function buildIR(program: Program, source = 'tsp') {
     else if (fields[stateField].type !== 'enum') report(`${m.name}.${stateField}: @status должен быть enum`, m);
 
     // образцы: значения enum -> имена; значение enum-поля должно быть из его списка
+    // момент и дата конструктором TypeSpec — utcDateTime.fromISO("…"), plainDate.fromISO("…") — то же, что строка; остальные конструкторы отвергает wrongKind
+    const isoOf = (v: any): any => (v?.valueKind === 'ScalarValue' && v.entityKind === 'Value' && v.value?.name === 'fromISO' && v.value.args[0]?.valueKind === 'StringValue' ? v.value.args[0] : undefined);
     const plain = (v: any): any =>
       v?.valueKind === 'EnumValue' ? v.value.name
+      : v?.valueKind === 'ScalarValue' && v.entityKind === 'Value' ? isoOf(v)?.value
       : Array.isArray(v) ? v.map(plain)
       : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]))
       : v;
@@ -279,7 +282,7 @@ export function buildIR(program: Program, source = 'tsp') {
       list: ['ArrayValue', 'нужен список: #[ … ]'], model: ['ObjectValue', 'нужна структура: #{ … }'],
     };
     const wrongKind = (v: any, f: any, path: string, at: any): boolean => {
-      const kind = v?.valueKind === 'ScalarValue' ? undefined : v?.valueKind, k = KIND[String(f.type).startsWith('ref:') ? 'string' : f.type];
+      const kind = isoOf(v)?.valueKind ?? v?.valueKind, k = KIND[String(f.type).startsWith('ref:') ? 'string' : f.type];
       if (!kind || !k || kind === 'NullValue' || k[0] === kind || (f.type === 'int' && kind === 'StringValue' && (f.scale !== undefined || f.big))) return false;
       report(`${m.name}.${path}: в образце значение другого типа — ${k[1]}`, at);
       return true;

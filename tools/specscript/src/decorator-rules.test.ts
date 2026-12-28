@@ -200,3 +200,14 @@ test('форма вызова и значений ветки: одиночный
   }
   for (const g of await problems(branch('#{ to: St.Open, emits: "Opened" }'))) assert.doesNotMatch(g.message, /is not a function/);
 });
+
+test('образец: момент и дата конструктором TypeSpec — то же, что строкой; другой конструктор — ошибка на поле', async () => {
+  const fields: [string, string] = ['size: int32; @status', 'size: int32; at: utcDateTime; day?: plainDate; @status'], sample = (at: string): [string, string] => ['title: "t", size: 5 }', `title: "t", size: 5, at: ${at}, day: plainDate.fromISO("2026-01-02") }`];
+  assert.deepEqual(await problems(fields, sample('utcDateTime.fromISO("2026-01-02T03:04:05Z")')), []);
+  const wrong = await problems(fields, sample('utcDateTime.now()'));
+  assert.equal(wrong.length, 1); assert.match(wrong[0].message, /Doc\.at: в образце значение другого типа — нужен момент строкой/);
+  const file = join(dir, `iso${n++}.tsp`);
+  writeFileSync(file, [fields, sample('utcDateTime.fromISO("2026-01-02T03:04:05Z")')].reduce((s, [a, b]) => s.replace(a, b), MODEL));
+  const base = (buildIR(await compile(NodeHost, file, { noEmit: true })) as any).ir.aggregates.Doc.examples.base;
+  assert.deepEqual([base.at, base.day], ['2026-01-02T03:04:05Z', '2026-01-02']);
+});

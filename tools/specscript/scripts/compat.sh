@@ -8,10 +8,13 @@
 # evolve не видит изменений схемы, OpenAPI и AsyncAPI, прежние объявления Go и экспорты
 # TypeScript на месте, прежние вызовы SDK совместимы с новыми сигнатурами; отчёты CLI на одних входах — с прежним смыслом
 # (scripts/reports.mjs; намеренные отличия — scripts/reports-expected.json); diff со старыми снимками без различий; verify --ci и parity проходят.
+#   compat.sh          — полный набор: шаг release.sh
+#   compat.sh --short  — перед отправкой ветки: только последний выпуск, до сверки отчётов и diff; без verify --ci и parity
 set -euo pipefail
+short=""; [ "${1:-}" != --short ] || short=1
 T="$(cd "$(dirname "$0")/.." && pwd)"
 R="$(git -C "$T" rev-parse --show-toplevel)"
-W="$(mktemp -d)"; trap '"$T/scripts/pg.sh" drop "$W"/*/examples/vetclinic "$W"/*/tools/lab || true; rm -rf "$W"' EXIT
+W="$(mktemp -d)"; trap '"$T/scripts/pg.sh" drop "$W"/*/*/examples/vetclinic "$W"/*/*/tools/lab || true; rm -rf "$W"' EXIT
 version="$(node -p 'require(process.argv[1]).version' "$T/package.json")"
 tgz="$W/$(cd "$T/dist" && npm pack --silent --pack-destination "$W")"
 git_() { git -c user.name=Compat -c user.email=compat@invalid "$@"; }
@@ -25,7 +28,7 @@ previous="$(git -C "$R" tag -l 'npm-v1.*' | node -e '
   tags.sort((a, b) => less(a, b) ? -1 : 1);
   console.log(tags.length ? tags.at(-1).join(".") : "");
 ' "$version")"
-bases="0.29.0${previous:+ $previous}"
+bases="0.29.0${previous:+ $previous}"; [ -z "$short" ] || bases="$previous"
 for b in $bases; do
   for tag in "v$b" "npm-v$b"; do
     git -C "$R" rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "✖ нет локального тега $tag (git fetch --tags)"; exit 1; }
@@ -147,7 +150,7 @@ upgrade() {
   git diff --exit-code --stat -- go/impl spec tsp migrations
   git_ add -A . && git_ commit -qm "Обновление на $version" --allow-empty
   if [[ "$base" != 0.* ]]; then
-    node "$T/scripts/reports.mjs" collect "$W/reports-after" "$project"
+    node "$T/scripts/reports.mjs" collect "$W/reports-after" "$project" node_modules/.bin/specscript "$W/reports-before"
     node "$T/scripts/reports.mjs" compare "$W/reports-before" "$W/reports-after" "$base"
   fi
 
@@ -175,6 +178,7 @@ upgrade() {
     ' "$W/diff.json" "$(git rev-parse "$rev^{commit}")" "$observed"
   done
 
+  [ -z "$short" ] || return 0
   # Карта контекстов: с 1.1.0 она в profile.yaml ветклиники; у прежних баз — из документации пакета базы.
   local maps=false
   if grep -q '^contexts:' profile.yaml; then maps=true
@@ -200,7 +204,15 @@ upgrade() {
 }
 
 for base in $bases; do
-  upgrade "$base" examples/vetclinic
-  upgrade "$base" tools/lab
+  # проекты — одновременно: каталоги и базы у них свои; вывод — по проекту целиком
+  pids=()
+  for project in examples/vetclinic tools/lab; do
+    (W="$W/$(basename "$project")"; mkdir -p "$W"; upgrade "$base" "$project") > "$W/$(basename "$project").out" 2>&1 &
+    pids+=($!)
+  done
+  failed=""
+  for i in 0 1; do wait "${pids[$i]}" || failed=1; done
+  cat "$W/vetclinic.out" "$W/lab.out"
+  [ -z "$failed" ] || exit 1
 done
-echo "✔ обновление с $bases проверено: сценарии, контракты, снимки IR, verify --ci и parity"
+echo "✔ обновление с $bases проверено: сценарии, контракты, снимки IR$([ -n "$short" ] || echo ", verify --ci и parity")"

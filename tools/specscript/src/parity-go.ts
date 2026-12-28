@@ -4,7 +4,7 @@ import { rulesGo } from './calc.ts';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { commandSetup, flowSetup, givenGo, stepScenarios } from './emit-go-tests.ts';
+import { commandSetup, ensureGo, flowSetup, givenGo, stepScenarios } from './emit-go-tests.ts';
 import { bq, ir, MOD, NOTIFY, q } from './go-ctx.ts';
 import { pascal } from './cel-go.ts';
 import { goPath, RUNTIME } from './rel.ts';
@@ -13,7 +13,7 @@ import type { SourcePoint } from './command-ir.ts';
 import { parseJsonExact } from './bigint.ts';
 import { observeGo } from './observe-go.ts';
 
-export type Fixture = { sc: CommandScenario; raw: unknown; point?: SourcePoint };
+export type Fixture = { sc: CommandScenario; raw: unknown; point?: SourcePoint; also?: CommandScenario };   // also — вторая команда над тем же given (explore --concurrency)
 export type Run = { fixture: number; steps: { args: Dict; withdraw: string[] }[] };
 // запрос (query) или чтение по id (read), P02: один шаг, без вариантов
 export type ReadFixture = { sc: QueryScenario | ReadScenario; raw: unknown; point?: SourcePoint; kind: 'query' | 'read' };
@@ -121,15 +121,15 @@ function flowCase(x: FlowFixture, i: number) {
 }
 
 // explore: given сценария — refs; вызов любой команды по имени
-function exploreSource(fixtures: Fixture[]) {
-  const given = fixtures.map(({ sc, raw }, i) => {
+export function exploreSource(fixtures: Fixture[]) {
+  const given = fixtures.map(({ sc, raw, also }, i) => {
     const type = ownerOf(ir, sc.when.command)!;
     const { code, vars } = commandSetup(sc, raw, type, q);
     const refs = Object.entries(vars).flatMap(([t, xs]) => xs.map(x => `{Aggregate:${q(t)}, ID:${x.v}.ID}`));
-    const rules = rulesGo(ir, sc.rules);
+    const rules = rulesGo(ir, sc.rules), more = also ? ensureGo(also, also, ownerOf(ir, also.when.command)!).split('\n').filter(l => l && !code.includes(l)).join('\n') : '';
     return `case ${i}:
       ${'rules' in ir && Object.keys(ir.rules ?? {}).length ? `h.svc.SetRules(testRules{${rules}})` : ''}
-      ${code}
+      ${code}${more}
       return []specrt.Ref{${refs.join(',')}}`;
   });
   const calls = Object.entries(ir.aggregates).flatMap(([, a]) => Object.entries(a.commands).map(([name, cmd]) => `case ${q(name)}:

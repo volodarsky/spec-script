@@ -1,5 +1,6 @@
 // Отчёты CLI прежнего выпуска и кандидата на одних входах (D4 плана 1.89): форма, а затем смысл — статусы, коды, решения, числа.
-//   node reports.mjs collect <каталог> <проект: examples/vetclinic | tools/lab>   — из каталога проекта, его установленным пакетом
+//   node reports.mjs collect <каталог> <проект: examples/vetclinic | tools/lab> [<cli> [<прежние>]]   — из каталога проекта, его установленным пакетом;
+//        с <прежние> замер команды сравнивается с их замером (explain --was): отчёт прежнего выпуска читается новым
 //   node reports.mjs compare <прежние> <новые> <прежний выпуск>                    — код 1, если отличие не объяснено в reports-expected.json
 // Новое поле — не отличие. Пропавшее поле, другой тип, другое значение — отличие. Тексты для человека контрактом не являются.
 import { execFile } from 'node:child_process';
@@ -16,6 +17,9 @@ export const IGNORED = [
   [/^report\.result\.run\.(id|args|revision|dirty|code|source\.copy)$/, 'сам прогон'],
   [/^report\.result\.(tools|model|scenariosHash)$/, 'отпечатки: с версией инструментов меняются'],
   [/^report\.result\.environment\.schema$/, 'имя базы прогона'],
+  [/^report\.result\.metrics\.(build\.(runs\[\d+\]|medianMs)|run\.memory\.runs\[\d+\]\.(objects|bytes))$/, 'замеры времени и памяти'],
+  [/^report\.result\.(cost|compared)\.(memory|time)\./, 'замеры времени и памяти'],
+  [/^report\.result\.(commit|cost\.run\.(specscript|commit))$/, 'коммит HEAD и версия инструментов: у выпусков разные'],
   [/\.(requests\[\d+\]\.path|repeat)$/, 'адрес и команда повтора'],
 ];
 // Целое в отчёте — по цифрам: 9007199254740993 и …992 после обычного разбора равны
@@ -47,9 +51,11 @@ export function judge(found, expected) {
 }
 
 // Один вопрос — один отчёт. since — с какого выпуска команда или флаг есть
-const PROJECT = { 'examples/vetclinic': { field: 'Invoice.paid', command: 'Visit.Complete', run: 'inv/pay-part' }, 'tools/lab': { field: 'Deal.status', command: 'Deal.CreateDeal', run: 'sim/factory-same-pool' } };
+const PROJECT = { 'examples/vetclinic': { field: 'Invoice.paid', command: 'Visit.Complete', run: 'inv/pay-part', cost: ['Invoice.Pay', 'inv/pay-part'] }, 'tools/lab': { field: 'Deal.status', command: 'Deal.CreateDeal', run: 'sim/factory-same-pool', cost: ['Deal.CreateDeal', 'sim/factory-same-pool'] } };
 const pair = (a, b, ...was) => ['routes', join(HERE, 'reports', a), join(HERE, 'reports', b), ...was.flatMap(w => ['--was', join(HERE, 'reports', w)])];
-export const reports = project => { const p = PROJECT[project]; return [
+export const reports = (project, was = '') => { const p = PROJECT[project], cost = ['explain', p.cost[0], '--scenario', p.cost[1], '--postgres', '--rounds', '3']; return [
+  // замеры — первыми и по одному: им мешают соседи, а второму нужен первый
+  { name: 'cost', args: cost, raw: true }, { name: 'cost-was', args: [...cost, '--was', was] }, { name: 'quality', args: ['quality', '--metrics'] },
   { name: 'check', args: ['check', '--strict'] }, { name: 'analyze', args: ['analyze', '--transactions'] }, { name: 'contexts', args: ['contexts'] }, { name: 'lint', args: ['lint'] },
   { name: 'coverage', args: ['coverage', '--mcdc'] }, { name: 'impact', args: ['impact', p.field] }, { name: 'explain', args: ['explain', p.command, '--checks'] },
   { name: 'diff', args: ['diff', '--base', 'HEAD'] }, { name: 'parity', args: ['parity', '--include-reads', '--cases', '4', '--seed', '27'] }, { name: 'e2e', args: ['e2e', '--http', '--scenario', p.run] },
@@ -57,18 +63,20 @@ export const reports = project => { const p = PROJECT[project]; return [
   { name: 'routes-upgrade', args: pair('sender-993.json', 'receiver-993.json', 'sender-992.json', 'receiver-992.json') }, { name: 'routes-units', args: pair('sender-rub.json', 'receiver-usd.json') },
 ]; };
 
-async function collect(dir, project, cli = resolve('node_modules/.bin/specscript')) {
+async function collect(dir, project, cli = resolve('node_modules/.bin/specscript'), before = dir) {
   const hash = createHash('sha256');
   mkdirSync(dir, { recursive: true });
   for (const f of readdirSync(join(HERE, 'reports')).sort()) hash.update(f).update(readFileSync(join(HERE, 'reports', f)));
   // модель и сценарии — исходники: снимок IR каждый выпуск строит сам
   for (const d of ['tsp', 'spec']) for (const f of readdirSync(d).sort()) hash.update(f).update(readFileSync(join(d, f)));
-  const queue = reports(project), one = async ({ name, args }) => {
+  const queue = reports(project, resolve(before, 'cost.raw')), one = async ({ name, args, raw }) => {
     const { code, stdout, stderr } = await new Promise(done => execFile(cli, [...args, '--json'], { encoding: 'utf8', maxBuffer: 1 << 28 }, (e, stdout, stderr) => done({ code: e ? e.code ?? 1 : 0, stdout, stderr })));
     let report; try { report = JSON.parse(stdout); } catch { /* команды или --json у выпуска ещё нет */ }
+    if (raw && report) writeFileSync(join(dir, `${name}.raw`), stdout);
     // текст отчёта — как напечатан: большие целые не округляем
     writeFileSync(join(dir, `${name}.json`), report ? `{"code":${code},"report":${stdout.trim()}}\n` : JSON.stringify({ code, unsupported: (stderr || stdout).trim().split('\n').slice(0, 2).join(' ') }) + '\n');
   };
+  for (const x of queue.splice(0, 2)) await one(x);
   await Promise.all([0, 1, 2].map(async () => { for (let x; (x = queue.shift());) await one(x); }));
   writeFileSync(join(dir, 'inputs.txt'), hash.digest('hex') + '\n');
 }

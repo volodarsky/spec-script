@@ -9,6 +9,7 @@
 //   specscript parity --all [--layers …] [--strict] [--json]  одни сценарии на всех исполнителях: память, Postgres, HTTP, Kafka
 //   specscript analyze [--json]  достижимость состояний и противоречия
 //   specscript explore [--scenario id] [--command Агрегат.Команда] [--seed S] [--budget N] [--depth N] [--go | --postgres] [--mutants [--only id,…] [--drafts каталог]] [--property "Агрегат: условие"… | --properties] [--save файл] [--replay файл] [--json]  поиск контрпримеров
+//   specscript explore --concurrency [--pair Агрегат.Команда,Агрегат.Команда]… [--budget N] [--save файл | --replay файл] [--json]  две команды одновременно на Postgres
 //   specscript e2e [--list] [--http] [--scenario id]… [--main ./cmd/имя] [--auth oidc] [--events] [--ui файл] [--merge отчёт]… [--tests режим] [--refusals] [--races] [--trace] [--replay отчёт] [--affected --base ревизия] [--strict] [--json] [--report-dir каталог]   сценарии через запущенный сервер и Postgres
 //   specscript play [--port N] [--no-open]   исследование в браузере: изменить вход действия и увидеть проверки, ветку, итог
 //   specscript lsp   языковой сервер: подсказки, переход и использования в условиях и сценариях (docs/editor.md)

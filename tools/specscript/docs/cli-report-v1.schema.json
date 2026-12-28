@@ -460,8 +460,19 @@
     {
       "if": { "properties": { "command": { "const": "explore" } } },
       "then": { "properties": { "result": {
-        "type": "object", "required": ["seed", "model", "tried", "findings", "skipped"],
+        "type": "object",
+        "if": { "type": "object", "required": ["schemaVersion"] },
+        "then": { "type": "object", "required": ["schemaVersion", "model", "tried", "conflicts"] },
+        "else": { "type": "object", "required": ["seed", "model", "tried", "findings", "skipped"] },
         "properties": {
+          "schemaVersion": { "const": 1 },
+          "conflicts": { "type": "array", "items": { "type": "object", "required": ["commands", "kind", "schedule", "before", "given", "steps", "from", "outcome", "serial", "path"], "properties": {
+            "commands": { "$ref": "#/definitions/strings" }, "kind": { "enum": ["not-serial", "failure"] }, "before": { "type": "string" }, "from": { "type": "string" }, "path": { "type": "string" },
+            "schedule": { "type": "object", "required": ["first", "pause"], "properties": { "first": { "enum": [0, 1] }, "pause": { "$ref": "#/definitions/count" } } },
+            "given": { "type": "object" }, "steps": { "type": "array", "minItems": 2, "maxItems": 2 }, "rules": { "type": "object" }, "outcome": { "$ref": "#/definitions/strings" }, "serial": { "type": "array" } } } },
+          "pairs": { "type": "array", "items": { "type": "object", "required": ["commands", "why", "status", "cases", "schedules", "blocked", "retries"], "properties": {
+            "commands": { "$ref": "#/definitions/strings" }, "why": { "type": "string" }, "status": { "enum": ["found", "clean", "unchecked"] }, "reason": { "type": "string" }, "cases": { "$ref": "#/definitions/count" },
+            "schedules": { "$ref": "#/definitions/count" }, "blocked": { "$ref": "#/definitions/count" }, "retries": { "$ref": "#/definitions/count" } } } },
           "seed": { "$ref": "#/definitions/count" }, "model": { "type": "string" }, "budget": { "$ref": "#/definitions/count" },
           "depth": { "$ref": "#/definitions/count" }, "scenarios": { "$ref": "#/definitions/count" }, "tried": { "$ref": "#/definitions/count" },
           "replay": { "type": "boolean" }, "reproduced": { "type": "boolean" },

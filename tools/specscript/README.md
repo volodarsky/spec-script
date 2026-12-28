@@ -95,6 +95,7 @@ specscript lsp                          # языковой сервер для �
 specscript play [--port N] [--no-open]   # исследование в браузере: изменить вход и увидеть проверки, ветку, итог
 specscript explore [--command А.К | --scenario id] [--seed S] [--budget N] [--depth N] [--json]  # поиск контрпримеров
     [--go | --postgres] [--mutants [--only id,…] [--drafts <каталог>]] [--save <файл>] [--replay <файл>]   #   с Go; для выживших мутаций
+specscript explore --concurrency [--pair А.К,Б.К]… [--budget N] [--save <файл> | --replay <файл>] [--json]   # две команды одновременно, на Postgres (docs/storage.md)
 specscript analyze [--transactions] [--json]  # достижимость состояний и противоречия
 specscript contexts [--json]                  # зависимости и границы бизнес-контекстов
 specscript routes [<проект | asyncapi.json>…] [--was <прежний>] [--json]   # дойдут ли события одного сервиса до команд другого (docs/events.md)
@@ -493,6 +494,7 @@ npx specscript explore --replay pay.json                 # повтор нахо
 npx specscript explore --command Invoice.Pay --postgres  # и сверка с Go: память и Postgres
 npx specscript explore --mutants                         # входы, отличающие выжившие мутации модели
 npx specscript explore --property "Bill: self.status != 'Sent' || work.status == 'Closed'"   # свойство нескольких видов
+npx specscript explore --concurrency                     # две команды одновременно: итог, которого по очереди не бывает (docs/storage.md)
 npx specscript explore --properties                      # согласованные свойства из spec/properties.yaml (их же проверяет verify)
 ```
 

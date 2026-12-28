@@ -721,6 +721,26 @@ export async function exploreMutants(report: Report, ir: IR, files: LoadedScenar
   return { findings, skipped, tried, scenarios, pending: [] as Pending[], seen: new Map<string, Finding>(), truncated: [] as string[], actions: 0, unsearched: [] as { scenario: string; command: string }[], spent: [] as Spent[], mutants, set: smallSet(drafts, irs), files: new Map(drafts.map((d, i) => [d.id, mark(irs[i].id) + d.filled])), text: (f: Finding) => findingText(ir, f, tz) };
 }
 
+// две команды одновременно (--concurrency): свои пары, состояния и расписания; отсюда — модель, симулятор и база
+async function raceMain(report: Report, o: Dict, dir: string) {
+  const other = Object.keys(o).filter(k => !['concurrency', 'pair', 'budget', 'save', 'replay', 'json', 'postgres'].includes(k));
+  if (other.length) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: `--concurrency: с --${other.join(', --')} не сочетается` });
+  if (o.replay && (o.pair || o.budget || o.save)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--replay задаёт пару, состояние и расписание' });
+  if (loadProfile().storage?.kind !== 'postgres') throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--concurrency требует storage.kind: postgres' });
+  const model = await compileModel(report, undefined, 'out/model.ir.json');
+  if (!model || report.summary.errors) return;
+  const ir = loadIR('out/model.ir.json'), stale = markProblem(parseIR(JSON.stringify(model.ir), 'текущая модель'));
+  if (stale) throw new InputError({ code: 'explore.snapshot', source: 'explore', severity: 'error', message: `${stale}; выполните specscript gen` });
+  const url = process.env.SPEC_PG_URL || execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/pg.sh'), { encoding: 'utf8' }).trim();
+  // исходы подряд: пусто — выполнена, код — отказ; нарушенная гарантия или ошибка вычисления — состояние не годится
+  const simulate = (sc: CommandScenario, steps: { command: string; args: Dict; role: string; as: string; at: string; on: string }[]) => {
+    const r = runSequence(ir, sc, undefined, steps.map(s => ({ command: s.command, args: s.args, actor: s.role, as: s.as || undefined, at: s.at, on: s.on || undefined, step: 0 }) as unknown as Move));
+    return r.guarantee || r.skipped ? undefined : r.outcome.map(x => (x === 'выполнена' ? '' : x.replace(/^отказ /, '')));
+  };
+  const { concurrency } = await import('./concurrency.ts');
+  return concurrency(report, o, { ir, hash: modelHash(ir), dir, simulate, hooks: hookPaths(ir), url });
+}
+
 async function main(report: Report, argv: string[], dir: string) {
   let o;
   try {
@@ -728,8 +748,10 @@ async function main(report: Report, argv: string[], dir: string) {
       json: { type: 'boolean' }, scenario: { type: 'string' }, command: { type: 'string' }, seed: { type: 'string' },
       budget: { type: 'string' }, depth: { type: 'string' }, save: { type: 'string' }, replay: { type: 'string' },
       go: { type: 'boolean' }, postgres: { type: 'boolean' }, mutants: { type: 'boolean' }, only: { type: 'string' }, drafts: { type: 'string' },
-      property: { type: 'string', multiple: true }, properties: { type: 'boolean' }, 'time-limit': { type: 'string' } } }));
+      property: { type: 'string', multiple: true }, properties: { type: 'boolean' }, 'time-limit': { type: 'string' }, concurrency: { type: 'boolean' }, pair: { type: 'string', multiple: true } } }));
   } catch (e) { throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: (e as Error).message }); }
+  if (o.concurrency) return raceMain(report, o, dir);
+  if (o.pair) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--pair — вместе с --concurrency' });
   if (o.only !== undefined && !o.mutants) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--only — вместе с --mutants' });
   if (o.drafts !== undefined && (!o.mutants || existsSync(o.drafts))) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: o.mutants ? `--drafts ${o.drafts}: уже есть — нужен новый каталог` : '--drafts — вместе с --mutants' });
   if (o.mutants && (o.go || o.postgres || o.replay)) throw new InputError({ code: 'cli.option', source: 'cli', severity: 'error', message: '--mutants — только модель (мутации Go — specscript mutate --go); повтор находки мутанта — explore --replay без --mutants' });
