@@ -42,7 +42,7 @@ test('e2e --tests postgres: исходная база цела, прогоны �
   const at = (db: string, user?: string) => { const u = new URL(admin); u.pathname = `/${db}`; if (user) { u.username = user; u.password = 'x'; } return String(u); };
   cpSync(VET, dir, { recursive: true, filter: p => !/\/(node_modules|web|html)(\/|$)/.test(p.slice(VET.length)) });
   symlinkSync(join(VET, 'node_modules'), join(dir, 'node_modules'), 'dir');
-  writeFileSync(join(dir, 'go/go.mod'), readFileSync(join(dir, 'go/go.mod'), 'utf8').replace('../../../tools/specscript/runtime', join(TOOLS, 'runtime')));
+  writeFileSync(join(dir, 'go/go.mod'), readFileSync(join(dir, 'go/go.mod'), 'utf8').replaceAll('../../../tools/specscript/runtime', join(TOOLS, 'runtime')));
   mkdirSync(join(dir, 'go/cmd/probe')); writeFileSync(join(dir, 'go/cmd/probe/main.go'), PROBE);
   const probe = join(dir, 'probe');
   execFileSync('go', ['build', '-o', probe, './cmd/probe'], { cwd: join(dir, 'go') });

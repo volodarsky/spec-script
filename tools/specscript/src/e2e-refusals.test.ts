@@ -19,7 +19,7 @@ function project(t: { after: (f: () => void) => void }) {
   cpSync(VET, dir, { recursive: true, filter: p => !/\/(node_modules|web|html)(\/|$)/.test(p.slice(VET.length)) });
   symlinkSync(join(VET, 'node_modules'), join(dir, 'node_modules'), 'dir');
   const change = (f: string, a: string, b: string) => { const p = join(dir, f), s = readFileSync(p, 'utf8'); assert.equal(s.split(a).length, 2, `${f}: ${a}`); writeFileSync(p, s.replace(a, () => b)); };
-  change('go/go.mod', '../../../tools/specscript/runtime', join(TOOLS, 'runtime'));
+  writeFileSync(join(dir, 'go/go.mod'), readFileSync(join(dir, 'go/go.mod'), 'utf8').replaceAll('../../../tools/specscript/runtime', join(TOOLS, 'runtime')));
   return { dir, change };
 }
 

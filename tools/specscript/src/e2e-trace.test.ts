@@ -21,7 +21,7 @@ test('e2e --trace: проверки местами — ответ, база и �
   cpSync(VET, dir, { recursive: true, filter: p => !/\/(node_modules|web|html)(\/|$)/.test(p.slice(VET.length)) });
   symlinkSync(join(VET, 'node_modules'), join(dir, 'node_modules'), 'dir');
   const mod = join(dir, 'go/go.mod');
-  writeFileSync(mod, readFileSync(mod, 'utf8').replace('../../../tools/specscript/runtime', join(TOOLS, 'runtime')));
+  writeFileSync(mod, readFileSync(mod, 'utf8').replaceAll('../../../tools/specscript/runtime', join(TOOLS, 'runtime')));
   const file = join(dir, 'go/domain/invoice/zz_commands.go'), src = readFileSync(file, 'utf8');
   const block = (at: string) => { const i = src.indexOf(`\t// ${at}: `); assert.ok(i > 0, at); return src.slice(i, src.indexOf('\n\t}\n', i) + 4); };
   const a = block('Invoice.Pay.@guard.NotClinicStaff'), b = block('Invoice.Pay.@guard.UseInsurancePayment');

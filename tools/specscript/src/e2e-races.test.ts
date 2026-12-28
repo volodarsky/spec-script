@@ -56,7 +56,7 @@ test('e2e --races: потерянное изменение при двух ус�
     assert.ok(from >= 0 && at >= 0, `${f}: ${within} … ${a}`);
     writeFileSync(p, s.slice(0, at) + b + s.slice(at + a.length));
   };
-  change('go/go.mod', 'specscript', '../../../tools/specscript/runtime', join(TOOLS, 'runtime'));
+  writeFileSync(join(dir, 'go/go.mod'), readFileSync(join(dir, 'go/go.mod'), 'utf8').replaceAll('../../../tools/specscript/runtime', join(TOOLS, 'runtime')));
   // счёт: ни блокировки, ни сверки версии — второй платёж затирает первый, а оба ответа 200
   change('go/pg/zz_invoice.go', ') load(', 'query += " FOR UPDATE"', 'query += ""');
   // …и прежние строки списков неизвестны: иначе вторая вставка платежа попала бы на занятый номер и получила отказ

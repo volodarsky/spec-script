@@ -57,7 +57,7 @@ function copy(t: TestContext) {
   const edit = (f: string, a: string, b: string) => { const p = join(dir, f), s = readFileSync(p, 'utf8'); assert.ok(s.includes(a), `${f}: ${a}`); writeFileSync(p, s.replace(a, () => b)); return () => writeFileSync(p, s); };
   const git = (...a: string[]) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@invalid', ...a], { cwd: dir }).status, 0);
   const e2e = (...a: string[]) => { const r = spawnSync(process.execPath, [bin, 'e2e', ...a, '--json'], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 28, env }); return { code: r.status, ...JSON.parse(r.stdout) }; };
-  edit('go/go.mod', '../../../tools/specscript/runtime', join(TOOLS, 'runtime')); edit('profile.yaml', 'html: true', 'html: false');
+  writeFileSync(join(dir, 'go/go.mod'), readFileSync(join(dir, 'go/go.mod'), 'utf8').replaceAll('../../../tools/specscript/runtime', join(TOOLS, 'runtime'))); edit('profile.yaml', 'html: true', 'html: false');
   const gen = () => { const r = spawnSync(process.execPath, [bin, 'gen'], { cwd: dir, encoding: 'utf8', env }); assert.equal(r.status, 0, r.stderr); };
   gen(); git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'база');
   return { dir, e2e, edit, git, gen };

@@ -101,7 +101,7 @@ test('e2e --tests и --merge: matrix.json; поломка в Go видна пр�
   symlinkSync(join(VET, 'node_modules'), join(dir, 'node_modules'), 'dir');
   writeFileSync(join(dir, '.gitignore'), 'node_modules\n');
   const change = (f: string, a: string, b: string) => { const p = join(dir, f), s = readFileSync(p, 'utf8'); assert.ok(s.includes(a), `${f}: ${a}`); writeFileSync(p, s.replace(a, () => b)); };
-  change('go/go.mod', '../../../tools/specscript/runtime', join(TOOLS, 'runtime'));
+  writeFileSync(join(dir, 'go/go.mod'), readFileSync(join(dir, 'go/go.mod'), 'utf8').replaceAll('../../../tools/specscript/runtime', join(TOOLS, 'runtime')));
   change('profile.yaml', 'html: true', 'html: false');
   for (const f of ['web/src/styles.css', 'web/book.css']) cpSync(join(VET, f), join(dir, f));   // стили книги
   const git = (...a: string[]) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@invalid', ...a], { cwd: dir }).status, 0);

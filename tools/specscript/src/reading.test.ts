@@ -51,8 +51,8 @@ test('опись страниц: id, явные якоря, заголовки, 
 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
-  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 302, 14], ['tools/lab', 'lab', 247, 2]] as const) {
+  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец); 1.94: + 22 (файлы к приёму)
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 324, 14], ['tools/lab', 'lab', 247, 2]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -175,7 +175,9 @@ test('книга: главы, разделы и страницы в авторс
       'sc-inv-revenue-admin',
       'sc-visit-pet-history-staff',
       // 1.53: мутация AppointmentsOfOwner.@filter:4 оказалась не эквивалентной
-      'sc-appt-of-owner-vet-at-desk']);
+      'sc-appt-of-owner-vet-at-desk',
+      // 1.94: файлы к приёму
+      'ch-visit-files', 'sc-visit-attach-file', 'sc-visit-attach-file-largest', 'sc-visit-attach-file-smallest', 'sc-visit-attach-file-too-large', 'sc-visit-attach-file-empty', 'sc-visit-attach-file-type', 'sc-visit-attach-file-tenth', 'sc-visit-attach-file-eleventh', 'sc-visit-attach-file-twice', 'sc-visit-attach-file-other-clinic', 'sc-visit-attach-file-completed', 'sc-visit-remove-file', 'sc-visit-remove-file-absent', 'sc-visit-remove-file-other-clinic', 'sc-visit-remove-file-completed', 'sc-visit-open-file-owner', 'sc-visit-open-file-other-owner', 'sc-visit-open-file-staff', 'sc-visit-open-file-nurse', 'sc-visit-open-file-manager', 'sc-visit-open-file-other-clinic', 'sc-visit-open-file-removed']);
     const now = [...b.chapters.flatMap(c => [c.anchor, ...c.sections.filter(s => s.pages.length).map(s => s.anchor)]).filter(x => !later.has(x)), ...b.pages.filter(p => !p.steps && !later.has(p.anchor)).map(p => p.anchor)];
     assert.deepEqual([...new Set(now)].sort(), old.filter(a => a !== 'содержание').sort());
     // главы — по имени файла (код символов), внутри — порядок файла; индекс — все страницы по разу
