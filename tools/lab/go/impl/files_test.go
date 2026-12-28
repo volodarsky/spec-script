@@ -13,6 +13,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -140,7 +141,7 @@ func TestPaperFile(t *testing.T) {
 	if a.code != 201 || a.Title != "договор" || a.Original.FileName != "договор.pdf" || a.Get("Location") != "/papers/"+a.ID || a.Get("ETag") == "" {
 		t.Fatal("создать:", a.code, a.body, a.Header)
 	}
-	if b := p.send("/papers", "7", "k1", `{"title":"договор"}`, "договор.pdf", contract); b.code != 201 || b.ID != a.ID {
+	if b := p.send("/papers", "7", "k1", `{ "title" : " договор " }`, "договор.pdf", contract); b.code != 201 || b.ID != a.ID {
 		t.Error("повтор создал другую запись:", b.code, b.body)
 	}
 	if b := p.send("/papers/"+a.ID+"/replace-original", "7", "k1", "", "договор.pdf", contract); b.code != 409 || b.Error != "UploadKeyTaken" {
@@ -191,7 +192,21 @@ func TestPaperFile(t *testing.T) {
 	}
 }
 
-// Файл заменили — прежний убирается из хранилища; под защитой — остаётся, а команда проходит.
+// expire — срок хранения вышел и в учёте, и у хранилища.
+func (p *papers) expire() {
+	p.t.Helper()
+	if _, err := p.up.DB.Exec(p.t.Context(), "UPDATE file_uploads SET keep_until = now() - interval '1 second', next_at = now()"); err != nil {
+		p.t.Fatal(err)
+	}
+	for _, o := range p.store.Objects() {
+		if err := p.store.Protect(p.t.Context(), o.Key, o.Version, time.Now().Add(-time.Second)); err != nil {
+			p.t.Fatal(err)
+		}
+	}
+	p.sweep()
+}
+
+// Файл заменили — через запись его больше не открыть, а из хранилища он уходит после срока хранения, даже если защиту ещё не ставили.
 func TestPaperReplace(t *testing.T) {
 	p := newPapers(t)
 	defer func() { _ = p.stop() }()
@@ -200,8 +215,8 @@ func TestPaperReplace(t *testing.T) {
 	if b := p.send(path, "7", "", "", "2.pdf", contract+" 2"); b.code != 200 || b.Original.FileName != "2.pdf" {
 		t.Fatal(b.code, b.body)
 	}
-	p.sweep() // первый убран, второй взят под защиту
-	p.stored("замена", 1)
+	p.sweep()
+	p.stored("оба под защитой", 2)
 	if b := p.do("GET", "/papers/"+a.ID+"/files/"+a.Original.FileID, "7", "", "", nil); b.code != 404 {
 		t.Error("прежний файл:", b.code)
 	}
@@ -209,7 +224,9 @@ func TestPaperReplace(t *testing.T) {
 		t.Fatal("замена защищённого:", b.code, b.body)
 	}
 	p.sweep()
-	p.stored("защищённый остался", 2)
+	p.stored("все три под защитой", 3)
+	p.expire()
+	p.stored("срок вышел: остался файл записи", 1)
 	if b := p.send(path, "7", "", `{"a":1}`, "3.pdf", contract); b.code != 400 {
 		t.Error("параметров у команды нет:", b.code, b.body)
 	}
@@ -237,7 +254,7 @@ func TestPaperServiceCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	bind := svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
-		return filert.Bind(ctx, pg.Tx(st), u.ID, u.Owner, u.Purpose, a.ID)
+		return p.up.Bind(ctx, pg.Tx(st), u.ID, u.Owner, u.Purpose, a.ID)
 	})
 	if _, err := svc.AddCopy(bind, domain.ActorSystem, a.ID, domain.AddCopyInput{FileID: u.ID, FileName: u.Name, ContentType: u.Type, Size: u.Size}); err != nil {
 		t.Fatal(err)
@@ -249,7 +266,81 @@ func TestPaperServiceCopy(t *testing.T) {
 		t.Fatal("подписать:", b.code, b.body)
 	}
 	p.sweep()
-	p.stored("копия убрана вместе с командой", 1)
+	p.stored("срок хранения идёт", 2)
+	p.expire()
+	p.stored("копия ушла после срока", 1)
+}
+
+func (p *papers) count(what, sql string, want int, args ...any) {
+	p.t.Helper()
+	var n int
+	if err := p.up.DB.QueryRow(p.t.Context(), sql, args...).Scan(&n); err != nil || n != want {
+		p.t.Errorf("%s: %d (%v), ждали %d", what, n, err, want)
+	}
+}
+
+// Повтор с тем же ключом: тот же запрос — прежний ответ, и команда второй раз не выполняется; другой запрос — 409.
+func TestPaperRepeat(t *testing.T) {
+	p := newPapers(t)
+	defer func() { _ = p.stop() }()
+	const done = "SELECT count(*) FROM journal WHERE outcome = 'ok' AND command = $1"
+	a := p.send("/papers", "7", "k1", `{"title":"договор"}`, "1.pdf", contract)
+	for _, c := range []struct{ what, path, input, name, data string }{
+		{"другие байты того же размера", "/papers", `{"title":"договор"}`, "1.pdf", strings.Replace(contract, "1.7", "1.6", 1)},
+		{"другое имя", "/papers", `{"title":"договор"}`, "2.pdf", contract},
+		{"другие параметры", "/papers", `{"title":"акт"}`, "1.pdf", contract},
+		{"другая команда", "/papers/" + a.ID + "/replace-original", "", "1.pdf", contract},
+	} {
+		if b := p.send(c.path, "7", "k1", c.input, c.name, c.data); b.code != 409 || b.Error != "UploadKeyTaken" {
+			t.Errorf("%s: %d %s", c.what, b.code, b.body)
+		}
+	}
+	if b := p.do("GET", "/papers/"+a.ID+"/files/"+a.Original.FileID, "7", "", "", nil); b.body != contract {
+		t.Error("прежний файл:", b.body)
+	}
+	if b := p.send("/papers", "8", "k1", `{"title":"договор"}`, "1.pdf", contract); b.code != 201 || b.ID == a.ID {
+		t.Error("тот же ключ у другого участника — другая операция:", b.code, b.body)
+	}
+	p.count("создано", done, 2, "AddPaper")
+	p.stored("после отказов", 2)
+
+	path := "/papers/" + a.ID + "/replace-original"
+	if b := p.send(path, "7", "k2", "", "2.pdf", contract+" 2"); b.code != 200 {
+		t.Fatal(b.code, b.body)
+	}
+	if b := p.send(path, "7", "k3", "", "3.pdf", contract+" 3"); b.code != 200 {
+		t.Fatal(b.code, b.body)
+	}
+	if b := p.do("POST", "/papers/"+a.ID+"/sign", "7", "", "application/json", strings.NewReader("{}")); b.code != 200 {
+		t.Fatal(b.code, b.body)
+	}
+	// файл k2 уже отвязан, а подписанному файл не заменить: повтор всё равно отвечает, чем кончилось
+	if b := p.send(path, "7", "k2", "", "2.pdf", contract+" 2"); b.code != 200 || b.Original.FileName != "3.pdf" {
+		t.Error("точный повтор:", b.code, b.body)
+	}
+	if b := p.send(path, "7", "k4", "", "4.pdf", contract); b.code != 422 {
+		t.Error("новая замена подписанного:", b.code, b.body)
+	}
+	p.count("замен", done, 2, "ReplaceOriginal")
+}
+
+// Клиент отправил запрос дважды разом: запись и файл — одни, ответ у обоих тот же.
+func TestPaperRace(t *testing.T) {
+	p := newPapers(t)
+	defer func() { _ = p.stop() }()
+	var wg sync.WaitGroup
+	got := make([]reply, 6)
+	for i := range got {
+		wg.Go(func() { got[i] = p.send("/papers", "7", "k1", `{"title":"договор"}`, "1.pdf", contract) })
+	}
+	wg.Wait()
+	for _, a := range got {
+		if a.code != 201 || a.ID != got[0].ID {
+			t.Error(a.code, a.body)
+		}
+	}
+	p.count("записей", "SELECT count(*) FROM paper", 1)
+	p.stored("одновременно", 1)
 }
 
 // У хранилища срок хранения, а сервису его не задали: иначе файлы остались бы без защиты молча.

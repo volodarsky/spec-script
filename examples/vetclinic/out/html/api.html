@@ -18096,7 +18096,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <details><summary>Сценарии · 11</summary><div class="case-links"><a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a><a href="scenarios.html#sc-visit-attach-file-largest">Файл ровно 20 МБ принимается</a><a href="scenarios.html#sc-visit-attach-file-smallest">Файл в один байт принимается</a><a href="scenarios.html#sc-visit-attach-file-too-large">Файл больше 20 МБ не приложить</a><a href="scenarios.html#sc-visit-attach-file-empty">Пустой файл не приложить</a><a href="scenarios.html#sc-visit-attach-file-type">Файл другого вида не приложить</a><a href="scenarios.html#sc-visit-attach-file-tenth">Десятый файл принимается</a><a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a><a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a><a href="scenarios.html#sc-visit-attach-file-other-clinic">Врач другого филиала файл не приложит</a><a href="scenarios.html#sc-visit-attach-file-completed">К завершённому приёму файл не приложить</a></div></details>
 
 <h3>Шаблон запроса</h3><pre>POST /api/v1/visits/{id}/attach-file</pre>
-<h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor-Role</code><small>Необязательно</small></td><td>string<small>header</small></td><td>от какой роли действует участник с несколькими ролями<br><code>Admin</code> · <code>Owner</code> · <code>Receptionist</code> · <code>Vet</code> · <code>Nurse</code> · <code>Manager</code></td></tr><tr><td><code>If-Match</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ETag из GET: выполнить, только если агрегат не менялся</td></tr><tr><td><code>Idempotency-Key</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ключ операции: повтор с тем же ключом и файлом второй файл не приложит</td></tr></tbody></table></div>
+<h3>Параметры</h3><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small>path</small></td><td>—</td></tr><tr><td><code>X-Actor-Role</code><small>Необязательно</small></td><td>string<small>header</small></td><td>от какой роли действует участник с несколькими ролями<br><code>Admin</code> · <code>Owner</code> · <code>Receptionist</code> · <code>Vet</code> · <code>Nurse</code> · <code>Manager</code></td></tr><tr><td><code>If-Match</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ETag из GET: выполнить, только если агрегат не менялся</td></tr><tr><td><code>Idempotency-Key</code><small>Необязательно</small></td><td>string<small>header</small></td><td>ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409</td></tr></tbody></table></div>
 <h3>Тело запроса</h3><p>Форма с файлом: остальные параметры (input) — раньше файла.</p><p><code>multipart/form-data</code> </p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>file</code><small>Обязательно</small></td><td>string · binary<small></small></td><td>файл с именем, до 20 МБ: application/pdf, image/jpeg, image/png</td></tr></tbody></table></div></details>
 <h3>Ответы</h3><details open><summary><b>200</b> &nbsp; Visit после команды</summary><p>Заголовки: <code>ETag</code></p><p><code>application/json</code> <a href="#s-visitview">VisitView</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>id</code><small>Обязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>status</code><small>Обязательно</small></td><td>string<small></small></td><td><code>InProgress</code> · <code>Completed</code></td></tr><tr><td><code>appointmentId</code><small>Обязательно</small></td><td>string<small></small></td><td>ID: Appointment</td></tr><tr><td><code>clinicId</code><small>Обязательно</small></td><td>string<small></small></td><td>ID: Clinic</td></tr><tr><td><code>petId</code><small>Обязательно</small></td><td>string<small></small></td><td>ID: Pet</td></tr><tr><td><code>ownerId</code><small>Обязательно</small></td><td>string<small></small></td><td>ID: Owner</td></tr><tr><td><code>vetId</code><small>Обязательно</small></td><td>string<small></small></td><td>ID: Staff</td></tr><tr><td><code>startedAt</code><small>Обязательно</small></td><td>string · date-time<small></small></td><td>—</td></tr><tr><td><code>examination</code><small>Обязательно</small></td><td>string | null<small></small></td><td>—</td></tr><tr><td><code>diagnosisCode</code><small>Обязательно</small></td><td>string | null<small></small></td><td>ID: Diagnosis</td></tr><tr><td><code>prescriptions</code><small>Обязательно</small></td><td><a href="#s-prescriptionview">PrescriptionView</a>[]<small></small></td><td>—</td></tr><tr><td><code>serviceCodes</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>vaccineCodes</code><small>Обязательно</small></td><td>string[]<small></small></td><td>—</td></tr><tr><td><code>files</code><small>Обязательно</small></td><td><a href="#s-visitfileview">VisitFileView</a>[]<small></small></td><td>—</td></tr><tr><td><code>completedAt</code><small>Обязательно</small></td><td>string | null · date-time<small></small></td><td>—</td></tr><tr><td><code>invoiceId</code><small>Обязательно</small></td><td>string | null<small></small></td><td>ID: Invoice</td></tr><tr><td><code>allowed</code><small>Обязательно</small></td><td>string[]<small></small></td><td>команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)<br>Только чтение<br><code>RecordExam</code> · <code>Prescribe</code> · <code>AddService</code> · <code>RemoveService</code> · <code>Vaccinate</code> · <code>AttachFile</code> · <code>RemoveFile</code> · <code>Complete</code></td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;id&quot;: &quot;string&quot;,
@@ -18156,6 +18156,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
   &quot;field&quot;: &quot;string&quot;,
   &quot;reason&quot;: &quot;string&quot;,
   &quot;detail&quot;: &quot;string&quot;
+}</pre></details></details><details><summary><b>408</b> &nbsp; файл передаётся слишком медленно</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
+  &quot;error&quot;: &quot;string&quot;,
+  &quot;field&quot;: &quot;string&quot;,
+  &quot;reason&quot;: &quot;string&quot;,
+  &quot;detail&quot;: &quot;string&quot;
 }</pre></details></details><details><summary><b>409</b> &nbsp; изменён одновременно другим запросом или ключ операции занят другим файлом</summary><p><code>application/json</code> <a href="#s-error">Error</a></p><details open><summary>Поля</summary><div class="table"><table><thead><tr><th>Название</th><th>Тип</th><th>Описание и ограничения</th></tr></thead><tbody><tr><td><code>error</code><small>Обязательно</small></td><td>string<small></small></td><td>код ошибки</td></tr><tr><td><code>field</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr><tr><td><code>reason</code><small>Необязательно</small></td><td>string<small></small></td><td>причина неверного запроса (400): по ней клиент показывает свой текст (specrt.Messages)</td></tr><tr><td><code>detail</code><small>Необязательно</small></td><td>string<small></small></td><td>—</td></tr></tbody></table></div></details><details><summary>Пример структуры JSON</summary><pre>{
   &quot;error&quot;: &quot;string&quot;,
   &quot;field&quot;: &quot;string&quot;,
@@ -18197,7 +18202,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
       &quot;application/pdf&quot;,
       &quot;image/jpeg&quot;,
       &quot;image/png&quot;
-    ]
+    ],
+    &quot;resource&quot;: &quot;files&quot;
   },
   &quot;parameters&quot;: [
     {
@@ -18239,7 +18245,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
       &quot;name&quot;: &quot;Idempotency-Key&quot;,
       &quot;in&quot;: &quot;header&quot;,
       &quot;required&quot;: false,
-      &quot;description&quot;: &quot;ключ операции: повтор с тем же ключом и файлом второй файл не приложит&quot;,
+      &quot;description&quot;: &quot;ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409&quot;,
       &quot;schema&quot;: {
         &quot;type&quot;: &quot;string&quot;
       }
@@ -18316,6 +18322,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
     },
     &quot;404&quot;: {
       &quot;description&quot;: &quot;не найден&quot;,
+      &quot;content&quot;: {
+        &quot;application/json&quot;: {
+          &quot;schema&quot;: {
+            &quot;$ref&quot;: &quot;#/components/schemas/Error&quot;
+          }
+        }
+      }
+    },
+    &quot;408&quot;: {
+      &quot;description&quot;: &quot;файл передаётся слишком медленно&quot;,
       &quot;content&quot;: {
         &quot;application/json&quot;: {
           &quot;schema&quot;: {
@@ -18796,6 +18812,10 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tr>
 <td>404</td>
 <td>не найден или не виден участнику; не найден связанный агрегат; не найден; нет записи, файла или права её видеть</td>
+</tr>
+<tr>
+<td>408</td>
+<td>файл передаётся слишком медленно</td>
 </tr>
 <tr>
 <td>409</td>
@@ -19851,10 +19871,10 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Кто:</strong> врач.</li>
 <li><strong>Вход:</strong> <a href="#auth"><code>staff</code></a>, <a href="#auth"><code>staffSession</code></a>, <a href="#auth"><code>dev</code></a>.</li>
 <li><strong>Параметры:</strong> <code>id</code> (в пути, строка).</li>
-<li><strong>Заголовки:</strong> <code>X-Actor-Role</code> (необязательный) — от какой роли действует участник с несколькими ролями; <code>If-Match</code> (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; <code>Idempotency-Key</code> (необязательный) — ключ операции: повтор с тем же ключом и файлом второй файл не приложит.</li>
+<li><strong>Заголовки:</strong> <code>X-Actor-Role</code> (необязательный) — от какой роли действует участник с несколькими ролями; <code>If-Match</code> (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; <code>Idempotency-Key</code> (необязательный) — ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409.</li>
 <li><strong>Тело:</strong> multipart/form-data — <code>file</code>: файл с именем, до 20 МБ: application/pdf, image/jpeg, image/png.</li>
 <li><strong>Ответ 200:</strong> Visit после команды — <a href="#s-visitview">VisitView</a>; заголовки <code>ETag</code>.</li>
-<li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">413</a> · <a href="#codes">415</a> · <a href="#codes">422</a> · <a href="#codes">503</a>.</li>
+<li><strong>Ошибки:</strong> <a href="#codes">400</a> · <a href="#codes">401</a> · <a href="#codes">403</a> · <a href="#codes">404</a> · <a href="#codes">408</a> · <a href="#codes">409</a> · <a href="#codes">412</a> · <a href="#codes">413</a> · <a href="#codes">415</a> · <a href="#codes">422</a> · <a href="#codes">503</a>.</li>
 <li><strong>Отказы по правилам (422):</strong> <a href="model.html#filealreadyattached">FileAlreadyAttached</a> <code>FileAlreadyAttached</code>, <a href="model.html#fileempty">FileEmpty</a> <code>FileEmpty</code>, <a href="model.html#filetoolarge">FileTooLarge</a> <code>FileTooLarge</code>, <a href="model.html#filetypenotallowed">FileTypeNotAllowed</a> <code>FileTypeNotAllowed</code>, <a href="model.html#notclinicvet">NotClinicVet</a> <code>NotClinicVet</code>, <a href="model.html#toomanyfiles">TooManyFiles</a> <code>TooManyFiles</code>, <a href="model.html#visitclosed">VisitClosed</a> <code>VisitClosed</code>.</li>
 </ul>
 <h3 id="ref-op-openvisitfile"><a id="8-12-get-visits-id-files-file-файл-приём"></a>8.12. GET <code>/visits/{id}/files/{file}</code> — Файл: Приём</h3>

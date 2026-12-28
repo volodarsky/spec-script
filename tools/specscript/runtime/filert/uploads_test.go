@@ -3,6 +3,7 @@ package filert
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"strings"
 	"sync"
@@ -358,7 +359,11 @@ func TestRelease(t *testing.T) {
 	b.sweep()
 	u, err = b.up.ByOp(b.ctx, "u1", "op2")
 	b.must(err)
-	b.want("под защитой", release(u.ID, "d3"), ErrLocked)
+	b.must(release(u.ID, "d3")) // ссылку убрать можно, файл — после срока
+	b.sweep()
+	if len(b.mem.Objects()) != 1 {
+		t.Error("файл под защитой удалён")
+	}
 }
 
 // Запись потеряла файл: ReleaseGone отвязывает только пропавшие. Под защитой и чужой журналу файл записи меняться не мешают.
@@ -403,4 +408,292 @@ func TestReleaseGone(t *testing.T) {
 		t.Error("файл под защитой удалён")
 	}
 	b.must(b.up.Check(b.ctx))
+}
+
+func (b *bench) release(id, ref string) error {
+	return pgx.BeginFunc(b.ctx, b.up.DB, func(tx pgx.Tx) error { return ReleaseGone(b.ctx, tx, ref, []string{id}, nil) })
+}
+
+func (b *bench) upload(op string) Upload {
+	b.t.Helper()
+	u, err := b.up.ByOp(b.ctx, "u1", op)
+	b.must(err)
+	return u
+}
+
+// later сдвигает сроки строки, будто прошло время.
+func (b *bench) later(d time.Duration) {
+	b.t.Helper()
+	_, err := b.up.DB.Exec(b.ctx, `UPDATE file_uploads SET keep_until = keep_until - $1::interval, bound_at = bound_at - $1::interval,
+  released_at = released_at - $1::interval, next_at = least(next_at - $1::interval, now())`, d)
+	b.must(err)
+}
+
+func (b *bench) state(op, want string, objects int) {
+	b.t.Helper()
+	b.sweep()
+	if u := b.upload(op); u.State != want || len(b.mem.Objects()) != objects {
+		b.t.Errorf("%s: %s, файлов %d; ждали %s и %d", op, u.State, len(b.mem.Objects()), want, objects)
+	}
+}
+
+// Срок хранения действует с привязки, чья бы команда и когда файл ни убрала; после срока отвязанный удаляется, нужный записи — остаётся.
+func TestKeep(t *testing.T) {
+	bound := func(b *bench) Upload {
+		b.must(b.load("op", "d1", ""))
+		return b.upload("op")
+	}
+	t.Run("отвязан до установки защиты", func(t *testing.T) {
+		b := setup(t)
+		u := bound(b)
+		b.must(b.release(u.ID, "d1"))
+		_, err := b.up.Of(b.ctx, "d1", u.ID)
+		b.want("доступ через запись закрыт сразу", err, ErrNoUpload)
+		b.state("op", Protected, 1)
+		if !b.mem.Protected(u.Key, u.Version) {
+			t.Error("защита не поставлена")
+		}
+		if left, err := b.up.Backlog(b.ctx); err != nil || left != (Backlog{}) {
+			t.Errorf("ждать конца срока — не отставание: %+v, %v", left, err)
+		}
+		b.later(time.Hour + time.Second)
+		b.must(b.mem.Protect(b.ctx, u.Key, u.Version, time.Now().Add(-time.Second))) // и у хранилища срок вышел
+		b.state("op", Removed, 0)
+	})
+	t.Run("отвязан под защитой; другой Keep после перезапуска срок не меняет", func(t *testing.T) {
+		b := setup(t)
+		u := bound(b)
+		b.state("op", Protected, 1)
+		until := *b.upload("op").KeepUntil
+		b.must(b.release(u.ID, "d1"))
+		b.must(b.release(u.ID, "d1"))
+		b.up.Keep = 0
+		b.state("op", Protected, 1)
+		b.up.Keep = time.Minute
+		b.state("op", Protected, 1)
+		if now := b.upload("op"); !now.KeepUntil.Equal(until) || !now.Released {
+			t.Errorf("срок изменился: %v → %v", until, now.KeepUntil)
+		}
+	})
+	t.Run("срок вышел, а файл записи нужен", func(t *testing.T) {
+		b := setup(t)
+		u := bound(b)
+		b.state("op", Protected, 1)
+		b.later(2 * time.Hour)
+		b.state("op", Protected, 1)
+		_, err := b.up.Of(b.ctx, "d1", u.ID)
+		b.must(err)
+	})
+	t.Run("отвязан, пока ставилась защита", func(t *testing.T) {
+		for _, lost := range []bool{false, true} { // и если ответ на неё потерян
+			b := setup(t)
+			u := bound(b)
+			b.mem.After = func(op, _ string) error {
+				if op != "Protect" {
+					return nil
+				}
+				b.mem.After = nil
+				b.must(b.release(u.ID, "d1"))
+				if lost {
+					return ErrUnknown
+				}
+				return nil
+			}
+			b.state("op", Protected, 1)
+			if !b.upload("op").Released {
+				t.Error("отвязка потеряна")
+			}
+		}
+	})
+	t.Run("попытки поставить защиту кончились", func(t *testing.T) {
+		b := setup(t)
+		b.up.Tries = 2
+		u := bound(b)
+		b.must(b.release(u.ID, "d1"))
+		b.mem.Before = func(op, _ string) error {
+			if op == "Protect" {
+				return ErrUnknown
+			}
+			return nil
+		}
+		b.state("op", Bound, 1)
+		if left, _ := b.up.Backlog(b.ctx); left.Stuck != 1 {
+			t.Errorf("не видно: %+v", left)
+		}
+		b.mem.Before = nil
+		b.must(b.up.Resume(b.ctx, u.ID))
+		b.state("op", Protected, 1)
+	})
+	t.Run("защиту не успели поставить до конца срока", func(t *testing.T) {
+		b := setup(t)
+		bound(b)
+		b.later(2 * time.Hour)
+		if _, err := b.up.Sweep(b.ctx); err == nil || !strings.Contains(err.Error(), "вышел раньше") {
+			t.Error("случай должен дойти до журнала:", err)
+		}
+		b.state("op", Protected, 1)
+	})
+	t.Run("откат команды не отвязывает", func(t *testing.T) {
+		b := setup(t)
+		u := bound(b)
+		b.want("откат", pgx.BeginFunc(b.ctx, b.up.DB, func(tx pgx.Tx) error {
+			return errors.Join(ReleaseGone(b.ctx, tx, "d1", []string{u.ID}, nil), errCrash)
+		}), errCrash)
+		_, err := b.up.Of(b.ctx, "d1", u.ID)
+		b.must(err)
+	})
+	t.Run("без срока", func(t *testing.T) {
+		b := setup(t)
+		b.up.Keep = 0
+		u := bound(b)
+		b.state("op", Bound, 1)
+		b.must(b.release(u.ID, "d1"))
+		b.state("op", Removed, 0)
+	})
+}
+
+// Uploads.Bind записывает срок в транзакции команды: уборщик с другой настройкой его не меняет. Второй раз операцию не привязать.
+func TestBindKeep(t *testing.T) {
+	b := setup(t)
+	b.want("сбой", b.load("op", "d1", "после записи файла"), errCrash)
+	u := b.upload("op")
+	bind := func() error {
+		return pgx.BeginFunc(b.ctx, b.up.DB, func(tx pgx.Tx) error { return b.up.Bind(b.ctx, tx, u.ID, "u1", "docs", "d1") })
+	}
+	b.must(bind())
+	b.want("повтор", bind(), ErrBound)
+	b.up.Keep = 0
+	b.state("op", Protected, 1)
+	if u = b.upload("op"); u.KeepUntil == nil || u.KeepUntil.Sub(*u.BoundAt) != time.Hour {
+		t.Errorf("срок: %v от %v", u.KeepUntil, u.BoundAt)
+	}
+}
+
+// Уборка удаляет только версию, которую положила сама загрузка: ни чужой файл под тем же ключом, ни такой же по байтам.
+func TestForeign(t *testing.T) {
+	alien := func(b *bench, key, body string) Object {
+		c, err := Describe(strings.NewReader(body), 100, "text/plain")
+		b.must(err)
+		o, err := b.mem.Put(b.ctx, key, strings.NewReader(body), c)
+		b.must(err)
+		return o
+	}
+	intact := func(b *bench, o Object, body string) {
+		b.t.Helper()
+		r, _, err := b.mem.Get(b.ctx, o.Key, o.Version)
+		b.must(err)
+		if data, _ := io.ReadAll(r); string(data) != body {
+			b.t.Errorf("чужой файл: %q", data)
+		}
+	}
+	for what, body := range map[string]string{"другой файл": "чужое", "те же байты": "файл"} {
+		t.Run(what, func(t *testing.T) {
+			b := setup(t)
+			o := alien(b, "legacy", body)
+			r := b.request("op")
+			r.Key = o.Key
+			u, err := b.up.Reserve(b.ctx, r)
+			b.must(err)
+			_, err = b.up.Send(b.ctx, u, strings.NewReader("файл"))
+			b.want("ключ занят", err, ErrExists)
+			b.expire()
+			b.sweep()
+			b.must(b.up.Resume(b.ctx, u.ID)) // и по просьбе человека — не удалит
+			b.state("op", Orphan, 1)
+			intact(b, o, body)
+			if left, err := b.up.Backlog(b.ctx); err != nil || left.Orphans != 1 {
+				t.Errorf("не видно: %+v, %v", left, err)
+			}
+		})
+	}
+	t.Run("ответ потерян, затем поверх положили чужое", func(t *testing.T) {
+		b := setup(t)
+		b.mem.After = func(op, _ string) error { b.mem.After = nil; return ErrUnknown }
+		b.want("ответ потерян", b.load("op", "d1", ""), ErrUnknown)
+		u := b.upload("op")
+		b.mem.objs[u.Key] = append(b.mem.objs[u.Key], memObject{Object: Object{Key: u.Key, Version: "чужая", Content: Content{Size: u.Size, SHA256: u.SHA256}}, data: []byte("файл")})
+		b.expire()
+		b.state("op", Orphan, 2)
+	})
+	t.Run("версия известна, но подмена случилась между поиском и удалением", func(t *testing.T) {
+		b := setup(t)
+		b.mem.After = func(op, _ string) error { b.mem.After = nil; return ErrUnknown }
+		b.want("ответ потерян", b.load("op", "d1", ""), ErrUnknown)
+		u := b.upload("op")
+		b.mem.Before = func(op, _ string) error {
+			if op == "Delete" {
+				b.mem.objs[u.Key] = append(b.mem.objs[u.Key], memObject{Object: Object{Key: u.Key, Version: "чужая"}, data: []byte("x")})
+			}
+			return nil
+		}
+		b.expire()
+		b.state("op", Removed, 1)
+		if b.mem.Objects()[0].Version != "чужая" {
+			t.Error("удалена чужая версия")
+		}
+	})
+	t.Run("хранилище без меток", func(t *testing.T) {
+		b := setup(t)
+		b.up.Store = plain{b.mem}
+		b.want("сбой", b.load("op", "d1", "после записи файла"), errCrash)
+		b.expire()
+		b.state("op", Orphan, 1)
+	})
+}
+
+// plain — свой адаптер проекта, который о метках не знает.
+type plain struct{ *Mem }
+
+func (p plain) Put(ctx context.Context, key string, r io.Reader, c Content) (Object, error) {
+	c.Mark = ""
+	return p.Mem.Put(ctx, key, r, c)
+}
+
+// Таблица 1.97 с её строками: чужое не присвоено, срок прежних привязок — от нынешнего Keep, отвязанное до защиты сначала защищается.
+func TestUpgrade(t *testing.T) {
+	b := setup(t)
+	for _, op := range []string{"key", "removing", "lost"} {
+		b.want(op, b.load(op, op, "после записи файла"), errCrash)
+	}
+	_, err := b.up.DB.Exec(b.ctx, `ALTER TABLE file_uploads DROP COLUMN owned, DROP COLUMN keep_until, DROP COLUMN released_at CASCADE, DROP COLUMN lease, DROP COLUMN input;
+UPDATE file_uploads SET key = 'реестр.xlsx' WHERE op = 'key';
+UPDATE file_uploads SET state = 'removing', bound_at = now(), ref = 'd' WHERE op = 'removing';
+UPDATE file_uploads SET state = 'reserved', version = '' WHERE op = 'lost'`)
+	b.must(err)
+	if err := b.up.Check(b.ctx); err == nil || !strings.Contains(err.Error(), "filert.Schema") {
+		t.Error("прежняя таблица:", err)
+	}
+	for range 2 {
+		_, err = b.up.DB.Exec(b.ctx, Schema)
+		b.must(err)
+	}
+	b.must(b.up.Check(b.ctx))
+	if !b.upload("removing").owned || b.upload("key").owned || b.upload("lost").owned {
+		t.Error("чья версия, решено неверно")
+	}
+	for i := range b.mem.objs { // метки до 1.98 не было
+		for j := range b.mem.objs[i] {
+			b.mem.objs[i][j].Mark = ""
+		}
+	}
+	b.expire()
+	b.state("removing", Protected, 3)
+	b.state("lost", Orphan, 3)
+}
+
+// Два уборщика: итог того, чья загрузка перешла к другому, не записывается.
+func TestStaleSweep(t *testing.T) {
+	b := setup(t)
+	b.up.Lease = time.Hour
+	b.must(b.load("op", "d1", ""))
+	b.mem.After = func(op, _ string) error {
+		b.mem.After = nil
+		_, err := b.up.DB.Exec(b.ctx, "UPDATE file_uploads SET lease = 'другой'")
+		return err
+	}
+	_, err := b.up.Sweep(b.ctx)
+	b.must(err)
+	if u := b.upload("op"); u.State != Bound {
+		t.Error("записан итог прежнего уборщика:", u.State)
+	}
 }

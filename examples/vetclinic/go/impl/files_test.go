@@ -218,3 +218,19 @@ func TestVisitFilesOff(t *testing.T) {
 		t.Error("приём:", a.code)
 	}
 }
+
+// Прежний ключ с другим файлом того же размера: раньше сервис отвечал 200 и молча терял второй анализ.
+func TestVisitFileConflict(t *testing.T) {
+	f := newClinicFiles(t)
+	a := f.attach("1001", "same", "a.pdf", analysis+" 1")
+	if a.code != 200 {
+		t.Fatal(a.code, a.body)
+	}
+	if b := f.attach("1001", "same", "a.pdf", analysis+" 2"); b.code != 409 || b.Error != "UploadKeyTaken" {
+		t.Error(b.code, b.body)
+	}
+	if b := f.do("GET", f.visit+"/files/"+a.Files[0].FileID, "Vet", "1001", "", "", nil); b.body != analysis+" 1" {
+		t.Error("первый файл:", b.code, b.body)
+	}
+	f.stored("отказ", 1)
+}

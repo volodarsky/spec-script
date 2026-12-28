@@ -60,11 +60,11 @@ func (m *Mem) Put(ctx context.Context, key string, r io.Reader, c Content) (o Ob
 		return Object{}, err
 	}
 	err = m.do(ctx, "Put", key, func() error {
-		if got, _ := Describe(bytes.NewReader(data), int64(len(data)), c.Type); got != c {
+		if got, _ := Describe(bytes.NewReader(data), int64(len(data)), c.Type); got.Size != c.Size || got.SHA256 != c.SHA256 {
 			return ErrIntegrity
 		}
 		if x, err := m.find(key, ""); err == nil {
-			if x.SHA256 != c.SHA256 {
+			if x.SHA256 != c.SHA256 || x.Mark != c.Mark {
 				return ErrExists
 			}
 			o = x.Object

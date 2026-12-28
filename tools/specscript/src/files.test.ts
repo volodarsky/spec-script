@@ -119,6 +119,9 @@ test('evolve: предел, виды и кто открывает — часть
     breaking: ['POST /d: файл — предел 100 → 50 байт', 'POST /d: файл — больше не принимаются a', 'GET /f: файл — больше не открывают Boss'], compatible: ['POST /d: файл — принимаются и c'] });
   assert.deepEqual(planApi(old, api(200, ['a', 'b'], ['Clerk', 'Boss', 'Owner'])), {
     breaking: [], compatible: ['POST /d: файл — предел 100 → 200 байт', 'GET /f: файл — открывают и Owner'] });
+  const stored = (resource?: string) => ({ paths: { '/d': { post: { 'x-file': { maxSize: 1, types: [], resource } } } } });
+  assert.match(planApi(stored('docs'), stored('scans')).breaking.join(), /хранилище docs → scans: прежние файлы остались в docs/);
+  assert.deepEqual(planApi(stored(), stored('scans')), { breaking: [], compatible: [] });   // снимок до 1.98: хранилище не записано
   assert.match(planApi(api(0, [], [], true), old).breaking.join(), /теперь приходит вместе с запросом/);
 });
 

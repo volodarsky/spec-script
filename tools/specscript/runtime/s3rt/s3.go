@@ -182,6 +182,9 @@ func (s *Store) Put(ctx context.Context, key string, r io.Reader, c filert.Conte
 	}
 	opts := minio.PutObjectOptions{ContentType: c.Type, DisableMultipart: true,
 		UserMetadata: map[string]string{"x-amz-checksum-sha256": base64.StdEncoding.EncodeToString(sum)}}
+	if c.Mark != "" {
+		opts.UserMetadata[markKey] = c.Mark
+	}
 	opts.SetMatchETagExcept("*") // только под свободный ключ
 	info, err := s.client.PutObject(ctx, s.c.Bucket, key, r, c.Size, opts)
 	if err == nil {
@@ -196,7 +199,7 @@ func (s *Store) Put(ctx context.Context, key string, r io.Reader, c filert.Conte
 	if statErr != nil {
 		return filert.Object{}, statErr
 	}
-	if have.Size != c.Size || have.SHA256 != c.SHA256 {
+	if have.Size != c.Size || have.SHA256 != c.SHA256 || have.Mark != c.Mark {
 		return filert.Object{}, fmt.Errorf("s3: сохранить %s: %w", key, err)
 	}
 	return have, nil
@@ -210,8 +213,11 @@ func (s *Store) Stat(ctx context.Context, key, version string) (filert.Object, e
 	return object(key, info), nil
 }
 
+// markKey — метка загрузки (filert.Content.Mark) в сведениях о файле: x-amz-meta-specscript-upload.
+const markKey = "Specscript-Upload"
+
 func object(key string, info minio.ObjectInfo) filert.Object {
-	o := filert.Object{Key: key, Version: info.VersionID, Content: filert.Content{Size: info.Size, Type: info.ContentType}}
+	o := filert.Object{Key: key, Version: info.VersionID, Content: filert.Content{Size: info.Size, Type: info.ContentType, Mark: info.UserMetadata[markKey]}}
 	if b, err := base64.StdEncoding.DecodeString(info.ChecksumSHA256); err == nil && len(b) == 32 { // у составных файлов — сумма сумм, не наша
 		o.SHA256 = hex.EncodeToString(b)
 	}

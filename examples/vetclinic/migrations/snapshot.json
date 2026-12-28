@@ -1,7 +1,7 @@
 {
   "_comment": "Состояние модели после последней миграции. Пишет specscript evolve --write.",
   "format": 1,
-  "migration": 12,
+  "migration": 13,
   "rel": {
     "tables": [
       {
@@ -14579,7 +14579,8 @@
               "application/pdf",
               "image/jpeg",
               "image/png"
-            ]
+            ],
+            "resource": "files"
           },
           "parameters": [
             {
@@ -14621,7 +14622,7 @@
               "name": "Idempotency-Key",
               "in": "header",
               "required": false,
-              "description": "ключ операции: повтор с тем же ключом и файлом второй файл не приложит",
+              "description": "ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409",
               "schema": {
                 "type": "string"
               }
@@ -14698,6 +14699,16 @@
             },
             "404": {
               "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "408": {
+              "description": "файл передаётся слишком медленно",
               "content": {
                 "application/json": {
                   "schema": {

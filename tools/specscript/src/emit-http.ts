@@ -401,7 +401,7 @@ for (const [agg, b] of Object.entries(routes.bases)) if (readable(agg)) h += `\t
 for (const r of routes.views) h += `\tmux.HandleFunc(${q(`GET ${BASE}${r.path}`)}, c.limited(view${r.view}(svc, c)))\n`;
 for (const r of routes.views.filter(r => ir.aggregates[r.agg].views[r.view].count)) h += `\tmux.HandleFunc(${q(`GET ${BASE}${r.path}/count`)}, c.limited(view${r.view}Count(svc, c)))\n`;
 for (const r of routes.commands) h += `\tmux.HandleFunc(${q(`POST ${BASE}${r.path}`)}, c.limited(cmd${r.cmd}(svc, c)))\n`;
-// без общего срока: передача файла — дольше; срок действует на сами команды (config.brief)
+// без общего срока: передача файла — дольше; срок действует на сами команды (filert.Attach.Timeout)
 for (const r of routes.files) h += `\tmux.HandleFunc(${q(`POST ${BASE}${r.path}`)}, cmd${r.cmd}(svc, c))\n`;
 for (const o of FILES?.opens ?? []) h += `\tmux.HandleFunc(${q(`GET ${BASE}${o.path}`)}, file${o.agg}(svc, c))\n`;
 if (NOTIFY) h += `\tmux.HandleFunc(${q(`GET ${BASE}${NOTES_PATH}`)}, c.limited(listNotifications(svc, c)))\n`;
@@ -702,10 +702,10 @@ for (const r of routes.files) {
   paths[r.path] = { post: {
     operationId: lower(r.cmd), summary: `${r.cmd}: ${r.factory ? `создаёт ${r.agg}` : c.from.join(', ')}`,
     description: `${docOf ? docOf + ' ' : ''}Кто может: ${c.actors.filter((x: string) => x !== SYSTEM).join(', ')}. Файл — до ${megabytes(take.max)}: ${types}. Вид — по содержимому.`,
-    'x-file': { maxSize: take.max, types: take.types },
+    'x-file': { maxSize: take.max, types: take.types, resource: take.resource },
     parameters: [...(r.factory ? [] : [idParam]), ...actorParams,
       ...(r.factory ? [] : [{ name: 'If-Match', in: 'header', required: false, description: 'ETag из GET: выполнить, только если агрегат не менялся', schema: { type: 'string' } }]),
-      { name: 'Idempotency-Key', in: 'header', required: false, description: 'ключ операции: повтор с тем же ключом и файлом второй файл не приложит', schema: { type: 'string' } }],
+      { name: 'Idempotency-Key', in: 'header', required: false, description: 'ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409', schema: { type: 'string' } }],
     requestBody: { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required: [...(needed ? ['input'] : []), 'file'], properties: {
       ...(input ? { input: { ...ref(`${r.cmd}Request`), description: 'остальные параметры команды (JSON) — поле формы раньше файла' } } : {}),
       file: { type: 'string', format: 'binary', description: `файл с именем, до ${megabytes(take.max)}: ${types}` } } },
@@ -714,7 +714,7 @@ for (const r of routes.files) {
       ...(r.factory ? { 201: { ...ok(r.agg, `создан ${r.agg}`), headers: { ...etag, Location: { schema: { type: 'string' } } } } } : { 200: ok(r.agg, `${r.agg} после команды`) }),
       400: err('в форме нет файла или параметры неверны'), 401: err('нет участника'), 403: err('команда не разрешена участнику'),
       404: err('не найден'), 409: err('изменён одновременно другим запросом или ключ операции занят другим файлом'), ...(r.factory ? {} : { 412: err('If-Match не совпал с версией') }),
-      413: err('файл больше допустимого'), 415: err('содержимое не того вида'), 422: err('отказ по правилу модели', model), 503: err('хранилище файлов недоступно'),
+      408: err('файл передаётся слишком медленно'), 413: err('файл больше допустимого'), 415: err('содержимое не того вида'), 422: err('отказ по правилу модели', model), 503: err('хранилище файлов недоступно'),
     },
   } };
 }
@@ -882,112 +882,6 @@ func WithFiles(up *filert.Uploads) Option { return func(c *config) { c.files = u
 // WithFileCheck — своя проверка содержимого файлов.
 func WithFileCheck(f FileCheck) Option { return func(c *config) { c.verify = f } }
 
-// brief — срок обращения к базе внутри запроса с файлом.
-func (c config) brief(ctx context.Context) (context.Context, context.CancelFunc) {
-	if c.timeout <= 0 {
-		return ctx, func() {}
-	}
-	return context.WithTimeout(ctx, c.timeout)
-}
-
-var errTrial = errors.New("проба: команда откатывается")
-
-// fileRequest — команда, которая принимает файл: что принять и как её выполнить.
-type fileRequest struct {
-	command, purpose string
-	id               string // запись; у создающей команды — пусто
-	max              int64
-	types            map[string]string
-	exact            bool // правила команды смотрят на вид или размер: проба — когда файл уже принят
-	input            func(data []byte) error
-	// run выполняет команду с файлом u; within — в её транзакции
-	run func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error)
-}
-
-// attach принимает файл и выполняет с ним команду; ответ — id записи. Повтор по Idempotency-Key выполненный запрос не повторяет.
-// Права, состояние и правила проверяет проба — команда, которую откатывают: отказ не доводит файл до хранилища.
-func (c config) attach(r *http.Request, actor domain.Actor, f fileRequest) (string, error) {
-	if c.files == nil {
-		return "", filert.ErrUnavailable
-	}
-	owner, op := string(actor.Role)+":"+actor.ID, r.Header.Get("Idempotency-Key")
-	if op == "" {
-		op = specrt.UUIDs{}.New("Upload", "")
-	} else if u, err := c.files.ByOp(r.Context(), owner, op); err == nil && u.Ref != "" && u.Purpose == f.purpose {
-		return u.Ref, nil
-	} else if err != nil && !errors.Is(err, filert.ErrNoUpload) {
-		return "", err
-	}
-	done := "" // запрос с этим ключом уже выполнен (журнал действий)
-	try := func(u filert.Upload) error {
-		ctx, cancel := c.brief(r.Context())
-		defer cancel()
-		u.ID = "?"
-		out, err := f.run(ctx, u, func(context.Context, domain.Store, *specrt.Outcome) error { return errTrial })
-		if errors.Is(err, errTrial) {
-			return nil
-		}
-		if err == nil {
-			if done = f.id; done == "" && len(out.Created) > 0 {
-				done = out.Created[0].ID
-			}
-			return errTrial
-		}
-		return err
-	}
-	a := filert.Accept{Op: op, Owner: owner, Purpose: f.purpose, Max: f.max, Types: f.types}
-	a.Begin = func(input []byte, name string) error {
-		if err := f.input(input); err != nil || f.exact {
-			return err
-		}
-		for kind := range f.types {
-			return try(filert.Upload{Name: name, Object: filert.Object{Content: filert.Content{Type: kind, Size: 1}}})
-		}
-		return nil
-	}
-	if f.exact {
-		a.Ready = try
-	}
-	if c.verify != nil {
-		a.Verify = func(x io.ReadSeeker) error { return c.verify(r.Context(), f.command, x) }
-	}
-	u, err := c.files.Receive(r, a)
-	if done != "" {
-		return done, nil
-	}
-	if err != nil {
-		return "", err
-	}
-	if u.Ref != "" { // такой же запрос выполнился одновременно с этим
-		return u.Ref, nil
-	}
-	ctx, cancel := c.brief(r.Context())
-	defer cancel()
-	id := f.id
-	_, err = f.run(ctx, u, func(ctx context.Context, st domain.Store, out *specrt.Outcome) error {
-		if f.id == "" {
-			id = out.Created[0].ID
-		}
-		return filert.Bind(ctx, pg.Tx(st), u.ID, u.Owner, f.purpose, id)
-	})
-	return id, err
-}
-
-// sendFile отдаёт файл записи: только тот, что в ней есть и к ней привязан. Права проверены — запись участник видит.
-func (c config) sendFile(w http.ResponseWriter, r *http.Request, id, file string, has []string) error {
-	if !slices.Contains(has, file) {
-		return specrt.ErrNotFound
-	}
-	if c.files == nil {
-		return filert.ErrUnavailable
-	}
-	u, err := c.files.Of(r.Context(), id, file)
-	if err != nil {
-		return err
-	}
-	return filert.Serve(w, r, c.files.Store, u)
-}
-
 `;
 }
 
@@ -1002,13 +896,15 @@ function fileCommand(r: CmdRoute): string {
     `\t\tactor, err := c.who(r, ${roleList(c.actors)})\n\t\t${fail}` +
     (r.factory ? '' : `\t\topts, err := specrt.IfMatch(r)\n\t\t${fail}\t\tid := r.PathValue("id")\n`) +
     `\t\tvar in domain.${r.cmd}Input\n` +
-    `\t\t${r.factory ? 'id, err := ' : '_, err = '}c.attach(r, actor, fileRequest{command: ${q(r.cmd)}, purpose: ${purpose}, ${r.factory ? '' : 'id: id, '}max: ${take.max}, types: map[string]string{${types}},${exact ? ' exact: true,' : ''}\n` +
-    `\t\t\tinput: func(data []byte) (err error) {\n` + (input
-      ? `\t\t\t\tvar req ${r.cmd}Request\n\t\t\t\tif err := specrt.DecodeBytes(data, &req); err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n\t\t\t\tin, err = req.input()\n\t\t\t\treturn err\n`
-      : `\t\t\t\tif len(data) > 0 {\n\t\t\t\t\treturn specrt.Invalid("input", "unknownParam")\n\t\t\t\t}\n\t\t\t\treturn nil\n`) + `\t\t\t},\n` +
-    `\t\t\trun: func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error) {\n` +
-    `\t\t\t\tin.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size\n` +
-    `\t\t\t\treturn svc.${r.cmd}(svc.WithinCommand(ctx, within), actor, ${r.factory ? 'in' : 'id, in, opts...'})\n\t\t\t}})\n\t\t${fail}` +
+    `\t\ta := filert.Attach{Owner: string(actor.Role) + ":" + actor.ID, Purpose: ${purpose}, Max: ${take.max}, Types: map[string]string{${types}},${exact ? ' Exact: true,' : ''} Timeout: c.timeout}\n` +
+    `\t\tif c.verify != nil {\n\t\t\ta.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), ${q(r.cmd)}, f) }\n\t\t}\n` +
+    `\t\ta.Input = func(data []byte) (err error) {\n` + (input
+      ? `\t\t\tvar req ${r.cmd}Request\n\t\t\tif err := specrt.DecodeBytes(data, &req); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tin, err = req.input()\n\t\t\treturn err\n`
+      : `\t\t\tif len(data) > 0 {\n\t\t\t\treturn specrt.Invalid("input", "unknownParam")\n\t\t\t}\n\t\t\treturn nil\n`) + `\t\t}\n` +
+    `\t\ta.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {\n` +
+    `\t\t\tin.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size\n` +
+    `\t\t\t_, err := svc.${r.cmd}(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, ${r.factory ? 'out' : '_'} *specrt.Outcome) error {\n\t\t\t\treturn within(ctx, pg.Tx(st), ${r.factory ? 'out.Created[0].ID' : 'id'})\n\t\t\t}), actor, ${r.factory ? 'in' : 'id, in, opts...'})\n\t\t\treturn err\n\t\t}\n` +
+    `\t\t${r.factory ? 'id, err := ' : '_, err = '}c.files.Attach(w, r, a)\n\t\t${fail}` +
     reply(r.agg, 'id', 'x', '\t\t').read +
     (r.factory ? `\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.agg] + '/')}+id)\n` : '') +
     `\t\twrite${r.agg}(w, ${W}http.Status${r.factory ? 'Created' : 'OK'}, ${reply(r.agg, 'id', 'x', '\t\t').arg})\n\t}\n}\n\n`;
@@ -1019,11 +915,11 @@ function fileOpen(o: { agg: string; path: string; view?: string }): string {
   return `// file${o.agg}: GET ${o.path} — ${v ? `кому файл открыть, решает представление ${o.view}` : 'открывает тот, кто может прочитать запись'}; нет права, записи или файла — 404.\n` +
     `func file${o.agg}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +
     `\t\tactor, err := c.who(r, ${v ? roleList(v.actors) : readRoles(o.agg).map((x: string) => `domain.Role${x}`).join(', ')})\n\t\t${fail}` +
-    `\t\tid, file := r.PathValue("id"), r.PathValue("file")\n\t\tctx, cancel := c.brief(r.Context())\n\t\tdefer cancel()\n` +
+    `\t\tid, file := r.PathValue("id"), r.PathValue("file")\n\t\tctx, cancel := r.Context(), context.CancelFunc(func() {})\n\t\tif c.timeout > 0 {\n\t\t\tctx, cancel = context.WithTimeout(ctx, c.timeout)\n\t\t}\n\t\tdefer cancel()\n` +
     (v ? `\t\txs, err := svc.${o.view}(ctx, actor, domain.${o.view}Input{${idName}: id, ${fileName}: file})\n\t\t${fail}` +
       `\t\tvar has []string\n\t\tfor _, x := range xs {\n\t\t\tif x.ID == id {\n\t\t\t\thas = x.FileIDs()\n\t\t\t}\n\t\t}\n`
       : `\t\tx, err := svc.Read${o.agg}(ctx, actor, id)\n\t\t${fail}\t\thas := x.FileIDs()\n`) +
-    `\t\tif err := c.sendFile(w, r, id, file, has); err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t}\n\t}\n}\n\n`;
+    `\t\tif err := c.files.ServeFile(w, r, id, file, has); err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t}\n\t}\n}\n\n`;
 }
 
 // ---------- запись ----------
@@ -1035,6 +931,6 @@ mkdirSync(DIR, { recursive: true });
 for (const f of readdirSync(DIR)) if (f.startsWith('zz_')) rmSync(`${DIR}/${f}`);
 const written = writeGo(Object.fromEntries(Object.entries(files).map(([f, b]) => [`${DIR}/${f}`, b])), HEADER, {
   split: splitByAggregate(ir, ['zz_dto.go', 'zz_http.go']),
-  known: { io: 'io', filert: `${RUNTIME}/filert`, pg: `${PROJECT.module}/pg`, bytes: 'bytes', json: 'encoding/json', errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
+  known: { io: 'io', pgx: 'github.com/jackc/pgx/v5', filert: `${RUNTIME}/filert`, pg: `${PROJECT.module}/pg`, bytes: 'bytes', json: 'encoding/json', errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
 writeFileSync(`${DIR}/zz_openapi.json`, openapi);
 console.log(`Записано: ${[...written, `${DIR}/zz_openapi.json`].join(', ')}`);

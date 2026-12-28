@@ -95,21 +95,48 @@ function comparable(ir: IR) {
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
+// Какой элемент прежнего списка каким стал: порядок сохраняется, неизменённые находят друг друга, даже если список сдвинулся.
+// Остальные — по сходству; правила уведомлений разных событий — разные правила. undefined — элемент убран или добавлен.
+export function alignLists(a: unknown[], b: unknown[]): [number | undefined, number | undefined][] {
+  const alike = (x: unknown, y: unknown): number => {
+    if (isDeepStrictEqual(x, y)) return 10;
+    if (!object(x) || !object(y)) return 0.01;
+    if (x.event !== y.event) return -1;
+    const keys = [...new Set([...Object.keys(x), ...Object.keys(y)])];
+    return 0.01 + keys.filter(k => isDeepStrictEqual(x[k], y[k])).length / keys.length;
+  };
+  const score = a.map(x => b.map(y => alike(x, y)));
+  const best = Array.from({ length: a.length + 1 }, () => Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+    best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], score[i][j] + best[i + 1][j + 1]);
+  const out: [number | undefined, number | undefined][] = [];
+  let i = 0, j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && score[i][j] >= 0 && best[i][j] === score[i][j] + best[i + 1][j + 1]) out.push([i++, j++]);
+    else if (i < a.length && (j === b.length || best[i][j] === best[i + 1][j])) out.push([i++, undefined]);
+    else out.push([undefined, j++]);
+  }
+  return out;
+}
+
 export function planDiff(before: IR, after: IR) {
   const changes: Change[] = [];
   const original = (ir: IR, parts: string[]) => parts.reduce<unknown>((x, key) =>
     object(x) ? x[key] : Array.isArray(x) ? x[Number(key)] : undefined, ir);
-  function compare(a: unknown, b: unknown, parts: string[]) {
+  // was — путь в прежней модели: номер элемента списка в ней может быть другим
+  function compare(a: unknown, b: unknown, parts: string[], was = parts) {
     if (isDeepStrictEqual(a, b)) return;
     if (object(a) && object(b)) {
       for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
         if (!parts.length && ['_comment', 'exprSrc'].includes(key)) continue;
-        compare(a[key], b[key], [...parts, key]);
+        compare(a[key], b[key], [...parts, key], [...was, key]);
       }
       return;
     }
     if (Array.isArray(a) && Array.isArray(b)) {
-      for (let i = 0; i < Math.max(a.length, b.length); i++) compare(a[i], b[i], [...parts, String(i)]);
+      // у проверок, веток и событий команды порядок — часть поведения: список той же длины сравнивается по местам
+      const pairs = a.length !== b.length || ['notify', 'unnotify'].includes(parts[0]) ? alignLists(a, b) : a.map((_, i) => [i, i] as const);
+      for (const [i, j] of pairs) compare(i === undefined ? undefined : a[i], j === undefined ? undefined : b[j], [...parts, String(j ?? i)], [...was, String(i ?? j)]);
       return;
     }
     const [root, type, group, name, section, index, effect, field] = parts;
@@ -127,7 +154,7 @@ export function planDiff(before: IR, after: IR) {
       if (effect === 'creates' && source.creates?.[Number(field)]) location = source.creates[Number(field)];
     }
     changes.push({ category, path: parts.join('.'), kind: a === undefined ? 'added' : b === undefined ? 'removed' : 'changed',
-      before: original(before, parts), after: original(after, parts), command, location });
+      before: a === undefined ? undefined : original(before, was), after: b === undefined ? undefined : original(after, parts), command, location });
   }
   compare(comparable(before), comparable(after), []);
   return changes;

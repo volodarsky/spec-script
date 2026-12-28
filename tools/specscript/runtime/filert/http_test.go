@@ -3,13 +3,16 @@ package filert
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -175,6 +178,71 @@ func TestHTTPStatus(t *testing.T) {
 	for err, want := range map[error]int{ErrTooLarge: 413, ErrType: 415, ErrOpTaken: 409, ErrExpired: 409, ErrNoUpload: 404, ErrUnknown: 503, ErrNotFound: 500, ErrDenied: 500} {
 		if got, _ := specrt.Status(errors.Join(errors.New("место"), err)); got != want {
 			t.Errorf("%v: %d, ждали %d", err, got, want)
+		}
+	}
+}
+
+// Замолчавший клиент получает 408, оборвавший — не ошибка сервиса; файл и запись учёта не остаются.
+func TestSlow(t *testing.T) {
+	b := setup(t)
+	got := make(chan error, 1)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, err := b.up.Receive(r, Accept{Op: "op", Owner: "u1", Purpose: "docs", Max: 1000, Types: map[string]string{"application/pdf": ""}, Writer: w, idle: 100 * time.Millisecond})
+		if err != nil {
+			specrt.WriteError(w, err)
+		} else { // после приёма срок снят: команда может идти дольше
+			time.Sleep(250 * time.Millisecond)
+			err = r.Context().Err()
+		}
+		got <- err
+	}))
+	t.Cleanup(s.Close)
+	form := "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.pdf\"\r\n\r\n%PDF-1"
+	for what, c := range map[string]struct {
+		body string
+		hang bool
+		want error
+	}{"замолчал": {form, true, ErrSlow}, "оборвал": {form, false, ErrCut}, "дошло": {form + "\r\n--b--\r\n", true, nil}} {
+		conn, err := net.Dial("tcp", strings.TrimPrefix(s.URL, "http://"))
+		b.must(err)
+		size := len(c.body)
+		if c.want != nil {
+			size += 100
+		}
+		_, err = fmt.Fprintf(conn, "POST / HTTP/1.1\r\nHost: x\r\nContent-Type: multipart/form-data; boundary=b\r\nContent-Length: %d\r\n\r\n%s", size, c.body)
+		b.must(err)
+		if !c.hang {
+			_ = conn.Close()
+		}
+		select {
+		case err := <-got:
+			if !errors.Is(err, c.want) {
+				t.Errorf("%s: %v", what, err)
+			}
+		case <-time.After(5 * time.Second):
+			_ = conn.Close() // иначе сервер теста не остановить
+			t.Fatal(what, ": соединение без срока")
+		}
+		if c.want == ErrSlow {
+			if code, name := specrt.Status(ErrSlow); code != http.StatusRequestTimeout || name != "UploadTimeout" {
+				t.Error(code, name)
+			}
+		}
+		_ = conn.Close()
+	}
+	b.check("из трёх дошёл один", 0, 1)
+}
+
+func TestFingerprint(t *testing.T) {
+	same := Fingerprint([]byte(`{"a":12345678901234567890,"b":1.50}`))
+	for in, want := range map[string]bool{` { "b" : 1.50, "a":12345678901234567890 } `: true, `{"a":12345678901234567891,"b":1.50}`: false, `{"a":12345678901234567890}`: false} {
+		if got := Fingerprint([]byte(in)) == same; got != want {
+			t.Errorf("%s: %v", in, got)
+		}
+	}
+	for _, in := range []string{"", "{}", "null", " { } "} {
+		if Fingerprint([]byte(in)) != "" {
+			t.Errorf("%q — параметров нет", in)
 		}
 	}
 }

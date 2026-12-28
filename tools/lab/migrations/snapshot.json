@@ -1,7 +1,7 @@
 {
   "_comment": "Состояние модели после последней миграции. Пишет specscript evolve --write.",
   "format": 1,
-  "migration": 30,
+  "migration": 32,
   "rel": {
     "tables": [
       {
@@ -19906,7 +19906,8 @@
             "types": [
               "application/pdf",
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            ]
+            ],
+            "resource": "documents"
           },
           "parameters": [
             {
@@ -19933,7 +19934,7 @@
               "name": "Idempotency-Key",
               "in": "header",
               "required": false,
-              "description": "ключ операции: повтор с тем же ключом и файлом второй файл не приложит",
+              "description": "ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409",
               "schema": {
                 "type": "string"
               }
@@ -20033,6 +20034,16 @@
                 }
               }
             },
+            "408": {
+              "description": "файл передаётся слишком медленно",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
             "409": {
               "description": "изменён одновременно другим запросом или ключ операции занят другим файлом",
               "content": {
@@ -20113,7 +20124,8 @@
             "maxSize": 65536,
             "types": [
               "application/pdf"
-            ]
+            ],
+            "resource": "documents"
           },
           "parameters": [
             {
@@ -20157,7 +20169,7 @@
               "name": "Idempotency-Key",
               "in": "header",
               "required": false,
-              "description": "ключ операции: повтор с тем же ключом и файлом второй файл не приложит",
+              "description": "ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409",
               "schema": {
                 "type": "string"
               }
@@ -20234,6 +20246,16 @@
             },
             "404": {
               "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "408": {
+              "description": "файл передаётся слишком медленно",
               "content": {
                 "application/json": {
                   "schema": {

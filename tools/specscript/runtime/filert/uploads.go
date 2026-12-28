@@ -15,7 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Schema — таблица учёта загрузок: проект кладёт её в свою миграцию impl/ (specscript evolve --impl <имя>).
+// Schema — таблица учёта загрузок: проект кладёт её в свою миграцию impl/ (specscript evolve --impl <имя>). Повторно применима и
+// переводит таблицу прежней версии: после обновления этот же текст кладут в новую миграцию (docs/storage.md, «Обновление учёта»).
 const Schema = `CREATE TABLE IF NOT EXISTS file_uploads (
   id           text PRIMARY KEY,
   op           text NOT NULL,
@@ -37,12 +38,23 @@ const Schema = `CREATE TABLE IF NOT EXISTS file_uploads (
   bound_at     timestamptz,
   UNIQUE (owner, op)
 );
-CREATE INDEX IF NOT EXISTS file_uploads_next_idx ON file_uploads (next_at) WHERE state IN ('reserved', 'stored', 'bound', 'removing');
+-- 1.98.0: чья версия, до какого срока хранить, когда отвязан, кто сейчас уборщик, отпечаток остальных параметров запроса
+ALTER TABLE file_uploads ADD COLUMN IF NOT EXISTS owned boolean NOT NULL DEFAULT false;
+ALTER TABLE file_uploads ADD COLUMN IF NOT EXISTS keep_until timestamptz;
+ALTER TABLE file_uploads ADD COLUMN IF NOT EXISTS released_at timestamptz;
+ALTER TABLE file_uploads ADD COLUMN IF NOT EXISTS lease text NOT NULL DEFAULT '';
+ALTER TABLE file_uploads ADD COLUMN IF NOT EXISTS input text NOT NULL DEFAULT '';
+-- прежние строки: версия точно наша, если в ключе — случайный номер загрузки; отвязанные до установки защиты — сначала защитить
+UPDATE file_uploads SET owned = true WHERE NOT owned AND version <> '' AND key LIKE '%/' || id;
+UPDATE file_uploads SET state = 'bound', released_at = now(), attempts = 0, next_at = now() WHERE state = 'removing' AND bound_at IS NOT NULL AND released_at IS NULL;
+DROP INDEX IF EXISTS file_uploads_next_idx;
+CREATE INDEX IF NOT EXISTS file_uploads_due_idx ON file_uploads (next_at) WHERE state IN ('reserved', 'stored', 'bound', 'removing') OR (state = 'protected' AND released_at IS NOT NULL);
 COMMENT ON TABLE file_uploads IS 'Загрузки файлов: намерение, файл в хранилище, привязка к записи, защита или удаление';
 `
 
-// Состояния загрузки: reserved → stored → bound → protected; не привязанная к сроку — removing → removed
-// (файл под защитой, удалить нельзя — orphan: разбирает человек).
+// Состояния загрузки: reserved → stored → bound → protected; не привязанная к сроку — removing → removed. Есть ли на файл ссылка,
+// состояние не говорит: отвязанный (released_at) остаётся bound или protected до конца срока хранения, затем — removing → removed.
+// orphan — сам сервис удалить не вправе: под ключом чужой файл или хранилище не отпускает; разбирает человек.
 const (
 	Reserved  = "reserved"
 	Stored    = "stored"
@@ -69,12 +81,19 @@ type Upload struct {
 	State, Ref string
 	Left       time.Duration // сколько осталось до срока (часы базы)
 	BoundAt    *time.Time
+	KeepUntil  *time.Time // до какого времени файл нельзя удалить; nil — срока нет
+	Released   bool       // записи файл больше не нужен
+	input      string     // отпечаток остальных параметров запроса
+	owned      bool       // версия — наша: по метке или по случайному ключу
+	lease      string
+	keepLeft   *float64 // секунд до KeepUntil по часам базы
 }
 
 // Request — намерение загрузить файл. Op — ключ операции: повтор с ним возвращает ту же загрузку (чужую — никогда).
 type Request struct {
 	Op, Owner, Purpose, Name string
 	Key                      string // ключ в хранилище; пуст — <purpose>/ГГГГ/ММ/ДД/<id>
+	Input                    string // отпечаток остальных параметров запроса (Fingerprint): с другими параметрами повтор — ErrOpTaken
 	Content
 }
 
@@ -100,7 +119,8 @@ func or[T comparable](v, def T) T {
 }
 
 const cols = `id, op, owner, purpose, name, key, version, size, sha256, content_type, state, ref,
-  extract(epoch FROM expires_at - now())::float8, bound_at`
+  extract(epoch FROM expires_at - now())::float8, bound_at, keep_until, released_at IS NOT NULL, input, owned, lease,
+  extract(epoch FROM keep_until - now())::float8`
 
 type querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
@@ -110,12 +130,18 @@ func one(ctx context.Context, q querier, sql string, args ...any) (Upload, error
 	var u Upload
 	var left float64
 	err := q.QueryRow(ctx, sql, args...).Scan(&u.ID, &u.Op, &u.Owner, &u.Purpose, &u.Name, &u.Key, &u.Version, &u.Size, &u.SHA256,
-		&u.Type, &u.State, &u.Ref, &left, &u.BoundAt)
+		&u.Type, &u.State, &u.Ref, &left, &u.BoundAt, &u.KeepUntil, &u.Released, &u.input, &u.owned, &u.lease, &u.keepLeft)
 	u.Left = time.Duration(left * float64(time.Second))
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrNoUpload
 	}
 	return u, err
+}
+
+func token() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:])
+	return hex.EncodeToString(b[:])
 }
 
 // Reserve записывает намерение. Тот же Op того же владельца — та же загрузка в её нынешнем состоянии (Bound — Ref уже
@@ -124,19 +150,18 @@ func (s *Uploads) Reserve(ctx context.Context, r Request) (Upload, error) {
 	if r.Op == "" || r.Owner == "" || r.SHA256 == "" {
 		return Upload{}, errors.New("filert: нужны Op, Owner и SHA256")
 	}
-	var b [16]byte
-	_, _ = rand.Read(b[:])
-	id := hex.EncodeToString(b[:])
+	r.Mark = ""
+	id := token()
 	key := or(r.Key, r.Purpose+"/"+time.Now().UTC().Format("2006/01/02")+"/"+id)
-	u, err := one(ctx, s.DB, `INSERT INTO file_uploads (id, op, owner, purpose, name, key, size, sha256, content_type, state, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'reserved', now() + make_interval(secs => $10))
+	u, err := one(ctx, s.DB, `INSERT INTO file_uploads (id, op, owner, purpose, name, key, size, sha256, content_type, input, state, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $11, 'reserved', now() + make_interval(secs => $10))
 ON CONFLICT (owner, op) DO NOTHING RETURNING `+cols,
-		id, r.Op, r.Owner, r.Purpose, r.Name, key, r.Size, r.SHA256, r.Type, or(s.TTL, time.Hour).Seconds())
+		id, r.Op, r.Owner, r.Purpose, r.Name, key, r.Size, r.SHA256, r.Type, or(s.TTL, time.Hour).Seconds(), r.Input)
 	if !errors.Is(err, ErrNoUpload) {
 		return u, err
 	}
 	u, err = one(ctx, s.DB, "SELECT "+cols+" FROM file_uploads WHERE owner = $1 AND op = $2", r.Owner, r.Op)
-	if err == nil && (u.Content != r.Content || u.Purpose != r.Purpose || u.Name != r.Name) {
+	if err == nil && (u.Content != r.Content || u.Purpose != r.Purpose || u.Name != r.Name || u.input != r.Input) {
 		return Upload{}, ErrOpTaken
 	}
 	return u, err
@@ -155,12 +180,18 @@ func (s *Uploads) Send(ctx context.Context, u Upload, r io.Reader) (Upload, erro
 	}
 	put, cancel := context.WithTimeout(ctx, u.Left)
 	defer cancel()
-	o, err := s.Store.Put(put, u.Key, r, u.Content)
+	c := u.Content
+	c.Mark = u.ID
+	o, err := s.Store.Put(put, u.Key, r, c)
+	if errors.Is(err, ErrExists) { // под ключом чужое: уборка его не тронет
+		_, dbErr := s.DB.Exec(context.WithoutCancel(ctx), "UPDATE file_uploads SET state = 'orphan', last_error = $2 WHERE id = $1 AND state = 'reserved'", u.ID, err.Error())
+		return u, errors.Join(err, dbErr)
+	}
 	if err != nil {
 		return u, err
 	}
-	got, err := one(ctx, s.DB, `UPDATE file_uploads SET state = 'stored', version = $2
-WHERE id = $1 AND state = 'reserved' AND expires_at > now() RETURNING `+cols, u.ID, o.Version)
+	got, err := one(ctx, s.DB, `UPDATE file_uploads SET state = 'stored', version = $2, owned = $3
+WHERE id = $1 AND state = 'reserved' AND expires_at > now() RETURNING `+cols, u.ID, o.Version, o.Mark == u.ID)
 	if !errors.Is(err, ErrNoUpload) {
 		return got, err
 	}
@@ -173,14 +204,29 @@ WHERE id = $1 AND state = 'reserved' AND expires_at > now() RETURNING `+cols, u.
 	case Stored, Bound, Protected:
 		return got, nil
 	case Removed: // Sweep закончил раньше, чем дошла запись: больше убрать некому
+		if o.Mark != u.ID {
+			_, err = s.DB.Exec(ctx, "UPDATE file_uploads SET state = 'orphan', version = $2, last_error = $3 WHERE id = $1 AND state = 'removed'", u.ID, o.Version, errForeign.Error())
+			return got, errors.Join(ErrExpired, err)
+		}
 		return got, errors.Join(ErrExpired, s.Store.Delete(ctx, u.Key, o.Version))
 	}
 	return got, ErrExpired
 }
 
-// Bind привязывает загруженный файл к записи — в транзакции команды tx: откат команды вернёт файл в «загружен».
-// ref — id записи: его увидит повтор той же операции. Повтор с тем же ref — не ошибка.
+// Bind привязывает загруженный файл к записи — в транзакции команды tx: откат команды вернёт файл в «загружен». Срок хранения (Keep)
+// записывается здесь же, по часам базы, и от настройки следующего запуска уже не зависит. ref — id записи: его увидит повтор той же
+// операции. Файл уже привязан — ErrBound, даже к той же записи: операция выполнена, второй раз её не применяют.
+func (s *Uploads) Bind(ctx context.Context, tx pgx.Tx, id, owner, purpose, ref string) error {
+	return bind(ctx, tx, id, owner, purpose, ref, s.Keep, false)
+}
+
+// Bind — привязка без срока хранения в строке: его добавит Sweep, если у Uploads задан Keep. Повтор с тем же ref — не ошибка.
+// В новом коде — Uploads.Bind.
 func Bind(ctx context.Context, tx pgx.Tx, id, owner, purpose, ref string) error {
+	return bind(ctx, tx, id, owner, purpose, ref, 0, true)
+}
+
+func bind(ctx context.Context, tx pgx.Tx, id, owner, purpose, ref string, keep time.Duration, again bool) error {
 	u, err := one(ctx, tx, "SELECT "+cols+" FROM file_uploads WHERE id = $1 AND owner = $2 AND purpose = $3 FOR UPDATE", id, owner, purpose)
 	if err != nil {
 		return err
@@ -193,58 +239,53 @@ func Bind(ctx context.Context, tx pgx.Tx, id, owner, purpose, ref string) error 
 	case Reserved:
 		return ErrNotStored
 	case Bound, Protected:
-		if u.Ref == ref {
+		if again && u.Ref == ref && !u.Released {
 			return nil
 		}
 		return ErrBound
 	default:
 		return ErrExpired
 	}
-	_, err = tx.Exec(ctx, "UPDATE file_uploads SET state = 'bound', ref = $2, bound_at = now(), next_at = now(), attempts = 0 WHERE id = $1", id, ref)
+	_, err = tx.Exec(ctx, `UPDATE file_uploads SET state = 'bound', ref = $2, bound_at = now(), next_at = now(), attempts = 0,
+  keep_until = CASE WHEN $3::float8 > 0 THEN now() + make_interval(secs => $3) END WHERE id = $1`, id, ref, keep.Seconds())
 	return err
 }
 
-// Release отвязывает файл от записи ref — в транзакции команды, которая его убирает: из хранилища файл удалит Sweep уже после неё.
-// Под защитой (Keep) — ErrLocked: такой файл не убирают. Повтор — не ошибка.
+// Release отвязывает файл от записи ref — в транзакции команды, которая его убирает. Of его больше не отдаст, а из хранилища его удалит
+// Sweep: сразу, а если задан срок хранения — когда он выйдет. Повтор — не ошибка.
 func Release(ctx context.Context, tx pgx.Tx, id, ref string) error {
 	u, err := one(ctx, tx, "SELECT "+cols+" FROM file_uploads WHERE id = $1 AND ref = $2 FOR UPDATE", id, ref)
-	if err != nil {
+	if err != nil || u.Released {
 		return err
 	}
-	switch u.State {
-	case Bound:
-	case Removing, Removed:
-		return nil
-	default:
-		return ErrLocked
-	}
-	_, err = tx.Exec(ctx, "UPDATE file_uploads SET state = 'removing', next_at = now(), attempts = 0 WHERE id = $1", id)
+	_, err = tx.Exec(ctx, `UPDATE file_uploads SET released_at = now(), attempts = 0,
+  next_at = CASE WHEN state = 'protected' THEN greatest(now(), keep_until) ELSE now() END WHERE id = $1 AND state IN ('bound', 'protected')`, id)
 	return err
 }
 
-// ReleaseGone отвязывает от записи ref файлы, которых в ней больше нет: были was, стали now. Файл под защитой остаётся в хранилище до
-// конца срока; файл, который клали не через Uploads, сервис не трогает. Вызывает сгенерированное хранилище при записи (Save).
+// ReleaseGone отвязывает от записи ref файлы, которых в ней больше нет: были was, стали now. Файл со сроком хранения остаётся в хранилище до
+// его конца; файл, который клали не через Uploads, сервис не трогает. Вызывает сгенерированное хранилище при записи (Save).
 func ReleaseGone(ctx context.Context, tx pgx.Tx, ref string, was, now []string) error {
 	for _, id := range was {
 		if slices.Contains(now, id) {
 			continue
 		}
-		if err := Release(ctx, tx, id, ref); err != nil && !errors.Is(err, ErrNoUpload) && !errors.Is(err, ErrLocked) {
+		if err := Release(ctx, tx, id, ref); err != nil && !errors.Is(err, ErrNoUpload) {
 			return fmt.Errorf("файл %s: %w", id, err)
 		}
 	}
 	return nil
 }
 
-// Of — файл, привязанный к записи ref; другой записи, не привязан или удалён — ErrNoUpload.
+// Of — файл, привязанный к записи ref; другой записи, не привязан или отвязан — ErrNoUpload, даже если срок хранения ещё идёт.
 func (s *Uploads) Of(ctx context.Context, ref, id string) (Upload, error) {
-	return one(ctx, s.DB, "SELECT "+cols+" FROM file_uploads WHERE id = $1 AND ref = $2 AND state IN ('bound', 'protected')", id, ref)
+	return one(ctx, s.DB, "SELECT "+cols+" FROM file_uploads WHERE id = $1 AND ref = $2 AND state IN ('bound', 'protected') AND released_at IS NULL", id, ref)
 }
 
-// Check — есть ли таблица учёта: без неё сервис с файлами не запускают.
+// Check — есть ли таблица учёта и та ли она: без неё сервис с файлами не запускают.
 func (s *Uploads) Check(ctx context.Context) error {
-	if _, err := s.DB.Exec(ctx, "SELECT id FROM file_uploads LIMIT 0"); err != nil {
-		return fmt.Errorf("таблица file_uploads (filert.Schema, миграция specscript evolve --impl): %w", err)
+	if _, err := s.DB.Exec(ctx, "SELECT "+cols+" FROM file_uploads LIMIT 0"); err != nil {
+		return fmt.Errorf("таблица file_uploads: нужна миграция с текстом filert.Schema (specscript evolve --impl <имя>), и после обновления SpecScript — новая: %w", err)
 	}
 	return nil
 }
@@ -264,16 +305,22 @@ func (s *Uploads) ByKey(ctx context.Context, key string) (Upload, error) {
 	return one(ctx, s.DB, "SELECT "+cols+" FROM file_uploads WHERE key = $1", key)
 }
 
-// Sweep доводит до конца одну загрузку: привязанную защищает, просроченную без привязки удаляет. false — нечего делать.
-// Экземпляров сервиса может быть несколько: загрузку забирает один, на срок Lease.
+// until — конец срока хранения строки: записанный при привязке, а у прежних строк и у Bind без Uploads — от нынешнего Keep ($1, секунды).
+const until = "coalesce(keep_until, CASE WHEN $1::float8 > 0 THEN bound_at + make_interval(secs => $1) END)"
+
+// due — за что берётся Sweep ($2 — Grace). Отвязанный файл под защитой, срок которой неизвестен, не трогает никто: он в Backlog.Orphans.
+const due = `(state = 'removing' OR (state IN ('reserved', 'stored') AND expires_at + make_interval(secs => $2) <= now())
+  OR (state = 'bound' AND (released_at IS NOT NULL OR ` + until + ` IS NOT NULL))
+  OR (state = 'protected' AND released_at IS NOT NULL AND ` + until + ` <= now()))`
+
+// Sweep доводит до конца одну загрузку: привязанную защищает; удаляет просроченную без привязки и отвязанную, срок хранения которой вышел.
+// false — нечего делать. Экземпляров сервиса может быть несколько: загрузку забирает один, на срок Lease; итог опоздавшего не запишется.
 func (s *Uploads) Sweep(ctx context.Context) (bool, error) {
-	u, err := one(ctx, s.DB, `UPDATE file_uploads SET attempts = attempts + 1, next_at = now() + make_interval(secs => $1),
-  state = CASE WHEN state = 'bound' THEN state ELSE 'removing' END
-WHERE id = (SELECT id FROM file_uploads WHERE next_at <= now() AND attempts < $2 AND (
-    state = 'removing' OR (state = 'bound' AND $3)
-    OR (state IN ('reserved', 'stored') AND expires_at + make_interval(secs => $4) <= now()))
+	u, err := one(ctx, s.DB, `UPDATE file_uploads SET attempts = attempts + 1, next_at = now() + make_interval(secs => $3), lease = $4, keep_until = `+until+`,
+  state = CASE WHEN state = 'bound' AND (released_at IS NULL OR `+until+` > now()) THEN state ELSE 'removing' END
+WHERE id = (SELECT id FROM file_uploads WHERE next_at <= now() AND attempts < $5 AND `+due+`
   ORDER BY next_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-RETURNING `+cols, or(s.Lease, 5*time.Minute).Seconds(), or(s.Tries, 10), s.Keep > 0, or(s.Grace, 10*time.Minute).Seconds())
+RETURNING `+cols, s.Keep.Seconds(), or(s.Grace, 10*time.Minute).Seconds(), or(s.Lease, 5*time.Minute).Seconds(), token(), or(s.Tries, 10))
 	if errors.Is(err, ErrNoUpload) {
 		return false, nil
 	}
@@ -282,40 +329,65 @@ RETURNING `+cols, or(s.Lease, 5*time.Minute).Seconds(), or(s.Tries, 10), s.Keep 
 	}
 	step, cancel := context.WithTimeout(ctx, or(s.Lease, 5*time.Minute)/2)
 	defer cancel()
-	state := Protected
-	if u.State == Bound {
-		err = s.Store.Protect(step, u.Key, u.Version, u.BoundAt.Add(s.Keep))
-	} else {
+	state, note := Protected, ""
+	switch {
+	case u.State == Bound && *u.keepLeft <= 0: // так долго не удавалось: защищать поздно, а файл записи нужен
+		note = "срок хранения вышел раньше, чем удалось поставить защиту"
+	case u.State == Bound:
+		err = s.Store.Protect(step, u.Key, u.Version, *u.KeepUntil)
+	default:
 		state, err = Removed, s.remove(step, u)
-		if errors.Is(err, ErrLocked) {
-			state, err = Orphan, nil
+		if errors.Is(err, ErrLocked) || errors.Is(err, errForeign) {
+			state, note, err = Orphan, err.Error(), nil
 		}
+	}
+	if errors.Is(err, errLease) {
+		return true, nil
 	}
 	if err != nil {
 		// следующая попытка — через 10 с, 20 с, 40 с… не реже раза в час
 		_, dbErr := s.DB.Exec(ctx, `UPDATE file_uploads SET last_error = $2,
-  next_at = now() + make_interval(secs => least(3600, 5 * 2 ^ least(attempts, 10))) WHERE id = $1`, u.ID, err.Error())
+  next_at = now() + make_interval(secs => least(3600, 5 * 2 ^ least(attempts, 10))) WHERE id = $1 AND lease = $3`, u.ID, err.Error(), u.lease)
 		return true, errors.Join(fmt.Errorf("загрузка %s: %w", u.ID, err), dbErr)
 	}
-	_, err = s.DB.Exec(ctx, "UPDATE file_uploads SET state = $2, last_error = '' WHERE id = $1 AND state = $3", u.ID, state, u.State)
+	// отвязали, пока ставилась защита, — срок ждёт следующий Sweep
+	_, err = s.DB.Exec(ctx, `UPDATE file_uploads SET state = $2, last_error = $3, attempts = 0, next_at = coalesce(keep_until, now())
+WHERE id = $1 AND state = $4 AND lease = $5`, u.ID, state, note, u.State, u.lease)
+	if note != "" {
+		err = errors.Join(fmt.Errorf("загрузка %s: %s", u.ID, note), err)
+	}
 	return true, err
 }
 
-// remove удаляет файл загрузки. Версия неизвестна (сбой между записью файла и отметкой) — ту, что лежит под ключом:
-// ключ у загрузки свой, чужого файла там не бывает.
+var (
+	errForeign = errors.New("под ключом загрузки лежит файл без её метки: удалить его сервис не вправе")
+	errLease   = errors.New("загрузку взял другой уборщик")
+)
+
+// remove удаляет версию, которую положила эта загрузка. Версия неизвестна (сбой между записью файла и отметкой) или не подтверждена —
+// решает метка на файле: сначала найденная версия записывается в учёт, затем удаляется именно она.
 func (s *Uploads) remove(ctx context.Context, u Upload) error {
-	version := u.Version
-	if version == "" {
-		o, err := s.Store.Stat(ctx, u.Key, "")
+	if !u.owned {
+		o, err := s.Store.Stat(ctx, u.Key, u.Version)
 		if errors.Is(err, ErrNotFound) {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
-		version = o.Version
+		if o.Mark != u.ID || o.Size != u.Size || o.SHA256 != u.SHA256 || o.Version == "" {
+			return errForeign
+		}
+		tag, err := s.DB.Exec(ctx, "UPDATE file_uploads SET version = $2, owned = true WHERE id = $1 AND lease = $3", u.ID, o.Version, u.lease)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return errLease
+		}
+		u.Version = o.Version
 	}
-	return s.Store.Delete(ctx, u.Key, version)
+	return s.Store.Delete(ctx, u.Key, u.Version)
 }
 
 // Run — фоновая задача (app.Options.Background): Sweep, пока есть работа, затем пауза every.
@@ -339,7 +411,8 @@ func (s *Uploads) Run(ctx context.Context, every time.Duration) error {
 	}
 }
 
-// Backlog — что не доведено до конца: сколько ждут Sweep, сколько он бросил (Stuck, Orphan) и возраст самой старой.
+// Backlog — что не доведено до конца: сколько ждут Sweep, сколько он бросил (Stuck), сколько ждут человека (Orphans: чужой файл под ключом,
+// хранилище не отпускает, срок защиты неизвестен) и возраст самой старой. Отвязанные файлы, чей срок хранения ещё идёт, сюда не входят.
 type Backlog struct {
 	Waiting, Stuck, Orphans int
 	Oldest                  time.Duration
@@ -347,10 +420,10 @@ type Backlog struct {
 
 func (s *Uploads) Backlog(ctx context.Context) (b Backlog, err error) {
 	var age float64
-	err = s.DB.QueryRow(ctx, `SELECT count(*) FILTER (WHERE state <> 'orphan' AND attempts < $1), count(*) FILTER (WHERE state <> 'orphan' AND attempts >= $1),
-  count(*) FILTER (WHERE state = 'orphan'), coalesce(extract(epoch FROM now() - min(coalesce(bound_at, expires_at))), 0)::float8
-FROM file_uploads WHERE state IN ('removing', 'orphan') OR (state = 'bound' AND $2)
-  OR (state IN ('reserved', 'stored') AND expires_at <= now())`, or(s.Tries, 10), s.Keep > 0).Scan(&b.Waiting, &b.Stuck, &b.Orphans, &age)
+	err = s.DB.QueryRow(ctx, `SELECT count(*) FILTER (WHERE due AND attempts < $3), count(*) FILTER (WHERE due AND attempts >= $3), count(*) FILTER (WHERE NOT due),
+  coalesce(extract(epoch FROM now() - min(at)), 0)::float8
+FROM (SELECT attempts, `+due+` AS due, state, released_at, `+until+` AS until, coalesce(released_at, bound_at, expires_at) AS at FROM file_uploads) x
+WHERE due OR state = 'orphan' OR (state = 'protected' AND released_at IS NOT NULL AND until IS NULL)`, s.Keep.Seconds(), 0.0, or(s.Tries, 10)).Scan(&b.Waiting, &b.Stuck, &b.Orphans, &age)
 	b.Oldest = time.Duration(age * float64(time.Second))
 	return b, err
 }

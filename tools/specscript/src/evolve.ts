@@ -649,6 +649,7 @@ export function planApi(old: any, cur: any): { breaking: string[]; compatible: s
         if (less.length) breaking.push(`${at} — больше не принимаются ${less.join(', ')}`);
         if (more.length) compatible.push(`${at} — принимаются и ${more.join(', ')}`);
       }
+      if (of?.resource && nf?.resource && of.resource !== nf.resource) breaking.push(`${at} — хранилище ${of.resource} → ${nf.resource}: прежние файлы остались в ${of.resource}, перенесите их до обновления сервиса`);
       if (of?.roles && nf?.roles) {
         const lost = of.roles.filter((r: string) => !nf.roles.includes(r)), gained = nf.roles.filter((r: string) => !of.roles.includes(r));
         if (lost.length) breaking.push(`${at} — больше не открывают ${lost.join(', ')}`);
@@ -995,6 +996,8 @@ if (import.meta.main) {
   if (p.same && !(p.unrecorded && args[0] === '--write')) { console.log(p.unrecorded ? `изменений нет\n${UNRECORDED}` : 'изменений нет'); process.exit(0); }
   if (p.sql.length) console.log(`Схема (${p.first ? 'первая миграция — вся схема' : 'SQL миграции'}):\n${p.sql.map(s => '  ' + s.replace(/\n/g, '\n  ')).join('\n')}`);
   else console.log(p.problems.length ? 'Схема: план не построен — сначала решения ниже' : 'Схема: без изменений');
+  if (!p.sql.length && !p.problems.length && !p.api.breaking.length && !p.api.compatible.length)
+    console.log('Описание API или событий изменилось, для клиентов — совместимо (так бывает после обновления инструментов): --write обновит только снимок');
   // устанавливаемые клиенты (profile.yaml: clients — всё, кроме web) обновляются не сразу: старые версии живут дольше сайта
   const prof = loadProfile(), cl = prof.clients ?? prof.project?.clients;   // clients — в корне профиля или в project
   if (cl !== undefined && (!Array.isArray(cl) || cl.some(x => typeof x !== 'string'))) { console.log('✖ profile.yaml: clients — список имён клиентов, например [web, android]'); process.exit(1); }

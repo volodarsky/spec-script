@@ -176,7 +176,7 @@ func TestUploadsUnderOutages(t *testing.T) {
 			if _, err := tx.Exec(step, "INSERT INTO docs VALUES ($1, $2)", op, f.Key); err != nil {
 				return err
 			}
-			return filert.Bind(step, tx, f.ID, "u", "docs", rand.Text())
+			return up.Bind(step, tx, f.ID, "u", "docs", rand.Text())
 		})
 	}
 
@@ -268,4 +268,79 @@ func TestUploadsUnderOutages(t *testing.T) {
 		t.Errorf("обрывов не было: база %d, хранилище %d, отказов %d", toDB.cuts, toS3.cuts, failures.Load())
 	}
 	t.Logf("операций %d в двух экземплярах, брошено %d; оборвано соединений: база %d, хранилище %d; отказов %d", ops, ops, toDB.cuts, toS3.cuts, failures.Load())
+}
+
+// Уборка на настоящем S3: удаляется ровно та версия, которую положила сама загрузка, даже если её ответ потерялся.
+func TestOwnVersion(t *testing.T) {
+	url := os.Getenv("SPEC_PG_URL")
+	if url == "" {
+		t.Skip("нет SPEC_PG_URL (scripts/pg.sh)")
+	}
+	s, ctx := open(t, false, nil), t.Context()
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = "s3rt_own"
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(ctx, "DROP SCHEMA IF EXISTS s3rt_own CASCADE; CREATE SCHEMA s3rt_own"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, filert.Schema); err != nil {
+		t.Fatal(err)
+	}
+	up := &filert.Uploads{DB: db, Store: s, Grace: time.Nanosecond}
+	const body = "файл"
+	put := func(key, mark, text string) filert.Object {
+		t.Helper()
+		c := content(t, text)
+		c.Mark = mark
+		o, err := s.Put(ctx, key, strings.NewReader(text), c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return o
+	}
+	for _, c := range []struct{ key, alien, state string }{
+		{"потерян ответ", "", filert.Removed},
+		{"занят другим", "чужое", filert.Orphan},
+		{"занят таким же", body, filert.Orphan},
+	} {
+		u, err := up.Reserve(ctx, filert.Request{Op: c.key, Owner: "u", Purpose: "docs", Name: "x", Key: c.key, Content: content(t, body)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var o filert.Object
+		if c.alien == "" {
+			o = put(c.key, u.ID, body) // файл дошёл, а сервис об этом не узнал
+			if got, err := s.Stat(ctx, c.key, ""); err != nil || got.Mark != u.ID || got.SHA256 != u.SHA256 {
+				t.Fatalf("метка на файле: %+v, %v", got, err)
+			}
+		} else {
+			o = put(c.key, "", c.alien)
+			if _, err := up.Send(ctx, u, strings.NewReader(body)); !errors.Is(err, filert.ErrExists) {
+				t.Errorf("%s: %v", c.key, err)
+			}
+		}
+		if _, err := db.Exec(ctx, "UPDATE file_uploads SET expires_at = now() - interval '1 second', next_at = now()"); err != nil {
+			t.Fatal(err)
+		}
+		for more := true; more; {
+			if more, err = up.Sweep(ctx); err != nil && !strings.Contains(err.Error(), "без её метки") {
+				t.Fatal(err)
+			}
+		}
+		_, statErr := s.Stat(ctx, c.key, o.Version)
+		got, err := up.Get(ctx, u.ID)
+		if err != nil || got.State != c.state || errors.Is(statErr, filert.ErrNotFound) != (c.alien == "") {
+			t.Errorf("%s: %s, %v; файл: %v", c.key, got.State, err, statErr)
+		}
+	}
+	if n := versions(t, s); n != 2 {
+		t.Errorf("версий %d, ждали две чужие", n)
+	}
 }

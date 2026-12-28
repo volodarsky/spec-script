@@ -32,6 +32,9 @@ type Content struct {
 	Size   int64
 	SHA256 string
 	Type   string // Content-Type
+	// Mark — чья это запись: Put кладёт метку в сведения о файле, Stat, Get и Put её возвращают. По ней Uploads отличает свой файл от чужого
+	// с тем же ключом и даже теми же байтами. Хранилище без меток возвращает пусто: такие файлы Uploads сам не удаляет.
+	Mark string
 }
 
 // Describe считает размер и SHA-256 содержимого; больше max байт — ErrTooLarge.
@@ -56,8 +59,8 @@ type Object struct {
 
 // Store — объектное хранилище с версиями.
 type Store interface {
-	// Put кладёт файл под свободный ключ. Там уже лежит такой же — возвращает его, новой версии нет: повтор после
-	// потерянного ответа безопасен. Лежит другой — ErrExists.
+	// Put кладёт файл под свободный ключ вместе с меткой c.Mark. Там уже лежит такой же с той же меткой — возвращает его, новой
+	// версии нет: повтор после потерянного ответа безопасен. Лежит другой или с чужой меткой — ErrExists.
 	Put(ctx context.Context, key string, r io.Reader, c Content) (Object, error)
 	// Stat — сведения о версии; version пуста — о последней.
 	Stat(ctx context.Context, key, version string) (Object, error)

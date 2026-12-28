@@ -58,9 +58,9 @@ func TestCallAnswerWithCommand(t *testing.T) {
 		}
 		return k
 	}
-	accept := func(fail error) error {
+	accept := func(k callrt.Ticket, fail error) error { // билет — тот, из которого взят ответ
 		cctx := svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
-			return errors.Join(calls.Done(ctx, pg.Tx(st), id), fail)
+			return errors.Join(calls.Done(ctx, pg.Tx(st), k), fail)
 		})
 		_, err := svc.Allocate(cctx, domain.ActorClerk, id, domain.AllocateInput{})
 		return err
@@ -72,7 +72,7 @@ func TestCallAnswerWithCommand(t *testing.T) {
 		t.Fatal(k, err)
 	}
 	crash := errors.New("сбой до фиксации")
-	if err := accept(crash); !errors.Is(err, crash) {
+	if err := accept(k, crash); !errors.Is(err, crash) {
 		t.Fatal(err)
 	}
 	if got, _ := svc.GetTicket(ctx, id); got.Status != domain.TicketStatusNew {
@@ -81,7 +81,13 @@ func TestCallAnswerWithCommand(t *testing.T) {
 	if k = begin(); k.Step != callrt.Answer || k.Answer != "117" {
 		t.Fatalf("после сбоя ответ потерян: %+v", k)
 	}
-	if err := accept(nil); err != nil {
+	if err := accept(callrt.Ticket{Ref: id}, nil); !errors.Is(err, callrt.ErrSuperseded) {
+		t.Fatal("чужой билет:", err)
+	}
+	if got, _ := svc.GetTicket(ctx, id); got.Status != domain.TicketStatusNew {
+		t.Fatal("устаревший итог изменил запись:", got.Status)
+	}
+	if err := accept(k, nil); err != nil {
 		t.Fatal(err)
 	}
 	if k = begin(); k.Step != callrt.Wait || sent != 1 {

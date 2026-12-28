@@ -12,6 +12,7 @@
 | 401 | нет участника |
 | 403 | роль не читает этот агрегат; представление не разрешено участнику; команда не разрешена участнику; роль не та; участник без идентификатора |
 | 404 | не найден или не виден участнику; не найден связанный агрегат; не найден; записи нет или она не видна; нет записи, файла или права её видеть |
+| 408 | файл передаётся слишком медленно |
 | 409 | агрегат с таким id уже есть; изменён одновременно другим запросом; изменён одновременно другим запросом или ключ операции занят другим файлом |
 | 412 | If-Match не совпал с версией |
 | 413 | файл больше допустимого |
@@ -2024,10 +2025,10 @@
 
 - **В модели:** [AddPaper](model.md#addpaper) — `AddPaper: создаёт Paper`.
 - **Кто:** Clerk.
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `Idempotency-Key` (необязательный) — ключ операции: повтор с тем же ключом и файлом второй файл не приложит.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `Idempotency-Key` (необязательный) — ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409.
 - **Тело:** multipart/form-data — `input`: [AddPaperRequest](#s-addpaperrequest), остальные параметры команды (JSON) — поле формы раньше файла; `file`: файл с именем, до 64 КБ: application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.
 - **Ответ 201:** создан Paper — [PaperView](#s-paperview); заголовки `ETag`, `Location`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [408](#codes) · [409](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
 - **Отказы по правилам (422):** [Черновик — не больше килобайта](model.md#drafttoolarge) `DraftTooLarge`, [Файл пустой](model.md#fileempty) `FileEmpty`, [Файл больше допустимого](model.md#filetoolarge) `FileTooLarge`, [Файлы такого вида не принимаются](model.md#filetypenotallowed) `FileTypeNotAllowed`, [PaperSigned](model.md#papersigned) `PaperSigned`, [PaperTitleEmpty](model.md#papertitleempty) `PaperTitleEmpty`.
 
 <a id="op-replaceoriginal"></a>
@@ -2037,10 +2038,10 @@
 - **В модели:** [ReplaceOriginal](model.md#replaceoriginal) — `ReplaceOriginal: Draft`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ операции: повтор с тем же ключом и файлом второй файл не приложит.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409.
 - **Тело:** multipart/form-data — `file`: файл с именем, до 64 КБ: application/pdf.
 - **Ответ 200:** Paper после команды — [PaperView](#s-paperview); заголовки `ETag`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [408](#codes) · [409](#codes) · [412](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
 - **Отказы по правилам (422):** [Файл пустой](model.md#fileempty) `FileEmpty`, [Файл больше допустимого](model.md#filetoolarge) `FileTooLarge`, [Файлы такого вида не принимаются](model.md#filetypenotallowed) `FileTypeNotAllowed`, [PaperSigned](model.md#papersigned) `PaperSigned`.
 
 <a id="op-openpaperfile"></a>

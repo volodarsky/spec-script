@@ -6,7 +6,6 @@ import (
 	"context"
 	"net/http"
 
-	"specdev/specscript/filert"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain"
 )
@@ -358,18 +357,6 @@ func viewClinicDayInput(q *specrt.QueryParams) (in domain.ClinicDayInput, err er
 		return in, err
 	}
 	return in, q.Done()
-}
-
-// fileRequest — команда, которая принимает файл: что принять и как её выполнить.
-type fileRequest struct {
-	command, purpose string
-	id               string // запись; у создающей команды — пусто
-	max              int64
-	types            map[string]string
-	exact            bool // правила команды смотрят на вид или размер: проба — когда файл уже принят
-	input            func(data []byte) error
-	// run выполняет команду с файлом u; within — в её транзакции
-	run func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error)
 }
 
 // writeAppointment — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.

@@ -85,9 +85,18 @@ func (b *bench) run(t Ticket, answer string, err error) (Ticket, error) {
 	return b.j.Run(b.ctx, t, func(context.Context) (string, error) { b.sent.Add(1); return answer, err })
 }
 
+// now — билет нынешнего состояния, как его прочитает обход Pending или Open.
+func (b *bench) now(ref string) Ticket {
+	b.t.Helper()
+	r, _, err := b.j.Get(b.ctx, ref)
+	b.must(err)
+	return r.Ticket()
+}
+
 func (b *bench) ask(decision string) {
 	b.t.Helper()
-	b.must(b.tx(func(tx pgx.Tx) error { return b.j.Asked(b.ctx, tx, "1", decision) }))
+	t := b.now("1")
+	b.must(b.tx(func(tx pgx.Tx) error { return b.j.Asked(b.ctx, tx, t, decision) }))
 }
 
 func (b *bench) step(what string, got Ticket, want Step) Ticket {
@@ -126,7 +135,8 @@ func TestAnswer(t *testing.T) {
 		if p, err := b.j.Pending(b.ctx); err != nil || len(p) != 1 || p[0].Answer != "117" {
 			t.Fatal(p, err)
 		}
-		b.must(b.tx(func(tx pgx.Tx) error { return b.j.Done(b.ctx, tx, "1") }))
+		answered := b.now("1")
+		b.must(b.tx(func(tx pgx.Tx) error { return b.j.Done(b.ctx, tx, answered) }))
 		b.step("повтор события", b.begin("d1"), Wait)
 		if p, err := b.j.Pending(b.ctx); err != nil || len(p) != 0 {
 			t.Fatal(p, err)
@@ -196,7 +206,8 @@ func TestLease(t *testing.T) {
 		if r, _, _ := b.j.Get(b.ctx, "1"); r.State != Sending {
 			t.Fatalf("итог прежнего обработчика изменил новое обращение: %s", r.State)
 		}
-		if err := b.tx(func(tx pgx.Tx) error { return b.j.Asked(b.ctx, tx, "1", "d1") }); !errors.Is(err, ErrSuperseded) {
+		sending := b.now("1")
+		if err := b.tx(func(tx pgx.Tx) error { return b.j.Asked(b.ctx, tx, sending, "d1") }); !errors.Is(err, ErrSuperseded) {
 			t.Fatalf("передать человеку то, что уже отправляют: %v", err)
 		}
 	})
@@ -273,7 +284,8 @@ func TestRepeatable(t *testing.T) {
 		}
 		_, err = b.run(n, "117", nil)
 		b.must(err)
-		b.must(b.tx(func(tx pgx.Tx) error { return b.j.Done(b.ctx, tx, "1") }))
+		answered := b.now("1")
+		b.must(b.tx(func(tx pgx.Tx) error { return b.j.Done(b.ctx, tx, answered) }))
 		n = b.step("решение после ответа", b.begin("d3"), Send)
 		if n.Key == k.Key {
 			t.Fatal("новому запросу нужен новый ключ")
@@ -306,7 +318,7 @@ func TestDrop(t *testing.T) {
 		b := setup()
 		_, err := b.run(b.begin("d1"), "117", nil)
 		b.must(err)
-		b.must(b.j.Drop(b.ctx, "1", "запись отменена"))
+		b.must(b.j.Drop(b.ctx, b.now("1"), "запись отменена"))
 		b.step("ответ не нужен", b.begin("d1"), Wait)
 		if r, found, err := b.j.Get(b.ctx, "1"); err != nil || !found || r.Answer != "117" || r.Error != "запись отменена" {
 			t.Fatal(r, found, err)
@@ -366,8 +378,9 @@ func TestOpen(t *testing.T) {
 			add(c.ref, c.answer, c.err)
 			b.skip(time.Second)
 		}
+		ready, human := b.now("готово"), b.now("у человека")
 		b.must(b.tx(func(tx pgx.Tx) error {
-			return errors.Join(b.j.Done(b.ctx, tx, "готово"), b.j.Asked(b.ctx, tx, "у человека", "d1"))
+			return errors.Join(b.j.Done(b.ctx, tx, ready), b.j.Asked(b.ctx, tx, human, "d1"))
 		}))
 		check := func(want map[string]Step) {
 			t.Helper()
@@ -418,4 +431,88 @@ func TestLostJournal(t *testing.T) {
 		b.must(err)
 		b.sentOnly(2)
 	})
+}
+
+// Билет прежней попытки новую не закрывает, в каком бы состоянии она ни была; билет нынешней применяется ровно один раз.
+func TestStale(t *testing.T) {
+	both(t, func(t *testing.T, setup func() *bench) {
+		for _, decisions := range [][2]string{{"A", "B"}, {"", ""}} { // во втором случае решения друг от друга не отличить
+			for name, second := range map[string]error{"ответ": nil, "неизвестно": lost, "отказ": refused, "в пути": errors.New("не отправлять")} {
+				b := setup()
+				b.j.Repeatable = decisions[0] != "" // ключ получателя при новом решении может остаться прежним
+				_, err := b.run(b.begin(decisions[0]), "ответ A", nil)
+				b.must(err)
+				old, _, err := b.j.Get(b.ctx, "1") // два обработчика прочитали один и тот же ответ
+				b.must(err)
+				b.must(b.tx(func(tx pgx.Tx) error { return b.j.Done(b.ctx, tx, old.Ticket()) }))
+				if decisions[0] == "" { // запись вернул в очередь человек: в журнале — «передано ему»
+					b.edit("asked")
+				}
+				k := b.step("новое решение", b.begin(decisions[1]), Send)
+				if name != "в пути" {
+					_, err = b.run(k, "ответ B", second)
+					b.must(err)
+				}
+				before, _, err := b.j.Get(b.ctx, "1")
+				b.must(err)
+				for what, fn := range map[string]func(tx pgx.Tx) error{
+					"Done":          func(tx pgx.Tx) error { return b.j.Done(b.ctx, tx, old.Ticket()) },
+					"Asked":         func(tx pgx.Tx) error { return b.j.Asked(b.ctx, tx, old.Ticket(), decisions[0]) },
+					"Drop":          func(pgx.Tx) error { return b.j.Drop(b.ctx, old.Ticket(), "устарело") },
+					"без билета":    func(tx pgx.Tx) error { return b.j.Done(b.ctx, tx, Ticket{Ref: "1"}) },
+					"Drop без него": func(pgx.Tx) error { return b.j.Drop(b.ctx, Ticket{Ref: "1"}, "") },
+				} {
+					if err := b.tx(fn); !errors.Is(err, ErrSuperseded) {
+						t.Errorf("%s, вторая попытка — %s: %v", what, name, err)
+					}
+				}
+				after, _, err := b.j.Get(b.ctx, "1")
+				b.must(err)
+				if before.State != after.State || before.Answer != after.Answer || before.Error != after.Error || before.Decision != after.Decision {
+					t.Errorf("%s: билет прежней попытки изменил новую: %+v → %+v", name, before, after)
+				}
+				if name != "ответ" {
+					continue
+				}
+				p, err := b.j.Pending(b.ctx)
+				b.must(err)
+				if len(p) != 1 || p[0].Answer != "ответ B" {
+					t.Fatalf("ответ B не виден: %+v", p)
+				}
+				done := func(tx pgx.Tx) error { return b.j.Done(b.ctx, tx, p[0].Ticket()) }
+				b.must(b.tx(done))
+				if err := b.tx(done); !errors.Is(err, ErrSuperseded) {
+					t.Errorf("ответ B принят дважды: %v", err)
+				}
+			}
+		}
+	})
+}
+
+// Обработчик взял повтор того же решения: билет предыдущей попытки не передаст человеку то, что снова отправляется.
+func TestStaleAttempt(t *testing.T) {
+	both(t, func(t *testing.T, setup func() *bench) {
+		b := setup()
+		_, err := b.run(b.begin("d1"), "", refused)
+		b.must(err)
+		first := b.now("1")
+		b.skip(time.Minute)
+		_, err = b.run(b.step("повтор", b.begin("d1"), Send), "", refused)
+		b.must(err)
+		if err := b.tx(func(tx pgx.Tx) error { return b.j.Asked(b.ctx, tx, first, "d1") }); !errors.Is(err, ErrSuperseded) {
+			t.Fatal(err)
+		}
+	})
+}
+
+func (b *bench) edit(state string) {
+	b.t.Helper()
+	if b.j.DB == nil {
+		r := b.j.mem["1"]
+		r.State = state
+		b.j.mem["1"] = r
+		return
+	}
+	_, err := b.j.DB.Exec(b.ctx, "UPDATE external_calls SET state = $1", state)
+	b.must(err)
 }

@@ -255,7 +255,7 @@ const enc = encodeURIComponent
     ['FORM', forms, `/** Форма с файлом: остальные параметры — раньше файла, сервер читает её по порядку. */\nfunction fileForm(b: { input?: unknown; file: Blob; fileName?: string }): FormData {\n  const f = new FormData()\n  if (b.input !== undefined) f.append('input', new Blob([JSON.stringify(b.input, toWire)], { type: 'application/json' }))\n  f.append('file', b.file, b.fileName ?? (b.file as { name?: string }).name ?? 'file')\n  return f\n}\n\n`],
     ['BLOB_ARG', blobs, ', blob = false'], ['NOT_FORM', forms, ' && !(body instanceof FormData)'], ['FORM_BODY', forms, 'body instanceof FormData ? body : '],
     ['KEY', forms, `  if (x.idempotencyKey) headers['Idempotency-Key'] = x.idempotencyKey\n`], ['BLOB', blobs, '  if (blob) return (await res.blob()) as T\n'],
-    ['KEY_OPT', forms, '  /** ключ операции с файлом: повтор с тем же ключом второй файл не приложит */\n  idempotencyKey?: string\n'],
+    ['KEY_OPT', forms, '  /** ключ операции с файлом: повтор с тем же файлом и параметрами второй раз её не выполнит, с другими — 409 */\n  idempotencyKey?: string\n'],
   ] as const) api = api.replace(`@@${mark}@@`, () => (on ? text : ''));
   api = api.replace('@@BIG@@', JSON.stringify(Object.fromEntries(Object.entries(bigSpec).sort(([a], [b]) => (a < b ? -1 : 1)))));
 

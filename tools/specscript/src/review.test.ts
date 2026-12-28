@@ -129,3 +129,16 @@ test('diff: агрегат, добавленный или удалённый ц�
   changed.aggregates.Bill.commands.Pay.guards![1].error = 'Empty';
   assert.deepEqual(names(full, changed), ['Bill.Pay']);
 });
+
+test('diff: убранное из середины списка правило не задевает соседей (#50)', () => {
+  const rule = (event: string, text = `'${event}'`) => ({ event, to: 'event.id', text, key: `'${event}'` });
+  const model = (notify: object[]) => ({ aggregates: {}, notify }) as any;
+  const rules = ['A', 'B', 'B', 'C', 'D', 'E'].map((e, i) => rule(e, `'текст ${i}'`));
+  const got = planDiff(model(rules), model([rules[0], { ...rules[1], text: "'новый'" }, ...rules.slice(4), rule('F')]))
+    .map(x => [x.path, x.kind, (x.before as any)?.text ?? x.before, (x.after as any)?.text ?? x.after]);
+  assert.deepEqual(got, [
+    ['notify.1.text', 'changed', "'текст 1'", "'новый'"],
+    ['notify.2', 'removed', "'текст 2'", undefined], ['notify.3', 'removed', "'текст 3'", undefined],
+    ['notify.4', 'added', undefined, "'F'"]]);
+  assert.equal(planDiff(model(rules), model([rules[1], rules[0], ...rules.slice(2)])).length, 2, 'переставили — убрано и добавлено');
+});

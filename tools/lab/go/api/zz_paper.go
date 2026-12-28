@@ -4,9 +4,12 @@ package api
 
 import (
 	"context"
+	"io"
 	"net/http"
 
+	"github.com/jackc/pgx/v5"
 	"specdev/lab/domain"
+	"specdev/lab/pg"
 	"specdev/specscript/filert"
 	"specdev/specscript/specrt"
 )
@@ -148,19 +151,26 @@ func cmdAddPaper(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		var in domain.AddPaperInput
-		id, err := c.attach(r, actor, fileRequest{command: "AddPaper", purpose: "papers", max: 65536, types: map[string]string{"application/pdf": "", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ""}, exact: true,
-			input: func(data []byte) (err error) {
-				var req AddPaperRequest
-				if err := specrt.DecodeBytes(data, &req); err != nil {
-					return err
-				}
-				in, err = req.input()
+		a := filert.Attach{Owner: string(actor.Role) + ":" + actor.ID, Purpose: "papers", Max: 65536, Types: map[string]string{"application/pdf": "", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ""}, Exact: true, Timeout: c.timeout}
+		if c.verify != nil {
+			a.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), "AddPaper", f) }
+		}
+		a.Input = func(data []byte) (err error) {
+			var req AddPaperRequest
+			if err := specrt.DecodeBytes(data, &req); err != nil {
 				return err
-			},
-			run: func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error) {
-				in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
-				return svc.AddPaper(svc.WithinCommand(ctx, within), actor, in)
-			}})
+			}
+			in, err = req.input()
+			return err
+		}
+		a.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {
+			in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
+			_, err := svc.AddPaper(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, out *specrt.Outcome) error {
+				return within(ctx, pg.Tx(st), out.Created[0].ID)
+			}), actor, in)
+			return err
+		}
+		id, err := c.files.Attach(w, r, a)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
@@ -185,17 +195,24 @@ func cmdReplaceOriginal(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		var in domain.ReplaceOriginalInput
-		_, err = c.attach(r, actor, fileRequest{command: "ReplaceOriginal", purpose: "papers/" + id + "/replace-original", id: id, max: 65536, types: map[string]string{"application/pdf": ""},
-			input: func(data []byte) (err error) {
-				if len(data) > 0 {
-					return specrt.Invalid("input", "unknownParam")
-				}
-				return nil
-			},
-			run: func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error) {
-				in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
-				return svc.ReplaceOriginal(svc.WithinCommand(ctx, within), actor, id, in, opts...)
-			}})
+		a := filert.Attach{Owner: string(actor.Role) + ":" + actor.ID, Purpose: "papers/" + id + "/replace-original", Max: 65536, Types: map[string]string{"application/pdf": ""}, Timeout: c.timeout}
+		if c.verify != nil {
+			a.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), "ReplaceOriginal", f) }
+		}
+		a.Input = func(data []byte) (err error) {
+			if len(data) > 0 {
+				return specrt.Invalid("input", "unknownParam")
+			}
+			return nil
+		}
+		a.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {
+			in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
+			_, err := svc.ReplaceOriginal(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
+				return within(ctx, pg.Tx(st), id)
+			}), actor, id, in, opts...)
+			return err
+		}
+		_, err = c.files.Attach(w, r, a)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
@@ -213,7 +230,10 @@ func filePaper(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id, file := r.PathValue("id"), r.PathValue("file")
-		ctx, cancel := c.brief(r.Context())
+		ctx, cancel := r.Context(), context.CancelFunc(func() {})
+		if c.timeout > 0 {
+			ctx, cancel = context.WithTimeout(ctx, c.timeout)
+		}
 		defer cancel()
 		x, err := svc.ReadPaper(ctx, actor, id)
 		if err != nil {
@@ -221,7 +241,7 @@ func filePaper(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		has := x.FileIDs()
-		if err := c.sendFile(w, r, id, file, has); err != nil {
+		if err := c.files.ServeFile(w, r, id, file, has); err != nil {
 			specrt.WriteError(w, err)
 		}
 	}

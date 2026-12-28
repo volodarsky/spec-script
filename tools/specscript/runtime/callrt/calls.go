@@ -64,8 +64,9 @@ const (
 )
 
 var (
-	// ErrSuperseded — обращением уже занят другой обработчик: итог прежнего на него не влияет.
-	ErrSuperseded = errors.New("обращением занят другой обработчик")
+	// ErrSuperseded — с тех пор обращение ушло дальше: им занят другой обработчик, итог уже принят или началась новая попытка. В журнале
+	// ничего не изменилось; команду, в транзакции которой это случилось, ошибка откатывает.
+	ErrSuperseded = errors.New("обращение ушло дальше: этот итог устарел")
 	errNotSent    = errors.New("запрос не дошёл")
 )
 
@@ -100,7 +101,8 @@ type Journal struct {
 	mem map[string]Record
 }
 
-// Ticket — обращение и разрешённый шаг.
+// Ticket — обращение и разрешённый шаг. Помнит попытку, из которой взят: Done, Drop и Asked с билетом прежней попытки новую не закроют.
+// Билет не собирают руками: его дают Begin, Run и Record.Ticket.
 type Ticket struct {
 	Step     Step
 	Ref      string
@@ -108,7 +110,7 @@ type Ticket struct {
 	Key      string // ключ повтора для получателя: прежний, пока прежний запрос мог выполниться, даже если человек решил заново
 	Answer   string
 	Reason   string // последняя ошибка: для Ask и Wait
-	owner    string
+	owner    string // случайный номер попытки: новый при каждом Send, в том числе при повторе того же решения
 }
 
 // Record — строка журнала.
@@ -122,6 +124,15 @@ type Record struct {
 	owner                               string
 	lease                               *time.Time
 }
+
+// Ticket — билет обращения, прочитанного из журнала (Pending, Open, Get): им закрывают именно то, что прочитали.
+func (r Record) Ticket() Ticket {
+	step := map[string]Step{Answered: Answer, Unknown: Ask, AskedFor: Ask}[r.State]
+	return Ticket{Step: step, Ref: r.Ref, Decision: r.Decision, Key: r.key, Answer: r.Answer, Reason: r.Error, owner: r.owner}
+}
+
+// stale — билет не от нынешней попытки.
+func (r *Record) stale(t Ticket) bool { return t.owner == "" || r.owner != t.owner }
 
 const cols = "ref, decision, state, answer, error, failures, since, next_at, owner, lease_until, key, unclear"
 
@@ -303,7 +314,7 @@ func (j *Journal) Run(ctx context.Context, t Ticket, send func(ctx context.Conte
 	out := t
 	merr := j.own(mctx, t.Ref, func(r *Record, found bool, now time.Time) error {
 		late := r.State == Unknown || r.State == AskedFor // не дождались; ответ известнее «неизвестного исхода»
-		if !found || r.owner != t.owner || r.State != Sending && !(late && err == nil) {
+		if !found || r.stale(t) || r.State != Sending && !(late && err == nil) {
 			return ErrSuperseded
 		}
 		r.lease = nil
@@ -332,10 +343,10 @@ func (j *Journal) Run(ctx context.Context, t Ticket, send func(ctx context.Conte
 	return out, nil
 }
 
-// Done — ответ принят записью модели; в транзакции этой команды.
-func (j *Journal) Done(ctx context.Context, tx pgx.Tx, ref string) error {
-	return j.change(ctx, tx, ref, func(r *Record, _ bool, _ time.Time) error {
-		if r.State != Answered {
+// Done — ответ t.Answer принят записью модели; в транзакции этой команды. t — билет, из которого взят ответ.
+func (j *Journal) Done(ctx context.Context, tx pgx.Tx, t Ticket) error {
+	return j.change(ctx, tx, t.Ref, func(r *Record, _ bool, _ time.Time) error {
+		if r.stale(t) || r.State != Answered {
 			return ErrSuperseded
 		}
 		r.State = Finished
@@ -344,9 +355,9 @@ func (j *Journal) Done(ctx context.Context, tx pgx.Tx, ref string) error {
 }
 
 // Asked — запись передана человеку; в транзакции этой команды. decision — нынешнее решение записи: другое будет новым.
-func (j *Journal) Asked(ctx context.Context, tx pgx.Tx, ref, decision string) error {
-	return j.change(ctx, tx, ref, func(r *Record, _ bool, _ time.Time) error {
-		if r.State != Unknown && r.State != Failed && r.State != AskedFor {
+func (j *Journal) Asked(ctx context.Context, tx pgx.Tx, t Ticket, decision string) error {
+	return j.change(ctx, tx, t.Ref, func(r *Record, _ bool, _ time.Time) error {
+		if r.stale(t) || r.State != Unknown && r.State != Failed && r.State != AskedFor {
 			return ErrSuperseded
 		}
 		r.State, r.Decision = AskedFor, decision
@@ -355,9 +366,9 @@ func (j *Journal) Asked(ctx context.Context, tx pgx.Tx, ref, decision string) er
 }
 
 // Drop — ответ больше не нужен: команда его не приняла (запись изменилась). Причина остаётся в журнале.
-func (j *Journal) Drop(ctx context.Context, ref, why string) error {
-	return j.own(ctx, ref, func(r *Record, _ bool, _ time.Time) error {
-		if r.State != Answered {
+func (j *Journal) Drop(ctx context.Context, t Ticket, why string) error {
+	return j.own(ctx, t.Ref, func(r *Record, _ bool, _ time.Time) error {
+		if r.stale(t) || r.State != Answered {
 			return ErrSuperseded
 		}
 		r.State, r.Error = Finished, why
@@ -366,6 +377,7 @@ func (j *Journal) Drop(ctx context.Context, ref, why string) error {
 }
 
 // Pending — ответы, которые запись модели ещё не приняла: сервис остановился между ответом и командой или ответ опоздал.
+// Закрывают их билетом этой же строки (Record.Ticket): прочитать запись заново перед Done — значит закрыть то, чего не применяли.
 func (j *Journal) Pending(ctx context.Context) ([]Record, error) {
 	if j.DB == nil {
 		j.mu.Lock()

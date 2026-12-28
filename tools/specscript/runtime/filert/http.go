@@ -2,6 +2,10 @@ package filert
 
 import (
 	"archive/zip"
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +16,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -28,6 +33,9 @@ func (p *problem) HTTPStatus() (int, string) { return p.status, p.code }
 var (
 	ErrNoFile error = &problem{"в запросе нет файла", "FileMissing", http.StatusBadRequest}
 	ErrType   error = &problem{"содержимое файла не того вида, который принимается", "FileTypeNotAllowed", http.StatusUnsupportedMediaType}
+	// ErrSlow — клиент замолчал или передаёт слишком медленно; ErrCut — передача оборвалась или форма не закончена.
+	ErrSlow error = &problem{"файл передаётся слишком медленно", "UploadTimeout", http.StatusRequestTimeout}
+	ErrCut  error = &problem{"передача файла оборвалась", "UploadInterrupted", http.StatusBadRequest}
 )
 
 // Accept — какой файл принять. Кто вправе его приложить, решает вызывающий — до Receive.
@@ -45,15 +53,24 @@ type Accept struct {
 	Begin func(input []byte, name string) error
 	// Ready вызывается, когда файл принят и проверен, но ещё не записан в хранилище: у u есть имя, вид, размер и сумма. nil — не нужно.
 	Ready func(u Upload) error
+	// Writer — ответ этого запроса: с ним у передачи есть срок (ErrSlow) — 30 секунд без новых байтов и в целом не медленнее 16 КБ/с.
+	// nil — срока нет. Обёртка над ответом должна отдавать настоящий через Unwrap: без этого срок не поставить.
+	Writer http.ResponseWriter
+	idle   time.Duration // тесты; 0 — 30 секунд
 }
 
 // Receive принимает файл из multipart/form-data: пишет его во временный файл, проверяет размер и вид, затем Reserve и Send.
-// Дальше вызывающий выполняет команду и в её транзакции — Bind. Повтор запроса с тем же Op возвращает ту же загрузку.
+// Дальше вызывающий выполняет команду и в её транзакции — Bind. Повтор запроса с тем же Op, файлом и полем input возвращает ту же
+// загрузку (Ref заполнен — операция выполнена), с другими — ErrOpTaken: чтобы это узнать, файл читается целиком.
 func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 	if a.Max <= 0 || len(a.Types) == 0 {
 		return Upload{}, errors.New("filert: нужны Max и Types")
 	}
-	r.Body = http.MaxBytesReader(nil, r.Body, a.Max+1<<20) // форма вокруг файла — не больше мегабайта
+	body := &paced{ReadCloser: r.Body, idle: or(a.idle, 30*time.Second), end: time.Now().Add(time.Minute + time.Duration(a.Max>>14)*time.Second)}
+	if a.Writer != nil {
+		body.c = http.NewResponseController(a.Writer)
+	}
+	r.Body = http.MaxBytesReader(nil, body, a.Max+1<<20) // форма вокруг файла — не больше мегабайта
 	part, input, err := filePart(r, or(a.Field, "file"))
 	if err != nil {
 		return Upload{}, tooLarge(err)
@@ -73,6 +90,8 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 	if err != nil {
 		return Upload{}, tooLarge(err)
 	}
+	_, _ = io.Copy(io.Discard, r.Body) // конец формы: дальше срок передачи не нужен
+	body.done()
 	if c.Type, err = contentType(tmp, c.Size, a.Types); err != nil {
 		return Upload{}, err
 	}
@@ -89,8 +108,8 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 			return Upload{}, err
 		}
 	}
-	u, err := s.Reserve(r.Context(), Request{Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: name, Content: c})
-	if err != nil {
+	u, err := s.Reserve(r.Context(), Request{Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: name, Content: c, Input: Fingerprint(input)})
+	if err != nil || u.Ref != "" {
 		return u, err
 	}
 	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
@@ -130,7 +149,62 @@ func tooLarge(err error) error {
 	if errors.As(err, &m) {
 		return ErrTooLarge
 	}
+	if errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, ErrCut) {
+		return fmt.Errorf("%w: %w", ErrCut, err)
+	}
 	return err
+}
+
+// paced — тело запроса со сроком: без него замолчавший клиент держал бы соединение и временный файл сколько угодно.
+type paced struct {
+	io.ReadCloser
+	c    *http.ResponseController
+	idle time.Duration
+	end  time.Time
+}
+
+func (p *paced) Read(b []byte) (int, error) {
+	if p.c != nil {
+		at := time.Now().Add(p.idle)
+		if p.end.Before(at) {
+			at = p.end
+		}
+		_ = p.c.SetReadDeadline(at)
+	}
+	n, err := p.ReadCloser.Read(b)
+	switch {
+	case err == nil || errors.Is(err, io.EOF):
+	case errors.Is(err, os.ErrDeadlineExceeded):
+		err = fmt.Errorf("%w: %w", ErrSlow, err)
+	default:
+		err = fmt.Errorf("%w: %w", ErrCut, err)
+	}
+	return n, err
+}
+
+func (p *paced) done() {
+	if p.c != nil {
+		_ = p.c.SetReadDeadline(time.Time{})
+	}
+}
+
+// Fingerprint — отпечаток параметров запроса (JSON): порядок полей и пробелы не важны, числа сравниваются как записаны. Пустой объект
+// и отсутствие параметров — одно и то же.
+func Fingerprint(input []byte) string {
+	d := json.NewDecoder(bytes.NewReader(input))
+	d.UseNumber()
+	var v any
+	if err := d.Decode(&v); err == nil {
+		if m, ok := v.(map[string]any); v == nil || ok && len(m) == 0 {
+			return ""
+		}
+		input, _ = json.Marshal(v)
+	}
+	if len(input) == 0 {
+		return ""
+	}
+	sum := sha256.Sum256(input)
+	return hex.EncodeToString(sum[:])
 }
 
 // office — виды документов Office: по содержимому это архив, а что внутри — говорит каталог.
@@ -201,6 +275,17 @@ func cleanName(name string) string {
 	return name
 }
 
+// pacedWriter — ответ со сроком: клиент, который перестал читать, соединение не держит.
+type pacedWriter struct {
+	io.Writer
+	c *http.ResponseController
+}
+
+func (p *pacedWriter) Write(b []byte) (int, error) {
+	_ = p.c.SetWriteDeadline(time.Now().Add(30 * time.Second))
+	return p.Writer.Write(b)
+}
+
 // Serve отдаёт файл загрузки через сервис: ту версию, которую проверили. Права проверяет вызывающий — на каждый запрос.
 // Ошибка возвращается, только пока ответ не начат; обрыв посередине клиент видит по Content-Length.
 func Serve(w http.ResponseWriter, r *http.Request, s Store, u Upload) error {
@@ -216,7 +301,10 @@ func Serve(w http.ResponseWriter, r *http.Request, s Store, u Upload) error {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Cache-Control", "private, no-store")
 	if r.Method != http.MethodHead {
-		_, _ = io.Copy(w, body)
+		out := &pacedWriter{Writer: w, c: http.NewResponseController(w)}
+		if _, err := io.Copy(out, body); err == nil {
+			_ = out.c.SetWriteDeadline(time.Time{})
+		}
 	}
 	return nil
 }

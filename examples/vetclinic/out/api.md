@@ -22,6 +22,7 @@
 | 401 | нет участника |
 | 403 | роль не читает этот агрегат; представление не разрешено участнику; команда не разрешена участнику; роль не та; участник без идентификатора |
 | 404 | не найден или не виден участнику; не найден связанный агрегат; не найден; нет записи, файла или права её видеть |
+| 408 | файл передаётся слишком медленно |
 | 409 | агрегат с таким id уже есть; изменён одновременно другим запросом; изменён одновременно другим запросом или ключ операции занят другим файлом |
 | 412 | If-Match не совпал с версией |
 | 413 | файл больше допустимого |
@@ -862,10 +863,10 @@
 - **Кто:** врач.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ операции: повтор с тем же ключом и файлом второй файл не приложит.
+- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409.
 - **Тело:** multipart/form-data — `file`: файл с именем, до 20 МБ: application/pdf, image/jpeg, image/png.
 - **Ответ 200:** Visit после команды — [VisitView](#s-visitview); заголовки `ETag`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [408](#codes) · [409](#codes) · [412](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
 - **Отказы по правилам (422):** [FileAlreadyAttached](model.md#filealreadyattached) `FileAlreadyAttached`, [FileEmpty](model.md#fileempty) `FileEmpty`, [FileTooLarge](model.md#filetoolarge) `FileTooLarge`, [FileTypeNotAllowed](model.md#filetypenotallowed) `FileTypeNotAllowed`, [NotClinicVet](model.md#notclinicvet) `NotClinicVet`, [TooManyFiles](model.md#toomanyfiles) `TooManyFiles`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
 
 <a id="op-openvisitfile"></a>

@@ -4,11 +4,14 @@ package api
 
 import (
 	"context"
+	"io"
 	"net/http"
 
+	"github.com/jackc/pgx/v5"
 	"specdev/specscript/filert"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain"
+	"specdev/vetclinic/pg"
 )
 
 type VisitFileView struct {
@@ -546,17 +549,24 @@ func cmdAttachFile(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		var in domain.AttachFileInput
-		_, err = c.attach(r, actor, fileRequest{command: "AttachFile", purpose: "visits/" + id + "/attach-file", id: id, max: 20971520, types: map[string]string{"application/pdf": "", "image/jpeg": "", "image/png": ""},
-			input: func(data []byte) (err error) {
-				if len(data) > 0 {
-					return specrt.Invalid("input", "unknownParam")
-				}
-				return nil
-			},
-			run: func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error) {
-				in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
-				return svc.AttachFile(svc.WithinCommand(ctx, within), actor, id, in, opts...)
-			}})
+		a := filert.Attach{Owner: string(actor.Role) + ":" + actor.ID, Purpose: "visits/" + id + "/attach-file", Max: 20971520, Types: map[string]string{"application/pdf": "", "image/jpeg": "", "image/png": ""}, Timeout: c.timeout}
+		if c.verify != nil {
+			a.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), "AttachFile", f) }
+		}
+		a.Input = func(data []byte) (err error) {
+			if len(data) > 0 {
+				return specrt.Invalid("input", "unknownParam")
+			}
+			return nil
+		}
+		a.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {
+			in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
+			_, err := svc.AttachFile(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
+				return within(ctx, pg.Tx(st), id)
+			}), actor, id, in, opts...)
+			return err
+		}
+		_, err = c.files.Attach(w, r, a)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
@@ -574,7 +584,10 @@ func fileVisit(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id, file := r.PathValue("id"), r.PathValue("file")
-		ctx, cancel := c.brief(r.Context())
+		ctx, cancel := r.Context(), context.CancelFunc(func() {})
+		if c.timeout > 0 {
+			ctx, cancel = context.WithTimeout(ctx, c.timeout)
+		}
 		defer cancel()
 		xs, err := svc.VisitWithFile(ctx, actor, domain.VisitWithFileInput{VisitID: id, FileID: file})
 		if err != nil {
@@ -587,7 +600,7 @@ func fileVisit(svc *domain.Service, c config) http.HandlerFunc {
 				has = x.FileIDs()
 			}
 		}
-		if err := c.sendFile(w, r, id, file, has); err != nil {
+		if err := c.files.ServeFile(w, r, id, file, has); err != nil {
 			specrt.WriteError(w, err)
 		}
 	}
