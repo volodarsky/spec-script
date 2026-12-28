@@ -34,4 +34,9 @@ func TestResetFieldsReplacesWholeField(t *testing.T) {
 	if err := ResetFields([]byte("{"), &x); err == nil {
 		t.Fatal("испорченный JSON — нужна ошибка")
 	}
+	// первый образец — поверх пустой записи: второго разбора нет
+	var empty rec
+	if n := testing.AllocsPerRun(10, func() { _ = ResetFields(b, &empty) }); n != 0 {
+		t.Fatalf("пустая запись: выделений %v, нужно 0", n)
+	}
 }

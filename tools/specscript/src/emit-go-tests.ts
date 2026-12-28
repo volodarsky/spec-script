@@ -340,7 +340,7 @@ export function emitTests(): void {
           const made = F ? type : route.creates && sc.then.created.some(c => c.type === route.creates) ? route.creates : undefined;
           const answer = made ?? type, first = made && sc.then.created.find(c => c.type === made)!;
           const id = !first ? tid : q(first.data.id ? String(first.data.id) : createdIdOf(ir, sc, type, made!, first.nth, st?.world));
-          s += `\tif x := h.st.${answer}(${id}); h.api != nil {\n\t\th.answered(x, x.Version, ${made ? 201 : 200})\n\t}\n`;
+          s += `\tif h.api != nil {\n\t\tx := h.st.${answer}(${id})\n\t\th.answered(x, x.Version, ${made ? 201 : 200})\n\t}\n`;
         }
         for (const [t, list] of Object.entries(sc.then.states)) list.forEach((data, i) => {
           const ref = data.id ? q(data.id) : `${vars[t]?.[i]?.v ?? goName(lower(t))}.ID`;

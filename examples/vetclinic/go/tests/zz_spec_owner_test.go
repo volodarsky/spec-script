@@ -28,7 +28,8 @@ func TestScenario_owner_register(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("Register", "ok", "1003", "Receptionist")
-	if x := h.st.Owner("1"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Owner("1")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Owner("1"), `{"status":"Active","name":"Петров Иван","phone":"+79160000001","email":"petrov@example.com"}`)
@@ -157,7 +158,8 @@ func TestScenario_owner_contacts_blocked(t *testing.T) {
 	h.allowedAgrees("UpdateContacts", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateContacts", "ok", "1", "Owner")
-	if x := h.st.Owner(owner.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Owner(owner.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Owner("1"), `{"id":"1","status":"Blocked","name":"Петров Иван Сергеевич","phone":"+79160000009"}`)
@@ -191,7 +193,8 @@ func TestScenario_owner_contacts_self(t *testing.T) {
 	h.allowedAgrees("UpdateContacts", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateContacts", "ok", "1", "Owner")
-	if x := h.st.Owner(owner.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Owner(owner.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Owner("1"), `{"id":"1","name":"Петров Иван Сергеевич","phone":"+79160000009","email":null}`)
@@ -252,7 +255,8 @@ func TestScenario_owner_block(t *testing.T) {
 	h.allowedAgrees("Block", allowed, err, false)
 	h.ok(err)
 	h.journaled("Block", "ok", "", "Manager")
-	if x := h.st.Owner(owner.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Owner(owner.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Owner(owner.ID), `{"status":"Blocked","blockReason":"долг за приём"}`)
@@ -309,7 +313,8 @@ func TestScenario_owner_unblock(t *testing.T) {
 	h.allowedAgrees("Unblock", allowed, err, false)
 	h.ok(err)
 	h.journaled("Unblock", "ok", "", "Manager")
-	if x := h.st.Owner(owner.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Owner(owner.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Owner(owner.ID), `{"status":"Active","blockReason":null}`)
@@ -455,7 +460,8 @@ func TestScenario_pet_add(t *testing.T) {
 	h.allowedAgrees("AddPet", allowed, err, false)
 	h.ok(err)
 	h.journaled("AddPet", "ok", "1", "Owner")
-	if x := h.st.Pet("1"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Pet("1")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Owner("1"), `{"id":"1","status":"Active"}`)
@@ -582,7 +588,8 @@ func TestScenario_pet_update(t *testing.T) {
 	h.allowedAgrees("UpdatePet", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdatePet", "ok", "1", "Owner")
-	if x := h.st.Pet(pet.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Pet(pet.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Pet("1"), `{"id":"1","birthDate":"2024-02-20","color":"палевый","specialMarks":"белое пятно на груди"}`)
@@ -645,7 +652,8 @@ func TestScenario_pet_chip(t *testing.T) {
 	h.allowedAgrees("SetChip", allowed, err, false)
 	h.ok(err)
 	h.journaled("SetChip", "ok", "1001", "Vet")
-	if x := h.st.Pet(pet.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Pet(pet.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Pet(pet.ID), `{"chipNumber":"643094100123456"}`)
@@ -735,7 +743,8 @@ func TestScenario_pet_allergy(t *testing.T) {
 	h.allowedAgrees("AddAllergy", allowed, err, false)
 	h.ok(err)
 	h.journaled("AddAllergy", "ok", "", "Nurse")
-	if x := h.st.Pet(pet.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Pet(pet.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Pet(pet.ID), `{"allergies":["пенициллин","курица"]}`)
@@ -795,7 +804,8 @@ func TestScenario_pet_allergy_remove(t *testing.T) {
 	h.allowedAgrees("RemoveAllergy", allowed, err, false)
 	h.ok(err)
 	h.journaled("RemoveAllergy", "ok", "", "Vet")
-	if x := h.st.Pet(pet.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Pet(pet.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Pet(pet.ID), `{"allergies":["курица"]}`)
@@ -855,7 +865,8 @@ func TestScenario_pet_extra(t *testing.T) {
 	h.allowedAgrees("UpdateExtra", allowed, err, false)
 	h.ok(err)
 	h.journaled("UpdateExtra", "ok", "", "Receptionist")
-	if x := h.st.Pet(pet.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Pet(pet.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Pet(pet.ID), `{"extra":{"passport":"RU-456","diet":"беззерновой"}}`)
@@ -886,7 +897,8 @@ func TestScenario_pet_died(t *testing.T) {
 	h.allowedAgrees("MarkDeceased", allowed, err, false)
 	h.ok(err)
 	h.journaled("MarkDeceased", "ok", "", "Vet")
-	if x := h.st.Pet(pet.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Pet(pet.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Pet("1"), `{"id":"1","status":"Deceased","diedOn":"2026-11-05"}`)

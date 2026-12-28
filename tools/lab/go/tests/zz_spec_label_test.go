@@ -25,7 +25,8 @@ func TestScenario_label_create(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateLabel", "ok", "", "Clerk")
-	if x := h.st.Label("1"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Label("1")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Label("1"), `{"id":"1","name":"срочно","color":"red"}`)

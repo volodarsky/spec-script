@@ -45,7 +45,8 @@ func TestScenario_visit_start(t *testing.T) {
 	h.allowedAgrees("StartVisit", allowed, err, false)
 	h.ok(err)
 	h.journaled("StartVisit", "ok", "1002", "Vet")
-	if x := h.st.Visit("1"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Visit("1")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Appointment(appointment.ID), `{"status":"CheckedIn","visitId":"1"}`)
@@ -245,7 +246,8 @@ func TestScenario_visit_exam(t *testing.T) {
 	h.allowedAgrees("RecordExam", allowed, err, false)
 	h.ok(err)
 	h.journaled("RecordExam", "ok", "1001", "Vet")
-	if x := h.st.Visit(visit.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Visit(visit.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Visit(visit.ID), `{"examination":"покраснение в ушах, расчёсы","diagnosisCode":"otitis"}`)
@@ -347,7 +349,8 @@ func TestScenario_visit_prescribe(t *testing.T) {
 	h.allowedAgrees("Prescribe", allowed, err, false)
 	h.ok(err)
 	h.journaled("Prescribe", "ok", "1001", "Vet")
-	if x := h.st.Visit(visit.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Visit(visit.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Visit(visit.ID), `{"prescriptions":[{"drug":"Отипакс","dosage":"по 2 капли 2 раза в день","days":7},{"drug":"Суролан","dosage":"по 3 капли утром","days":10}]}`)
@@ -383,7 +386,8 @@ func TestScenario_visit_prescribe_one_day(t *testing.T) {
 	h.allowedAgrees("Prescribe", allowed, err, false)
 	h.ok(err)
 	h.journaled("Prescribe", "ok", "1001", "Vet")
-	if x := h.st.Visit(visit.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Visit(visit.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Visit(visit.ID), `{"prescriptions":[{"drug":"Суролан","dosage":"по 3 капли утром","days":1}]}`)
@@ -454,7 +458,8 @@ func TestScenario_visit_add_service(t *testing.T) {
 	h.allowedAgrees("AddService", allowed, err, false)
 	h.ok(err)
 	h.journaled("AddService", "ok", "2001", "Nurse")
-	if x := h.st.Visit(visit.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Visit(visit.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Visit(visit.ID), `{"serviceCodes":["exam","ear_cleaning"]}`)
@@ -594,7 +599,8 @@ func TestScenario_visit_remove_service(t *testing.T) {
 	h.allowedAgrees("RemoveService", allowed, err, false)
 	h.ok(err)
 	h.journaled("RemoveService", "ok", "1001", "Vet")
-	if x := h.st.Visit(visit.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Visit(visit.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Visit(visit.ID), `{"serviceCodes":["exam"]}`)
@@ -675,7 +681,8 @@ func TestScenario_visit_vaccinate(t *testing.T) {
 	h.allowedAgrees("Vaccinate", allowed, err, false)
 	h.ok(err)
 	h.journaled("Vaccinate", "ok", "1001", "Vet")
-	if x := h.st.Vaccination("2"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Vaccination("2")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Visit(visit.ID), `{"vaccineCodes":["rabies"]}`)
@@ -729,7 +736,8 @@ func TestScenario_visit_vaccinate_interval(t *testing.T) {
 	h.allowedAgrees("Vaccinate", allowed, err, false)
 	h.ok(err)
 	h.journaled("Vaccinate", "ok", "2001", "Nurse")
-	if x := h.st.Vaccination("1"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Vaccination("1")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Vaccination("1"), `{"id":"1","vaccineCode":"rabies","givenOn":"2026-11-10","dueOn":"2027-09-06"}`)
@@ -857,7 +865,8 @@ func TestScenario_visit_complete(t *testing.T) {
 	h.allowedAgrees("Complete", allowed, err, false)
 	h.ok(err)
 	h.journaled("Complete", "ok", "1001", "Vet")
-	if x := h.st.Invoice("00000000-0000-7000-8000-000000000001"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice("00000000-0000-7000-8000-000000000001")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Visit(visit.ID), `{"status":"Completed","completedAt":"2026-11-10T07:40:00Z","invoiceId":"00000000-0000-7000-8000-000000000001"}`)
@@ -903,7 +912,8 @@ func TestScenario_visit_complete_no_services(t *testing.T) {
 	h.allowedAgrees("Complete", allowed, err, false)
 	h.ok(err)
 	h.journaled("Complete", "ok", "1001", "Vet")
-	if x := h.st.Visit(visit.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Visit(visit.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Visit(visit.ID), `{"status":"Completed","invoiceId":null}`)
@@ -1024,7 +1034,8 @@ func TestScenario_visit_vaccinate_active(t *testing.T) {
 	h.allowedAgrees("Vaccinate", allowed, err, false)
 	h.ok(err)
 	h.journaled("Vaccinate", "ok", "1001", "Vet")
-	if x := h.st.Vaccination("3"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Vaccination("3")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Vaccination("1"), `{"id":"1","status":"Renewed"}`)

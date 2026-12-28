@@ -25,7 +25,8 @@ func TestScenario_lot_create(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("CreateLot", "ok", "", "Clerk")
-	if x := h.st.Lot("1"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Lot("1")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Lot("1"), `{"status":"Open","wagons":3,"norm":6050,"tons":18150,"price":150000}`)
@@ -75,7 +76,8 @@ func TestScenario_lot_moisture(t *testing.T) {
 	h.allowedAgrees("SetMoisture", allowed, err, false)
 	h.ok(err)
 	h.journaled("SetMoisture", "ok", "", "Clerk")
-	if x := h.st.Lot(lot.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Lot(lot.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Lot(lot.ID), `{"status":"Open","tons":6000,"moisture":125}`)
@@ -104,7 +106,8 @@ func TestScenario_lot_ship(t *testing.T) {
 	h.allowedAgrees("Ship", allowed, err, false)
 	h.ok(err)
 	h.journaled("Ship", "ok", "", "Clerk")
-	if x := h.st.Lot(lot.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Lot(lot.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Lot(lot.ID), `{"status":"Shipped"}`)

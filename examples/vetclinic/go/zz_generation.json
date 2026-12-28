@@ -88,11 +88,11 @@
     "pg/zz_vaccination.go": "a66ada2339990c836fbe762042c455cf977b4144b5b17a5fec9c69574dec2d25",
     "pg/zz_visit.go": "95bdc9e3fad269fd959aa3b8af610ef3a16c3ed84d6adb6a6788643a703fce2f",
     "tests/zz_harness_test.go": "dfba81ad6148e839b3cf8a3ade42fb18aa0a03ca5ed97d9c456157ce820377dd",
-    "tests/zz_spec_appointment_test.go": "1d5fc9b1fc98f41b04e576c1104b5433a312c66970b3104babbaa5652a509544",
-    "tests/zz_spec_clinic_test.go": "8d1dbdba9d6e9ce56e44f0bdd69d1e3783ccfeee74ffcd44d128d4cb069aedac",
-    "tests/zz_spec_invoice_test.go": "115717be19a2234690b65c4ba20459bbe21f063724f4e3dbfc730f2b2b2965c9",
-    "tests/zz_spec_owner_test.go": "aab5f37331f4fa1e9800a2f25c99c88b20e5c21b87a0a4365c03dd18e9d48cf9",
-    "tests/zz_spec_visit_test.go": "481fc6800a97e2db6d35efb9c1d8e3e3b6f932c7382384c374ca5eafecf2cc29",
+    "tests/zz_spec_appointment_test.go": "8d82afc847040388215d230fa709866046943310549256bf05401f20a894832c",
+    "tests/zz_spec_clinic_test.go": "6c9eb3b4ca2d5509563500626e0aef5ea9b3847f49c44bbef80fec79a1fc6f17",
+    "tests/zz_spec_invoice_test.go": "0d81b42003fc055c01197fc88d513ccd6fe0193645eebce8f549d8ff18f09963",
+    "tests/zz_spec_owner_test.go": "22620bb751cea56cf40db86ae71c2efe50de8f5b98c5215ddd5aa82a160faef7",
+    "tests/zz_spec_visit_test.go": "f46f431727d93a71672ba97fad1957f20dc85fc3c8d36fe34363fa2163427ae5",
     "tests/zz_store_test.go": "f902ff48dd8565f90619f7bcf8d58ab2a0ae96bc83953884bff277ddaded0687"
   }
 }

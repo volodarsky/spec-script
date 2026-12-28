@@ -39,7 +39,8 @@ func TestScenario_inv_pay_part(t *testing.T) {
 	h.allowedAgrees("Pay", allowed, err, false)
 	h.ok(err)
 	h.journaled("Pay", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":100000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"}]}`)
@@ -78,7 +79,8 @@ func TestScenario_inv_pay_min(t *testing.T) {
 	h.allowedAgrees("Pay", allowed, err, false)
 	h.ok(err)
 	h.journaled("Pay", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":1,"payments":[{"method":"Card","amount":1,"paidAt":"2026-11-10T07:45:00Z"}]}`)
@@ -120,7 +122,8 @@ func TestScenario_inv_pay_rest(t *testing.T) {
 	h.allowedAgrees("Pay", allowed, err, false)
 	h.ok(err)
 	h.journaled("Pay", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Cash","amount":130000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
@@ -161,7 +164,8 @@ func TestScenario_inv_pay_change(t *testing.T) {
 	h.allowedAgrees("Pay", allowed, err, false)
 	h.ok(err)
 	h.journaled("Pay", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Cash","amount":130000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
@@ -204,7 +208,8 @@ func TestScenario_inv_pay_change_card(t *testing.T) {
 	h.allowedAgrees("Pay", allowed, err, false)
 	h.ok(err)
 	h.journaled("Pay", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Card","amount":130000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
@@ -246,7 +251,8 @@ func TestScenario_inv_pay_full(t *testing.T) {
 	h.allowedAgrees("Pay", allowed, err, false)
 	h.ok(err)
 	h.journaled("Pay", "ok", "1004", "Manager")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000}`)
@@ -497,7 +503,8 @@ func TestScenario_inv_pay_flow(t *testing.T) {
 		h.allowedAgrees("Pay", allowed, err, statusBefore != "Issued" && statusBefore != "PartiallyPaid")
 		h.ok(err)
 		h.journaled("Pay", "ok", "1003", "Receptionist")
-		if x := h.st.Invoice(invoice.ID); h.api != nil {
+		if h.api != nil {
+			x := h.st.Invoice(invoice.ID)
 			h.answered(x, x.Version, 200)
 		}
 		h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":100000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"}]}`)
@@ -550,7 +557,8 @@ func TestScenario_inv_pay_flow(t *testing.T) {
 		h.allowedAgrees("Pay", allowed, err, statusBefore != "Issued" && statusBefore != "PartiallyPaid")
 		h.ok(err)
 		h.journaled("Pay", "ok", "1003", "Receptionist")
-		if x := h.st.Invoice(invoice.ID); h.api != nil {
+		if h.api != nil {
+			x := h.st.Invoice(invoice.ID)
 			h.answered(x, x.Version, 200)
 		}
 		h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Cash","amount":130000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
@@ -639,7 +647,8 @@ func TestScenario_inv_insurance(t *testing.T) {
 	h.allowedAgrees("PayByInsurance", allowed, err, false)
 	h.ok(err)
 	h.journaled("PayByInsurance", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":150000,"insurancePolicy":"VET-123456","payments":[{"method":"Insurance","amount":150000,"paidAt":"2026-11-10T07:45:00Z"}]}`)
@@ -679,7 +688,8 @@ func TestScenario_inv_insurance_whole(t *testing.T) {
 	h.allowedAgrees("PayByInsurance", allowed, err, false)
 	h.ok(err)
 	h.journaled("PayByInsurance", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000,"insurancePolicy":"VET-123456","payments":[{"method":"Insurance","amount":230000,"paidAt":"2026-11-10T07:45:00Z"}]}`)
@@ -719,7 +729,8 @@ func TestScenario_inv_pay_second_part(t *testing.T) {
 	h.allowedAgrees("Pay", allowed, err, false)
 	h.ok(err)
 	h.journaled("Pay", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":150000,"payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Cash","amount":50000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
@@ -758,7 +769,8 @@ func TestScenario_inv_insurance_second_part(t *testing.T) {
 	h.allowedAgrees("PayByInsurance", allowed, err, false)
 	h.ok(err)
 	h.journaled("PayByInsurance", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":150000,"insurancePolicy":"VET-123456","payments":[{"method":"Card","amount":100000,"paidAt":"2026-11-10T07:45:00Z"},{"method":"Insurance","amount":50000,"paidAt":"2026-11-10T07:50:00Z"}]}`)
@@ -797,7 +809,8 @@ func TestScenario_inv_insurance_full(t *testing.T) {
 	h.allowedAgrees("PayByInsurance", allowed, err, false)
 	h.ok(err)
 	h.journaled("PayByInsurance", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Paid","paid":230000}`)
@@ -974,7 +987,8 @@ func TestScenario_inv_cancel(t *testing.T) {
 	h.allowedAgrees("CancelInvoice", allowed, err, false)
 	h.ok(err)
 	h.journaled("CancelInvoice", "ok", "1004", "Manager")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Cancelled","cancelReason":"услуги отмечены ошибочно"}`)
@@ -1115,7 +1129,8 @@ func TestScenario_inv_refund(t *testing.T) {
 	h.allowedAgrees("Refund", allowed, err, false)
 	h.ok(err)
 	h.journaled("Refund", "ok", "1004", "Manager")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Refunded","paid":230000,"refundReason":"жалоба владельца"}`)
@@ -1188,7 +1203,8 @@ func TestScenario_inv_refund_partly_paid(t *testing.T) {
 	h.allowedAgrees("Refund", allowed, err, false)
 	h.ok(err)
 	h.journaled("Refund", "ok", "1004", "Manager")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"Refunded","paid":100000}`)
@@ -1659,7 +1675,8 @@ func TestScenario_inv_insurance_one_kopeck(t *testing.T) {
 	h.allowedAgrees("PayByInsurance", allowed, err, false)
 	h.ok(err)
 	h.journaled("PayByInsurance", "ok", "1003", "Receptionist")
-	if x := h.st.Invoice(invoice.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Invoice(invoice.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Invoice(invoice.ID), `{"status":"PartiallyPaid","paid":1}`)

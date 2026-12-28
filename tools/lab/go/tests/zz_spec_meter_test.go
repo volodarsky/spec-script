@@ -25,7 +25,8 @@ func TestScenario_meter_install(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("InstallMeter", "ok", "", "Clerk")
-	if x := h.st.Meter("1"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Meter("1")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Meter("1"), `{"status":"Active","serial":9223372036854775807,"reading":9007199254740993,"tariff":9223372036854775807,"marks":[],"step":1}`)
@@ -50,7 +51,8 @@ func TestScenario_meter_install_min(t *testing.T) {
 	})
 	h.ok(err)
 	h.journaled("InstallMeter", "ok", "", "Clerk")
-	if x := h.st.Meter("1"); h.api != nil {
+	if h.api != nil {
+		x := h.st.Meter("1")
 		h.answered(x, x.Version, 201)
 	}
 	h.expect(h.st.Meter("1"), `{"status":"Active","serial":-9223372036854775808,"reading":0,"tariff":-9223372036854775808}`)
@@ -100,7 +102,8 @@ func TestScenario_meter_read(t *testing.T) {
 	h.allowedAgrees("Read", allowed, err, false)
 	h.ok(err)
 	h.journaled("Read", "ok", "", "Clerk")
-	if x := h.st.Meter(meter.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Meter(meter.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Meter(meter.ID), `{"reading":9007199254740993,"marks":[9007199254740992,9007199254740993],"step":2}`)
@@ -130,7 +133,8 @@ func TestScenario_meter_read_zero(t *testing.T) {
 	h.allowedAgrees("Read", allowed, err, false)
 	h.ok(err)
 	h.journaled("Read", "ok", "", "Clerk")
-	if x := h.st.Meter(meter.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Meter(meter.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Meter(meter.ID), `{"reading":9007199254740993,"marks":[9007199254740993]}`)
@@ -159,7 +163,8 @@ func TestScenario_meter_read_to_limit(t *testing.T) {
 	h.allowedAgrees("Read", allowed, err, false)
 	h.ok(err)
 	h.journaled("Read", "ok", "", "Clerk")
-	if x := h.st.Meter(meter.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Meter(meter.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Meter(meter.ID), `{"reading":9223372036854775807,"marks":[9223372036854775807]}`)
@@ -237,7 +242,8 @@ func TestScenario_meter_seal(t *testing.T) {
 	h.allowedAgrees("Seal", allowed, err, false)
 	h.ok(err)
 	h.journaled("Seal", "ok", "", "Clerk")
-	if x := h.st.Meter(meter.ID); h.api != nil {
+	if h.api != nil {
+		x := h.st.Meter(meter.ID)
 		h.answered(x, x.Version, 200)
 	}
 	h.expect(h.st.Meter(meter.ID), `{"status":"Sealed"}`)

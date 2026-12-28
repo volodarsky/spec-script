@@ -143,14 +143,14 @@
     "pg/zz_unit.go": "d58df53761baabe3af20ea89ad1b85338e113920a128e47277b0498c04667e12",
     "pg/zz_workCalendar.go": "988d3040306185cbe8eb9192b8de38c80062c8e91229ae928db977a2ae24d521",
     "tests/zz_harness_test.go": "e4faea6735b4fa66de79b10f7b90802a1e9b474b4ca1683e95366cd60680b401",
-    "tests/zz_spec_case_test.go": "6a794c6a0cfead3b7c2dfdb397f1b79c6f5713a1b848b31f3dab101e5c4a3d76",
-    "tests/zz_spec_hours_test.go": "f75b83a8a095aade6b60dfbfc497cd57791c5cf8a4fb08a7910e4c8c67c53e78",
-    "tests/zz_spec_label_test.go": "16aa813b511cb1df487f8d81d1fac20d22f663b6e7e8b27149af0bc387230bd7",
-    "tests/zz_spec_lot_test.go": "908e4b971218f81492ff2204553eac90d747899d0547984a19f306714f287b7d",
-    "tests/zz_spec_meter_test.go": "d0e72aabbcde1def0b2a6603def9cbece969fea10768c0429377aaed5cdb446f",
-    "tests/zz_spec_payment_test.go": "0f1fe5d5ab8ddd7e17ef8fd4a0639bf850b3529a1bb3290594f9dff5b9b5f23e",
+    "tests/zz_spec_case_test.go": "23200e4dc48ade5c4827085f6a8e2efc3326ec9999fa707ae0bd7ef58da3ea30",
+    "tests/zz_spec_hours_test.go": "9f66d596de64f8972e8007c92d1689b0174e0f8c4a23d6cc02b002d135d258a7",
+    "tests/zz_spec_label_test.go": "ab926134c6a84865ecef41414189940917edf2bbd71a91df907dfc9520d3b60f",
+    "tests/zz_spec_lot_test.go": "643c2375b01b14f065708ff6b423d4fb454d9271c710d5e43cf5a27bc0b1e370",
+    "tests/zz_spec_meter_test.go": "bb90b01ab4877589b43765d35d867bae362d91fad56d1bddbc26d85020522e36",
+    "tests/zz_spec_payment_test.go": "d081ed06c777b46b8491e7706316af7d9bb7ab9820968e20641b96f4a6797719",
     "tests/zz_spec_probe_test.go": "2fc633ec84a2f220f45b775d97e4a0a32b5ea62bccbf667d55ee4df632ed9857",
-    "tests/zz_spec_sim_test.go": "4fcdff44af3a55e16666e42f810b6869fa626e8117a6cd2799d181c4f962e99a",
+    "tests/zz_spec_sim_test.go": "6cefa791ed5b4049063895c334addbd8284d14090ef5a0ceff3362e97f5841e3",
     "tests/zz_store_test.go": "fa5f04ccbdc0c6ad06d7528d83a7bd31f50e6880f7d765d7ade8c1199406a572"
   }
 }
