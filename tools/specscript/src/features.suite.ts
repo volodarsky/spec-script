@@ -10274,7 +10274,7 @@ function vetCopyGo(): string {
   const dir = vetCopy(), vet = join(TOOLS, '../../examples/vetclinic');
   for (const d of ['go', 'out']) cpSync(join(vet, d), join(dir, d), { recursive: true });
   const mod = join(dir, 'go/go.mod');
-  writeFileSync(mod, readFileSync(mod, 'utf8').replace(/^replace specdev\/specscript => .*$/m, `replace specdev/specscript => ${join(TOOLS, 'runtime')}`));
+  writeFileSync(mod, readFileSync(mod, 'utf8').replace(/^replace specdev\/specscript(\/\w+|) => .*$/gm, (_, sub) => `replace specdev/specscript${sub} => ${join(TOOLS, 'runtime')}${sub}`));
   return dir;
 }
 

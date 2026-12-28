@@ -16,7 +16,7 @@ node -e '
   const fs = require("fs"), p = JSON.parse(fs.readFileSync("package.json", "utf8"));
   p.devDependencies["@specdev/specscript"] = "file:" + process.argv[1];
   fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");' "$W/$tgz"
-perl -pi -e 's{^replace specdev/specscript => .*}{replace specdev/specscript => ../node_modules/\@specdev/specscript/runtime}' go/go.mod
+perl -pi -e 's{^replace specdev/specscript(/\w+|) => .*}{replace specdev/specscript$1 => ../node_modules/\@specdev/specscript/runtime$1}' go/go.mod
 rm -f package-lock.json
 npm install --silent
 [ -L node_modules/@specdev/specscript ] && { echo "✖ пакет установлен ссылкой, а не копией"; exit 1; }

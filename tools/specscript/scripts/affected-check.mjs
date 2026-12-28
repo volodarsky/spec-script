@@ -75,7 +75,7 @@ async function check(c) {
     if (c.ui) symlinkSync(realpathSync(join(src, 'web/node_modules')), join(dir, 'web/node_modules'), 'dir');
     writeFileSync(join(dir, '.gitignore'), 'node_modules\ndist\n');
     const mod = join(dir, 'go/go.mod');
-    writeFileSync(mod, readFileSync(mod, 'utf8').replace(/(replace specdev\/specscript => ).*/, `$1${join(TOOLS, 'runtime')}`));
+    writeFileSync(mod, readFileSync(mod, 'utf8').replace(/^replace specdev\/specscript(\/\w+|) => .*$/gm, (_, sub) => `replace specdev/specscript${sub} => ${join(TOOLS, 'runtime')}${sub}`));
     c.before?.(dir);
     for (const a of [['init', '-q'], ['add', '-A'], ['commit', '-qm', 'база']]) await must(dir, 'git', a);
     c.edit(dir);

@@ -38,7 +38,7 @@ async function prepare(name: string): Promise<Version> {
     mkdirSync(join(v.dir, 'node_modules/@specdev'), { recursive: true });
     symlinkSync(tools, join(v.dir, 'node_modules/@specdev/specscript'), 'dir');
     const mod = join(v.dir, 'go/go.mod');
-    writeFileSync(mod, readFileSync(mod, 'utf8').replace(/=> \S*specscript\/runtime/, `=> ${join(tools, 'runtime')}`));
+    writeFileSync(mod, readFileSync(mod, 'utf8').replace(/=> \S*specscript\/runtime/g, `=> ${join(tools, 'runtime')}`));
     await exec(process.execPath, [join(tools, 'bin/specscript.ts'), 'gen'], { cwd: v.dir, maxBuffer: 1 << 26 });
     await exec('go', ['vet', './...'], { cwd: join(v.dir, 'go'), maxBuffer: 1 << 26 });
     await exec(process.execPath, [join(tools, 'bin/specscript.ts'), 'render'], { cwd: v.dir, maxBuffer: 1 << 26 });

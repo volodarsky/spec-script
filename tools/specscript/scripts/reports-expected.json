@@ -34,5 +34,11 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
     "why": "1.92.0: в zz_store.go добавлена функция Tx (9 строк) — сгенерированного кода стало больше"
+  },
+  {
+    "base": "1.93.0",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
+    "why": "1.94.0: app.Options.ActorRoutes, у проекта с resources — svc.WithinCommand и его вызов в командах: сгенерированного кода стало больше"
   }
 ]

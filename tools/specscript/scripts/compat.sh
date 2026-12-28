@@ -83,7 +83,7 @@ upgrade() {
   git -C "$repo" checkout -q --detach "v$base"
   cd "$repo/$project"
 
-  perl -pi -e 's{^replace specdev/specscript => .*}{replace specdev/specscript => ../node_modules/\@specdev/specscript/runtime}' go/go.mod
+  perl -pi -e 's{^replace specdev/specscript(/\w+|) => .*}{replace specdev/specscript$1 => ../node_modules/\@specdev/specscript/runtime$1}' go/go.mod
   git -C "$R" archive --format=tar.gz --prefix=package/ "npm-v$base" > "$W/base.tgz"
   install_package "$W/base.tgz" "$base"
   [ ! -f web/package-lock.json ] || npm ci --silent --prefix web --no-audit --no-fund
