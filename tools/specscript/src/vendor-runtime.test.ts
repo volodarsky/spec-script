@@ -46,6 +46,12 @@ test('нет строки replace: менять нечего', () => {
   assert.equal(withReplace(text, './third_party/specscript'), text);
 });
 
+test('подключён s3rt: его строка replace идёт за рантаймом', () => {
+  const text = `${MOD}\nreplace specdev/specscript => ./third_party/specscript\n\nreplace specdev/specscript/s3rt => ./third_party/specscript/s3rt\n`;
+  assert.equal(replaceTarget(text), './third_party/specscript');
+  assert.equal(withReplace(text, '../rt'), `${MOD}\nreplace specdev/specscript => ../rt\n\nreplace specdev/specscript/s3rt => ../rt/s3rt\n`);
+});
+
 test('другая строка replace не подходит', () => {
   const text = `${MOD}\nreplace specdev/other => ./x\n`;
   assert.equal(replaceTarget(text), undefined);

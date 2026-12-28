@@ -603,6 +603,8 @@ st += `func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err
   `\t})\n` +
   `}\n\n`;
 st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.${KEYS ? '\n// ids — id, уже взятые из базы для следующих записей (IDs.NewIn).' : ''}\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n${KEYS ? '\tids  map[string][]string\n' : ''}}\n\n`;
+st += `// Tx — транзакция команды: свои таблицы impl/ меняются вместе с записями модели, откат — общий. Берётся в обёртке\n// UnitOfWork; сеть под ней не зовут: транзакция может повториться. nil — хранилище не Postgres.\n` +
+  `func Tx(st domain.Store) pgx.Tx {\n\tif t, ok := st.(*txStore); ok {\n\t\treturn t.tx\n\t}\n\treturn nil\n}\n\n`;
 st += `func (t *txStore) Outbox() domain.Outbox { return outbox{t.tx} }\n\n`;
 for (const t of roots) {
   const A = t.aggregate, lists = listsOf(A), R = `${lowerFirst(A)}Repo`;

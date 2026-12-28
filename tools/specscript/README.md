@@ -734,7 +734,7 @@ contexts:
 
 Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (печатают `SPEC_PG_URL`, `SPEC_KAFKA_BROKERS`; `stop` — убрать; `pg.sh clean` — удалить базы проектов, которыми никто не пользуется).
 Контейнер Postgres общий, база в нём — своя у каждого проекта (по каталогу): проверки разных проектов идут одновременно.
-Тесты самих инструментов: `npm test` (здесь; сессии и Relay — с `SPEC_PG_URL`, вход на Keycloak — с `SPEC_KEYCLOAK_URL`: `scripts/keycloak.sh`, `e2e --events` — с `SPEC_KAFKA_BROKERS`: `scripts/kafka.sh`, вход и TLS в Kafka — с `SPEC_KAFKA_SECURE`: `scripts/kafka.sh secure`). Сценарии обоих проектов через сервер — `scripts/e2e.sh [--ui | --full] [--repeat N]`. Для повседневной работы внешние сервисы не нужны: хватает `npm run verify` в проекте. `--full` добавляет экраны, экраны со входом через Keycloak, отказы и одновременные запросы; тот же набор на GitHub выполняет `.github/workflows/e2e.yml`.
+Тесты самих инструментов: `npm test` (здесь; сессии и Relay — с `SPEC_PG_URL`, вход на Keycloak — с `SPEC_KEYCLOAK_URL`: `scripts/keycloak.sh`, `e2e --events` — с `SPEC_KAFKA_BROKERS`: `scripts/kafka.sh`, вход и TLS в Kafka — с `SPEC_KAFKA_SECURE`: `scripts/kafka.sh secure`, файлы в S3 — с `SPEC_S3`: `scripts/minio.sh`). Сценарии обоих проектов через сервер — `scripts/e2e.sh [--ui | --full] [--repeat N]`. Для повседневной работы внешние сервисы не нужны: хватает `npm run verify` в проекте. `--full` добавляет экраны, экраны со входом через Keycloak, отказы и одновременные запросы; тот же набор на GitHub выполняет `.github/workflows/e2e.yml`.
 
 ## План команды в `out/model.ir.json`
 
@@ -796,7 +796,7 @@ Postgres и Kafka для тестов: `scripts/pg.sh`, `scripts/kafka.sh` (пе
 | `src/emit-events.ts`, `src/events.ts`, `src/schema.ts` | События: темы Kafka, AsyncAPI; JSON Schema — общая с OpenAPI |
 | `src/evolve.ts` | План миграции и изменений API и событий по разнице снимка и модели |
 | `src/templates.ts`, `templates/go/` | Общий Go-код проекта, от модели не зависит: помощники тестов, обёртки над `runtime` |
-| `runtime/` | Go-модуль `specdev/specscript`: `specrt` (ошибки, события, конверт, HTTP, таймеры), `pgrt` (Relay, миграции), `kafkart`, `authrt` (вход: OIDC, OAuth2, сессии) |
+| `runtime/` | Go-модуль `specdev/specscript`: `specrt` (ошибки, события, конверт, HTTP, таймеры), `pgrt` (Relay, миграции), `kafkart`, `authrt` (вход: OIDC, OAuth2, сессии), `filert` (файлы вне базы); `runtime/s3rt` — отдельный модуль: S3 |
 | `scripts/verify.sh` | `specscript verify` |
 
 Что проверяется:

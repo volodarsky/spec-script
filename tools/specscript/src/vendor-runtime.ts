@@ -1,6 +1,6 @@
 // Рантайм Go в проекте: specscript vendor-runtime
 //
-// Копия общего Go-кода инструментов (specrt, pgrt, kafkart, authrt) — в <goDir>/third_party/specscript; go.mod проекта
+// Копия общего Go-кода инструментов (specrt, pgrt, kafkart, authrt, filert, s3rt) — в <goDir>/third_party/specscript; go.mod проекта
 // ссылается на неё (replace specdev/specscript => ./third_party/specscript). Тогда сборка сервиса (образ, CI) — только Go:
 // без npm ci, node_modules и доступа к GitHub. Копия — той же версии, что инструменты: npm run gen обновляет её сама
 // (шаг генерации с --refresh), руками её не правят. Вернуть ссылку на node_modules — specscript vendor-runtime --off.
@@ -19,11 +19,15 @@ const version = () => JSON.parse(readFileSync(join(TOOLS, 'package.json'), 'utf8
 // строка replace — до конца строки: перевод строки в захват не попадает (иначе конец файла теряется), пробелы по краям — попадают
 const replaceRe = new RegExp(`^replace[ \\t]+${RUNTIME.replace(/[./]/g, '\\$&')}[ \\t]+=>[ \\t]+(\\S+)[ \\t]*$`, 'm');
 
+// хранилище S3 — отдельный модуль внутри рантайма: строка replace есть только у проекта, который его подключил; путь — следом за рантаймом
+const s3Re = new RegExp(`^replace[ \\t]+${RUNTIME.replace(/[./]/g, '\\$&')}/s3rt[ \\t]+=>[ \\t]+(\\S+)[ \\t]*$`, 'm');
+
 // путь из строки replace; нет строки — undefined
 export const replaceTarget = (text: string) => replaceRe.exec(text)?.[1];
 
 // замена пути в строке replace: остальной файл — как был, в том числе перевод строки в конце (или его отсутствие)
-export const withReplace = (text: string, target: string) => text.replace(replaceRe, `replace ${RUNTIME} => ${target}`);
+export const withReplace = (text: string, target: string) => text.replace(replaceRe, `replace ${RUNTIME} => ${target}`)
+  .replace(s3Re, `replace ${RUNTIME}/s3rt => ${target}/s3rt`);
 
 // файлы рантайма без тестов: в копии — только то, что собирается в сервис
 function files(dir: string): string[] {

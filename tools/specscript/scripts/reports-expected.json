@@ -16,5 +16,23 @@
     "report": "routes-units",
     "path": "^(code|report\\.(ok|summary\\.errors|diagnostics\\[\\]|result\\.routes\\[0\\]\\.(status|problems\\[\\]|notes\\[\\])))$",
     "why": "1.90.0, R4 плана 1.89: у словаря сверяется единица значений — RUB против USD"
+  },
+  {
+    "base": "1.91.0",
+    "report": "cost",
+    "path": "^report\\.result\\.cost\\.(command|rest)\\.statements\\[\\d+\\]\\.place\\.go$",
+    "why": "1.92.0: в zz_store.go добавлена функция Tx (9 строк) — номера строк ниже неё сдвинулись"
+  },
+  {
+    "base": "1.91.0",
+    "report": "cost-was",
+    "path": "^report\\.result\\.cost\\.(command|rest)\\.statements\\[\\d+\\]\\.place\\.go$",
+    "why": "1.92.0: в zz_store.go добавлена функция Tx (9 строк) — номера строк ниже неё сдвинулись"
+  },
+  {
+    "base": "1.91.0",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
+    "why": "1.92.0: в zz_store.go добавлена функция Tx (9 строк) — сгенерированного кода стало больше"
   }
 ]

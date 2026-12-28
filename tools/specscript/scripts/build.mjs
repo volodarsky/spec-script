@@ -40,7 +40,7 @@ writeFileSync(join(DIST, 'tsp', 'specscript.js'), toJs(readFileSync(join(ROOT, '
 for (const f of ['go.mod', 'go.sum', 'metrics/main.go']) cpSync(join(ROOT, 'quality', f), join(DIST, 'quality', f));   // metrics — quality --metrics
 mkdirSync(join(DIST, 'scripts'));
 for (const f of ['go-ast.go', 'go-observe.go', 'spectrace/trace.go']) cpSync(join(ROOT, 'scripts', f), join(DIST, 'scripts', f));
-for (const f of ['verify.sh', 'pg.sh', 'kafka.sh', 'keycloak.sh']) {
+for (const f of ['verify.sh', 'pg.sh', 'kafka.sh', 'keycloak.sh', 'minio.sh']) {
   // В verify.sh исполняются .js из пакета, но проверяются именно .ts клиента проекта.
   writeFileSync(join(DIST, 'scripts', f), readFileSync(join(ROOT, 'scripts', f), 'utf8').replace(/(\$T\/(?:src|bin)\/[\w-]+)\.ts\b/g, '$1.js'));
   chmodSync(join(DIST, 'scripts', f), 0o755);

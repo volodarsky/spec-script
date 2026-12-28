@@ -97,6 +97,15 @@ type txStore struct {
 	ids  map[string][]string
 }
 
+// Tx — транзакция команды: свои таблицы impl/ меняются вместе с записями модели, откат — общий. Берётся в обёртке
+// UnitOfWork; сеть под ней не зовут: транзакция может повториться. nil — хранилище не Postgres.
+func Tx(st domain.Store) pgx.Tx {
+	if t, ok := st.(*txStore); ok {
+		return t.tx
+	}
+	return nil
+}
+
 func (t *txStore) Outbox() domain.Outbox { return outbox{t.tx} }
 
 func (t *txStore) Units() domain.UnitRepo { return unitRepo{t} }
