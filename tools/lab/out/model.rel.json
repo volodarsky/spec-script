@@ -2121,6 +2121,161 @@
       "comment": "Payment: прежние попытки"
     },
     {
+      "name": "paper",
+      "comment": "Документ",
+      "aggregate": "Paper",
+      "role": "root",
+      "id": {
+        "sql": "bigint",
+        "column": "id",
+        "issued": "db"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "idOf": "Paper",
+          "comment": "id"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Draft",
+            "Signed"
+          ],
+          "enum": "PaperStatus",
+          "comment": "status"
+        },
+        {
+          "name": "title",
+          "path": [
+            "title"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "title"
+        },
+        {
+          "name": "author_id",
+          "path": [
+            "authorId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "authorId"
+        },
+        {
+          "name": "original_file_id",
+          "path": [
+            "original",
+            "fileId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "файл"
+        },
+        {
+          "name": "original_file_name",
+          "path": [
+            "original",
+            "fileName"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "имя файла"
+        },
+        {
+          "name": "original_content_type",
+          "path": [
+            "original",
+            "contentType"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "вид"
+        },
+        {
+          "name": "original_size",
+          "path": [
+            "original",
+            "size"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "размер. В байтах."
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "name": "paper_copies",
+      "aggregate": "Paper",
+      "role": "list",
+      "field": "copies",
+      "elem": {
+        "model": "PaperCopy"
+      },
+      "parentColumn": "paper_id",
+      "columns": [
+        {
+          "name": "file_id",
+          "path": [
+            "fileId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "файл"
+        },
+        {
+          "name": "file_name",
+          "path": [
+            "fileName"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "имя файла"
+        },
+        {
+          "name": "content_type",
+          "path": [
+            "contentType"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "вид"
+        },
+        {
+          "name": "size",
+          "path": [
+            "size"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "размер. В байтах."
+        },
+        {
+          "name": "made_at",
+          "path": [
+            "madeAt"
+          ],
+          "nullable": false,
+          "kind": "timestamptz",
+          "comment": "madeAt"
+        }
+      ],
+      "indexes": [],
+      "comment": "Документ: copies"
+    },
+    {
       "name": "dict_case_kind",
       "comment": "Виды заявок — системный справочник.",
       "aggregate": "DictCaseKind",

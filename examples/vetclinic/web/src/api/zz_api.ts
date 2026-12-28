@@ -32,10 +32,6 @@ export interface VisitFileView {
   addedAt: string
 }
 
-export interface RemoveFileBodyView {
-  fileId: string
-}
-
 export interface AppointmentSlotView {
   id: string
   number: string
@@ -275,10 +271,6 @@ export interface DictSpeciesView {
   readonly allowed: ("UpdateDictSpecies" | "SetDictSpeciesActive")[]
 }
 
-export interface RemoveFileRequest {
-  fileId: string
-}
-
 export interface CreateBreedRequest {
   /** сервер нормализует: убирает пробелы по краям */
   code: string
@@ -469,6 +461,10 @@ export interface RemoveServiceRequest {
 export interface VaccinateRequest {
   /** ID: Vaccine */
   vaccineCode: string
+}
+
+export interface RemoveFileRequest {
+  fileId: string
 }
 
 export type CompleteRequest = Record<string, never>
@@ -726,6 +722,8 @@ export interface CallOptions {
   ifMatch?: string
   /** от какой роли действует участник с несколькими ролями (заголовок X-Actor-Role) */
   actorRole?: Role
+  /** ключ операции с файлом: повтор с тем же ключом второй файл не приложит */
+  idempotencyKey?: string
 }
 
 /** Ответ с ошибкой: code — код сервиса (ошибка модели, InvalidInput…), title — текст для человека (подпись или описание ошибки модели, иначе — по статусу). */
@@ -788,7 +786,15 @@ function fromWire(spec: string, v: any): any {
 }
 const toWire = (_k: string, v: unknown) => (typeof v === 'bigint' ? v.toString() : v)
 
-async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, query: Query | undefined, body: unknown, x: CallOptions = {}, big?: string): Promise<T> {
+/** Форма с файлом: остальные параметры — раньше файла, сервер читает её по порядку. */
+function fileForm(b: { input?: unknown; file: Blob; fileName?: string }): FormData {
+  const f = new FormData()
+  if (b.input !== undefined) f.append('input', new Blob([JSON.stringify(b.input, toWire)], { type: 'application/json' }))
+  f.append('file', b.file, b.fileName ?? (b.file as { name?: string }).name ?? 'file')
+  return f
+}
+
+async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, query: Query | undefined, body: unknown, x: CallOptions = {}, big?: string, blob = false): Promise<T> {
   const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
   const url = new URL((o.baseUrl ?? API_BASE_PATH).replace(/\/$/, '') + path, origin)
   for (const [k, v] of Object.entries(query ?? {})) {
@@ -799,16 +805,18 @@ async function call<T>(o: ApiOptions, method: 'GET' | 'POST', path: string, quer
     } else url.searchParams.set(k, Array.isArray(v) ? v.join(',') : String(v))
   }
   const headers: Record<string, string> = { Accept: 'application/json', ...(o.headers ? await o.headers() : {}) }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json'
+  if (x.idempotencyKey) headers['Idempotency-Key'] = x.idempotencyKey
   if (x.ifMatch) headers['If-Match'] = x.ifMatch
   if (x.actorRole) headers['X-Actor-Role'] = x.actorRole
   const f = o.fetch ?? ((r: RequestInfo | URL, i?: RequestInit) => globalThis.fetch(r, i))
   const res = await f(o.baseUrl && /^https?:/.test(o.baseUrl) ? url.href : url.pathname + url.search, {
     method, headers, credentials: o.credentials ?? 'same-origin', signal: x.signal,
-    body: body === undefined ? undefined : JSON.stringify(body, toWire),
+    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body, toWire),
   })
   if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => undefined)) as Partial<ErrorBody> | undefined)
   if (res.status === 204) return undefined as T
+  if (blob) return (await res.blob()) as T
   const data = (big ? fromWire(big, await res.json()) : await res.json()) as T
   const tag = res.headers.get('ETag')
   if (tag && data && typeof data === 'object') etags.set(data as object, tag)
@@ -1013,6 +1021,9 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /visits/{id}/vaccinate — Vaccinate: InProgress → InProgress. Кто может: Vet, Nurse. */
     vaccinate: (id: string, body: VaccinateRequest, x?: CallOptions): Promise<VisitView | VaccinationView> =>
       call<VisitView | VaccinationView>(o, "POST", `/visits/${enc(id)}/vaccinate`, undefined, body, x),
+    /** POST /visits/{id}/remove-file — RemoveFile: InProgress → статус не меняется. Кто может: Vet. */
+    removeFile: (id: string, body: RemoveFileRequest, x?: CallOptions): Promise<VisitView> =>
+      call<VisitView>(o, "POST", `/visits/${enc(id)}/remove-file`, undefined, body, x),
     /** POST /visits/{id}/complete — Complete: InProgress → Completed. Кто может: Vet. */
     complete: (id: string, body?: CompleteRequest, x?: CallOptions): Promise<VisitView | InvoiceView> =>
       call<VisitView | InvoiceView>(o, "POST", `/visits/${enc(id)}/complete`, undefined, body ?? {}, x),
@@ -1082,9 +1093,12 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /dict-specieses/{id}/set-dict-species-active — SetDictSpeciesActive: Active, Inactive → Active | Inactive. Кто может: Admin. */
     setDictSpeciesActive: (id: string, body?: SetDictSpeciesActiveRequest, x?: CallOptions): Promise<DictSpeciesView> =>
       call<DictSpeciesView>(o, "POST", `/dict-specieses/${enc(id)}/set-dict-species-active`, undefined, body ?? {}, x),
-    /** POST /visits/{id}/remove-file — RemoveFile: InProgress (делает impl/). Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале. Кто может: Vet. Тело — RemoveFileBody; ответ — Visit после команды. */
-    removeFile: (id: string, body: RemoveFileRequest, x?: CallOptions): Promise<VisitView> =>
-      call<VisitView>(o, "POST", `/visits/${enc(id)}/remove-file`, undefined, body, x),
+    /** POST /visits/{id}/attach-file — AttachFile: InProgress. Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени. Кто может: Vet. Файл — до 20 МБ: application/pdf, image/jpeg, image/png. Вид — по содержимому. */
+    attachFile: (id: string, body: { file: Blob; fileName?: string }, x?: CallOptions): Promise<VisitView> =>
+      call<VisitView>(o, "POST", `/visits/${enc(id)}/attach-file`, undefined, fileForm(body), x),
+    /** GET /visits/{id}/files/{file} — Файл записи Visit. Кто может: Owner, Receptionist, Vet, Nurse, Manager — кому запись показывает представление VisitWithFile. Отдаётся как вложение. */
+    openVisitFile: (id: string, file: string, x?: CallOptions): Promise<Blob> =>
+      call<Blob>(o, "GET", `/visits/${enc(id)}/files/${enc(file)}`, undefined, undefined, x, undefined, true),
     /** GET /notifications — Уведомления участника запроса: по возрастанию курсора или от новых к старым. Кто может: Admin, Owner, Receptionist, Vet, Nurse, Manager — только свои (получатель — участник запроса). Порядок — одним из курсоров: after — по возрастанию, before — от новых к старым (колокольчик, центр уведомлений). Снятое уведомление приходит снова — с withdrawn и новым курсором. */
     listNotifications: (query?: { after?: number; before?: number; limit?: number }, x?: CallOptions): Promise<NotificationList> =>
       call<NotificationList>(o, "GET", `/notifications`, query, undefined, x),

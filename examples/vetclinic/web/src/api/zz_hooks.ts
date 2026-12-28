@@ -302,6 +302,12 @@ export function apiHooks(api: Api) {
       return useMutation({ ...options, mutationFn: (v: { id: string; body: A.VaccinateRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.vaccinate(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
+    /** POST /visits/{id}/remove-file */
+    useRemoveFile: (options?: MOpts<A.VisitView, { id: string; body: A.RemoveFileRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.RemoveFileRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.removeFile(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
     /** POST /visits/{id}/complete */
     useComplete: (options?: MOpts<A.VisitView | A.InvoiceView, { id: string; body?: A.CompleteRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
@@ -440,12 +446,15 @@ export function apiHooks(api: Api) {
       return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.SetDictSpeciesActiveRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.setDictSpeciesActive(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
-    /** POST /visits/{id}/remove-file */
-    useRemoveFile: (options?: MOpts<A.VisitView, { id: string; body: A.RemoveFileRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+    /** POST /visits/{id}/attach-file */
+    useAttachFile: (options?: MOpts<A.VisitView, { id: string; body: { file: Blob; fileName?: string }; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }>) => {
       const qc = useQueryClient()
-      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.RemoveFileRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.removeFile(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: { file: Blob; fileName?: string }; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }) => api.attachFile(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole, idempotencyKey: v.idempotencyKey }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
+    /** GET /visits/{id}/files/{file} */
+    useOpenVisitFile: (id: string, file: string, options?: QOpts<Blob>) =>
+      useQuery({ queryKey: ['api', "openVisitFile", id, file], queryFn: ({ signal }) => api.openVisitFile(id, file, { signal }), structuralSharing: false, ...options }),
     /** GET /notifications */
     useListNotifications: (query?: { after?: number; before?: number; limit?: number }, options?: QOpts<A.NotificationList>) =>
       useQuery({ queryKey: ['api', "listNotifications", query], queryFn: ({ signal }) => api.listNotifications(query, { signal }), structuralSharing: false, ...options }),

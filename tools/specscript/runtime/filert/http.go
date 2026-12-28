@@ -1,6 +1,7 @@
 package filert
 
 import (
+	"archive/zip"
 	"errors"
 	"fmt"
 	"io"
@@ -39,6 +40,11 @@ type Accept struct {
 	Types map[string]string
 	// Verify — своя проверка содержимого до записи в хранилище (разбор книги, антивирус); файл отдан с начала. nil — не нужна.
 	Verify func(f io.ReadSeeker) error
+	// Begin вызывается, когда дошли до файла, но ещё не читали его: input — поле формы input, если оно было перед файлом (не больше
+	// мегабайта), name — имя файла. Ошибка — отказ без приёма содержимого. nil — не нужно.
+	Begin func(input []byte, name string) error
+	// Ready вызывается, когда файл принят и проверен, но ещё не записан в хранилище: у u есть имя, вид, размер и сумма. nil — не нужно.
+	Ready func(u Upload) error
 }
 
 // Receive принимает файл из multipart/form-data: пишет его во временный файл, проверяет размер и вид, затем Reserve и Send.
@@ -48,9 +54,15 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 		return Upload{}, errors.New("filert: нужны Max и Types")
 	}
 	r.Body = http.MaxBytesReader(nil, r.Body, a.Max+1<<20) // форма вокруг файла — не больше мегабайта
-	part, err := filePart(r, or(a.Field, "file"))
+	part, input, err := filePart(r, or(a.Field, "file"))
 	if err != nil {
 		return Upload{}, tooLarge(err)
+	}
+	name := cleanName(part.FileName())
+	if a.Begin != nil {
+		if err := a.Begin(input, name); err != nil {
+			return Upload{}, err
+		}
 	}
 	tmp, err := os.CreateTemp("", "upload-*")
 	if err != nil {
@@ -61,7 +73,7 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 	if err != nil {
 		return Upload{}, tooLarge(err)
 	}
-	if c.Type, err = contentType(tmp, a.Types); err != nil {
+	if c.Type, err = contentType(tmp, c.Size, a.Types); err != nil {
 		return Upload{}, err
 	}
 	if a.Verify != nil {
@@ -72,7 +84,12 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 			return Upload{}, err
 		}
 	}
-	u, err := s.Reserve(r.Context(), Request{Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: cleanName(part.FileName()), Content: c})
+	if a.Ready != nil {
+		if err := a.Ready(Upload{Name: name, Object: Object{Content: c}}); err != nil {
+			return Upload{}, err
+		}
+	}
+	u, err := s.Reserve(r.Context(), Request{Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: name, Content: c})
 	if err != nil {
 		return u, err
 	}
@@ -82,21 +99,28 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 	return s.Send(r.Context(), u, tmp)
 }
 
-func filePart(r *http.Request, field string) (*multipart.Part, error) {
+// filePart — часть формы с файлом и поле input, если оно стояло перед ней.
+func filePart(r *http.Request, field string) (*multipart.Part, []byte, error) {
 	form, err := r.MultipartReader()
 	if err != nil {
-		return nil, ErrNoFile
+		return nil, nil, ErrNoFile
 	}
+	var input []byte
 	for {
 		p, err := form.NextPart()
 		if errors.Is(err, io.EOF) {
-			return nil, ErrNoFile
+			return nil, nil, ErrNoFile
 		}
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if p.FormName() == field && p.FileName() != "" {
-			return p, nil
+			return p, input, nil
+		}
+		if p.FormName() == "input" {
+			if input, err = io.ReadAll(io.LimitReader(p, 1<<20)); err != nil {
+				return nil, nil, err
+			}
 		}
 	}
 }
@@ -109,13 +133,46 @@ func tooLarge(err error) error {
 	return err
 }
 
-func contentType(f io.ReaderAt, types map[string]string) (string, error) {
+// office — виды документов Office: по содержимому это архив, а что внутри — говорит каталог.
+var office = map[string]string{
+	"word/": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+	"xl/":   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	"ppt/":  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}
+
+// officeType — вид документа Office; архив без его устройства — пусто.
+func officeType(f io.ReaderAt, size int64) string {
+	z, err := zip.NewReader(f, size)
+	if err != nil {
+		return ""
+	}
+	kind, listed := "", false
+	for _, x := range z.File {
+		listed = listed || x.Name == "[Content_Types].xml"
+		if dir, _, ok := strings.Cut(x.Name, "/"); ok && kind == "" {
+			kind = office[dir+"/"]
+		}
+	}
+	if !listed {
+		return ""
+	}
+	return kind
+}
+
+func contentType(f io.ReaderAt, size int64, types map[string]string) (string, error) {
 	head := make([]byte, 512)
 	n, err := f.ReadAt(head, 0)
 	if err != nil && !errors.Is(err, io.EOF) {
 		return "", err
 	}
 	seen, _, _ := strings.Cut(http.DetectContentType(head[:n]), ";")
+	if seen == "application/zip" {
+		if doc := officeType(f, size); doc != "" {
+			if keep, ok := types[doc]; ok {
+				return or(keep, doc), nil
+			}
+		}
+	}
 	keep, ok := types[seen]
 	if !ok || n == 0 {
 		return "", fmt.Errorf("%w: %s", ErrType, seen)

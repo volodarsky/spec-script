@@ -53,6 +53,7 @@ function unreachable(ir: IR, routes: Routes, sc: Scenario): string | undefined {
   if (!ir.actors.includes(role)) return `роль ${role} не принимается по HTTP`;
   if (sc.when) {
     if (routeOf(routes, sc.when.command)) return;
+    if (routes.files.some(r => r.cmd === sc.when!.command)) return `${sc.when.command}: файл приходит вместе с запросом (@file), а в сценарии — только сведения о нём`;
     return routes.impl.some(r => r.cmd === sc.when!.command) ? `${sc.when.command}: маршрут пишется в impl/ (@httpImpl), тестовый сервер его не знает`
       : `${sc.when.command}: у команды нет маршрута HTTP`;
   }

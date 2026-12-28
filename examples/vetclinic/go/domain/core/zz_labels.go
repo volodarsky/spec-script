@@ -731,9 +731,6 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "size", Label: "размер"},
 		{Name: "addedAt", Label: "приложен"},
 	},
-	"RemoveFileBody": {
-		{Name: "fileId", Label: "файл"},
-	},
 	"AppointmentSlot": {
 		{Name: "id", Label: "запись"},
 		{Name: "number", Label: "номер"},

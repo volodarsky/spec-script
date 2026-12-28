@@ -68,6 +68,7 @@ export const $decorators = {
     atLeast: (ctx, t, n, error) => push(ctx, 'paramCheck', t, { kind: 'atLeast', value: num(n), error }),
     matches: (ctx, t, pattern, error) => push(ctx, 'paramCheck', t, { kind: 'matches', value: pattern, error }),
     oneOf: (ctx, t, values, error) => push(ctx, 'paramCheck', t, { kind: 'oneOf', value: values, error }),
+    file: (ctx, t, opts) => ctx.program.stateMap(key('file')).set(t, opts ?? {}),
     label: (ctx, t, name) => ctx.program.stateMap(key('label')).set(t, name),
     sample: (ctx, t, value) => ctx.program.stateMap(key('sample')).set(t, value),
     sampleFor: (ctx, t, state, value) => push(ctx, 'sampleFor', t, { state, value }),

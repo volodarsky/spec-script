@@ -391,7 +391,7 @@ extern dec internalCommand(target: Operation);
 /**
  * HTTP команды делает impl/: команда есть в Service (матрица, сценарии — как у обычной), но сгенерированного
  * маршрута нет — свой обработчик в mux проекта на том же пути (POST /<агрегаты>/{id}/<команда>), например когда
- * вместе с командой приходит файл или обработчик досчитывает параметры (цены перевозки по станции).
+ * обработчик досчитывает параметры (цены перевозки по станции). Команда с файлом — @file.
  * В OpenAPI — операция с x-impl: true, «Кто может» и описанием из модели.
  *
  * Без аргумента тело запроса и ответ не описаны (их задаёт impl/: файл, свой ответ).
@@ -476,6 +476,36 @@ extern dec atLeast(target: ModelProperty, n: valueof int64, error: Model);
 extern dec matches(target: ModelProperty, pattern: valueof string, error: Model);
 /** Одно из значений (строки или целые); у параметра-перечисления — его значения: @oneOf(#[Actor.Vet, Actor.Nurse], BadRole). */
 extern dec oneOf(target: ModelProperty, values: valueof unknown, error: Model);
+
+// ---------- файлы ----------
+
+/**
+ * Файл: сведения о нём. Содержимое — в хранилище (resources в profile.yaml), ссылок на скачивание в записи и событиях нет.
+ * В записи — сам File или своя модель с ним: model VisitFile { ...File; addedAt: utcDateTime; }. Убранный из записи файл
+ * сервис удаляет из хранилища, если его не держит срок хранения. Файл принадлежит одной записи.
+ */
+@label("файл")
+model File {
+  @label("файл") fileId: string;
+  @label("имя файла") fileName: string;
+  @label("вид") contentType: string;
+
+  /** В байтах. */
+  @label("размер") size: int64;
+}
+
+/**
+ * Команда принимает файл вместе с запросом (multipart/form-data): AttachFile(@file(#{ resource: "documents", max: "20MB",
+ * types: #["application/pdf"] }) file: File). Маршрут, привязка к записи в транзакции команды и выдача генерируются.
+ *   resource — хранилище из resources профиля (одно на модель);
+ *   max      — предел: 500KB, 20MB, 1GB (1MB = 1024 × 1024 байт);
+ *   types    — принимаемые виды; вид сервис определяет по содержимому, а не по имени;
+ *   open     — представление (id записи, fileId), которое решает, кому файл открыть; нет — тому, кто может прочитать запись.
+ * В CEL команды и в сценариях файл — четыре параметра: input.fileId, input.fileName, input.contentType, input.size.
+ * Отказы — FileTypeNotAllowed, FileEmpty, FileTooLarge: стандартные; своя подпись — @error с тем же именем.
+ * У @internalCommand параметр File пишут без @file: такой файл создаёт и привязывает сам сервис (impl/).
+ */
+extern dec file(target: ModelProperty, opts: valueof unknown);
 
 // Нормализация строкового параметра ДО всех проверок: дальше (ограничения, @guard, when, set, события) input.<имя> —
 // уже нормализованный. Несколько — по порядку записи: @trim @lowerAscii login: string.

@@ -22,10 +22,10 @@ export const bodyRequired = (f: { optional?: boolean; type: string }) => !f.opti
 export const queryRequired = (f: { optional?: boolean; type: string }) => !f.optional && f.type !== 'boolean' && f.type !== 'list';
 const kebab = (s: string) => snake(s).replace(/_/g, '-');
 
-export type CmdRoute = { agg: string; cmd: string; path: string; creates?: string; factory?: boolean; impl?: boolean };   // impl — @httpImpl: маршрут делает impl/   // path с {id} (у фабрики — без); creates — тип создаваемого агрегата
+export type CmdRoute = { agg: string; cmd: string; path: string; creates?: string; factory?: boolean; impl?: boolean; file?: boolean };   // impl — @httpImpl: маршрут делает impl/; file — @file: с файлом (multipart)   // path с {id} (у фабрики — без); creates — тип создаваемого агрегата
 export type ViewRoute = { agg: string; view: string; path: string };
 // commands — сгенерированные маршруты; impl — команды с @httpImpl (путь тот же, обработчик — в impl/)
-export type Routes = { bases: Record<string, string>; commands: CmdRoute[]; impl: CmdRoute[]; views: ViewRoute[] };
+export type Routes = { bases: Record<string, string>; commands: CmdRoute[]; impl: CmdRoute[]; files: CmdRoute[]; views: ViewRoute[] };
 
 export const httpEnabled = (p: Profile) => p.api?.kind === 'http';
 
@@ -256,7 +256,7 @@ export function httpRoutes(ir: any): Routes {
         const seg = kebab(cmd.endsWith(agg) && cmd !== agg ? cmd.slice(0, -agg.length) : cmd);
         if (routed.length > 1 && seen.has(seg)) throw new Error(`HTTP: у ${agg} две команды с маршрутом ${seg}`);
         seen.add(seg);
-        commands.push({ agg, cmd, path: routed.length > 1 ? `${base}/${seg}` : base, creates: agg, factory: true, ...(c.httpImpl ? { impl: true } : {}) });
+        commands.push({ agg, cmd, path: routed.length > 1 ? `${base}/${seg}` : base, creates: agg, factory: true, ...(c.httpImpl ? { impl: true } : {}), ...(c.file ? { file: true } : {}) });
         continue;
       }
       const short = cmd.endsWith(agg) && cmd !== agg ? cmd.slice(0, -agg.length) : cmd;
@@ -267,12 +267,12 @@ export function httpRoutes(ir: any): Routes {
       // создаёт несколько видов — ответ как у обычной команды (200, сам агрегат); 201 и Location — когда созданный один
       // своего creates нет — созданный вызванной командой (invokes, invokesEach), если тип один
       const viaInvoked = made.length ? [] : invokedCreates(ir, agg, cmd);
-      commands.push({ agg, cmd, path: `${base}/{id}/${seg}`, creates: made.length === 1 && branchesOf(c).every(b => createsOf(b).length <= 1 && createsOf(b).every(cr => cr.items === undefined)) ? made[0] : !made.length && viaInvoked.length === 1 ? viaInvoked[0] : undefined, ...(c.httpImpl ? { impl: true } : {}) });
+      commands.push({ agg, cmd, path: `${base}/{id}/${seg}`, creates: made.length === 1 && branchesOf(c).every(b => createsOf(b).length <= 1 && createsOf(b).every(cr => cr.items === undefined)) ? made[0] : !made.length && viaInvoked.length === 1 ? viaInvoked[0] : undefined, ...(c.httpImpl ? { impl: true } : {}), ...(c.file ? { file: true } : {}) });
     }
     for (const [view, v] of Object.entries<any>(a.views ?? {}))
       if (v.actors.some((x: string) => x !== SYSTEM)) views.push({ agg, view, path: `${base}/views/${kebab(view)}` });
   }
-  return { bases, commands: commands.filter(r => !r.impl), impl: commands.filter(r => r.impl), views };
+  return { bases, commands: commands.filter(r => !r.impl && !r.file), impl: commands.filter(r => r.impl), files: commands.filter(r => r.file), views };
 }
 
 export const routeOf = (r: Routes, cmd: string) => r.commands.find(x => x.cmd === cmd);
@@ -327,7 +327,7 @@ export function allowedEnabled(p: Profile): boolean {
 export function allowedPlan(ir: any, routes: Routes, agg: string): AllowedCmd[] {
   const a = ir.aggregates[agg];
   const out: AllowedCmd[] = [];
-  for (const r of [...routes.commands, ...routes.impl]) {
+  for (const r of [...routes.commands, ...routes.impl, ...routes.files]) {
     if (r.agg !== agg || r.factory) continue;
     const c = a.commands[r.cmd];
     // запрет сильнее @from (как decide): без разрешённых статусов команда недоступна никогда

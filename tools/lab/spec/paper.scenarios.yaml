@@ -1,0 +1,217 @@
+title: Документы — файл в модели (File, @file)
+sections:
+  paper: { title: Документы }
+
+scenarios:
+  - id: paper/add
+    section: paper
+    title: Документ создаётся вместе с файлом
+    when:
+      AddPaper: { title: " договор ", fileId: f7, fileName: договор.pdf, contentType: application/pdf, size: 65536 }
+      by: Clerk
+      as: "7"
+    then:
+      created:
+        Paper:
+          {
+            id: paper_1,
+            title: договор,
+            authorId: "7",
+            original: { fileId: f7, fileName: договор.pdf, contentType: application/pdf, size: 65536 },
+          }
+
+  - id: paper/add-untitled
+    section: paper
+    title: Без названия не принять
+    when:
+      AddPaper: { title: " ", fileId: f7, fileName: a.pdf, contentType: application/pdf, size: 5000 }
+      by: Clerk
+      as: "7"
+    then: { error: PaperTitleEmpty }
+
+  - id: paper/add-draft-large
+    section: paper
+    title: Черновик — не больше килобайта
+    when:
+      AddPaper: { title: черновик, fileId: f7, fileName: a.pdf, contentType: application/pdf, size: 1025 }
+      by: Clerk
+      as: "7"
+    then: { error: DraftTooLarge }
+
+  - id: paper/add-draft
+    section: paper
+    title: Черновик ровно в килобайт
+    when:
+      AddPaper: { title: черновик, fileId: f7, fileName: a.pdf, contentType: application/pdf, size: 1024 }
+      by: Clerk
+      as: "7"
+    then:
+      created:
+        Paper: { id: paper_1, title: черновик }
+
+  - id: paper/add-type
+    section: paper
+    title: Картинка вместо документа
+    when:
+      AddPaper: { title: договор, fileId: f7, fileName: a.png, contentType: image/png, size: 100 }
+      by: Clerk
+      as: "7"
+    then: { error: FileTypeNotAllowed }
+
+  - id: paper/add-large
+    section: paper
+    title: Файл нового документа больше предела
+    when:
+      AddPaper: { title: договор, fileId: f7, fileName: a.pdf, contentType: application/pdf, size: 65537 }
+      by: Clerk
+      as: "7"
+    then: { error: FileTooLarge }
+
+  - id: paper/add-empty
+    section: paper
+    title: Новый документ с пустым файлом
+    when:
+      AddPaper: { title: договор, fileId: f7, fileName: a.pdf, contentType: application/pdf, size: 0 }
+      by: Clerk
+      as: "7"
+    then: { error: FileEmpty }
+
+  - id: paper/add-least
+    section: paper
+    title: Один байт — уже файл
+    when:
+      AddPaper: { title: договор, fileId: f7, fileName: a.pdf, contentType: application/pdf, size: 1 }
+      by: Clerk
+      as: "7"
+    then: { created: { Paper: { id: paper_1 } } }
+
+  - id: paper/replace
+    section: paper
+    title: Заменить файл
+    given:
+      Paper: { status: Draft }
+    when:
+      ReplaceOriginal: { fileId: f8, fileName: новый.pdf, contentType: application/pdf, size: 65536 }
+      by: Clerk
+      as: "7"
+    then:
+      Paper: { status: Draft, original: { fileId: f8, fileName: новый.pdf, contentType: application/pdf, size: 65536 } }
+
+  - id: paper/replace-large
+    section: paper
+    title: Файл больше предела
+    given:
+      Paper: { status: Draft }
+    when:
+      ReplaceOriginal: { fileId: f8, fileName: новый.pdf, contentType: application/pdf, size: 65537 }
+      by: Clerk
+      as: "7"
+    then: { error: FileTooLarge }
+
+  - id: paper/replace-empty
+    section: paper
+    title: Пустой файл
+    given:
+      Paper: { status: Draft }
+    when:
+      ReplaceOriginal: { fileId: f8, fileName: новый.pdf, contentType: application/pdf, size: 0 }
+      by: Clerk
+      as: "7"
+    then: { error: FileEmpty }
+
+  - id: paper/replace-least
+    section: paper
+    title: Замена на файл в один байт
+    given:
+      Paper: { status: Draft }
+    when:
+      ReplaceOriginal: { fileId: f8, fileName: новый.pdf, contentType: application/pdf, size: 1 }
+      by: Clerk
+      as: "7"
+    then: { Paper: { status: Draft } }
+
+  - id: paper/replace-type
+    section: paper
+    title: Замена — только PDF
+    given:
+      Paper: { status: Draft }
+    when:
+      ReplaceOriginal: { fileId: f8, fileName: a.zip, contentType: application/zip, size: 10 }
+      by: Clerk
+      as: "7"
+    then: { error: FileTypeNotAllowed }
+
+  - id: paper/replace-signed
+    section: paper
+    title: В подписанном файл не заменить
+    given:
+      Paper: { status: Signed }
+    when:
+      ReplaceOriginal: { fileId: f8, fileName: новый.pdf, contentType: application/pdf, size: 10 }
+      by: Clerk
+      as: "7"
+    then: { error: PaperSigned }
+
+  - id: paper/copy
+    section: paper
+    title: Сервис добавляет копию
+    given:
+      Paper: { status: Draft }
+    when:
+      AddCopy: { fileId: f9, fileName: копия.pdf, contentType: application/pdf, size: 10 }
+      by: System
+      at: 2026-12-24T09:00:00+03:00
+    then:
+      Paper:
+        {
+          copies:
+            [{ fileId: f9, fileName: копия.pdf, contentType: application/pdf, size: 10, madeAt: 2026-12-24T06:00:00Z }],
+        }
+
+  - id: paper/copy-signed
+    section: paper
+    title: В подписанный копию не добавить
+    given:
+      Paper: { status: Signed }
+    when:
+      AddCopy: { fileId: f9, fileName: копия.pdf, contentType: application/pdf, size: 10 }
+      by: System
+    then: { error: PaperSigned }
+
+  - id: paper/sign
+    section: paper
+    title: Подписание убирает копии
+    given:
+      Paper:
+        {
+          status: Draft,
+          copies:
+            [{ fileId: f9, fileName: копия.pdf, contentType: application/pdf, size: 10, madeAt: 2026-12-24T06:00:00Z }],
+        }
+    when: { SignPaper: {}, by: Clerk, as: "7" }
+    then:
+      Paper: { status: Signed, copies: [] }
+
+  - id: paper/sign-twice
+    section: paper
+    title: Подписать второй раз нельзя
+    given:
+      Paper: { status: Signed }
+    when: { SignPaper: {}, by: Clerk, as: "7" }
+    then: { error: PaperSigned }
+
+  - id: paper/read
+    section: paper
+    title: Автор читает документ — и может открыть файл
+    given:
+      Paper: { id: paper_1, status: Draft }
+    read: { Paper: paper_1, by: Clerk, as: "7" }
+    then: { Paper: { title: договор } }
+
+  - id: paper/read-other
+    section: paper
+    title: Чужой документ не прочитать — и файл не открыть
+    given:
+      Paper: { id: paper_1, status: Draft }
+    read: { Paper: paper_1, by: Clerk, as: "8" }
+    then: { error: NotFound }

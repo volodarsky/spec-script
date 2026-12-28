@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"specdev/lab/domain"
+	"specdev/specscript/filert"
 	"specdev/specscript/specrt"
 )
 
@@ -49,12 +50,15 @@ func ForTest(t testing.TB, url string) *Fixtures {
 		if _, err := db.Exec(ctx, "DROP SCHEMA lab CASCADE; CREATE SCHEMA lab;\n"+Schema); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := db.Exec(ctx, filert.Schema+"GRANT SELECT, INSERT, UPDATE ON file_uploads TO lab_app;"); err != nil { // учёт загрузок: в сервисе — миграцией impl/
+			t.Fatal(err)
+		}
 		if _, err := db.Exec(ctx, grantTestRole); err != nil {
 			t.Fatal(err)
 		}
 		pools[url] = db
 	}
-	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_case_type; DELETE FROM unit; DELETE FROM staff; DELETE FROM board; DELETE FROM board_member; DELETE FROM board_role; DELETE FROM kno_case; DELETE FROM task; DELETE FROM case_unit_ids; DELETE FROM work_calendar; DELETE FROM link; DELETE FROM region; DELETE FROM period; DELETE FROM probe; DELETE FROM label; DELETE FROM pool; DELETE FROM deal_extra; DELETE FROM deal; DELETE FROM ticket; DELETE FROM lot; DELETE FROM meter; DELETE FROM meter_marks; DELETE FROM payment; DELETE FROM payment_history; DELETE FROM dict_case_kind; DELETE FROM dict_channel; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_case_type', 'unit', 'staff', 'board', 'board_member', 'board_role', 'kno_case', 'task', 'case_unit_ids', 'work_calendar', 'link', 'region', 'period', 'probe', 'label', 'pool', 'deal_extra', 'deal', 'ticket', 'lot', 'meter', 'meter_marks', 'payment', 'payment_history', 'dict_case_kind', 'dict_channel', 'outbox', 'notification', 'journal'); INSERT INTO dict_case_kind (code, title, sort_order, is_active, is_external, level) VALUES\n  ('Complaint', 'Жалоба', 1, TRUE, TRUE, 2),\n  ('Request', 'Запрос', 2, TRUE, FALSE, 1)\nON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external; INSERT INTO dict_channel (code, title, sort_order, is_active) VALUES\n  ('Mail', 'Почта', 1, TRUE),\n  ('Portal', 'Портал', 2, TRUE),\n  ('Sms', 'СМС', 3, TRUE)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
+	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_case_type; DELETE FROM unit; DELETE FROM staff; DELETE FROM board; DELETE FROM board_member; DELETE FROM board_role; DELETE FROM kno_case; DELETE FROM task; DELETE FROM case_unit_ids; DELETE FROM work_calendar; DELETE FROM link; DELETE FROM region; DELETE FROM period; DELETE FROM probe; DELETE FROM label; DELETE FROM pool; DELETE FROM deal_extra; DELETE FROM deal; DELETE FROM ticket; DELETE FROM lot; DELETE FROM meter; DELETE FROM meter_marks; DELETE FROM payment; DELETE FROM payment_history; DELETE FROM paper; DELETE FROM paper_copies; DELETE FROM dict_case_kind; DELETE FROM dict_channel; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; DELETE FROM file_uploads; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_case_type', 'unit', 'staff', 'board', 'board_member', 'board_role', 'kno_case', 'task', 'case_unit_ids', 'work_calendar', 'link', 'region', 'period', 'probe', 'label', 'pool', 'deal_extra', 'deal', 'ticket', 'lot', 'meter', 'meter_marks', 'payment', 'payment_history', 'paper', 'paper_copies', 'dict_case_kind', 'dict_channel', 'outbox', 'notification', 'journal', 'file_uploads'); INSERT INTO dict_case_kind (code, title, sort_order, is_active, is_external, level) VALUES\n  ('Complaint', 'Жалоба', 1, TRUE, TRUE, 2),\n  ('Request', 'Запрос', 2, TRUE, FALSE, 1)\nON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external; INSERT INTO dict_channel (code, title, sort_order, is_active) VALUES\n  ('Mail', 'Почта', 1, TRUE),\n  ('Portal', 'Портал', 2, TRUE),\n  ('Sms', 'СМС', 3, TRUE)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
 		t.Fatal(err)
 	}
 	return &Fixtures{Store: New(db), t: t, stubs: map[string]bool{}}
@@ -725,6 +729,28 @@ func (f *Fixtures) Payment(id string) *domain.Payment {
 	return x
 }
 
+func (f *Fixtures) PutPaper(x *domain.Paper) {
+	f.t.Helper()
+	f.put(func(ctx context.Context, st domain.Store) error { return st.Papers().Create(ctx, x) })
+}
+
+// Paper читает агрегат; nil, если его нет.
+func (f *Fixtures) Paper(id string) *domain.Paper {
+	f.t.Helper()
+	var x *domain.Paper
+	err := f.Do(context.Background(), func(st domain.Store) (err error) {
+		x, err = st.Papers().Get(context.Background(), id)
+		return err
+	})
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return x
+}
+
 func (f *Fixtures) PutDictCaseKind(x *domain.DictCaseKind) {
 	f.t.Helper()
 	f.put(func(ctx context.Context, st domain.Store) error {
@@ -845,6 +871,8 @@ func (f *Fixtures) IDs(aggregate string) []string {
 		sql = "SELECT id::text FROM meter ORDER BY 1"
 	case "Payment":
 		sql = "SELECT id::text FROM payment ORDER BY 1"
+	case "Paper":
+		sql = "SELECT id::text FROM paper ORDER BY 1"
 	case "DictCaseKind":
 		sql = "SELECT code FROM dict_case_kind ORDER BY 1"
 	case "DictChannel":
@@ -905,6 +933,8 @@ UNION ALL SELECT 'Meter', id::text, to_jsonb(row_)::text FROM meter AS row_
 UNION ALL SELECT 'meter_marks', concat(meter_id, '/', pos), to_jsonb(row_)::text FROM meter_marks AS row_
 UNION ALL SELECT 'Payment', id::text, to_jsonb(row_)::text FROM payment AS row_
 UNION ALL SELECT 'payment_history', concat(payment_id, '/', pos), to_jsonb(row_)::text FROM payment_history AS row_
+UNION ALL SELECT 'Paper', id::text, to_jsonb(row_)::text FROM paper AS row_
+UNION ALL SELECT 'paper_copies', concat(paper_id, '/', pos), to_jsonb(row_)::text FROM paper_copies AS row_
 UNION ALL SELECT 'DictCaseKind', code, to_jsonb(row_)::text FROM dict_case_kind AS row_
 UNION ALL SELECT 'DictChannel', code, to_jsonb(row_)::text FROM dict_channel AS row_`
 
@@ -959,4 +989,4 @@ func EnsureTestRole(ctx context.Context, db *pgxpool.Pool) error {
 }
 
 // grantTestRole — права AppRole в тестовой схеме: те же, что в pg/zz_grants.sql.
-const grantTestRole = "-- права рабочей учётной записи: удаление — кроме @noDelete, журнал — только чтение и добавление\nDO $$ BEGIN EXECUTE format('GRANT USAGE ON SCHEMA %I TO lab_app', current_schema()); END $$;\nGRANT SELECT, INSERT, UPDATE ON dict_case_type, unit, staff, board, board_member, board_role, kno_case, task, case_unit_ids, work_calendar, link, region, period, probe, label, pool, deal_extra, deal, ticket, lot, meter, meter_marks, payment, payment_history, dict_case_kind, dict_channel, outbox, notification TO lab_app;\nGRANT DELETE ON unit, staff, board, board_member, board_role, kno_case, task, case_unit_ids, work_calendar, link, region, period, probe, label, pool, deal_extra, deal, ticket, lot, meter, meter_marks, payment, payment_history, outbox, notification TO lab_app;\nREVOKE DELETE, TRUNCATE ON dict_case_type, dict_case_kind, dict_channel FROM lab_app;\nGRANT SELECT, INSERT ON journal TO lab_app;\nREVOKE UPDATE, DELETE, TRUNCATE ON journal FROM lab_app;\nDO $$ BEGIN EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO lab_app', current_schema()); END $$;"
+const grantTestRole = "-- права рабочей учётной записи: удаление — кроме @noDelete, журнал — только чтение и добавление\nDO $$ BEGIN EXECUTE format('GRANT USAGE ON SCHEMA %I TO lab_app', current_schema()); END $$;\nGRANT SELECT, INSERT, UPDATE ON dict_case_type, unit, staff, board, board_member, board_role, kno_case, task, case_unit_ids, work_calendar, link, region, period, probe, label, pool, deal_extra, deal, ticket, lot, meter, meter_marks, payment, payment_history, paper, paper_copies, dict_case_kind, dict_channel, outbox, notification TO lab_app;\nGRANT DELETE ON unit, staff, board, board_member, board_role, kno_case, task, case_unit_ids, work_calendar, link, region, period, probe, label, pool, deal_extra, deal, ticket, lot, meter, meter_marks, payment, payment_history, paper, paper_copies, outbox, notification TO lab_app;\nREVOKE DELETE, TRUNCATE ON dict_case_type, dict_case_kind, dict_channel FROM lab_app;\nGRANT SELECT, INSERT ON journal TO lab_app;\nREVOKE UPDATE, DELETE, TRUNCATE ON journal FROM lab_app;\nDO $$ BEGIN EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO lab_app', current_schema()); END $$;"

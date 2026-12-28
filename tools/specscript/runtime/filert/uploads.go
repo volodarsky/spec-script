@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -219,6 +220,33 @@ func Release(ctx context.Context, tx pgx.Tx, id, ref string) error {
 	}
 	_, err = tx.Exec(ctx, "UPDATE file_uploads SET state = 'removing', next_at = now(), attempts = 0 WHERE id = $1", id)
 	return err
+}
+
+// ReleaseGone отвязывает от записи ref файлы, которых в ней больше нет: были was, стали now. Файл под защитой остаётся в хранилище до
+// конца срока; файл, который клали не через Uploads, сервис не трогает. Вызывает сгенерированное хранилище при записи (Save).
+func ReleaseGone(ctx context.Context, tx pgx.Tx, ref string, was, now []string) error {
+	for _, id := range was {
+		if slices.Contains(now, id) {
+			continue
+		}
+		if err := Release(ctx, tx, id, ref); err != nil && !errors.Is(err, ErrNoUpload) && !errors.Is(err, ErrLocked) {
+			return fmt.Errorf("файл %s: %w", id, err)
+		}
+	}
+	return nil
+}
+
+// Of — файл, привязанный к записи ref; другой записи, не привязан или удалён — ErrNoUpload.
+func (s *Uploads) Of(ctx context.Context, ref, id string) (Upload, error) {
+	return one(ctx, s.DB, "SELECT "+cols+" FROM file_uploads WHERE id = $1 AND ref = $2 AND state IN ('bound', 'protected')", id, ref)
+}
+
+// Check — есть ли таблица учёта: без неё сервис с файлами не запускают.
+func (s *Uploads) Check(ctx context.Context) error {
+	if _, err := s.DB.Exec(ctx, "SELECT id FROM file_uploads LIMIT 0"); err != nil {
+		return fmt.Errorf("таблица file_uploads (filert.Schema, миграция specscript evolve --impl): %w", err)
+	}
+	return nil
 }
 
 // Get — загрузка по id.

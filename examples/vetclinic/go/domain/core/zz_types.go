@@ -195,10 +195,6 @@ type VisitFile struct {
 	AddedAt     string `json:"addedAt"`
 }
 
-type RemoveFileBody struct {
-	FileID string `json:"fileId"`
-}
-
 type AppointmentSlot struct {
 	ID         string            `json:"id"`
 	Number     string            `json:"number"`
@@ -380,6 +376,15 @@ type Visit struct {
 	CompletedAt   *string        `json:"completedAt,omitempty"`
 	InvoiceID     *string        `json:"invoiceId,omitempty"`
 	Version       int64          `json:"version"`
+}
+
+// FileIDs — номера файлов записи (File): по ним сервис выдаёт файл и убирает его из хранилища вслед за записью.
+func (x *Visit) FileIDs() []string {
+	var ids []string
+	for _, e := range x.Files {
+		ids = append(ids, e.FileID)
+	}
+	return ids
 }
 
 // JournalRefs — ссылки Visit на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.

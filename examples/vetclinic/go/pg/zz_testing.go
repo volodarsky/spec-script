@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"specdev/specscript/filert"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain"
 )
@@ -49,9 +50,12 @@ func ForTest(t testing.TB, url string) *Fixtures {
 		if _, err := db.Exec(ctx, "DROP SCHEMA public CASCADE; CREATE SCHEMA public;\n"+Schema); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := db.Exec(ctx, filert.Schema); err != nil { // учёт загрузок: в сервисе — миграцией impl/
+			t.Fatal(err)
+		}
 		pools[url] = db
 	}
-	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_breed; DELETE FROM dict_service; DELETE FROM dict_diagnosis; DELETE FROM dict_vaccine; DELETE FROM staff; DELETE FROM owner; DELETE FROM invoice; DELETE FROM invoice_lines; DELETE FROM invoice_payments; DELETE FROM visit; DELETE FROM visit_prescriptions; DELETE FROM visit_service_codes; DELETE FROM visit_vaccine_codes; DELETE FROM visit_files; DELETE FROM vaccination; DELETE FROM pet; DELETE FROM appointment; DELETE FROM clinic; DELETE FROM clinic_staff; DELETE FROM clinic_staff_role; DELETE FROM dict_species; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_breed', 'dict_service', 'dict_diagnosis', 'dict_vaccine', 'staff', 'owner', 'invoice', 'invoice_lines', 'invoice_payments', 'visit', 'visit_prescriptions', 'visit_service_codes', 'visit_vaccine_codes', 'visit_files', 'vaccination', 'pet', 'appointment', 'clinic', 'clinic_staff', 'clinic_staff_role', 'dict_species', 'outbox', 'notification', 'journal'); INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES\n  ('Dog', 'собака', 1, TRUE, 365),\n  ('Cat', 'кошка', 2, TRUE, 365),\n  ('Bird', 'птица', 3, TRUE, 180),\n  ('Rodent', 'грызун', 4, TRUE, 180)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
+	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_breed; DELETE FROM dict_service; DELETE FROM dict_diagnosis; DELETE FROM dict_vaccine; DELETE FROM staff; DELETE FROM owner; DELETE FROM invoice; DELETE FROM invoice_lines; DELETE FROM invoice_payments; DELETE FROM visit; DELETE FROM visit_prescriptions; DELETE FROM visit_service_codes; DELETE FROM visit_vaccine_codes; DELETE FROM visit_files; DELETE FROM vaccination; DELETE FROM pet; DELETE FROM appointment; DELETE FROM clinic; DELETE FROM clinic_staff; DELETE FROM clinic_staff_role; DELETE FROM dict_species; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; DELETE FROM file_uploads; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_breed', 'dict_service', 'dict_diagnosis', 'dict_vaccine', 'staff', 'owner', 'invoice', 'invoice_lines', 'invoice_payments', 'visit', 'visit_prescriptions', 'visit_service_codes', 'visit_vaccine_codes', 'visit_files', 'vaccination', 'pet', 'appointment', 'clinic', 'clinic_staff', 'clinic_staff_role', 'dict_species', 'outbox', 'notification', 'journal', 'file_uploads'); INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES\n  ('Dog', 'собака', 1, TRUE, 365),\n  ('Cat', 'кошка', 2, TRUE, 365),\n  ('Bird', 'птица', 3, TRUE, 180),\n  ('Rodent', 'грызун', 4, TRUE, 180)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
 		t.Fatal(err)
 	}
 	return &Fixtures{Store: New(db), t: t, stubs: map[string]bool{}}

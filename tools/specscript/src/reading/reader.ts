@@ -18,6 +18,7 @@ function actions(ir: Data) {
   for (const [agg, a] of Object.entries<Data>(ir.aggregates)) {
     const group = label(agg);
     index.set(`get${agg}`.toLowerCase(), { group, title: `${group} по id`, model: `read-${agg.toLowerCase()}`, actors: [] });
+    index.set(`open${agg}file`.toLowerCase(), { group, title: `Файл: ${group}`, model: agg.toLowerCase(), actors: [] });
     for (const [name, op] of Object.entries<Data>({ ...a.commands, ...a.views })) {
       const model = name.toLowerCase(), title = label(`${agg}.${name}`);
       const action = { group, title, model, actors: op.actors };
@@ -111,7 +112,7 @@ export function apiReader(api: Data, ir: Data, examples: Map<string, Example[]>)
       ? { group: 'Уведомления', title: 'Уведомления участника', actors: ir.actors, model: 'уведомления' }
       : index.get(id);
     const group = action?.group ?? 'Прочее', title = action?.title ?? op.summary ?? op.operationId;
-    const roles = (op['x-read']?.roles ?? action?.actors ?? []).filter((r: string) => r !== 'System').map((r: string) => ir.labels?.[`Actor.${r}`] ?? r);
+    const roles = (op['x-read']?.roles ?? op['x-file']?.roles ?? action?.actors ?? []).filter((r: string) => r !== 'System').map((r: string) => ir.labels?.[`Actor.${r}`] ?? r);
     const full = prefix + path, verb = `<b class="verb ${esc(m)}">${esc(m)}</b>`;
     const errors = Object.values<Data>(op.responses).flatMap(r =>
       r.content?.['application/json']?.schema?.allOf?.flatMap((s: Data) => s.properties?.error?.enum ?? []) ?? []);
@@ -131,7 +132,7 @@ export function apiReader(api: Data, ir: Data, examples: Map<string, Example[]>)
     const body = op.requestBody;
     const bodySchema = body?.content?.['application/json']?.schema;
     const required = (bodySchema?.$ref ? schemas[bodySchema.$ref.split('/').pop()] : bodySchema)?.required;
-    const bodyHint = body?.required ? 'Тело обязательно.' : required?.length
+    const bodyHint = body?.content?.['multipart/form-data'] ? 'Форма с файлом: остальные параметры (input) — раньше файла.' : body?.required ? 'Тело обязательно.' : required?.length
       ? `Передайте JSON с обязательными полями: ${required.map(code).join(', ')}.` : 'Тело можно опустить.';
     const responses = Object.entries<Data>(op.responses).map(([status, r]) => {
       const headers = Object.keys(r.headers ?? {});

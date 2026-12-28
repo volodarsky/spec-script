@@ -33,11 +33,13 @@
 - [23. meter_marks](#t-meter_marks) — Meter: список «отметки» — `Meter.marks`
 - [24. payment](#t-payment) — Payment — `Payment`
 - [25. payment_history](#t-payment_history) — Payment: список «прежние попытки» — `Payment.history`
-- [26. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
-- [27. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
-- [28. outbox](#t-outbox) — служебная: события до отправки
+- [26. paper](#t-paper) — Документ — `Paper`
+- [27. paper_copies](#t-paper_copies) — Документ: список «copies» — `Paper.copies`
+- [28. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
+- [29. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
+- [30. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
-- [29. notifications](#t-notifications) — служебная: уведомления участникам
+- [31. notifications](#t-notifications) — служебная: уведомления участникам
 
 **Связи:**
 
@@ -75,6 +77,7 @@ erDiagram
   pool ||--o{ deal : "b_id"
   meter ||--o{ meter_marks : "отметки"
   payment ||--o{ payment_history : "прежние попытки"
+  paper ||--o{ paper_copies : "copies"
   dict_case_type {
     text code PK
     boolean is_active
@@ -343,6 +346,30 @@ erDiagram
     integer reply_code
     timestamptz reply_at
     text reply_note
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  paper {
+    bigint id PK
+    text status
+    text title
+    text author_id
+    text original_file_id
+    text original_file_name
+    text original_content_type
+    bigint original_size
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  paper_copies {
+    bigint paper_id PK, FK
+    integer pos PK
+    text file_id
+    text file_name
+    text content_type
+    bigint size
+    timestamptz made_at
     timestamptz created_at
     timestamptz updated_at
   }
@@ -958,9 +985,51 @@ erDiagram
 
 [↑ к содержанию](#содержание)
 
+<a id="t-paper"></a>
+
+## 26. `paper` — Документ — `Paper`
+
+Агрегат — [Документ · `Paper`](model.md#paper)
+
+`row_version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | id `id` | **первичный ключ** |
+| `status` | text | нет | status `status` | одно из: «Draft» `Draft`, «Signed» `Signed` — `paper_status_check` |
+| `title` | text | нет | title `title` |  |
+| `author_id` | text | нет | authorId `authorId` |  |
+| `original_file_id` | text | нет | original `original.fileId` |  |
+| `original_file_name` | text | нет | original `original.fileName` |  |
+| `original_content_type` | text | нет | original `original.contentType` |  |
+| `original_size` | bigint | нет | original `original.size` |  |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+[↑ к содержанию](#содержание)
+
+<a id="t-paper_copies"></a>
+
+## 27. `paper_copies` — Документ: список «copies» — `Paper.copies`
+
+Агрегат — [Документ · `Paper`](model.md#paper)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([paper](#t-paper)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `file_id` | text | нет | файл `fileId` |  |
+| `file_name` | text | нет | имя файла `fileName` |  |
+| `content_type` | text | нет | вид `contentType` |  |
+| `size` | bigint | нет | размер `size` |  |
+| `made_at` | timestamptz | нет | madeAt `madeAt` |  |
+| `paper_id` | bigint | нет | — | ссылка → [paper](#t-paper), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
 <a id="t-dict_case_kind"></a>
 
-## 26. `dict_case_kind` — DictCaseKind — `DictCaseKind`
+## 28. `dict_case_kind` — DictCaseKind — `DictCaseKind`
 
 Агрегат — [DictCaseKind](model.md#dictcasekind)
 
@@ -991,7 +1060,7 @@ ON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external`
 
 <a id="t-dict_channel"></a>
 
-## 27. `dict_channel` — Канал связи — `DictChannel`
+## 29. `dict_channel` — Канал связи — `DictChannel`
 
 Агрегат — [Канал связи · `DictChannel`](model.md#dictchannel)
 
@@ -1021,7 +1090,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-outbox"></a>
 
-## 28. `outbox` — служебная
+## 30. `outbox` — служебная
 
 События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: `id` bigserial, `name` — имя события, `aggregate`, `aggregate_id`, `data` jsonb, `created_at`. Ещё одна служебная — `schema_migrations` (применённые миграции). Таблицы `impl/` — в миграциях с `-- impl:`, модель их не описывает.
 
@@ -1037,7 +1106,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 29. `notification` — служебная
+## 31. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

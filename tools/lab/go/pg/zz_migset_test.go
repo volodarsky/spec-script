@@ -13,7 +13,7 @@ import (
 const migrationsDir = "../../migrations"
 
 // ImplTables — таблицы миграций impl/ (первая строка «-- impl:»): их ведёт impl/, а не модель.
-var ImplTables = []string{}
+var ImplTables = []string{"file_uploads", "on"}
 
 // migrationsOnDisk — миграции из папки проекта по порядку номеров.
 func migrationsOnDisk(t testing.TB) []Migration {

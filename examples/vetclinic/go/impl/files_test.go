@@ -36,9 +36,6 @@ func newClinicFiles(t *testing.T) *clinicFiles {
 		t.Skip("нет SPEC_PG_URL")
 	}
 	st := pg.ForTest(t, url)
-	if _, err := st.DB().Exec(t.Context(), "DROP TABLE IF EXISTS file_uploads; "+filert.Schema); err != nil {
-		t.Fatal(err)
-	}
 	for id, p := range map[string]domain.Position{"1001": domain.PositionVet, "1002": domain.PositionVet, "3001": domain.PositionReceptionist} {
 		x := domain.SampleStaff(domain.StaffStatusActive)
 		x.ID, x.Position = id, p
@@ -55,8 +52,7 @@ func newClinicFiles(t *testing.T) *clinicFiles {
 	f := &clinicFiles{t: t, st: st, store: store, up: &filert.Uploads{DB: st.DB(), Store: store}, visit: v.ID}
 	svc := domain.NewService(st, pg.NewIDs(st.DB()), Effects())
 	mux := http.NewServeMux()
-	api.Routes(mux, svc)
-	VisitFiles{Up: f.up}.Routes(mux, svc, api.HeaderActor)
+	api.Routes(mux, svc, api.WithFiles(f.up))
 	s := httptest.NewServer(mux)
 	t.Cleanup(s.Close)
 	f.url = s.URL + api.BasePath + "/visits/"
@@ -155,7 +151,7 @@ func TestVisitFiles(t *testing.T) {
 		what, vet, key, data, err string
 		code                      int
 	}{{"врач другого филиала", "1002", "k2", analysis, "NotClinicVet", 422}, {"HTML под видом PDF", "1001", "k3", "<html><script>", "FileTypeNotAllowed", 415},
-		{"больше 20 МБ", "1001", "k4", analysis + strings.Repeat("x", maxVisitFile), "FileTooLarge", 413}} {
+		{"больше 20 МБ", "1001", "k4", analysis + strings.Repeat("x", 20<<20), "FileTooLarge", 413}} {
 		if a := f.attach(c.vet, c.key, "a.pdf", c.data); a.code != c.code || a.Error != c.err {
 			t.Errorf("%s: %d %s", c.what, a.code, a.body)
 		}

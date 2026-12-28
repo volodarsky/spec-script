@@ -35,8 +35,9 @@ flowchart LR
   a17["Lot"]
   a18["Meter"]
   a19["Payment"]
-  a20["DictCaseKind"]
-  a21["DictChannel"]
+  a20["Paper"]
+  a21["DictCaseKind"]
+  a22["DictChannel"]
   a3 -->|"×2"| a2
   a4 -->|"1"| a6
   a4 -->|"0..1"| a2
@@ -50,14 +51,14 @@ flowchart LR
   a6 -->|"0..1"| a2
   a6 -->|"0..1"| a0
   a6 -->|"0..1"| a5
-  a6 -->|"1"| a20
+  a6 -->|"1"| a21
   a8 -->|"×2"| a6
   a10 -->|"0..1"| a9
   a10 -->|"0..1"| a10
   a11 -->|"0..1"| a2
   a11 -->|"0..1"| a6
   a11 -->|"0..1"| a11
-  a13 -->|"1"| a20
+  a13 -->|"1"| a21
   a14 -->|"1"| a15
   a15 -->|"×2"| a13
 ```
@@ -116,6 +117,8 @@ flowchart LR
 - <a id="links-meter"></a>**[Meter](#meter)** · [Статусы](#meter-states) · [`meter`](schema.md#t-meter) · [`meter_marks`](schema.md#t-meter_marks) (отметки)
   - Нет исходящих ссылок
 - <a id="links-payment"></a>**[Payment](#payment)** · [Статусы](#payment-states) · [`payment`](schema.md#t-payment) · [`payment_history`](schema.md#t-payment_history) (прежние попытки)
+  - Нет исходящих ссылок
+- <a id="links-paper"></a>**[Документ](#paper)** · [Статусы](#paper-states) · [`paper`](schema.md#t-paper) · [`paper_copies`](schema.md#t-paper_copies) (copies)
   - Нет исходящих ссылок
 - <a id="links-dictcasekind"></a>**[DictCaseKind](#dictcasekind)** · [Статусы](#dictcasekind-states) · [`dict_case_kind`](schema.md#t-dict_case_kind)
   - Нет исходящих ссылок
@@ -246,22 +249,27 @@ flowchart LR
    - [20.4. Представления](#payment-views): [PaymentsFrom](#paymentsfrom) · [QuoteFee](#quotefee) · [InstallmentOf](#installmentof)
    - [20.5. Инварианты](#payment-invariants)
    - [20.6. Поля](#payment-fields)
-- [21. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
-   - [21.1. Статусы](#dictcasekind-states)
-   - [21.2. Что можно в каждом статусе](#dictcasekind-matrix)
-   - [21.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
-   - [21.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
-   - [21.5. Поля](#dictcasekind-fields)
-- [22. Канал связи](#dictchannel) — Каналы связи с заявителем.
-   - [22.1. Статусы](#dictchannel-states)
-   - [22.2. Что можно в каждом статусе](#dictchannel-matrix)
-   - [22.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
-   - [22.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
-   - [22.5. Поля](#dictchannel-fields)
-- [23. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread) · [PaymentTried](#paymenttried)
-- [24. Уведомления](#уведомления)
-- [25. Ошибки](#ошибки)
-- [26. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [PaymentStatus](#paymentstatus) · [PayMethod](#paymethod) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus) · [MeterKind](#meterkind)
+- [21. Документ](#paper)
+   - [21.1. Статусы](#paper-states)
+   - [21.2. Что можно в каждом статусе](#paper-matrix)
+   - [21.3. Команды](#paper-commands): [AddPaper](#addpaper) · [ReplaceOriginal](#replaceoriginal) · [AddCopy](#addcopy) · [SignPaper](#signpaper)
+   - [21.4. Поля](#paper-fields)
+- [22. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
+   - [22.1. Статусы](#dictcasekind-states)
+   - [22.2. Что можно в каждом статусе](#dictcasekind-matrix)
+   - [22.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
+   - [22.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
+   - [22.5. Поля](#dictcasekind-fields)
+- [23. Канал связи](#dictchannel) — Каналы связи с заявителем.
+   - [23.1. Статусы](#dictchannel-states)
+   - [23.2. Что можно в каждом статусе](#dictchannel-matrix)
+   - [23.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
+   - [23.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
+   - [23.5. Поля](#dictchannel-fields)
+- [24. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread) · [PaymentTried](#paymenttried)
+- [25. Уведомления](#уведомления)
+- [26. Ошибки](#ошибки)
+- [27. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [PaymentStatus](#paymentstatus) · [PayMethod](#paymethod) · [PaperStatus](#paperstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus) · [MeterKind](#meterkind)
 
 <a id="casetype"></a>
 
@@ -5763,9 +5771,379 @@ stateDiagram-v2
 
 [↑ к содержанию](#содержание)
 
+<a id="paper"></a>
+
+## 21. Документ · `Paper`
+
+**Хранение** — [`paper`](schema.md#t-paper) · [`paper_copies`](schema.md#t-paper_copies) (copies)
+
+Статус — `status`: начальный «Draft», конечные «Signed».
+
+<a id="read-paper"></a>
+
+**Кто видит по id:** Clerk; условие: `authorId` = **тот, кто выполняет**. Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Автор читает документ — и может открыть файл](scenarios.md#sc-paper-read) · [Чужой документ не прочитать — и файл не открыть](scenarios.md#sc-paper-read-other) (NotFound)
+
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-paper-readguard"></a><a id="evidence-paper-readguard-0"></a>**self.authorId == actor.id → NotFound**
+  - **Условие выполнено · 1**
+    - [Автор читает документ — и может открыть файл](scenarios.md#sc-paper-read)
+  - **Отказ на этом условии · 1**
+    - [Чужой документ не прочитать — и файл не открыть](scenarios.md#sc-paper-read-other)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| self.authorId == actor.id | 1: [Автор читает документ — и может открыть файл](scenarios.md#sc-paper-read) | 1: [Чужой документ не прочитать — и файл не открыть](scenarios.md#sc-paper-read-other) |
+
+</details>
+
+<a id="paper-states"></a>
+
+### 21.1. Статусы
+
+**Создание:** [AddPaper](#addpaper) → «Draft». Объявленный начальный статус (`@initial`) — «Draft».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status Paper
+  state "Draft" as Draft
+  state "Signed" as Signed
+  [*] --> Draft: AddPaper
+  Draft --> Signed: SignPaper
+  Signed --> [*]
+```
+
+Не меняют статус: [ReplaceOriginal](#replaceoriginal), [AddCopy](#addcopy).
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [AddPaper](#addpaper) | — | Draft | сценариев: 3 · [примеры](#transition-paper-create-paper-addpaper-else) |
+
+**Переходы**
+
+| Из статуса | Действие | Условие ветки | В статус | Подтверждено |
+| --- | --- | --- | --- | --- |
+| Draft | [SignPaper](#signpaper) | — | Signed | сценариев: 1 · [примеры](#transition-paper-draft-signpaper-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-paper-create-paper-addpaper-else"></a><a id="transition-paper-create-0"></a>Создание → [AddPaper](#addpaper) → «Draft»: [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add): Clerk; [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft): Clerk; [Один байт — уже файл](scenarios.md#sc-paper-add-least): Clerk
+- <a id="transition-paper-draft-signpaper-else"></a><a id="transition-paper-0"></a>«Draft» → [SignPaper](#signpaper) → «Signed»: [Подписание убирает копии](scenarios.md#sc-paper-sign): Clerk
+
+</details>
+
+<a id="paper-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «Draft»; [AddPaper](#addpaper) → «Draft».
+- От создания достижимы все статусы: «Draft», «Signed».
+- Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
+- Условия зависят от данных и разобраны не полностью у [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal): их ветки остаются в графе, переход возможен, но не доказан.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="paper-matrix"></a>
+
+### 21.2. Что можно в каждом статусе
+
+| Статус | [ReplaceOriginal](#replaceoriginal) | [AddCopy](#addcopy) | [SignPaper](#signpaper) |
+| --- | --- | --- | --- |
+| Draft | ✓ | ✓ | → Signed |
+| Signed | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="paper-commands"></a>
+
+### 21.3. Команды
+
+<a id="addpaper"></a>
+
+#### AddPaper
+
+- **Кто:** Clerk (вместе с файлом).
+- **Параметры:**
+   - *title* (строка; без пробелов по краям): не пусто — иначе [PaperTitleEmpty](#papertitleempty)
+   - *файл* (строка)
+   - *имя файла* (строка)
+   - *вид* (строка): одно из: `application/pdf`, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` — иначе [Файлы такого вида не принимаются](#filetypenotallowed)
+   - *размер* (целое): не меньше 1 — иначе [Файл пустой](#fileempty); не больше 65536 — иначе [Файл больше допустимого](#filetoolarge)
+- **Создаёт:** «Документ» в статусе «Draft»; id — новый.
+- **Проверки:**
+   1. не (*title* начинается с «черновик») **или** *размер* ≤ 1024 — иначе [Черновик — не больше килобайта](#drafttoolarge) · [Сценарии](#evidence-paper-addpaper-guard-drafttoolarge)
+- **Меняет:** `title` ← *title*; `authorId` ← **тот, кто выполняет**; `original` ← {fileId: *файл*, fileName: *имя файла*, contentType: *вид*, size: *размер*}; `copies` ← пусто.
+- **Где это видно:**
+   - переходы: [создание → Draft](#paper-states "fsm-Paper-create-0")
+   - колонки: [`paper.title`](schema.md#t-paper "erc-paper-title"), [`paper.author_id`](schema.md#t-paper "erc-paper-author_id"), [`paper.original_file_id`](schema.md#t-paper "erc-paper-original_file_id"), [`paper.original_file_name`](schema.md#t-paper "erc-paper-original_file_name"), [`paper.original_content_type`](schema.md#t-paper "erc-paper-original_content_type"), [`paper.original_size`](schema.md#t-paper "erc-paper-original_size"), [`paper_copies.file_id`](schema.md#t-paper_copies "erc-paper_copies-file_id"), [`paper_copies.file_name`](schema.md#t-paper_copies "erc-paper_copies-file_name"), [`paper_copies.content_type`](schema.md#t-paper_copies "erc-paper_copies-content_type"), [`paper_copies.size`](schema.md#t-paper_copies "erc-paper_copies-size"), [`paper_copies.made_at`](schema.md#t-paper_copies "erc-paper_copies-made_at"), [`paper.status`](schema.md#t-paper "erc-paper-status")
+- **Примеры:** [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add) · [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft) · [Один байт — уже файл](scenarios.md#sc-paper-add-least)
+- **Отказы:** [Без названия не принять](scenarios.md#sc-paper-add-untitled) (PaperTitleEmpty) · [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large) (Черновик — не больше килобайта) · [Картинка вместо документа](scenarios.md#sc-paper-add-type) (Файлы такого вида не принимаются) · [Файл нового документа больше предела](scenarios.md#sc-paper-add-large) (Файл больше допустимого) · [Новый документ с пустым файлом](scenarios.md#sc-paper-add-empty) (Файл пустой)
+
+<details class="check-examples op-tables" id="op-tables-paper-addpaper"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>paper</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-paper "erc-paper-id"), [`status`](schema.md#t-paper "erc-paper-status"), [`title`](schema.md#t-paper "erc-paper-title"), [`author_id`](schema.md#t-paper "erc-paper-author_id"), [`original_file_id`](schema.md#t-paper "erc-paper-original_file_id"), [`original_file_name`](schema.md#t-paper "erc-paper-original_file_name"), [`original_content_type`](schema.md#t-paper "erc-paper-original_content_type"), [`original_size`](schema.md#t-paper "erc-paper-original_size")
+- [вся таблица](schema.md#t-paper)
+
+</details>
+
+<details><summary><code>paper_copies</code> — пишет</summary>
+
+- пишет: [`file_id`](schema.md#t-paper_copies "erc-paper_copies-file_id"), [`file_name`](schema.md#t-paper_copies "erc-paper_copies-file_name"), [`content_type`](schema.md#t-paper_copies "erc-paper_copies-content_type"), [`size`](schema.md#t-paper_copies "erc-paper_copies-size"), [`made_at`](schema.md#t-paper_copies "erc-paper_copies-made_at")
+- ссылается: [`paper_id`](schema.md#t-paper_copies "erc-paper_copies-paper_id") → `paper`
+- [вся таблица](schema.md#t-paper_copies)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 5</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-paper-addpaper-guard-contenttype-filetypenotallowed"></a><a id="evidence-paper-addpaper-guard-0"></a>**contentType · oneOf → FileTypeNotAllowed**
+  - **Условие выполнено · 7**
+    - [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add)
+    - [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft)
+    - [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large)
+    - [Новый документ с пустым файлом](scenarios.md#sc-paper-add-empty)
+    - [Файл нового документа больше предела](scenarios.md#sc-paper-add-large)
+    - [Один байт — уже файл](scenarios.md#sc-paper-add-least)
+    - [Без названия не принять](scenarios.md#sc-paper-add-untitled)
+  - **Отказ на этом условии · 1**
+    - [Картинка вместо документа](scenarios.md#sc-paper-add-type)
+- <a id="evidence-paper-addpaper-guard-size-fileempty"></a><a id="evidence-paper-addpaper-guard-1"></a>**size · atLeast → FileEmpty**
+  - **Условие выполнено · 6**
+    - [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add)
+    - [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft)
+    - [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large)
+    - [Файл нового документа больше предела](scenarios.md#sc-paper-add-large)
+    - [Один байт — уже файл](scenarios.md#sc-paper-add-least)
+    - [Без названия не принять](scenarios.md#sc-paper-add-untitled)
+  - **Отказ на этом условии · 1**
+    - [Новый документ с пустым файлом](scenarios.md#sc-paper-add-empty)
+- <a id="evidence-paper-addpaper-guard-size-filetoolarge"></a><a id="evidence-paper-addpaper-guard-2"></a>**size · atMost → FileTooLarge**
+  - **Условие выполнено · 5**
+    - [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add)
+    - [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft)
+    - [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large)
+    - [Один байт — уже файл](scenarios.md#sc-paper-add-least)
+    - [Без названия не принять](scenarios.md#sc-paper-add-untitled)
+  - **Отказ на этом условии · 1**
+    - [Файл нового документа больше предела](scenarios.md#sc-paper-add-large)
+- <a id="evidence-paper-addpaper-guard-title-papertitleempty"></a><a id="evidence-paper-addpaper-guard-3"></a>**title · nonEmpty → PaperTitleEmpty**
+  - **Условие выполнено · 4**
+    - [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add)
+    - [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft)
+    - [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large)
+    - [Один байт — уже файл](scenarios.md#sc-paper-add-least)
+  - **Отказ на этом условии · 1**
+    - [Без названия не принять](scenarios.md#sc-paper-add-untitled)
+- <a id="evidence-paper-addpaper-guard-drafttoolarge"></a><a id="evidence-paper-addpaper-guard-4"></a>**\!input.title.startsWith('черновик') \|\| input.size &lt;= 1024 → DraftTooLarge**
+  - **Условие выполнено · 3**
+    - [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add)
+    - [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft)
+    - [Один байт — уже файл](scenarios.md#sc-paper-add-least)
+  - **Отказ на этом условии · 1**
+    - [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 8</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.contentType in \['application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'\] | 7: [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add); [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft); … | 1: [Картинка вместо документа](scenarios.md#sc-paper-add-type) |
+| input.size &gt;= 1 | 6: [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add); [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft); … | 1: [Новый документ с пустым файлом](scenarios.md#sc-paper-add-empty) |
+| input.size &lt;= 65536 | 5: [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add); [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft); … | 1: [Файл нового документа больше предела](scenarios.md#sc-paper-add-large) |
+| size(input.title) &gt; 0 | 4: [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add); [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft); … | 1: [Без названия не принять](scenarios.md#sc-paper-add-untitled) |
+| \!input.title.startsWith('черновик') \|\| input.size &lt;= 1024 | 3: [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add); [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft); … | 1: [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large) |
+| ↳ \!input.title.startsWith('черновик') | 2: [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add); [Один байт — уже файл](scenarios.md#sc-paper-add-least) | 2: [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft); [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large) |
+| ↳ ↳ input.title.startsWith('черновик') | 2: [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft); [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large) | 2: [Документ создаётся вместе с файлом](scenarios.md#sc-paper-add); [Один байт — уже файл](scenarios.md#sc-paper-add-least) |
+| ↳ input.size &lt;= 1024 | 1: [Черновик ровно в килобайт](scenarios.md#sc-paper-add-draft) | 1: [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large) |
+
+</details>
+
+<a id="replaceoriginal"></a>
+
+#### ReplaceOriginal
+
+- **Кто:** Clerk (вместе с файлом).
+- **Параметры:**
+   - *файл* (строка)
+   - *имя файла* (строка)
+   - *вид* (строка): одно из: `application/pdf` — иначе [Файлы такого вида не принимаются](#filetypenotallowed)
+   - *размер* (целое): не меньше 1 — иначе [Файл пустой](#fileempty); не больше 65536 — иначе [Файл больше допустимого](#filetoolarge)
+- **Когда:** «Draft» — статус не меняется.
+- **Отказ по статусу:** «Signed» — [PaperSigned](#papersigned) (конечные).
+- **Меняет:** `original` ← {fileId: *файл*, fileName: *имя файла*, contentType: *вид*, size: *размер*}.
+- **Где это видно:**
+   - колонки: [`paper.original_file_id`](schema.md#t-paper "erc-paper-original_file_id"), [`paper.original_file_name`](schema.md#t-paper "erc-paper-original_file_name"), [`paper.original_content_type`](schema.md#t-paper "erc-paper-original_content_type"), [`paper.original_size`](schema.md#t-paper "erc-paper-original_size")
+- **Примеры:** [Заменить файл](scenarios.md#sc-paper-replace) · [Замена на файл в один байт](scenarios.md#sc-paper-replace-least)
+- **Отказы:** [Файл больше предела](scenarios.md#sc-paper-replace-large) (Файл больше допустимого) · [Пустой файл](scenarios.md#sc-paper-replace-empty) (Файл пустой) · [Замена — только PDF](scenarios.md#sc-paper-replace-type) (Файлы такого вида не принимаются) · [В подписанном файл не заменить](scenarios.md#sc-paper-replace-signed) (PaperSigned)
+
+<details class="check-examples op-tables" id="op-tables-paper-replaceoriginal"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Документ
+
+<details><summary><code>paper</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-paper "erc-paper-status"), [`original_file_id`](schema.md#t-paper "erc-paper-original_file_id"), [`original_file_name`](schema.md#t-paper "erc-paper-original_file_name"), [`original_content_type`](schema.md#t-paper "erc-paper-original_content_type"), [`original_size`](schema.md#t-paper "erc-paper-original_size")
+- [вся таблица](schema.md#t-paper)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-paper-replaceoriginal-guard-contenttype-filetypenotallowed"></a><a id="evidence-paper-replaceoriginal-guard-0"></a>**contentType · oneOf → FileTypeNotAllowed**
+  - **Условие выполнено · 4**
+    - [Заменить файл](scenarios.md#sc-paper-replace)
+    - [Пустой файл](scenarios.md#sc-paper-replace-empty)
+    - [Файл больше предела](scenarios.md#sc-paper-replace-large)
+    - [Замена на файл в один байт](scenarios.md#sc-paper-replace-least)
+  - **Отказ на этом условии · 1**
+    - [Замена — только PDF](scenarios.md#sc-paper-replace-type)
+- <a id="evidence-paper-replaceoriginal-guard-size-fileempty"></a><a id="evidence-paper-replaceoriginal-guard-1"></a>**size · atLeast → FileEmpty**
+  - **Условие выполнено · 3**
+    - [Заменить файл](scenarios.md#sc-paper-replace)
+    - [Файл больше предела](scenarios.md#sc-paper-replace-large)
+    - [Замена на файл в один байт](scenarios.md#sc-paper-replace-least)
+  - **Отказ на этом условии · 1**
+    - [Пустой файл](scenarios.md#sc-paper-replace-empty)
+- <a id="evidence-paper-replaceoriginal-guard-size-filetoolarge"></a><a id="evidence-paper-replaceoriginal-guard-2"></a>**size · atMost → FileTooLarge**
+  - **Условие выполнено · 2**
+    - [Заменить файл](scenarios.md#sc-paper-replace)
+    - [Замена на файл в один байт](scenarios.md#sc-paper-replace-least)
+  - **Отказ на этом условии · 1**
+    - [Файл больше предела](scenarios.md#sc-paper-replace-large)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.contentType in \['application/pdf'\] | 4: [Заменить файл](scenarios.md#sc-paper-replace); [Пустой файл](scenarios.md#sc-paper-replace-empty); … | 1: [Замена — только PDF](scenarios.md#sc-paper-replace-type) |
+| input.size &gt;= 1 | 3: [Заменить файл](scenarios.md#sc-paper-replace); [Файл больше предела](scenarios.md#sc-paper-replace-large); … | 1: [Пустой файл](scenarios.md#sc-paper-replace-empty) |
+| input.size &lt;= 65536 | 2: [Заменить файл](scenarios.md#sc-paper-replace); [Замена на файл в один байт](scenarios.md#sc-paper-replace-least) | 1: [Файл больше предела](scenarios.md#sc-paper-replace-large) |
+
+</details>
+
+<a id="addcopy"></a>
+
+#### AddCopy
+
+Копию делает сам сервис: файл кладёт и привязывает impl/.
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *файл* (строка), *имя файла* (строка), *вид* (строка), *размер* (целое).
+- **Когда:** «Draft» — статус не меняется.
+- **Отказ по статусу:** «Signed» — [PaperSigned](#papersigned) (конечные).
+- **Меняет:** `copies` ← `copies` + {{fileId: *файл*, fileName: *имя файла*, contentType: *вид*, size: *размер*, madeAt: now}}.
+- **Где это видно:**
+   - колонки: [`paper_copies.file_id`](schema.md#t-paper_copies "erc-paper_copies-file_id"), [`paper_copies.file_name`](schema.md#t-paper_copies "erc-paper_copies-file_name"), [`paper_copies.content_type`](schema.md#t-paper_copies "erc-paper_copies-content_type"), [`paper_copies.size`](schema.md#t-paper_copies "erc-paper_copies-size"), [`paper_copies.made_at`](schema.md#t-paper_copies "erc-paper_copies-made_at")
+- **Примеры:** [Сервис добавляет копию](scenarios.md#sc-paper-copy)
+- **Отказы:** [В подписанный копию не добавить](scenarios.md#sc-paper-copy-signed) (PaperSigned)
+
+<details class="check-examples op-tables" id="op-tables-paper-addcopy"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Документ
+
+<details><summary><code>paper</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-paper "erc-paper-status")
+- [вся таблица](schema.md#t-paper)
+
+</details>
+
+<details><summary><code>paper_copies</code> — пишет</summary>
+
+- пишет: [`file_id`](schema.md#t-paper_copies "erc-paper_copies-file_id"), [`file_name`](schema.md#t-paper_copies "erc-paper_copies-file_name"), [`content_type`](schema.md#t-paper_copies "erc-paper_copies-content_type"), [`size`](schema.md#t-paper_copies "erc-paper_copies-size"), [`made_at`](schema.md#t-paper_copies "erc-paper_copies-made_at")
+- ссылается: [`paper_id`](schema.md#t-paper_copies "erc-paper_copies-paper_id") → `paper`
+- [вся таблица](schema.md#t-paper_copies)
+
+</details>
+
+</details>
+
+<a id="signpaper"></a>
+
+#### SignPaper
+
+- **Кто:** Clerk.
+- **Когда:** «Draft» → «Signed».
+- **Отказ по статусу:** «Signed» — [PaperSigned](#papersigned) (конечные).
+- **Меняет:** `copies` ← пусто.
+- **Где это видно:**
+   - переходы: [Draft → Signed](#paper-states "fsm-Paper-edge-0")
+   - колонки: [`paper_copies.file_id`](schema.md#t-paper_copies "erc-paper_copies-file_id"), [`paper_copies.file_name`](schema.md#t-paper_copies "erc-paper_copies-file_name"), [`paper_copies.content_type`](schema.md#t-paper_copies "erc-paper_copies-content_type"), [`paper_copies.size`](schema.md#t-paper_copies "erc-paper_copies-size"), [`paper_copies.made_at`](schema.md#t-paper_copies "erc-paper_copies-made_at"), [`paper.status`](schema.md#t-paper "erc-paper-status")
+- **Примеры:** [Подписание убирает копии](scenarios.md#sc-paper-sign)
+- **Отказы:** [Подписать второй раз нельзя](scenarios.md#sc-paper-sign-twice) (PaperSigned)
+
+<details class="check-examples op-tables" id="op-tables-paper-signpaper"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Документ
+
+<details><summary><code>paper</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-paper "erc-paper-status")
+- [вся таблица](schema.md#t-paper)
+
+</details>
+
+<details><summary><code>paper_copies</code> — пишет</summary>
+
+- пишет: [`file_id`](schema.md#t-paper_copies "erc-paper_copies-file_id"), [`file_name`](schema.md#t-paper_copies "erc-paper_copies-file_name"), [`content_type`](schema.md#t-paper_copies "erc-paper_copies-content_type"), [`size`](schema.md#t-paper_copies "erc-paper_copies-size"), [`made_at`](schema.md#t-paper_copies "erc-paper_copies-made_at")
+- ссылается: [`paper_id`](schema.md#t-paper_copies "erc-paper_copies-paper_id") → `paper`
+- [вся таблица](schema.md#t-paper_copies)
+
+</details>
+
+</details>
+
+<a id="paper-fields"></a>
+
+### 21.4. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| title | `title` | строка |  |
+| authorId | `authorId` | строка |  |
+| original | `original` | файл |  |
+| copies | `copies` | список: PaperCopy |  |
+
+[↑ к содержанию](#содержание)
+
 <a id="dictcasekind"></a>
 
-## 21. DictCaseKind
+## 22. DictCaseKind
 
 Виды заявок — системный справочник.
 
@@ -5783,7 +6161,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-states"></a>
 
-### 21.1. Статусы
+### 22.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -5828,7 +6206,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-matrix"></a>
 
-### 21.2. Что можно в каждом статусе
+### 22.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictcasekind) | [Действует / не действует](#setdictcasekindactive) |
 | --- | --- | --- |
@@ -5839,7 +6217,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-commands"></a>
 
-### 21.3. Команды
+### 22.3. Команды
 
 <a id="updatedictcasekind"></a>
 
@@ -5945,7 +6323,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-views"></a>
 
-### 21.4. Представления
+### 22.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -5962,7 +6340,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-fields"></a>
 
-### 21.5. Поля
+### 22.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -5979,7 +6357,7 @@ stateDiagram-v2
 
 <a id="dictchannel"></a>
 
-## 22. Канал связи · `DictChannel`
+## 23. Канал связи · `DictChannel`
 
 Каналы связи с заявителем.
 
@@ -5997,7 +6375,7 @@ stateDiagram-v2
 
 <a id="dictchannel-states"></a>
 
-### 22.1. Статусы
+### 23.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -6040,7 +6418,7 @@ stateDiagram-v2
 
 <a id="dictchannel-matrix"></a>
 
-### 22.2. Что можно в каждом статусе
+### 23.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictchannel) | [Используется / не используется](#setdictchannelactive) |
 | --- | --- | --- |
@@ -6051,7 +6429,7 @@ stateDiagram-v2
 
 <a id="dictchannel-commands"></a>
 
-### 22.3. Команды
+### 23.3. Команды
 
 <a id="updatedictchannel"></a>
 
@@ -6155,7 +6533,7 @@ stateDiagram-v2
 
 <a id="dictchannel-views"></a>
 
-### 22.4. Представления
+### 23.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -6172,7 +6550,7 @@ stateDiagram-v2
 
 <a id="dictchannel-fields"></a>
 
-### 22.5. Поля
+### 23.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -6187,7 +6565,7 @@ stateDiagram-v2
 
 <a id="события"></a>
 
-## 23. События
+## 24. События
 
 <a id="caseopened"></a>
 
@@ -6275,7 +6653,7 @@ stateDiagram-v2
 
 <a id="уведомления"></a>
 
-## 24. Уведомления
+## 25. Уведомления
 
 Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом `GET /notifications?after=<курсор>`.
 
@@ -6291,7 +6669,7 @@ stateDiagram-v2
 
 <a id="ошибки"></a>
 
-## 25. Ошибки
+## 26. Ошибки
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
@@ -6328,12 +6706,18 @@ stateDiagram-v2
 | <a id="attemptexists"></a>AttemptExists | `AttemptExists` | *пример:* [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) | [Try](#try) |
 | <a id="noattempt"></a>NoAttempt | `NoAttempt` | *пример:* [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty) | [Reject](#reject), [Settle](#settle) |
 | <a id="amountnotpositive"></a>AmountNotPositive | `AmountNotPositive` | *пример:* [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) | [Try](#try), [QuoteFee](#quotefee), [InstallmentOf](#installmentof) |
+| <a id="papersigned"></a>PaperSigned | `PaperSigned` | *пример:* [В подписанном файл не заменить](scenarios.md#sc-paper-replace-signed) | [ReplaceOriginal](#replaceoriginal), [AddCopy](#addcopy), [SignPaper](#signpaper) |
+| <a id="papertitleempty"></a>PaperTitleEmpty | `PaperTitleEmpty` | *пример:* [Без названия не принять](scenarios.md#sc-paper-add-untitled) | [AddPaper](#addpaper) |
+| <a id="drafttoolarge"></a>Черновик — не больше килобайта | `DraftTooLarge` | *пример:* [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large) | [AddPaper](#addpaper) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |
+| <a id="filetypenotallowed"></a>Файлы такого вида не принимаются | `FileTypeNotAllowed` | *пример:* [Картинка вместо документа](scenarios.md#sc-paper-add-type) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal) |
+| <a id="fileempty"></a>Файл пустой | `FileEmpty` | *пример:* [Новый документ с пустым файлом](scenarios.md#sc-paper-add-empty) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal) |
+| <a id="filetoolarge"></a>Файл больше допустимого | `FileTooLarge` | *пример:* [Файл нового документа больше предела](scenarios.md#sc-paper-add-large) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal) |
 
 <a id="перечисления"></a>
 
-## 26. Перечисления
+## 27. Перечисления
 
 <a id="casetypestatus"></a>
 
@@ -6494,6 +6878,15 @@ stateDiagram-v2
 
 - «Card» — `Card`
 - «Cash» — `Cash`
+
+<a id="paperstatus"></a>
+
+### PaperStatus
+
+Файлы (File,
+
+- «Draft» — `Draft`
+- «Signed» — `Signed`
 
 <a id="dictcasekindstatus"></a>
 

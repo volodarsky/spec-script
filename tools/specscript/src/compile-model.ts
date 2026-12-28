@@ -6,6 +6,7 @@ import { builtinErrorLabels } from './builtin-errors.ts';
 import { checkHandlers } from './handlers.ts';
 import { consumers, eventMessages } from './events-contract.ts';
 import { buildRel, loadProfile, projectOf, retiredKeys, type Profile } from './rel.ts';
+import { fileProblems } from './files.ts';
 import { httpEnabled, httpRoutes, queryProblem, requestProblem } from './http.ts';
 import { checkContexts } from './contexts.ts';
 import { serviceNameProblems, storeNameProblems } from './go-names.ts';
@@ -72,10 +73,16 @@ export async function compileModel(report: Report, main?: string, out?: string, 
       report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message: p.message, location },
         `✖ ${location ? `${location.file}:${location.line}:${location.column}: ` : ''}${p.message}`);
     }
+    for (const p of fileProblems(ir, profile)) {
+      const op = targets.commands.get(`${p.aggregate}.${p.command}`) as any, own = [...op?.parameters?.properties?.values() ?? []].find((x: any) => x.decorators?.some((d: any) => d.decorator.name === 'file'));
+      const location = position(own?.decorators.find((d: any) => d.decorator.name === 'file')?.node ?? op);
+      report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message: p.message, location },
+        `✖ ${location ? `${location.file}:${location.line}:${location.column}: ` : ''}${p.message}`);
+    }
     // параметр, который не передать в запросе: место — сам параметр, а не общая ошибка gen
     if (!report.summary.errors && httpEnabled(profile)) {
       const routes = httpRoutes(ir);
-      const params = [...routes.commands.map(r => ({ key: `${r.agg}.${r.cmd}`, op: targets.commands.get(`${r.agg}.${r.cmd}`), params: ir.aggregates[r.agg].commands[r.cmd].params, problem: (f: any) => requestProblem(f, ir.types) })),
+      const params = [...[...routes.commands, ...routes.files].map(r => ({ key: `${r.agg}.${r.cmd}`, op: targets.commands.get(`${r.agg}.${r.cmd}`), params: ir.aggregates[r.agg].commands[r.cmd].params, problem: (f: any) => requestProblem(f, ir.types) })),
         ...routes.views.map(r => ({ key: `${r.agg}.${r.view}`, op: targets.views.get(`${r.agg}.${r.view}`), params: ir.aggregates[r.agg].views[r.view].params, problem: queryProblem }))];
       for (const { key, op, params: ps, problem } of params) for (const [n, f] of Object.entries<any>(ps ?? {})) {
         const why = problem(f);

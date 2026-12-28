@@ -317,7 +317,6 @@ type RemindDueInput = core.RemindDueInput
 type RemindInput = core.RemindInput
 type RemindSoonInput = core.RemindSoonInput
 type RemoveAllergyInput = core.RemoveAllergyInput
-type RemoveFileBody = core.RemoveFileBody
 type RemoveFileInput = core.RemoveFileInput
 type RemoveServiceInput = core.RemoveServiceInput
 type RenewInput = core.RenewInput

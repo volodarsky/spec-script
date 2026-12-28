@@ -5540,7 +5540,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="attachfile"><a id="приложить-файл-attachfile"></a>Приложить файл · <code>AttachFile</code></h4>
 <p>Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.</p>
 <ul>
-<li><strong>Кто:</strong> врач (HTTP — обработчик в impl/).</li>
+<li><strong>Кто:</strong> врач (вместе с файлом).</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>файл</em> (строка)</li>
 <li><em>имя файла</em> (строка)</li>
@@ -5732,7 +5732,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="removefile"><a id="убрать-файл-removefile"></a>Убрать файл · <code>RemoveFile</code></h4>
 <p>Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.</p>
 <ul>
-<li><strong>Кто:</strong> врач (HTTP — обработчик в impl/).</li>
+<li><strong>Кто:</strong> врач.</li>
 <li><strong>Параметры:</strong> <em>файл</em> (строка).</li>
 <li><strong>Когда:</strong> «идёт» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>

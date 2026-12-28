@@ -7,10 +7,14 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"slices"
 	"time"
 
 	"specdev/lab/domain"
+	"specdev/lab/pg"
+	"specdev/specscript/filert"
 	"specdev/specscript/specrt"
 )
 
@@ -35,6 +39,8 @@ type Option func(*config)
 type config struct {
 	actor   ActorFunc
 	timeout time.Duration
+	files   *filert.Uploads
+	verify  FileCheck
 }
 
 // WithActor — свой способ узнать участника (сессия, токен) вместо заголовков X-Actor / X-Actor-Id.
@@ -43,6 +49,121 @@ func WithActor(f ActorFunc) Option { return func(c *config) { c.actor = f } }
 // WithTimeout — срок одного запроса API: ожидание соединения с базой, блокировок и сама команда. Истёк — 504 Timeout; 0 — без срока.
 // Команда к этому времени могла и выполниться: повторять её безопасно с тем же ключом запроса (journal: true).
 func WithTimeout(d time.Duration) Option { return func(c *config) { c.timeout = d } }
+
+// FileCheck — своя проверка содержимого до записи в хранилище (разбор книги, антивирус): command — имя команды, f отдан с начала.
+type FileCheck func(ctx context.Context, command string, f io.ReadSeeker) error
+
+// WithFiles — учёт загрузок и хранилище для маршрутов с файлами (app подключает сам); без него они отвечают 503.
+func WithFiles(up *filert.Uploads) Option { return func(c *config) { c.files = up } }
+
+// WithFileCheck — своя проверка содержимого файлов.
+func WithFileCheck(f FileCheck) Option { return func(c *config) { c.verify = f } }
+
+// brief — срок обращения к базе внутри запроса с файлом.
+func (c config) brief(ctx context.Context) (context.Context, context.CancelFunc) {
+	if c.timeout <= 0 {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, c.timeout)
+}
+
+var errTrial = errors.New("проба: команда откатывается")
+
+// fileRequest — команда, которая принимает файл: что принять и как её выполнить.
+type fileRequest struct {
+	command, purpose string
+	id               string // запись; у создающей команды — пусто
+	max              int64
+	types            map[string]string
+	exact            bool // правила команды смотрят на вид или размер: проба — когда файл уже принят
+	input            func(data []byte) error
+	// run выполняет команду с файлом u; within — в её транзакции
+	run func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error)
+}
+
+// attach принимает файл и выполняет с ним команду; ответ — id записи. Повтор по Idempotency-Key выполненный запрос не повторяет.
+// Права, состояние и правила проверяет проба — команда, которую откатывают: отказ не доводит файл до хранилища.
+func (c config) attach(r *http.Request, actor domain.Actor, f fileRequest) (string, error) {
+	if c.files == nil {
+		return "", filert.ErrUnavailable
+	}
+	owner, op := string(actor.Role)+":"+actor.ID, r.Header.Get("Idempotency-Key")
+	if op == "" {
+		op = specrt.UUIDs{}.New("Upload", "")
+	} else if u, err := c.files.ByOp(r.Context(), owner, op); err == nil && u.Ref != "" && u.Purpose == f.purpose {
+		return u.Ref, nil
+	} else if err != nil && !errors.Is(err, filert.ErrNoUpload) {
+		return "", err
+	}
+	done := "" // запрос с этим ключом уже выполнен (журнал действий)
+	try := func(u filert.Upload) error {
+		ctx, cancel := c.brief(r.Context())
+		defer cancel()
+		u.ID = "?"
+		out, err := f.run(ctx, u, func(context.Context, domain.Store, *specrt.Outcome) error { return errTrial })
+		if errors.Is(err, errTrial) {
+			return nil
+		}
+		if err == nil {
+			if done = f.id; done == "" && len(out.Created) > 0 {
+				done = out.Created[0].ID
+			}
+			return errTrial
+		}
+		return err
+	}
+	a := filert.Accept{Op: op, Owner: owner, Purpose: f.purpose, Max: f.max, Types: f.types}
+	a.Begin = func(input []byte, name string) error {
+		if err := f.input(input); err != nil || f.exact {
+			return err
+		}
+		for kind := range f.types {
+			return try(filert.Upload{Name: name, Object: filert.Object{Content: filert.Content{Type: kind, Size: 1}}})
+		}
+		return nil
+	}
+	if f.exact {
+		a.Ready = try
+	}
+	if c.verify != nil {
+		a.Verify = func(x io.ReadSeeker) error { return c.verify(r.Context(), f.command, x) }
+	}
+	u, err := c.files.Receive(r, a)
+	if done != "" {
+		return done, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if u.Ref != "" { // такой же запрос выполнился одновременно с этим
+		return u.Ref, nil
+	}
+	ctx, cancel := c.brief(r.Context())
+	defer cancel()
+	id := f.id
+	_, err = f.run(ctx, u, func(ctx context.Context, st domain.Store, out *specrt.Outcome) error {
+		if f.id == "" {
+			id = out.Created[0].ID
+		}
+		return filert.Bind(ctx, pg.Tx(st), u.ID, u.Owner, f.purpose, id)
+	})
+	return id, err
+}
+
+// sendFile отдаёт файл записи: только тот, что в ней есть и к ней привязан. Права проверены — запись участник видит.
+func (c config) sendFile(w http.ResponseWriter, r *http.Request, id, file string, has []string) error {
+	if !slices.Contains(has, file) {
+		return specrt.ErrNotFound
+	}
+	if c.files == nil {
+		return filert.ErrUnavailable
+	}
+	u, err := c.files.Of(r.Context(), id, file)
+	if err != nil {
+		return err
+	}
+	return filert.Serve(w, r, c.files.Store, u)
+}
 
 func (c config) limited(h http.HandlerFunc) http.HandlerFunc {
 	if c.timeout <= 0 {
@@ -103,6 +224,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /lots/{id}
 //	GET  /meters/{id}
 //	GET  /payments/{id}
+//	GET  /papers/{id}
 //	GET  /dict-case-kinds/{id}
 //	GET  /dict-channels/{id}
 //	GET  /case-types/views/case-type-list
@@ -227,10 +349,14 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /payments/{id}/try
 //	POST /payments/{id}/reject
 //	POST /payments/{id}/settle
+//	POST /papers/{id}/sign
 //	POST /dict-case-kinds/{id}/update
 //	POST /dict-case-kinds/{id}/set-dict-case-kind-active
 //	POST /dict-channels/{id}/update
 //	POST /dict-channels/{id}/set-dict-channel-active
+//	POST /papers
+//	POST /papers/{id}/replace-original
+//	GET  /papers/{id}/files/{file}
 //	GET  /notifications
 //
 // Делает impl/ (@httpImpl) — обработчик регистрирует проект:
@@ -264,6 +390,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /lots/{id}", c.limited(getLot(svc, c)))
 	mux.HandleFunc("GET /meters/{id}", c.limited(getMeter(svc, c)))
 	mux.HandleFunc("GET /payments/{id}", c.limited(getPayment(svc, c)))
+	mux.HandleFunc("GET /papers/{id}", c.limited(getPaper(svc, c)))
 	mux.HandleFunc("GET /dict-case-kinds/{id}", c.limited(getDictCaseKind(svc, c)))
 	mux.HandleFunc("GET /dict-channels/{id}", c.limited(getDictChannel(svc, c)))
 	mux.HandleFunc("GET /case-types/views/case-type-list", c.limited(viewCaseTypeList(svc, c)))
@@ -388,10 +515,14 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /payments/{id}/try", c.limited(cmdTry(svc, c)))
 	mux.HandleFunc("POST /payments/{id}/reject", c.limited(cmdReject(svc, c)))
 	mux.HandleFunc("POST /payments/{id}/settle", c.limited(cmdSettle(svc, c)))
+	mux.HandleFunc("POST /papers/{id}/sign", c.limited(cmdSignPaper(svc, c)))
 	mux.HandleFunc("POST /dict-case-kinds/{id}/update", c.limited(cmdUpdateDictCaseKind(svc, c)))
 	mux.HandleFunc("POST /dict-case-kinds/{id}/set-dict-case-kind-active", c.limited(cmdSetDictCaseKindActive(svc, c)))
 	mux.HandleFunc("POST /dict-channels/{id}/update", c.limited(cmdUpdateDictChannel(svc, c)))
 	mux.HandleFunc("POST /dict-channels/{id}/set-dict-channel-active", c.limited(cmdSetDictChannelActive(svc, c)))
+	mux.HandleFunc("POST /papers", cmdAddPaper(svc, c))
+	mux.HandleFunc("POST /papers/{id}/replace-original", cmdReplaceOriginal(svc, c))
+	mux.HandleFunc("GET /papers/{id}/files/{file}", filePaper(svc, c))
 	mux.HandleFunc("GET /notifications", c.limited(listNotifications(svc, c)))
 }
 

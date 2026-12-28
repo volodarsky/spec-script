@@ -2758,7 +2758,8 @@
           ],
           "params": {
             "fileId": {
-              "type": "string"
+              "type": "string",
+              "file": true
             },
             "fileName": {
               "type": "string"
@@ -2794,7 +2795,16 @@
             }
           },
           "keepStatus": true,
-          "httpImpl": true,
+          "file": {
+            "resource": "files",
+            "max": 20971520,
+            "types": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "open": "VisitWithFile"
+          },
           "guards": [
             {
               "expr": "input.contentType in ['application/pdf', 'image/jpeg', 'image/png']",
@@ -2849,8 +2859,6 @@
             }
           },
           "keepStatus": true,
-          "httpImpl": true,
-          "httpBody": "RemoveFileBody",
           "guards": [
             {
               "expr": "actor.id in clinic.vetIds",
@@ -5500,7 +5508,8 @@
     },
     "VisitFile": {
       "fileId": {
-        "type": "string"
+        "type": "string",
+        "file": true
       },
       "fileName": {
         "type": "string"
@@ -5513,11 +5522,6 @@
       },
       "addedAt": {
         "type": "utcDateTime"
-      }
-    },
-    "RemoveFileBody": {
-      "fileId": {
-        "type": "string"
       }
     },
     "AppointmentSlot": {
@@ -6135,7 +6139,7 @@
     },
     "Visit.@readGuard#0": {
       "file": "tsp/visit.tsp",
-      "line": 60,
+      "line": 49,
       "column": 1
     },
     "Vaccination.@readGuard#0": {
@@ -6485,127 +6489,127 @@
     },
     "Visit.RecordExam.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 166,
+      "line": 155,
       "column": 5
     },
     "Visit.RecordExam.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 159,
+      "line": 148,
       "column": 3
     },
     "Visit.RecordExam.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 160,
+      "line": 149,
       "column": 3
     },
     "Visit.Prescribe.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 181,
+      "line": 170,
       "column": 5
     },
     "Visit.Prescribe.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 186,
+      "line": 175,
       "column": 5
     },
     "Visit.Prescribe.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 189,
+      "line": 178,
       "column": 20
     },
     "Visit.Prescribe.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 176,
+      "line": 165,
       "column": 3
     },
     "Visit.AddService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 197,
+      "line": 186,
       "column": 3
     },
     "Visit.AddService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 198,
+      "line": 187,
       "column": 3
     },
     "Visit.AddService.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 199,
+      "line": 188,
       "column": 3
     },
     "Visit.RemoveService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 207,
+      "line": 196,
       "column": 3
     },
     "Visit.RemoveService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 208,
+      "line": 197,
       "column": 3
     },
     "Visit.Vaccinate.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 219,
+      "line": 208,
       "column": 3
     },
     "Visit.Vaccinate.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 220,
+      "line": 209,
       "column": 3
     },
     "Visit.Vaccinate.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 221,
+      "line": 210,
       "column": 3
     },
     "Visit.AttachFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 252,
+      "line": 236,
       "column": 5
     },
     "Visit.AttachFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 256,
+      "line": 236,
       "column": 5
     },
     "Visit.AttachFile.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 257,
+      "line": 236,
       "column": 5
     },
     "Visit.AttachFile.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 240,
+      "line": 228,
       "column": 3
     },
     "Visit.AttachFile.@guard#4": {
       "file": "tsp/visit.tsp",
-      "line": 241,
+      "line": 229,
       "column": 3
     },
     "Visit.AttachFile.@guard#5": {
       "file": "tsp/visit.tsp",
-      "line": 242,
+      "line": 230,
       "column": 3
     },
     "Visit.RemoveFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 267,
+      "line": 250,
       "column": 3
     },
     "Visit.RemoveFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 268,
+      "line": 251,
       "column": 3
     },
     "Visit.Complete.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 276,
+      "line": 259,
       "column": 3
     },
     "Visit.Complete.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 277,
+      "line": 260,
       "column": 3
     },
     "Vaccination.RemindSoon.@guard#0": {
@@ -6725,7 +6729,7 @@
     },
     "Visit.VisitsOfPet.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 310,
+      "line": 293,
       "column": 3
     },
     "Vaccination.VaccinationsOfPet.@guard#0": {
@@ -7463,19 +7467,19 @@
     "Visit.RecordExam": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 163,
+        "line": 152,
         "column": 3
       },
       "branches": [],
       "effects": {
         "examination": {
           "file": "tsp/visit.tsp",
-          "line": 161,
+          "line": 150,
           "column": 3
         },
         "diagnosisCode": {
           "file": "tsp/visit.tsp",
-          "line": 162,
+          "line": 151,
           "column": 3
         }
       }
@@ -7483,14 +7487,14 @@
     "Visit.Prescribe": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 178,
+        "line": 167,
         "column": 3
       },
       "branches": [],
       "effects": {
         "prescriptions": {
           "file": "tsp/visit.tsp",
-          "line": 177,
+          "line": 166,
           "column": 3
         }
       }
@@ -7498,14 +7502,14 @@
     "Visit.AddService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 201,
+        "line": 190,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 200,
+          "line": 189,
           "column": 3
         }
       }
@@ -7513,14 +7517,14 @@
     "Visit.RemoveService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 210,
+        "line": 199,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 209,
+          "line": 198,
           "column": 3
         }
       }
@@ -7528,20 +7532,20 @@
     "Visit.Vaccinate": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 232,
+        "line": 221,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 223,
+          "line": 212,
           "column": 3
         }
       ],
       "effects": {
         "vaccineCodes": {
           "file": "tsp/visit.tsp",
-          "line": 222,
+          "line": 211,
           "column": 3
         }
       }
@@ -7549,14 +7553,14 @@
     "Visit.AttachFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 247,
+        "line": 235,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 243,
+          "line": 231,
           "column": 3
         }
       }
@@ -7564,14 +7568,14 @@
     "Visit.RemoveFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 270,
+        "line": 253,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 269,
+          "line": 252,
           "column": 3
         }
       }
@@ -7579,20 +7583,20 @@
     "Visit.Complete": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 302,
+        "line": 285,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 279,
+          "line": 262,
           "column": 3
         }
       ],
       "effects": {
         "completedAt": {
           "file": "tsp/visit.tsp",
-          "line": 278,
+          "line": 261,
           "column": 3
         }
       }
@@ -8067,8 +8071,8 @@
     "Visit.AddService": "Отметить оказанную услугу прейскуранта — она попадёт в счёт.",
     "Visit.Vaccinate": "Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.",
     "Visit.AttachFile": "Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.",
+    "Visit.AttachFile.size": "В байтах.",
     "Visit.RemoveFile": "Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.",
-    "RemoveFileBody": "Что присылает экран, чтобы убрать файл.",
     "Visit.Complete": "Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.",
     "Vaccination.RemindSoon": "Напоминание за 7 дней до срока следующей прививки — один раз. Запускает таймер.",
     "Vaccination.RemindDue": "Напоминание в день срока — один раз. Запускает таймер.",
@@ -8458,7 +8462,6 @@
     "Visit.AttachFile.contentType": "вид",
     "Visit.AttachFile.size": "размер",
     "Visit.RemoveFile": "Убрать файл",
-    "RemoveFileBody.fileId": "файл",
     "Visit.RemoveFile.fileId": "файл",
     "Visit.Complete": "Завершить приём",
     "Vaccination.RemindSoon": "Напомнить за неделю",

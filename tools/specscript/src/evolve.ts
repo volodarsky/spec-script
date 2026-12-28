@@ -640,6 +640,20 @@ export function planApi(old: any, cur: any): { breaking: string[]; compatible: s
         if (a && b && a.$ref !== b.$ref && JSON.stringify(wireShape(old, a)) !== JSON.stringify(wireShape(cur, b)))
           breaking.push(`${m.toUpperCase()} ${p}: ответ другой формы — ${nameOf(a)} → ${nameOf(b)}`);
       }
+      // файл (@file): предел и виды — часть договора с клиентом; уменьшили — прежний файл не примут
+      const of = op['x-file'], nf = nop['x-file'], at = `${m.toUpperCase()} ${p}: файл`;
+      if (m === 'post' && !op['x-impl'] && !of !== !nf) breaking.push(`${at} — ${nf ? 'теперь приходит вместе с запросом (multipart/form-data)' : 'больше не принимается, тело — JSON'}`);
+      if (of?.maxSize && nf?.maxSize) {
+        if (nf.maxSize !== of.maxSize) (nf.maxSize < of.maxSize ? breaking : compatible).push(`${at} — предел ${of.maxSize} → ${nf.maxSize} байт`);
+        const less = of.types.filter((t: string) => !nf.types.includes(t)), more = nf.types.filter((t: string) => !of.types.includes(t));
+        if (less.length) breaking.push(`${at} — больше не принимаются ${less.join(', ')}`);
+        if (more.length) compatible.push(`${at} — принимаются и ${more.join(', ')}`);
+      }
+      if (of?.roles && nf?.roles) {
+        const lost = of.roles.filter((r: string) => !nf.roles.includes(r)), gained = nf.roles.filter((r: string) => !of.roles.includes(r));
+        if (lost.length) breaking.push(`${at} — больше не открывают ${lost.join(', ')}`);
+        if (gained.length) compatible.push(`${at} — открывают и ${gained.join(', ')}`);
+      }
       for (const c of was) if (!now.has(c)) compatible.push(`${m.toUpperCase()} ${p}: код ошибки ${c} больше не возвращается`);
       const key = (x: any) => `${x.in}:${x.name}`;
       const params = (o: any) => (o.parameters ?? []).filter((x: any) => !(authChanged && actorParam(x)));

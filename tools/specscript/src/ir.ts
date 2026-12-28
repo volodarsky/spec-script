@@ -9,6 +9,7 @@ import { createCelGo, pascal, withInputs, relsOf, relOrMany, guaranteedHas, type
 import { eventSource, branchEmissions, markEventParams } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
+import { FILE_PARAMS, FILE_TYPES, fileSize } from './files.ts';
 import { decoratorProblems, entriesOf, itemsOf } from './decorator-rules.ts';
 import { retiredDecorators } from './retired-decorators.ts';
 import { DICTIONARY_TEXTS } from './dictionary-texts.ts';
@@ -178,7 +179,10 @@ export function buildIR(program: Program, source = 'tsp') {
   // @bigint на поле или параметре: целое int64 — во весь диапазон (у списка — элементы); проверка места — ниже
   const bigOf = (p: Type, ft: any) => (!has('bigint', p) ? ft : ft.type === 'int' && !ft.bits ? { ...ft, big: true }
     : ft.type === 'list' && ft.of?.type === 'int' && !ft.of.bits ? { ...ft, of: { ...ft.of, big: true } } : ft);
-  const propType = (p: any) => ({ ...bigOf(p, { ...fieldType(p.type), ...scaleOf(p) }), ...(p.optional ? { optional: true } : {}) });
+  // File языка (specscript.tsp): по происхождению, а не по имени — в проекте может быть и своя модель File
+  const isFile = (t: any): boolean => t?.kind === 'Model' && t.name === 'File' && t.namespace?.name === 'SpecScript';
+  const fileId = (p: any): boolean => { while (p?.sourceProperty) p = p.sourceProperty; return p?.name === 'fileId' && isFile(p.model); };
+  const propType = (p: any) => ({ ...bigOf(p, { ...fieldType(p.type), ...scaleOf(p) }), ...(p.optional ? { optional: true } : {}), ...(fileId(p) ? { file: true } : {}) });
   function addType(m: Model) {
     if (ir.types[m.name] || has('aggregate', m)) return;
     ir.types[m.name] = {};
@@ -189,6 +193,52 @@ export function buildIR(program: Program, source = 'tsp') {
   }
   const propsOf = (m: Model) => Object.fromEntries([...m.properties].map(([pname, p]) =>
     [pname, propType(p)]));
+  // Параметр-файл (@file) — четыре параметра команды: проверки, сценарии и Go видят обычные значения. Содержимое — в хранилище.
+  const files: { where: string; agg: string; op: Operation; param: any; at: any; resource: string; open?: string }[] = [];
+  function fileParams(where: string, agg: string, op: Operation, cmd: CommandInput) {
+    const own = [...op.parameters.properties.values()].filter(p => isFile(p.type) || has('file', p));
+    if (!own.length) return;
+    const [p] = own, at = decNode(p, 'file'), o = get('file', p), outside = !cmd.internal && !has('timer', op) && cmd.actors.some(a => a !== 'System');
+    for (const x of own) if (isFile(x.type)) cmd.params[x.name] = { type: 'model', model: 'File' };   // при ошибке ниже остаётся как есть
+    const say = (m: string, node: any = at) => report(`${where}.${p.name}: ${m}`, node);
+    if (!isFile(p.type)) return say('@file — параметр должен быть типа File');
+    if (own.length > 1) return report(`${where}: файл у команды один — ${own.map(x => x.name).join(', ')}`, own[1]);
+    if (p.optional) return say('файл обязателен: команда без файла — отдельная команда', p);
+    for (const d of ['ref', 'refs', 'normalize', 'paramCheck', 'scale']) if (has(d, p)) return say('у файла ограничения задаёт только @file', p);
+    if (o && !outside) return say('@file — у команды без HTTP (@internalCommand, @timer, участник System) не нужен: файл создаёт сам сервис');
+    if (!o && outside) return say('нужен @file(#{ resource, max, types }): откуда файл, предел и принимаемые виды', p);
+    if (o && cmd.httpImpl) return report(`${where}: @httpImpl вместе с @file — маршрут с файлом генерируется`, decNode(op, 'httpImpl'));
+    const taken = [...op.parameters.properties.keys()].filter(n => n !== p.name && (FILE_PARAMS as readonly string[]).includes(n));
+    if (taken.length) return report(`${where}: параметр ${taken[0]} — имя занято файлом (${FILE_PARAMS.join(', ')})`, op.parameters.properties.get(taken[0])!);
+    cmd.params = Object.fromEntries([...op.parameters.properties].flatMap(([n, x]) => x === p ? [...(p.type as Model).properties].map(([f, y]) => [f, propType(y)]) : [[n, propType(x)]]));
+    for (const [f, y] of (p.type as Model).properties) doc(`${where}.${f}`, y);
+    if (get('label', p)) labels[`${where}.fileId`] = get('label', p);
+    if (!o) return;
+    const max = fileSize(o.max), types: string[] = Array.isArray(o.types) ? o.types : [];
+    if (typeof o.resource !== 'string' || !o.resource) return say('@file — resource: имя хранилища из resources профиля');
+    if (max === undefined) return say('@file — max: предел размера, например "500KB", "20MB", "1GB"');
+    if (!types.length) return say('@file — types: принимаемые виды, например #["application/pdf", "image/jpeg"]');
+    const unknown = types.find(t => !FILE_TYPES.includes(t));
+    if (unknown !== undefined) return say(`@file — вид «${unknown}» по содержимому не узнать; есть ${FILE_TYPES.join(', ')}. Другой вид — своим маршрутом (@httpImpl)`);
+    if (new Set(types).size !== types.length) return say('@file — types: вид назван дважды');
+    if (o.open !== undefined && typeof o.open !== 'string') return say('@file — open: имя представления');
+    cmd.file = { resource: o.resource, max, types, ...(o.open !== undefined ? { open: o.open } : {}) };
+    files.push({ where, agg, op, param: p, at, resource: o.resource, open: o.open });
+    const check = (param: string, kind: string, value: any, expr: string, error: string) => {
+      const g = { expr, error, param };
+      guardNodes.set(g, at);
+      ((cmd.params[param] as any).checks ??= []).push({ kind, value, error });
+      fileErrors.add(error);
+      return g;
+    };
+    return [
+      check('contentType', 'oneOf', types, `input.contentType in [${types.map(t => `'${t}'`).join(', ')}]`, 'FileTypeNotAllowed'),
+      check('size', 'atLeast', 1, 'input.size >= 1', 'FileEmpty'),
+      check('size', 'atMost', max, `input.size <= ${max}`, 'FileTooLarge'),
+    ];
+  }
+  const fileErrors = new Set<string>();   // стандартные ошибки файла
+  const FILE_ERRORS: Record<string, string> = { FileTypeNotAllowed: 'Файлы такого вида не принимаются', FileEmpty: 'Файл пустой', FileTooLarge: 'Файл больше допустимого' };
 
   // ---------- справочники (@dictionary): агрегат со стандартными полями, командами ведения и представлением ----------
   const DICT = DICTIONARY_TEXTS.ru;
@@ -470,7 +520,7 @@ export function buildIR(program: Program, source = 'tsp') {
   // Параметры команды и представления: нормализация (@trim, @lowerAscii) и ограничения (@nonEmpty, @atMost, …) —
   // проверки ввода встают перед @guard, по порядку параметров.
   const ruledParams = new Set<Type>();   // параметры команд и представлений: только у них действуют @trim, @nonEmpty и т. п.
-  const paramRules = (where: string, op: Operation, t: any) => {
+  const paramRules = (where: string, op: Operation, t: any, before: any[] = []) => {
     for (const p of op.parameters.properties.values()) ruledParams.add(p);
       for (const [pname, p] of op.parameters.properties) {
         const nz = get('normalize', p);
@@ -478,7 +528,7 @@ export function buildIR(program: Program, source = 'tsp') {
         if (t.params[pname].type !== 'string') report(`${where}.${pname}: @${nz[0]} — только у строкового параметра`, p);
         else t.params[pname].normalize = nz;
       }
-      const paramGuards: any[] = [];
+      const paramGuards: any[] = [...before];
       for (const [pname, p] of op.parameters.properties) for (const raw of get('paramCheck', p) ?? []) {
         const ch = { ...raw };
         const pd = t.params[pname], at = `${where}.${pname}: @${ch.kind}`;
@@ -538,7 +588,7 @@ export function buildIR(program: Program, source = 'tsp') {
       if (twin) { report(`${aggModel.name}.${opName}: имя уже занято командой ${twin}${placeOf(ops.get(twin)!)}. Имена команд не повторяются во всей модели: назовите иначе, например ${opName}${aggModel.name}`, op); continue; }
       ops.set(`${aggModel.name}.${opName}`, op);
       doc(`${aggModel.name}.${opName}`, op);
-      const cmd: CommandInput = { actors: (get('by', op) ?? []).map(name), from: (get('from', op) ?? []).map(name), params: propsOf(op.parameters) };
+      const cmd: CommandInput = { actors: (get('by', op) ?? []).map(name), from: (get('from', op) ?? []).map(name), params: {} };
       if (get('to', op)) cmd.to = get('to', op).name;
       if (has('keepStatus', op)) cmd.keepStatus = true;
       if (has('hold', op)) cmd.hold = [...get('hold', op)];
@@ -559,6 +609,8 @@ export function buildIR(program: Program, source = 'tsp') {
         }
         if (cmd.internal || has('timer', op)) report(`${aggModel.name}.${opName}: @httpImpl — у команды без HTTP (@internalCommand, @timer) не нужен`, decNode(op, 'httpImpl'));
       }
+      cmd.params = propsOf({ properties: new Map([...op.parameters.properties].filter(([, p]) => !isFile(p.type))) } as Model);
+      const fileChecks = fileParams(`${aggModel.name}.${opName}`, aggModel.name, op, cmd) ?? [];
       if (has('transactional', op)) cmd.consistency = 'transaction';
       if (get('forbidden', op)) cmd.forbidden = Object.fromEntries(get('forbidden', op).map((f: any) => [f.state.name, f.error.name]));
       if (get('otherwise', op)) cmd.otherwise = get('otherwise', op).name;
@@ -609,7 +661,7 @@ export function buildIR(program: Program, source = 'tsp') {
         (cmd.relations ??= {})[refs.name] = { aggregate: refs.aggregate.name, param: pname, many: true };
       }
       for (const [pname, p] of op.parameters.properties) doc(`${aggModel.name}.${opName}.${pname}`, p);
-      paramRules(`${aggModel.name}.${opName}`, op, cmd);
+      paramRules(`${aggModel.name}.${opName}`, op, cmd, fileChecks);
       for (const a of get('by', op) ?? []) { doc(a.enum.name, a.enum); doc(`${a.enum.name}.${a.name}`, a); }
       // @creates — один или несколько (по порядку записи)
       const crs: any[] = get('creates', op) ?? [];
@@ -717,6 +769,8 @@ export function buildIR(program: Program, source = 'tsp') {
       doc(where, op);
       if (allCmdNames.has(vName) || viewNames.has(vName)) report(`${where}: имя уже занято командой или другим представлением`, op);
       viewNames.add(vName);
+      const fp = [...op.parameters.properties.values()].find(p => isFile(p.type) || has('file', p));
+      if (fp) { report(`${where}.${fp.name}: файл принимает команда — у представления такого параметра не бывает`, fp); continue; }
       const v: any = { actors: (get('by', op) ?? []).map(name), params: propsOf(op.parameters) };
       for (const [pname, p] of op.parameters.properties) {
         doc(`${where}.${pname}`, p);
@@ -842,6 +896,17 @@ export function buildIR(program: Program, source = 'tsp') {
 
   for (const [t] of all('codePattern')) if (!get('dictionary', t)) report(`${(t as any).name}: @codePattern — только у справочника (@dictionary на модели)`, t);
   for (const [t] of all('dictionaryValue')) if (!get('dictionary', (t as any).enum)) report(`${(t as any).enum.name}.${(t as any).name}: @dictionaryValue — только у значений enum с @dictionary`, t);
+  // файлы: учёт загрузок в сервисе один, и убирает лишнее один проход — хранилище тоже одно
+  for (const f of files) {
+    if (f.resource !== files[0].resource) report(`${f.where}: @file — хранилище «${f.resource}», а у ${files[0].where} — «${files[0].resource}»: на модель нужно одно`, f.at);
+    const mine = files.filter(x => x.agg === f.agg);
+    if (f.open !== mine[0].open) report(`${f.where}: @file — open у команд ${f.agg} должен быть один: кому открыть файл, решает запись`, f.at);
+    if (!f.open) continue;
+    const v = ir.aggregates[f.agg].views?.[f.open], ps = Object.values<any>(v?.params ?? {});
+    if (!v) report(`${f.where}: @file — представления «${f.open}» у ${f.agg} нет`, f.at);
+    else if (ps.length !== 2 || ps.some(x => x.type !== 'string' || x.optional) || v.projection || v.summary || v.page || v.single || !v.actors.some((a: string) => a !== 'System'))
+      report(`${f.where}: @file — open «${f.open}»: нужно представление со списком записей и двумя параметрами-строками: id записи и номер файла`, f.at);
+  }
   // внешние правила (@externalRule на op): параметры, описание; вызов — только целиком в @guard
   for (const [t] of all('externalRule')) {
     const op = t as Operation;
@@ -945,6 +1010,7 @@ export function buildIR(program: Program, source = 'tsp') {
   for (const ns of program.getGlobalNamespaceType().namespaces.values())
     for (const m of ns.models.values()) if (isErrorModel(program, m)) { ir.errors.push(m.name); doc(m.name, m); }
   for (const e of dictErrors) if (!ir.errors.includes(e)) ir.errors.push(e);
+  for (const e of fileErrors) if (!ir.errors.includes(e)) { ir.errors.push(e); labels[e] = FILE_ERRORS[e]; }   // своя @error — со своей подписью
   // enum ролей (@by): в Go это domain.Role — имя Actor занято структурой «кто выполняет»
   const byMembers = [...[...ops.values(), ...viewOps.values()].flatMap(op => get('by', op) ?? []), ...[...aggModels.values()].flatMap(m => get('readBy', m) ?? []), ...dictBy];
   const roleEnums = new Set(byMembers.map((a: any) => a.enum.name));

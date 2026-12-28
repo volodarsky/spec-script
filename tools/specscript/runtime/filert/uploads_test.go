@@ -360,3 +360,47 @@ func TestRelease(t *testing.T) {
 	b.must(err)
 	b.want("под защитой", release(u.ID, "d3"), ErrLocked)
 }
+
+// Запись потеряла файл: ReleaseGone отвязывает только пропавшие. Под защитой и чужой журналу файл записи меняться не мешают.
+func TestReleaseGone(t *testing.T) {
+	b := setup(t)
+	b.up.Keep = 0
+	gone := func(ref string, was, now []string) error {
+		return pgx.BeginFunc(b.ctx, b.up.DB, func(tx pgx.Tx) error { return ReleaseGone(b.ctx, tx, ref, was, now) })
+	}
+	b.must(b.load("op", "d1", ""))
+	u, err := b.up.ByOp(b.ctx, "u1", "op")
+	b.must(err)
+	got, err := b.up.Of(b.ctx, "d1", u.ID)
+	b.must(err)
+	if got.Key != u.Key {
+		t.Error("файл записи:", got)
+	}
+	_, err = b.up.Of(b.ctx, "d2", u.ID)
+	b.want("файл другой записи", err, ErrNoUpload)
+	b.must(gone("d1", []string{u.ID}, []string{"x", u.ID}))
+	b.must(gone("d2", []string{u.ID}, nil))
+	b.sweep()
+	if len(b.mem.Objects()) != 1 {
+		t.Error("оставшийся в записи или чужой файл удалён")
+	}
+	b.must(gone("d1", []string{"старый, не через Uploads", u.ID}, nil))
+	b.sweep()
+	if len(b.mem.Objects()) != 0 {
+		t.Error("пропавший файл остался")
+	}
+	_, err = b.up.Of(b.ctx, "d1", u.ID)
+	b.want("удалённый файл", err, ErrNoUpload)
+
+	b.up.Keep = time.Hour
+	b.must(b.load("op2", "d3", ""))
+	b.sweep()
+	u, err = b.up.ByOp(b.ctx, "u1", "op2")
+	b.must(err)
+	b.must(gone("d3", []string{u.ID}, nil))
+	b.sweep()
+	if len(b.mem.Objects()) != 1 {
+		t.Error("файл под защитой удалён")
+	}
+	b.must(b.up.Check(b.ctx))
+}

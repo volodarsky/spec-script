@@ -14,6 +14,7 @@ import { writeGo } from './go-write.ts';
 import { authSchemes } from './http.ts';
 import { consumers } from './events-contract.ts';
 import { replaceTarget } from './vendor-runtime.ts';
+import { filePlan } from './files.ts';
 import { envPrefixOf, readResources } from './resources.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
@@ -45,6 +46,7 @@ const schema = !!P.storage?.schema;
 const bigint = P.storage?.keys === 'bigint';
 const events = Object.keys(ir.events ?? {}).length > 0;
 const res = readResources(P).list;   // ошибки раздела уже назвал loadProfile
+const files = filePlan(ir, P);   // файлы модели (File, @file): учёт загрузок, маршруты и уборка — здесь
 const timers = Object.values<any>(ir.aggregates).some(a => Object.values<any>(a.commands).some(c => c.timerRun));
 
 const q = JSON.stringify;
@@ -120,6 +122,10 @@ ${res.length ? `	// Resources — свои хранилища вместо по�
 	Resources Resources
 	// SetupResources — как Setup, но уже с хранилищами: собрать filert.Uploads, запомнить для маршрутов и фоновых задач.
 	SetupResources func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service, r Resources) error
+` : ''}${files ? `	// Files — настроить учёт загрузок до запуска: срок защиты Keep (обязателен при retention: true), TTL, Grace.
+	Files func(*filert.Uploads)
+	// FileCheck — своя проверка содержимого до записи в хранилище: разбор книги, антивирус. command — имя команды.
+	FileCheck api.FileCheck
 ` : ''}${events ? `	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox${kafka ? '; при Kafka — после подтверждения брокера' : ''}.\n	Subscribers *domain.Subscribers\n` : ''}${kafka ? `	// KafkaClient — свой клиент вместо подключения по настройкам (сертификат клиента, шлюз); app его и закроет.\n	KafkaClient func(cfg Config) (*kgo.Client, error)\n` : ''}}
 
 // Run — сервис, пока не отменят ctx (SIGTERM): HTTP${timers ? ', таймеры' : ''}${kafka ? ', доставка событий' : ''} и фоновые задачи проекта.
@@ -152,27 +158,37 @@ ${res.length ? `	r, closeResources, err := openResources(ctx, log, cfg, opt.Reso
 			return err
 		}
 	}
+` : ''}${files ? `	files := &filert.Uploads{DB: db, Store: r.${files.resource.go}, OnErr: func(err error) { log.Error("файлы", "err", err) }}
+	if opt.Files != nil {
+		opt.Files(files)
+	}
+${files.resource.retention ? `	if files.Keep <= 0 {
+		return fmt.Errorf("хранилище ${files.resource.name} — со сроком хранения (retention): задайте его в Options.Files, поле Keep")
+	}
+` : ''}	if err := files.Check(ctx); err != nil {
+		return err
+	}
 ` : ''}	mux := http.NewServeMux()
 `;
 if (auth) g += `	actor := opt.Actor
 	if actor != nil {
-		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
-	} else if actor, err = authRoutes(mux, svc, db, cfg, log); err != nil {
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout)${files ? ', api.WithFiles(files), api.WithFileCheck(opt.FileCheck)' : ''}, api.WithActor(actor))
+	} else if actor, err = authRoutes(mux, svc, db, cfg, log${files ? ', files, opt.FileCheck' : ''}); err != nil {
 		return err
 	}
 `;
 else g += `	actor := opt.Actor
 	if actor != nil {
-		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout)${files ? ', api.WithFiles(files), api.WithFileCheck(opt.FileCheck)' : ''}, api.WithActor(actor))
 	} else {
 		actor = api.HeaderActor
 		log.Warn("участник — из заголовков X-Actor / X-Actor-Id без проверки: сервис доступен только через шлюз (свой вход — Options.Actor или api.auth в профиле)")
-		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout))
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout)${files ? ', api.WithFiles(files), api.WithFileCheck(opt.FileCheck)' : ''})
 	}
 `;
 const authFn = !auth ? '' : `
 // authRoutes — вход по схемам api.auth: маршруты /auth/…, участник запроса.
-func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg Config, log *slog.Logger) (api.ActorFunc, error) {
+func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg Config, log *slog.Logger${files ? ', files *filert.Uploads, check api.FileCheck' : ''}) (api.ActorFunc, error) {
 	a, err := api.Auth(svc, cfg.Env, authrt.PgSessions{DB: db})
 	if err != nil {
 		return nil, err
@@ -185,7 +201,7 @@ func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg C
 	}
 	a.Routes(mux)
 	actor := api.AuthActor(a)
-	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
+	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout)${files ? ', api.WithFiles(files), api.WithFileCheck(check)' : ''}, api.WithActor(actor))
 	return actor, nil
 }
 `;
@@ -222,6 +238,7 @@ ${res.length ? `			if err := srv.Shutdown(sctx); err != nil {
 ` : '			return srv.Shutdown(sctx)\n'}		},
 `;
 if (timers) g += `		func(ctx context.Context) error { return domain.RunTimers(ctx, svc, cfg.Loc, log) },\n`;
+if (files) g += `		func(ctx context.Context) error { return files.Run(ctx, time.Minute) }, // убирает файлы, не привязанные к записям\n`;
 g += `	}\n`;
 // доставка событий из outbox: в Kafka (events.broker и брокеры заданы), затем — обработчикам impl/ (Subscribers); один Relay
 const subsRelay = `relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: ${q(P.events?.source ?? PROJECT.name)}, OnErr: undelivered}

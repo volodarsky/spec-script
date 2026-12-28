@@ -12,6 +12,7 @@ import { writeGo } from './go-write.ts';
 import { execFileSync } from 'node:child_process';
 import { createCelGo, pascal, withInputs, goEnum, hasNotify, type T } from './cel-go.ts';
 import { bigList, bigOne } from './bigint.ts';
+import { FILE_PARAMS, fileExact, filePlan } from './files.ts';
 import { consumers } from './events-contract.ts';
 import { intRange, branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
@@ -33,6 +34,10 @@ if (!httpEnabled(loadProfile())) {
 const cg = createCelGo(withInputs(ir), pascal);
 const routes = httpRoutes(ir);
 const ALLOWED = allowedEnabled(loadProfile());
+const FILES = filePlan(ir, loadProfile());   // файлы (File, @file): приём с командой и выдача
+// параметры команды, которые клиент передаёт рядом с файлом (поле формы input)
+const inputOf = (r: { agg: string; cmd: string }): Record<string, any> => { const c = ir.aggregates[r.agg].commands[r.cmd];
+  return c.file ? Object.fromEntries(Object.entries<any>(c.params).filter(([n]) => !(FILE_PARAMS as readonly string[]).includes(n))) : c.params; };
 const NOTIFY = hasNotify(ir);   // уведомления (@notify): GET /notifications
 const NOTES_PATH = '/notifications';
 // api.basePath (/api/v1): все маршруты API (и вход /auth/…) — под префиксом; в OpenAPI — servers[0].url
@@ -177,11 +182,10 @@ function requestItem(model: string): string {
 
 // команды, которые вызывает сообщение Kafka (профиль: events.consume): маршрута может и не быть, а данные разбираются так же
 const consumed = [...new Set(consumers(ir, loadProfile()).map(c => `${c.aggregate}.${c.command}`))].map(x => { const [agg, cmd] = x.split('.'); return { agg, cmd }; });
-const requests = [...routes.commands, ...consumed.filter(c => !routes.commands.some(r => r.agg === c.agg && r.cmd === c.cmd))] as { agg: string; cmd: string; path?: string }[];
-for (const model of new Set(requests.flatMap(r => Object.values<any>(ir.aggregates[r.agg].commands[r.cmd].params)).filter(f => f.type === 'list' && f.of.type === 'model').map(f => f.of.model as string))) dto += requestItem(model);
+const requests = [...routes.commands, ...routes.files.filter(r => Object.keys(inputOf(r)).length), ...consumed.filter(c => !routes.commands.some(r => r.agg === c.agg && r.cmd === c.cmd))] as { agg: string; cmd: string; path?: string }[];
+for (const model of new Set(requests.flatMap(r => Object.values<any>(inputOf(r))).filter(f => f.type === 'list' && f.of.type === 'model').map(f => f.of.model as string))) dto += requestItem(model);
 for (const r of requests) {
-  const c = ir.aggregates[r.agg].commands[r.cmd];
-  const params = Object.entries<any>(c.params);
+  const params = Object.entries<any>(inputOf(r));
   const R = `${r.cmd}Request`;
   dto += `// ${R} — ${r.path ? `тело POST ${r.path}` : `данные ${r.cmd} из сообщения Kafka`}.\ntype ${R} struct {\n${params.map(([n, f]) => `\t${pascal(n)} ${reqType(f)} ${tag(n, bigOne(f))}`).join('\n')}\n}\n\n`;
   // Строгий разбор при чтении без изменения публичных типов DTO и тегов записи.
@@ -337,7 +341,7 @@ type Option func(*config)
 type config struct {
 \tactor   ActorFunc
 \ttimeout time.Duration
-}
+${FILES ? '\tfiles   *filert.Uploads\n\tverify  FileCheck\n' : ''}}
 
 // WithActor — свой способ узнать участника (сессия, токен) вместо заголовков X-Actor / X-Actor-Id.
 func WithActor(f ActorFunc) Option { return func(c *config) { c.actor = f } }
@@ -346,7 +350,7 @@ func WithActor(f ActorFunc) Option { return func(c *config) { c.actor = f } }
 // Команда к этому времени могла и выполниться: повторять её безопасно с тем же ключом запроса (journal: true).
 func WithTimeout(d time.Duration) Option { return func(c *config) { c.timeout = d } }
 
-func (c config) limited(h http.HandlerFunc) http.HandlerFunc {
+${FILES ? filesGo() : ''}func (c config) limited(h http.HandlerFunc) http.HandlerFunc {
 \tif c.timeout <= 0 {
 \t\treturn h
 \t}
@@ -386,7 +390,7 @@ h += `// New — HTTP API сервиса отдельным обработчик
 h += `// Routes регистрирует маршруты API в mux проекта — точные шаблоны (метод + путь), рядом с маршрутами impl/ и экранами${BASE ? ` (все — под ${BASE})` : ''}:\n//\n//\tGET  /openapi.json\n` +
   Object.entries(routes.bases).filter(([a]) => !ir.aggregates[a].read?.none).map(([, b]) => `//\tGET  ${b}/{id}`).join('\n') + '\n' +
   routes.views.flatMap(r => [`//\tGET  ${r.path}`, ...(ir.aggregates[r.agg].views[r.view].count ? [`//\tGET  ${r.path}/count`] : [])]).join('\n') + (routes.views.length ? '\n' : '') +
-  routes.commands.map(r => `//\tPOST ${r.path}`).join('\n') + '\n' + (NOTIFY ? `//\tGET  ${NOTES_PATH}\n` : '') +
+  [...routes.commands, ...routes.files].map(r => `//\tPOST ${r.path}`).join('\n') + '\n' + (FILES?.opens ?? []).map(o => `//\tGET  ${o.path}\n`).join('') + (NOTIFY ? `//\tGET  ${NOTES_PATH}\n` : '') +
   (routes.impl.length ? `//\n// Делает impl/ (@httpImpl) — обработчик регистрирует проект${BASE ? ' (путь — api.BasePath + …)' : ''}:\n//\n${routes.impl.map(r => `//\tPOST ${r.path}`).join('\n')}\n` : '') +
   `func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {\n\tc := config{actor: HeaderActor}\n\tfor _, o := range opts {\n\t\to(&c)\n\t}\n` +
   `\tmux.HandleFunc("GET ${BASE}/openapi.json", func(w http.ResponseWriter, _ *http.Request) {\n\t\tw.Header().Set("Content-Type", "application/json")\n\t\t_, _ = w.Write(openapi)\n\t})\n`;
@@ -397,6 +401,9 @@ for (const [agg, b] of Object.entries(routes.bases)) if (readable(agg)) h += `\t
 for (const r of routes.views) h += `\tmux.HandleFunc(${q(`GET ${BASE}${r.path}`)}, c.limited(view${r.view}(svc, c)))\n`;
 for (const r of routes.views.filter(r => ir.aggregates[r.agg].views[r.view].count)) h += `\tmux.HandleFunc(${q(`GET ${BASE}${r.path}/count`)}, c.limited(view${r.view}Count(svc, c)))\n`;
 for (const r of routes.commands) h += `\tmux.HandleFunc(${q(`POST ${BASE}${r.path}`)}, c.limited(cmd${r.cmd}(svc, c)))\n`;
+// без общего срока: передача файла — дольше; срок действует на сами команды (config.brief)
+for (const r of routes.files) h += `\tmux.HandleFunc(${q(`POST ${BASE}${r.path}`)}, cmd${r.cmd}(svc, c))\n`;
+for (const o of FILES?.opens ?? []) h += `\tmux.HandleFunc(${q(`GET ${BASE}${o.path}`)}, file${o.agg}(svc, c))\n`;
 if (NOTIFY) h += `\tmux.HandleFunc(${q(`GET ${BASE}${NOTES_PATH}`)}, c.limited(listNotifications(svc, c)))\n`;
 h += `}\n\n`;
 if (NOTIFY) h += `// listNotifications: GET ${NOTES_PATH}?after=<курсор>&limit=<n> — по возрастанию; ?before=<курсор>&limit=<n> — от новых к старым.\n` +
@@ -499,6 +506,9 @@ for (const r of routes.commands.filter(r => !r.factory)) {
     `\t\twrite${r.agg}(w, ${W}http.StatusOK, ${reply(r.agg, 'id', 'x', '\t\t').arg})\n\t}\n}\n\n`;
 }
 
+for (const r of routes.files) h += fileCommand(r);
+for (const o of FILES?.opens ?? []) h += fileOpen(o);
+
 // ---------- OpenAPI ----------
 const tSchema = (t: T) => (t.k === 'int' ? intSchema({ big: t.big }) : t.k === 'bool' ? { type: 'boolean' } : { type: 'string' });
 const objectOf = (fields: Record<string, any>, required: string[]) => objectOfSchema(fields, required, view);
@@ -546,8 +556,8 @@ for (const r of routes.impl) {
 }
 // тело нужно, если есть обязательное поле: без тела и с {} сервер отвечает 400 (R56); иначе тело можно не передавать
 const bodyNeeded = (r: CmdRoute) => Object.values<any>(ir.aggregates[r.agg].commands[r.cmd].params).some(bodyRequired);
-for (const r of routes.commands) {
-  const ps = ir.aggregates[r.agg].commands[r.cmd].params;
+for (const r of [...routes.commands, ...routes.files.filter(r => Object.keys(inputOf(r)).length)]) {
+  const ps = inputOf(r);
   // required — как в 1.x (схема и сигнатуры SDK в контракте): Record<unknown> в списке, хотя сервер без значения подставит {}
   // (bodyRequired) — это сказано в описании поля; убрать из required — изменение API для evolve (решение человека)
   const req: any = objectOf(ps, Object.entries<any>(ps).filter(([, f]) => !f.optional && f.type !== 'boolean').map(([n]) => n));
@@ -681,6 +691,43 @@ for (const r of routes.impl) {
       ...(c.httpBody ? { 200: ok(r.agg, `${r.agg} после команды`), 400: err('запрос не соответствует телу') } : { default: { description: 'ответ задаёт impl/' } }),
       401: err('нет участника'), 403: err('команда не разрешена участнику'), 404: err('не найден'),
       ...(model.length ? { 422: err('отказ по правилу модели', model) } : {}),
+    },
+  } };
+}
+// @file: файл и остальные параметры — форма multipart; отдача — отдельным маршрутом
+const megabytes = (n: number) => (n % 1024 ** 3 === 0 ? `${n / 1024 ** 3} ГБ` : n % 1024 ** 2 === 0 ? `${n / 1024 ** 2} МБ` : `${n / 1024} КБ`);
+for (const r of routes.files) {
+  const c = ir.aggregates[r.agg].commands[r.cmd], take = c.file!, model = commandErrors(ir, r.agg, r.cmd), docOf = ir.docs?.[`${r.agg}.${r.cmd}`];
+  const input = Object.keys(inputOf(r)).length, needed = Object.values<any>(inputOf(r)).some(bodyRequired), types = take.types.join(', ');
+  paths[r.path] = { post: {
+    operationId: lower(r.cmd), summary: `${r.cmd}: ${r.factory ? `создаёт ${r.agg}` : c.from.join(', ')}`,
+    description: `${docOf ? docOf + ' ' : ''}Кто может: ${c.actors.filter((x: string) => x !== SYSTEM).join(', ')}. Файл — до ${megabytes(take.max)}: ${types}. Вид — по содержимому.`,
+    'x-file': { maxSize: take.max, types: take.types },
+    parameters: [...(r.factory ? [] : [idParam]), ...actorParams,
+      ...(r.factory ? [] : [{ name: 'If-Match', in: 'header', required: false, description: 'ETag из GET: выполнить, только если агрегат не менялся', schema: { type: 'string' } }]),
+      { name: 'Idempotency-Key', in: 'header', required: false, description: 'ключ операции: повтор с тем же ключом и файлом второй файл не приложит', schema: { type: 'string' } }],
+    requestBody: { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required: [...(needed ? ['input'] : []), 'file'], properties: {
+      ...(input ? { input: { ...ref(`${r.cmd}Request`), description: 'остальные параметры команды (JSON) — поле формы раньше файла' } } : {}),
+      file: { type: 'string', format: 'binary', description: `файл с именем, до ${megabytes(take.max)}: ${types}` } } },
+      ...(input ? { encoding: { input: { contentType: 'application/json' } } } : {}) } } },
+    responses: {
+      ...(r.factory ? { 201: { ...ok(r.agg, `создан ${r.agg}`), headers: { ...etag, Location: { schema: { type: 'string' } } } } } : { 200: ok(r.agg, `${r.agg} после команды`) }),
+      400: err('в форме нет файла или параметры неверны'), 401: err('нет участника'), 403: err('команда не разрешена участнику'),
+      404: err('не найден'), 409: err('изменён одновременно другим запросом или ключ операции занят другим файлом'), ...(r.factory ? {} : { 412: err('If-Match не совпал с версией') }),
+      413: err('файл больше допустимого'), 415: err('содержимое не того вида'), 422: err('отказ по правилу модели', model), 503: err('хранилище файлов недоступно'),
+    },
+  } };
+}
+for (const o of FILES?.opens ?? []) {
+  const roles = o.view ? ir.aggregates[o.agg].views[o.view].actors.filter((x: string) => x !== SYSTEM) : readRoles(o.agg);
+  paths[o.path] = { get: {
+    operationId: `open${o.agg}File`, summary: `Файл записи ${o.agg}`,
+    description: `Кто может: ${roles.join(', ')} — ${o.view ? `кому запись показывает представление ${o.view}` : 'кто может прочитать запись'}. Отдаётся как вложение.`,
+    'x-file': { roles },
+    parameters: [idParam, { name: 'file', in: 'path', required: true, description: 'номер файла (fileId)', schema: { type: 'string' } }, ...actorParams],
+    responses: {
+      200: { description: 'содержимое файла', headers: { 'Content-Disposition': { description: 'имя файла', schema: { type: 'string' } } }, content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } },
+      401: err('нет участника'), 403: err('роль не та'), 404: err('нет записи, файла или права её видеть'), 503: err('хранилище файлов недоступно'),
     },
   } };
 }
@@ -824,6 +871,161 @@ function authGo(schemes: AuthScheme[]): string {
   return g;
 }
 
+// ---------- файлы ----------
+function filesGo(): string {
+  return `// FileCheck — своя проверка содержимого до записи в хранилище (разбор книги, антивирус): command — имя команды, f отдан с начала.
+type FileCheck func(ctx context.Context, command string, f io.ReadSeeker) error
+
+// WithFiles — учёт загрузок и хранилище для маршрутов с файлами (app подключает сам); без него они отвечают 503.
+func WithFiles(up *filert.Uploads) Option { return func(c *config) { c.files = up } }
+
+// WithFileCheck — своя проверка содержимого файлов.
+func WithFileCheck(f FileCheck) Option { return func(c *config) { c.verify = f } }
+
+// brief — срок обращения к базе внутри запроса с файлом.
+func (c config) brief(ctx context.Context) (context.Context, context.CancelFunc) {
+	if c.timeout <= 0 {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, c.timeout)
+}
+
+var errTrial = errors.New("проба: команда откатывается")
+
+// fileRequest — команда, которая принимает файл: что принять и как её выполнить.
+type fileRequest struct {
+	command, purpose string
+	id               string // запись; у создающей команды — пусто
+	max              int64
+	types            map[string]string
+	exact            bool // правила команды смотрят на вид или размер: проба — когда файл уже принят
+	input            func(data []byte) error
+	// run выполняет команду с файлом u; within — в её транзакции
+	run func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error)
+}
+
+// attach принимает файл и выполняет с ним команду; ответ — id записи. Повтор по Idempotency-Key выполненный запрос не повторяет.
+// Права, состояние и правила проверяет проба — команда, которую откатывают: отказ не доводит файл до хранилища.
+func (c config) attach(r *http.Request, actor domain.Actor, f fileRequest) (string, error) {
+	if c.files == nil {
+		return "", filert.ErrUnavailable
+	}
+	owner, op := string(actor.Role)+":"+actor.ID, r.Header.Get("Idempotency-Key")
+	if op == "" {
+		op = specrt.UUIDs{}.New("Upload", "")
+	} else if u, err := c.files.ByOp(r.Context(), owner, op); err == nil && u.Ref != "" && u.Purpose == f.purpose {
+		return u.Ref, nil
+	} else if err != nil && !errors.Is(err, filert.ErrNoUpload) {
+		return "", err
+	}
+	done := "" // запрос с этим ключом уже выполнен (журнал действий)
+	try := func(u filert.Upload) error {
+		ctx, cancel := c.brief(r.Context())
+		defer cancel()
+		u.ID = "?"
+		out, err := f.run(ctx, u, func(context.Context, domain.Store, *specrt.Outcome) error { return errTrial })
+		if errors.Is(err, errTrial) {
+			return nil
+		}
+		if err == nil {
+			if done = f.id; done == "" && len(out.Created) > 0 {
+				done = out.Created[0].ID
+			}
+			return errTrial
+		}
+		return err
+	}
+	a := filert.Accept{Op: op, Owner: owner, Purpose: f.purpose, Max: f.max, Types: f.types}
+	a.Begin = func(input []byte, name string) error {
+		if err := f.input(input); err != nil || f.exact {
+			return err
+		}
+		for kind := range f.types {
+			return try(filert.Upload{Name: name, Object: filert.Object{Content: filert.Content{Type: kind, Size: 1}}})
+		}
+		return nil
+	}
+	if f.exact {
+		a.Ready = try
+	}
+	if c.verify != nil {
+		a.Verify = func(x io.ReadSeeker) error { return c.verify(r.Context(), f.command, x) }
+	}
+	u, err := c.files.Receive(r, a)
+	if done != "" {
+		return done, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if u.Ref != "" { // такой же запрос выполнился одновременно с этим
+		return u.Ref, nil
+	}
+	ctx, cancel := c.brief(r.Context())
+	defer cancel()
+	id := f.id
+	_, err = f.run(ctx, u, func(ctx context.Context, st domain.Store, out *specrt.Outcome) error {
+		if f.id == "" {
+			id = out.Created[0].ID
+		}
+		return filert.Bind(ctx, pg.Tx(st), u.ID, u.Owner, f.purpose, id)
+	})
+	return id, err
+}
+
+// sendFile отдаёт файл записи: только тот, что в ней есть и к ней привязан. Права проверены — запись участник видит.
+func (c config) sendFile(w http.ResponseWriter, r *http.Request, id, file string, has []string) error {
+	if !slices.Contains(has, file) {
+		return specrt.ErrNotFound
+	}
+	if c.files == nil {
+		return filert.ErrUnavailable
+	}
+	u, err := c.files.Of(r.Context(), id, file)
+	if err != nil {
+		return err
+	}
+	return filert.Serve(w, r, c.files.Store, u)
+}
+
+`;
+}
+
+function fileCommand(r: CmdRoute): string {
+  const c = ir.aggregates[r.agg].commands[r.cmd], take = c.file!, input = Object.keys(inputOf(r)).length;
+  const exact = fileExact(ir, r.agg, r.cmd);
+  const at = r.path.replace('/{id}', `/${'\0'}`).slice(1).split('\0');
+  const purpose = at.length > 1 ? `${q(at[0])} + id + ${q(at[1])}` : q(at[0]);
+  const types = take.types.map((t: string) => `${q(t)}: ""`).join(', ');
+  return `// cmd${r.cmd}: POST ${r.path} -> ${r.cmd} с файлом (multipart/form-data: ${input ? 'input — остальные параметры, затем file' : 'file'}).\n` +
+    `func cmd${r.cmd}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +
+    `\t\tactor, err := c.who(r, ${roleList(c.actors)})\n\t\t${fail}` +
+    (r.factory ? '' : `\t\topts, err := specrt.IfMatch(r)\n\t\t${fail}\t\tid := r.PathValue("id")\n`) +
+    `\t\tvar in domain.${r.cmd}Input\n` +
+    `\t\t${r.factory ? 'id, err := ' : '_, err = '}c.attach(r, actor, fileRequest{command: ${q(r.cmd)}, purpose: ${purpose}, ${r.factory ? '' : 'id: id, '}max: ${take.max}, types: map[string]string{${types}},${exact ? ' exact: true,' : ''}\n` +
+    `\t\t\tinput: func(data []byte) (err error) {\n` + (input
+      ? `\t\t\t\tvar req ${r.cmd}Request\n\t\t\t\tif err := specrt.DecodeBytes(data, &req); err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n\t\t\t\tin, err = req.input()\n\t\t\t\treturn err\n`
+      : `\t\t\t\tif len(data) > 0 {\n\t\t\t\t\treturn specrt.Invalid("input", "unknownParam")\n\t\t\t\t}\n\t\t\t\treturn nil\n`) + `\t\t\t},\n` +
+    `\t\t\trun: func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error) {\n` +
+    `\t\t\t\tin.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size\n` +
+    `\t\t\t\treturn svc.${r.cmd}(svc.WithinCommand(ctx, within), actor, ${r.factory ? 'in' : 'id, in, opts...'})\n\t\t\t}})\n\t\t${fail}` +
+    reply(r.agg, 'id', 'x', '\t\t').read +
+    (r.factory ? `\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.agg] + '/')}+id)\n` : '') +
+    `\t\twrite${r.agg}(w, ${W}http.Status${r.factory ? 'Created' : 'OK'}, ${reply(r.agg, 'id', 'x', '\t\t').arg})\n\t}\n}\n\n`;
+}
+
+function fileOpen(o: { agg: string; path: string; view?: string }): string {
+  const v = o.view ? ir.aggregates[o.agg].views[o.view] : undefined, [idName, fileName] = Object.keys(v?.params ?? {}).map(n => pascal(n));
+  return `// file${o.agg}: GET ${o.path} — ${v ? `кому файл открыть, решает представление ${o.view}` : 'открывает тот, кто может прочитать запись'}; нет права, записи или файла — 404.\n` +
+    `func file${o.agg}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +
+    `\t\tactor, err := c.who(r, ${v ? roleList(v.actors) : readRoles(o.agg).map((x: string) => `domain.Role${x}`).join(', ')})\n\t\t${fail}` +
+    `\t\tid, file := r.PathValue("id"), r.PathValue("file")\n\t\tctx, cancel := c.brief(r.Context())\n\t\tdefer cancel()\n` +
+    (v ? `\t\txs, err := svc.${o.view}(ctx, actor, domain.${o.view}Input{${idName}: id, ${fileName}: file})\n\t\t${fail}` +
+      `\t\tvar has []string\n\t\tfor _, x := range xs {\n\t\t\tif x.ID == id {\n\t\t\t\thas = x.FileIDs()\n\t\t\t}\n\t\t}\n`
+      : `\t\tx, err := svc.Read${o.agg}(ctx, actor, id)\n\t\t${fail}\t\thas := x.FileIDs()\n`) +
+    `\t\tif err := c.sendFile(w, r, id, file, has); err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t}\n\t}\n}\n\n`;
+}
+
 // ---------- запись ----------
 // DTO и обработчики — файлом на агрегат (zz_<агрегат>.go), справочники — zz_dictionaries.go; общее — в zz_dto.go, zz_http.go
 const files: Record<string, string> = { 'zz_dto.go': dto, 'zz_http.go': h };
@@ -833,6 +1035,6 @@ mkdirSync(DIR, { recursive: true });
 for (const f of readdirSync(DIR)) if (f.startsWith('zz_')) rmSync(`${DIR}/${f}`);
 const written = writeGo(Object.fromEntries(Object.entries(files).map(([f, b]) => [`${DIR}/${f}`, b])), HEADER, {
   split: splitByAggregate(ir, ['zz_dto.go', 'zz_http.go']),
-  known: { bytes: 'bytes', json: 'encoding/json', errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
+  known: { io: 'io', filert: `${RUNTIME}/filert`, pg: `${PROJECT.module}/pg`, bytes: 'bytes', json: 'encoding/json', errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
 writeFileSync(`${DIR}/zz_openapi.json`, openapi);
 console.log(`Записано: ${[...written, `${DIR}/zz_openapi.json`].join(', ')}`);

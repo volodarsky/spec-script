@@ -390,6 +390,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#paymentsfrom" data-key="Payment.PaymentsFrom" data-name="PaymentsFrom"><small>Представление · Payment</small><b>PaymentsFrom</b><code>Payment.PaymentsFrom</code></a>
 <a href="#quotefee" data-key="Payment.QuoteFee" data-name="QuoteFee"><small>Представление · Payment</small><b>QuoteFee</b><code>Payment.QuoteFee</code></a>
 <a href="#installmentof" data-key="Payment.InstallmentOf" data-name="InstallmentOf"><small>Представление · Payment</small><b>InstallmentOf</b><code>Payment.InstallmentOf</code></a>
+<a href="#paper" data-key="Paper" data-name="Paper"><small>Агрегат</small><b>Документ</b><code>Paper</code></a>
+<a href="#addpaper" data-key="Paper.AddPaper" data-name="AddPaper"><small>Команда · Документ</small><b>AddPaper</b><code>Paper.AddPaper</code></a>
+<a href="#replaceoriginal" data-key="Paper.ReplaceOriginal" data-name="ReplaceOriginal"><small>Команда · Документ</small><b>ReplaceOriginal</b><code>Paper.ReplaceOriginal</code></a>
+<a href="#addcopy" data-key="Paper.AddCopy" data-name="AddCopy"><small>Команда · Документ</small><b>AddCopy</b><code>Paper.AddCopy</code><span>Копию делает сам сервис: файл кладёт и привязывает impl/.</span></a>
+<a href="#signpaper" data-key="Paper.SignPaper" data-name="SignPaper"><small>Команда · Документ</small><b>SignPaper</b><code>Paper.SignPaper</code></a>
 <a href="#dictcasekind" data-key="DictCaseKind" data-name="DictCaseKind"><small>Агрегат</small><b>DictCaseKind</b><span>Виды заявок — системный справочник.</span></a>
 <a href="#updatedictcasekind" data-key="DictCaseKind.UpdateDictCaseKind" data-name="UpdateDictCaseKind"><small>Команда · DictCaseKind</small><b>Исправить значение</b><code>DictCaseKind.UpdateDictCaseKind</code><span>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</span></a>
 <a href="#setdictcasekindactive" data-key="DictCaseKind.SetDictCaseKindActive" data-name="SetDictCaseKindActive"><small>Команда · DictCaseKind</small><b>Действует / не действует</b><code>DictCaseKind.SetDictCaseKindActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
@@ -399,7 +404,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#setdictchannelactive" data-key="DictChannel.SetDictChannelActive" data-name="SetDictChannelActive"><small>Команда · Канал связи</small><b>Используется / не используется</b><code>DictChannel.SetDictChannelActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
 <a href="#dictchannellist" data-key="DictChannel.DictChannelList" data-name="DictChannelList"><small>Представление · Канал связи</small><b>DictChannelList</b><code>DictChannel.DictChannelList</code><span>Все значения справочника — по порядку, затем по коду.</span></a></nav></section>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#casetype">1. CaseType</a><ol><li><a href="#casetype-states">1.1. Статусы</a></li><li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#casetype-commands">1.3. Команды</a></li><li><a href="#casetype-views">1.4. Представления</a></li><li><a href="#casetype-fields">1.5. Поля</a></li></ol></li><li><a href="#unit">2. Unit</a><ol><li><a href="#unit-states">2.1. Статусы</a></li><li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#unit-commands">2.3. Команды</a></li><li><a href="#unit-fields">2.4. Поля</a></li></ol></li><li><a href="#staff">3. Staff</a><ol><li><a href="#staff-states">3.1. Статусы</a></li><li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">3.3. Команды</a></li><li><a href="#staff-fields">3.4. Поля</a></li></ol></li><li><a href="#board">4. Board</a><ol><li><a href="#board-states">4.1. Статусы</a></li><li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#board-commands">4.3. Команды</a></li><li><a href="#board-views">4.4. Представления</a></li><li><a href="#board-fields">4.5. Поля</a></li></ol></li><li><a href="#review">5. Review</a><ol><li><a href="#review-states">5.1. Статусы</a></li><li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#review-commands">5.3. Команды</a></li><li><a href="#review-views">5.4. Представления</a></li><li><a href="#review-fields">5.5. Поля</a></li></ol></li><li><a href="#task">6. Task</a><ol><li><a href="#task-states">6.1. Статусы</a></li><li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#task-commands">6.3. Команды</a></li><li><a href="#task-views">6.4. Представления</a></li><li><a href="#task-fields">6.5. Поля</a></li></ol></li><li><a href="#case">7. Заявка · Case</a><ol><li><a href="#case-states">7.1. Статусы</a></li><li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#case-commands">7.3. Команды</a></li><li><a href="#case-views">7.4. Представления</a></li><li><a href="#case-fields">7.5. Поля</a></li></ol></li><li><a href="#workcalendar">8. WorkCalendar</a><ol><li><a href="#workcalendar-states">8.1. Статусы</a></li><li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#workcalendar-commands">8.3. Команды</a></li><li><a href="#workcalendar-fields">8.4. Поля</a></li></ol></li><li><a href="#link">9. Link</a><ol><li><a href="#link-states">9.1. Статусы</a></li><li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#link-commands">9.3. Команды</a></li><li><a href="#link-invariants">9.4. Инварианты</a></li><li><a href="#link-fields">9.5. Поля</a></li></ol></li><li><a href="#region">10. Region</a><ol><li><a href="#region-states">10.1. Статусы</a></li><li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#region-commands">10.3. Команды</a></li><li><a href="#region-fields">10.4. Поля</a></li></ol></li><li><a href="#period">11. Period</a><ol><li><a href="#period-states">11.1. Статусы</a></li><li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#period-commands">11.3. Команды</a></li><li><a href="#period-views">11.4. Представления</a></li><li><a href="#period-fields">11.5. Поля</a></li></ol></li><li><a href="#probe">12. Probe</a><ol><li><a href="#probe-states">12.1. Статусы</a></li><li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#probe-commands">12.3. Команды</a></li><li><a href="#probe-views">12.4. Представления</a></li><li><a href="#probe-fields">12.5. Поля</a></li></ol></li><li><a href="#label">13. Label</a><ol><li><a href="#label-states">13.1. Статусы</a></li><li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#label-commands">13.3. Команды</a></li><li><a href="#label-views">13.4. Представления</a></li><li><a href="#label-fields">13.5. Поля</a></li><li><a href="#label-derived">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#pool">14. Pool</a><ol><li><a href="#pool-states">14.1. Статусы</a></li><li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pool-commands">14.3. Команды</a></li><li><a href="#pool-fields">14.4. Поля</a></li></ol></li><li><a href="#dealextra">15. DealExtra</a><ol><li><a href="#dealextra-states">15.1. Статусы</a></li><li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#dealextra-commands">15.3. Команды</a></li><li><a href="#dealextra-fields">15.4. Поля</a></li></ol></li><li><a href="#deal">16. Deal</a><ol><li><a href="#deal-states">16.1. Статусы</a></li><li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#deal-rules">16.3. Правила</a></li><li><a href="#deal-commands">16.4. Команды</a></li><li><a href="#deal-views">16.5. Представления</a></li><li><a href="#deal-fields">16.6. Поля</a></li></ol></li><li><a href="#ticket">17. Обращение · Ticket</a><ol><li><a href="#ticket-states">17.1. Статусы</a></li><li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#ticket-commands">17.3. Команды</a></li><li><a href="#ticket-views">17.4. Представления</a></li><li><a href="#ticket-fields">17.5. Поля</a></li></ol></li><li><a href="#lot">18. Lot</a><ol><li><a href="#lot-states">18.1. Статусы</a></li><li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#lot-commands">18.3. Команды</a></li><li><a href="#lot-views">18.4. Представления</a></li><li><a href="#lot-fields">18.5. Поля</a></li></ol></li><li><a href="#meter">19. Meter</a><ol><li><a href="#meter-states">19.1. Статусы</a></li><li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#meter-commands">19.3. Команды</a></li><li><a href="#meter-views">19.4. Представления</a></li><li><a href="#meter-invariants">19.5. Инварианты</a></li><li><a href="#meter-fields">19.6. Поля</a></li></ol></li><li><a href="#payment">20. Payment</a><ol><li><a href="#payment-states">20.1. Статусы</a></li><li><a href="#payment-matrix">20.2. Что можно в каждом статусе</a></li><li><a href="#payment-commands">20.3. Команды</a></li><li><a href="#payment-views">20.4. Представления</a></li><li><a href="#payment-invariants">20.5. Инварианты</a></li><li><a href="#payment-fields">20.6. Поля</a></li></ol></li><li><a href="#dictcasekind">21. DictCaseKind</a><ol><li><a href="#dictcasekind-states">21.1. Статусы</a></li><li><a href="#dictcasekind-matrix">21.2. Что можно в каждом статусе</a></li><li><a href="#dictcasekind-commands">21.3. Команды</a></li><li><a href="#dictcasekind-views">21.4. Представления</a></li><li><a href="#dictcasekind-fields">21.5. Поля</a></li></ol></li><li><a href="#dictchannel">22. Канал связи · DictChannel</a><ol><li><a href="#dictchannel-states">22.1. Статусы</a></li><li><a href="#dictchannel-matrix">22.2. Что можно в каждом статусе</a></li><li><a href="#dictchannel-commands">22.3. Команды</a></li><li><a href="#dictchannel-views">22.4. Представления</a></li><li><a href="#dictchannel-fields">22.5. Поля</a></li></ol></li><li><a href="#события">23. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li><li><a href="#meterread">MeterRead</a></li><li><a href="#paymenttried">PaymentTried</a></li></ol></li><li><a href="#уведомления">24. Уведомления</a><li><a href="#ошибки">25. Ошибки</a><li><a href="#перечисления">26. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#meterstatus">MeterStatus</a></li><li><a href="#paymentstatus">PaymentStatus</a></li><li><a href="#paymethod">PayMethod</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li><li><a href="#meterkind">MeterKind</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#casetype">1. CaseType</a><ol><li><a href="#casetype-states">1.1. Статусы</a></li><li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#casetype-commands">1.3. Команды</a></li><li><a href="#casetype-views">1.4. Представления</a></li><li><a href="#casetype-fields">1.5. Поля</a></li></ol></li><li><a href="#unit">2. Unit</a><ol><li><a href="#unit-states">2.1. Статусы</a></li><li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#unit-commands">2.3. Команды</a></li><li><a href="#unit-fields">2.4. Поля</a></li></ol></li><li><a href="#staff">3. Staff</a><ol><li><a href="#staff-states">3.1. Статусы</a></li><li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">3.3. Команды</a></li><li><a href="#staff-fields">3.4. Поля</a></li></ol></li><li><a href="#board">4. Board</a><ol><li><a href="#board-states">4.1. Статусы</a></li><li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#board-commands">4.3. Команды</a></li><li><a href="#board-views">4.4. Представления</a></li><li><a href="#board-fields">4.5. Поля</a></li></ol></li><li><a href="#review">5. Review</a><ol><li><a href="#review-states">5.1. Статусы</a></li><li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#review-commands">5.3. Команды</a></li><li><a href="#review-views">5.4. Представления</a></li><li><a href="#review-fields">5.5. Поля</a></li></ol></li><li><a href="#task">6. Task</a><ol><li><a href="#task-states">6.1. Статусы</a></li><li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#task-commands">6.3. Команды</a></li><li><a href="#task-views">6.4. Представления</a></li><li><a href="#task-fields">6.5. Поля</a></li></ol></li><li><a href="#case">7. Заявка · Case</a><ol><li><a href="#case-states">7.1. Статусы</a></li><li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#case-commands">7.3. Команды</a></li><li><a href="#case-views">7.4. Представления</a></li><li><a href="#case-fields">7.5. Поля</a></li></ol></li><li><a href="#workcalendar">8. WorkCalendar</a><ol><li><a href="#workcalendar-states">8.1. Статусы</a></li><li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#workcalendar-commands">8.3. Команды</a></li><li><a href="#workcalendar-fields">8.4. Поля</a></li></ol></li><li><a href="#link">9. Link</a><ol><li><a href="#link-states">9.1. Статусы</a></li><li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#link-commands">9.3. Команды</a></li><li><a href="#link-invariants">9.4. Инварианты</a></li><li><a href="#link-fields">9.5. Поля</a></li></ol></li><li><a href="#region">10. Region</a><ol><li><a href="#region-states">10.1. Статусы</a></li><li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#region-commands">10.3. Команды</a></li><li><a href="#region-fields">10.4. Поля</a></li></ol></li><li><a href="#period">11. Period</a><ol><li><a href="#period-states">11.1. Статусы</a></li><li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#period-commands">11.3. Команды</a></li><li><a href="#period-views">11.4. Представления</a></li><li><a href="#period-fields">11.5. Поля</a></li></ol></li><li><a href="#probe">12. Probe</a><ol><li><a href="#probe-states">12.1. Статусы</a></li><li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#probe-commands">12.3. Команды</a></li><li><a href="#probe-views">12.4. Представления</a></li><li><a href="#probe-fields">12.5. Поля</a></li></ol></li><li><a href="#label">13. Label</a><ol><li><a href="#label-states">13.1. Статусы</a></li><li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#label-commands">13.3. Команды</a></li><li><a href="#label-views">13.4. Представления</a></li><li><a href="#label-fields">13.5. Поля</a></li><li><a href="#label-derived">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#pool">14. Pool</a><ol><li><a href="#pool-states">14.1. Статусы</a></li><li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pool-commands">14.3. Команды</a></li><li><a href="#pool-fields">14.4. Поля</a></li></ol></li><li><a href="#dealextra">15. DealExtra</a><ol><li><a href="#dealextra-states">15.1. Статусы</a></li><li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#dealextra-commands">15.3. Команды</a></li><li><a href="#dealextra-fields">15.4. Поля</a></li></ol></li><li><a href="#deal">16. Deal</a><ol><li><a href="#deal-states">16.1. Статусы</a></li><li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#deal-rules">16.3. Правила</a></li><li><a href="#deal-commands">16.4. Команды</a></li><li><a href="#deal-views">16.5. Представления</a></li><li><a href="#deal-fields">16.6. Поля</a></li></ol></li><li><a href="#ticket">17. Обращение · Ticket</a><ol><li><a href="#ticket-states">17.1. Статусы</a></li><li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#ticket-commands">17.3. Команды</a></li><li><a href="#ticket-views">17.4. Представления</a></li><li><a href="#ticket-fields">17.5. Поля</a></li></ol></li><li><a href="#lot">18. Lot</a><ol><li><a href="#lot-states">18.1. Статусы</a></li><li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#lot-commands">18.3. Команды</a></li><li><a href="#lot-views">18.4. Представления</a></li><li><a href="#lot-fields">18.5. Поля</a></li></ol></li><li><a href="#meter">19. Meter</a><ol><li><a href="#meter-states">19.1. Статусы</a></li><li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#meter-commands">19.3. Команды</a></li><li><a href="#meter-views">19.4. Представления</a></li><li><a href="#meter-invariants">19.5. Инварианты</a></li><li><a href="#meter-fields">19.6. Поля</a></li></ol></li><li><a href="#payment">20. Payment</a><ol><li><a href="#payment-states">20.1. Статусы</a></li><li><a href="#payment-matrix">20.2. Что можно в каждом статусе</a></li><li><a href="#payment-commands">20.3. Команды</a></li><li><a href="#payment-views">20.4. Представления</a></li><li><a href="#payment-invariants">20.5. Инварианты</a></li><li><a href="#payment-fields">20.6. Поля</a></li></ol></li><li><a href="#paper">21. Документ · Paper</a><ol><li><a href="#paper-states">21.1. Статусы</a></li><li><a href="#paper-matrix">21.2. Что можно в каждом статусе</a></li><li><a href="#paper-commands">21.3. Команды</a></li><li><a href="#paper-fields">21.4. Поля</a></li></ol></li><li><a href="#dictcasekind">22. DictCaseKind</a><ol><li><a href="#dictcasekind-states">22.1. Статусы</a></li><li><a href="#dictcasekind-matrix">22.2. Что можно в каждом статусе</a></li><li><a href="#dictcasekind-commands">22.3. Команды</a></li><li><a href="#dictcasekind-views">22.4. Представления</a></li><li><a href="#dictcasekind-fields">22.5. Поля</a></li></ol></li><li><a href="#dictchannel">23. Канал связи · DictChannel</a><ol><li><a href="#dictchannel-states">23.1. Статусы</a></li><li><a href="#dictchannel-matrix">23.2. Что можно в каждом статусе</a></li><li><a href="#dictchannel-commands">23.3. Команды</a></li><li><a href="#dictchannel-views">23.4. Представления</a></li><li><a href="#dictchannel-fields">23.5. Поля</a></li></ol></li><li><a href="#события">24. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li><li><a href="#meterread">MeterRead</a></li><li><a href="#paymenttried">PaymentTried</a></li></ol></li><li><a href="#уведомления">25. Уведомления</a><li><a href="#ошибки">26. Ошибки</a><li><a href="#перечисления">27. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#meterstatus">MeterStatus</a></li><li><a href="#paymentstatus">PaymentStatus</a></li><li><a href="#paymethod">PayMethod</a></li><li><a href="#paperstatus">PaperStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li><li><a href="#meterkind">MeterKind</a></li></ol></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и сценариев (spec/) командой node src/render-model.ts. Не редактировать. --><h1 id="модель-системы">Модель системы</h1>
@@ -471,8 +476,9 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a class="concept-node" data-model="Lot" href="#lot" transform="translate(562 647)"><title>Lot · Lot</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Lot</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Meter" href="#meter" transform="translate(744 647)"><title>Meter · Meter</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Meter</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Payment" href="#payment" transform="translate(926 647)"><title>Payment · Payment</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Payment</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Paper" href="#paper" transform="translate(1108 647)"><title>Документ · Paper</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Документ</text><text x="83" y="39" class="sub">Paper</text></a>
 <a class="concept-node" data-model="DictCaseKind" href="#dictcasekind" transform="translate(799 128.5)"><title>DictCaseKind · DictCaseKind</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">DictCaseKind</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="DictChannel" href="#dictchannel" transform="translate(1108 647)"><title>Канал связи · DictChannel</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Канал связи</text><text x="83" y="39" class="sub">DictChannel</text></a></svg></div>
+<a class="concept-node" data-model="DictChannel" href="#dictchannel" transform="translate(1290 647)"><title>Канал связи · DictChannel</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Канал связи</text><text x="83" y="39" class="sub">DictChannel</text></a></svg></div>
 <details class="concept-list"><summary>Поля связей, статусы и хранение</summary><ul>
 <li><a id="links-casetype"></a><strong><a href="#casetype">CaseType</a></strong> · <a href="#casetype-states">Статусы</a> · <a href="schema.html#t-dict_case_type"><code>dict_case_type</code></a><ul>
 <li>Нет исходящих ссылок</li>
@@ -564,6 +570,10 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="links-payment"></a><strong><a href="#payment">Payment</a></strong> · <a href="#payment-states">Статусы</a> · <a href="schema.html#t-payment"><code>payment</code></a> · <a href="schema.html#t-payment_history"><code>payment_history</code></a> (прежние попытки)<ul>
+<li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-paper"></a><strong><a href="#paper">Документ</a></strong> · <a href="#paper-states">Статусы</a> · <a href="schema.html#t-paper"><code>paper</code></a> · <a href="schema.html#t-paper_copies"><code>paper_copies</code></a> (copies)<ul>
 <li>Нет исходящих ссылок</li>
 </ul>
 </li>
@@ -736,26 +746,33 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#payment-fields">20.6. Поля</a></li>
 </ul>
 </li>
-<li><a href="#dictcasekind">21. DictCaseKind</a> — Виды заявок — системный справочник.<ul>
-<li><a href="#dictcasekind-states">21.1. Статусы</a></li>
-<li><a href="#dictcasekind-matrix">21.2. Что можно в каждом статусе</a></li>
-<li><a href="#dictcasekind-commands">21.3. Команды</a>: <a href="#updatedictcasekind">Исправить значение</a> · <a href="#setdictcasekindactive">Действует / не действует</a></li>
-<li><a href="#dictcasekind-views">21.4. Представления</a>: <a href="#dictcasekindlist">DictCaseKindList</a></li>
-<li><a href="#dictcasekind-fields">21.5. Поля</a></li>
+<li><a href="#paper">21. Документ</a><ul>
+<li><a href="#paper-states">21.1. Статусы</a></li>
+<li><a href="#paper-matrix">21.2. Что можно в каждом статусе</a></li>
+<li><a href="#paper-commands">21.3. Команды</a>: <a href="#addpaper">AddPaper</a> · <a href="#replaceoriginal">ReplaceOriginal</a> · <a href="#addcopy">AddCopy</a> · <a href="#signpaper">SignPaper</a></li>
+<li><a href="#paper-fields">21.4. Поля</a></li>
 </ul>
 </li>
-<li><a href="#dictchannel">22. Канал связи</a> — Каналы связи с заявителем.<ul>
-<li><a href="#dictchannel-states">22.1. Статусы</a></li>
-<li><a href="#dictchannel-matrix">22.2. Что можно в каждом статусе</a></li>
-<li><a href="#dictchannel-commands">22.3. Команды</a>: <a href="#updatedictchannel">Исправить значение</a> · <a href="#setdictchannelactive">Используется / не используется</a></li>
-<li><a href="#dictchannel-views">22.4. Представления</a>: <a href="#dictchannellist">DictChannelList</a></li>
-<li><a href="#dictchannel-fields">22.5. Поля</a></li>
+<li><a href="#dictcasekind">22. DictCaseKind</a> — Виды заявок — системный справочник.<ul>
+<li><a href="#dictcasekind-states">22.1. Статусы</a></li>
+<li><a href="#dictcasekind-matrix">22.2. Что можно в каждом статусе</a></li>
+<li><a href="#dictcasekind-commands">22.3. Команды</a>: <a href="#updatedictcasekind">Исправить значение</a> · <a href="#setdictcasekindactive">Действует / не действует</a></li>
+<li><a href="#dictcasekind-views">22.4. Представления</a>: <a href="#dictcasekindlist">DictCaseKindList</a></li>
+<li><a href="#dictcasekind-fields">22.5. Поля</a></li>
 </ul>
 </li>
-<li><a href="#%D1%81%D0%BE%D0%B1%D1%8B%D1%82%D0%B8%D1%8F">23. События</a>: <a href="#caseopened">CaseOpened</a> · <a href="#taskadded">TaskAdded</a> · <a href="#taskcancelled">TaskCancelled</a> · <a href="#tasktaken">TaskTaken</a> · <a href="#caseclosed">CaseClosed</a> · <a href="#unitcreated">UnitCreated</a> · <a href="#unitattached">UnitAttached</a> · <a href="#lotshipped">LotShipped</a> · <a href="#meterread">MeterRead</a> · <a href="#paymenttried">PaymentTried</a></li>
-<li><a href="#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">24. Уведомления</a></li>
-<li><a href="#%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">25. Ошибки</a></li>
-<li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">26. Перечисления</a>: <a href="#casetypestatus">CaseTypeStatus</a> · <a href="#unitstatus">UnitStatus</a> · <a href="#staffstatus">StaffStatus</a> · <a href="#boardstatus">BoardStatus</a> · <a href="#reviewstatus">ReviewStatus</a> · <a href="#taskstatus">TaskStatus</a> · <a href="#casestatus">CaseStatus</a> · <a href="#outchannel">OutChannel</a> · <a href="#casekind">CaseKind</a> · <a href="#inchannel">InChannel</a> · <a href="#calendarstatus">CalendarStatus</a> · <a href="#linkstatus">LinkStatus</a> · <a href="#probestatus">ProbeStatus</a> · <a href="#labelstatus">LabelStatus</a> · <a href="#poolstatus">PoolStatus</a> · <a href="#extrastatus">ExtraStatus</a> · <a href="#dealstatus">DealStatus</a> · <a href="#ticketstatus">TicketStatus</a> · <a href="#lotstatus">LotStatus</a> · <a href="#meterstatus">MeterStatus</a> · <a href="#paymentstatus">PaymentStatus</a> · <a href="#paymethod">PayMethod</a> · <a href="#dictcasekindstatus">DictCaseKindStatus</a> · <a href="#dictchannelstatus">DictChannelStatus</a> · <a href="#meterkind">MeterKind</a></li>
+<li><a href="#dictchannel">23. Канал связи</a> — Каналы связи с заявителем.<ul>
+<li><a href="#dictchannel-states">23.1. Статусы</a></li>
+<li><a href="#dictchannel-matrix">23.2. Что можно в каждом статусе</a></li>
+<li><a href="#dictchannel-commands">23.3. Команды</a>: <a href="#updatedictchannel">Исправить значение</a> · <a href="#setdictchannelactive">Используется / не используется</a></li>
+<li><a href="#dictchannel-views">23.4. Представления</a>: <a href="#dictchannellist">DictChannelList</a></li>
+<li><a href="#dictchannel-fields">23.5. Поля</a></li>
+</ul>
+</li>
+<li><a href="#%D1%81%D0%BE%D0%B1%D1%8B%D1%82%D0%B8%D1%8F">24. События</a>: <a href="#caseopened">CaseOpened</a> · <a href="#taskadded">TaskAdded</a> · <a href="#taskcancelled">TaskCancelled</a> · <a href="#tasktaken">TaskTaken</a> · <a href="#caseclosed">CaseClosed</a> · <a href="#unitcreated">UnitCreated</a> · <a href="#unitattached">UnitAttached</a> · <a href="#lotshipped">LotShipped</a> · <a href="#meterread">MeterRead</a> · <a href="#paymenttried">PaymentTried</a></li>
+<li><a href="#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">25. Уведомления</a></li>
+<li><a href="#%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">26. Ошибки</a></li>
+<li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">27. Перечисления</a>: <a href="#casetypestatus">CaseTypeStatus</a> · <a href="#unitstatus">UnitStatus</a> · <a href="#staffstatus">StaffStatus</a> · <a href="#boardstatus">BoardStatus</a> · <a href="#reviewstatus">ReviewStatus</a> · <a href="#taskstatus">TaskStatus</a> · <a href="#casestatus">CaseStatus</a> · <a href="#outchannel">OutChannel</a> · <a href="#casekind">CaseKind</a> · <a href="#inchannel">InChannel</a> · <a href="#calendarstatus">CalendarStatus</a> · <a href="#linkstatus">LinkStatus</a> · <a href="#probestatus">ProbeStatus</a> · <a href="#labelstatus">LabelStatus</a> · <a href="#poolstatus">PoolStatus</a> · <a href="#extrastatus">ExtraStatus</a> · <a href="#dealstatus">DealStatus</a> · <a href="#ticketstatus">TicketStatus</a> · <a href="#lotstatus">LotStatus</a> · <a href="#meterstatus">MeterStatus</a> · <a href="#paymentstatus">PaymentStatus</a> · <a href="#paymethod">PayMethod</a> · <a href="#paperstatus">PaperStatus</a> · <a href="#dictcasekindstatus">DictCaseKindStatus</a> · <a href="#dictchannelstatus">DictChannelStatus</a> · <a href="#meterkind">MeterKind</a></li>
 </ul>
 <h2 id="casetype"><a id="1-casetype"></a>1. CaseType</h2>
 <p>Типы заявок — ведёт сотрудник.</p>
@@ -7195,7 +7212,494 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="dictcasekind"><a id="21-dictcasekind"></a>21. DictCaseKind</h2>
+<h2 id="paper"><a id="21-документ-paper"></a>21. Документ · <code>Paper</code></h2>
+<p><strong>Хранение</strong> — <a href="schema.html#t-paper"><code>paper</code></a> · <a href="schema.html#t-paper_copies"><code>paper_copies</code></a> (copies)</p>
+<p>Статус — <code>status</code>: начальный «Draft», конечные «Signed».</p>
+<p><a id="read-paper"></a></p>
+<p><strong>Кто видит по id:</strong> Clerk; условие: <code>authorId</code> = <strong>тот, кто выполняет</strong>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-paper-read">Автор читает документ — и может открыть файл</a> · <a href="scenarios.html#sc-paper-read-other">Чужой документ не прочитать — и файл не открыть</a> (NotFound)</p>
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-paper-readguard"></a><a id="evidence-paper-readguard-0"></a><strong>self.authorId == actor.id → NotFound</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-read">Автор читает документ — и может открыть файл</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-read-other">Чужой документ не прочитать — и файл не открыть</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>self.authorId == actor.id</td>
+<td>1: <a href="scenarios.html#sc-paper-read">Автор читает документ — и может открыть файл</a></td>
+<td>1: <a href="scenarios.html#sc-paper-read-other">Чужой документ не прочитать — и файл не открыть</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="paper-states"><a id="21-1-статусы"></a>21.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#addpaper">AddPaper</a> → «Draft». Объявленный начальный статус (<code>@initial</code>) — «Draft».</p>
+<div class="states">
+<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Draft">Draft</option><option value="Signed">Signed</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Paper.AddPaper">AddPaper</option><option value="Paper.SignPaper">SignPaper</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Paper"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="376" viewBox="0 0 210 376" role="group" aria-labelledby="fsm-Paper-title"><title id="fsm-Paper-title">Paper · все переходы</title><defs><marker id="fsm-Paper-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Paper-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Paper-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Draft" data-keep="Paper.ReplaceOriginal Paper.AddCopy"><title>Draft · Статус не меняют — ReplaceOriginal, AddCopy</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Draft</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Paper-keep-0"><text class="minor" y="28.5">Без смены · 2</text></a></g><g transform="translate(105 329.5)" class="fsm-node final" data-state="Signed"><title>Signed</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Signed</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Paper-create-0" data-branches="fsm-Paper-create-0" aria-label="Создание → AddPaper → Draft · подтверждено 1 из 1"><title>Создание → AddPaper → Draft · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">AddPaper</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Paper-edge-0" data-branches="fsm-Paper-edge-0" aria-label="Draft → SignPaper → Signed · подтверждено 1 из 1"><title>Draft → SignPaper → Signed · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">SignPaper</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a></svg></div>
+<p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
+<details class="from"><summary>Как появляется запись</summary>
+<figure class="lane" id="fsm-Paper-create-0" data-from="@start" data-to="Draft" data-op="Paper.AddPaper" data-roles="Clerk" tabindex="-1"><figcaption><a href="#addpaper">Новая запись → AddPaper → Draft</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>: Clerk</li><li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>: Clerk</li><li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a></li><li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a></li><li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></li></ul></details></figure>
+</details>
+<details class="from"><summary>Из статуса «Draft» <span class="note">переходов: 1</span></summary>
+<figure class="lane" id="fsm-Paper-edge-0" data-from="Draft" data-to="Signed" data-op="Paper.SignPaper" data-roles="Clerk" tabindex="-1"><figcaption><a href="#signpaper">Draft → SignPaper → Signed</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-paper-sign">Подписание убирает копии</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-paper-sign">Подписание убирает копии</a></li></ul></details></figure>
+<p id="fsm-Paper-keep-0" class="note">Статус не меняют: <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#addcopy">AddCopy</a>.</p>
+</details>
+<details class="from"><summary>Из статуса «Signed» — конечный <span class="note">переходов нет</span></summary>
+</details>
+</div>
+<p>Не меняют статус: <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#addcopy">AddCopy</a>.</p>
+<details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Действие</th>
+<th>Условие</th>
+<th>В статус</th>
+<th>Подтверждено</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="#addpaper">AddPaper</a></td>
+<td>—</td>
+<td>Draft</td>
+<td>сценариев: 3 · <a href="#transition-paper-create-paper-addpaper-else">примеры</a></td>
+</tr>
+</tbody></table>
+</div>
+<p><strong>Переходы</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Из статуса</th>
+<th>Действие</th>
+<th>Условие ветки</th>
+<th>В статус</th>
+<th>Подтверждено</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Draft</td>
+<td><a href="#signpaper">SignPaper</a></td>
+<td>—</td>
+<td>Signed</td>
+<td>сценариев: 1 · <a href="#transition-paper-draft-signpaper-else">примеры</a></td>
+</tr>
+</tbody></table>
+</div>
+<p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
+<ul>
+<li><a id="transition-paper-create-paper-addpaper-else"></a><a id="transition-paper-create-0"></a>Создание → <a href="#addpaper">AddPaper</a> → «Draft»: <a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>: Clerk; <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>: Clerk; <a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a>: Clerk</li>
+<li><a id="transition-paper-draft-signpaper-else"></a><a id="transition-paper-0"></a>«Draft» → <a href="#signpaper">SignPaper</a> → «Signed»: <a href="scenarios.html#sc-paper-sign">Подписание убирает копии</a>: Clerk</li>
+</ul>
+</details><p><a id="paper-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
+<ul>
+<li>Точки анализа: объявленный начальный «Draft»; <a href="#addpaper">AddPaper</a> → «Draft».</li>
+<li>От создания достижимы все статусы: «Draft», «Signed».</li>
+<li>Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.</li>
+<li>Условия зависят от данных и разобраны не полностью у <a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
+<li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
+</ul>
+<h3 id="paper-matrix"><a id="21-2-что-можно-в-каждом-статусе"></a>21.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#replaceoriginal">ReplaceOriginal</a></th>
+<th><a href="#addcopy">AddCopy</a></th>
+<th><a href="#signpaper">SignPaper</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Draft</td>
+<td>✓</td>
+<td>✓</td>
+<td>→ Signed</td>
+</tr>
+<tr>
+<td>Signed</td>
+<td>✗ PaperSigned (конечный)</td>
+<td>✗ PaperSigned (конечный)</td>
+<td>✗ PaperSigned (конечный)</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<h3 id="paper-commands"><a id="21-3-команды"></a>21.3. Команды</h3>
+<h4 id="addpaper">AddPaper</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk (вместе с файлом).</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>title</em> (строка; без пробелов по краям): не пусто — иначе <a href="#papertitleempty">PaperTitleEmpty</a></li>
+<li><em>файл</em> (строка)</li>
+<li><em>имя файла</em> (строка)</li>
+<li><em>вид</em> (строка): одно из: <code>application/pdf</code>, <code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code> — иначе <a href="#filetypenotallowed">Файлы такого вида не принимаются</a></li>
+<li><em>размер</em> (целое): не меньше 1 — иначе <a href="#fileempty">Файл пустой</a>; не больше 65536 — иначе <a href="#filetoolarge">Файл больше допустимого</a></li>
+</ul>
+</li>
+<li><strong>Создаёт:</strong> «Документ» в статусе «Draft»; id — новый.</li>
+<li><strong>Проверки:</strong><ol>
+<li>не (<em>title</em> начинается с «черновик») <strong>или</strong> <em>размер</em> ≤ 1024 — иначе <a href="#drafttoolarge">Черновик — не больше килобайта</a> · <a href="#evidence-paper-addpaper-guard-drafttoolarge">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>title</code> ← <em>title</em>; <code>authorId</code> ← <strong>тот, кто выполняет</strong>; <code>original</code> ← {fileId: <em>файл</em>, fileName: <em>имя файла</em>, contentType: <em>вид</em>, size: <em>размер</em>}; <code>copies</code> ← пусто.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Paper-create-0">создание → Draft</a></li>
+<li>колонки: <a href="schema.html#erc-paper-title"><code>paper.title</code></a>, <a href="schema.html#erc-paper-author_id"><code>paper.author_id</code></a>, <a href="schema.html#erc-paper-original_file_id"><code>paper.original_file_id</code></a>, <a href="schema.html#erc-paper-original_file_name"><code>paper.original_file_name</code></a>, <a href="schema.html#erc-paper-original_content_type"><code>paper.original_content_type</code></a>, <a href="schema.html#erc-paper-original_size"><code>paper.original_size</code></a>, <a href="schema.html#erc-paper_copies-file_id"><code>paper_copies.file_id</code></a>, <a href="schema.html#erc-paper_copies-file_name"><code>paper_copies.file_name</code></a>, <a href="schema.html#erc-paper_copies-content_type"><code>paper_copies.content_type</code></a>, <a href="schema.html#erc-paper_copies-size"><code>paper_copies.size</code></a>, <a href="schema.html#erc-paper_copies-made_at"><code>paper_copies.made_at</code></a>, <a href="schema.html#erc-paper-status"><code>paper.status</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a> · <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a> · <a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-paper-add-untitled">Без названия не принять</a> (PaperTitleEmpty) · <a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a> (Черновик — не больше килобайта) · <a href="scenarios.html#sc-paper-add-type">Картинка вместо документа</a> (Файлы такого вида не принимаются) · <a href="scenarios.html#sc-paper-add-large">Файл нового документа больше предела</a> (Файл больше допустимого) · <a href="scenarios.html#sc-paper-add-empty">Новый документ с пустым файлом</a> (Файл пустой)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-paper-addpaper"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>paper</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-paper-id"><code>id</code></a>, <a href="schema.html#erc-paper-status"><code>status</code></a>, <a href="schema.html#erc-paper-title"><code>title</code></a>, <a href="schema.html#erc-paper-author_id"><code>author_id</code></a>, <a href="schema.html#erc-paper-original_file_id"><code>original_file_id</code></a>, <a href="schema.html#erc-paper-original_file_name"><code>original_file_name</code></a>, <a href="schema.html#erc-paper-original_content_type"><code>original_content_type</code></a>, <a href="schema.html#erc-paper-original_size"><code>original_size</code></a></li>
+<li><a href="schema.html#t-paper">вся таблица</a></li>
+</ul>
+</details><details><summary><code>paper_copies</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-paper_copies-file_id"><code>file_id</code></a>, <a href="schema.html#erc-paper_copies-file_name"><code>file_name</code></a>, <a href="schema.html#erc-paper_copies-content_type"><code>content_type</code></a>, <a href="schema.html#erc-paper_copies-size"><code>size</code></a>, <a href="schema.html#erc-paper_copies-made_at"><code>made_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-paper_copies-paper_id"><code>paper_id</code></a> → <code>paper</code></li>
+<li><a href="schema.html#t-paper_copies">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 5</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-paper-addpaper-guard-contenttype-filetypenotallowed"></a><a id="evidence-paper-addpaper-guard-0"></a><strong>contentType · oneOf → FileTypeNotAllowed</strong><ul>
+<li><strong>Условие выполнено · 7</strong><ul>
+<li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a></li>
+<li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a></li>
+<li><a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></li>
+<li><a href="scenarios.html#sc-paper-add-empty">Новый документ с пустым файлом</a></li>
+<li><a href="scenarios.html#sc-paper-add-large">Файл нового документа больше предела</a></li>
+<li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></li>
+<li><a href="scenarios.html#sc-paper-add-untitled">Без названия не принять</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-add-type">Картинка вместо документа</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-paper-addpaper-guard-size-fileempty"></a><a id="evidence-paper-addpaper-guard-1"></a><strong>size · atLeast → FileEmpty</strong><ul>
+<li><strong>Условие выполнено · 6</strong><ul>
+<li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a></li>
+<li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a></li>
+<li><a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></li>
+<li><a href="scenarios.html#sc-paper-add-large">Файл нового документа больше предела</a></li>
+<li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></li>
+<li><a href="scenarios.html#sc-paper-add-untitled">Без названия не принять</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-add-empty">Новый документ с пустым файлом</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-paper-addpaper-guard-size-filetoolarge"></a><a id="evidence-paper-addpaper-guard-2"></a><strong>size · atMost → FileTooLarge</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
+<li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a></li>
+<li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a></li>
+<li><a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></li>
+<li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></li>
+<li><a href="scenarios.html#sc-paper-add-untitled">Без названия не принять</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-add-large">Файл нового документа больше предела</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-paper-addpaper-guard-title-papertitleempty"></a><a id="evidence-paper-addpaper-guard-3"></a><strong>title · nonEmpty → PaperTitleEmpty</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a></li>
+<li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a></li>
+<li><a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></li>
+<li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-add-untitled">Без названия не принять</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-paper-addpaper-guard-drafttoolarge"></a><a id="evidence-paper-addpaper-guard-4"></a><strong>!input.title.startsWith(&#39;черновик&#39;) || input.size &lt;= 1024 → DraftTooLarge</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a></li>
+<li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a></li>
+<li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 8</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.contentType in [&#39;application/pdf&#39;, &#39;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet&#39;]</td>
+<td>7: <a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>; <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-paper-add-type">Картинка вместо документа</a></td>
+</tr>
+<tr>
+<td>input.size &gt;= 1</td>
+<td>6: <a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>; <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-paper-add-empty">Новый документ с пустым файлом</a></td>
+</tr>
+<tr>
+<td>input.size &lt;= 65536</td>
+<td>5: <a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>; <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-paper-add-large">Файл нового документа больше предела</a></td>
+</tr>
+<tr>
+<td>size(input.title) &gt; 0</td>
+<td>4: <a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>; <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-paper-add-untitled">Без названия не принять</a></td>
+</tr>
+<tr>
+<td>!input.title.startsWith(&#39;черновик&#39;) || input.size &lt;= 1024</td>
+<td>3: <a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>; <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>; …</td>
+<td>1: <a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></td>
+</tr>
+<tr>
+<td>↳ !input.title.startsWith(&#39;черновик&#39;)</td>
+<td>2: <a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>; <a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></td>
+<td>2: <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>; <a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></td>
+</tr>
+<tr>
+<td>↳ ↳ input.title.startsWith(&#39;черновик&#39;)</td>
+<td>2: <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>; <a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></td>
+<td>2: <a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>; <a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></td>
+</tr>
+<tr>
+<td>↳ input.size &lt;= 1024</td>
+<td>1: <a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a></td>
+<td>1: <a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="replaceoriginal">ReplaceOriginal</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk (вместе с файлом).</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>файл</em> (строка)</li>
+<li><em>имя файла</em> (строка)</li>
+<li><em>вид</em> (строка): одно из: <code>application/pdf</code> — иначе <a href="#filetypenotallowed">Файлы такого вида не принимаются</a></li>
+<li><em>размер</em> (целое): не меньше 1 — иначе <a href="#fileempty">Файл пустой</a>; не больше 65536 — иначе <a href="#filetoolarge">Файл больше допустимого</a></li>
+</ul>
+</li>
+<li><strong>Когда:</strong> «Draft» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «Signed» — <a href="#papersigned">PaperSigned</a> (конечные).</li>
+<li><strong>Меняет:</strong> <code>original</code> ← {fileId: <em>файл</em>, fileName: <em>имя файла</em>, contentType: <em>вид</em>, size: <em>размер</em>}.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-paper-original_file_id"><code>paper.original_file_id</code></a>, <a href="schema.html#erc-paper-original_file_name"><code>paper.original_file_name</code></a>, <a href="schema.html#erc-paper-original_content_type"><code>paper.original_content_type</code></a>, <a href="schema.html#erc-paper-original_size"><code>paper.original_size</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-paper-replace">Заменить файл</a> · <a href="scenarios.html#sc-paper-replace-least">Замена на файл в один байт</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-paper-replace-large">Файл больше предела</a> (Файл больше допустимого) · <a href="scenarios.html#sc-paper-replace-empty">Пустой файл</a> (Файл пустой) · <a href="scenarios.html#sc-paper-replace-type">Замена — только PDF</a> (Файлы такого вида не принимаются) · <a href="scenarios.html#sc-paper-replace-signed">В подписанном файл не заменить</a> (PaperSigned)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-paper-replaceoriginal"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Документ</li>
+</ul>
+<details><summary><code>paper</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-paper-status"><code>status</code></a>, <a href="schema.html#erc-paper-original_file_id"><code>original_file_id</code></a>, <a href="schema.html#erc-paper-original_file_name"><code>original_file_name</code></a>, <a href="schema.html#erc-paper-original_content_type"><code>original_content_type</code></a>, <a href="schema.html#erc-paper-original_size"><code>original_size</code></a></li>
+<li><a href="schema.html#t-paper">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-paper-replaceoriginal-guard-contenttype-filetypenotallowed"></a><a id="evidence-paper-replaceoriginal-guard-0"></a><strong>contentType · oneOf → FileTypeNotAllowed</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-paper-replace">Заменить файл</a></li>
+<li><a href="scenarios.html#sc-paper-replace-empty">Пустой файл</a></li>
+<li><a href="scenarios.html#sc-paper-replace-large">Файл больше предела</a></li>
+<li><a href="scenarios.html#sc-paper-replace-least">Замена на файл в один байт</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-replace-type">Замена — только PDF</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-paper-replaceoriginal-guard-size-fileempty"></a><a id="evidence-paper-replaceoriginal-guard-1"></a><strong>size · atLeast → FileEmpty</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-paper-replace">Заменить файл</a></li>
+<li><a href="scenarios.html#sc-paper-replace-large">Файл больше предела</a></li>
+<li><a href="scenarios.html#sc-paper-replace-least">Замена на файл в один байт</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-replace-empty">Пустой файл</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-paper-replaceoriginal-guard-size-filetoolarge"></a><a id="evidence-paper-replaceoriginal-guard-2"></a><strong>size · atMost → FileTooLarge</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-paper-replace">Заменить файл</a></li>
+<li><a href="scenarios.html#sc-paper-replace-least">Замена на файл в один байт</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-replace-large">Файл больше предела</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.contentType in [&#39;application/pdf&#39;]</td>
+<td>4: <a href="scenarios.html#sc-paper-replace">Заменить файл</a>; <a href="scenarios.html#sc-paper-replace-empty">Пустой файл</a>; …</td>
+<td>1: <a href="scenarios.html#sc-paper-replace-type">Замена — только PDF</a></td>
+</tr>
+<tr>
+<td>input.size &gt;= 1</td>
+<td>3: <a href="scenarios.html#sc-paper-replace">Заменить файл</a>; <a href="scenarios.html#sc-paper-replace-large">Файл больше предела</a>; …</td>
+<td>1: <a href="scenarios.html#sc-paper-replace-empty">Пустой файл</a></td>
+</tr>
+<tr>
+<td>input.size &lt;= 65536</td>
+<td>2: <a href="scenarios.html#sc-paper-replace">Заменить файл</a>; <a href="scenarios.html#sc-paper-replace-least">Замена на файл в один байт</a></td>
+<td>1: <a href="scenarios.html#sc-paper-replace-large">Файл больше предела</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="addcopy">AddCopy</h4>
+<p>Копию делает сам сервис: файл кладёт и привязывает impl/.</p>
+<ul>
+<li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Параметры:</strong> <em>файл</em> (строка), <em>имя файла</em> (строка), <em>вид</em> (строка), <em>размер</em> (целое).</li>
+<li><strong>Когда:</strong> «Draft» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «Signed» — <a href="#papersigned">PaperSigned</a> (конечные).</li>
+<li><strong>Меняет:</strong> <code>copies</code> ← <code>copies</code> + {{fileId: <em>файл</em>, fileName: <em>имя файла</em>, contentType: <em>вид</em>, size: <em>размер</em>, madeAt: now}}.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-paper_copies-file_id"><code>paper_copies.file_id</code></a>, <a href="schema.html#erc-paper_copies-file_name"><code>paper_copies.file_name</code></a>, <a href="schema.html#erc-paper_copies-content_type"><code>paper_copies.content_type</code></a>, <a href="schema.html#erc-paper_copies-size"><code>paper_copies.size</code></a>, <a href="schema.html#erc-paper_copies-made_at"><code>paper_copies.made_at</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-paper-copy">Сервис добавляет копию</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-paper-copy-signed">В подписанный копию не добавить</a> (PaperSigned)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-paper-addcopy"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Документ</li>
+</ul>
+<details><summary><code>paper</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-paper-status"><code>status</code></a></li>
+<li><a href="schema.html#t-paper">вся таблица</a></li>
+</ul>
+</details><details><summary><code>paper_copies</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-paper_copies-file_id"><code>file_id</code></a>, <a href="schema.html#erc-paper_copies-file_name"><code>file_name</code></a>, <a href="schema.html#erc-paper_copies-content_type"><code>content_type</code></a>, <a href="schema.html#erc-paper_copies-size"><code>size</code></a>, <a href="schema.html#erc-paper_copies-made_at"><code>made_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-paper_copies-paper_id"><code>paper_id</code></a> → <code>paper</code></li>
+<li><a href="schema.html#t-paper_copies">вся таблица</a></li>
+</ul>
+</details></details><h4 id="signpaper">SignPaper</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Когда:</strong> «Draft» → «Signed».</li>
+<li><strong>Отказ по статусу:</strong> «Signed» — <a href="#papersigned">PaperSigned</a> (конечные).</li>
+<li><strong>Меняет:</strong> <code>copies</code> ← пусто.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Paper-edge-0">Draft → Signed</a></li>
+<li>колонки: <a href="schema.html#erc-paper_copies-file_id"><code>paper_copies.file_id</code></a>, <a href="schema.html#erc-paper_copies-file_name"><code>paper_copies.file_name</code></a>, <a href="schema.html#erc-paper_copies-content_type"><code>paper_copies.content_type</code></a>, <a href="schema.html#erc-paper_copies-size"><code>paper_copies.size</code></a>, <a href="schema.html#erc-paper_copies-made_at"><code>paper_copies.made_at</code></a>, <a href="schema.html#erc-paper-status"><code>paper.status</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-paper-sign">Подписание убирает копии</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-paper-sign-twice">Подписать второй раз нельзя</a> (PaperSigned)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-paper-signpaper"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Документ</li>
+</ul>
+<details><summary><code>paper</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-paper-status"><code>status</code></a></li>
+<li><a href="schema.html#t-paper">вся таблица</a></li>
+</ul>
+</details><details><summary><code>paper_copies</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-paper_copies-file_id"><code>file_id</code></a>, <a href="schema.html#erc-paper_copies-file_name"><code>file_name</code></a>, <a href="schema.html#erc-paper_copies-content_type"><code>content_type</code></a>, <a href="schema.html#erc-paper_copies-size"><code>size</code></a>, <a href="schema.html#erc-paper_copies-made_at"><code>made_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-paper_copies-paper_id"><code>paper_id</code></a> → <code>paper</code></li>
+<li><a href="schema.html#t-paper_copies">вся таблица</a></li>
+</ul>
+</details></details><h3 id="paper-fields"><a id="21-4-поля"></a>21.4. Поля</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>В коде</th>
+<th>Тип</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td><code>id</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>title</td>
+<td><code>title</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>authorId</td>
+<td><code>authorId</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>original</td>
+<td><code>original</code></td>
+<td>файл</td>
+<td></td>
+</tr>
+<tr>
+<td>copies</td>
+<td><code>copies</code></td>
+<td>список: PaperCopy</td>
+<td></td>
+</tr>
+</tbody></table>
+</div>
+<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
+<h2 id="dictcasekind"><a id="22-dictcasekind"></a>22. DictCaseKind</h2>
 <p>Виды заявок — системный справочник.</p>
 <p><strong>Хранение</strong> — <a href="schema.html#t-dict_case_kind"><code>dict_case_kind</code></a></p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
@@ -7203,7 +7707,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Системный справочник</strong> (таблица <code>dict_case_kind</code>): коды — значения CaseKind (<code>Complaint</code> — Жалоба, <code>Request</code> — Запрос); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<h3 id="dictcasekind-states"><a id="21-1-статусы"></a>21.1. Статусы</h3>
+<h3 id="dictcasekind-states"><a id="22-1-статусы"></a>22.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Active">действует</option><option value="Inactive">не действует</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="DictCaseKind.SetDictCaseKindActive">Действует / не действует</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
@@ -7277,7 +7781,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Условия зависят от данных и разобраны не полностью у <a href="#updatedictcasekind">Исправить значение</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
-<h3 id="dictcasekind-matrix"><a id="21-2-что-можно-в-каждом-статусе"></a>21.2. Что можно в каждом статусе</h3>
+<h3 id="dictcasekind-matrix"><a id="22-2-что-можно-в-каждом-статусе"></a>22.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -7299,7 +7803,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<h3 id="dictcasekind-commands"><a id="21-3-команды"></a>21.3. Команды</h3>
+<h3 id="dictcasekind-commands"><a id="22-3-команды"></a>22.3. Команды</h3>
 <h4 id="updatedictcasekind"><a id="исправить-значение-updatedictcasekind"></a>Исправить значение · <code>UpdateDictCaseKind</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
@@ -7430,7 +7934,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </tbody></table>
 </div>
-</details><h3 id="dictcasekind-views"><a id="21-4-представления"></a>21.4. Представления</h3>
+</details><h3 id="dictcasekind-views"><a id="22-4-представления"></a>22.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="dictcasekindlist">DictCaseKindList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -7440,7 +7944,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-list">Системный справочник — значения есть сразу</a></li>
 </ul>
-<h3 id="dictcasekind-fields"><a id="21-5-поля"></a>21.5. Поля</h3>
+<h3 id="dictcasekind-fields"><a id="22-5-поля"></a>22.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -7501,7 +8005,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="dictchannel"><a id="22-канал-связи-dictchannel"></a>22. Канал связи · <code>DictChannel</code></h2>
+<h2 id="dictchannel"><a id="23-канал-связи-dictchannel"></a>23. Канал связи · <code>DictChannel</code></h2>
 <p>Каналы связи с заявителем.</p>
 <p><strong>Хранение</strong> — <a href="schema.html#t-dict_channel"><code>dict_channel</code></a></p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
@@ -7509,7 +8013,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Системный справочник</strong> (таблица <code>dict_channel</code>): коды — значения InChannel, OutChannel (<code>Mail</code> — Почта, <code>Portal</code> — Портал, <code>Sms</code> — СМС); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<h3 id="dictchannel-states"><a id="22-1-статусы"></a>22.1. Статусы</h3>
+<h3 id="dictchannel-states"><a id="23-1-статусы"></a>23.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Active">действует</option><option value="Inactive">не действует</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="DictChannel.SetDictChannelActive">Используется / не используется</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
@@ -7580,7 +8084,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Условия зависят от данных и разобраны не полностью у <a href="#updatedictchannel">Исправить значение</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
-<h3 id="dictchannel-matrix"><a id="22-2-что-можно-в-каждом-статусе"></a>22.2. Что можно в каждом статусе</h3>
+<h3 id="dictchannel-matrix"><a id="23-2-что-можно-в-каждом-статусе"></a>23.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -7602,7 +8106,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<h3 id="dictchannel-commands"><a id="22-3-команды"></a>22.3. Команды</h3>
+<h3 id="dictchannel-commands"><a id="23-3-команды"></a>23.3. Команды</h3>
 <h4 id="updatedictchannel"><a id="исправить-значение-updatedictchannel"></a>Исправить значение · <code>UpdateDictChannel</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
@@ -7729,7 +8233,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </tbody></table>
 </div>
-</details><h3 id="dictchannel-views"><a id="22-4-представления"></a>22.4. Представления</h3>
+</details><h3 id="dictchannel-views"><a id="23-4-представления"></a>23.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="dictchannellist">DictChannelList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -7739,7 +8243,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-channel-list">Общий справочник каналов — объединение кодов двух перечислений</a></li>
 </ul>
-<h3 id="dictchannel-fields"><a id="22-5-поля"></a>22.5. Поля</h3>
+<h3 id="dictchannel-fields"><a id="23-5-поля"></a>23.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -7788,7 +8292,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="события"><a id="23-события"></a>23. События</h2>
+<h2 id="события"><a id="24-события"></a>24. События</h2>
 <h3 id="caseopened">CaseOpened</h3>
 <ul>
 <li><strong>Поля:</strong> заявка — <code>caseId</code> (строка), название — <code>title</code> (строка).</li>
@@ -7851,7 +8355,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Публикуют:</strong> <a href="#try">Try</a>, <a href="#reject">Reject</a>.</li>
 <li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
-<h2 id="уведомления"><a id="24-уведомления"></a>24. Уведомления</h2>
+<h2 id="уведомления"><a id="25-уведомления"></a>25. Уведомления</h2>
 <p>Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом <code>GET /notifications?after=&lt;курсор&gt;</code>.</p>
 <div class="table"><table>
 <thead>
@@ -7887,7 +8391,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#tasktaken">TaskTaken</a> — снимает уведомления с ключом «task:{task}».</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="ошибки"><a id="25-ошибки"></a>25. Ошибки</h2>
+<h2 id="ошибки"><a id="26-ошибки"></a>26. Ошибки</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -8096,6 +8600,24 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a href="#try">Try</a>, <a href="#quotefee">QuoteFee</a>, <a href="#installmentof">InstallmentOf</a></td>
 </tr>
 <tr>
+<td><a id="papersigned"></a>PaperSigned</td>
+<td><code>PaperSigned</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-paper-replace-signed">В подписанном файл не заменить</a></td>
+<td><a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#addcopy">AddCopy</a>, <a href="#signpaper">SignPaper</a></td>
+</tr>
+<tr>
+<td><a id="papertitleempty"></a>PaperTitleEmpty</td>
+<td><code>PaperTitleEmpty</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-paper-add-untitled">Без названия не принять</a></td>
+<td><a href="#addpaper">AddPaper</a></td>
+</tr>
+<tr>
+<td><a id="drafttoolarge"></a>Черновик — не больше килобайта</td>
+<td><code>DraftTooLarge</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-paper-add-draft-large">Черновик — не больше килобайта</a></td>
+<td><a href="#addpaper">AddPaper</a></td>
+</tr>
+<tr>
 <td><a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid</td>
 <td><code>DictionaryPeriodInvalid</code></td>
 <td>У значения справочника «действует по» раньше, чем «действует с».</td>
@@ -8107,9 +8629,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>Код значения справочника не подходит под формат.</td>
 <td><a href="#createcasetype">Добавить значение</a></td>
 </tr>
+<tr>
+<td><a id="filetypenotallowed"></a>Файлы такого вида не принимаются</td>
+<td><code>FileTypeNotAllowed</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-paper-add-type">Картинка вместо документа</a></td>
+<td><a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a></td>
+</tr>
+<tr>
+<td><a id="fileempty"></a>Файл пустой</td>
+<td><code>FileEmpty</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-paper-add-empty">Новый документ с пустым файлом</a></td>
+<td><a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a></td>
+</tr>
+<tr>
+<td><a id="filetoolarge"></a>Файл больше допустимого</td>
+<td><code>FileTooLarge</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-paper-add-large">Файл нового документа больше предела</a></td>
+<td><a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a></td>
+</tr>
 </tbody></table>
 </div>
-<h2 id="перечисления"><a id="26-перечисления"></a>26. Перечисления</h2>
+<h2 id="перечисления"><a id="27-перечисления"></a>27. Перечисления</h2>
 <h3 id="casetypestatus">CaseTypeStatus</h3>
 <p>Действует ли значение справочника.</p>
 <ul>
@@ -8218,6 +8758,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <ul>
 <li>«Card» — <code>Card</code></li>
 <li>«Cash» — <code>Cash</code></li>
+</ul>
+<h3 id="paperstatus">PaperStatus</h3>
+<p>Файлы (File,</p>
+<ul>
+<li>«Draft» — <code>Draft</code></li>
+<li>«Signed» — <code>Signed</code></li>
 </ul>
 <h3 id="dictcasekindstatus">DictCaseKindStatus</h3>
 <p>Действует ли значение справочника.</p>

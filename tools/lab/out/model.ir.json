@@ -5053,6 +5053,311 @@
         }
       }
     },
+    "Paper": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "PaperStatus",
+          "values": [
+            "Draft",
+            "Signed"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "authorId": {
+          "type": "string"
+        },
+        "original": {
+          "type": "model",
+          "model": "File"
+        },
+        "copies": {
+          "type": "list",
+          "of": {
+            "type": "model",
+            "model": "PaperCopy"
+          }
+        }
+      },
+      "stateField": "status",
+      "initial": "Draft",
+      "terminal": [
+        "Signed"
+      ],
+      "terminalError": "PaperSigned",
+      "examples": {
+        "base": {
+          "id": "1",
+          "title": "договор",
+          "authorId": "7",
+          "original": {
+            "fileId": "f1",
+            "fileName": "договор.pdf",
+            "contentType": "application/pdf",
+            "size": 100
+          },
+          "copies": []
+        }
+      },
+      "invariants": [],
+      "commands": {
+        "AddPaper": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [],
+          "params": {
+            "title": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "PaperTitleEmpty"
+                }
+              ]
+            },
+            "fileId": {
+              "type": "string",
+              "file": true
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "contentType": {
+              "type": "string",
+              "checks": [
+                {
+                  "kind": "oneOf",
+                  "value": [
+                    "application/pdf",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  ],
+                  "error": "FileTypeNotAllowed"
+                }
+              ]
+            },
+            "size": {
+              "type": "int",
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "FileEmpty"
+                },
+                {
+                  "kind": "atMost",
+                  "value": 65536,
+                  "error": "FileTooLarge"
+                }
+              ]
+            }
+          },
+          "file": {
+            "resource": "documents",
+            "max": 65536,
+            "types": [
+              "application/pdf",
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ]
+          },
+          "guards": [
+            {
+              "expr": "input.contentType in ['application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']",
+              "error": "FileTypeNotAllowed",
+              "param": "contentType"
+            },
+            {
+              "expr": "input.size >= 1",
+              "error": "FileEmpty",
+              "param": "size"
+            },
+            {
+              "expr": "input.size <= 65536",
+              "error": "FileTooLarge",
+              "param": "size"
+            },
+            {
+              "expr": "size(input.title) > 0",
+              "error": "PaperTitleEmpty",
+              "param": "title"
+            },
+            {
+              "expr": "!input.title.startsWith('черновик') || input.size <= 1024",
+              "error": "DraftTooLarge"
+            }
+          ],
+          "factory": {},
+          "branches": [
+            {
+              "to": "Draft",
+              "set": {
+                "title": "input.title",
+                "authorId": "actor.id",
+                "original": "{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size}",
+                "copies": "[]"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "ReplaceOriginal": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Draft"
+          ],
+          "params": {
+            "fileId": {
+              "type": "string",
+              "file": true
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "contentType": {
+              "type": "string",
+              "checks": [
+                {
+                  "kind": "oneOf",
+                  "value": [
+                    "application/pdf"
+                  ],
+                  "error": "FileTypeNotAllowed"
+                }
+              ]
+            },
+            "size": {
+              "type": "int",
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "FileEmpty"
+                },
+                {
+                  "kind": "atMost",
+                  "value": 65536,
+                  "error": "FileTooLarge"
+                }
+              ]
+            }
+          },
+          "keepStatus": true,
+          "file": {
+            "resource": "documents",
+            "max": 65536,
+            "types": [
+              "application/pdf"
+            ]
+          },
+          "guards": [
+            {
+              "expr": "input.contentType in ['application/pdf']",
+              "error": "FileTypeNotAllowed",
+              "param": "contentType"
+            },
+            {
+              "expr": "input.size >= 1",
+              "error": "FileEmpty",
+              "param": "size"
+            },
+            {
+              "expr": "input.size <= 65536",
+              "error": "FileTooLarge",
+              "param": "size"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "original": "{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size}"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "AddCopy": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Draft"
+          ],
+          "params": {
+            "fileId": {
+              "type": "string",
+              "file": true
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "contentType": {
+              "type": "string"
+            },
+            "size": {
+              "type": "int"
+            }
+          },
+          "keepStatus": true,
+          "internal": true,
+          "branches": [
+            {
+              "set": {
+                "copies": "self.copies + [{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size, 'madeAt': now}]"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "SignPaper": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Draft"
+          ],
+          "params": {},
+          "branches": [
+            {
+              "to": "Signed",
+              "set": {
+                "copies": "[]"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        }
+      },
+      "read": {
+        "actors": [
+          "Clerk"
+        ],
+        "guards": [
+          "self.authorId == actor.id"
+        ]
+      }
+    },
     "DictCaseKind": {
       "fields": {
         "id": {
@@ -5509,6 +5814,39 @@
         "optional": true
       }
     },
+    "File": {
+      "fileId": {
+        "type": "string",
+        "file": true
+      },
+      "fileName": {
+        "type": "string"
+      },
+      "contentType": {
+        "type": "string"
+      },
+      "size": {
+        "type": "int"
+      }
+    },
+    "PaperCopy": {
+      "fileId": {
+        "type": "string",
+        "file": true
+      },
+      "fileName": {
+        "type": "string"
+      },
+      "contentType": {
+        "type": "string"
+      },
+      "size": {
+        "type": "int"
+      },
+      "madeAt": {
+        "type": "utcDateTime"
+      }
+    },
     "PlannedTask": {
       "note": {
         "type": "string"
@@ -5921,6 +6259,10 @@
       "Card",
       "Cash"
     ],
+    "PaperStatus": [
+      "Draft",
+      "Signed"
+    ],
     "DictCaseKindStatus": [
       "Active",
       "Inactive"
@@ -6063,23 +6405,291 @@
     "AttemptExists",
     "NoAttempt",
     "AmountNotPositive",
+    "PaperSigned",
+    "PaperTitleEmpty",
+    "DraftTooLarge",
     "DictionaryPeriodInvalid",
-    "DictionaryCodeInvalid"
+    "DictionaryCodeInvalid",
+    "FileTypeNotAllowed",
+    "FileEmpty",
+    "FileTooLarge"
   ],
+  "checkSources": {
+    "Paper.@readGuard#0": {
+      "file": "tsp/paper.tsp",
+      "line": 22,
+      "column": 1
+    },
+    "Case.Close.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 336,
+      "column": 3
+    },
+    "Case.RequestExtension.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 367,
+      "column": 3
+    },
+    "Case.SetKind.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 375,
+      "column": 3
+    },
+    "Case.SetChannels.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 383,
+      "column": 3
+    },
+    "Case.Archive.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 409,
+      "column": 3
+    },
+    "Case.UpdateExtra.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 423,
+      "column": 3
+    },
+    "Case.ReleaseCase.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 465,
+      "column": 3
+    },
+    "Case.AttachUnit.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 477,
+      "column": 3
+    },
+    "Task.Finish.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 501,
+      "column": 3
+    },
+    "Period.RenamePeriod.@guard#0": {
+      "file": "tsp/main.tsp",
+      "line": 555,
+      "column": 3
+    },
+    "Label.CreateLabel.@guard#0": {
+      "file": "tsp/label.tsp",
+      "line": 34,
+      "column": 28
+    },
+    "Label.CreateLabel.@guard#1": {
+      "file": "tsp/label.tsp",
+      "line": 34,
+      "column": 72
+    },
+    "Label.Recolor.@guard#0": {
+      "file": "tsp/label.tsp",
+      "line": 41,
+      "column": 11
+    },
+    "Pool.Take.@guard#0": {
+      "file": "tsp/sim.tsp",
+      "line": 49,
+      "column": 3
+    },
+    "Pool.Take.@guard#1": {
+      "file": "tsp/sim.tsp",
+      "line": 50,
+      "column": 3
+    },
+    "Ticket.Remind.@guard#0": {
+      "file": "tsp/hours.tsp",
+      "line": 61,
+      "column": 3
+    },
+    "Ticket.RemindLater.@guard#0": {
+      "file": "tsp/hours.tsp",
+      "line": 71,
+      "column": 15
+    },
+    "Ticket.RemindLater.@guard#1": {
+      "file": "tsp/hours.tsp",
+      "line": 71,
+      "column": 41
+    },
+    "Ticket.RemindLater.@guard#2": {
+      "file": "tsp/hours.tsp",
+      "line": 69,
+      "column": 3
+    },
+    "Lot.CreateLot.@guard#0": {
+      "file": "tsp/lot.tsp",
+      "line": 48,
+      "column": 28
+    },
+    "Lot.Ship.@guard#0": {
+      "file": "tsp/lot.tsp",
+      "line": 62,
+      "column": 3
+    },
+    "Meter.InstallMeter.@guard#0": {
+      "file": "tsp/meter.tsp",
+      "line": 57,
+      "column": 42
+    },
+    "Meter.Read.@guard#0": {
+      "file": "tsp/meter.tsp",
+      "line": 66,
+      "column": 16
+    },
+    "Meter.Read.@guard#1": {
+      "file": "tsp/meter.tsp",
+      "line": 62,
+      "column": 3
+    },
+    "Meter.Report.@guard#0": {
+      "file": "tsp/meter.tsp",
+      "line": 72,
+      "column": 3
+    },
+    "Meter.Report.@guard#1": {
+      "file": "tsp/meter.tsp",
+      "line": 73,
+      "column": 3
+    },
+    "Meter.Report.@guard#2": {
+      "file": "tsp/meter.tsp",
+      "line": 74,
+      "column": 3
+    },
+    "Meter.ImportMeter.@guard#0": {
+      "file": "tsp/meter.tsp",
+      "line": 84,
+      "column": 3
+    },
+    "Payment.Try.@guard#0": {
+      "file": "tsp/payment.tsp",
+      "line": 88,
+      "column": 3
+    },
+    "Payment.Try.@guard#1": {
+      "file": "tsp/payment.tsp",
+      "line": 89,
+      "column": 3
+    },
+    "Payment.Reject.@guard#0": {
+      "file": "tsp/payment.tsp",
+      "line": 117,
+      "column": 3
+    },
+    "Payment.Settle.@guard#0": {
+      "file": "tsp/payment.tsp",
+      "line": 128,
+      "column": 3
+    },
+    "Paper.AddPaper.@guard#0": {
+      "file": "tsp/paper.tsp",
+      "line": 69,
+      "column": 5
+    },
+    "Paper.AddPaper.@guard#1": {
+      "file": "tsp/paper.tsp",
+      "line": 69,
+      "column": 5
+    },
+    "Paper.AddPaper.@guard#2": {
+      "file": "tsp/paper.tsp",
+      "line": 69,
+      "column": 5
+    },
+    "Paper.AddPaper.@guard#3": {
+      "file": "tsp/paper.tsp",
+      "line": 67,
+      "column": 11
+    },
+    "Paper.AddPaper.@guard#4": {
+      "file": "tsp/paper.tsp",
+      "line": 56,
+      "column": 3
+    },
+    "Paper.ReplaceOriginal.@guard#0": {
+      "file": "tsp/paper.tsp",
+      "line": 84,
+      "column": 19
+    },
+    "Paper.ReplaceOriginal.@guard#1": {
+      "file": "tsp/paper.tsp",
+      "line": 84,
+      "column": 19
+    },
+    "Paper.ReplaceOriginal.@guard#2": {
+      "file": "tsp/paper.tsp",
+      "line": 84,
+      "column": 19
+    },
+    "Payment.QuoteFee.@guard#0": {
+      "file": "tsp/payment.tsp",
+      "line": 169,
+      "column": 3
+    },
+    "Payment.InstallmentOf.@guard#0": {
+      "file": "tsp/payment.tsp",
+      "line": 182,
+      "column": 3
+    }
+  },
+  "checkWritten": {
+    "Paper.@readGuard#0": "self.authorId == actor.id",
+    "Case.Close.@guard#0": "!has(self.previousId) || previous.status == 'Closed'",
+    "Case.RequestExtension.@guard#0": "has(self.deadlineAt) && date(now) <= addWorkDays(date(self.deadlineAt), -1)",
+    "Case.SetKind.@guard#0": "target.level >= kindRow.level",
+    "Case.SetChannels.@guard#0": "fieldsFilled(self, (has(self.unitId) ? ['unitId'] : []) + ['title'])",
+    "Case.Archive.@guard#0": "has(self.closedAt) && addDays(date(self.closedAt), 30) <= date(now)",
+    "Case.UpdateExtra.@guard#0": "extraValid(self.status, input.extra)",
+    "Case.ReleaseCase.@guard#0": "has(self.ownerId) && self.ownerId == actor.id",
+    "Case.AttachUnit.@guard#0": "added.status == 'Active'",
+    "Task.Finish.@guard#0": "kase.status == 'Open'",
+    "Period.RenamePeriod.@guard#0": "!has(self.previousId) || previous.note != ''",
+    "Label.CreateLabel.@guard#0": "size(input.name) <= 20",
+    "Label.CreateLabel.@guard#1": "input.color in ['red', 'green']",
+    "Label.Recolor.@guard#0": "input.color in ['red', 'green']",
+    "Pool.Take.@guard#0": "input.n > 0",
+    "Pool.Take.@guard#1": "input.n <= self.free",
+    "Ticket.Remind.@guard#0": "has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4",
+    "Ticket.RemindLater.@guard#0": "input.minutes >= 1",
+    "Ticket.RemindLater.@guard#1": "input.minutes <= 1440",
+    "Ticket.RemindLater.@guard#2": "now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')",
+    "Lot.CreateLot.@guard#0": "input.norm >= 100",
+    "Lot.Ship.@guard#0": "enough",
+    "Meter.InstallMeter.@guard#0": "input.reading >= 0",
+    "Meter.Read.@guard#0": "input.delta >= 0",
+    "Meter.Read.@guard#1": "input.delta <= room",
+    "Meter.Report.@guard#0": "input.reading >= self.reading",
+    "Meter.Report.@guard#1": "size(input.marks) <= 3",
+    "Meter.Report.@guard#2": "!has(input.day) || input.day <= date(now)",
+    "Meter.ImportMeter.@guard#0": "input.takenAt <= now",
+    "Payment.Try.@guard#0": "!has(self.attempt)",
+    "Payment.Try.@guard#1": "input.amount > 0",
+    "Payment.Reject.@guard#0": "has(self.attempt)",
+    "Payment.Settle.@guard#0": "has(self.attempt)",
+    "Paper.AddPaper.@guard#0": "input.contentType in ['application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']",
+    "Paper.AddPaper.@guard#1": "input.size >= 1",
+    "Paper.AddPaper.@guard#2": "input.size <= 65536",
+    "Paper.AddPaper.@guard#3": "size(input.title) > 0",
+    "Paper.AddPaper.@guard#4": "!input.title.startsWith('черновик') || input.size <= 1024",
+    "Paper.ReplaceOriginal.@guard#0": "input.contentType in ['application/pdf']",
+    "Paper.ReplaceOriginal.@guard#1": "input.size >= 1",
+    "Paper.ReplaceOriginal.@guard#2": "input.size <= 65536",
+    "Payment.QuoteFee.@guard#0": "input.amount > 0",
+    "Payment.InstallmentOf.@guard#0": "input.months in [3, 6, 12]"
+  },
   "workCalendar": "WorkCalendar",
   "participant": "Staff",
   "commandSources": {
     "Review.FinishReview": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 166,
+        "line": 167,
         "column": 3
       },
       "branches": [],
       "effects": {
         "note": {
           "file": "tsp/main.tsp",
-          "line": 165,
+          "line": 166,
           "column": 3
         }
       }
@@ -6087,14 +6697,14 @@
     "Review.Rescore": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 172,
+        "line": 173,
         "column": 3
       },
       "branches": [],
       "effects": {
         "score": {
           "file": "tsp/main.tsp",
-          "line": 171,
+          "line": 172,
           "column": 3
         }
       }
@@ -6102,13 +6712,13 @@
     "WorkCalendar.PublishYear": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 211,
+        "line": 212,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 210,
+          "line": 211,
           "column": 3
         }
       ]
@@ -6116,13 +6726,13 @@
     "Staff.CreateStaff": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 252,
+        "line": 253,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 251,
+          "line": 252,
           "column": 3
         }
       ]
@@ -6130,13 +6740,13 @@
     "Board.CreateBoard": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 260,
+        "line": 261,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 259,
+          "line": 260,
           "column": 3
         }
       ]
@@ -6144,13 +6754,13 @@
     "Board.AddExpert": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 265,
+        "line": 266,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 264,
+          "line": 265,
           "column": 3
         }
       ]
@@ -6158,13 +6768,13 @@
     "Case.Open": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 312,
+        "line": 313,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 310,
+          "line": 311,
           "column": 3
         }
       ]
@@ -6172,14 +6782,14 @@
     "Case.AddTask": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 318,
+        "line": 319,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 317,
+          "line": 318,
           "column": 3
         }
       ]
@@ -6187,14 +6797,14 @@
     "Case.AddTaskTaken": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 325,
+        "line": 326,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 324,
+          "line": 325,
           "column": 3
         }
       ]
@@ -6202,18 +6812,18 @@
     "Case.Remark": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 331,
+        "line": 332,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 329,
+          "line": 330,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 330,
+          "line": 331,
           "column": 3
         }
       ]
@@ -6221,13 +6831,13 @@
     "Case.Close": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 337,
+        "line": 338,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 336,
+          "line": 337,
           "column": 3
         }
       ]
@@ -6235,13 +6845,13 @@
     "Case.Plan": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 346,
+        "line": 347,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 342,
+          "line": 343,
           "column": 3
         }
       ]
@@ -6249,19 +6859,19 @@
     "Case.Fork": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 354,
+        "line": 355,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 352,
+          "line": 353,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 353,
+          "line": 354,
           "column": 3
         }
       ]
@@ -6269,14 +6879,14 @@
     "Case.StartReview": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 361,
+        "line": 362,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 360,
+          "line": 361,
           "column": 3
         }
       ]
@@ -6284,13 +6894,13 @@
     "Case.RequestExtension": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 368,
+        "line": 369,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 367,
+          "line": 368,
           "column": 3
         }
       ]
@@ -6298,14 +6908,14 @@
     "Case.SetKind": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 376,
+        "line": 377,
         "column": 3
       },
       "branches": [],
       "effects": {
         "kind": {
           "file": "tsp/main.tsp",
-          "line": 375,
+          "line": 376,
           "column": 3
         }
       }
@@ -6313,14 +6923,14 @@
     "Case.SetChannels": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 384,
+        "line": 385,
         "column": 3
       },
       "branches": [],
       "effects": {
         "outChannels": {
           "file": "tsp/main.tsp",
-          "line": 383,
+          "line": 384,
           "column": 3
         }
       }
@@ -6328,25 +6938,25 @@
     "Case.Escalate": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 392,
+        "line": 393,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 390,
+          "line": 391,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 391,
+          "line": 392,
           "column": 3
         }
       ],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 389,
+          "line": 390,
           "column": 3
         }
       ]
@@ -6354,13 +6964,13 @@
     "Case.Split": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 401,
+        "line": 402,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 397,
+          "line": 398,
           "column": 3
         }
       ]
@@ -6368,19 +6978,19 @@
     "Case.Archive": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 411,
+        "line": 412,
         "column": 3
       },
       "branches": [],
       "effects": {
         "archivedAt": {
           "file": "tsp/main.tsp",
-          "line": 409,
+          "line": 410,
           "column": 3
         },
         "closedMinutes": {
           "file": "tsp/main.tsp",
-          "line": 410,
+          "line": 411,
           "column": 3
         }
       }
@@ -6388,14 +6998,14 @@
     "Case.SetDeadline": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 417,
+        "line": 418,
         "column": 3
       },
       "branches": [],
       "effects": {
         "deadlineAt": {
           "file": "tsp/main.tsp",
-          "line": 416,
+          "line": 417,
           "column": 3
         }
       }
@@ -6403,14 +7013,14 @@
     "Case.UpdateExtra": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 424,
+        "line": 425,
         "column": 3
       },
       "branches": [],
       "effects": {
         "extra": {
           "file": "tsp/main.tsp",
-          "line": 423,
+          "line": 424,
           "column": 3
         }
       }
@@ -6418,13 +7028,13 @@
     "Case.Retitle": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 430,
+        "line": 431,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 429,
+          "line": 430,
           "column": 3
         }
       ]
@@ -6432,14 +7042,14 @@
     "Case.TakeCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 436,
+        "line": 437,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 435,
+          "line": 436,
           "column": 3
         }
       }
@@ -6447,13 +7057,13 @@
     "Case.OpenWithTasks": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 444,
+        "line": 445,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 441,
+          "line": 442,
           "column": 3
         }
       ]
@@ -6461,13 +7071,13 @@
     "Case.PlanTasks": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 452,
+        "line": 453,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 450,
+          "line": 451,
           "column": 3
         }
       ]
@@ -6475,13 +7085,13 @@
     "Case.RepeatTasks": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 460,
+        "line": 461,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 458,
+          "line": 459,
           "column": 3
         }
       ]
@@ -6489,14 +7099,14 @@
     "Case.ReleaseCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 469,
+        "line": 470,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 468,
+          "line": 469,
           "column": 3
         }
       }
@@ -6504,13 +7114,13 @@
     "Case.AttachUnit": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 479,
+        "line": 480,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 478,
+          "line": 479,
           "column": 3
         }
       ]
@@ -6518,14 +7128,14 @@
     "Case.GiveCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 485,
+        "line": 486,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 484,
+          "line": 485,
           "column": 3
         }
       }
@@ -6533,14 +7143,14 @@
     "Task.Annotate": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 496,
+        "line": 497,
         "column": 3
       },
       "branches": [],
       "effects": {
         "note": {
           "file": "tsp/main.tsp",
-          "line": 495,
+          "line": 496,
           "column": 3
         }
       }
@@ -6548,7 +7158,7 @@
     "Task.Finish": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 502,
+        "line": 503,
         "column": 3
       },
       "branches": []
@@ -6556,26 +7166,26 @@
     "Task.Cancel": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 508,
+        "line": 509,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/main.tsp",
-        "line": 507,
+        "line": 508,
         "column": 3
       }
     },
     "Region.CreateRegion": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 542,
+        "line": 543,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 541,
+          "line": 542,
           "column": 3
         }
       ]
@@ -6583,13 +7193,13 @@
     "Period.OpenPeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 550,
+        "line": 551,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 549,
+          "line": 550,
           "column": 3
         }
       ]
@@ -6597,13 +7207,13 @@
     "Period.RenamePeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 556,
+        "line": 557,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 555,
+          "line": 556,
           "column": 3
         }
       ]
@@ -6611,13 +7221,13 @@
     "Unit.CreateUnit": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 573,
+        "line": 574,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 571,
+          "line": 572,
           "column": 3
         }
       ]
@@ -7075,215 +7685,66 @@
         "column": 3
       },
       "branches": []
+    },
+    "Paper.AddPaper": {
+      "declaration": {
+        "file": "tsp/paper.tsp",
+        "line": 66,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/paper.tsp",
+          "line": 57,
+          "column": 3
+        }
+      ]
+    },
+    "Paper.ReplaceOriginal": {
+      "declaration": {
+        "file": "tsp/paper.tsp",
+        "line": 84,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "original": {
+          "file": "tsp/paper.tsp",
+          "line": 80,
+          "column": 3
+        }
+      }
+    },
+    "Paper.AddCopy": {
+      "declaration": {
+        "file": "tsp/paper.tsp",
+        "line": 95,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "copies": {
+          "file": "tsp/paper.tsp",
+          "line": 91,
+          "column": 3
+        }
+      }
+    },
+    "Paper.SignPaper": {
+      "declaration": {
+        "file": "tsp/paper.tsp",
+        "line": 101,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "copies": {
+          "file": "tsp/paper.tsp",
+          "line": 100,
+          "column": 3
+        }
+      }
     }
-  },
-  "checkSources": {
-    "Case.Close.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 335,
-      "column": 3
-    },
-    "Case.RequestExtension.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 366,
-      "column": 3
-    },
-    "Case.SetKind.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 374,
-      "column": 3
-    },
-    "Case.SetChannels.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 382,
-      "column": 3
-    },
-    "Case.Archive.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 408,
-      "column": 3
-    },
-    "Case.UpdateExtra.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 422,
-      "column": 3
-    },
-    "Case.ReleaseCase.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 464,
-      "column": 3
-    },
-    "Case.AttachUnit.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 476,
-      "column": 3
-    },
-    "Task.Finish.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 500,
-      "column": 3
-    },
-    "Period.RenamePeriod.@guard#0": {
-      "file": "tsp/main.tsp",
-      "line": 554,
-      "column": 3
-    },
-    "Label.CreateLabel.@guard#0": {
-      "file": "tsp/label.tsp",
-      "line": 34,
-      "column": 28
-    },
-    "Label.CreateLabel.@guard#1": {
-      "file": "tsp/label.tsp",
-      "line": 34,
-      "column": 72
-    },
-    "Label.Recolor.@guard#0": {
-      "file": "tsp/label.tsp",
-      "line": 41,
-      "column": 11
-    },
-    "Pool.Take.@guard#0": {
-      "file": "tsp/sim.tsp",
-      "line": 49,
-      "column": 3
-    },
-    "Pool.Take.@guard#1": {
-      "file": "tsp/sim.tsp",
-      "line": 50,
-      "column": 3
-    },
-    "Ticket.Remind.@guard#0": {
-      "file": "tsp/hours.tsp",
-      "line": 61,
-      "column": 3
-    },
-    "Ticket.RemindLater.@guard#0": {
-      "file": "tsp/hours.tsp",
-      "line": 71,
-      "column": 15
-    },
-    "Ticket.RemindLater.@guard#1": {
-      "file": "tsp/hours.tsp",
-      "line": 71,
-      "column": 41
-    },
-    "Ticket.RemindLater.@guard#2": {
-      "file": "tsp/hours.tsp",
-      "line": 69,
-      "column": 3
-    },
-    "Lot.CreateLot.@guard#0": {
-      "file": "tsp/lot.tsp",
-      "line": 48,
-      "column": 28
-    },
-    "Lot.Ship.@guard#0": {
-      "file": "tsp/lot.tsp",
-      "line": 62,
-      "column": 3
-    },
-    "Meter.InstallMeter.@guard#0": {
-      "file": "tsp/meter.tsp",
-      "line": 57,
-      "column": 42
-    },
-    "Meter.Read.@guard#0": {
-      "file": "tsp/meter.tsp",
-      "line": 66,
-      "column": 16
-    },
-    "Meter.Read.@guard#1": {
-      "file": "tsp/meter.tsp",
-      "line": 62,
-      "column": 3
-    },
-    "Meter.Report.@guard#0": {
-      "file": "tsp/meter.tsp",
-      "line": 72,
-      "column": 3
-    },
-    "Meter.Report.@guard#1": {
-      "file": "tsp/meter.tsp",
-      "line": 73,
-      "column": 3
-    },
-    "Meter.Report.@guard#2": {
-      "file": "tsp/meter.tsp",
-      "line": 74,
-      "column": 3
-    },
-    "Meter.ImportMeter.@guard#0": {
-      "file": "tsp/meter.tsp",
-      "line": 84,
-      "column": 3
-    },
-    "Payment.Try.@guard#0": {
-      "file": "tsp/payment.tsp",
-      "line": 88,
-      "column": 3
-    },
-    "Payment.Try.@guard#1": {
-      "file": "tsp/payment.tsp",
-      "line": 89,
-      "column": 3
-    },
-    "Payment.Reject.@guard#0": {
-      "file": "tsp/payment.tsp",
-      "line": 117,
-      "column": 3
-    },
-    "Payment.Settle.@guard#0": {
-      "file": "tsp/payment.tsp",
-      "line": 128,
-      "column": 3
-    },
-    "Payment.QuoteFee.@guard#0": {
-      "file": "tsp/payment.tsp",
-      "line": 169,
-      "column": 3
-    },
-    "Payment.InstallmentOf.@guard#0": {
-      "file": "tsp/payment.tsp",
-      "line": 182,
-      "column": 3
-    }
-  },
-  "checkWritten": {
-    "Case.Close.@guard#0": "!has(self.previousId) || previous.status == 'Closed'",
-    "Case.RequestExtension.@guard#0": "has(self.deadlineAt) && date(now) <= addWorkDays(date(self.deadlineAt), -1)",
-    "Case.SetKind.@guard#0": "target.level >= kindRow.level",
-    "Case.SetChannels.@guard#0": "fieldsFilled(self, (has(self.unitId) ? ['unitId'] : []) + ['title'])",
-    "Case.Archive.@guard#0": "has(self.closedAt) && addDays(date(self.closedAt), 30) <= date(now)",
-    "Case.UpdateExtra.@guard#0": "extraValid(self.status, input.extra)",
-    "Case.ReleaseCase.@guard#0": "has(self.ownerId) && self.ownerId == actor.id",
-    "Case.AttachUnit.@guard#0": "added.status == 'Active'",
-    "Task.Finish.@guard#0": "kase.status == 'Open'",
-    "Period.RenamePeriod.@guard#0": "!has(self.previousId) || previous.note != ''",
-    "Label.CreateLabel.@guard#0": "size(input.name) <= 20",
-    "Label.CreateLabel.@guard#1": "input.color in ['red', 'green']",
-    "Label.Recolor.@guard#0": "input.color in ['red', 'green']",
-    "Pool.Take.@guard#0": "input.n > 0",
-    "Pool.Take.@guard#1": "input.n <= self.free",
-    "Ticket.Remind.@guard#0": "has(self.remindedAt) && workHoursBetween(self.remindedAt, now) >= 4",
-    "Ticket.RemindLater.@guard#0": "input.minutes >= 1",
-    "Ticket.RemindLater.@guard#1": "input.minutes <= 1440",
-    "Ticket.RemindLater.@guard#2": "now >= atTime(date(now), '07:00') && now < atTime(date(now), '22:00')",
-    "Lot.CreateLot.@guard#0": "input.norm >= 100",
-    "Lot.Ship.@guard#0": "enough",
-    "Meter.InstallMeter.@guard#0": "input.reading >= 0",
-    "Meter.Read.@guard#0": "input.delta >= 0",
-    "Meter.Read.@guard#1": "input.delta <= room",
-    "Meter.Report.@guard#0": "input.reading >= self.reading",
-    "Meter.Report.@guard#1": "size(input.marks) <= 3",
-    "Meter.Report.@guard#2": "!has(input.day) || input.day <= date(now)",
-    "Meter.ImportMeter.@guard#0": "input.takenAt <= now",
-    "Payment.Try.@guard#0": "!has(self.attempt)",
-    "Payment.Try.@guard#1": "input.amount > 0",
-    "Payment.Reject.@guard#0": "has(self.attempt)",
-    "Payment.Settle.@guard#0": "has(self.attempt)",
-    "Payment.QuoteFee.@guard#0": "input.amount > 0",
-    "Payment.InstallmentOf.@guard#0": "input.months in [3, 6, 12]"
   },
   "rules": {
     "extraValid": {
@@ -7445,6 +7906,10 @@
     "Fee": "Комиссия: ставка в сотых процента и сумма.",
     "BankReply": "Ответ банка — появляется после попытки.",
     "AttemptLine": "Строка истории: вложенная структура есть всегда, ответ — если был.",
+    "PaperStatus": "Файлы (File,",
+    "File": "Файл: сведения о нём. Содержимое — в хранилище (resources в profile.yaml), ссылок на скачивание в записи и событиях нет. В записи — сам File или своя модель с ним: model VisitFile { ...File; addedAt: utcDateTime; }. Убранный из записи файл сервис удаляет из хранилища, если его не держит срок хранения. Файл принадлежит одной записи.",
+    "File.size": "В байтах.",
+    "PaperCopy.size": "В байтах.",
     "DictCaseKind": "Виды заявок — системный справочник.",
     "DictChannel": "Каналы связи с заявителем.",
     "Case.OpenWithTasks": "Заявка сразу с подзадачами: по одной на строку списка, в той же транзакции (createsEach у фабрики; без маршрута).",
@@ -7455,6 +7920,10 @@
     "Pool.Load": "Привезли вагоны — свободного больше; поле wagons параметр не трогает.",
     "Deal.CreateDeal": "Сделка берёт из обоих складов меньшее из свободного — по состоянию до сделки.",
     "Deal.Touch": "Обычная команда: id сделки — в необязательный параметр вызванной.",
+    "Paper.AddPaper.size": "В байтах.",
+    "Paper.ReplaceOriginal.size": "В байтах.",
+    "Paper.AddCopy": "Копию делает сам сервис: файл кладёт и привязывает impl/.",
+    "Paper.AddCopy.size": "В байтах.",
     "ReviewStatsRow": "L-74: строка сводки проверок — по статусу.",
     "TaskDue": "Подзадача заявки.",
     "CaseOwnerRow": "L-74: строка сводки заявок — вид и месяц архива.0.17: заявка и её ответственный (проекция через связь).",
@@ -7549,6 +8018,16 @@
     "Attempt.attemptId": "идентификатор",
     "Attempt.amount": "сумма, коп.",
     "Fee.amount": "сумма, коп.",
+    "Paper": "Документ",
+    "File": "файл",
+    "File.fileId": "файл",
+    "File.fileName": "имя файла",
+    "File.contentType": "вид",
+    "File.size": "размер",
+    "PaperCopy.fileId": "файл",
+    "PaperCopy.fileName": "имя файла",
+    "PaperCopy.contentType": "вид",
+    "PaperCopy.size": "размер",
     "DictCaseKind.isExternal": "внешний контроль",
     "DictCaseKind.id": "код",
     "DictCaseKind.status": "действует",
@@ -7569,6 +8048,18 @@
     "DictChannel.validTo": "действует по",
     "DictChannelStatus.Active": "действует",
     "DictChannelStatus.Inactive": "не действует",
+    "Paper.AddPaper.fileId": "файл",
+    "Paper.AddPaper.fileName": "имя файла",
+    "Paper.AddPaper.contentType": "вид",
+    "Paper.AddPaper.size": "размер",
+    "Paper.ReplaceOriginal.fileId": "файл",
+    "Paper.ReplaceOriginal.fileName": "имя файла",
+    "Paper.ReplaceOriginal.contentType": "вид",
+    "Paper.ReplaceOriginal.size": "размер",
+    "Paper.AddCopy.fileId": "файл",
+    "Paper.AddCopy.fileName": "имя файла",
+    "Paper.AddCopy.contentType": "вид",
+    "Paper.AddCopy.size": "размер",
     "FeeQuote.fee": "комиссия, коп.",
     "FeeQuote.total": "к оплате, коп.",
     "Installment.monthly": "платёж в месяц, коп.",
@@ -7579,6 +8070,10 @@
     "DictCaseKind.UpdateDictCaseKind": "Исправить значение",
     "DictCaseKind.SetDictCaseKindActive": "Действует / не действует",
     "DictChannel.UpdateDictChannel": "Исправить значение",
-    "DictChannel.SetDictChannelActive": "Используется / не используется"
+    "DictChannel.SetDictChannelActive": "Используется / не используется",
+    "DraftTooLarge": "Черновик — не больше килобайта",
+    "FileTypeNotAllowed": "Файлы такого вида не принимаются",
+    "FileEmpty": "Файл пустой",
+    "FileTooLarge": "Файл больше допустимого"
   }
 }

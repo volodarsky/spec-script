@@ -292,7 +292,6 @@ export const fieldLabels: Readonly<Record<string, string>> = {
   "PriceItem.title": "название",
   "PriceItem.validFrom": "действует с",
   "PriceItem.validTo": "действует по",
-  "RemoveFileBody.fileId": "файл",
   "RevenueRow.billed": "выставлено, коп.",
   "RevenueRow.collected": "оплачено, коп.",
   "RevenueRow.invoices": "счетов",

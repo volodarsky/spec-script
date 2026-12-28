@@ -82,7 +82,7 @@ func (s *Store) Do(ctx context.Context, fn func(domain.Store) error) error {
 func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {
 	defer specrt.Recover(&err) // сбой выдачи id, прерванное вычисление в коде impl/
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		return fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}, ids: map[string][]string{}})
+		return fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}, files: map[any][]string{}, ids: map[string][]string{}})
 	})
 }
 
@@ -91,10 +91,11 @@ func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error)
 // rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.
 // ids — id, уже взятые из базы для следующих записей (IDs.NewIn).
 type txStore struct {
-	tx   pgx.Tx
-	seen map[string]any
-	rows map[any][][]string
-	ids  map[string][]string
+	tx    pgx.Tx
+	seen  map[string]any
+	rows  map[any][][]string
+	files map[any][]string // номера файлов записи при чтении: Save отвязывает убранные
+	ids   map[string][]string
 }
 
 // Tx — транзакция команды: свои таблицы impl/ меняются вместе с записями модели, откат — общий. Берётся в обёртке
@@ -143,6 +144,8 @@ func (t *txStore) Lots() domain.LotRepo { return lotRepo{t} }
 func (t *txStore) Meters() domain.MeterRepo { return meterRepo{t} }
 
 func (t *txStore) Payments() domain.PaymentRepo { return paymentRepo{t} }
+
+func (t *txStore) Papers() domain.PaperRepo { return paperRepo{t} }
 
 func (t *txStore) DictChannels() domain.DictChannelRepo { return dictChannelRepo{t} }
 
@@ -206,6 +209,8 @@ func pgErr(err error) error {
 	case "meter_pkey":
 		return specrt.ErrAlreadyExists
 	case "payment_pkey":
+		return specrt.ErrAlreadyExists
+	case "paper_pkey":
 		return specrt.ErrAlreadyExists
 	case "dict_case_kind_pkey":
 		return specrt.ErrAlreadyExists

@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 
+	"specdev/specscript/filert"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain"
 )
@@ -25,16 +26,6 @@ func visitFileView(x domain.VisitFile) VisitFileView {
 		ContentType: x.ContentType,
 		Size:        x.Size,
 		AddedAt:     x.AddedAt,
-	}
-}
-
-type RemoveFileBodyView struct {
-	FileID string `json:"fileId"`
-}
-
-func removeFileBodyView(x domain.RemoveFileBody) RemoveFileBodyView {
-	return RemoveFileBodyView{
-		FileID: x.FileID,
 	}
 }
 
@@ -151,6 +142,18 @@ func (r VaccinateRequest) input() (in domain.VaccinateInput, err error) {
 	return in, nil
 }
 
+// RemoveFileRequest — тело POST /visits/{id}/remove-file.
+type RemoveFileRequest struct {
+	FileID *string `json:"fileId"`
+}
+
+func (r RemoveFileRequest) input() (in domain.RemoveFileInput, err error) {
+	if in.FileID, err = specrt.Required("fileId", r.FileID); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
 // CompleteRequest — тело POST /visits/{id}/complete.
 type CompleteRequest struct {
 }
@@ -181,12 +184,6 @@ func viewVisitWithFileInput(q *specrt.QueryParams) (in domain.VisitWithFileInput
 		return in, err
 	}
 	return in, q.Done()
-}
-
-// WriteVisit — ответ обработчика impl/ (@httpImpl с телом) после команды: Visit по id — 200, версия в ETag, allowed;
-// ошибка чтения — ответ с ошибкой. Как у сгенерированных маршрутов.
-func WriteVisit(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, id string) {
-	writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
 }
 
 // writeVisit — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
@@ -462,6 +459,39 @@ func cmdVaccinate(svc *domain.Service, c config) http.HandlerFunc {
 	}
 }
 
+// cmdRemoveFile: POST /visits/{id}/remove-file -> RemoveFile.
+func cmdRemoveFile(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleVet)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req RemoveFileRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.RemoveFile(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+	}
+}
+
 // cmdComplete: POST /visits/{id}/complete -> Complete.
 func cmdComplete(svc *domain.Service, c config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -498,5 +528,67 @@ func cmdComplete(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+	}
+}
+
+// cmdAttachFile: POST /visits/{id}/attach-file -> AttachFile с файлом (multipart/form-data: file).
+func cmdAttachFile(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleVet)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		var in domain.AttachFileInput
+		_, err = c.attach(r, actor, fileRequest{command: "AttachFile", purpose: "visits/" + id + "/attach-file", id: id, max: 20971520, types: map[string]string{"application/pdf": "", "image/jpeg": "", "image/png": ""},
+			input: func(data []byte) (err error) {
+				if len(data) > 0 {
+					return specrt.Invalid("input", "unknownParam")
+				}
+				return nil
+			},
+			run: func(ctx context.Context, u filert.Upload, within func(context.Context, domain.Store, *specrt.Outcome) error) (specrt.Outcome, error) {
+				in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
+				return svc.AttachFile(svc.WithinCommand(ctx, within), actor, id, in, opts...)
+			}})
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+	}
+}
+
+// fileVisit: GET /visits/{id}/files/{file} — кому файл открыть, решает представление VisitWithFile; нет права, записи или файла — 404.
+func fileVisit(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleOwner, domain.RoleReceptionist, domain.RoleVet, domain.RoleNurse, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id, file := r.PathValue("id"), r.PathValue("file")
+		ctx, cancel := c.brief(r.Context())
+		defer cancel()
+		xs, err := svc.VisitWithFile(ctx, actor, domain.VisitWithFileInput{VisitID: id, FileID: file})
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var has []string
+		for _, x := range xs {
+			if x.ID == id {
+				has = x.FileIDs()
+			}
+		}
+		if err := c.sendFile(w, r, id, file, has); err != nil {
+			specrt.WriteError(w, err)
+		}
 	}
 }

@@ -52,7 +52,7 @@ test('опись страниц: id, явные якоря, заголовки, 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
   // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец); 1.94: + 22 (файлы к приёму)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 324, 14], ['tools/lab', 'lab', 247, 2]] as const) {
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 324, 14], ['tools/lab', 'lab', 267, 4]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -72,6 +72,8 @@ test('книга: главы, разделы и страницы в авторс
       'sc-with-tasks-ok', 'sc-with-tasks-none', 'sc-plan-tasks-ok', 'sc-plan-tasks-closed', 'sc-repeat-tasks-ok', 'sc-repeat-tasks-closed',
       // расчёт impl/ (@externalRule с результатом-моделью, 1.64)
       'sc-payment-installment', 'sc-payment-installment-months', 'sc-payment-installment-done', 'sc-payment-installment-steps',
+      // документ с файлом (File, @file, 1.97)
+      'ch-paper', 'ch-paper-paper', 'sc-paper-add', 'sc-paper-add-draft', 'sc-paper-add-draft-large', 'sc-paper-add-empty', 'sc-paper-add-large', 'sc-paper-add-least', 'sc-paper-replace-least', 'sc-paper-add-type', 'sc-paper-add-untitled', 'sc-paper-copy', 'sc-paper-copy-signed', 'sc-paper-read', 'sc-paper-read-other', 'sc-paper-replace', 'sc-paper-replace-empty', 'sc-paper-replace-large', 'sc-paper-replace-signed', 'sc-paper-replace-type', 'sc-paper-sign', 'sc-paper-sign-twice',
       // приём сообщений Kafka (1.45)
       'sc-meter-import',
       'sc-meter-import-basic',

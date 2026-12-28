@@ -6,6 +6,7 @@ import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Pair } from 'y
 import { withInputs, type Scope, type T } from './cel-go.ts';
 import { elementScope, commandScopes, eventFieldType, itemScope, notifyScope, recordScope, viewScopes } from './expr-scope.ts';
 import { createEditorCel, type CelContext, type Option } from './editor-cel.ts';
+import { FILE_PARAMS } from './files.ts';
 import { paramField } from './scenario-ids.ts';
 
 export type Occurrence = { file: string; symbol: string; start: number; end: number; decl?: true };
@@ -483,7 +484,16 @@ export function createIndexer(ir0: any, sources: Sources) {
     declaration(symbol: string): Occurrence[] {
       const all = this.all(), of = (s: string) => all.filter(o => o.decl && o.symbol === s), found = of(symbol);
       if (found.length || !/^(type|member|op|param|rel):/.test(symbol)) return found;
-      const owner = symbol.slice(symbol.indexOf(':') + 1).split('.')[0];
+      const [owner, op, name] = symbol.slice(symbol.indexOf(':') + 1).split('.');
+      // поля встроенной модели File: у записи — модель, в которую она вложена, у команды — параметр с файлом
+      if (symbol.startsWith('member:') && (FILE_PARAMS as readonly string[]).includes(op) && of(`type:${owner}`).length) return of(`type:${owner}`);
+      if (owner === 'File' && symbol.startsWith('member:')) {   // сам тип — в языке: поля модели, которые его хранят
+        const holds = (fields: any, x: string) => (fields?.[x]?.of ?? fields?.[x])?.model === 'File';
+        return all.filter(o => { const [, m, f] = /^member:([^.]+)\.(.+)$/.exec(o.symbol) ?? []; return o.decl && f && (holds(ir.aggregates[m]?.fields, f) || holds(ir.types[m], f)); });
+      }
+      const c = symbol.startsWith('param:') ? ir.aggregates[owner]?.commands?.[op] : undefined;
+      const file = c?.params.fileId?.file && (FILE_PARAMS as readonly string[]).includes(name) ? all.filter(o => o.decl && o.symbol.startsWith(`param:${owner}.${op}.`) && !c.params[o.symbol.split('.')[2]]) : [];
+      if (file.length) return file;
       const an = aggregate(owner) ? owner : Object.keys(ir.aggregates).find(x => ir.aggregates[x].fields?.[ir.aggregates[x].stateField]?.enum === owner);
       return of(`type:${an}`).concat(an && aggregate(an).dictionary?.enum ? of(`type:${aggregate(an).dictionary.enum}`) : []).slice(0, 1);
     },

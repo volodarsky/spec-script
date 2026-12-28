@@ -122,7 +122,7 @@ const describe = (key: string, fallback = '') => {
 };
 const actorsText = (c: any) => {
   const who = c.actors.map((a: string) => L(`Actor.${a}`, a === SYSTEM ? 'система' : a)).join(', ');
-  return who + (c.timer ? ' (по таймеру)' : '') + (c.internal ? ' (только из других команд)' : '') + (c.httpImpl ? ' (HTTP — обработчик в impl/)' : '');
+  return who + (c.timer ? ' (по таймеру)' : '') + (c.internal ? ' (только из других команд)' : '') + (c.httpImpl ? ' (HTTP — обработчик в impl/)' : '') + (c.file ? ' (вместе с файлом)' : '');
 };
 
 // «Параметры» команды или представления: тип, нормализация и ограничения ввода — рядом с параметром

@@ -3,6 +3,7 @@ package specrt
 // HTTP: разбор запроса, участник, ошибки -> коды ответа. От модели не зависит.
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -85,6 +86,11 @@ func DecodeJSON(r *http.Request, dst any) error {
 		return Invalid("", "jsonTrailing")
 	}
 	return nil
+}
+
+// DecodeBytes — как DecodeJSON, но данные уже прочитаны (поле формы рядом с файлом); пусто — нет ни одного поля.
+func DecodeBytes(data []byte, dst any) error {
+	return DecodeJSON(&http.Request{Body: io.NopCloser(bytes.NewReader(data))}, dst)
 }
 
 // ErrUnauthenticated — в запросе нет участника или он неизвестен.

@@ -24,19 +24,8 @@ model Prescription {
 /** Файл к приёму: анализ, снимок. Содержимое — в хранилище файлов, здесь — сведения о нём. */
 @label("Файл")
 model VisitFile {
-  @label("файл") fileId: string;
-  @label("имя файла") fileName: string;
-  @label("вид") contentType: string;
-
-  /** В байтах. */
-  @label("размер") size: int64;
-
+  ...File;
   @label("приложен") addedAt: utcDateTime;
-}
-
-/** Что присылает экран, чтобы убрать файл. */
-model RemoveFileBody {
-  @label("файл") fileId: string;
 }
 
 /**
@@ -236,7 +225,6 @@ interface VisitCommands {
   @by(Actor.Vet)
   @from(VisitStatus.InProgress)
   @keepStatus
-  @httpImpl
   @guard("clinicVet", NotClinicVet)
   @guard("!self.files.exists(f, f.fileId == input.fileId)", FileAlreadyAttached)
   @guard("size(self.files) < 10", TooManyFiles)
@@ -245,17 +233,13 @@ interface VisitCommands {
     "self.files + [{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size, 'addedAt': now}]"
   )
   AttachFile(
-    @label("файл") fileId: string,
-    @label("имя файла") fileName: string,
-
-    @label("вид")
-    @oneOf(#["application/pdf", "image/jpeg", "image/png"], FileTypeNotAllowed)
-    contentType: string,
-
-    @label("размер")
-    @atLeast(1, FileEmpty)
-    @atMost(20971520, FileTooLarge)
-    size: int64,
+    @file(#{
+      resource: "files",
+      max: "20MB",
+      types: #["application/pdf", "image/jpeg", "image/png"],
+      open: "VisitWithFile",
+    })
+    file: File,
   ): void;
 
   /** Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале. */
@@ -263,7 +247,6 @@ interface VisitCommands {
   @by(Actor.Vet)
   @from(VisitStatus.InProgress)
   @keepStatus
-  @httpImpl(RemoveFileBody)
   @guard("clinicVet", NotClinicVet)
   @guard("self.files.exists(f, f.fileId == input.fileId)", FileNotAttached)
   @effect("files", "self.files.filter(f, f.fileId != input.fileId)")

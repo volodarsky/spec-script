@@ -110,6 +110,12 @@ func TestGetLocks(t *testing.T) {
 			f.PutPayment(x)
 			return x.ID
 		}, func(st domain.Store, id string) error { _, err := st.Payments().Get(ctx, id); return err }},
+		{"Paper", "paper", func() string {
+			x := domain.SamplePaper(domain.PaperStatusDraft)
+			x.ID = "903"
+			f.PutPaper(x)
+			return x.ID
+		}, func(st domain.Store, id string) error { _, err := st.Papers().Get(ctx, id); return err }},
 		{"DictCaseKind", "dict_case_kind", func() string {
 			x := domain.SampleDictCaseKind(domain.DictCaseKindStatusActive)
 			f.PutDictCaseKind(x)

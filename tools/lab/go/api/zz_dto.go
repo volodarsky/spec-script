@@ -83,6 +83,22 @@ func attemptLineView(x domain.AttemptLine) AttemptLineView {
 	}
 }
 
+type FileView struct {
+	FileID      string `json:"fileId"`
+	FileName    string `json:"fileName"`
+	ContentType string `json:"contentType"`
+	Size        int64  `json:"size"`
+}
+
+func fileView(x domain.File) FileView {
+	return FileView{
+		FileID:      x.FileID,
+		FileName:    x.FileName,
+		ContentType: x.ContentType,
+		Size:        x.Size,
+	}
+}
+
 type FeeQuoteView struct {
 	PaymentID string    `json:"paymentId"`
 	Fee       int64     `json:"fee"`
@@ -176,6 +192,8 @@ func View(x any) any {
 		return meterView(v)
 	case *domain.Payment:
 		return paymentView(v)
+	case *domain.Paper:
+		return paperView(v)
 	case *domain.DictCaseKind:
 		return dictCaseKindView(v)
 	case *domain.DictChannel:
@@ -188,6 +206,10 @@ func View(x any) any {
 		return bankReplyView(v)
 	case domain.AttemptLine:
 		return attemptLineView(v)
+	case domain.File:
+		return fileView(v)
+	case domain.PaperCopy:
+		return paperCopyView(v)
 	case domain.PlannedTask:
 		return plannedTaskView(v)
 	case domain.ReviewStatsRow:

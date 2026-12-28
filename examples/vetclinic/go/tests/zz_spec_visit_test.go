@@ -996,10 +996,17 @@ func TestScenario_visit_remove_file(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
-	_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/remove-file", `{"fileId":"f1"}`, func() error {
+		_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
 	h.allowedAgrees("RemoveFile", allowed, err, false)
 	h.ok(err)
 	h.journaled("RemoveFile", "ok", "1001", "Vet")
+	if h.api != nil {
+		x := h.st.Visit(visit.ID)
+		h.answered(x, x.Version, 200)
+	}
 	h.expect(h.st.Visit(visit.ID), `{"files":[{"fileId":"f2","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
 	h.view(h.st.Visit(visit.ID), `{"files":[{"fileId":"f2","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
 	h.events()
@@ -1028,7 +1035,10 @@ func TestScenario_visit_remove_file_absent(t *testing.T) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
 	before := h.frozen()
-	_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/remove-file", `{"fileId":"f2"}`, func() error {
+		_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
 	h.allowedAgrees("RemoveFile", allowed, err, false)
 	h.isErr(err, domain.ErrFileNotAttached)
 	h.untouched(before)
@@ -1058,7 +1068,10 @@ func TestScenario_visit_remove_file_other_clinic(t *testing.T) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, visit)
 	})
 	before := h.frozen()
-	_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, visit.ID, in)
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1002"}, "/visits/"+visit.ID+"/remove-file", `{"fileId":"f1"}`, func() error {
+		_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, visit.ID, in)
+		return err
+	})
 	h.allowedAgrees("RemoveFile", allowed, err, false)
 	h.isErr(err, domain.ErrNotClinicVet)
 	h.untouched(before)
@@ -1088,7 +1101,10 @@ func TestScenario_visit_remove_file_completed(t *testing.T) {
 		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
 	})
 	before := h.frozen()
-	_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/remove-file", `{"fileId":"f1"}`, func() error {
+		_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
 	h.allowedAgrees("RemoveFile", allowed, err, true)
 	h.isErr(err, domain.ErrVisitClosed)
 	h.untouched(before)

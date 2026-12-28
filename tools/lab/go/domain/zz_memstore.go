@@ -33,6 +33,7 @@ type memData struct {
 	Lots          map[string]*Lot
 	Meters        map[string]*Meter
 	Payments      map[string]*Payment
+	Papers        map[string]*Paper
 	DictCaseKinds map[string]*DictCaseKind
 	DictChannels  map[string]*DictChannel
 	Events_       []specrt.Event
@@ -47,7 +48,7 @@ type MemStore struct{ d memData }
 
 // NewMemStore создаёт хранилище в памяти для тестов и прототипов.
 func NewMemStore() *MemStore {
-	m := &MemStore{d: memData{CaseTypes: map[string]*CaseType{}, Units: map[string]*Unit{}, Staffs: map[string]*Staff{}, Boards: map[string]*Board{}, Reviews: map[string]*Review{}, Tasks: map[string]*Task{}, Cases: map[string]*Case{}, WorkCalendars: map[string]*WorkCalendar{}, Links: map[string]*Link{}, Regions: map[string]*Region{}, Periods: map[string]*Period{}, Probes: map[string]*Probe{}, Labels: map[string]*Label{}, Pools: map[string]*Pool{}, DealExtras: map[string]*DealExtra{}, Deals: map[string]*Deal{}, Tickets: map[string]*Ticket{}, Lots: map[string]*Lot{}, Meters: map[string]*Meter{}, Payments: map[string]*Payment{}, DictCaseKinds: map[string]*DictCaseKind{}, DictChannels: map[string]*DictChannel{}}}
+	m := &MemStore{d: memData{CaseTypes: map[string]*CaseType{}, Units: map[string]*Unit{}, Staffs: map[string]*Staff{}, Boards: map[string]*Board{}, Reviews: map[string]*Review{}, Tasks: map[string]*Task{}, Cases: map[string]*Case{}, WorkCalendars: map[string]*WorkCalendar{}, Links: map[string]*Link{}, Regions: map[string]*Region{}, Periods: map[string]*Period{}, Probes: map[string]*Probe{}, Labels: map[string]*Label{}, Pools: map[string]*Pool{}, DealExtras: map[string]*DealExtra{}, Deals: map[string]*Deal{}, Tickets: map[string]*Ticket{}, Lots: map[string]*Lot{}, Meters: map[string]*Meter{}, Payments: map[string]*Payment{}, Papers: map[string]*Paper{}, DictCaseKinds: map[string]*DictCaseKind{}, DictChannels: map[string]*DictChannel{}}}
 	m.d.DictCaseKinds["Complaint"] = &DictCaseKind{ID: "Complaint", Status: DictCaseKindStatusActive, Title: "Жалоба", SortOrder: 1, IsExternal: true, Level: 2}
 	m.d.DictCaseKinds["Request"] = &DictCaseKind{ID: "Request", Status: DictCaseKindStatusActive, Title: "Запрос", SortOrder: 2, IsExternal: false, Level: 1}
 	m.d.DictChannels["Mail"] = &DictChannel{ID: "Mail", Status: DictChannelStatusActive, Title: "Почта", SortOrder: 1}
@@ -1170,6 +1171,23 @@ func (m *MemStore) PutPayment(x *Payment) { m.d.Payments[x.ID] = specrt.Clone(x)
 // Payment возвращает запись по id для проверки результата в тестах.
 func (m *MemStore) Payment(id string) *Payment { return m.d.Payments[id] }
 
+type memPaperRepo struct{ memRows[Paper] }
+
+func (t *memTx) Papers() PaperRepo {
+	return memPaperRepo{memRows[Paper]{
+		rows:     t.d.Papers,
+		seen:     t.seen,
+		prefix:   "Paper:",
+		identity: func(x *Paper) (string, *int64) { return x.ID, &x.Version },
+	}}
+}
+
+// PutPaper кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutPaper(x *Paper) { m.d.Papers[x.ID] = specrt.Clone(x) }
+
+// Paper возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) Paper(id string) *Paper { return m.d.Papers[id] }
+
 type memDictCaseKindRepo struct{ memRows[DictCaseKind] }
 
 func (t *memTx) DictCaseKinds() DictCaseKindRepo {
@@ -1257,6 +1275,8 @@ func (m *MemStore) IDs(aggregate string) []string {
 		return slices.Sorted(maps.Keys(m.d.Meters))
 	case "Payment":
 		return slices.Sorted(maps.Keys(m.d.Payments))
+	case "Paper":
+		return slices.Sorted(maps.Keys(m.d.Papers))
 	case "DictCaseKind":
 		return slices.Sorted(maps.Keys(m.d.DictCaseKinds))
 	case "DictChannel":

@@ -17,6 +17,7 @@ import { buildRel, loadProfile, migrationsOf, projectOf, RUNTIME, keyOf, stubPla
 const MOD = projectOf().module;
 import { goPlural } from './cel-go.ts';
 import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, flagRd, notesTable, sqlName, sqlType, qid } from './ddl.ts';
+import { filePlan } from './files.ts';
 import { sqlFilter, sqlCondition, type SqlKeys } from './sql-filter.ts';
 import { goType, failingParts } from './go-ctx.ts';
 import { splitByAggregate } from './go-split.ts';
@@ -36,6 +37,7 @@ const rel = buildRel(ir, profile);
 // очистка — после проверки профиля: при ошибке прежний go/pg/ остаётся
 if (existsSync(DIR)) for (const f of readdirSync(DIR)) if (f.startsWith('zz_')) rmSync(`${DIR}/${f}`);
 useRel(rel);
+const FILES = filePlan(ir, profile)?.aggregates ?? [];   // записи с файлами: убранный файл отвязывается в той же транзакции
 const V = versionColumn();   // колонка версии строки (storage.versionColumn)
 const TOUCH = rel.audit ? ', updated_at = now()' : '';   // storage.audit: изменение строки — в той же транзакции
 writeFileSync('out/model.rel.json', JSON.stringify({ _comment: 'Сгенерировано из out/model.ir.json + profile.yaml. Не редактировать.', ...rel }, null, 2) + '\n');
@@ -547,6 +549,7 @@ let st = `package pg\n\n` +
   `\t"github.com/jackc/pgx/v5/pgconn"\n` +
   `\t"github.com/jackc/pgx/v5/pgxpool"\n\n` +
   `\t"${MOD}/domain"\n` +
+  (FILES.length ? `\t"${RUNTIME}/filert"\n` : '') +
   `\t"${RUNTIME}/pgrt"\n` +
   `\t"${RUNTIME}/specrt"\n` +
   `)\n\n`;
@@ -599,10 +602,10 @@ st += `// Do — транзакция; взаимная блокировка и�
   `\t\tif attempt >= specrt.RetryAttempts || !specrt.Retryable(err) {\n\t\t\treturn err\n\t\t}\n\t\tif err := specrt.RetryPause(ctx); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n}\n\n`;
 st += `func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {\n` +
   `\tdefer specrt.Recover(&err) // ${KEYS ? 'сбой выдачи id, ' : ''}прерванное вычисление в коде impl/\n\treturn pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n` +
-  `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}${KEYS ? ', ids: map[string][]string{}' : ''}})\n` +
+  `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}${FILES.length ? ', files: map[any][]string{}' : ''}${KEYS ? ', ids: map[string][]string{}' : ''}})\n` +
   `\t})\n` +
   `}\n\n`;
-st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.${KEYS ? '\n// ids — id, уже взятые из базы для следующих записей (IDs.NewIn).' : ''}\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n${KEYS ? '\tids  map[string][]string\n' : ''}}\n\n`;
+st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.${KEYS ? '\n// ids — id, уже взятые из базы для следующих записей (IDs.NewIn).' : ''}\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n${FILES.length ? '\tfiles map[any][]string // номера файлов записи при чтении: Save отвязывает убранные\n' : ''}${KEYS ? '\tids  map[string][]string\n' : ''}}\n\n`;
 st += `// Tx — транзакция команды: свои таблицы impl/ меняются вместе с записями модели, откат — общий. Берётся в обёртке\n// UnitOfWork; сеть под ней не зовут: транзакция может повториться. nil — хранилище не Postgres.\n` +
   `func Tx(st domain.Store) pgx.Tx {\n\tif t, ok := st.(*txStore); ok {\n\t\treturn t.tx\n\t}\n\treturn nil\n}\n\n`;
 st += `func (t *txStore) Outbox() domain.Outbox { return outbox{t.tx} }\n\n`;
@@ -656,8 +659,9 @@ for (const t of roots) {
   const views = Object.entries<any>(ir.aggregates[A].views ?? {});
   const backs = [...new Set(Object.values<any>(ir.aggregates).flatMap((a: any) => Object.values<any>(a.hasMany ?? {}).filter(h => h.aggregate === A).map(h => h.field as string)))].sort();
   // строка заперта: до Save список в базе не изменится. Номера с разрывом — список пишется заново
-  const remember = lists.length ? `\tif lock${lists.map(l => ` && (len(${listVar(l)}) == 0 || int(${listVar(l)}[len(${listVar(l)})-1].Pos) == len(${listVar(l)})-1)`).join('')} {\n` +
+  const kept = lists.length ? `\tif lock${lists.map(l => ` && (len(${listVar(l)}) == 0 || int(${listVar(l)}[len(${listVar(l)})-1].Pos) == len(${listVar(l)})-1)`).join('')} {\n` +
     `\t\t_, ${lists.map(listVar).join(', ')} := ${lowerFirst(A)}ToRows(out)\n\t\tr.t.rows[out] = [][]string{${lists.map(l => `specrt.RowKeys(${listVar(l)})`).join(', ')}}\n\t}\n` : '';
+  const remember = kept + (FILES.includes(A) ? `\tif lock {\n\t\tr.t.files[out] = out.FileIDs()\n\t}\n` : '');
   st += mt || remember ? `\tout := ${lowerFirst(A)}FromRows(x${lists.map(l => ', ' + listVar(l)).join('')})\n` + (mt ? '' : `${remember}\treturn out, nil\n}\n\n`) : '';
   st += mt ?
     `\tif err := r.loadMembers(ctx, id, out); err != nil {\n` +
@@ -755,6 +759,7 @@ for (const t of roots) {
       `\t\tif _, err := r.t.tx.Exec(ctx, ${q(`DELETE FROM ${l.name} WHERE ${l.parentColumn} = ${parentWr(l, 1)} AND pos >= $2`)}, x.ID, keep); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\t${v} = ${v}[keep:]\n`;
   });
   if (lists.length) st += `\tr.t.rows[x] = now\n`;
+  if (FILES.includes(A)) st += `\tfiles := x.FileIDs()\n\tif err := filert.ReleaseGone(ctx, r.t.tx, x.ID, r.t.files[x], files); err != nil {\n\t\treturn err\n\t}\n\tr.t.files[x] = files\n`;
   st += `\treturn insert${A}Lists(ctx, r.t.tx${lists.map(l => ', ' + listVar(l)).join('')})\n}\n\n`;
   // Create
   st += `func (r ${R}) Create(ctx context.Context, x *domain.${A}) error {\n\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;
@@ -1012,6 +1017,7 @@ let fx = `package pg\n\n` +
   `\t"github.com/jackc/pgx/v5"\n` +
   `\t"github.com/jackc/pgx/v5/pgxpool"\n\n` +
   `\t"${MOD}/domain"\n` +
+  (FILES.length ? `\t"${RUNTIME}/filert"\n` : '') +
   `\t"${RUNTIME}/specrt"\n` +
   `)\n\n`;
 fx += `//go:embed zz_schema.sql\nvar Schema string\n\n`;
@@ -1048,13 +1054,14 @@ fx += `// ForTest пересоздаёт схему при первом подк
   `\t\tif _, err := db.Exec(ctx, "DROP SCHEMA ${rel.schema ?? 'public'} CASCADE; CREATE SCHEMA ${rel.schema ?? 'public'};\\n"+Schema); err != nil {\n` +
   `\t\t\tt.Fatal(err)\n` +
   `\t\t}\n` +
+  (FILES.length ? `\t\tif _, err := db.Exec(ctx, filert.Schema${rel.appRole ? `+"GRANT SELECT, INSERT, UPDATE ON file_uploads TO ${rel.appRole};"` : ''}); err != nil { // учёт загрузок: в сервисе — миграцией impl/\n\t\t\tt.Fatal(err)\n\t\t}\n` : '') +
   (rel.appRole ? `\t\tif _, err := db.Exec(ctx, grantTestRole); err != nil {\n\t\t\tt.Fatal(err)\n\t\t}\n` : '') +
   `\t\tpools[url] = db\n` +
   `\t}\n`;
 // session_replication_role = replica: триггеры @noDelete и внешние ключи при очистке перед тестом не срабатывают
 // очистка перед тестом: DELETE и сброс последовательностей, а не TRUNCATE — тот на каждый вызов создаёт новые файлы таблиц,
 // прежние живут до контрольной точки: на сотнях сценариев в Postgres кончается место (inode)
-const CLEAN = [...new Set(rel.tables.map(t => t.name)), 'outbox', ...(rel.notifications ? [NT] : []), ...(rel.journal ? ['journal'] : [])];
+const CLEAN = [...new Set(rel.tables.map(t => t.name)), 'outbox', ...(rel.notifications ? [NT] : []), ...(rel.journal ? ['journal'] : []), ...(FILES.length ? ['file_uploads'] : [])];
 fx += `\tif _, err := db.Exec(ctx, ${q(`BEGIN; SET LOCAL session_replication_role = replica; ${CLEAN.map(t => `DELETE FROM ${t}; `).join('')}SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN (${CLEAN.map(t => `'${t}'`).join(', ')}); ${rel.tables.filter(t => t.seed).map(t => t.seed + ' ').join('')}COMMIT`)}); err != nil {\n` +
   `\t\tt.Fatal(err)\n` +
   `\t}\n` +

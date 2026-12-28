@@ -181,12 +181,14 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
   };
   // операция → что в модели: команда или представление (по методу и пути), чтение по id
   const what = (m: string, p: string): { agg?: string; label: string; link?: string; roles?: string[] } => {
-    const c = [...routes.commands, ...routes.impl].find(r => m === 'post' && r.path === p);
+    const c = [...routes.commands, ...routes.impl, ...routes.files].find(r => m === 'post' && r.path === p);
     if (c) return { agg: c.agg, label: L(`${c.agg}.${c.cmd}`, c.cmd), link: `model.md#${c.cmd.toLowerCase()}`, roles: ir.aggregates[c.agg].commands[c.cmd].actors };
     const v = routes.views.find(r => m === 'get' && (r.path === p || r.path + '/count' === p));
     if (v) return { agg: v.agg, label: L(`${v.agg}.${v.view}`, v.view) + (p === v.path ? '' : ' · количество'), link: `model.md#${v.view.toLowerCase()}`, roles: ir.aggregates[v.agg].views[v.view].actors };
     const agg = Object.entries(routes.bases).find(([, b]) => p === `${b}/{id}`)?.[0];
     if (agg && m === 'get') { const rd = ir.aggregates[agg].read; return { agg, label: `${L(agg, agg)} по id`, link: `model.md#${agg.toLowerCase()}`, roles: rd?.none ? [] : rd?.actors ?? ir.actors.filter((x: string) => x !== 'System') }; }
+    const own = Object.entries(routes.bases).find(([, b]) => p === `${b}/{id}/files/{file}`)?.[0];
+    if (own && m === 'get') return { agg: own, label: `Файл: ${L(own, own)}`, link: `model.md#${own.toLowerCase()}`, roles: o.paths[p][m]['x-file']?.roles };
     if (o.paths[p][m]['x-notifications']) return { label: 'Уведомления участника', link: 'model.md#уведомления', roles: ir.actors.filter((x: string) => x !== 'System') };
     return { label: o.paths[p][m].summary ?? '' };
   };
@@ -226,7 +228,10 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
         const schema = rb.$ref ? o.components?.schemas?.[rb.$ref.split('/').pop()] : rb;
         li.push(`**Тело:** ${typeText(rb)}${op.requestBody.required || schema?.required?.length ? '' : ' (можно пустое)'}.`);
       }
-      else if (op.requestBody?.content?.['multipart/form-data']) li.push('**Тело:** multipart/form-data.');
+      else if (op.requestBody?.content?.['multipart/form-data']) {
+        const f = op.requestBody.content['multipart/form-data'].schema?.properties ?? {};
+        li.push(`**Тело:** multipart/form-data${Object.keys(f).length ? ` — ${Object.entries<any>(f).map(([k, s]) => `${code(k)}: ${s.$ref ? typeText({ $ref: s.$ref }) + ', ' : ''}${s.description ?? ''}`).join('; ')}` : ''}.`);
+      }
       const resp = Object.entries<any>(op.responses ?? {});
       const ok = resp.filter(([c]) => c.startsWith('2'));
       for (const [c, r] of ok) li.push(`**Ответ ${c}:** ${r.description ?? ''}${r.content?.['application/json'] ? ` — ${typeText(r.content['application/json'].schema)}` : ''}${r.headers ? `; заголовки ${Object.keys(r.headers).map(code).join(', ')}` : ''}.`);

@@ -40,6 +40,12 @@ var (
 	ErrAttemptExists           = &specrt.DomainError{Code: "AttemptExists"}
 	ErrNoAttempt               = &specrt.DomainError{Code: "NoAttempt"}
 	ErrAmountNotPositive       = &specrt.DomainError{Code: "AmountNotPositive"}
+	ErrPaperSigned             = &specrt.DomainError{Code: "PaperSigned"}
+	ErrPaperTitleEmpty         = &specrt.DomainError{Code: "PaperTitleEmpty"}
+	ErrDraftTooLarge           = &specrt.DomainError{Code: "DraftTooLarge"}
 	ErrDictionaryPeriodInvalid = &specrt.DomainError{Code: "DictionaryPeriodInvalid"}
 	ErrDictionaryCodeInvalid   = &specrt.DomainError{Code: "DictionaryCodeInvalid"}
+	ErrFileTypeNotAllowed      = &specrt.DomainError{Code: "FileTypeNotAllowed"}
+	ErrFileEmpty               = &specrt.DomainError{Code: "FileEmpty"}
+	ErrFileTooLarge            = &specrt.DomainError{Code: "FileTooLarge"}
 )

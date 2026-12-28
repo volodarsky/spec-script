@@ -228,6 +228,17 @@ func (v PayMethod) Label() string {
 	return string(v)
 }
 
+// Label — подпись значения PaperStatus из модели (@label); нет — само значение.
+func (v PaperStatus) Label() string {
+	switch v {
+	case PaperStatusDraft:
+		return "Draft"
+	case PaperStatusSigned:
+		return "Signed"
+	}
+	return string(v)
+}
+
 // Label — подпись значения DictCaseKindStatus из модели (@label); нет — само значение.
 func (v DictCaseKindStatus) Label() string {
 	switch v {
@@ -294,6 +305,7 @@ var aggregateLabels = map[string]string{
 	"Lot":          "Lot",
 	"Meter":        "Meter",
 	"Payment":      "Payment",
+	"Paper":        "Документ",
 	"DictCaseKind": "DictCaseKind",
 	"DictChannel":  "Канал связи",
 }
@@ -365,6 +377,10 @@ var commandLabels = map[string]string{
 	"Try":                   "Try",
 	"Reject":                "Reject",
 	"Settle":                "Settle",
+	"AddPaper":              "AddPaper",
+	"ReplaceOriginal":       "ReplaceOriginal",
+	"AddCopy":               "AddCopy",
+	"SignPaper":             "SignPaper",
 	"UpdateDictCaseKind":    "Исправить значение",
 	"SetDictCaseKindActive": "Действует / не действует",
 	"UpdateDictChannel":     "Исправить значение",
@@ -472,8 +488,14 @@ var errorLabels = map[string]string{
 	"AttemptExists":           "AttemptExists",
 	"NoAttempt":               "NoAttempt",
 	"AmountNotPositive":       "AmountNotPositive",
+	"PaperSigned":             "PaperSigned",
+	"PaperTitleEmpty":         "PaperTitleEmpty",
+	"DraftTooLarge":           "Черновик — не больше килобайта",
 	"DictionaryPeriodInvalid": "DictionaryPeriodInvalid",
 	"DictionaryCodeInvalid":   "DictionaryCodeInvalid",
+	"FileTypeNotAllowed":      "Файлы такого вида не принимаются",
+	"FileEmpty":               "Файл пустой",
+	"FileTooLarge":            "Файл больше допустимого",
 }
 
 // описания ошибок модели (doc-комментарий)
@@ -554,6 +576,8 @@ func EnumLabel(enum, value string) string {
 		return PaymentStatus(value).Label()
 	case "PayMethod":
 		return PayMethod(value).Label()
+	case "PaperStatus":
+		return PaperStatus(value).Label()
 	case "DictCaseKindStatus":
 		return DictCaseKindStatus(value).Label()
 	case "DictChannelStatus":
@@ -751,6 +775,14 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "attempt", Label: "действующая попытка", Optional: true},
 		{Name: "history", Label: "прежние попытки"},
 	},
+	"Paper": {
+		{Name: "id", Label: "id"},
+		{Name: "status", Label: "status"},
+		{Name: "title", Label: "title"},
+		{Name: "authorId", Label: "authorId"},
+		{Name: "original", Label: "original"},
+		{Name: "copies", Label: "copies"},
+	},
 	"DictCaseKind": {
 		{Name: "id", Label: "код"},
 		{Name: "status", Label: "действует"},
@@ -794,6 +826,19 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "attemptId", Label: "attemptId"},
 		{Name: "fee", Label: "fee"},
 		{Name: "reply", Label: "reply", Optional: true},
+	},
+	"File": {
+		{Name: "fileId", Label: "файл"},
+		{Name: "fileName", Label: "имя файла"},
+		{Name: "contentType", Label: "вид"},
+		{Name: "size", Label: "размер"},
+	},
+	"PaperCopy": {
+		{Name: "fileId", Label: "файл"},
+		{Name: "fileName", Label: "имя файла"},
+		{Name: "contentType", Label: "вид"},
+		{Name: "size", Label: "размер"},
+		{Name: "madeAt", Label: "madeAt"},
 	},
 	"PlannedTask": {
 		{Name: "note", Label: "note"},

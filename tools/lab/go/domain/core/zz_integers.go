@@ -57,6 +57,22 @@ func CheckAttemptLineIntegers(x AttemptLine) error {
 	return nil
 }
 
+// CheckFileIntegers проверяет точность целых в File.
+func CheckFileIntegers(x File) error {
+	if !specrt.SafeInteger(x.Size) {
+		return &specrt.InvariantError{Aggregate: "File", ID: "range-size"}
+	}
+	return nil
+}
+
+// CheckPaperCopyIntegers проверяет точность целых в PaperCopy.
+func CheckPaperCopyIntegers(x PaperCopy) error {
+	if !specrt.SafeInteger(x.Size) {
+		return &specrt.InvariantError{Aggregate: "PaperCopy", ID: "range-size"}
+	}
+	return nil
+}
+
 // CheckReviewStatsRowIntegers проверяет точность целых в ReviewStatsRow.
 func CheckReviewStatsRowIntegers(x ReviewStatsRow) error {
 	if !specrt.SafeInteger(x.Reviews) {
@@ -424,6 +440,19 @@ func CheckPaymentIntegers(x *Payment) error {
 	}
 	for _, item := range x.History {
 		if err := CheckAttemptLineIntegers(item); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CheckPaperIntegers проверяет точность целых в Paper.
+func CheckPaperIntegers(x *Paper) error {
+	if err := CheckFileIntegers(x.Original); err != nil {
+		return err
+	}
+	for _, item := range x.Copies {
+		if err := CheckPaperCopyIntegers(item); err != nil {
 			return err
 		}
 	}

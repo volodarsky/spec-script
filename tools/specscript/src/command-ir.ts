@@ -39,6 +39,7 @@ export type Command = {
   actors: string[]; from: string[]; params: Record<string, Field>;
   timer?: boolean; timerRun?: { view: string; every: 'minute' | 'hour' | 'day'; at?: string };
   internal?: boolean; standard?: boolean; httpImpl?: boolean; httpBody?: string;
+  file?: { resource: string; max: number; types: string[]; open?: string };   // @file: команда принимает файл вместе с запросом (src/files.ts)
   keepStatus?: boolean;
   hold?: string[];   // @hold: связи, чьи записи не меняются до конца команды (Postgres — FOR SHARE)
   guards?: { expr: string; error: string; param?: string; name?: string; first?: true }[];   // first — @guardFirst: до проверки статуса; стоят в начале списка

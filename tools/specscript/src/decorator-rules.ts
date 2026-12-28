@@ -37,6 +37,7 @@ export const RULES: Record<string, Rule> = {
   factory: { where: 'command' }, transactional: { where: 'command' }, creates: { where: 'command', many: true }, branch: { where: 'command', many: true },
   // место проверяет ir.ts (только параметр); два @matches с разными ошибками — можно
   nonEmpty: {}, atMost: { many: true }, atLeast: { many: true }, matches: { many: true }, oneOf: {}, trim: {}, lowerAscii: {}, lower: {},
+  file: {},   // место проверяет ir.ts: только параметр команды типа File
   scale: {}, unit: {}, bigint: {},
   filter: { where: 'view' }, project: { where: 'view' }, orderBy: { where: 'view' }, page: { where: 'view' }, sortable: { where: 'view' },
   groupBy: { where: 'view' }, totals: { where: 'view' }, count: { where: 'view' },
@@ -55,9 +56,9 @@ const CREATES = ['link', 'backlink', 'copy', 'set', 'id', 'when', 'as', 'emits']
 const CALL = ['command', 'when', 'args'];
 const KEYS: Record<string, string[]> = {
   branch: ['name', 'when', 'to', 'emits', 'set', 'invokes', 'args', 'invokesEach', 'creates', 'createsEach'],
-  creates: CREATES, invariant: ['database'], factory: ['id'], timer: ['view', 'every', 'at'], dictionaryLabels: ['title', 'create', 'update', 'active'],
+  creates: CREATES, invariant: ['database'], factory: ['id'], timer: ['view', 'every', 'at'], file: ['resource', 'max', 'types', 'open'], dictionaryLabels: ['title', 'create', 'update', 'active'],
 };
-const OPTIONS_AT: Record<string, number> = { branch: 0, creates: 2, invariant: 2, factory: 0, timer: 0, dictionaryLabels: 0 };
+const OPTIONS_AT: Record<string, number> = { branch: 0, creates: 2, invariant: 2, factory: 0, timer: 0, file: 0, dictionaryLabels: 0 };
 
 const WHERE: Record<Where, string> = {
   aggregate: 'у агрегата (@aggregate, @dictionary)', field: 'у поля агрегата', command: 'у команды (интерфейс с @commands)',

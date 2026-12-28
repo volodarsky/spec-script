@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"specdev/specscript/filert"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain"
 )
@@ -91,6 +92,9 @@ func (r visitRepo) load(ctx context.Context, id string, lock bool) (*domain.Visi
 	if lock && (len(prescriptionsList) == 0 || int(prescriptionsList[len(prescriptionsList)-1].Pos) == len(prescriptionsList)-1) && (len(serviceCodesList) == 0 || int(serviceCodesList[len(serviceCodesList)-1].Pos) == len(serviceCodesList)-1) && (len(vaccineCodesList) == 0 || int(vaccineCodesList[len(vaccineCodesList)-1].Pos) == len(vaccineCodesList)-1) && (len(filesList) == 0 || int(filesList[len(filesList)-1].Pos) == len(filesList)-1) {
 		_, prescriptionsList, serviceCodesList, vaccineCodesList, filesList := visitToRows(out)
 		r.t.rows[out] = [][]string{specrt.RowKeys(prescriptionsList), specrt.RowKeys(serviceCodesList), specrt.RowKeys(vaccineCodesList), specrt.RowKeys(filesList)}
+	}
+	if lock {
+		r.t.files[out] = out.FileIDs()
 	}
 	return out, nil
 }
@@ -260,6 +264,11 @@ func (r visitRepo) Save(ctx context.Context, x *domain.Visit) error {
 	}
 	filesList = filesList[keep:]
 	r.t.rows[x] = now
+	files := x.FileIDs()
+	if err := filert.ReleaseGone(ctx, r.t.tx, x.ID, r.t.files[x], files); err != nil {
+		return err
+	}
+	r.t.files[x] = files
 	return insertVisitLists(ctx, r.t.tx, prescriptionsList, serviceCodesList, vaccineCodesList, filesList)
 }
 

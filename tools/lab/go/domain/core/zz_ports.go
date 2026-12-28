@@ -465,6 +465,17 @@ type PaymentRepo interface {
 	InstallmentOf(ctx context.Context, q InstallmentOfQuery) ([]*Payment, bool, error)
 }
 
+type PaperRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*Paper, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*Paper, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*Paper, error)
+	Save(ctx context.Context, x *Paper) error
+	Create(ctx context.Context, x *Paper) error
+}
+
 type DictCaseKindRepo interface {
 	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
 	Get(ctx context.Context, id string) (*DictCaseKind, error)
@@ -552,6 +563,7 @@ type Store interface {
 	Lots() LotRepo
 	Meters() MeterRepo
 	Payments() PaymentRepo
+	Papers() PaperRepo
 	DictCaseKinds() DictCaseKindRepo
 	DictChannels() DictChannelRepo
 	Outbox() Outbox
@@ -946,6 +958,22 @@ func (s *Base) GetPayment(ctx context.Context, id string) (*Payment, error) {
 	})
 	if err == nil {
 		if err := CheckPaymentIntegers(x); err != nil {
+			return nil, err
+		}
+	}
+	return x, err
+}
+
+// GetPaper читает агрегат (для API).
+func (s *Base) GetPaper(ctx context.Context, id string) (*Paper, error) {
+	var x *Paper
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.Papers().Peek(ctx, id)
+		return err
+	})
+	if err == nil {
+		if err := CheckPaperIntegers(x); err != nil {
 			return nil, err
 		}
 	}

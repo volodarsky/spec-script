@@ -100,6 +100,10 @@ type Options struct {
 	Resources Resources
 	// SetupResources — как Setup, но уже с хранилищами: собрать filert.Uploads, запомнить для маршрутов и фоновых задач.
 	SetupResources func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service, r Resources) error
+	// Files — настроить учёт загрузок до запуска: срок защиты Keep (обязателен при retention: true), TTL, Grace.
+	Files func(*filert.Uploads)
+	// FileCheck — своя проверка содержимого до записи в хранилище: разбор книги, антивирус. command — имя команды.
+	FileCheck api.FileCheck
 	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox; при Kafka — после подтверждения брокера.
 	Subscribers *domain.Subscribers
 	// KafkaClient — свой клиент вместо подключения по настройкам (сертификат клиента, шлюз); app его и закроет.
@@ -136,11 +140,18 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			return err
 		}
 	}
+	files := &filert.Uploads{DB: db, Store: r.Files, OnErr: func(err error) { log.Error("файлы", "err", err) }}
+	if opt.Files != nil {
+		opt.Files(files)
+	}
+	if err := files.Check(ctx); err != nil {
+		return err
+	}
 	mux := http.NewServeMux()
 	actor := opt.Actor
 	if actor != nil {
-		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
-	} else if actor, err = authRoutes(mux, svc, db, cfg, log); err != nil {
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithFiles(files), api.WithFileCheck(opt.FileCheck), api.WithActor(actor))
+	} else if actor, err = authRoutes(mux, svc, db, cfg, log, files, opt.FileCheck); err != nil {
 		return err
 	}
 	if opt.Routes != nil {
@@ -175,6 +186,7 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			return nil
 		},
 		func(ctx context.Context) error { return domain.RunTimers(ctx, svc, cfg.Loc, log) },
+		func(ctx context.Context) error { return files.Run(ctx, time.Minute) }, // убирает файлы, не привязанные к записям
 	}
 	undelivered := func(err error) { log.Error("события не доставлены, повторю", "err", err) }
 	if opt.KafkaClient != nil || len(cfg.KafkaBrokers) > 0 {
@@ -289,7 +301,7 @@ func openResources(ctx context.Context, log *slog.Logger, cfg Config, own Resour
 }
 
 // authRoutes — вход по схемам api.auth: маршруты /auth/…, участник запроса.
-func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg Config, log *slog.Logger) (api.ActorFunc, error) {
+func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg Config, log *slog.Logger, files *filert.Uploads, check api.FileCheck) (api.ActorFunc, error) {
 	a, err := api.Auth(svc, cfg.Env, authrt.PgSessions{DB: db})
 	if err != nil {
 		return nil, err
@@ -302,6 +314,6 @@ func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg C
 	}
 	a.Routes(mux)
 	actor := api.AuthActor(a)
-	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
+	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithFiles(files), api.WithFileCheck(check), api.WithActor(actor))
 	return actor, nil
 }

@@ -172,6 +172,13 @@ const (
 	PayMethodCash PayMethod = "Cash"
 )
 
+type PaperStatus string
+
+const (
+	PaperStatusDraft  PaperStatus = "Draft"
+	PaperStatusSigned PaperStatus = "Signed"
+)
+
 type DictCaseKindStatus string
 
 const (
@@ -219,6 +226,21 @@ type AttemptLine struct {
 	AttemptID string     `json:"attemptId"`
 	Fee       Fee        `json:"fee"`
 	Reply     *BankReply `json:"reply,omitempty"`
+}
+
+type File struct {
+	FileID      string `json:"fileId"`
+	FileName    string `json:"fileName"`
+	ContentType string `json:"contentType"`
+	Size        int64  `json:"size"`
+}
+
+type PaperCopy struct {
+	FileID      string `json:"fileId"`
+	FileName    string `json:"fileName"`
+	ContentType string `json:"contentType"`
+	Size        int64  `json:"size"`
+	MadeAt      string `json:"madeAt"`
 }
 
 type PlannedTask struct {
@@ -771,6 +793,33 @@ type Payment struct {
 
 // JournalRefs — ссылки Payment на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
 func (x *Payment) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	return out
+}
+
+// Paper — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type Paper struct {
+	ID       string      `json:"id"`
+	Status   PaperStatus `json:"status"`
+	Title    string      `json:"title"`
+	AuthorID string      `json:"authorId"`
+	Original File        `json:"original"`
+	Copies   []PaperCopy `json:"copies"`
+	Version  int64       `json:"version"`
+}
+
+// FileIDs — номера файлов записи (File): по ним сервис выдаёт файл и убирает его из хранилища вслед за записью.
+func (x *Paper) FileIDs() []string {
+	var ids []string
+	ids = append(ids, x.Original.FileID)
+	for _, e := range x.Copies {
+		ids = append(ids, e.FileID)
+	}
+	return ids
+}
+
+// JournalRefs — ссылки Paper на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *Paper) JournalRefs() []specrt.Ref {
 	var out []specrt.Ref
 	return out
 }

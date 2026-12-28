@@ -93,8 +93,6 @@ func View(x any) any {
 		return prescriptionView(v)
 	case domain.VisitFile:
 		return visitFileView(v)
-	case domain.RemoveFileBody:
-		return removeFileBodyView(v)
 	case domain.AppointmentSlot:
 		return appointmentSlotView(v)
 	case domain.RevenueRow:

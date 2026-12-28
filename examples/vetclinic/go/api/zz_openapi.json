@@ -8636,6 +8636,176 @@
         ]
       }
     },
+    "/visits/{id}/remove-file": {
+      "post": {
+        "operationId": "removeFile",
+        "summary": "RemoveFile: InProgress → статус не меняется",
+        "description": "Кто может: Vet.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveFileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Visit после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "FileNotAttached",
+                            "NotClinicVet",
+                            "VisitClosed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/visits/{id}/complete": {
       "post": {
         "operationId": "complete",
@@ -12535,9 +12705,16 @@
     "/visits/{id}/attach-file": {
       "post": {
         "operationId": "attachFile",
-        "summary": "AttachFile: InProgress (делает impl/)",
-        "description": "Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени. Кто может: Vet. Тело запроса и ответ задаёт impl/.",
-        "x-impl": true,
+        "summary": "AttachFile: InProgress",
+        "description": "Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени. Кто может: Vet. Файл — до 20 МБ: application/pdf, image/jpeg, image/png. Вид — по содержимому.",
+        "x-file": {
+          "maxSize": 20971520,
+          "types": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ]
+        },
         "parameters": [
           {
             "name": "id",
@@ -12573,9 +12750,66 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ операции: повтор с тем же ключом и файлом второй файл не приложит",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "файл с именем, до 20 МБ: application/pdf, image/jpeg, image/png"
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
+          "200": {
+            "description": "Visit после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "в форме нет файла или параметры неверны",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "401": {
             "description": "нет участника",
             "content": {
@@ -12598,6 +12832,46 @@
           },
           "404": {
             "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом или ключ операции занят другим файлом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "файл больше допустимого",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "содержимое не того вида",
             "content": {
               "application/json": {
                 "schema": {
@@ -12635,8 +12909,15 @@
               }
             }
           },
-          "default": {
-            "description": "ответ задаёт impl/"
+          "503": {
+            "description": "хранилище файлов недоступно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12652,17 +12933,34 @@
         ]
       }
     },
-    "/visits/{id}/remove-file": {
-      "post": {
-        "operationId": "removeFile",
-        "summary": "RemoveFile: InProgress (делает impl/)",
-        "description": "Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале. Кто может: Vet. Тело — RemoveFileBody; ответ — Visit после команды.",
-        "x-impl": true,
+    "/visits/{id}/files/{file}": {
+      "get": {
+        "operationId": "openVisitFile",
+        "summary": "Файл записи Visit",
+        "description": "Кто может: Owner, Receptionist, Vet, Nurse, Manager — кому запись показывает представление VisitWithFile. Отдаётся как вложение.",
+        "x-file": {
+          "roles": [
+            "Owner",
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager"
+          ]
+        },
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "description": "номер файла (fileId)",
             "schema": {
               "type": "string"
             }
@@ -12684,52 +12982,24 @@
             },
             "description": "от какой роли действует участник с несколькими ролями",
             "x-actor-role": true
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": false,
-            "description": "ETag из GET: выполнить, только если агрегат не менялся",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RemoveFileRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Visit после команды",
+            "description": "содержимое файла",
             "headers": {
-              "ETag": {
-                "description": "версия агрегата",
+              "Content-Disposition": {
+                "description": "имя файла",
                 "schema": {
                   "type": "string"
                 }
               }
             },
             "content": {
-              "application/json": {
+              "application/octet-stream": {
                 "schema": {
-                  "$ref": "#/components/schemas/VisitView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "запрос не соответствует телу",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -12745,7 +13015,7 @@
             }
           },
           "403": {
-            "description": "команда не разрешена участнику",
+            "description": "роль не та",
             "content": {
               "application/json": {
                 "schema": {
@@ -12755,7 +13025,7 @@
             }
           },
           "404": {
-            "description": "не найден",
+            "description": "нет записи, файла или права её видеть",
             "content": {
               "application/json": {
                 "schema": {
@@ -12764,27 +13034,12 @@
               }
             }
           },
-          "422": {
-            "description": "отказ по правилу модели",
+          "503": {
+            "description": "хранилище файлов недоступно",
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Error"
-                    },
-                    {
-                      "properties": {
-                        "error": {
-                          "enum": [
-                            "FileNotAttached",
-                            "NotClinicVet",
-                            "VisitClosed"
-                          ]
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -12796,6 +13051,12 @@
           },
           {
             "staffSession": []
+          },
+          {
+            "owners": []
+          },
+          {
+            "ownersSession": []
           },
           {
             "dev": []
@@ -13024,18 +13285,6 @@
           "addedAt": {
             "type": "string",
             "format": "date-time"
-          }
-        }
-      },
-      "RemoveFileBodyView": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "fileId"
-        ],
-        "properties": {
-          "fileId": {
-            "type": "string"
           }
         }
       },
@@ -14222,18 +14471,6 @@
           }
         }
       },
-      "RemoveFileRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "fileId"
-        ],
-        "properties": {
-          "fileId": {
-            "type": "string"
-          }
-        }
-      },
       "CreateBreedRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -14955,6 +15192,18 @@
           "vaccineCode": {
             "type": "string",
             "description": "ID: Vaccine"
+          }
+        }
+      },
+      "RemoveFileRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fileId"
+        ],
+        "properties": {
+          "fileId": {
+            "type": "string"
           }
         }
       },

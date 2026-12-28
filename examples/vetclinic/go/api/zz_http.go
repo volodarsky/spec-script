@@ -7,11 +7,15 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"slices"
 	"time"
 
+	"specdev/specscript/filert"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain"
+	"specdev/vetclinic/pg"
 )
 
 //go:embed zz_openapi.json
@@ -35,6 +39,8 @@ type Option func(*config)
 type config struct {
 	actor   ActorFunc
 	timeout time.Duration
+	files   *filert.Uploads
+	verify  FileCheck
 }
 
 // WithActor — свой способ узнать участника (сессия, токен) вместо заголовков X-Actor / X-Actor-Id.
@@ -43,6 +49,109 @@ func WithActor(f ActorFunc) Option { return func(c *config) { c.actor = f } }
 // WithTimeout — срок одного запроса API: ожидание соединения с базой, блокировок и сама команда. Истёк — 504 Timeout; 0 — без срока.
 // Команда к этому времени могла и выполниться: повторять её безопасно с тем же ключом запроса (journal: true).
 func WithTimeout(d time.Duration) Option { return func(c *config) { c.timeout = d } }
+
+// FileCheck — своя проверка содержимого до записи в хранилище (разбор книги, антивирус): command — имя команды, f отдан с начала.
+type FileCheck func(ctx context.Context, command string, f io.ReadSeeker) error
+
+// WithFiles — учёт загрузок и хранилище для маршрутов с файлами (app подключает сам); без него они отвечают 503.
+func WithFiles(up *filert.Uploads) Option { return func(c *config) { c.files = up } }
+
+// WithFileCheck — своя проверка содержимого файлов.
+func WithFileCheck(f FileCheck) Option { return func(c *config) { c.verify = f } }
+
+// brief — срок обращения к базе внутри запроса с файлом.
+func (c config) brief(ctx context.Context) (context.Context, context.CancelFunc) {
+	if c.timeout <= 0 {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, c.timeout)
+}
+
+var errTrial = errors.New("проба: команда откатывается")
+
+// attach принимает файл и выполняет с ним команду; ответ — id записи. Повтор по Idempotency-Key выполненный запрос не повторяет.
+// Права, состояние и правила проверяет проба — команда, которую откатывают: отказ не доводит файл до хранилища.
+func (c config) attach(r *http.Request, actor domain.Actor, f fileRequest) (string, error) {
+	if c.files == nil {
+		return "", filert.ErrUnavailable
+	}
+	owner, op := string(actor.Role)+":"+actor.ID, r.Header.Get("Idempotency-Key")
+	if op == "" {
+		op = specrt.UUIDs{}.New("Upload", "")
+	} else if u, err := c.files.ByOp(r.Context(), owner, op); err == nil && u.Ref != "" && u.Purpose == f.purpose {
+		return u.Ref, nil
+	} else if err != nil && !errors.Is(err, filert.ErrNoUpload) {
+		return "", err
+	}
+	done := "" // запрос с этим ключом уже выполнен (журнал действий)
+	try := func(u filert.Upload) error {
+		ctx, cancel := c.brief(r.Context())
+		defer cancel()
+		u.ID = "?"
+		out, err := f.run(ctx, u, func(context.Context, domain.Store, *specrt.Outcome) error { return errTrial })
+		if errors.Is(err, errTrial) {
+			return nil
+		}
+		if err == nil {
+			if done = f.id; done == "" && len(out.Created) > 0 {
+				done = out.Created[0].ID
+			}
+			return errTrial
+		}
+		return err
+	}
+	a := filert.Accept{Op: op, Owner: owner, Purpose: f.purpose, Max: f.max, Types: f.types}
+	a.Begin = func(input []byte, name string) error {
+		if err := f.input(input); err != nil || f.exact {
+			return err
+		}
+		for kind := range f.types {
+			return try(filert.Upload{Name: name, Object: filert.Object{Content: filert.Content{Type: kind, Size: 1}}})
+		}
+		return nil
+	}
+	if f.exact {
+		a.Ready = try
+	}
+	if c.verify != nil {
+		a.Verify = func(x io.ReadSeeker) error { return c.verify(r.Context(), f.command, x) }
+	}
+	u, err := c.files.Receive(r, a)
+	if done != "" {
+		return done, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if u.Ref != "" { // такой же запрос выполнился одновременно с этим
+		return u.Ref, nil
+	}
+	ctx, cancel := c.brief(r.Context())
+	defer cancel()
+	id := f.id
+	_, err = f.run(ctx, u, func(ctx context.Context, st domain.Store, out *specrt.Outcome) error {
+		if f.id == "" {
+			id = out.Created[0].ID
+		}
+		return filert.Bind(ctx, pg.Tx(st), u.ID, u.Owner, f.purpose, id)
+	})
+	return id, err
+}
+
+// sendFile отдаёт файл записи: только тот, что в ней есть и к ней привязан. Права проверены — запись участник видит.
+func (c config) sendFile(w http.ResponseWriter, r *http.Request, id, file string, has []string) error {
+	if !slices.Contains(has, file) {
+		return specrt.ErrNotFound
+	}
+	if c.files == nil {
+		return filert.ErrUnavailable
+	}
+	u, err := c.files.Of(r.Context(), id, file)
+	if err != nil {
+		return err
+	}
+	return filert.Serve(w, r, c.files.Store, u)
+}
 
 func (c config) limited(h http.HandlerFunc) http.HandlerFunc {
 	if c.timeout <= 0 {
@@ -147,6 +256,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /visits/{id}/add-service
 //	POST /visits/{id}/remove-service
 //	POST /visits/{id}/vaccinate
+//	POST /visits/{id}/remove-file
 //	POST /visits/{id}/complete
 //	POST /pets/{id}/update
 //	POST /pets/{id}/set-chip
@@ -170,12 +280,9 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /clinics/{id}/resume
 //	POST /dict-specieses/{id}/update
 //	POST /dict-specieses/{id}/set-dict-species-active
-//	GET  /notifications
-//
-// Делает impl/ (@httpImpl) — обработчик регистрирует проект (путь — api.BasePath + …):
-//
 //	POST /visits/{id}/attach-file
-//	POST /visits/{id}/remove-file
+//	GET  /visits/{id}/files/{file}
+//	GET  /notifications
 func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	c := config{actor: HeaderActor}
 	for _, o := range opts {
@@ -248,6 +355,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/visits/{id}/add-service", c.limited(cmdAddService(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/remove-service", c.limited(cmdRemoveService(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/vaccinate", c.limited(cmdVaccinate(svc, c)))
+	mux.HandleFunc("POST /api/v1/visits/{id}/remove-file", c.limited(cmdRemoveFile(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/complete", c.limited(cmdComplete(svc, c)))
 	mux.HandleFunc("POST /api/v1/pets/{id}/update", c.limited(cmdUpdatePet(svc, c)))
 	mux.HandleFunc("POST /api/v1/pets/{id}/set-chip", c.limited(cmdSetChip(svc, c)))
@@ -271,6 +379,8 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/clinics/{id}/resume", c.limited(cmdResume(svc, c)))
 	mux.HandleFunc("POST /api/v1/dict-specieses/{id}/update", c.limited(cmdUpdateDictSpecies(svc, c)))
 	mux.HandleFunc("POST /api/v1/dict-specieses/{id}/set-dict-species-active", c.limited(cmdSetDictSpeciesActive(svc, c)))
+	mux.HandleFunc("POST /api/v1/visits/{id}/attach-file", cmdAttachFile(svc, c))
+	mux.HandleFunc("GET /api/v1/visits/{id}/files/{file}", fileVisit(svc, c))
 	mux.HandleFunc("GET /api/v1/notifications", c.limited(listNotifications(svc, c)))
 }
 
