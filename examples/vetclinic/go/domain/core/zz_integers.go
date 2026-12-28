@@ -30,6 +30,14 @@ func CheckPrescriptionIntegers(x Prescription) error {
 	return nil
 }
 
+// CheckVisitFileIntegers проверяет точность целых в VisitFile.
+func CheckVisitFileIntegers(x VisitFile) error {
+	if !specrt.SafeInteger(x.Size) {
+		return &specrt.InvariantError{Aggregate: "VisitFile", ID: "range-size"}
+	}
+	return nil
+}
+
 // CheckRevenueRowIntegers проверяет точность целых в RevenueRow.
 func CheckRevenueRowIntegers(x RevenueRow) error {
 	if !specrt.SafeInteger(x.Invoices) {
@@ -147,6 +155,11 @@ func CheckInvoiceIntegers(x *Invoice) error {
 func CheckVisitIntegers(x *Visit) error {
 	for _, item := range x.Prescriptions {
 		if err := CheckPrescriptionIntegers(item); err != nil {
+			return err
+		}
+	}
+	for _, item := range x.Files {
+		if err := CheckVisitFileIntegers(item); err != nil {
 			return err
 		}
 	}

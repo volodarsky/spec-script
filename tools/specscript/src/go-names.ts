@@ -2,6 +2,7 @@
 // Base (поля и методы) и производные методы команд и представлений. Занятые имена — по тем же условиям, что у
 // генератора (emit-go.ts, emit-go-notify.ts, emit-go-views.ts, go-plan.ts): метода нет — имя свободно.
 
+import { readResources } from './resources.ts';
 import type { IR } from './lib.ts';
 import { hasNotify, goPlural } from './cel-go.ts';
 import { expressionIndex } from './expr-scope.ts';
@@ -59,6 +60,7 @@ export function serviceMembers(ir: IR, profile: Profile): Map<string, string> {
   if (Object.keys((ir as any).rules ?? {}).length) base('SetRules');
   if (usesNow(ir)) base('NowMoment');
   if (allowedEnabled(profile)) base('Together', 'ReadTx');
+  if (readResources(profile).list.length) base('WithinCommand', 'Within');
   if (profile.journal === true) base('Refused', 'JournalAfter', 'JournalOf', 'JournalBefore');
   if (hasNotify(ir)) base('Notify', 'Notifications', 'NotificationsBefore');
   const allowed = allowedEnabled(profile);

@@ -42,6 +42,9 @@ func (s *CaseService) Open(ctx context.Context, actor Actor, in OpenInput) (spec
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -165,6 +168,9 @@ func (s *CaseService) AddTask(ctx context.Context, actor Actor, id string, in Ad
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -246,6 +252,9 @@ func (s *CaseService) AddTaskTaken(ctx context.Context, actor Actor, id string, 
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -325,6 +334,9 @@ func (s *CaseService) Remark(ctx context.Context, actor Actor, id string, in Rem
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -415,6 +427,9 @@ func (s *CaseService) Close(ctx context.Context, actor Actor, id string, in Clos
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -525,6 +540,9 @@ func (s *CaseService) Plan(ctx context.Context, actor Actor, id string, in PlanI
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -620,6 +638,9 @@ func (s *CaseService) Fork(ctx context.Context, actor Actor, id string, in ForkI
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -712,6 +733,9 @@ func (s *CaseService) StartReview(ctx context.Context, actor Actor, id string, i
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -793,6 +817,9 @@ func (s *CaseService) RequestExtension(ctx context.Context, actor Actor, id stri
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -884,6 +911,9 @@ func (s *CaseService) SetKind(ctx context.Context, actor Actor, id string, in Se
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -963,6 +993,9 @@ func (s *CaseService) SetChannels(ctx context.Context, actor Actor, id string, i
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -1053,6 +1086,9 @@ func (s *CaseService) Escalate(ctx context.Context, actor Actor, id string, in E
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -1160,6 +1196,9 @@ func (s *CaseService) Split(ctx context.Context, actor Actor, id string, in Spli
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -1256,6 +1295,9 @@ func (s *CaseService) Archive(ctx context.Context, actor Actor, id string, in Ar
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -1339,6 +1381,9 @@ func (s *CaseService) SetDeadline(ctx context.Context, actor Actor, id string, i
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -1412,6 +1457,9 @@ func (s *CaseService) UpdateExtra(ctx context.Context, actor Actor, id string, i
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -1497,6 +1545,9 @@ func (s *CaseService) Retitle(ctx context.Context, actor Actor, id string, in Re
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -1594,6 +1645,9 @@ func (s *CaseService) TakeCase(ctx context.Context, actor Actor, id string, in T
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -1659,6 +1713,9 @@ func (s *CaseService) OpenWithTasks(ctx context.Context, actor Actor, in OpenWit
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -1771,6 +1828,9 @@ func (s *CaseService) PlanTasks(ctx context.Context, actor Actor, id string, in 
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -1859,6 +1919,9 @@ func (s *CaseService) RepeatTasks(ctx context.Context, actor Actor, id string, i
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -1958,6 +2021,9 @@ func (s *CaseService) ReleaseCase(ctx context.Context, actor Actor, id string, i
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -2031,6 +2097,9 @@ func (s *CaseService) AttachUnit(ctx context.Context, actor Actor, id string, in
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -2115,6 +2184,9 @@ func (s *CaseService) GiveCase(ctx context.Context, actor Actor, id string, in G
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

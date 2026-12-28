@@ -329,3 +329,34 @@ func TestStuckAndOrphan(t *testing.T) {
 	}
 	b.want("нет загрузки", b.up.Resume(b.ctx, "нет"), ErrNoUpload)
 }
+
+func TestRelease(t *testing.T) {
+	b := setup(t)
+	release := func(id, ref string) error {
+		return pgx.BeginFunc(b.ctx, b.up.DB, func(tx pgx.Tx) error { return Release(b.ctx, tx, id, ref) })
+	}
+	b.up.Keep = 0
+	b.must(b.load("op", "d1", ""))
+	u, err := b.up.ByOp(b.ctx, "u1", "op")
+	b.must(err)
+	_, err = b.up.ByOp(b.ctx, "u2", "op")
+	b.want("чужая операция", err, ErrNoUpload)
+	b.want("другая запись", release(u.ID, "d2"), ErrNoUpload)
+	b.sweep()
+	if len(b.mem.Objects()) != 1 {
+		t.Error("привязанный файл удалён")
+	}
+	b.must(release(u.ID, "d1"))
+	b.must(release(u.ID, "d1"))
+	b.sweep()
+	b.must(release(u.ID, "d1"))
+	if len(b.mem.Objects()) != 0 {
+		t.Error("убранный файл остался")
+	}
+	b.up.Keep = time.Hour
+	b.must(b.load("op2", "d3", ""))
+	b.sweep()
+	u, err = b.up.ByOp(b.ctx, "u1", "op2")
+	b.must(err)
+	b.want("под защитой", release(u.ID, "d3"), ErrLocked)
+}

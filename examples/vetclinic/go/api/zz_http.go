@@ -109,6 +109,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /invoices/views/unpaid-invoices/count
 //	GET  /invoices/views/clinic-revenue
 //	GET  /visits/views/visits-of-pet
+//	GET  /visits/views/visit-with-file
 //	GET  /vaccinations/views/vaccinations-of-pet
 //	GET  /pets/views/pets-of-owner
 //	GET  /pets/views/pet-by-chip
@@ -170,6 +171,11 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /dict-specieses/{id}/update
 //	POST /dict-specieses/{id}/set-dict-species-active
 //	GET  /notifications
+//
+// Делает impl/ (@httpImpl) — обработчик регистрирует проект (путь — api.BasePath + …):
+//
+//	POST /visits/{id}/attach-file
+//	POST /visits/{id}/remove-file
 func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	c := config{actor: HeaderActor}
 	for _, o := range opts {
@@ -203,6 +209,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /api/v1/invoices/views/unpaid-invoices", c.limited(viewUnpaidInvoices(svc, c)))
 	mux.HandleFunc("GET /api/v1/invoices/views/clinic-revenue", c.limited(viewClinicRevenue(svc, c)))
 	mux.HandleFunc("GET /api/v1/visits/views/visits-of-pet", c.limited(viewVisitsOfPet(svc, c)))
+	mux.HandleFunc("GET /api/v1/visits/views/visit-with-file", c.limited(viewVisitWithFile(svc, c)))
 	mux.HandleFunc("GET /api/v1/vaccinations/views/vaccinations-of-pet", c.limited(viewVaccinationsOfPet(svc, c)))
 	mux.HandleFunc("GET /api/v1/pets/views/pets-of-owner", c.limited(viewPetsOfOwner(svc, c)))
 	mux.HandleFunc("GET /api/v1/pets/views/pet-by-chip", c.limited(viewPetByChip(svc, c)))

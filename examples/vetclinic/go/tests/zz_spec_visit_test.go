@@ -640,6 +640,608 @@ func TestScenario_visit_remove_service_absent(t *testing.T) {
 	h.journaled("RemoveService", "ServiceNotAdded", "1001", "Vet")
 }
 
+// Врач прикладывает анализ к приёму
+func TestScenario_visit_attach_file(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:20:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f2","fileName":"снимок.pdf","contentType":"application/pdf","size":2000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachFile", "ok", "1001", "Vet")
+	h.expect(h.st.Visit(visit.ID), `{"files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f2","fileName":"снимок.pdf","contentType":"application/pdf","size":2000,"addedAt":"2026-11-10T07:20:00Z"}]}`)
+	h.view(h.st.Visit(visit.ID), `{"files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f2","fileName":"снимок.pdf","contentType":"application/pdf","size":2000,"addedAt":"2026-11-10T07:20:00Z"}]}`)
+	h.events()
+}
+
+// Файл ровно 20 МБ принимается
+func TestScenario_visit_attach_file_largest(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:20:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f2","fileName":"снимок.pdf","contentType":"image/png","size":20971520}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachFile", "ok", "1001", "Vet")
+	h.expect(h.st.Visit(visit.ID), `{"files":[{"fileId":"f2","fileName":"снимок.pdf","contentType":"image/png","size":20971520,"addedAt":"2026-11-10T07:20:00Z"}]}`)
+	h.view(h.st.Visit(visit.ID), `{"files":[{"fileId":"f2","fileName":"снимок.pdf","contentType":"image/png","size":20971520,"addedAt":"2026-11-10T07:20:00Z"}]}`)
+	h.events()
+}
+
+// Файл в один байт принимается
+func TestScenario_visit_attach_file_smallest(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:20:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f2","fileName":"снимок.pdf","contentType":"image/png","size":1}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachFile", "ok", "1001", "Vet")
+	h.expect(h.st.Visit(visit.ID), `{"files":[{"fileId":"f2","fileName":"снимок.pdf","contentType":"image/png","size":1,"addedAt":"2026-11-10T07:20:00Z"}]}`)
+	h.view(h.st.Visit(visit.ID), `{"files":[{"fileId":"f2","fileName":"снимок.pdf","contentType":"image/png","size":1,"addedAt":"2026-11-10T07:20:00Z"}]}`)
+	h.events()
+}
+
+// Файл больше 20 МБ не приложить
+func TestScenario_visit_attach_file_too_large(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f2","fileName":"снимок.pdf","contentType":"image/png","size":20971521}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.isErr(err, domain.ErrFileTooLarge)
+	h.untouched(before)
+	h.journaled("AttachFile", "FileTooLarge", "1001", "Vet")
+}
+
+// Пустой файл не приложить
+func TestScenario_visit_attach_file_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f2","fileName":"снимок.pdf","contentType":"image/png","size":0}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.isErr(err, domain.ErrFileEmpty)
+	h.untouched(before)
+	h.journaled("AttachFile", "FileEmpty", "1001", "Vet")
+}
+
+// Файл другого вида не приложить
+func TestScenario_visit_attach_file_type(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f2","fileName":"снимок.pdf","contentType":"text/html","size":2000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.isErr(err, domain.ErrFileTypeNotAllowed)
+	h.untouched(before)
+	h.journaled("AttachFile", "FileTypeNotAllowed", "1001", "Vet")
+}
+
+// Десятый файл принимается
+func TestScenario_visit_attach_file_tenth(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"1.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f2","fileName":"2.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f3","fileName":"3.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f4","fileName":"4.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f5","fileName":"5.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f6","fileName":"6.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f7","fileName":"7.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f8","fileName":"8.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f9","fileName":"9.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f10","fileName":"снимок.pdf","contentType":"application/pdf","size":2000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachFile", "ok", "1001", "Vet")
+	h.expect(h.st.Visit(visit.ID), `{"status":"InProgress"}`)
+	h.view(h.st.Visit(visit.ID), `{"status":"InProgress"}`)
+	h.events()
+}
+
+// Одиннадцатый файл не приложить
+func TestScenario_visit_attach_file_eleventh(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"1.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f2","fileName":"2.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f3","fileName":"3.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f4","fileName":"4.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f5","fileName":"5.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f6","fileName":"6.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f7","fileName":"7.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f8","fileName":"8.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f9","fileName":"9.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f10","fileName":"10.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f11","fileName":"снимок.pdf","contentType":"application/pdf","size":2000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.isErr(err, domain.ErrTooManyFiles)
+	h.untouched(before)
+	h.journaled("AttachFile", "TooManyFiles", "1001", "Vet")
+}
+
+// Один и тот же файл — один раз
+func TestScenario_visit_attach_file_twice(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f1","fileName":"снимок.pdf","contentType":"application/pdf","size":2000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.isErr(err, domain.ErrFileAlreadyAttached)
+	h.untouched(before)
+	h.journaled("AttachFile", "FileAlreadyAttached", "1001", "Vet")
+}
+
+// Врач другого филиала файл не приложит
+func TestScenario_visit_attach_file_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1002")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f2","fileName":"снимок.pdf","contentType":"application/pdf","size":2000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, false)
+	h.isErr(err, domain.ErrNotClinicVet)
+	h.untouched(before)
+	h.journaled("AttachFile", "NotClinicVet", "1002", "Vet")
+}
+
+// К завершённому приёму файл не приложить
+func TestScenario_visit_attach_file_completed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","files":[]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachFileInput
+	h.patch(&in, `{"fileId":"f2","fileName":"снимок.pdf","contentType":"application/pdf","size":2000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachFile", allowed, err, true)
+	h.isErr(err, domain.ErrVisitClosed)
+	h.untouched(before)
+	h.journaled("AttachFile", "VisitClosed", "1001", "Vet")
+}
+
+// Врач убирает ошибочный файл
+func TestScenario_visit_remove_file(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},{"fileId":"f2","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.RemoveFileInput
+	h.patch(&in, `{"fileId":"f1"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("RemoveFile", allowed, err, false)
+	h.ok(err)
+	h.journaled("RemoveFile", "ok", "1001", "Vet")
+	h.expect(h.st.Visit(visit.ID), `{"files":[{"fileId":"f2","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.view(h.st.Visit(visit.ID), `{"files":[{"fileId":"f2","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.events()
+}
+
+// Файла нет — убирать нечего
+func TestScenario_visit_remove_file_absent(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.RemoveFileInput
+	h.patch(&in, `{"fileId":"f2"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("RemoveFile", allowed, err, false)
+	h.isErr(err, domain.ErrFileNotAttached)
+	h.untouched(before)
+	h.journaled("RemoveFile", "FileNotAttached", "1001", "Vet")
+}
+
+// Врач другого филиала файл не уберёт
+func TestScenario_visit_remove_file_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1002")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.RemoveFileInput
+	h.patch(&in, `{"fileId":"f1"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, visit.ID, in)
+	h.allowedAgrees("RemoveFile", allowed, err, false)
+	h.isErr(err, domain.ErrNotClinicVet)
+	h.untouched(before)
+	h.journaled("RemoveFile", "NotClinicVet", "1002", "Vet")
+}
+
+// У завершённого приёма файл не убрать
+func TestScenario_visit_remove_file_completed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.RemoveFileInput
+	h.patch(&in, `{"fileId":"f1"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.RemoveFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("RemoveFile", allowed, err, true)
+	h.isErr(err, domain.ErrVisitClosed)
+	h.untouched(before)
+	h.journaled("RemoveFile", "VisitClosed", "1001", "Vet")
+}
+
+// Владелец открывает файл своего питомца
+func TestScenario_visit_open_file_owner(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"f1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/visits/views/visit-with-file?visitId=1&fileId=f1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Чужой владелец файла не увидит
+func TestScenario_visit_open_file_other_owner(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"f1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleOwner, ID: "2"}, "/visits/views/visit-with-file?visitId=1&fileId=f1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids)
+}
+
+// Регистратура филиала открывает файл
+func TestScenario_visit_open_file_staff(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"f1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, "/visits/views/visit-with-file?visitId=1&fileId=f1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Медсестра филиала открывает файл
+func TestScenario_visit_open_file_nurse(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"f1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleNurse, ID: "2001"}, "/visits/views/visit-with-file?visitId=1&fileId=f1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleNurse, ID: "2001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Управляющий филиалом открывает файл
+func TestScenario_visit_open_file_manager(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"f1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleManager, ID: "4001"}, "/visits/views/visit-with-file?visitId=1&fileId=f1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "4001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Врач другого филиала файла не увидит
+func TestScenario_visit_open_file_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","files":[{"fileId":"f1","fileName":"анализ.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}]}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"f1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleVet, ID: "1002"}, "/visits/views/visit-with-file?visitId=1&fileId=f1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids)
+}
+
+// Убранный файл не открыть
+func TestScenario_visit_open_file_removed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","files":[]}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"f1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/views/visit-with-file?visitId=1&fileId=f1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids)
+}
+
 // Прививка — срок следующей через год, прежняя заменена
 func TestScenario_visit_vaccinate(t *testing.T) {
 	h := newHarness(t)

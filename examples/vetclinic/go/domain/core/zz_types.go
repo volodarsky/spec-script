@@ -187,6 +187,18 @@ type Prescription struct {
 	Days   int64  `json:"days"`
 }
 
+type VisitFile struct {
+	FileID      string `json:"fileId"`
+	FileName    string `json:"fileName"`
+	ContentType string `json:"contentType"`
+	Size        int64  `json:"size"`
+	AddedAt     string `json:"addedAt"`
+}
+
+type RemoveFileBody struct {
+	FileID string `json:"fileId"`
+}
+
 type AppointmentSlot struct {
 	ID         string            `json:"id"`
 	Number     string            `json:"number"`
@@ -364,6 +376,7 @@ type Visit struct {
 	Prescriptions []Prescription `json:"prescriptions"`
 	ServiceCodes  []string       `json:"serviceCodes"`
 	VaccineCodes  []string       `json:"vaccineCodes"`
+	Files         []VisitFile    `json:"files"`
 	CompletedAt   *string        `json:"completedAt,omitempty"`
 	InvoiceID     *string        `json:"invoiceId,omitempty"`
 	Version       int64          `json:"version"`

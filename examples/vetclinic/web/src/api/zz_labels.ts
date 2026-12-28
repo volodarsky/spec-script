@@ -20,6 +20,8 @@ export const errorDocs: Readonly<Record<string, string>> = {
   "DictionaryPeriodInvalid": "У значения справочника «действует по» раньше, чем «действует с».",
   "EmailInvalid": "Некорректный e-mail.",
   "ExamMissing": "Завершить приём можно только после осмотра.",
+  "FileTooLarge": "Файл — до 20 МБ.",
+  "FileTypeNotAllowed": "К приёму прикладывают PDF, JPEG и PNG.",
   "HasPayments": "Счёт с платежами не отменяют — по нему делают возврат.",
   "InsuranceAlreadyUsed": "Страховку по счёту применяют один раз.",
   "InsuranceDenied": "Страховая не подтвердила покрытие этой суммы.",
@@ -41,6 +43,7 @@ export const errorDocs: Readonly<Record<string, string>> = {
   "StaffIsDismissed": "Уволенного не меняют: если человек вернулся — его принимают заново.",
   "StartsInPast": "Время приёма уже прошло — выберите будущее время.",
   "TooEarlyToExpire": "Время приёма ещё не наступило — заявку можно подтвердить.",
+  "TooManyFiles": "К приёму — не больше 10 файлов.",
   "UseInsurancePayment": "Страховкой платят отдельной командой — с номером полиса.",
   "VaccinationRenewed": "Прививку заменила новая — она больше не меняется.",
   "VisitClosed": "Приём завершён — он больше не меняется."
@@ -104,6 +107,7 @@ export const commandLabels: Readonly<Record<string, string>> = {
   "AddPet": "Завести питомца",
   "AddService": "Добавить услугу",
   "AssignStaff": "Включить в персонал",
+  "AttachFile": "Приложить файл",
   "Block": "Заблокировать",
   "Book": "Записать",
   "Cancel": "Отменить",
@@ -136,6 +140,7 @@ export const commandLabels: Readonly<Record<string, string>> = {
   "RemindDue": "Напомнить в срок",
   "RemindSoon": "Напомнить за неделю",
   "RemoveAllergy": "Убрать аллергию",
+  "RemoveFile": "Убрать файл",
   "RemoveService": "Убрать услугу",
   "Renew": "Заменить новой",
   "Request": "Записаться",
@@ -287,6 +292,7 @@ export const fieldLabels: Readonly<Record<string, string>> = {
   "PriceItem.title": "название",
   "PriceItem.validFrom": "действует с",
   "PriceItem.validTo": "действует по",
+  "RemoveFileBody.fileId": "файл",
   "RevenueRow.billed": "выставлено, коп.",
   "RevenueRow.collected": "оплачено, коп.",
   "RevenueRow.invoices": "счетов",
@@ -319,6 +325,7 @@ export const fieldLabels: Readonly<Record<string, string>> = {
   "Visit.completedAt": "завершён",
   "Visit.diagnosisCode": "диагноз",
   "Visit.examination": "осмотр",
+  "Visit.files": "файлы",
   "Visit.id": "приём",
   "Visit.invoiceId": "счёт",
   "Visit.ownerId": "владелец",
@@ -328,7 +335,12 @@ export const fieldLabels: Readonly<Record<string, string>> = {
   "Visit.startedAt": "начат",
   "Visit.status": "статус",
   "Visit.vaccineCodes": "прививки",
-  "Visit.vetId": "врач"
+  "Visit.vetId": "врач",
+  "VisitFile.addedAt": "приложен",
+  "VisitFile.contentType": "вид",
+  "VisitFile.fileId": "файл",
+  "VisitFile.fileName": "имя файла",
+  "VisitFile.size": "размер"
 }
 
 /** Подпись ошибки модели по коду; нет — undefined (тогда — общий текст по статусу). */

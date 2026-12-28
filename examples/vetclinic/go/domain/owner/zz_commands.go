@@ -44,6 +44,9 @@ func (s *OwnerService) Register(ctx context.Context, actor Actor, in RegisterInp
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -134,6 +137,9 @@ func (s *OwnerService) UpdateContacts(ctx context.Context, actor Actor, id strin
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -228,6 +234,9 @@ func (s *OwnerService) AddPet(ctx context.Context, actor Actor, id string, in Ad
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -344,6 +353,9 @@ func (s *OwnerService) Block(ctx context.Context, actor Actor, id string, in Blo
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -419,6 +431,9 @@ func (s *OwnerService) Unblock(ctx context.Context, actor Actor, id string, in U
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

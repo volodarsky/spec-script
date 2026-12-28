@@ -45,6 +45,9 @@ func (s *AppointmentService) Request(ctx context.Context, actor Actor, in Reques
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -177,6 +180,9 @@ func (s *AppointmentService) Book(ctx context.Context, actor Actor, in BookInput
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -307,6 +313,9 @@ func (s *AppointmentService) WalkIn(ctx context.Context, actor Actor, in WalkInI
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -443,6 +452,9 @@ func (s *AppointmentService) Confirm(ctx context.Context, actor Actor, id string
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -522,6 +534,9 @@ func (s *AppointmentService) Cancel(ctx context.Context, actor Actor, id string,
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -619,6 +634,9 @@ func (s *AppointmentService) CheckIn(ctx context.Context, actor Actor, id string
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -701,6 +719,9 @@ func (s *AppointmentService) Reschedule(ctx context.Context, actor Actor, id str
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -795,6 +816,9 @@ func (s *AppointmentService) Remind(ctx context.Context, actor Actor, id string,
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -880,6 +904,9 @@ func (s *AppointmentService) MarkNoShow(ctx context.Context, actor Actor, id str
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -956,6 +983,9 @@ func (s *AppointmentService) ExpireRequest(ctx context.Context, actor Actor, id 
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -1040,6 +1070,9 @@ func (s *AppointmentService) StartVisit(ctx context.Context, actor Actor, id str
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -1081,6 +1114,7 @@ func (s *AppointmentService) startVisit(ctx context.Context, st Store, actor Act
 	n.Prescriptions = []Prescription{}
 	n.ServiceCodes = []string{}
 	n.VaccineCodes = []string{}
+	n.Files = []VisitFile{}
 	n.AppointmentID = x.ID  // self.id
 	n.ClinicID = x.ClinicID // self.clinicId
 	n.PetID = x.PetID       // self.petId
@@ -1138,6 +1172,9 @@ func (s *AppointmentService) CompleteVisit(ctx context.Context, actor Actor, id 
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -1210,6 +1247,9 @@ func (s *AppointmentService) CancelForDeceased(ctx context.Context, actor Actor,
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

@@ -97,7 +97,7 @@ flowchart LR
   - [Филиал](#clinic) — филиал · clinicId (1)
   - [Питомец](#pet) — питомец · petId (1)
   - [Владелец](#owner) — владелец · ownerId (1)
-- <a id="links-visit"></a>**[Приём](#visit)** · [Статусы](#visit-states) · [`visit`](schema.md#t-visit) · [`visit_prescriptions`](schema.md#t-visit_prescriptions) (назначения) · [`visit_service_codes`](schema.md#t-visit_service_codes) (услуги) · [`visit_vaccine_codes`](schema.md#t-visit_vaccine_codes) (прививки)
+- <a id="links-visit"></a>**[Приём](#visit)** · [Статусы](#visit-states) · [`visit`](schema.md#t-visit) · [`visit_prescriptions`](schema.md#t-visit_prescriptions) (назначения) · [`visit_service_codes`](schema.md#t-visit_service_codes) (услуги) · [`visit_vaccine_codes`](schema.md#t-visit_vaccine_codes) (прививки) · [`visit_files`](schema.md#t-visit_files) (файлы)
   - [Запись на приём](#appointment) — запись · appointmentId (1)
   - [Филиал](#clinic) — филиал · clinicId (1)
   - [Питомец](#pet) — питомец · petId (1)
@@ -185,8 +185,8 @@ flowchart LR
    - [8.1. Статусы](#visit-states)
    - [8.2. Что можно в каждом статусе](#visit-matrix)
    - [8.3. Правила](#visit-rules)
-   - [8.4. Команды](#visit-commands): [Записать осмотр](#recordexam) · [Назначить лечение](#prescribe) · [Добавить услугу](#addservice) · [Убрать услугу](#removeservice) · [Сделать прививку](#vaccinate) · [Завершить приём](#complete)
-   - [8.5. Представления](#visit-views): [Приёмы питомца](#visitsofpet)
+   - [8.4. Команды](#visit-commands): [Записать осмотр](#recordexam) · [Назначить лечение](#prescribe) · [Добавить услугу](#addservice) · [Убрать услугу](#removeservice) · [Сделать прививку](#vaccinate) · [Приложить файл](#attachfile) · [Убрать файл](#removefile) · [Завершить приём](#complete)
+   - [8.5. Представления](#visit-views): [Приёмы питомца](#visitsofpet) · [Приём с файлом](#visitwithfile)
    - [8.6. Инварианты](#visit-invariants)
    - [8.7. Поля](#visit-fields)
 - [9. Прививка](#vaccination) — Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.
@@ -2950,7 +2950,7 @@ stateDiagram-v2
 
 Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.
 
-**Хранение** — [`visit`](schema.md#t-visit) · [`visit_prescriptions`](schema.md#t-visit_prescriptions) (назначения) · [`visit_service_codes`](schema.md#t-visit_service_codes) (услуги) · [`visit_vaccine_codes`](schema.md#t-visit_vaccine_codes) (прививки)
+**Хранение** — [`visit`](schema.md#t-visit) · [`visit_prescriptions`](schema.md#t-visit_prescriptions) (назначения) · [`visit_service_codes`](schema.md#t-visit_service_codes) (услуги) · [`visit_vaccine_codes`](schema.md#t-visit_vaccine_codes) (прививки) · [`visit_files`](schema.md#t-visit_files) (файлы)
 
 Статус — `статус`: начальный «идёт», конечные «завершён».
 
@@ -2986,9 +2986,9 @@ stateDiagram-v2
 | ↳ ↳ ↳ actor.id in clinic.nurseIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
 | ↳ ↳ actor.id in clinic.receptionistIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
 | ↳ ↳ actor.id in clinic.managerIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
-| self.status == 'Completed') == has(self.completedAt) | 11: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); … | не требуется |
-| self.status \!= 'Completed' \|\| has(self.examination) | 11: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); … | не требуется |
-| ↳ self.status \!= 'Completed' | 9: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач записывает осмотр и диагноз](scenarios.md#sc-visit-exam); … | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) |
+| self.status == 'Completed') == has(self.completedAt) | 16: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | не требуется |
+| self.status \!= 'Completed' \|\| has(self.examination) | 16: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | не требуется |
+| ↳ self.status \!= 'Completed' | 14: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) |
 | ↳ has(self.examination) | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) | не требуется |
 
 </details>
@@ -3012,7 +3012,7 @@ stateDiagram-v2
   Completed --> [*]
 ```
 
-Не меняют статус: [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice).
+Не меняют статус: [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Приложить файл](#attachfile), [Убрать файл](#removefile).
 
 <details><summary>Переходы списком</summary>
 
@@ -3042,17 +3042,17 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «идёт»; [Запись на приём: Начать приём](#startvisit) (создаёт другой агрегат — если достижим его исходный статус).
 - От создания достижимы все статусы: «идёт», «завершён».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
-- Условия зависят от данных и разобраны не полностью у [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Завершить приём](#complete), [Запись на приём: Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete), [Запись на приём: Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="visit-matrix"></a>
 
 ### 8.2. Что можно в каждом статусе
 
-| Статус | [Записать осмотр](#recordexam) | [Назначить лечение](#prescribe) | [Добавить услугу](#addservice) | [Убрать услугу](#removeservice) | [Сделать прививку](#vaccinate) | [Завершить приём](#complete) |
-| --- | --- | --- | --- | --- | --- | --- |
-| идёт | ✓ | ✓ | ✓ | ✓ | ↻ идёт | → завершён |
-| завершён | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) |
+| Статус | [Записать осмотр](#recordexam) | [Назначить лечение](#prescribe) | [Добавить услугу](#addservice) | [Убрать услугу](#removeservice) | [Сделать прививку](#vaccinate) | [Приложить файл](#attachfile) | [Убрать файл](#removefile) | [Завершить приём](#complete) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| идёт | ✓ | ✓ | ✓ | ✓ | ↻ идёт | ✓ | ✓ | → завершён |
+| завершён | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
@@ -3064,9 +3064,9 @@ stateDiagram-v2
 
 | Правило | В коде | Условие | Где применяется |
 | --- | --- | --- | --- |
-| <a id="rule-visit-clinicvet"></a>врач филиала | `clinicVet` | **тот, кто выполняет** ∈ `филиал.врачи` | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Завершить приём](#complete) |
+| <a id="rule-visit-clinicvet"></a>врач филиала | `clinicVet` | **тот, кто выполняет** ∈ `филиал.врачи` | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete) |
 | <a id="rule-visit-clinicmedic"></a>врач или медсестра филиала | `clinicMedic` | **тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры` | [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), правило [свой питомец или персонал филиала](#rule-visit-cansee) |
-| <a id="rule-visit-cansee"></a>свой питомец или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе ((**роль того, кто выполняет** = «администратор сети» **или** [врач или медсестра филиала](#rule-visit-clinicmedic)) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Приёмы питомца](#visitsofpet), [кто видит по id](#read-visit) |
+| <a id="rule-visit-cansee"></a>свой питомец или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе ((**роль того, кто выполняет** = «администратор сети» **или** [врач или медсестра филиала](#rule-visit-clinicmedic)) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Приёмы питомца](#visitsofpet), [Приём с файлом](#visitwithfile), [кто видит по id](#read-visit) |
 
 <a id="visit-commands"></a>
 
@@ -3564,6 +3564,224 @@ stateDiagram-v2
 
 </details>
 
+<a id="attachfile"></a>
+
+#### Приложить файл · `AttachFile`
+
+Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.
+
+- **Кто:** врач (HTTP — обработчик в impl/).
+- **Параметры:**
+   - *файл* (строка)
+   - *имя файла* (строка)
+   - *вид* (строка): одно из: `application/pdf`, `image/jpeg`, `image/png` — иначе [FileTypeNotAllowed](#filetypenotallowed)
+   - *размер* (целое): не меньше 1 — иначе [FileEmpty](#fileempty); не больше 20971520 — иначе [FileTooLarge](#filetoolarge)
+- **Когда:** «идёт» — статус не меняется.
+- **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
+- **Проверки:**
+   1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-visit-attachfile-guard-notclinicvet)
+   2. не хотя бы для одного из `файлы`: `файл` = *файл* — иначе [FileAlreadyAttached](#filealreadyattached) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-attachfile-guard-filealreadyattached)
+   3. размер `файлы` < 10 — иначе [TooManyFiles](#toomanyfiles) · [Сценарии](#evidence-visit-attachfile-guard-toomanyfiles)
+- **Меняет:** `файлы` ← `файлы` + {{fileId: *файл*, fileName: *имя файла*, contentType: *вид*, size: *размер*, addedAt: now}}.
+- **Где это видно:**
+   - колонки: [`visit_files.file_id`](schema.md#t-visit_files "erc-visit_files-file_id"), [`visit_files.file_name`](schema.md#t-visit_files "erc-visit_files-file_name"), [`visit_files.content_type`](schema.md#t-visit_files "erc-visit_files-content_type"), [`visit_files.size`](schema.md#t-visit_files "erc-visit_files-size"), [`visit_files.added_at`](schema.md#t-visit_files "erc-visit_files-added_at")
+- **Примеры:** [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file) · [Файл ровно 20 МБ принимается](scenarios.md#sc-visit-attach-file-largest) · [Файл в один байт принимается](scenarios.md#sc-visit-attach-file-smallest) · [Десятый файл принимается](scenarios.md#sc-visit-attach-file-tenth)
+- **Отказы:** [Файл больше 20 МБ не приложить](scenarios.md#sc-visit-attach-file-too-large) (FileTooLarge) · [Пустой файл не приложить](scenarios.md#sc-visit-attach-file-empty) (FileEmpty) · [Файл другого вида не приложить](scenarios.md#sc-visit-attach-file-type) (FileTypeNotAllowed) · [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh) (TooManyFiles) · [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice) (FileAlreadyAttached) · [Врач другого филиала файл не приложит](scenarios.md#sc-visit-attach-file-other-clinic) (NotClinicVet) · [К завершённому приёму файл не приложить](scenarios.md#sc-visit-attach-file-completed) (VisitClosed)
+
+<details class="check-examples op-tables" id="op-tables-visit-attachfile"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>visit_files</code> — пишет</summary>
+
+- пишет: [`file_id`](schema.md#t-visit_files "erc-visit_files-file_id"), [`file_name`](schema.md#t-visit_files "erc-visit_files-file_name"), [`content_type`](schema.md#t-visit_files "erc-visit_files-content_type"), [`size`](schema.md#t-visit_files "erc-visit_files-size"), [`added_at`](schema.md#t-visit_files "erc-visit_files-added_at")
+- ссылается: [`visit_id`](schema.md#t-visit_files "erc-visit_files-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_files)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 6</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-attachfile-guard-contenttype-filetypenotallowed"></a><a id="evidence-visit-attachfile-guard-0"></a>**contentType · oneOf → FileTypeNotAllowed**
+  - **Условие выполнено · 9**
+    - [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file)
+    - [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh)
+    - [Пустой файл не приложить](scenarios.md#sc-visit-attach-file-empty)
+    - [Файл ровно 20 МБ принимается](scenarios.md#sc-visit-attach-file-largest)
+    - [Врач другого филиала файл не приложит](scenarios.md#sc-visit-attach-file-other-clinic)
+    - [Файл в один байт принимается](scenarios.md#sc-visit-attach-file-smallest)
+    - [Десятый файл принимается](scenarios.md#sc-visit-attach-file-tenth)
+    - [Файл больше 20 МБ не приложить](scenarios.md#sc-visit-attach-file-too-large)
+    - [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice)
+  - **Отказ на этом условии · 1**
+    - [Файл другого вида не приложить](scenarios.md#sc-visit-attach-file-type)
+- <a id="evidence-visit-attachfile-guard-size-fileempty"></a><a id="evidence-visit-attachfile-guard-1"></a>**size · atLeast → FileEmpty**
+  - **Условие выполнено · 8**
+    - [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file)
+    - [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh)
+    - [Файл ровно 20 МБ принимается](scenarios.md#sc-visit-attach-file-largest)
+    - [Врач другого филиала файл не приложит](scenarios.md#sc-visit-attach-file-other-clinic)
+    - [Файл в один байт принимается](scenarios.md#sc-visit-attach-file-smallest)
+    - [Десятый файл принимается](scenarios.md#sc-visit-attach-file-tenth)
+    - [Файл больше 20 МБ не приложить](scenarios.md#sc-visit-attach-file-too-large)
+    - [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice)
+  - **Отказ на этом условии · 1**
+    - [Пустой файл не приложить](scenarios.md#sc-visit-attach-file-empty)
+- <a id="evidence-visit-attachfile-guard-size-filetoolarge"></a><a id="evidence-visit-attachfile-guard-2"></a>**size · atMost → FileTooLarge**
+  - **Условие выполнено · 7**
+    - [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file)
+    - [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh)
+    - [Файл ровно 20 МБ принимается](scenarios.md#sc-visit-attach-file-largest)
+    - [Врач другого филиала файл не приложит](scenarios.md#sc-visit-attach-file-other-clinic)
+    - [Файл в один байт принимается](scenarios.md#sc-visit-attach-file-smallest)
+    - [Десятый файл принимается](scenarios.md#sc-visit-attach-file-tenth)
+    - [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice)
+  - **Отказ на этом условии · 1**
+    - [Файл больше 20 МБ не приложить](scenarios.md#sc-visit-attach-file-too-large)
+- <a id="evidence-visit-attachfile-guard-notclinicvet"></a><a id="evidence-visit-attachfile-guard-3"></a>**clinicVet → NotClinicVet**
+  - **Условие выполнено · 6**
+    - [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file)
+    - [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh)
+    - [Файл ровно 20 МБ принимается](scenarios.md#sc-visit-attach-file-largest)
+    - [Файл в один байт принимается](scenarios.md#sc-visit-attach-file-smallest)
+    - [Десятый файл принимается](scenarios.md#sc-visit-attach-file-tenth)
+    - [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice)
+  - **Отказ на этом условии · 1**
+    - [Врач другого филиала файл не приложит](scenarios.md#sc-visit-attach-file-other-clinic)
+- <a id="evidence-visit-attachfile-guard-filealreadyattached"></a><a id="evidence-visit-attachfile-guard-4"></a>**\!self.files.exists(f, f.fileId == input.fileId) → FileAlreadyAttached**
+  - **Условие выполнено · 5**
+    - [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file)
+    - [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh)
+    - [Файл ровно 20 МБ принимается](scenarios.md#sc-visit-attach-file-largest)
+    - [Файл в один байт принимается](scenarios.md#sc-visit-attach-file-smallest)
+    - [Десятый файл принимается](scenarios.md#sc-visit-attach-file-tenth)
+  - **Отказ на этом условии · 1**
+    - [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice)
+- <a id="evidence-visit-attachfile-guard-toomanyfiles"></a><a id="evidence-visit-attachfile-guard-5"></a>**size(self.files) &lt; 10 → TooManyFiles**
+  - **Условие выполнено · 4**
+    - [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file)
+    - [Файл ровно 20 МБ принимается](scenarios.md#sc-visit-attach-file-largest)
+    - [Файл в один байт принимается](scenarios.md#sc-visit-attach-file-smallest)
+    - [Десятый файл принимается](scenarios.md#sc-visit-attach-file-tenth)
+  - **Отказ на этом условии · 1**
+    - [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 7</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.contentType in \['application/pdf', 'image/jpeg', 'image/png'\] | 9: [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh); … | 1: [Файл другого вида не приложить](scenarios.md#sc-visit-attach-file-type) |
+| input.size &gt;= 1 | 8: [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh); … | 1: [Пустой файл не приложить](scenarios.md#sc-visit-attach-file-empty) |
+| input.size &lt;= 20971520 | 7: [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh); … | 1: [Файл больше 20 МБ не приложить](scenarios.md#sc-visit-attach-file-too-large) |
+| clinicVet | 6: [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh); … | 1: [Врач другого филиала файл не приложит](scenarios.md#sc-visit-attach-file-other-clinic) |
+| \!self.files.exists(f, f.fileId == input.fileId) | 5: [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh); … | 1: [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice) |
+| ↳ self.files.exists(f, f.fileId == input.fileId) | 1: [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice) | 5: [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh); … |
+| size(self.files) &lt; 10 | 4: [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); [Файл ровно 20 МБ принимается](scenarios.md#sc-visit-attach-file-largest); … | 1: [Одиннадцатый файл не приложить](scenarios.md#sc-visit-attach-file-eleventh) |
+
+</details>
+
+<a id="removefile"></a>
+
+#### Убрать файл · `RemoveFile`
+
+Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.
+
+- **Кто:** врач (HTTP — обработчик в impl/).
+- **Параметры:** *файл* (строка).
+- **Когда:** «идёт» — статус не меняется.
+- **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
+- **Проверки:**
+   1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-visit-removefile-guard-notclinicvet)
+   2. хотя бы для одного из `файлы`: `файл` = *файл* — иначе [FileNotAttached](#filenotattached) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-removefile-guard-filenotattached)
+- **Меняет:** `файлы` ← (`файлы`, где `файл` ≠ *файл*).
+- **Где это видно:**
+   - колонки: [`visit_files.file_id`](schema.md#t-visit_files "erc-visit_files-file_id"), [`visit_files.file_name`](schema.md#t-visit_files "erc-visit_files-file_name"), [`visit_files.content_type`](schema.md#t-visit_files "erc-visit_files-content_type"), [`visit_files.size`](schema.md#t-visit_files "erc-visit_files-size"), [`visit_files.added_at`](schema.md#t-visit_files "erc-visit_files-added_at")
+- **Примеры:** [Врач убирает ошибочный файл](scenarios.md#sc-visit-remove-file)
+- **Отказы:** [Файла нет — убирать нечего](scenarios.md#sc-visit-remove-file-absent) (FileNotAttached) · [Врач другого филиала файл не уберёт](scenarios.md#sc-visit-remove-file-other-clinic) (NotClinicVet) · [У завершённого приёма файл не убрать](scenarios.md#sc-visit-remove-file-completed) (VisitClosed)
+
+<details class="check-examples op-tables" id="op-tables-visit-removefile"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>visit_files</code> — пишет</summary>
+
+- пишет: [`file_id`](schema.md#t-visit_files "erc-visit_files-file_id"), [`file_name`](schema.md#t-visit_files "erc-visit_files-file_name"), [`content_type`](schema.md#t-visit_files "erc-visit_files-content_type"), [`size`](schema.md#t-visit_files "erc-visit_files-size"), [`added_at`](schema.md#t-visit_files "erc-visit_files-added_at")
+- ссылается: [`visit_id`](schema.md#t-visit_files "erc-visit_files-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_files)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-removefile-guard-notclinicvet"></a><a id="evidence-visit-removefile-guard-0"></a>**clinicVet → NotClinicVet**
+  - **Условие выполнено · 2**
+    - [Врач убирает ошибочный файл](scenarios.md#sc-visit-remove-file)
+    - [Файла нет — убирать нечего](scenarios.md#sc-visit-remove-file-absent)
+  - **Отказ на этом условии · 1**
+    - [Врач другого филиала файл не уберёт](scenarios.md#sc-visit-remove-file-other-clinic)
+- <a id="evidence-visit-removefile-guard-filenotattached"></a><a id="evidence-visit-removefile-guard-1"></a>**self.files.exists(f, f.fileId == input.fileId) → FileNotAttached**
+  - **Условие выполнено · 1**
+    - [Врач убирает ошибочный файл](scenarios.md#sc-visit-remove-file)
+  - **Отказ на этом условии · 1**
+    - [Файла нет — убирать нечего](scenarios.md#sc-visit-remove-file-absent)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicVet | 2: [Врач убирает ошибочный файл](scenarios.md#sc-visit-remove-file); [Файла нет — убирать нечего](scenarios.md#sc-visit-remove-file-absent) | 1: [Врач другого филиала файл не уберёт](scenarios.md#sc-visit-remove-file-other-clinic) |
+| self.files.exists(f, f.fileId == input.fileId) | 1: [Врач убирает ошибочный файл](scenarios.md#sc-visit-remove-file) | 1: [Файла нет — убирать нечего](scenarios.md#sc-visit-remove-file-absent) |
+
+</details>
+
 <a id="complete"></a>
 
 #### Завершить приём · `Complete`
@@ -3731,6 +3949,18 @@ stateDiagram-v2
 
 </details>
 
+<a id="visitwithfile"></a>
+
+#### Приём с файлом · `VisitWithFile`
+
+Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца.
+
+- **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
+- **Параметры:** *visitId* (строка), *файл* (строка).
+- **Показывает:** приём, где `приём` = *visitId* **и** [свой питомец или персонал филиала](#rule-visit-cansee) **и** хотя бы для одного из `файлы`: `файл` = *файл*.
+- **Порядок:** `приём`.
+- **Примеры:** [Владелец открывает файл своего питомца](scenarios.md#sc-visit-open-file-owner) · [Чужой владелец файла не увидит](scenarios.md#sc-visit-open-file-other-owner) · [Регистратура филиала открывает файл](scenarios.md#sc-visit-open-file-staff) · [Медсестра филиала открывает файл](scenarios.md#sc-visit-open-file-nurse) · [Управляющий филиалом открывает файл](scenarios.md#sc-visit-open-file-manager) · [Врач другого филиала файла не увидит](scenarios.md#sc-visit-open-file-other-clinic) · [Убранный файл не открыть](scenarios.md#sc-visit-open-file-removed)
+
 <a id="visit-invariants"></a>
 
 ### 8.6. Инварианты
@@ -3758,6 +3988,7 @@ stateDiagram-v2
 | назначения | `prescriptions` | список: Назначение |  |
 | услуги | `serviceCodes` | список: ссылка: услуга | Услуги прейскуранта, оказанные на приёме: по ним выставляется счёт. |
 | прививки | `vaccineCodes` | список: строка |  |
+| файлы | `files` | список: Файл | Анализы и снимки: до 10 файлов. |
 | завершён | `completedAt` | момент (дата и время), необязательное |  |
 | счёт | `invoiceId` | ссылка: счёт, необязательное |  |
 
@@ -7202,7 +7433,7 @@ stateDiagram-v2
 | <a id="petdeceased"></a>PetDeceased | `PetDeceased` | Питомец умер — записать на приём нельзя. | [Изменить сведения](#updatepet), [Записать чип](#setchip), [Добавить аллергию](#addallergy), [Убрать аллергию](#removeallergy), [Изменить дополнительные сведения](#updateextra), [Записать прививку](#recordvaccination), [Отметить смерть](#markdeceased), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin) |
 | <a id="invoicenumbertaken"></a>InvoiceNumberTaken | `InvoiceNumberTaken` |  |  |
 | <a id="invoiceclosed"></a>InvoiceClosed | `InvoiceClosed` | Счёт отменён или возвращён — он больше не меняется. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund) |
-| <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Завершить приём](#complete) |
+| <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete) |
 | <a id="vaccinationrenewed"></a>VaccinationRenewed | `VaccinationRenewed` | Прививку заменила новая — она больше не меняется. | [Напомнить за неделю](#remindsoon), [Напомнить в срок](#reminddue), [Отметить просрочку](#markoverdue), [Заменить новой](#renew) |
 | <a id="appointmentclosed"></a>AppointmentClosed | `AppointmentClosed` | Запись завершена, отменена или питомец не пришёл — она больше не меняется. | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit), [Отменить: питомец умер](#cancelfordeceased) |
 | <a id="slottaken"></a>SlotTaken | `SlotTaken` | У врача на это время уже есть запись. |  |
@@ -7226,7 +7457,7 @@ stateDiagram-v2
 | <a id="allergyknown"></a>AllergyKnown | `AllergyKnown` | *пример:* [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) | [Добавить аллергию](#addallergy) |
 | <a id="allergyunknown"></a>AllergyUnknown | `AllergyUnknown` | *пример:* [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) | [Убрать аллергию](#removeallergy) |
 | <a id="startsinpast"></a>StartsInPast | `StartsInPast` | Время приёма уже прошло — выберите будущее время. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
-| <a id="notclinicvet"></a>NotClinicVet | `NotClinicVet` | Врач не работает в этом филиале. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Завершить приём](#complete), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Перенести](#reschedule), [Начать приём](#startvisit) |
+| <a id="notclinicvet"></a>NotClinicVet | `NotClinicVet` | Врач не работает в этом филиале. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Перенести](#reschedule), [Начать приём](#startvisit) |
 | <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday) |
 | <a id="notyourappointment"></a>NotYourAppointment | `NotYourAppointment` | *пример:* [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) | [Отменить](#cancel) |
 | <a id="alreadyconfirmed"></a>AlreadyConfirmed | `AlreadyConfirmed` | Запись уже подтверждена. | [Подтвердить](#confirm), [Отменить неподтверждённую](#expirerequest) |
@@ -7250,6 +7481,12 @@ stateDiagram-v2
 | <a id="servicenotadded"></a>ServiceNotAdded | `ServiceNotAdded` | *пример:* [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) | [Убрать услугу](#removeservice) |
 | <a id="vaccineinactive"></a>VaccineInactive | `VaccineInactive` | *пример:* [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive) | [Сделать прививку](#vaccinate) |
 | <a id="alreadyvaccinated"></a>AlreadyVaccinated | `AlreadyVaccinated` | Эту прививку на приёме уже сделали. | [Сделать прививку](#vaccinate) |
+| <a id="filetypenotallowed"></a>FileTypeNotAllowed | `FileTypeNotAllowed` | К приёму прикладывают PDF, JPEG и PNG. | [Приложить файл](#attachfile) |
+| <a id="filetoolarge"></a>FileTooLarge | `FileTooLarge` | Файл — до 20 МБ. | [Приложить файл](#attachfile) |
+| <a id="fileempty"></a>FileEmpty | `FileEmpty` | *пример:* [Пустой файл не приложить](scenarios.md#sc-visit-attach-file-empty) | [Приложить файл](#attachfile) |
+| <a id="toomanyfiles"></a>TooManyFiles | `TooManyFiles` | К приёму — не больше 10 файлов. | [Приложить файл](#attachfile) |
+| <a id="filealreadyattached"></a>FileAlreadyAttached | `FileAlreadyAttached` | *пример:* [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice) | [Приложить файл](#attachfile) |
+| <a id="filenotattached"></a>FileNotAttached | `FileNotAttached` | *пример:* [Файла нет — убирать нечего](scenarios.md#sc-visit-remove-file-absent) | [Убрать файл](#removefile) |
 | <a id="notduesoon"></a>NotDueSoon | `NotDueSoon` | *пример:* [Раньше чем за неделю не напоминают](scenarios.md#sc-vacc-remind-soon-early) | [Напомнить за неделю](#remindsoon) |
 | <a id="notdueyet"></a>NotDueYet | `NotDueYet` | *пример:* [До срока «в срок» не напоминают](scenarios.md#sc-vacc-remind-due-early) | [Напомнить в срок](#reminddue) |
 | <a id="notoverdueyet"></a>NotOverdueYet | `NotOverdueYet` | *пример:* [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day) | [Отметить просрочку](#markoverdue) |

@@ -59,6 +59,8 @@ func (s *VisitService) ReadVisit(ctx context.Context, actor Actor, id string) (*
 //	RemoveService: input.serviceCode in self.serviceCodes (ServiceNotAdded)
 //	Vaccinate: vaccine.status == 'Active' (VaccineInactive)
 //	Vaccinate: !(input.vaccineCode in self.vaccineCodes) (AlreadyVaccinated)
+//	AttachFile: !self.files.exists(f, f.fileId == input.fileId) (FileAlreadyAttached)
+//	RemoveFile: self.files.exists(f, f.fileId == input.fileId) (FileNotAttached)
 func (s *VisitService) AllowedVisit(ctx context.Context, actor Actor, xs ...*Visit) ([][]string, error) {
 	res := make([][]string, len(xs))
 	err := s.ReadTx(ctx, func(st Store) error {
@@ -99,6 +101,19 @@ func (s *VisitService) AllowedVisit(ctx context.Context, actor Actor, xs ...*Vis
 			// Vaccinate: clinicMedic
 			if specrt.OneOf(actor.Role, RoleVet, RoleNurse) && specrt.OneOf(x.Status, VisitStatusInProgress) {
 				if ok, err = specrt.Allow(ok, ruleClinicMedic, "Vaccinate"); err != nil {
+					return err
+				}
+			}
+			// AttachFile: clinicVet
+			// AttachFile: size(self.files) < 10
+			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, VisitStatusInProgress) {
+				if ok, err = specrt.Allow(ok, func() bool { return ruleClinicVet() && (int64(len(x.Files)) < 10) }, "AttachFile"); err != nil {
+					return err
+				}
+			}
+			// RemoveFile: clinicVet
+			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, VisitStatusInProgress) {
+				if ok, err = specrt.Allow(ok, ruleClinicVet, "RemoveFile"); err != nil {
 					return err
 				}
 			}

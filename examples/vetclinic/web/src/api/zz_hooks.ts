@@ -101,6 +101,9 @@ export function apiHooks(api: Api) {
     /** GET /visits/views/visits-of-pet */
     useVisitsOfPet: (query: { petId: string }, options?: QOpts<A.VisitList>) =>
       useQuery({ queryKey: ['api', "visitsOfPet", query], queryFn: ({ signal }) => api.visitsOfPet(query, { signal }), structuralSharing: false, ...options }),
+    /** GET /visits/views/visit-with-file */
+    useVisitWithFile: (query: { visitId: string; fileId: string }, options?: QOpts<A.VisitList>) =>
+      useQuery({ queryKey: ['api', "visitWithFile", query], queryFn: ({ signal }) => api.visitWithFile(query, { signal }), structuralSharing: false, ...options }),
     /** GET /vaccinations/views/vaccinations-of-pet */
     useVaccinationsOfPet: (query: { petId: string }, options?: QOpts<A.VaccinationList>) =>
       useQuery({ queryKey: ['api', "vaccinationsOfPet", query], queryFn: ({ signal }) => api.vaccinationsOfPet(query, { signal }), structuralSharing: false, ...options }),
@@ -435,6 +438,12 @@ export function apiHooks(api: Api) {
     useSetDictSpeciesActive: (options?: MOpts<A.DictSpeciesView, { id: string; body?: A.SetDictSpeciesActiveRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
       return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.SetDictSpeciesActiveRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.setDictSpeciesActive(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /visits/{id}/remove-file */
+    useRemoveFile: (options?: MOpts<A.VisitView, { id: string; body: A.RemoveFileRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.RemoveFileRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.removeFile(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** GET /notifications */

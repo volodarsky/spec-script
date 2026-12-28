@@ -64,6 +64,12 @@ var (
 	ErrServiceNotAdded         = &specrt.DomainError{Code: "ServiceNotAdded"}
 	ErrVaccineInactive         = &specrt.DomainError{Code: "VaccineInactive"}
 	ErrAlreadyVaccinated       = &specrt.DomainError{Code: "AlreadyVaccinated"}
+	ErrFileTypeNotAllowed      = &specrt.DomainError{Code: "FileTypeNotAllowed"}
+	ErrFileTooLarge            = &specrt.DomainError{Code: "FileTooLarge"}
+	ErrFileEmpty               = &specrt.DomainError{Code: "FileEmpty"}
+	ErrTooManyFiles            = &specrt.DomainError{Code: "TooManyFiles"}
+	ErrFileAlreadyAttached     = &specrt.DomainError{Code: "FileAlreadyAttached"}
+	ErrFileNotAttached         = &specrt.DomainError{Code: "FileNotAttached"}
 	ErrNotDueSoon              = &specrt.DomainError{Code: "NotDueSoon"}
 	ErrNotDueYet               = &specrt.DomainError{Code: "NotDueYet"}
 	ErrNotOverdueYet           = &specrt.DomainError{Code: "NotOverdueYet"}

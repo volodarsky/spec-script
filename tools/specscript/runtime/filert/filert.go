@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"time"
 
 	"specdev/specscript/specrt"
@@ -16,12 +17,12 @@ import (
 
 // Ошибки хранилища: проверяются errors.Is; причина поставщика — внутри (errors.As).
 var (
-	ErrNotFound  = errors.New("файла нет в хранилище")
-	ErrDenied    = errors.New("хранилище отказало в доступе")
-	ErrExists    = errors.New("под этим ключом уже лежит другой файл")
-	ErrIntegrity = errors.New("содержимое файла не совпадает с заявленным")
-	ErrTooLarge  = errors.New("файл больше допустимого")
-	ErrLocked    = errors.New("файл под защитой от удаления")
+	ErrNotFound        = errors.New("файла нет в хранилище")
+	ErrDenied          = errors.New("хранилище отказало в доступе")
+	ErrExists          = errors.New("под этим ключом уже лежит другой файл")
+	ErrIntegrity       = errors.New("содержимое файла не совпадает с заявленным")
+	ErrTooLarge  error = &problem{"файл больше допустимого", "FileTooLarge", http.StatusRequestEntityTooLarge}
+	ErrLocked          = errors.New("файл под защитой от удаления")
 	// ErrUnknown — ответа нет (таймаут, обрыв, 5xx): действие могло выполниться. Put и Delete в этом случае повторяют. В HTTP — 503.
 	ErrUnknown = fmt.Errorf("исход обращения к хранилищу неизвестен: %w", specrt.ErrUnavailable)
 )

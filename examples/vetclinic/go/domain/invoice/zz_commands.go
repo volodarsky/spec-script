@@ -49,6 +49,9 @@ func (s *InvoiceService) Pay(ctx context.Context, actor Actor, id string, in Pay
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -205,6 +208,9 @@ func (s *InvoiceService) PayByInsurance(ctx context.Context, actor Actor, id str
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -351,6 +357,9 @@ func (s *InvoiceService) CancelInvoice(ctx context.Context, actor Actor, id stri
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -435,6 +444,9 @@ func (s *InvoiceService) Refund(ctx context.Context, actor Actor, id string, in 
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

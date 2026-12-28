@@ -44,6 +44,9 @@ func (s *StaffService) Hire(ctx context.Context, actor Actor, in HireInput) (spe
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -129,6 +132,9 @@ func (s *StaffService) ChangePosition(ctx context.Context, actor Actor, id strin
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -201,6 +207,9 @@ func (s *StaffService) Dismiss(ctx context.Context, actor Actor, id string, in D
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

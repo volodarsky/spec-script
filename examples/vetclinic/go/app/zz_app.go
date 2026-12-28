@@ -15,7 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"specdev/specscript/authrt"
+	"specdev/specscript/filert"
 	"specdev/specscript/kafkart"
+	"specdev/specscript/s3rt"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/api"
 	"specdev/vetclinic/domain"
@@ -30,10 +32,12 @@ type Config struct {
 	// RequestTimeout — VET_REQUEST_TIMEOUT: срок запроса API (30s, 2m), по умолчанию 30s; 0 — без срока. Истёк — 504 Timeout:
 	// под перегрузкой клиент получает ошибку, а не ждёт свободного соединения с базой без конца.
 	RequestTimeout time.Duration
-	KafkaBrokers   []string            // VET_KAFKA_BROKERS через запятую; не заданы — события копятся в outbox
-	Kafka          kafkart.Config      // подключение: ещё VET_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD, VET_KAFKA_TLS, VET_KAFKA_TLS_CA
-	Loc            *time.Location      // VET_TZ, по умолчанию Europe/Moscow (пояс проекта)
-	Env            func(string) string // откуда читать (os.Getenv) — и настройки входа (api.auth)
+	KafkaBrokers   []string       // VET_KAFKA_BROKERS через запятую; не заданы — события копятся в outbox
+	Kafka          kafkart.Config // подключение: ещё VET_KAFKA_SASL_MECHANISM, _USERNAME, _PASSWORD, VET_KAFKA_TLS, VET_KAFKA_TLS_CA
+	// StopTimeout — VET_STOP_TIMEOUT: сколько при остановке ждать запросы и фоновые задачи, по умолчанию 30s; дольше — specrt.ErrStopTimeout.
+	StopTimeout time.Duration
+	Loc         *time.Location      // VET_TZ, по умолчанию Europe/Moscow (пояс проекта)
+	Env         func(string) string // откуда читать (os.Getenv) — и настройки входа (api.auth)
 }
 
 // FromEnv — настройки из окружения.
@@ -52,6 +56,14 @@ func FromEnv(env func(string) string) (Config, error) {
 			return c, fmt.Errorf("VET_REQUEST_TIMEOUT: %q — нужен срок (30s, 2m) или 0", s)
 		}
 		c.RequestTimeout = d
+	}
+	c.StopTimeout = 30 * time.Second
+	if s := env("VET_STOP_TIMEOUT"); s != "" {
+		d, err := time.ParseDuration(s)
+		if err != nil || d <= 0 {
+			return c, fmt.Errorf("VET_STOP_TIMEOUT: %q — нужен срок (30s, 2m)", s)
+		}
+		c.StopTimeout = d
 	}
 	kc, err := kafkart.FromEnv("VET", env)
 	if err != nil {
@@ -73,6 +85,8 @@ func FromEnv(env func(string) string) (Config, error) {
 // Options — что добавляет проект.
 type Options struct {
 	Routes func(mux *http.ServeMux, svc *domain.Service) // свои маршруты (@httpImpl, экраны, свой вход)
+	// ActorRoutes — свои маршруты, которым нужен участник: actor — тот же, что у маршрутов API (Actor, api.auth или заголовки).
+	ActorRoutes func(mux *http.ServeMux, svc *domain.Service, actor api.ActorFunc)
 	// Root — обработчик «/»: всё, что не API и не свои маршруты (экраны SPA, статика). API — под api.BasePath.
 	Root http.Handler
 	// Wrap — обёртка корневого обработчика: заголовки безопасности, журнал запросов, CORS.
@@ -82,6 +96,10 @@ type Options struct {
 	Setup func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service) error
 	// Actor — кто выполняет запрос (свой вход: api.actor: session, сессия в cookie); без него — схемы api.auth.
 	Actor api.ActorFunc
+	// Resources — свои хранилища вместо подключения по настройкам: тесты (filert.Mem), свой источник ключей. Закрывает их вызывающий.
+	Resources Resources
+	// SetupResources — как Setup, но уже с хранилищами: собрать filert.Uploads, запомнить для маршрутов и фоновых задач.
+	SetupResources func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service, r Resources) error
 	// Subscribers — обработчики событий внутри процесса (impl/): Relay доставляет им события из outbox; при Kafka — после подтверждения брокера.
 	Subscribers *domain.Subscribers
 	// KafkaClient — свой клиент вместо подключения по настройкам (сертификат клиента, шлюз); app его и закроет.
@@ -89,12 +107,16 @@ type Options struct {
 }
 
 // Run — сервис, пока не отменят ctx (SIGTERM): HTTP, таймеры, доставка событий и фоновые задачи проекта.
-func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, opt Options) error {
+func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, opt Options) (err error) {
 	db, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return fmt.Errorf("база: %w", err)
 	}
-	defer db.Close()
+	defer func() {
+		if !errors.Is(err, specrt.ErrStopTimeout) { // задача не завершилась и держит соединение: Close ждал бы её без конца
+			db.Close()
+		}
+	}()
 	if err := db.Ping(ctx); err != nil {
 		return fmt.Errorf("база: %w", err)
 	}
@@ -104,14 +126,28 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			return err
 		}
 	}
+	r, closeResources, err := openResources(ctx, log, cfg, opt.Resources)
+	if err != nil {
+		return err
+	}
+	defer closeResources()
+	if opt.SetupResources != nil {
+		if err := opt.SetupResources(ctx, db, svc, r); err != nil {
+			return err
+		}
+	}
 	mux := http.NewServeMux()
-	if opt.Actor != nil {
-		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(opt.Actor))
-	} else if err := authRoutes(mux, svc, db, cfg, log); err != nil {
+	actor := opt.Actor
+	if actor != nil {
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
+	} else if actor, err = authRoutes(mux, svc, db, cfg, log); err != nil {
 		return err
 	}
 	if opt.Routes != nil {
 		opt.Routes(mux, svc)
+	}
+	if opt.ActorRoutes != nil {
+		opt.ActorRoutes(mux, svc, actor)
 	}
 	if opt.Root != nil {
 		mux.Handle("/", opt.Root)
@@ -133,7 +169,10 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			<-ctx.Done()
 			sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			defer cancel()
-			return srv.Shutdown(sctx)
+			if err := srv.Shutdown(sctx); err != nil {
+				return errors.Join(err, srv.Close()) // передача файла не уложилась: обрываем её, а не ждём
+			}
+			return nil
 		},
 		func(ctx context.Context) error { return domain.RunTimers(ctx, svc, cfg.Loc, log) },
 	}
@@ -166,22 +205,103 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 	for _, b := range opt.Background {
 		parts = append(parts, func(ctx context.Context) error { return b(ctx, svc) })
 	}
-	return specrt.RunAll(ctx, parts...)
+	return specrt.RunAllFor(ctx, cfg.StopTimeout, parts...)
+}
+
+// Resources — внешние хранилища (resources в профиле).
+type Resources struct {
+	Files filert.Store // files: VET_FILES_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY…; необязательно — не настроено, и методы отвечают filert.ErrUnavailable (503)
+}
+
+// Problems — недоступные хранилища по имени; пусто — все в порядке. В хранилищах ничего не меняет.
+func (r Resources) Problems(ctx context.Context) map[string]error {
+	return filert.Problems(ctx, map[string]filert.Need{
+		"files": {Store: r.Files, Lock: false},
+	})
+}
+
+// Ready — готовы ли обязательные хранилища; необязательные не проверяет. Для частых проверок оберните в specrt.CheckEvery.
+func (r Resources) Ready(ctx context.Context) error {
+	return filert.Join(filert.Problems(ctx, map[string]filert.Need{}))
+}
+
+// OpenResources готовит клиентов по переменным окружения; в сеть не ходит. Вместе с Problems — проверка среды до запуска.
+// Возвращённую функцию вызывают один раз: она закрывает открытое здесь, в обратном порядке.
+func OpenResources(cfg Config) (Resources, func(), error) { return connectResources(cfg, Resources{}) }
+
+func connectResources(cfg Config, r Resources) (Resources, func(), error) {
+	var opened []*s3rt.Store
+	closeAll := func() {
+		for i := len(opened) - 1; i >= 0; i-- {
+			opened[i].Close()
+		}
+	}
+	for _, x := range []struct {
+		name, prefix string
+		required     bool
+		to           *filert.Store
+	}{
+		{"files", "VET_FILES", false, &r.Files},
+	} {
+		if *x.to != nil {
+			continue // своё, из Options
+		}
+		c, err := s3rt.FromEnv(x.prefix, cfg.Env)
+		if errors.Is(err, s3rt.ErrNotConfigured) && !x.required {
+			*x.to = filert.Off(x.name)
+			continue
+		}
+		if errors.Is(err, s3rt.ErrNotConfigured) {
+			err = fmt.Errorf("%w: задайте %s_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY", err, x.prefix)
+		}
+		var s *s3rt.Store
+		if err == nil {
+			s, err = s3rt.New(c)
+		}
+		if err != nil {
+			closeAll()
+			return Resources{}, func() {}, fmt.Errorf("хранилище %s: %w", x.name, err)
+		}
+		opened, *x.to = append(opened, s), s
+	}
+	return r, closeAll, nil
+}
+
+// openResources — хранилища к запуску: обязательное недоступно — сервис не стартует; необязательное — предупреждение,
+// остальные маршруты работают, а клиент подключится сам, когда хранилище вернётся.
+func openResources(ctx context.Context, log *slog.Logger, cfg Config, own Resources) (Resources, func(), error) {
+	r, closeAll, err := connectResources(cfg, own)
+	if err != nil {
+		return r, closeAll, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	bad := r.Problems(ctx)
+	if err := bad["files"]; err != nil {
+		log.Warn("хранилище недоступно", "name", "files", "err", err)
+		delete(bad, "files")
+	}
+	if err := filert.Join(bad); err != nil {
+		closeAll()
+		return Resources{}, func() {}, err
+	}
+	return r, closeAll, nil
 }
 
 // authRoutes — вход по схемам api.auth: маршруты /auth/…, участник запроса.
-func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg Config, log *slog.Logger) error {
+func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg Config, log *slog.Logger) (api.ActorFunc, error) {
 	a, err := api.Auth(svc, cfg.Env, authrt.PgSessions{DB: db})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, s := range a.Skipped {
 		log.Warn("схема входа выключена", "scheme", s)
 	}
 	if len(a.Schemes) == 0 {
-		return fmt.Errorf("ни одной схемы входа (api.auth): задайте адреса провайдеров или включите заголовки для разработки")
+		return nil, fmt.Errorf("ни одной схемы входа (api.auth): задайте адреса провайдеров или включите заголовки для разработки")
 	}
 	a.Routes(mux)
-	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(api.AuthActor(a)))
-	return nil
+	actor := api.AuthActor(a)
+	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
+	return actor, nil
 }

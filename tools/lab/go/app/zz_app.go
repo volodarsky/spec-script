@@ -84,6 +84,8 @@ func FromEnv(env func(string) string) (Config, error) {
 // Options — что добавляет проект.
 type Options struct {
 	Routes func(mux *http.ServeMux, svc *domain.Service) // свои маршруты (@httpImpl, экраны, свой вход)
+	// ActorRoutes — свои маршруты, которым нужен участник: actor — тот же, что у маршрутов API (Actor, api.auth или заголовки).
+	ActorRoutes func(mux *http.ServeMux, svc *domain.Service, actor api.ActorFunc)
 	// Root — обработчик «/»: всё, что не API и не свои маршруты (экраны SPA, статика). API — под api.BasePath.
 	Root http.Handler
 	// Wrap — обёртка корневого обработчика: заголовки безопасности, журнал запросов, CORS.
@@ -134,14 +136,19 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 		}
 	}
 	mux := http.NewServeMux()
-	if opt.Actor != nil {
-		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(opt.Actor))
+	actor := opt.Actor
+	if actor != nil {
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
 	} else {
+		actor = api.HeaderActor
 		log.Warn("участник — из заголовков X-Actor / X-Actor-Id без проверки: сервис доступен только через шлюз (свой вход — Options.Actor или api.auth в профиле)")
 		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout))
 	}
 	if opt.Routes != nil {
 		opt.Routes(mux, svc)
+	}
+	if opt.ActorRoutes != nil {
+		opt.ActorRoutes(mux, svc, actor)
 	}
 	if opt.Root != nil {
 		mux.Handle("/", opt.Root)

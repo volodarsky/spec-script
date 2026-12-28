@@ -132,6 +132,9 @@ type VisitRepo interface {
 	// VisitsOfPet — кандидаты для представления VisitsOfPet: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	VisitsOfPet(ctx context.Context, q VisitsOfPetQuery) ([]*Visit, bool, error)
+	// VisitWithFile — кандидаты для представления VisitWithFile: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	VisitWithFile(ctx context.Context, q VisitWithFileQuery) ([]*Visit, bool, error)
 }
 
 type VaccinationRepo interface {
@@ -371,6 +374,23 @@ func (s *Base) ReadTx(ctx context.Context, fn func(Store) error) error {
 		return fn(st)
 	}
 	return s.UOW.Do(ctx, fn)
+}
+
+type within struct{}
+
+// WithinCommand — команда, вызванная с этим ctx, выполнит fn в своей транзакции, когда сама уже выполнена: своя таблица impl/ (pg.Tx(st),
+// filert.Bind) меняется вместе с записью. Ошибка fn откатывает команду. При отказе и при повторе запроса по ключу fn не вызывается;
+// при повторе транзакции базой — вызывается снова, поэтому в сеть из fn не ходят. Одна fn — на одну команду.
+func (s *Base) WithinCommand(ctx context.Context, fn func(ctx context.Context, st Store, out *specrt.Outcome) error) context.Context {
+	return context.WithValue(ctx, within{}, fn)
+}
+
+// Within — вызывает команда: то, что поручили через WithinCommand.
+func (s *Base) Within(ctx context.Context, st Store, out *specrt.Outcome) error {
+	if fn, ok := ctx.Value(within{}).(func(context.Context, Store, *specrt.Outcome) error); ok {
+		return fn(ctx, st, out)
+	}
+	return nil
 }
 
 // GetBreed читает агрегат (для API).

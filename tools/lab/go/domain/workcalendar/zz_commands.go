@@ -42,6 +42,9 @@ func (s *WorkCalendarService) PublishYear(ctx context.Context, actor Actor, in P
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {

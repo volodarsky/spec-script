@@ -105,6 +105,8 @@ ${res.length ? `	c.StopTimeout = 30 * time.Second
 // Options — что добавляет проект.
 type Options struct {
 	Routes     func(mux *http.ServeMux, svc *domain.Service)          // свои маршруты (@httpImpl, экраны, свой вход)
+	// ActorRoutes — свои маршруты, которым нужен участник: actor — тот же, что у маршрутов API (Actor, api.auth или заголовки).
+	ActorRoutes func(mux *http.ServeMux, svc *domain.Service, actor api.ActorFunc)
 	// Root — обработчик «/»: всё, что не API и не свои маршруты (экраны SPA, статика). API — под api.BasePath.
 	Root http.Handler
 	// Wrap — обёртка корневого обработчика: заголовки безопасности, журнал запросов, CORS.
@@ -152,39 +154,46 @@ ${res.length ? `	r, closeResources, err := openResources(ctx, log, cfg, opt.Reso
 	}
 ` : ''}	mux := http.NewServeMux()
 `;
-if (auth) g += `	if opt.Actor != nil {
-		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(opt.Actor))
-	} else if err := authRoutes(mux, svc, db, cfg, log); err != nil {
+if (auth) g += `	actor := opt.Actor
+	if actor != nil {
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
+	} else if actor, err = authRoutes(mux, svc, db, cfg, log); err != nil {
 		return err
 	}
 `;
-else g += `	if opt.Actor != nil {
-		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(opt.Actor))
+else g += `	actor := opt.Actor
+	if actor != nil {
+		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
 	} else {
+		actor = api.HeaderActor
 		log.Warn("участник — из заголовков X-Actor / X-Actor-Id без проверки: сервис доступен только через шлюз (свой вход — Options.Actor или api.auth в профиле)")
 		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout))
 	}
 `;
 const authFn = !auth ? '' : `
 // authRoutes — вход по схемам api.auth: маршруты /auth/…, участник запроса.
-func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg Config, log *slog.Logger) error {
+func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg Config, log *slog.Logger) (api.ActorFunc, error) {
 	a, err := api.Auth(svc, cfg.Env, authrt.PgSessions{DB: db})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, s := range a.Skipped {
 		log.Warn("схема входа выключена", "scheme", s)
 	}
 	if len(a.Schemes) == 0 {
-		return fmt.Errorf("ни одной схемы входа (api.auth): задайте адреса провайдеров или включите заголовки для разработки")
+		return nil, fmt.Errorf("ни одной схемы входа (api.auth): задайте адреса провайдеров или включите заголовки для разработки")
 	}
 	a.Routes(mux)
-	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(api.AuthActor(a)))
-	return nil
+	actor := api.AuthActor(a)
+	api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout), api.WithActor(actor))
+	return actor, nil
 }
 `;
 g += `	if opt.Routes != nil {
 		opt.Routes(mux, svc)
+	}
+	if opt.ActorRoutes != nil {
+		opt.ActorRoutes(mux, svc, actor)
 	}
 	if opt.Root != nil {
 		mux.Handle("/", opt.Root)

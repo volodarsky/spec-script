@@ -24,6 +24,18 @@ export interface PrescriptionView {
   days: number
 }
 
+export interface VisitFileView {
+  fileId: string
+  fileName: string
+  contentType: string
+  size: number
+  addedAt: string
+}
+
+export interface RemoveFileBodyView {
+  fileId: string
+}
+
 export interface AppointmentSlotView {
   id: string
   number: string
@@ -163,11 +175,12 @@ export interface VisitView {
   prescriptions: PrescriptionView[]
   serviceCodes: string[]
   vaccineCodes: string[]
+  files: VisitFileView[]
   completedAt: string | null
   /** ID: Invoice */
   invoiceId: string | null
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
-  readonly allowed: ("RecordExam" | "Prescribe" | "AddService" | "RemoveService" | "Vaccinate" | "Complete")[]
+  readonly allowed: ("RecordExam" | "Prescribe" | "AddService" | "RemoveService" | "Vaccinate" | "AttachFile" | "RemoveFile" | "Complete")[]
 }
 
 export interface VaccinationView {
@@ -260,6 +273,10 @@ export interface DictSpeciesView {
   vaccinationIntervalDays: number
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
   readonly allowed: ("UpdateDictSpecies" | "SetDictSpeciesActive")[]
+}
+
+export interface RemoveFileRequest {
+  fileId: string
 }
 
 export interface CreateBreedRequest {
@@ -882,6 +899,9 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /visits/views/visits-of-pet — VisitsOfPet: self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds). Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: -startedAt, id. */
     visitsOfPet: (query: { petId: string }, x?: CallOptions): Promise<VisitList> =>
       call<VisitList>(o, "GET", `/visits/views/visits-of-pet`, query, undefined, x),
+    /** GET /visits/views/visit-with-file — VisitWithFile: self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && self.files.exists(f, f.fileId == input.fileId). Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: id. */
+    visitWithFile: (query: { visitId: string; fileId: string }, x?: CallOptions): Promise<VisitList> =>
+      call<VisitList>(o, "GET", `/visits/views/visit-with-file`, query, undefined, x),
     /** GET /vaccinations/views/vaccinations-of-pet — VaccinationsOfPet: self.petId == input.petId && self.status != 'Renewed'. Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: dueOn, id. */
     vaccinationsOfPet: (query: { petId: string }, x?: CallOptions): Promise<VaccinationList> =>
       call<VaccinationList>(o, "GET", `/vaccinations/views/vaccinations-of-pet`, query, undefined, x),
@@ -1062,6 +1082,9 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /dict-specieses/{id}/set-dict-species-active — SetDictSpeciesActive: Active, Inactive → Active | Inactive. Кто может: Admin. */
     setDictSpeciesActive: (id: string, body?: SetDictSpeciesActiveRequest, x?: CallOptions): Promise<DictSpeciesView> =>
       call<DictSpeciesView>(o, "POST", `/dict-specieses/${enc(id)}/set-dict-species-active`, undefined, body ?? {}, x),
+    /** POST /visits/{id}/remove-file — RemoveFile: InProgress (делает impl/). Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале. Кто может: Vet. Тело — RemoveFileBody; ответ — Visit после команды. */
+    removeFile: (id: string, body: RemoveFileRequest, x?: CallOptions): Promise<VisitView> =>
+      call<VisitView>(o, "POST", `/visits/${enc(id)}/remove-file`, undefined, body, x),
     /** GET /notifications — Уведомления участника запроса: по возрастанию курсора или от новых к старым. Кто может: Admin, Owner, Receptionist, Vet, Nurse, Manager — только свои (получатель — участник запроса). Порядок — одним из курсоров: after — по возрастанию, before — от новых к старым (колокольчик, центр уведомлений). Снятое уведомление приходит снова — с withdrawn и новым курсором. */
     listNotifications: (query?: { after?: number; before?: number; limit?: number }, x?: CallOptions): Promise<NotificationList> =>
       call<NotificationList>(o, "GET", `/notifications`, query, undefined, x),

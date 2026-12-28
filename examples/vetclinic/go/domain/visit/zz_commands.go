@@ -49,6 +49,9 @@ func (s *VisitService) RecordExam(ctx context.Context, actor Actor, id string, i
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -146,6 +149,9 @@ func (s *VisitService) Prescribe(ctx context.Context, actor Actor, id string, in
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -240,6 +246,9 @@ func (s *VisitService) AddService(ctx context.Context, actor Actor, id string, i
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -329,6 +338,9 @@ func (s *VisitService) RemoveService(ctx context.Context, actor Actor, id string
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -410,6 +422,9 @@ func (s *VisitService) Vaccinate(ctx context.Context, actor Actor, id string, in
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -478,6 +493,194 @@ func (s *VisitService) vaccinate(ctx context.Context, st Store, actor Actor, x *
 	return out, nil
 }
 
+// AttachFile: InProgress → статус не меняется.
+func (s *VisitService) AttachFile(ctx context.Context, actor Actor, id string, in AttachFileInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "AttachFile", "Visit", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Visits().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.attachFile(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "AttachFile", "Visit", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "AttachFile", "Visit", id, err)
+	}
+	return res, err
+}
+
+func (s *VisitService) attachFile(ctx context.Context, st Store, actor Actor, x *Visit, in AttachFileInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
+	now := s.NowMoment() // время команды
+	if !specrt.OneOf(actor.Role, RoleVet) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	if !specrt.SafeInteger(in.Size) {
+		return nil, specrt.Invalid("size", "integerRange")
+	}
+	switch x.Status {
+	case VisitStatusInProgress:
+	case VisitStatusCompleted:
+		return nil, ErrVisitClosed
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
+	// Visit.AttachFile.@guard.contentType.FileTypeNotAllowed: input.contentType in ['application/pdf', 'image/jpeg', 'image/png']
+	if !(in.ContentType == "application/pdf" || in.ContentType == "image/jpeg" || in.ContentType == "image/png") {
+		return nil, ErrFileTypeNotAllowed
+	}
+	// Visit.AttachFile.@guard.size.FileEmpty: input.size >= 1
+	if !(in.Size >= 1) {
+		return nil, ErrFileEmpty
+	}
+	// Visit.AttachFile.@guard.size.FileTooLarge: input.size <= 20971520
+	if !(in.Size <= 20971520) {
+		return nil, ErrFileTooLarge
+	}
+	// Visit.AttachFile.@guard.NotClinicVet: clinicVet
+	if !(slices.Contains(clinic().VetIds, actor.ID)) {
+		return nil, ErrNotClinicVet
+	}
+	// Visit.AttachFile.@guard.FileAlreadyAttached: !self.files.exists(f, f.fileId == input.fileId)
+	if specrt.Exists(x.Files, func(f VisitFile) bool { return f.FileID == in.FileID }) {
+		return nil, ErrFileAlreadyAttached
+	}
+	// Visit.AttachFile.@guard.TooManyFiles: size(self.files) < 10
+	if !(int64(len(x.Files)) < 10) {
+		return nil, ErrTooManyFiles
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setFiles []VisitFile = specrt.Concat(x.Files, []VisitFile{VisitFile{FileID: in.FileID, FileName: in.FileName, ContentType: in.ContentType, Size: in.Size, AddedAt: now}}) // files = self.files + [{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size, 'addedAt': now}]
+	x.Files = setFiles
+
+	if err := CheckVisit(x); err != nil {
+		return nil, err
+	}
+	if err := st.Visits().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// RemoveFile: InProgress → статус не меняется.
+func (s *VisitService) RemoveFile(ctx context.Context, actor Actor, id string, in RemoveFileInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "RemoveFile", "Visit", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Visits().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.removeFile(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "RemoveFile", "Visit", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "RemoveFile", "Visit", id, err)
+	}
+	return res, err
+}
+
+func (s *VisitService) removeFile(ctx context.Context, st Store, actor Actor, x *Visit, in RemoveFileInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
+	if !specrt.OneOf(actor.Role, RoleVet) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	switch x.Status {
+	case VisitStatusInProgress:
+	case VisitStatusCompleted:
+		return nil, ErrVisitClosed
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
+	// Visit.RemoveFile.@guard.NotClinicVet: clinicVet
+	if !(slices.Contains(clinic().VetIds, actor.ID)) {
+		return nil, ErrNotClinicVet
+	}
+	// Visit.RemoveFile.@guard.FileNotAttached: self.files.exists(f, f.fileId == input.fileId)
+	if !(specrt.Exists(x.Files, func(f VisitFile) bool { return f.FileID == in.FileID })) {
+		return nil, ErrFileNotAttached
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setFiles []VisitFile = specrt.Filter(x.Files, func(f VisitFile) bool { return f.FileID != in.FileID }) // files = self.files.filter(f, f.fileId != input.fileId)
+	x.Files = setFiles
+
+	if err := CheckVisit(x); err != nil {
+		return nil, err
+	}
+	if err := st.Visits().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 // Complete: InProgress → Completed.
 func (s *VisitService) Complete(ctx context.Context, actor Actor, id string, in CompleteInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
@@ -507,6 +710,9 @@ func (s *VisitService) Complete(ctx context.Context, actor Actor, id string, in 
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

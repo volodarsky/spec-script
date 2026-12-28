@@ -45,6 +45,9 @@ func (s *DictService) CreateCaseType(ctx context.Context, actor Actor, in Create
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -137,6 +140,9 @@ func (s *DictService) UpdateCaseType(ctx context.Context, actor Actor, id string
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -224,6 +230,9 @@ func (s *DictService) SetCaseTypeActive(ctx context.Context, actor Actor, id str
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

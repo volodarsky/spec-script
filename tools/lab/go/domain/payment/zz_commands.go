@@ -42,6 +42,9 @@ func (s *PaymentService) OpenPayment(ctx context.Context, actor Actor, in OpenPa
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -111,6 +114,9 @@ func (s *PaymentService) Try(ctx context.Context, actor Actor, id string, in Try
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -228,6 +234,9 @@ func (s *PaymentService) Reject(ctx context.Context, actor Actor, id string, in 
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -317,6 +326,9 @@ func (s *PaymentService) Settle(ctx context.Context, actor Actor, id string, in 
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

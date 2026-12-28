@@ -67,6 +67,10 @@ api:
       kind: headers
       enabled: env:VET_DEV_HEADERS
 
+# внешние хранилища: файлы к приёмам. Не настроено — сервис работает, а прикладывать и открывать файлы нельзя
+resources:
+  files: { kind: objectStorage, provider: s3, required: false }   # VET_FILES_ENDPOINT, VET_FILES_BUCKET, …
+
 journal: true                    # журнал действий: кто, что, было → стало
 
 render:

@@ -27,7 +27,7 @@ func CheckVisit(x *Visit) error {
 // SampleVisit — образец агрегата в нужном статусе (база + отличия для статуса).
 func SampleVisit(status VisitStatus) *Visit {
 	x := &Visit{}
-	mustJSON(x, `{"id":"1","appointmentId":"1","clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startedAt":"2026-11-10T07:05:00Z","prescriptions":[],"serviceCodes":[],"vaccineCodes":[]}`)
+	mustJSON(x, `{"id":"1","appointmentId":"1","clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startedAt":"2026-11-10T07:05:00Z","prescriptions":[],"serviceCodes":[],"vaccineCodes":[],"files":[]}`)
 	switch status {
 	case VisitStatusCompleted:
 		mustJSON(x, `{"examination":"состояние удовлетворительное","completedAt":"2026-11-10T07:40:00Z"}`)
@@ -59,6 +59,17 @@ type VaccinateInput struct {
 	VaccineCode string `json:"vaccineCode"`
 }
 
+type AttachFileInput struct {
+	FileID      string `json:"fileId"`
+	FileName    string `json:"fileName"`
+	ContentType string `json:"contentType"`
+	Size        int64  `json:"size"`
+}
+
+type RemoveFileInput struct {
+	FileID string `json:"fileId"`
+}
+
 type CompleteInput struct {
 }
 
@@ -71,6 +82,23 @@ type VisitsOfPetInput struct {
 // Exact — условие хранилища для этого запроса точное (SQL отбирает ровно то, что Go): счётчик можно считать в базе.
 type VisitsOfPetQuery struct {
 	In    VisitsOfPetInput
+	Args  []any
+	After *Visit
+	Limit int
+	Exact bool
+	Sort  []specrt.SortKey // @sortable: порядок из запроса (последний ключ — id)
+}
+
+type VisitWithFileInput struct {
+	VisitID string `json:"visitId"`
+	FileID  string `json:"fileId"`
+}
+
+// VisitWithFileQuery — запрос кандидатов VisitWithFile у хранилища: In — параметры; Args — значения условий SQL ($1, $2, …), их считает Service;
+// After — только после этой записи (по порядку представления), Limit — сколько прочитать (0 — все).
+// Exact — условие хранилища для этого запроса точное (SQL отбирает ровно то, что Go): счётчик можно считать в базе.
+type VisitWithFileQuery struct {
+	In    VisitWithFileInput
 	Args  []any
 	After *Visit
 	Limit int

@@ -42,6 +42,9 @@ func (s *MeterService) InstallMeter(ctx context.Context, actor Actor, in Install
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -123,6 +126,9 @@ func (s *MeterService) Read(ctx context.Context, actor Actor, id string, in Read
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -222,6 +228,9 @@ func (s *MeterService) Report(ctx context.Context, actor Actor, id string, in Re
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -311,6 +320,9 @@ func (s *MeterService) ImportMeter(ctx context.Context, actor Actor, in ImportMe
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -403,6 +415,9 @@ func (s *MeterService) Seal(ctx context.Context, actor Actor, id string, in Seal
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

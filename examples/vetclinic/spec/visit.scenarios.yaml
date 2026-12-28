@@ -15,6 +15,12 @@ sections:
     text: >
       Осмотр, диагноз и назначения записывает врач. Оказанные услуги прейскуранта отмечают врач или медсестра —
       по ним выставляется счёт; одну услугу — один раз. Диагноз и услуга — только из действующих.
+  files:
+    title: Файлы к приёму
+    text: >
+      Анализы и снимки прикладывает врач филиала, пока приём не завершён: PDF, JPEG или PNG до 20 МБ, не больше
+      10 файлов. Ошибочный файл он может убрать — запись об этом остаётся в журнале. Открыть файл может персонал
+      филиала и владелец питомца.
   vaccinate:
     title: Прививки
     text: >
@@ -284,6 +290,655 @@ scenarios:
       by: Vet
       as: "1001"
     then: { error: ServiceNotAdded }
+
+  # ---------- файлы к приёму ----------
+  - id: visit/attach-file
+    section: files
+    title: Врач прикладывает анализ к приёму
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    when:
+      AttachFile: { fileId: f2, fileName: снимок.pdf, contentType: application/pdf, size: 2000 }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        Visit:
+          {
+            files:
+              [
+                {
+                  fileId: f1,
+                  fileName: анализ.pdf,
+                  contentType: application/pdf,
+                  size: 1000,
+                  addedAt: 2026-11-10T07:10:00Z,
+                },
+                {
+                  fileId: f2,
+                  fileName: снимок.pdf,
+                  contentType: application/pdf,
+                  size: 2000,
+                  addedAt: 2026-11-10T07:20:00Z,
+                },
+              ],
+          },
+      }
+
+  - id: visit/attach-file-largest
+    section: files
+    title: Файл ровно 20 МБ принимается
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, files: [] }
+    when:
+      AttachFile: { fileId: f2, fileName: снимок.pdf, contentType: image/png, size: 20971520 }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        Visit:
+          {
+            files:
+              [
+                {
+                  fileId: f2,
+                  fileName: снимок.pdf,
+                  contentType: image/png,
+                  size: 20971520,
+                  addedAt: 2026-11-10T07:20:00Z,
+                },
+              ],
+          },
+      }
+
+  - id: visit/attach-file-smallest
+    section: files
+    title: Файл в один байт принимается
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, files: [] }
+    when:
+      AttachFile: { fileId: f2, fileName: снимок.pdf, contentType: image/png, size: 1 }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        Visit:
+          {
+            files:
+              [{ fileId: f2, fileName: снимок.pdf, contentType: image/png, size: 1, addedAt: 2026-11-10T07:20:00Z }],
+          },
+      }
+
+  - id: visit/attach-file-too-large
+    section: files
+    title: Файл больше 20 МБ не приложить
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, files: [] }
+    when:
+      AttachFile: { fileId: f2, fileName: снимок.pdf, contentType: image/png, size: 20971521 }
+      by: Vet
+      as: "1001"
+    then: { error: FileTooLarge }
+
+  - id: visit/attach-file-empty
+    section: files
+    title: Пустой файл не приложить
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, files: [] }
+    when:
+      AttachFile: { fileId: f2, fileName: снимок.pdf, contentType: image/png, size: 0 }
+      by: Vet
+      as: "1001"
+    then: { error: FileEmpty }
+
+  - id: visit/attach-file-type
+    section: files
+    title: Файл другого вида не приложить
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, files: [] }
+    when:
+      AttachFile: { fileId: f2, fileName: снимок.pdf, contentType: text/html, size: 2000 }
+      by: Vet
+      as: "1001"
+    then: { error: FileTypeNotAllowed }
+
+  - id: visit/attach-file-tenth
+    section: files
+    title: Десятый файл принимается
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: "1.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f2,
+                fileName: "2.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f3,
+                fileName: "3.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f4,
+                fileName: "4.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f5,
+                fileName: "5.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f6,
+                fileName: "6.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f7,
+                fileName: "7.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f8,
+                fileName: "8.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f9,
+                fileName: "9.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    when:
+      AttachFile: { fileId: f10, fileName: снимок.pdf, contentType: application/pdf, size: 2000 }
+      by: Vet
+      as: "1001"
+    then: { Visit: { status: InProgress } }
+
+  - id: visit/attach-file-eleventh
+    section: files
+    title: Одиннадцатый файл не приложить
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: "1.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f2,
+                fileName: "2.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f3,
+                fileName: "3.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f4,
+                fileName: "4.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f5,
+                fileName: "5.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f6,
+                fileName: "6.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f7,
+                fileName: "7.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f8,
+                fileName: "8.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f9,
+                fileName: "9.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f10,
+                fileName: "10.pdf",
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    when:
+      AttachFile: { fileId: f11, fileName: снимок.pdf, contentType: application/pdf, size: 2000 }
+      by: Vet
+      as: "1001"
+    then: { error: TooManyFiles }
+
+  - id: visit/attach-file-twice
+    section: files
+    title: Один и тот же файл — один раз
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    when:
+      AttachFile: { fileId: f1, fileName: снимок.pdf, contentType: application/pdf, size: 2000 }
+      by: Vet
+      as: "1001"
+    then: { error: FileAlreadyAttached }
+
+  - id: visit/attach-file-other-clinic
+    section: files
+    title: Врач другого филиала файл не приложит
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, files: [] }
+    when:
+      AttachFile: { fileId: f2, fileName: снимок.pdf, contentType: application/pdf, size: 2000 }
+      by: Vet
+      as: "1002"
+    then: { error: NotClinicVet }
+
+  - id: visit/attach-file-completed
+    section: files
+    title: К завершённому приёму файл не приложить
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: Completed, files: [] }
+    when:
+      AttachFile: { fileId: f2, fileName: снимок.pdf, contentType: application/pdf, size: 2000 }
+      by: Vet
+      as: "1001"
+    then: { error: VisitClosed }
+
+  - id: visit/remove-file
+    section: files
+    title: Врач убирает ошибочный файл
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+              {
+                fileId: f2,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    when:
+      RemoveFile: { fileId: f1 }
+      by: Vet
+      as: "1001"
+    then:
+      {
+        Visit:
+          {
+            files:
+              [
+                {
+                  fileId: f2,
+                  fileName: анализ.pdf,
+                  contentType: application/pdf,
+                  size: 1000,
+                  addedAt: 2026-11-10T07:10:00Z,
+                },
+              ],
+          },
+      }
+
+  - id: visit/remove-file-absent
+    section: files
+    title: Файла нет — убирать нечего
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    when:
+      RemoveFile: { fileId: f2 }
+      by: Vet
+      as: "1001"
+    then: { error: FileNotAttached }
+
+  - id: visit/remove-file-other-clinic
+    section: files
+    title: Врач другого филиала файл не уберёт
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    when:
+      RemoveFile: { fileId: f1 }
+      by: Vet
+      as: "1002"
+    then: { error: NotClinicVet }
+
+  - id: visit/remove-file-completed
+    section: files
+    title: У завершённого приёма файл не убрать
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    when:
+      RemoveFile: { fileId: f1 }
+      by: Vet
+      as: "1001"
+    then: { error: VisitClosed }
+
+  - id: visit/open-file-owner
+    section: files
+    title: Владелец открывает файл своего питомца
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: f1 }
+      by: Owner
+      as: "owner_1"
+    then: { ids: [visit_1] }
+
+  - id: visit/open-file-other-owner
+    section: files
+    title: Чужой владелец файла не увидит
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: f1 }
+      by: Owner
+      as: "owner_2"
+    then: { ids: [] }
+
+  - id: visit/open-file-staff
+    section: files
+    title: Регистратура филиала открывает файл
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: f1 }
+      by: Receptionist
+      as: "3001"
+    then: { ids: [visit_1] }
+
+  - id: visit/open-file-nurse
+    section: files
+    title: Медсестра филиала открывает файл
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: f1 }
+      by: Nurse
+      as: "2001"
+    then: { ids: [visit_1] }
+
+  - id: visit/open-file-manager
+    section: files
+    title: Управляющий филиалом открывает файл
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: f1 }
+      by: Manager
+      as: "4001"
+    then: { ids: [visit_1] }
+
+  - id: visit/open-file-other-clinic
+    section: files
+    title: Врач другого филиала файла не увидит
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          files:
+            [
+              {
+                fileId: f1,
+                fileName: анализ.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+            ],
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: f1 }
+      by: Vet
+      as: "1002"
+    then: { ids: [] }
+
+  - id: visit/open-file-removed
+    section: files
+    title: Убранный файл не открыть
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, files: [] }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: f1 }
+      by: Vet
+      as: "1001"
+    then: { ids: [] }
 
   # ---------- прививки ----------
   - id: visit/vaccinate

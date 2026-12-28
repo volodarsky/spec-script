@@ -21,16 +21,17 @@
 - [11. visit_prescriptions](#t-visit_prescriptions) — Приём: список «назначения» — `Visit.prescriptions`
 - [12. visit_service_codes](#t-visit_service_codes) — Приём: список «услуги» — `Visit.serviceCodes`
 - [13. visit_vaccine_codes](#t-visit_vaccine_codes) — Приём: список «прививки» — `Visit.vaccineCodes`
-- [14. vaccination](#t-vaccination) — Прививка — `Vaccination`
-- [15. pet](#t-pet) — Питомец — `Pet`
-- [16. appointment](#t-appointment) — Запись на приём — `Appointment`
-- [17. clinic](#t-clinic) — Филиал — `Clinic`
-- [18. clinic_staff](#t-clinic_staff) — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
-- [19. clinic_staff_role](#t-clinic_staff_role) — Филиал: роли членов
-- [20. dict_species](#t-dict_species) — Вид животного — `DictSpecies`
-- [21. outbox](#t-outbox) — служебная: события до отправки
+- [14. visit_files](#t-visit_files) — Приём: список «файлы» — `Visit.files`
+- [15. vaccination](#t-vaccination) — Прививка — `Vaccination`
+- [16. pet](#t-pet) — Питомец — `Pet`
+- [17. appointment](#t-appointment) — Запись на приём — `Appointment`
+- [18. clinic](#t-clinic) — Филиал — `Clinic`
+- [19. clinic_staff](#t-clinic_staff) — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
+- [20. clinic_staff_role](#t-clinic_staff_role) — Филиал: роли членов
+- [21. dict_species](#t-dict_species) — Вид животного — `DictSpecies`
+- [22. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
-- [22. notifications](#t-notifications) — служебная: уведомления участникам
+- [23. notifications](#t-notifications) — служебная: уведомления участникам
 - [auth_session](#t-auth_session) — служебная таблица сессий
 
 **Связи:**
@@ -55,6 +56,7 @@ erDiagram
   visit ||--o{ visit_prescriptions : "назначения"
   visit ||--o{ visit_service_codes : "услуги"
   visit ||--o{ visit_vaccine_codes : "прививки"
+  visit ||--o{ visit_files : "файлы"
   pet ||--o{ vaccination : "pet_id"
   owner ||--o{ vaccination : "owner_id"
   clinic ||--o{ vaccination : "clinic_id"
@@ -217,6 +219,17 @@ erDiagram
     bigint visit_id PK, FK
     integer pos PK
     text value
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  visit_files {
+    bigint visit_id PK, FK
+    integer pos PK
+    text file_id
+    text file_name
+    text content_type
+    bigint size
+    timestamptz added_at
     timestamptz created_at
     timestamptz updated_at
   }
@@ -653,9 +666,29 @@ erDiagram
 
 [↑ к содержанию](#содержание)
 
+<a id="t-visit_files"></a>
+
+## 14. `visit_files` — Приём: список «файлы» — `Visit.files`
+
+Агрегат — [Приём · `Visit`](model.md#visit)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([visit](#t-visit)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `file_id` | text | нет | файл `fileId` |  |
+| `file_name` | text | нет | имя файла `fileName` |  |
+| `content_type` | text | нет | вид `contentType` |  |
+| `size` | bigint | нет | размер `size` |  |
+| `added_at` | timestamptz | нет | приложен `addedAt` |  |
+| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
 <a id="t-vaccination"></a>
 
-## 14. `vaccination` — Прививка — `Vaccination`
+## 15. `vaccination` — Прививка — `Vaccination`
 
 Агрегат — [Прививка · `Vaccination`](model.md#vaccination)
 
@@ -689,7 +722,7 @@ erDiagram
 
 <a id="t-pet"></a>
 
-## 15. `pet` — Питомец — `Pet`
+## 16. `pet` — Питомец — `Pet`
 
 Агрегат — [Питомец · `Pet`](model.md#pet)
 
@@ -723,7 +756,7 @@ erDiagram
 
 <a id="t-appointment"></a>
 
-## 16. `appointment` — Запись на приём — `Appointment`
+## 17. `appointment` — Запись на приём — `Appointment`
 
 Агрегат — [Запись на приём · `Appointment`](model.md#appointment)
 
@@ -762,7 +795,7 @@ erDiagram
 
 <a id="t-clinic"></a>
 
-## 17. `clinic` — Филиал — `Clinic`
+## 18. `clinic` — Филиал — `Clinic`
 
 Агрегат — [Филиал · `Clinic`](model.md#clinic)
 
@@ -783,7 +816,7 @@ erDiagram
 
 <a id="t-clinic_staff"></a>
 
-## 18. `clinic_staff` — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
+## 19. `clinic_staff` — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
 
 Агрегат — [Филиал · `Clinic`](model.md#clinic)
 
@@ -797,7 +830,7 @@ erDiagram
 
 <a id="t-clinic_staff_role"></a>
 
-## 19. `clinic_staff_role` — Филиал: роли членов
+## 20. `clinic_staff_role` — Филиал: роли членов
 
 Агрегат — [Филиал · `Clinic`](model.md#clinic)
 
@@ -810,7 +843,7 @@ erDiagram
 
 <a id="t-dict_species"></a>
 
-## 20. `dict_species` — Вид животного — `DictSpecies`
+## 21. `dict_species` — Вид животного — `DictSpecies`
 
 Агрегат — [Вид животного · `DictSpecies`](model.md#dictspecies)
 
@@ -842,7 +875,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-outbox"></a>
 
-## 21. `outbox` — служебная
+## 22. `outbox` — служебная
 
 События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: `id` bigserial, `name` — имя события, `aggregate`, `aggregate_id`, `data` jsonb, `created_at`. Ещё одна служебная — `schema_migrations` (применённые миграции). Таблицы `impl/` — в миграциях с `-- impl:`, модель их не описывает.
 
@@ -858,7 +891,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 22. `notification` — служебная
+## 23. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

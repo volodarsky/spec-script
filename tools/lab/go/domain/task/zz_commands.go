@@ -46,6 +46,9 @@ func (s *TaskService) Annotate(ctx context.Context, actor Actor, id string, in A
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -115,6 +118,9 @@ func (s *TaskService) Finish(ctx context.Context, actor Actor, id string, in Fin
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -191,6 +197,9 @@ func (s *TaskService) Cancel(ctx context.Context, actor Actor, id string, in Can
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

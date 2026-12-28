@@ -76,10 +76,21 @@ func (r visitRepo) load(ctx context.Context, id string, lock bool) (*domain.Visi
 	if err != nil {
 		return nil, err
 	}
-	out := visitFromRows(x, prescriptionsList, serviceCodesList, vaccineCodesList)
-	if lock && (len(prescriptionsList) == 0 || int(prescriptionsList[len(prescriptionsList)-1].Pos) == len(prescriptionsList)-1) && (len(serviceCodesList) == 0 || int(serviceCodesList[len(serviceCodesList)-1].Pos) == len(serviceCodesList)-1) && (len(vaccineCodesList) == 0 || int(vaccineCodesList[len(vaccineCodesList)-1].Pos) == len(vaccineCodesList)-1) {
-		_, prescriptionsList, serviceCodesList, vaccineCodesList := visitToRows(out)
-		r.t.rows[out] = [][]string{specrt.RowKeys(prescriptionsList), specrt.RowKeys(serviceCodesList), specrt.RowKeys(vaccineCodesList)}
+	filesListRows, err := r.t.tx.Query(ctx, "SELECT visit_id::text, pos, file_id, file_name, content_type, size, added_at FROM visit_files WHERE visit_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY pos", id)
+	if err != nil {
+		return nil, err
+	}
+	filesList, err := pgx.CollectRows(filesListRows, func(row pgx.CollectableRow) (e VisitFilesRow, err error) {
+		err = row.Scan(&e.VisitID, &e.Pos, &e.FileID, &e.FileName, &e.ContentType, &e.Size, &e.AddedAt)
+		return
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := visitFromRows(x, prescriptionsList, serviceCodesList, vaccineCodesList, filesList)
+	if lock && (len(prescriptionsList) == 0 || int(prescriptionsList[len(prescriptionsList)-1].Pos) == len(prescriptionsList)-1) && (len(serviceCodesList) == 0 || int(serviceCodesList[len(serviceCodesList)-1].Pos) == len(serviceCodesList)-1) && (len(vaccineCodesList) == 0 || int(vaccineCodesList[len(vaccineCodesList)-1].Pos) == len(vaccineCodesList)-1) && (len(filesList) == 0 || int(filesList[len(filesList)-1].Pos) == len(filesList)-1) {
+		_, prescriptionsList, serviceCodesList, vaccineCodesList, filesList := visitToRows(out)
+		r.t.rows[out] = [][]string{specrt.RowKeys(prescriptionsList), specrt.RowKeys(serviceCodesList), specrt.RowKeys(vaccineCodesList), specrt.RowKeys(filesList)}
 	}
 	return out, nil
 }
@@ -151,6 +162,21 @@ func (r visitRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Visit,
 	for _, e := range vaccineCodesListAll {
 		vaccineCodesList[e.VisitID] = append(vaccineCodesList[e.VisitID], e)
 	}
+	filesListRows, err := r.t.tx.Query(ctx, "SELECT visit_id::text, pos, file_id, file_name, content_type, size, added_at FROM visit_files WHERE visit_id IN (SELECT id FROM visit WHERE id = ANY($1::text[]::bigint[])) ORDER BY visit_id, pos", ids)
+	if err != nil {
+		return nil, err
+	}
+	filesListAll, err := pgx.CollectRows(filesListRows, func(row pgx.CollectableRow) (e VisitFilesRow, err error) {
+		err = row.Scan(&e.VisitID, &e.Pos, &e.FileID, &e.FileName, &e.ContentType, &e.Size, &e.AddedAt)
+		return
+	})
+	if err != nil {
+		return nil, err
+	}
+	filesList := map[string][]VisitFilesRow{}
+	for _, e := range filesListAll {
+		filesList[e.VisitID] = append(filesList[e.VisitID], e)
+	}
 	out := make([]*domain.Visit, 0, len(byID))
 	found := map[string]*domain.Visit{}
 	for _, id := range ids {
@@ -158,7 +184,7 @@ func (r visitRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Visit,
 		if x == nil || found[id] != nil {
 			continue
 		}
-		a := visitFromRows(*x, prescriptionsList[id], serviceCodesList[id], vaccineCodesList[id])
+		a := visitFromRows(*x, prescriptionsList[id], serviceCodesList[id], vaccineCodesList[id], filesList[id])
 		found[id] = a
 		out = append(out, a)
 	}
@@ -172,6 +198,12 @@ func (r visitRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.Visit,
 // VisitsOfPet: в SQL — часть условия; условие целиком — в Service.
 func (r visitRepo) VisitsOfPet(ctx context.Context, q domain.VisitsOfPetQuery) ([]*domain.Visit, bool, error) {
 	xs, err := r.list(ctx, "SELECT id::text FROM visit WHERE pet_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY id", q.Args...)
+	return xs, false, err
+}
+
+// VisitWithFile: в SQL — часть условия; условие целиком — в Service.
+func (r visitRepo) VisitWithFile(ctx context.Context, q domain.VisitWithFileQuery) ([]*domain.Visit, bool, error) {
+	xs, err := r.list(ctx, "SELECT id::text FROM visit WHERE id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY id", q.Args...)
 	return xs, false, err
 }
 
@@ -189,7 +221,7 @@ func (r visitRepo) list(ctx context.Context, query string, args ...any) ([]*doma
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r visitRepo) Save(ctx context.Context, x *domain.Visit) error {
-	row, prescriptionsList, serviceCodesList, vaccineCodesList := visitToRows(x)
+	row, prescriptionsList, serviceCodesList, vaccineCodesList, filesList := visitToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE visit SET status = $2, appointment_id = $3::bigint, clinic_id = $4, pet_id = $5::bigint, owner_id = $6::bigint, vet_id = staff_key($7), started_at = $8, examination = $9, diagnosis_code = $10, completed_at = $11, invoice_id = invoice_key($12::uuid), version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $13", x.ID, row.Status, row.AppointmentID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartedAt, row.Examination, row.DiagnosisCode, row.CompletedAt, row.InvoiceID, x.Version)
 	if err != nil {
 		return pgErr(err)
@@ -198,7 +230,7 @@ func (r visitRepo) Save(ctx context.Context, x *domain.Visit) error {
 		return specrt.ErrConflict
 	}
 	x.Version++
-	was, now := r.t.rows[x], [][]string{specrt.RowKeys(prescriptionsList), specrt.RowKeys(serviceCodesList), specrt.RowKeys(vaccineCodesList)}
+	was, now := r.t.rows[x], [][]string{specrt.RowKeys(prescriptionsList), specrt.RowKeys(serviceCodesList), specrt.RowKeys(vaccineCodesList), specrt.RowKeys(filesList)}
 	keep, stale := specrt.KeptRows(was, now, 0)
 	if stale {
 		if _, err := r.t.tx.Exec(ctx, "DELETE FROM visit_prescriptions WHERE visit_id = $1::bigint AND pos >= $2", x.ID, keep); err != nil {
@@ -220,19 +252,26 @@ func (r visitRepo) Save(ctx context.Context, x *domain.Visit) error {
 		}
 	}
 	vaccineCodesList = vaccineCodesList[keep:]
+	keep, stale = specrt.KeptRows(was, now, 3)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM visit_files WHERE visit_id = $1::bigint AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
+	}
+	filesList = filesList[keep:]
 	r.t.rows[x] = now
-	return insertVisitLists(ctx, r.t.tx, prescriptionsList, serviceCodesList, vaccineCodesList)
+	return insertVisitLists(ctx, r.t.tx, prescriptionsList, serviceCodesList, vaccineCodesList, filesList)
 }
 
 func (r visitRepo) Create(ctx context.Context, x *domain.Visit) error {
-	row, prescriptionsList, serviceCodesList, vaccineCodesList := visitToRows(x)
+	row, prescriptionsList, serviceCodesList, vaccineCodesList, filesList := visitToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO visit (id, status, appointment_id, clinic_id, pet_id, owner_id, vet_id, started_at, examination, diagnosis_code, completed_at, invoice_id, version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3::bigint, $4, $5::bigint, $6::bigint, staff_key($7), $8, $9, $10, $11, invoice_key($12::uuid), $13)", row.ID, row.Status, row.AppointmentID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartedAt, row.Examination, row.DiagnosisCode, row.CompletedAt, row.InvoiceID, row.Version); err != nil {
 		return pgErr(err)
 	}
-	return insertVisitLists(ctx, r.t.tx, prescriptionsList, serviceCodesList, vaccineCodesList)
+	return insertVisitLists(ctx, r.t.tx, prescriptionsList, serviceCodesList, vaccineCodesList, filesList)
 }
 
-func insertVisitLists(ctx context.Context, tx pgx.Tx, prescriptionsList []VisitPrescriptionsRow, serviceCodesList []VisitServiceCodesRow, vaccineCodesList []VisitVaccineCodesRow) error {
+func insertVisitLists(ctx context.Context, tx pgx.Tx, prescriptionsList []VisitPrescriptionsRow, serviceCodesList []VisitServiceCodesRow, vaccineCodesList []VisitVaccineCodesRow, filesList []VisitFilesRow) error {
 	if len(prescriptionsList) > 0 {
 		if _, err := tx.Exec(ctx, "INSERT INTO visit_prescriptions (visit_id, pos, drug, dosage, days) SELECT $1::bigint, e.pos, e.c1, e.c2, e.c3 FROM unnest($2::int[], $3::text[], $4::text[], $5::integer[]) AS e(pos, c1, c2, c3)", prescriptionsList[0].VisitID, specrt.Map(prescriptionsList, func(e VisitPrescriptionsRow) int32 { return e.Pos }), specrt.Map(prescriptionsList, func(e VisitPrescriptionsRow) string { return e.Drug }), specrt.Map(prescriptionsList, func(e VisitPrescriptionsRow) string { return e.Dosage }), specrt.Map(prescriptionsList, func(e VisitPrescriptionsRow) int32 { return e.Days })); err != nil {
 			return err
@@ -245,6 +284,11 @@ func insertVisitLists(ctx context.Context, tx pgx.Tx, prescriptionsList []VisitP
 	}
 	if len(vaccineCodesList) > 0 {
 		if _, err := tx.Exec(ctx, "INSERT INTO visit_vaccine_codes (visit_id, pos, value) SELECT $1::bigint, e.pos, e.c1 FROM unnest($2::int[], $3::text[]) AS e(pos, c1)", vaccineCodesList[0].VisitID, specrt.Map(vaccineCodesList, func(e VisitVaccineCodesRow) int32 { return e.Pos }), specrt.Map(vaccineCodesList, func(e VisitVaccineCodesRow) string { return e.Value })); err != nil {
+			return err
+		}
+	}
+	if len(filesList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO visit_files (visit_id, pos, file_id, file_name, content_type, size, added_at) SELECT $1::bigint, e.pos, e.c1, e.c2, e.c3, e.c4, e.c5 FROM unnest($2::int[], $3::text[], $4::text[], $5::text[], $6::bigint[], $7::timestamptz[]) AS e(pos, c1, c2, c3, c4, c5)", filesList[0].VisitID, specrt.Map(filesList, func(e VisitFilesRow) int32 { return e.Pos }), specrt.Map(filesList, func(e VisitFilesRow) string { return e.FileID }), specrt.Map(filesList, func(e VisitFilesRow) string { return e.FileName }), specrt.Map(filesList, func(e VisitFilesRow) string { return e.ContentType }), specrt.Map(filesList, func(e VisitFilesRow) int64 { return e.Size }), specrt.Map(filesList, func(e VisitFilesRow) time.Time { return e.AddedAt })); err != nil {
 			return err
 		}
 	}
@@ -284,7 +328,18 @@ type VisitServiceCodesRow struct {
 	Value   string
 }
 
-func visitToRows(x *domain.Visit) (r VisitRow, prescriptionsList []VisitPrescriptionsRow, serviceCodesList []VisitServiceCodesRow, vaccineCodesList []VisitVaccineCodesRow) {
+// VisitFilesRow — строка таблицы visit_files.
+type VisitFilesRow struct {
+	VisitID     string
+	Pos         int32
+	FileID      string
+	FileName    string
+	ContentType string
+	Size        int64
+	AddedAt     time.Time
+}
+
+func visitToRows(x *domain.Visit) (r VisitRow, prescriptionsList []VisitPrescriptionsRow, serviceCodesList []VisitServiceCodesRow, vaccineCodesList []VisitVaccineCodesRow, filesList []VisitFilesRow) {
 	r = VisitRow{ID: x.ID, Status: string(x.Status), AppointmentID: x.AppointmentID, ClinicID: x.ClinicID, PetID: x.PetID, OwnerID: x.OwnerID, VetID: x.VetID, StartedAt: specrt.MomentTime(x.StartedAt), Examination: x.Examination, DiagnosisCode: x.DiagnosisCode, CompletedAt: momentPtr(x.CompletedAt), InvoiceID: x.InvoiceID, Version: x.Version}
 	for i, e := range x.Prescriptions {
 		prescriptionsList = append(prescriptionsList, VisitPrescriptionsRow{VisitID: x.ID, Pos: int32(i), Drug: e.Drug, Dosage: e.Dosage, Days: int32(e.Days)})
@@ -295,10 +350,13 @@ func visitToRows(x *domain.Visit) (r VisitRow, prescriptionsList []VisitPrescrip
 	for i, e := range x.VaccineCodes {
 		vaccineCodesList = append(vaccineCodesList, VisitVaccineCodesRow{VisitID: x.ID, Pos: int32(i), Value: e})
 	}
+	for i, e := range x.Files {
+		filesList = append(filesList, VisitFilesRow{VisitID: x.ID, Pos: int32(i), FileID: e.FileID, FileName: e.FileName, ContentType: e.ContentType, Size: e.Size, AddedAt: specrt.MomentTime(e.AddedAt)})
+	}
 	return
 }
 
-func visitFromRows(r VisitRow, prescriptionsList []VisitPrescriptionsRow, serviceCodesList []VisitServiceCodesRow, vaccineCodesList []VisitVaccineCodesRow) *domain.Visit {
+func visitFromRows(r VisitRow, prescriptionsList []VisitPrescriptionsRow, serviceCodesList []VisitServiceCodesRow, vaccineCodesList []VisitVaccineCodesRow, filesList []VisitFilesRow) *domain.Visit {
 	x := &domain.Visit{}
 	x.ID = r.ID
 	x.Status = domain.VisitStatus(r.Status)
@@ -324,6 +382,10 @@ func visitFromRows(r VisitRow, prescriptionsList []VisitPrescriptionsRow, servic
 	x.VaccineCodes = make([]string, 0, len(vaccineCodesList))
 	for _, e := range vaccineCodesList {
 		x.VaccineCodes = append(x.VaccineCodes, e.Value)
+	}
+	x.Files = make([]domain.VisitFile, 0, len(filesList))
+	for _, e := range filesList {
+		x.Files = append(x.Files, domain.VisitFile{FileID: e.FileID, FileName: e.FileName, ContentType: e.ContentType, Size: e.Size, AddedAt: specrt.Moment(e.AddedAt)})
 	}
 	return x
 }

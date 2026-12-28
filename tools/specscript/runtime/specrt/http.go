@@ -137,6 +137,10 @@ func Status(err error) (int, string) {
 	if errors.As(err, &in) {
 		return http.StatusBadRequest, ErrInvalidInput.Code
 	}
+	var own interface{ HTTPStatus() (int, string) } // ошибка пакета рантайма, который знает свой код (filert)
+	if errors.As(err, &own) {
+		return own.HTTPStatus()
+	}
 	var de *DomainError
 	if !errors.As(err, &de) {
 		return http.StatusInternalServerError, "Internal"

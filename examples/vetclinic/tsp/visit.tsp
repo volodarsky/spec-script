@@ -21,6 +21,24 @@ model Prescription {
   @label("дней") days: int32;
 }
 
+/** Файл к приёму: анализ, снимок. Содержимое — в хранилище файлов, здесь — сведения о нём. */
+@label("Файл")
+model VisitFile {
+  @label("файл") fileId: string;
+  @label("имя файла") fileName: string;
+  @label("вид") contentType: string;
+
+  /** В байтах. */
+  @label("размер") size: int64;
+
+  @label("приложен") addedAt: utcDateTime;
+}
+
+/** Что присылает экран, чтобы убрать файл. */
+model RemoveFileBody {
+  @label("файл") fileId: string;
+}
+
 /**
  * Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала
  * из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.
@@ -51,6 +69,7 @@ model Prescription {
   prescriptions: #[],
   serviceCodes: #[],
   vaccineCodes: #[],
+  files: #[],
 })
 @sampleFor(VisitStatus.Completed, #{ examination: "состояние удовлетворительное", completedAt: "2026-11-10T07:40:00Z" })
 @invariant("visit-completed", "(self.status == 'Completed') == has(self.completedAt)")
@@ -75,6 +94,10 @@ model Visit {
   @label("услуги") @refs(PriceItem, "services") serviceCodes: string[];
 
   @label("прививки") vaccineCodes: string[];
+
+  /** Анализы и снимки: до 10 файлов. */
+  @label("файлы") files: VisitFile[];
+
   @label("завершён") completedAt?: utcDateTime;
   @label("счёт") @ref(Invoice, "invoice") invoiceId?: string;
 }
@@ -110,6 +133,21 @@ model VaccineInactive {}
 /** Эту прививку на приёме уже сделали. */
 @error
 model AlreadyVaccinated {}
+/** К приёму прикладывают PDF, JPEG и PNG. */
+@error
+model FileTypeNotAllowed {}
+/** Файл — до 20 МБ. */
+@error
+model FileTooLarge {}
+@error
+model FileEmpty {}
+/** К приёму — не больше 10 файлов. */
+@error
+model TooManyFiles {}
+@error
+model FileAlreadyAttached {}
+@error
+model FileNotAttached {}
 
 @commands(Visit)
 interface VisitCommands {
@@ -193,6 +231,44 @@ interface VisitCommands {
   })
   Vaccinate(@label("вакцина") @ref(Vaccine, "vaccine") vaccineCode: string): void;
 
+  /** Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени. */
+  @label("Приложить файл")
+  @by(Actor.Vet)
+  @from(VisitStatus.InProgress)
+  @keepStatus
+  @httpImpl
+  @guard("clinicVet", NotClinicVet)
+  @guard("!self.files.exists(f, f.fileId == input.fileId)", FileAlreadyAttached)
+  @guard("size(self.files) < 10", TooManyFiles)
+  @effect(
+    "files",
+    "self.files + [{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size, 'addedAt': now}]"
+  )
+  AttachFile(
+    @label("файл") fileId: string,
+    @label("имя файла") fileName: string,
+
+    @label("вид")
+    @oneOf(#["application/pdf", "image/jpeg", "image/png"], FileTypeNotAllowed)
+    contentType: string,
+
+    @label("размер")
+    @atLeast(1, FileEmpty)
+    @atMost(20971520, FileTooLarge)
+    size: int64,
+  ): void;
+
+  /** Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале. */
+  @label("Убрать файл")
+  @by(Actor.Vet)
+  @from(VisitStatus.InProgress)
+  @keepStatus
+  @httpImpl(RemoveFileBody)
+  @guard("clinicVet", NotClinicVet)
+  @guard("self.files.exists(f, f.fileId == input.fileId)", FileNotAttached)
+  @effect("files", "self.files.filter(f, f.fileId != input.fileId)")
+  RemoveFile(@label("файл") fileId: string): void;
+
   /** Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт. */
   @label("Завершить приём")
   @by(Actor.Vet)
@@ -235,6 +311,12 @@ interface VisitViews {
   @filter("self.petId == input.petId && canSee")
   @orderBy("-startedAt")
   VisitsOfPet(@ref(Pet, "pet") petId: string): Visit[];
+
+  /** Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца. */
+  @label("Приём с файлом")
+  @by(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager)
+  @filter("self.id == input.visitId && canSee && self.files.exists(f, f.fileId == input.fileId)")
+  VisitWithFile(visitId: string, @label("файл") fileId: string): Visit[];
 }
 
 @event

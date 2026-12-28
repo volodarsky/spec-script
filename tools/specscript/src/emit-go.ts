@@ -7,7 +7,7 @@
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
 import { siteAddresses } from './addresses.ts';
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, RESOURCES, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, heldAggregates, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -291,6 +291,24 @@ func (s *Base) ReadTx(ctx context.Context, fn func(Store) error) error {
 	return s.UOW.Do(ctx, fn)
 }
 `;
+  if (RESOURCES) s += `
+type within struct{}
+
+// WithinCommand — команда, вызванная с этим ctx, выполнит fn в своей транзакции, когда сама уже выполнена: своя таблица impl/ (pg.Tx(st),
+// filert.Bind) меняется вместе с записью. Ошибка fn откатывает команду. При отказе и при повторе запроса по ключу fn не вызывается;
+// при повторе транзакции базой — вызывается снова, поэтому в сеть из fn не ходят. Одна fn — на одну команду.
+func (s *Base) WithinCommand(ctx context.Context, fn func(ctx context.Context, st Store, out *${RT}.Outcome) error) context.Context {
+	return context.WithValue(ctx, within{}, fn)
+}
+
+// Within — вызывает команда: то, что поручили через WithinCommand.
+func (s *Base) Within(ctx context.Context, st Store, out *${RT}.Outcome) error {
+	if fn, ok := ctx.Value(within{}).(func(context.Context, Store, *${RT}.Outcome) error); ok {
+		return fn(ctx, st, out)
+	}
+	return nil
+}
+`;
   for (const [n] of aggs)
     s += `\n` +
       `// Get${n} читает агрегат (для API).\n` +
@@ -307,6 +325,7 @@ func (s *Base) ReadTx(ctx context.Context, fn func(Store) error) error {
   domain.add('domain/core/zz_ports.go', s);
 }
 
+const WITHIN_CALL = RESOURCES ? `\t\tif err := s.Within(ctx, st, out); err != nil {\n\t\t\treturn err\n\t\t}\n` : '';
 const NOTIFY_CALL = NOTIFY ? `\t\tif err := s.Notify(ctx, st, out.Events); err != nil {\n\t\t\treturn err\n\t\t}\n` : '';
 
 // ---------- zz_journal.go: журнал действий (profile: journal) ----------
@@ -444,7 +463,7 @@ for (const [name, a] of aggs) {
       `\tvar res ${RT}.Outcome\n\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay('') +
       `\t\tout, err := s.${tx.method}(ctx, st, actor, in)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
       (JOURNAL ? `\t\tx, err := ${repo(name)}.Peek(ctx, out.Created[0].ID)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` + jAdd('nil') : '') +
-      `\t\tres = *out\n${NOTIFY_CALL}\t\treturn st.Outbox().Add(ctx, out.Events)\n\t})\n${jRefused('""')}\treturn res, err\n}\n\n`;
+      `\t\tres = *out\n${NOTIFY_CALL}${WITHIN_CALL}\t\treturn st.Outbox().Add(ctx, out.Events)\n\t})\n${jRefused('""')}\treturn res, err\n}\n\n`;
     else s += `func (s *${place.receiver}) ${cn}(ctx context.Context, actor Actor, id string, in ${cn}Input, opts ...${RT}.CallOpt) (${RT}.Outcome, error) {\n` +
       `\tvar res ${RT}.Outcome\n` +
       `\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay(', id') +
@@ -452,7 +471,7 @@ for (const [name, a] of aggs) {
       `\t\tif err := ${RT}.CheckVersion(x.Version, opts); err != nil {\n\t\t\treturn err\n\t\t}\n` +
       (JOURNAL ? `\t\tbefore := ${RT}.Snapshot(x)\n` : '') +
       `\t\tout, err := s.${tx.method}(ctx, st, actor, x, in)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` + jAdd('before') +
-      `\t\tres = *out\n${NOTIFY_CALL}\t\treturn st.Outbox().Add(ctx, out.Events)\n\t})\n${jRefused('id')}\treturn res, err\n}\n\n`;
+      `\t\tres = *out\n${NOTIFY_CALL}${WITHIN_CALL}\t\treturn st.Outbox().Add(ctx, out.Events)\n\t})\n${jRefused('id')}\treturn res, err\n}\n\n`;
 
     // внутренний метод: вся логика команды
     // производственный календарь (addWorkDays, workDaysBetween): год читается в транзакции команды; года нет — ErrNoWorkCalendar

@@ -12,6 +12,7 @@ cfg, err := app.FromEnv(os.Getenv)   // VET_DATABASE_URL, VET_HTTP_ADDR, VET_KAF
 if err == nil {
 	err = app.Run(ctx, log, cfg, impl.Effects(), app.Options{
 		Routes:      func(mux *http.ServeMux, svc *domain.Service) { /* @httpImpl, экраны, свой вход: /auth/login */ },
+		ActorRoutes: func(mux *http.ServeMux, svc *domain.Service, actor api.ActorFunc) { /* свои маршруты, которым нужен участник (с 1.94.0) */ },
 		Background:  []func(context.Context, *domain.Service) error{ /* внешние системы, specrt.Loop */ },
 		Setup:       func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service) error { /* своё хранение impl/ в той же базе */ return nil },
 		Actor:       sessions.Actor,   // свой вход (api.actor: session): кто выполняет запрос; без него — api.auth или заголовки
@@ -22,6 +23,7 @@ if err == nil {
 
 - **События** из outbox доставляет один `pg.Relay`: в Kafka (`events.broker: kafka` и заданы брокеры) и обработчикам
   `Options.Subscribers`, при Kafka — [после подтверждения брокера](events.md#kafka-и-обработчики-вместе); ни того ни другого — события копятся в outbox (предупреждение в логе).
+- **Участник в своих маршрутах** — `Options.ActorRoutes`: `actor(r, роли)` отвечает так же, как у сгенерированных маршрутов, с любым способом входа.
 - **Вход:** `Options.Actor` — свой (сессия в cookie, `api.actor: session`); нет — схемы `api.auth`; нет и их — заголовки
   X-Actor (предупреждение: сервис только за шлюзом).
 

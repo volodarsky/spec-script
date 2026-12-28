@@ -513,6 +513,11 @@ func (r memVisitRepo) VisitsOfPet(_ context.Context, _ VisitsOfPetQuery) ([]*Vis
 	return r.all(), false, nil
 }
 
+// VisitWithFile: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memVisitRepo) VisitWithFile(_ context.Context, _ VisitWithFileQuery) ([]*Visit, bool, error) {
+	return r.all(), false, nil
+}
+
 // PutVisit кладёт агрегат напрямую для тестов.
 func (m *MemStore) PutVisit(x *Visit) { m.d.Visits[x.ID] = specrt.Clone(x) }
 

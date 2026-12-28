@@ -43,6 +43,9 @@ func (s *DictService) UpdateDictChannel(ctx context.Context, actor Actor, id str
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -128,6 +131,9 @@ func (s *DictService) SetDictChannelActive(ctx context.Context, actor Actor, id 
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

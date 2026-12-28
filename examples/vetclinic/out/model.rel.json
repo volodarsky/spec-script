@@ -1041,6 +1041,65 @@
       "comment": "Приём: прививки"
     },
     {
+      "name": "visit_files",
+      "aggregate": "Visit",
+      "role": "list",
+      "field": "files",
+      "elem": {
+        "model": "VisitFile"
+      },
+      "parentColumn": "visit_id",
+      "columns": [
+        {
+          "name": "file_id",
+          "path": [
+            "fileId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "файл"
+        },
+        {
+          "name": "file_name",
+          "path": [
+            "fileName"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "имя файла"
+        },
+        {
+          "name": "content_type",
+          "path": [
+            "contentType"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "вид"
+        },
+        {
+          "name": "size",
+          "path": [
+            "size"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "размер. В байтах."
+        },
+        {
+          "name": "added_at",
+          "path": [
+            "addedAt"
+          ],
+          "nullable": false,
+          "kind": "timestamptz",
+          "comment": "приложен"
+        }
+      ],
+      "indexes": [],
+      "comment": "Приём: файлы"
+    },
+    {
       "name": "vaccination",
       "comment": "Прививка. Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.",
       "aggregate": "Vaccination",

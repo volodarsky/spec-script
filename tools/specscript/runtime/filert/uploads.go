@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -53,11 +54,11 @@ const (
 
 // Ошибки порядка загрузки.
 var (
-	ErrOpTaken   = errors.New("под этим ключом операции уже загружали другой файл")
-	ErrNotStored = errors.New("файл ещё не загружен")
-	ErrExpired   = errors.New("срок загрузки истёк")
-	ErrBound     = errors.New("файл уже привязан к другой записи")
-	ErrNoUpload  = errors.New("загрузки нет")
+	ErrOpTaken   error = &problem{"под этим ключом операции уже загружали другой файл", "UploadKeyTaken", http.StatusConflict}
+	ErrNotStored       = errors.New("файл ещё не загружен")
+	ErrExpired   error = &problem{"срок загрузки истёк", "UploadExpired", http.StatusConflict}
+	ErrBound           = errors.New("файл уже привязан к другой записи")
+	ErrNoUpload  error = &problem{"загрузки нет", "NotFound", http.StatusNotFound}
 )
 
 // Upload — загрузка файла.
@@ -202,9 +203,32 @@ func Bind(ctx context.Context, tx pgx.Tx, id, owner, purpose, ref string) error 
 	return err
 }
 
+// Release отвязывает файл от записи ref — в транзакции команды, которая его убирает: из хранилища файл удалит Sweep уже после неё.
+// Под защитой (Keep) — ErrLocked: такой файл не убирают. Повтор — не ошибка.
+func Release(ctx context.Context, tx pgx.Tx, id, ref string) error {
+	u, err := one(ctx, tx, "SELECT "+cols+" FROM file_uploads WHERE id = $1 AND ref = $2 FOR UPDATE", id, ref)
+	if err != nil {
+		return err
+	}
+	switch u.State {
+	case Bound:
+	case Removing, Removed:
+		return nil
+	default:
+		return ErrLocked
+	}
+	_, err = tx.Exec(ctx, "UPDATE file_uploads SET state = 'removing', next_at = now(), attempts = 0 WHERE id = $1", id)
+	return err
+}
+
 // Get — загрузка по id.
 func (s *Uploads) Get(ctx context.Context, id string) (Upload, error) {
 	return one(ctx, s.DB, "SELECT "+cols+" FROM file_uploads WHERE id = $1", id)
+}
+
+// ByOp — загрузка по ключу операции её владельца: выполнен ли уже этот запрос (Ref). Нет — ErrNoUpload.
+func (s *Uploads) ByOp(ctx context.Context, owner, op string) (Upload, error) {
+	return one(ctx, s.DB, "SELECT "+cols+" FROM file_uploads WHERE owner = $1 AND op = $2", owner, op)
 }
 
 // ByKey — загрузка по ключу файла; ErrNoUpload — файл клали не через Uploads (прежние записи): читать последнюю версию.

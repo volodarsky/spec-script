@@ -43,6 +43,9 @@ func (s *PeriodService) OpenPeriod(ctx context.Context, actor Actor, in OpenPeri
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -124,6 +127,9 @@ func (s *PeriodService) RenamePeriod(ctx context.Context, actor Actor, id string
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

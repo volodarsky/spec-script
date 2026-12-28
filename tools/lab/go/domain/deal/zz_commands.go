@@ -43,6 +43,9 @@ func (s *DealService) CreateDeal(ctx context.Context, actor Actor, in CreateDeal
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -192,6 +195,9 @@ func (s *DealService) Touch(ctx context.Context, actor Actor, id string, in Touc
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

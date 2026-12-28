@@ -2372,6 +2372,13 @@
             "type": "string"
           }
         },
+        "files": {
+          "type": "list",
+          "of": {
+            "type": "model",
+            "model": "VisitFile"
+          }
+        },
         "completedAt": {
           "type": "utcDateTime",
           "optional": true
@@ -2446,7 +2453,8 @@
           "startedAt": "2026-11-10T07:05:00Z",
           "prescriptions": [],
           "serviceCodes": [],
-          "vaccineCodes": []
+          "vaccineCodes": [],
+          "files": []
         },
         "Completed": {
           "examination": "состояние удовлетворительное",
@@ -2741,6 +2749,130 @@
             }
           ]
         },
+        "AttachFile": {
+          "actors": [
+            "Vet"
+          ],
+          "from": [
+            "InProgress"
+          ],
+          "params": {
+            "fileId": {
+              "type": "string"
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "contentType": {
+              "type": "string",
+              "checks": [
+                {
+                  "kind": "oneOf",
+                  "value": [
+                    "application/pdf",
+                    "image/jpeg",
+                    "image/png"
+                  ],
+                  "error": "FileTypeNotAllowed"
+                }
+              ]
+            },
+            "size": {
+              "type": "int",
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "FileEmpty"
+                },
+                {
+                  "kind": "atMost",
+                  "value": 20971520,
+                  "error": "FileTooLarge"
+                }
+              ]
+            }
+          },
+          "keepStatus": true,
+          "httpImpl": true,
+          "guards": [
+            {
+              "expr": "input.contentType in ['application/pdf', 'image/jpeg', 'image/png']",
+              "error": "FileTypeNotAllowed",
+              "param": "contentType"
+            },
+            {
+              "expr": "input.size >= 1",
+              "error": "FileEmpty",
+              "param": "size"
+            },
+            {
+              "expr": "input.size <= 20971520",
+              "error": "FileTooLarge",
+              "param": "size"
+            },
+            {
+              "expr": "actor.id in clinic.vetIds",
+              "error": "NotClinicVet"
+            },
+            {
+              "expr": "!self.files.exists(f, f.fileId == input.fileId)",
+              "error": "FileAlreadyAttached"
+            },
+            {
+              "expr": "size(self.files) < 10",
+              "error": "TooManyFiles"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "files": "self.files + [{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size, 'addedAt': now}]"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "RemoveFile": {
+          "actors": [
+            "Vet"
+          ],
+          "from": [
+            "InProgress"
+          ],
+          "params": {
+            "fileId": {
+              "type": "string"
+            }
+          },
+          "keepStatus": true,
+          "httpImpl": true,
+          "httpBody": "RemoveFileBody",
+          "guards": [
+            {
+              "expr": "actor.id in clinic.vetIds",
+              "error": "NotClinicVet"
+            },
+            {
+              "expr": "self.files.exists(f, f.fileId == input.fileId)",
+              "error": "FileNotAttached"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "files": "self.files.filter(f, f.fileId != input.fileId)"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
         "Complete": {
           "actors": [
             "Vet"
@@ -2849,6 +2981,25 @@
               "desc": true
             }
           ]
+        },
+        "VisitWithFile": {
+          "actors": [
+            "Owner",
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager"
+          ],
+          "params": {
+            "visitId": {
+              "type": "string"
+            },
+            "fileId": {
+              "type": "string"
+            }
+          },
+          "filter": "self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && self.files.exists(f, f.fileId == input.fileId)",
+          "order": []
         }
       }
     },
@@ -5347,6 +5498,28 @@
         "bits": 32
       }
     },
+    "VisitFile": {
+      "fileId": {
+        "type": "string"
+      },
+      "fileName": {
+        "type": "string"
+      },
+      "contentType": {
+        "type": "string"
+      },
+      "size": {
+        "type": "int"
+      },
+      "addedAt": {
+        "type": "utcDateTime"
+      }
+    },
+    "RemoveFileBody": {
+      "fileId": {
+        "type": "string"
+      }
+    },
     "AppointmentSlot": {
       "id": {
         "type": "string"
@@ -5925,6 +6098,12 @@
     "ServiceNotAdded",
     "VaccineInactive",
     "AlreadyVaccinated",
+    "FileTypeNotAllowed",
+    "FileTooLarge",
+    "FileEmpty",
+    "TooManyFiles",
+    "FileAlreadyAttached",
+    "FileNotAttached",
     "NotDueSoon",
     "NotDueYet",
     "NotOverdueYet",
@@ -5956,7 +6135,7 @@
     },
     "Visit.@readGuard#0": {
       "file": "tsp/visit.tsp",
-      "line": 42,
+      "line": 60,
       "column": 1
     },
     "Vaccination.@readGuard#0": {
@@ -6306,87 +6485,127 @@
     },
     "Visit.RecordExam.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 128,
+      "line": 166,
       "column": 5
     },
     "Visit.RecordExam.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 121,
+      "line": 159,
       "column": 3
     },
     "Visit.RecordExam.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 122,
+      "line": 160,
       "column": 3
     },
     "Visit.Prescribe.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 143,
+      "line": 181,
       "column": 5
     },
     "Visit.Prescribe.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 148,
+      "line": 186,
       "column": 5
     },
     "Visit.Prescribe.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 151,
+      "line": 189,
       "column": 20
     },
     "Visit.Prescribe.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 138,
+      "line": 176,
       "column": 3
     },
     "Visit.AddService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 159,
+      "line": 197,
       "column": 3
     },
     "Visit.AddService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 160,
+      "line": 198,
       "column": 3
     },
     "Visit.AddService.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 161,
+      "line": 199,
       "column": 3
     },
     "Visit.RemoveService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 169,
+      "line": 207,
       "column": 3
     },
     "Visit.RemoveService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 170,
+      "line": 208,
       "column": 3
     },
     "Visit.Vaccinate.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 181,
+      "line": 219,
       "column": 3
     },
     "Visit.Vaccinate.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 182,
+      "line": 220,
       "column": 3
     },
     "Visit.Vaccinate.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 183,
+      "line": 221,
+      "column": 3
+    },
+    "Visit.AttachFile.@guard#0": {
+      "file": "tsp/visit.tsp",
+      "line": 252,
+      "column": 5
+    },
+    "Visit.AttachFile.@guard#1": {
+      "file": "tsp/visit.tsp",
+      "line": 256,
+      "column": 5
+    },
+    "Visit.AttachFile.@guard#2": {
+      "file": "tsp/visit.tsp",
+      "line": 257,
+      "column": 5
+    },
+    "Visit.AttachFile.@guard#3": {
+      "file": "tsp/visit.tsp",
+      "line": 240,
+      "column": 3
+    },
+    "Visit.AttachFile.@guard#4": {
+      "file": "tsp/visit.tsp",
+      "line": 241,
+      "column": 3
+    },
+    "Visit.AttachFile.@guard#5": {
+      "file": "tsp/visit.tsp",
+      "line": 242,
+      "column": 3
+    },
+    "Visit.RemoveFile.@guard#0": {
+      "file": "tsp/visit.tsp",
+      "line": 267,
+      "column": 3
+    },
+    "Visit.RemoveFile.@guard#1": {
+      "file": "tsp/visit.tsp",
+      "line": 268,
       "column": 3
     },
     "Visit.Complete.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 200,
+      "line": 276,
       "column": 3
     },
     "Visit.Complete.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 201,
+      "line": 277,
       "column": 3
     },
     "Vaccination.RemindSoon.@guard#0": {
@@ -6506,7 +6725,7 @@
     },
     "Visit.VisitsOfPet.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 234,
+      "line": 310,
       "column": 3
     },
     "Vaccination.VaccinationsOfPet.@guard#0": {
@@ -6618,6 +6837,14 @@
     "Visit.Vaccinate.@guard#0": "clinicMedic",
     "Visit.Vaccinate.@guard#1": "vaccine.status == 'Active'",
     "Visit.Vaccinate.@guard#2": "!(input.vaccineCode in self.vaccineCodes)",
+    "Visit.AttachFile.@guard#0": "input.contentType in ['application/pdf', 'image/jpeg', 'image/png']",
+    "Visit.AttachFile.@guard#1": "input.size >= 1",
+    "Visit.AttachFile.@guard#2": "input.size <= 20971520",
+    "Visit.AttachFile.@guard#3": "clinicVet",
+    "Visit.AttachFile.@guard#4": "!self.files.exists(f, f.fileId == input.fileId)",
+    "Visit.AttachFile.@guard#5": "size(self.files) < 10",
+    "Visit.RemoveFile.@guard#0": "clinicVet",
+    "Visit.RemoveFile.@guard#1": "self.files.exists(f, f.fileId == input.fileId)",
     "Visit.Complete.@guard#0": "clinicVet",
     "Visit.Complete.@guard#1": "has(self.examination)",
     "Vaccination.RemindSoon.@guard#0": "date(now) >= addDays(self.dueOn, -7)",
@@ -7236,19 +7463,19 @@
     "Visit.RecordExam": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 125,
+        "line": 163,
         "column": 3
       },
       "branches": [],
       "effects": {
         "examination": {
           "file": "tsp/visit.tsp",
-          "line": 123,
+          "line": 161,
           "column": 3
         },
         "diagnosisCode": {
           "file": "tsp/visit.tsp",
-          "line": 124,
+          "line": 162,
           "column": 3
         }
       }
@@ -7256,14 +7483,14 @@
     "Visit.Prescribe": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 140,
+        "line": 178,
         "column": 3
       },
       "branches": [],
       "effects": {
         "prescriptions": {
           "file": "tsp/visit.tsp",
-          "line": 139,
+          "line": 177,
           "column": 3
         }
       }
@@ -7271,14 +7498,14 @@
     "Visit.AddService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 163,
+        "line": 201,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 162,
+          "line": 200,
           "column": 3
         }
       }
@@ -7286,14 +7513,14 @@
     "Visit.RemoveService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 172,
+        "line": 210,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 171,
+          "line": 209,
           "column": 3
         }
       }
@@ -7301,20 +7528,50 @@
     "Visit.Vaccinate": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 194,
+        "line": 232,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 185,
+          "line": 223,
           "column": 3
         }
       ],
       "effects": {
         "vaccineCodes": {
           "file": "tsp/visit.tsp",
-          "line": 184,
+          "line": 222,
+          "column": 3
+        }
+      }
+    },
+    "Visit.AttachFile": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 247,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "files": {
+          "file": "tsp/visit.tsp",
+          "line": 243,
+          "column": 3
+        }
+      }
+    },
+    "Visit.RemoveFile": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 270,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "files": {
+          "file": "tsp/visit.tsp",
+          "line": 269,
           "column": 3
         }
       }
@@ -7322,20 +7579,20 @@
     "Visit.Complete": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 226,
+        "line": 302,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 203,
+          "line": 279,
           "column": 3
         }
       ],
       "effects": {
         "completedAt": {
           "file": "tsp/visit.tsp",
-          "line": 202,
+          "line": 278,
           "column": 3
         }
       }
@@ -7722,7 +7979,8 @@
       "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "canSee",
       "actor.id in clinic.vetIds": "clinicVet",
       "actor.id in clinic.vetIds || actor.id in clinic.nurseIds": "clinicMedic",
-      "self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "self.petId == input.petId && canSee"
+      "self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "self.petId == input.petId && canSee",
+      "self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && self.files.exists(f, f.fileId == input.fileId)": "self.id == input.visitId && canSee && self.files.exists(f, f.fileId == input.fileId)"
     },
     "Vaccination": {
       "actor.role != 'Owner' || self.ownerId == actor.id": "canSee"
@@ -7763,8 +8021,11 @@
     "Visit": "Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.",
     "Visit.examination": "Что врач увидел на осмотре — свободным текстом.",
     "Visit.serviceCodes": "Услуги прейскуранта, оказанные на приёме: по ним выставляется счёт.",
+    "Visit.files": "Анализы и снимки: до 10 файлов.",
     "VisitStatus": "Приём идёт, пока врач его не завершит; завершённый приём не меняется.",
     "Prescription": "Назначение врача: препарат, как принимать, сколько дней.",
+    "VisitFile": "Файл к приёму: анализ, снимок. Содержимое — в хранилище файлов, здесь — сведения о нём.",
+    "VisitFile.size": "В байтах.",
     "Vaccination": "Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.",
     "VaccinationStatus": "Прививка действует до срока следующей; на следующий день после срока — просрочена; новая той же вакциной её заменяет.",
     "Pet": "Питомец владельца: вид, порода, чип, аллергии. Владелец видит только своих питомцев.",
@@ -7805,6 +8066,9 @@
     "Visit.RecordExam": "Записать осмотр и диагноз; повторная запись заменяет прежнюю.",
     "Visit.AddService": "Отметить оказанную услугу прейскуранта — она попадёт в счёт.",
     "Visit.Vaccinate": "Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.",
+    "Visit.AttachFile": "Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.",
+    "Visit.RemoveFile": "Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.",
+    "RemoveFileBody": "Что присылает экран, чтобы убрать файл.",
     "Visit.Complete": "Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.",
     "Vaccination.RemindSoon": "Напоминание за 7 дней до срока следующей прививки — один раз. Запускает таймер.",
     "Vaccination.RemindDue": "Напоминание в день срока — один раз. Запускает таймер.",
@@ -7828,6 +8092,7 @@
     "Appointment.NoShowCandidates": "Подтверждённые записи, по которым питомец не пришёл за 30 минут.",
     "Appointment.ExpiredRequests": "Заявки, время которых наступило, а их не подтвердили.",
     "Visit.VisitsOfPet": "История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала.",
+    "Visit.VisitWithFile": "Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца.",
     "Vaccination.VaccinationsOfPet": "Прививки питомца — ближайший срок первым.",
     "Vaccination.DueSoonVaccinations": "Кому напомнить за неделю.",
     "Vaccination.DueVaccinations": "Кому напомнить в день срока.",
@@ -7885,6 +8150,9 @@
     "TooEarlyToExpire": "Время приёма ещё не наступило — заявку можно подтвердить.",
     "ExamMissing": "Завершить приём можно только после осмотра.",
     "AlreadyVaccinated": "Эту прививку на приёме уже сделали.",
+    "FileTypeNotAllowed": "К приёму прикладывают PDF, JPEG и PNG.",
+    "FileTooLarge": "Файл — до 20 МБ.",
+    "TooManyFiles": "К приёму — не больше 10 файлов.",
     "AmountInvalid": "Сумма оплаты — больше нуля.",
     "Overpayment": "Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.",
     "UseInsurancePayment": "Страховкой платят отдельной командой — с номером полиса.",
@@ -8028,6 +8296,7 @@
     "Visit.prescriptions": "назначения",
     "Visit.serviceCodes": "услуги",
     "Visit.vaccineCodes": "прививки",
+    "Visit.files": "файлы",
     "Visit.completedAt": "завершён",
     "Visit.invoiceId": "счёт",
     "VisitStatus": "Статус приёма",
@@ -8037,6 +8306,12 @@
     "Prescription.drug": "препарат",
     "Prescription.dosage": "как принимать",
     "Prescription.days": "дней",
+    "VisitFile": "Файл",
+    "VisitFile.fileId": "файл",
+    "VisitFile.fileName": "имя файла",
+    "VisitFile.contentType": "вид",
+    "VisitFile.size": "размер",
+    "VisitFile.addedAt": "приложен",
     "Visit.clinicVet": "врач филиала",
     "Visit.clinicMedic": "врач или медсестра филиала",
     "Visit.canSee": "свой питомец или персонал филиала",
@@ -8177,6 +8452,14 @@
     "Visit.RemoveService.serviceCode": "услуга",
     "Visit.Vaccinate": "Сделать прививку",
     "Visit.Vaccinate.vaccineCode": "вакцина",
+    "Visit.AttachFile": "Приложить файл",
+    "Visit.AttachFile.fileId": "файл",
+    "Visit.AttachFile.fileName": "имя файла",
+    "Visit.AttachFile.contentType": "вид",
+    "Visit.AttachFile.size": "размер",
+    "Visit.RemoveFile": "Убрать файл",
+    "RemoveFileBody.fileId": "файл",
+    "Visit.RemoveFile.fileId": "файл",
     "Visit.Complete": "Завершить приём",
     "Vaccination.RemindSoon": "Напомнить за неделю",
     "Vaccination.RemindDue": "Напомнить в срок",
@@ -8214,6 +8497,8 @@
     "Appointment.NoShowCandidates": "Кандидаты в неявку",
     "Appointment.ExpiredRequests": "Просроченные заявки",
     "Visit.VisitsOfPet": "Приёмы питомца",
+    "Visit.VisitWithFile": "Приём с файлом",
+    "Visit.VisitWithFile.fileId": "файл",
     "Vaccination.VaccinationsOfPet": "Прививки питомца",
     "Vaccination.DueSoonVaccinations": "Скоро срок прививки",
     "Vaccination.DueVaccinations": "Срок прививки",

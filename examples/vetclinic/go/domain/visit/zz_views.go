@@ -12,6 +12,23 @@ import (
 
 import . "specdev/vetclinic/domain/core"
 
+// visitRules — правила Visit, общие для представлений: по одной записи и её связям.
+type visitRules struct {
+	actor  Actor
+	x      *Visit
+	clinic *Clinic
+}
+
+// @rule canSee
+//
+//	actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicMedic || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
+func (rules *visitRules) CanSee() bool {
+	if rules.actor.Role == RoleOwner {
+		return rules.x.OwnerID == rules.actor.ID
+	}
+	return (((rules.actor.Role == RoleAdmin) || (slices.Contains(rules.clinic.VetIds, rules.actor.ID) || slices.Contains(rules.clinic.NurseIds, rules.actor.ID))) || slices.Contains(rules.clinic.ReceptionistIds, rules.actor.ID)) || slices.Contains(rules.clinic.ManagerIds, rules.actor.ID)
+}
+
 // VisitsOfPet — представление: self.petId == input.petId && canSee; порядок: -startedAt.
 // cmpVisitsOfPet — порядок VisitsOfPet: -startedAt, id.
 func cmpVisitsOfPet(a, b *Visit) int {
@@ -57,15 +74,9 @@ func (s *VisitService) VisitsOfPet(ctx context.Context, actor Actor, in VisitsOf
 					return err
 				}
 				_ = clinic
-				// @rule canSee: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicMedic || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds
-				ruleCanSee := func() bool {
-					if actor.Role == RoleOwner {
-						return x.OwnerID == actor.ID
-					}
-					return (((actor.Role == RoleAdmin) || (slices.Contains(clinic.VetIds, actor.ID) || slices.Contains(clinic.NurseIds, actor.ID))) || slices.Contains(clinic.ReceptionistIds, actor.ID)) || slices.Contains(clinic.ManagerIds, actor.ID)
-				}
+				rules := visitRules{actor: actor, x: x, clinic: clinic}
 				// self.petId == input.petId && canSee
-				if (x.PetID == in.PetID) && ruleCanSee() {
+				if (x.PetID == in.PetID) && rules.CanSee() {
 					picked = append(picked, x)
 				}
 			}
@@ -75,6 +86,55 @@ func (s *VisitService) VisitsOfPet(ctx context.Context, actor Actor, in VisitsOf
 			q.After = xs[len(xs)-1]
 		}
 		slices.SortFunc(picked, cmpVisitsOfPet)
+		res = picked
+		return nil
+	})
+	return specrt.CheckedRows(res, err, CheckVisitIntegers)
+}
+
+// VisitWithFile — представление: self.id == input.visitId && canSee && self.files.exists(f, f.fileId == input.fileId).
+// cmpVisitWithFile — порядок VisitWithFile: id.
+func cmpVisitWithFile(a, b *Visit) int {
+	return specrt.CompareNumID(a.ID, b.ID)
+}
+
+func (s *VisitService) VisitWithFile(ctx context.Context, actor Actor, in VisitWithFileInput) ([]*Visit, error) {
+	var res []*Visit
+	err := s.ReadTx(ctx, func(st Store) error {
+		if !specrt.OneOf(actor.Role, RoleOwner, RoleReceptionist, RoleVet, RoleNurse, RoleManager) {
+			return specrt.ErrActorNotAllowed
+		}
+		// значения условий для SQL (Postgres): input.visitId
+		q := VisitWithFileQuery{In: in, Args: []any{specrt.SQLArg(in.VisitID)}}
+		clinicOf := specrt.NewRelated(func(id string) (*Clinic, error) { return st.Clinics().Peek(ctx, id) },
+			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
+		var picked []*Visit
+		for {
+			xs, more, err := st.Visits().VisitWithFile(ctx, q)
+			if err != nil {
+				return err
+			}
+			if err := specrt.PrimeOf(clinicOf, xs, func(ids []string, x *Visit) []string { return append(ids, x.ClinicID) }); err != nil {
+				return err
+			}
+			for _, x := range xs {
+				clinic, err := clinicOf.Get(x.ClinicID)
+				if err != nil {
+					return err
+				}
+				_ = clinic
+				rules := visitRules{actor: actor, x: x, clinic: clinic}
+				// self.id == input.visitId && canSee && self.files.exists(f, f.fileId == input.fileId)
+				if ((x.ID == in.VisitID) && rules.CanSee()) && specrt.Exists(x.Files, func(f VisitFile) bool { return f.FileID == in.FileID }) {
+					picked = append(picked, x)
+				}
+			}
+			if !more || len(xs) == 0 {
+				break
+			}
+			q.After = xs[len(xs)-1]
+		}
+		slices.SortFunc(picked, cmpVisitWithFile)
 		res = picked
 		return nil
 	})

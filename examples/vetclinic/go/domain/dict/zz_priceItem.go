@@ -40,6 +40,9 @@ func (s *DictService) CreatePriceItem(ctx context.Context, actor Actor, in Creat
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -135,6 +138,9 @@ func (s *DictService) UpdatePriceItem(ctx context.Context, actor Actor, id strin
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -225,6 +231,9 @@ func (s *DictService) SetPriceItemActive(ctx context.Context, actor Actor, id st
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

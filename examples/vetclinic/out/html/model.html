@@ -309,8 +309,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#addservice" data-key="Visit.AddService" data-name="AddService"><small>Команда · Приём</small><b>Добавить услугу</b><code>Visit.AddService</code><span>Отметить оказанную услугу прейскуранта — она попадёт в счёт.</span></a>
 <a href="#removeservice" data-key="Visit.RemoveService" data-name="RemoveService"><small>Команда · Приём</small><b>Убрать услугу</b><code>Visit.RemoveService</code></a>
 <a href="#vaccinate" data-key="Visit.Vaccinate" data-name="Vaccinate"><small>Команда · Приём</small><b>Сделать прививку</b><code>Visit.Vaccinate</code><span>Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.</span></a>
+<a href="#attachfile" data-key="Visit.AttachFile" data-name="AttachFile"><small>Команда · Приём</small><b>Приложить файл</b><code>Visit.AttachFile</code><span>Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.</span></a>
+<a href="#removefile" data-key="Visit.RemoveFile" data-name="RemoveFile"><small>Команда · Приём</small><b>Убрать файл</b><code>Visit.RemoveFile</code><span>Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.</span></a>
 <a href="#complete" data-key="Visit.Complete" data-name="Complete"><small>Команда · Приём</small><b>Завершить приём</b><code>Visit.Complete</code><span>Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.</span></a>
 <a href="#visitsofpet" data-key="Visit.VisitsOfPet" data-name="VisitsOfPet"><small>Представление · Приём</small><b>Приёмы питомца</b><code>Visit.VisitsOfPet</code><span>История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала.</span></a>
+<a href="#visitwithfile" data-key="Visit.VisitWithFile" data-name="VisitWithFile"><small>Представление · Приём</small><b>Приём с файлом</b><code>Visit.VisitWithFile</code><span>Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца.</span></a>
 <a href="#rule-visit-clinicvet" data-key="Visit.clinicVet" data-name="clinicVet"><small>Правило · Приём</small><b>врач филиала</b><code>Visit.clinicVet</code></a>
 <a href="#rule-visit-clinicmedic" data-key="Visit.clinicMedic" data-name="clinicMedic"><small>Правило · Приём</small><b>врач или медсестра филиала</b><code>Visit.clinicMedic</code></a>
 <a href="#rule-visit-cansee" data-key="Visit.canSee" data-name="canSee"><small>Правило · Приём</small><b>свой питомец или персонал филиала</b><code>Visit.canSee</code></a>
@@ -503,7 +506,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#owner">Владелец</a> — владелец · ownerId (1)</li>
 </ul>
 </li>
-<li><a id="links-visit"></a><strong><a href="#visit">Приём</a></strong> · <a href="#visit-states">Статусы</a> · <a href="schema.html#t-visit"><code>visit</code></a> · <a href="schema.html#t-visit_prescriptions"><code>visit_prescriptions</code></a> (назначения) · <a href="schema.html#t-visit_service_codes"><code>visit_service_codes</code></a> (услуги) · <a href="schema.html#t-visit_vaccine_codes"><code>visit_vaccine_codes</code></a> (прививки)<ul>
+<li><a id="links-visit"></a><strong><a href="#visit">Приём</a></strong> · <a href="#visit-states">Статусы</a> · <a href="schema.html#t-visit"><code>visit</code></a> · <a href="schema.html#t-visit_prescriptions"><code>visit_prescriptions</code></a> (назначения) · <a href="schema.html#t-visit_service_codes"><code>visit_service_codes</code></a> (услуги) · <a href="schema.html#t-visit_vaccine_codes"><code>visit_vaccine_codes</code></a> (прививки) · <a href="schema.html#t-visit_files"><code>visit_files</code></a> (файлы)<ul>
 <li><a href="#appointment">Запись на приём</a> — запись · appointmentId (1)</li>
 <li><a href="#clinic">Филиал</a> — филиал · clinicId (1)</li>
 <li><a href="#pet">Питомец</a> — питомец · petId (1)</li>
@@ -613,8 +616,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#visit-states">8.1. Статусы</a></li>
 <li><a href="#visit-matrix">8.2. Что можно в каждом статусе</a></li>
 <li><a href="#visit-rules">8.3. Правила</a></li>
-<li><a href="#visit-commands">8.4. Команды</a>: <a href="#recordexam">Записать осмотр</a> · <a href="#prescribe">Назначить лечение</a> · <a href="#addservice">Добавить услугу</a> · <a href="#removeservice">Убрать услугу</a> · <a href="#vaccinate">Сделать прививку</a> · <a href="#complete">Завершить приём</a></li>
-<li><a href="#visit-views">8.5. Представления</a>: <a href="#visitsofpet">Приёмы питомца</a></li>
+<li><a href="#visit-commands">8.4. Команды</a>: <a href="#recordexam">Записать осмотр</a> · <a href="#prescribe">Назначить лечение</a> · <a href="#addservice">Добавить услугу</a> · <a href="#removeservice">Убрать услугу</a> · <a href="#vaccinate">Сделать прививку</a> · <a href="#attachfile">Приложить файл</a> · <a href="#removefile">Убрать файл</a> · <a href="#complete">Завершить приём</a></li>
+<li><a href="#visit-views">8.5. Представления</a>: <a href="#visitsofpet">Приёмы питомца</a> · <a href="#visitwithfile">Приём с файлом</a></li>
 <li><a href="#visit-invariants">8.6. Инварианты</a></li>
 <li><a href="#visit-fields">8.7. Поля</a></li>
 </ul>
@@ -4678,7 +4681,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
 <h2 id="visit"><a id="8-приём-visit"></a>8. Приём · <code>Visit</code></h2>
 <p>Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.</p>
-<p><strong>Хранение</strong> — <a href="schema.html#t-visit"><code>visit</code></a> · <a href="schema.html#t-visit_prescriptions"><code>visit_prescriptions</code></a> (назначения) · <a href="schema.html#t-visit_service_codes"><code>visit_service_codes</code></a> (услуги) · <a href="schema.html#t-visit_vaccine_codes"><code>visit_vaccine_codes</code></a> (прививки)</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-visit"><code>visit</code></a> · <a href="schema.html#t-visit_prescriptions"><code>visit_prescriptions</code></a> (назначения) · <a href="schema.html#t-visit_service_codes"><code>visit_service_codes</code></a> (услуги) · <a href="schema.html#t-visit_vaccine_codes"><code>visit_vaccine_codes</code></a> (прививки) · <a href="schema.html#t-visit_files"><code>visit_files</code></a> (файлы)</p>
 <p>Статус — <code>статус</code>: начальный «идёт», конечные «завершён».</p>
 <p><a id="read-visit"></a></p>
 <p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: <a href="#rule-visit-cansee">свой питомец или персонал филиала</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-visit-read-owner">Владелец открывает приём своего питомца</a> · <a href="scenarios.html#sc-visit-read-other-clinic">Персонал другого филиала приём не видит</a> (NotFound)</p>
@@ -4757,17 +4760,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 <tr>
 <td>self.status == &#39;Completed&#39;) == has(self.completedAt)</td>
-<td>11: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; …</td>
+<td>16: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>self.status != &#39;Completed&#39; || has(self.examination)</td>
-<td>11: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; …</td>
+<td>16: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>↳ self.status != &#39;Completed&#39;</td>
-<td>9: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-exam">Врач записывает осмотр и диагноз</a>; …</td>
+<td>14: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; …</td>
 <td>2: <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></td>
 </tr>
 <tr>
@@ -4782,7 +4785,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Создание:</strong> <a href="#startvisit">Запись на приём: Начать приём</a> (создаёт другой агрегат) → «идёт». Объявленный начальный статус (<code>@initial</code>) — «идёт».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="InProgress">идёт</option><option value="Completed">завершён</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Vet">врач</option><option value="Nurse">медсестра</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Appointment.StartVisit">Запись на приём: Начать приём</option><option value="Visit.Vaccinate">Сделать прививку</option><option value="Visit.Complete">Завершить приём</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Visit"><svg style="--fsm-width:392px" data-direction="TB" width="392" height="392" viewBox="0 0 392 392" role="group" aria-labelledby="fsm-Visit-title"><title id="fsm-Visit-title">Visit · все переходы</title><defs><marker id="fsm-Visit-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 108 L105 158" marker-end="url(#fsm-Visit-arrow)"/><path class="fsm-path" d="M174 186.5 Q183 169.5 193 169.5 L375 169.5 Q381 169.5 381 175.5 L381 215.5 Q381 221.5 375 221.5 L193 221.5 Q183 221.5 174 204.5" marker-end="url(#fsm-Visit-arrow)"/><path class="fsm-path" d="M105 233 L105 275 L105 317" marker-end="url(#fsm-Visit-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 195.5)" class="fsm-node" data-state="InProgress" data-keep="Visit.RecordExam Visit.Prescribe Visit.AddService Visit.RemoveService"><title>идёт · Статус не меняют — Записать осмотр, Назначить лечение, Добавить услугу, Убрать услугу</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">идёт</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Visit-keep-0"><text class="minor" y="28.5">Без смены · 4</text></a></g><g transform="translate(105 345.5)" class="fsm-node final" data-state="Completed"><title>завершён</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">завершён</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Visit-create-0" data-branches="fsm-Visit-create-0" aria-label="Создание → Запись на приём: Начать приём → идёт · подтверждено 1 из 1"><title>Создание → Запись на приём: Начать приём → идёт · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="58" rx="7"/><text x="105" y="96">Запись на приём:</text><text x="105" y="112">Начать приём</text><text class="share" x="105" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Visit-edge-0" data-branches="fsm-Visit-edge-0" aria-label="идёт → Сделать прививку → идёт · подтверждено 1 из 1"><title>идёт → Сделать прививку → идёт · подтверждено 1 из 1</title><rect x="200" y="174.5" width="174" height="42" rx="7"/><text x="287" y="191.5">↺ Сделать прививку</text><text class="share" x="287" y="207.5">подтверждено 1 из 1</text></a><a href="#fsm-Visit-edge-1" data-branches="fsm-Visit-edge-1" aria-label="идёт → Завершить приём → завершён · подтверждено 1 из 1"><title>идёт → Завершить приём → завершён · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Завершить приём</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Visit"><svg style="--fsm-width:392px" data-direction="TB" width="392" height="392" viewBox="0 0 392 392" role="group" aria-labelledby="fsm-Visit-title"><title id="fsm-Visit-title">Visit · все переходы</title><defs><marker id="fsm-Visit-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 108 L105 158" marker-end="url(#fsm-Visit-arrow)"/><path class="fsm-path" d="M174 186.5 Q183 169.5 193 169.5 L375 169.5 Q381 169.5 381 175.5 L381 215.5 Q381 221.5 375 221.5 L193 221.5 Q183 221.5 174 204.5" marker-end="url(#fsm-Visit-arrow)"/><path class="fsm-path" d="M105 233 L105 275 L105 317" marker-end="url(#fsm-Visit-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 195.5)" class="fsm-node" data-state="InProgress" data-keep="Visit.RecordExam Visit.Prescribe Visit.AddService Visit.RemoveService Visit.AttachFile Visit.RemoveFile"><title>идёт · Статус не меняют — Записать осмотр, Назначить лечение, Добавить услугу, Убрать услугу, Приложить файл, Убрать файл</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">идёт</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Visit-keep-0"><text class="minor" y="28.5">Без смены · 6</text></a></g><g transform="translate(105 345.5)" class="fsm-node final" data-state="Completed"><title>завершён</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">завершён</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Visit-create-0" data-branches="fsm-Visit-create-0" aria-label="Создание → Запись на приём: Начать приём → идёт · подтверждено 1 из 1"><title>Создание → Запись на приём: Начать приём → идёт · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="58" rx="7"/><text x="105" y="96">Запись на приём:</text><text x="105" y="112">Начать приём</text><text class="share" x="105" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Visit-edge-0" data-branches="fsm-Visit-edge-0" aria-label="идёт → Сделать прививку → идёт · подтверждено 1 из 1"><title>идёт → Сделать прививку → идёт · подтверждено 1 из 1</title><rect x="200" y="174.5" width="174" height="42" rx="7"/><text x="287" y="191.5">↺ Сделать прививку</text><text class="share" x="287" y="207.5">подтверждено 1 из 1</text></a><a href="#fsm-Visit-edge-1" data-branches="fsm-Visit-edge-1" aria-label="идёт → Завершить приём → завершён · подтверждено 1 из 1"><title>идёт → Завершить приём → завершён · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Завершить приём</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
 <figure class="lane" id="fsm-Visit-create-0" data-from="@start" data-to="InProgress" data-op="Appointment.StartVisit" data-roles="Vet" tabindex="-1"><figcaption><a href="#startvisit">Новая запись → Запись на приём: Начать приём → идёт</a></figcaption><p>Кто может выполнить — врач</p><p>События — Приём начат</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — врач</p><ul><li><a href="scenarios.html#sc-visit-start">Врач начинает приём пришедшего питомца</a>: врач</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-visit-start">Врач начинает приём пришедшего питомца</a></li></ul></details></figure>
@@ -4790,12 +4793,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <details class="from"><summary>Из статуса «идёт» <span class="note">переходов: 2</span></summary>
 <figure class="lane" id="fsm-Visit-edge-0" data-from="InProgress" data-to="InProgress" data-op="Visit.Vaccinate" data-roles="Vet Nurse" tabindex="-1"><figcaption><a href="#vaccinate">идёт → Сделать прививку → идёт (тот же)</a></figcaption><p>Кто может выполнить — врач, медсестра</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — врач, медсестра</p><ul><li><a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a>: врач</li><li><a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a>: медсестра</li><li><a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a>: врач</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a></li><li><a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a></li><li><a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a></li></ul></details></figure>
 <figure class="lane" id="fsm-Visit-edge-1" data-from="InProgress" data-to="Completed" data-op="Visit.Complete" data-roles="Vet" tabindex="-1"><figcaption><a href="#complete">идёт → Завершить приём → завершён</a></figcaption><p>Кто может выполнить — врач</p><p>События — Приём завершён, Счёт выставлен</p><div class="witness"><p>Подтверждено сценариями · 2</p><p>Роли в примерах — врач</p><ul><li><a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>: врач</li><li><a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a>: врач</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 2</summary><ul><li><a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a></li><li><a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></li></ul></details></figure>
-<p id="fsm-Visit-keep-0" class="note">Статус не меняют: <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>.</p>
+<p id="fsm-Visit-keep-0" class="note">Статус не меняют: <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>.</p>
 </details>
 <details class="from"><summary>Из статуса «завершён» — конечный <span class="note">переходов нет</span></summary>
 </details>
 </div>
-<p>Не меняют статус: <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>.</p>
+<p>Не меняют статус: <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
 <div class="table"><table>
 <thead>
@@ -4852,7 +4855,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Точки анализа: объявленный начальный «идёт»; <a href="#startvisit">Запись на приём: Начать приём</a> (создаёт другой агрегат — если достижим его исходный статус).</li>
 <li>От создания достижимы все статусы: «идёт», «завершён».</li>
 <li>Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.</li>
-<li>Условия зависят от данных и разобраны не полностью у <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#complete">Завершить приём</a>, <a href="#startvisit">Запись на приём: Начать приём</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
+<li>Условия зависят от данных и разобраны не полностью у <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#complete">Завершить приём</a>, <a href="#startvisit">Запись на приём: Начать приём</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
 <h3 id="visit-matrix"><a id="8-2-что-можно-в-каждом-статусе"></a>8.2. Что можно в каждом статусе</h3>
@@ -4865,6 +4868,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <th><a href="#addservice">Добавить услугу</a></th>
 <th><a href="#removeservice">Убрать услугу</a></th>
 <th><a href="#vaccinate">Сделать прививку</a></th>
+<th><a href="#attachfile">Приложить файл</a></th>
+<th><a href="#removefile">Убрать файл</a></th>
 <th><a href="#complete">Завершить приём</a></th>
 </tr>
 </thead>
@@ -4875,10 +4880,14 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>✓</td>
 <td>✓</td>
 <td>↻ идёт</td>
+<td>✓</td>
+<td>✓</td>
 <td>→ завершён</td>
 </tr>
 <tr>
 <td>завершён</td>
+<td>✗ VisitClosed (конечный)</td>
+<td>✗ VisitClosed (конечный)</td>
 <td>✗ VisitClosed (конечный)</td>
 <td>✗ VisitClosed (конечный)</td>
 <td>✗ VisitClosed (конечный)</td>
@@ -4904,7 +4913,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="rule-visit-clinicvet"></a>врач филиала</td>
 <td><code>clinicVet</code></td>
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.врачи</code></td>
-<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#complete">Завершить приём</a></td>
+<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#complete">Завершить приём</a></td>
 </tr>
 <tr>
 <td><a id="rule-visit-clinicmedic"></a>врач или медсестра филиала</td>
@@ -4916,7 +4925,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="rule-visit-cansee"></a>свой питомец или персонал филиала</td>
 <td><code>canSee</code></td>
 <td>если <strong>роль того, кто выполняет</strong> = «владелец питомца», то <code>владелец</code> = <strong>тот, кто выполняет</strong>, иначе ((<strong>роль того, кто выполняет</strong> = «администратор сети» <strong>или</strong> <a href="#rule-visit-clinicmedic">врач или медсестра филиала</a>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
-<td><a href="#visitsofpet">Приёмы питомца</a>, <a href="#read-visit">кто видит по id</a></td>
+<td><a href="#visitsofpet">Приёмы питомца</a>, <a href="#visitwithfile">Приём с файлом</a>, <a href="#read-visit">кто видит по id</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -5528,6 +5537,282 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </tbody></table>
 </div>
+</details><h4 id="attachfile"><a id="приложить-файл-attachfile"></a>Приложить файл · <code>AttachFile</code></h4>
+<p>Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.</p>
+<ul>
+<li><strong>Кто:</strong> врач (HTTP — обработчик в impl/).</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>файл</em> (строка)</li>
+<li><em>имя файла</em> (строка)</li>
+<li><em>вид</em> (строка): одно из: <code>application/pdf</code>, <code>image/jpeg</code>, <code>image/png</code> — иначе <a href="#filetypenotallowed">FileTypeNotAllowed</a></li>
+<li><em>размер</em> (целое): не меньше 1 — иначе <a href="#fileempty">FileEmpty</a>; не больше 20971520 — иначе <a href="#filetoolarge">FileTooLarge</a></li>
+</ul>
+</li>
+<li><strong>Когда:</strong> «идёт» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
+<li><strong>Проверки:</strong><ol>
+<li><a href="#rule-visit-clinicvet">врач филиала</a> — иначе <a href="#notclinicvet">NotClinicVet</a> · <a href="#evidence-visit-attachfile-guard-notclinicvet">Сценарии</a></li>
+<li>не хотя бы для одного из <code>файлы</code>: <code>файл</code> = <em>файл</em> — иначе <a href="#filealreadyattached">FileAlreadyAttached</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-visit-attachfile-guard-filealreadyattached">Сценарии</a></li>
+<li>размер <code>файлы</code> &lt; 10 — иначе <a href="#toomanyfiles">TooManyFiles</a> · <a href="#evidence-visit-attachfile-guard-toomanyfiles">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>файлы</code> ← <code>файлы</code> + {{fileId: <em>файл</em>, fileName: <em>имя файла</em>, contentType: <em>вид</em>, size: <em>размер</em>, addedAt: now}}.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-visit_files-file_id"><code>visit_files.file_id</code></a>, <a href="schema.html#erc-visit_files-file_name"><code>visit_files.file_name</code></a>, <a href="schema.html#erc-visit_files-content_type"><code>visit_files.content_type</code></a>, <a href="schema.html#erc-visit_files-size"><code>visit_files.size</code></a>, <a href="schema.html#erc-visit_files-added_at"><code>visit_files.added_at</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a> · <a href="scenarios.html#sc-visit-attach-file-largest">Файл ровно 20 МБ принимается</a> · <a href="scenarios.html#sc-visit-attach-file-smallest">Файл в один байт принимается</a> · <a href="scenarios.html#sc-visit-attach-file-tenth">Десятый файл принимается</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-attach-file-too-large">Файл больше 20 МБ не приложить</a> (FileTooLarge) · <a href="scenarios.html#sc-visit-attach-file-empty">Пустой файл не приложить</a> (FileEmpty) · <a href="scenarios.html#sc-visit-attach-file-type">Файл другого вида не приложить</a> (FileTypeNotAllowed) · <a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a> (TooManyFiles) · <a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a> (FileAlreadyAttached) · <a href="scenarios.html#sc-visit-attach-file-other-clinic">Врач другого филиала файл не приложит</a> (NotClinicVet) · <a href="scenarios.html#sc-visit-attach-file-completed">К завершённому приёму файл не приложить</a> (VisitClosed)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-visit-attachfile"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Приём</li>
+</ul>
+<details><summary><code>visit</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-status"><code>status</code></a></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>visit_files</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit_files-file_id"><code>file_id</code></a>, <a href="schema.html#erc-visit_files-file_name"><code>file_name</code></a>, <a href="schema.html#erc-visit_files-content_type"><code>content_type</code></a>, <a href="schema.html#erc-visit_files-size"><code>size</code></a>, <a href="schema.html#erc-visit_files-added_at"><code>added_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit_files-visit_id"><code>visit_id</code></a> → <code>visit</code></li>
+<li><a href="schema.html#t-visit_files">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 6</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-visit-attachfile-guard-contenttype-filetypenotallowed"></a><a id="evidence-visit-attachfile-guard-0"></a><strong>contentType · oneOf → FileTypeNotAllowed</strong><ul>
+<li><strong>Условие выполнено · 9</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-empty">Пустой файл не приложить</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-largest">Файл ровно 20 МБ принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-other-clinic">Врач другого филиала файл не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-smallest">Файл в один байт принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-tenth">Десятый файл принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-too-large">Файл больше 20 МБ не приложить</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file-type">Файл другого вида не приложить</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-attachfile-guard-size-fileempty"></a><a id="evidence-visit-attachfile-guard-1"></a><strong>size · atLeast → FileEmpty</strong><ul>
+<li><strong>Условие выполнено · 8</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-largest">Файл ровно 20 МБ принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-other-clinic">Врач другого филиала файл не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-smallest">Файл в один байт принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-tenth">Десятый файл принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-too-large">Файл больше 20 МБ не приложить</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file-empty">Пустой файл не приложить</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-attachfile-guard-size-filetoolarge"></a><a id="evidence-visit-attachfile-guard-2"></a><strong>size · atMost → FileTooLarge</strong><ul>
+<li><strong>Условие выполнено · 7</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-largest">Файл ровно 20 МБ принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-other-clinic">Врач другого филиала файл не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-smallest">Файл в один байт принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-tenth">Десятый файл принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file-too-large">Файл больше 20 МБ не приложить</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-attachfile-guard-notclinicvet"></a><a id="evidence-visit-attachfile-guard-3"></a><strong>clinicVet → NotClinicVet</strong><ul>
+<li><strong>Условие выполнено · 6</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-largest">Файл ровно 20 МБ принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-smallest">Файл в один байт принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-tenth">Десятый файл принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file-other-clinic">Врач другого филиала файл не приложит</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-attachfile-guard-filealreadyattached"></a><a id="evidence-visit-attachfile-guard-4"></a><strong>!self.files.exists(f, f.fileId == input.fileId) → FileAlreadyAttached</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-largest">Файл ровно 20 МБ принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-smallest">Файл в один байт принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-tenth">Десятый файл принимается</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-attachfile-guard-toomanyfiles"></a><a id="evidence-visit-attachfile-guard-5"></a><strong>size(self.files) &lt; 10 → TooManyFiles</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-largest">Файл ровно 20 МБ принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-smallest">Файл в один байт принимается</a></li>
+<li><a href="scenarios.html#sc-visit-attach-file-tenth">Десятый файл принимается</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 7</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.contentType in [&#39;application/pdf&#39;, &#39;image/jpeg&#39;, &#39;image/png&#39;]</td>
+<td>9: <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; <a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-attach-file-type">Файл другого вида не приложить</a></td>
+</tr>
+<tr>
+<td>input.size &gt;= 1</td>
+<td>8: <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; <a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-attach-file-empty">Пустой файл не приложить</a></td>
+</tr>
+<tr>
+<td>input.size &lt;= 20971520</td>
+<td>7: <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; <a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-attach-file-too-large">Файл больше 20 МБ не приложить</a></td>
+</tr>
+<tr>
+<td>clinicVet</td>
+<td>6: <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; <a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-attach-file-other-clinic">Врач другого филиала файл не приложит</a></td>
+</tr>
+<tr>
+<td>!self.files.exists(f, f.fileId == input.fileId)</td>
+<td>5: <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; <a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a></td>
+</tr>
+<tr>
+<td>↳ self.files.exists(f, f.fileId == input.fileId)</td>
+<td>1: <a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a></td>
+<td>5: <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; <a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a>; …</td>
+</tr>
+<tr>
+<td>size(self.files) &lt; 10</td>
+<td>4: <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; <a href="scenarios.html#sc-visit-attach-file-largest">Файл ровно 20 МБ принимается</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-attach-file-eleventh">Одиннадцатый файл не приложить</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h4 id="removefile"><a id="убрать-файл-removefile"></a>Убрать файл · <code>RemoveFile</code></h4>
+<p>Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.</p>
+<ul>
+<li><strong>Кто:</strong> врач (HTTP — обработчик в impl/).</li>
+<li><strong>Параметры:</strong> <em>файл</em> (строка).</li>
+<li><strong>Когда:</strong> «идёт» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
+<li><strong>Проверки:</strong><ol>
+<li><a href="#rule-visit-clinicvet">врач филиала</a> — иначе <a href="#notclinicvet">NotClinicVet</a> · <a href="#evidence-visit-removefile-guard-notclinicvet">Сценарии</a></li>
+<li>хотя бы для одного из <code>файлы</code>: <code>файл</code> = <em>файл</em> — иначе <a href="#filenotattached">FileNotAttached</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-visit-removefile-guard-filenotattached">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>файлы</code> ← (<code>файлы</code>, где <code>файл</code> ≠ <em>файл</em>).</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-visit_files-file_id"><code>visit_files.file_id</code></a>, <a href="schema.html#erc-visit_files-file_name"><code>visit_files.file_name</code></a>, <a href="schema.html#erc-visit_files-content_type"><code>visit_files.content_type</code></a>, <a href="schema.html#erc-visit_files-size"><code>visit_files.size</code></a>, <a href="schema.html#erc-visit_files-added_at"><code>visit_files.added_at</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-remove-file">Врач убирает ошибочный файл</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-remove-file-absent">Файла нет — убирать нечего</a> (FileNotAttached) · <a href="scenarios.html#sc-visit-remove-file-other-clinic">Врач другого филиала файл не уберёт</a> (NotClinicVet) · <a href="scenarios.html#sc-visit-remove-file-completed">У завершённого приёма файл не убрать</a> (VisitClosed)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-visit-removefile"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Приём</li>
+</ul>
+<details><summary><code>visit</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-status"><code>status</code></a></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>visit_files</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit_files-file_id"><code>file_id</code></a>, <a href="schema.html#erc-visit_files-file_name"><code>file_name</code></a>, <a href="schema.html#erc-visit_files-content_type"><code>content_type</code></a>, <a href="schema.html#erc-visit_files-size"><code>size</code></a>, <a href="schema.html#erc-visit_files-added_at"><code>added_at</code></a></li>
+<li>ссылается: <a href="schema.html#erc-visit_files-visit_id"><code>visit_id</code></a> → <code>visit</code></li>
+<li><a href="schema.html#t-visit_files">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-visit-removefile-guard-notclinicvet"></a><a id="evidence-visit-removefile-guard-0"></a><strong>clinicVet → NotClinicVet</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-visit-remove-file">Врач убирает ошибочный файл</a></li>
+<li><a href="scenarios.html#sc-visit-remove-file-absent">Файла нет — убирать нечего</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-remove-file-other-clinic">Врач другого филиала файл не уберёт</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-removefile-guard-filenotattached"></a><a id="evidence-visit-removefile-guard-1"></a><strong>self.files.exists(f, f.fileId == input.fileId) → FileNotAttached</strong><ul>
+<li><strong>Условие выполнено · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-remove-file">Врач убирает ошибочный файл</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-remove-file-absent">Файла нет — убирать нечего</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 2</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>clinicVet</td>
+<td>2: <a href="scenarios.html#sc-visit-remove-file">Врач убирает ошибочный файл</a>; <a href="scenarios.html#sc-visit-remove-file-absent">Файла нет — убирать нечего</a></td>
+<td>1: <a href="scenarios.html#sc-visit-remove-file-other-clinic">Врач другого филиала файл не уберёт</a></td>
+</tr>
+<tr>
+<td>self.files.exists(f, f.fileId == input.fileId)</td>
+<td>1: <a href="scenarios.html#sc-visit-remove-file">Врач убирает ошибочный файл</a></td>
+<td>1: <a href="scenarios.html#sc-visit-remove-file-absent">Файла нет — убирать нечего</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="complete"><a id="завершить-приём-complete"></a>Завершить приём · <code>Complete</code></h4>
 <p>Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.</p>
 <ul>
@@ -5700,7 +5985,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </tbody></table>
 </div>
-</details><h3 id="visit-invariants"><a id="8-6-инварианты"></a>8.6. Инварианты</h3>
+</details><h4 id="visitwithfile"><a id="приём-с-файлом-visitwithfile"></a>Приём с файлом · <code>VisitWithFile</code></h4>
+<p>Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца.</p>
+<ul>
+<li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
+<li><strong>Параметры:</strong> <em>visitId</em> (строка), <em>файл</em> (строка).</li>
+<li><strong>Показывает:</strong> приём, где <code>приём</code> = <em>visitId</em> <strong>и</strong> <a href="#rule-visit-cansee">свой питомец или персонал филиала</a> <strong>и</strong> хотя бы для одного из <code>файлы</code>: <code>файл</code> = <em>файл</em>.</li>
+<li><strong>Порядок:</strong> <code>приём</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-open-file-owner">Владелец открывает файл своего питомца</a> · <a href="scenarios.html#sc-visit-open-file-other-owner">Чужой владелец файла не увидит</a> · <a href="scenarios.html#sc-visit-open-file-staff">Регистратура филиала открывает файл</a> · <a href="scenarios.html#sc-visit-open-file-nurse">Медсестра филиала открывает файл</a> · <a href="scenarios.html#sc-visit-open-file-manager">Управляющий филиалом открывает файл</a> · <a href="scenarios.html#sc-visit-open-file-other-clinic">Врач другого филиала файла не увидит</a> · <a href="scenarios.html#sc-visit-open-file-removed">Убранный файл не открыть</a></li>
+</ul>
+<h3 id="visit-invariants"><a id="8-6-инварианты"></a>8.6. Инварианты</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -5799,6 +6093,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>vaccineCodes</code></td>
 <td>список: строка</td>
 <td></td>
+</tr>
+<tr>
+<td>файлы</td>
+<td><code>files</code></td>
+<td>список: Файл</td>
+<td>Анализы и снимки: до 10 файлов.</td>
 </tr>
 <tr>
 <td>завершён</td>
@@ -10525,7 +10825,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="visitclosed"></a>VisitClosed</td>
 <td><code>VisitClosed</code></td>
 <td>Приём завершён — он больше не меняется.</td>
-<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#complete">Завершить приём</a></td>
+<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#complete">Завершить приём</a></td>
 </tr>
 <tr>
 <td><a id="vaccinationrenewed"></a>VaccinationRenewed</td>
@@ -10669,7 +10969,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="notclinicvet"></a>NotClinicVet</td>
 <td><code>NotClinicVet</code></td>
 <td>Врач не работает в этом филиале.</td>
-<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#complete">Завершить приём</a>, <a href="#request">Записаться</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a>, <a href="#reschedule">Перенести</a>, <a href="#startvisit">Начать приём</a></td>
+<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#complete">Завершить приём</a>, <a href="#request">Записаться</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a>, <a href="#reschedule">Перенести</a>, <a href="#startvisit">Начать приём</a></td>
 </tr>
 <tr>
 <td><a id="notclinicstaff"></a>NotClinicStaff</td>
@@ -10808,6 +11108,42 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>AlreadyVaccinated</code></td>
 <td>Эту прививку на приёме уже сделали.</td>
 <td><a href="#vaccinate">Сделать прививку</a></td>
+</tr>
+<tr>
+<td><a id="filetypenotallowed"></a>FileTypeNotAllowed</td>
+<td><code>FileTypeNotAllowed</code></td>
+<td>К приёму прикладывают PDF, JPEG и PNG.</td>
+<td><a href="#attachfile">Приложить файл</a></td>
+</tr>
+<tr>
+<td><a id="filetoolarge"></a>FileTooLarge</td>
+<td><code>FileTooLarge</code></td>
+<td>Файл — до 20 МБ.</td>
+<td><a href="#attachfile">Приложить файл</a></td>
+</tr>
+<tr>
+<td><a id="fileempty"></a>FileEmpty</td>
+<td><code>FileEmpty</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-visit-attach-file-empty">Пустой файл не приложить</a></td>
+<td><a href="#attachfile">Приложить файл</a></td>
+</tr>
+<tr>
+<td><a id="toomanyfiles"></a>TooManyFiles</td>
+<td><code>TooManyFiles</code></td>
+<td>К приёму — не больше 10 файлов.</td>
+<td><a href="#attachfile">Приложить файл</a></td>
+</tr>
+<tr>
+<td><a id="filealreadyattached"></a>FileAlreadyAttached</td>
+<td><code>FileAlreadyAttached</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-visit-attach-file-twice">Один и тот же файл — один раз</a></td>
+<td><a href="#attachfile">Приложить файл</a></td>
+</tr>
+<tr>
+<td><a id="filenotattached"></a>FileNotAttached</td>
+<td><code>FileNotAttached</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-visit-remove-file-absent">Файла нет — убирать нечего</a></td>
+<td><a href="#removefile">Убрать файл</a></td>
 </tr>
 <tr>
 <td><a id="notduesoon"></a>NotDueSoon</td>

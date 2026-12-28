@@ -44,6 +44,9 @@ func (s *LabelService) CreateLabel(ctx context.Context, actor Actor, in CreateLa
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -123,6 +126,9 @@ func (s *LabelService) Recolor(ctx context.Context, actor Actor, id string, in R
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

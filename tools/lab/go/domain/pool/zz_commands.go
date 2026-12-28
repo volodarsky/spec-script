@@ -46,6 +46,9 @@ func (s *PoolService) Load(ctx context.Context, actor Actor, id string, in LoadI
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -116,6 +119,9 @@ func (s *PoolService) Take(ctx context.Context, actor Actor, id string, in TakeI
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -196,6 +202,9 @@ func (s *PoolService) Mark(ctx context.Context, actor Actor, id string, in MarkI
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

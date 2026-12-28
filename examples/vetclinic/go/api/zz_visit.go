@@ -10,6 +10,34 @@ import (
 	"specdev/vetclinic/domain"
 )
 
+type VisitFileView struct {
+	FileID      string `json:"fileId"`
+	FileName    string `json:"fileName"`
+	ContentType string `json:"contentType"`
+	Size        int64  `json:"size"`
+	AddedAt     string `json:"addedAt"`
+}
+
+func visitFileView(x domain.VisitFile) VisitFileView {
+	return VisitFileView{
+		FileID:      x.FileID,
+		FileName:    x.FileName,
+		ContentType: x.ContentType,
+		Size:        x.Size,
+		AddedAt:     x.AddedAt,
+	}
+}
+
+type RemoveFileBodyView struct {
+	FileID string `json:"fileId"`
+}
+
+func removeFileBodyView(x domain.RemoveFileBody) RemoveFileBodyView {
+	return RemoveFileBodyView{
+		FileID: x.FileID,
+	}
+}
+
 // VisitView — ответ GET /visits/{id}: поля и вычисляемые значения.
 type VisitView struct {
 	ID            string             `json:"id"`
@@ -25,6 +53,7 @@ type VisitView struct {
 	Prescriptions []PrescriptionView `json:"prescriptions"`
 	ServiceCodes  []string           `json:"serviceCodes"`
 	VaccineCodes  []string           `json:"vaccineCodes"`
+	Files         []VisitFileView    `json:"files"`
 	CompletedAt   *string            `json:"completedAt"`
 	InvoiceID     *string            `json:"invoiceId"`
 
@@ -46,6 +75,7 @@ func visitView(x *domain.Visit) VisitView {
 		Prescriptions: specrt.Map(x.Prescriptions, func(e domain.Prescription) PrescriptionView { return prescriptionView(e) }),
 		ServiceCodes:  specrt.Map(x.ServiceCodes, func(e string) string { return e }),
 		VaccineCodes:  specrt.Map(x.VaccineCodes, func(e string) string { return e }),
+		Files:         specrt.Map(x.Files, func(e domain.VisitFile) VisitFileView { return visitFileView(e) }),
 		CompletedAt:   x.CompletedAt,
 		InvoiceID:     x.InvoiceID,
 	}
@@ -142,6 +172,23 @@ func viewVisitsOfPetInput(q *specrt.QueryParams) (in domain.VisitsOfPetInput, er
 	return in, q.Done()
 }
 
+// viewVisitWithFileInput — параметры GET /visits/views/visit-with-file.
+func viewVisitWithFileInput(q *specrt.QueryParams) (in domain.VisitWithFileInput, err error) {
+	if in.VisitID, err = specrt.RequiredParam("visitId", q.String); err != nil {
+		return in, err
+	}
+	if in.FileID, err = specrt.RequiredParam("fileId", q.String); err != nil {
+		return in, err
+	}
+	return in, q.Done()
+}
+
+// WriteVisit — ответ обработчика impl/ (@httpImpl с телом) после команды: Visit по id — 200, версия в ETag, allowed;
+// ошибка чтения — ответ с ошибкой. Как у сгенерированных маршрутов.
+func WriteVisit(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, id string) {
+	writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+}
+
 // writeVisit — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
 func writeVisit(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Visit, error)) {
 	var x *domain.Visit
@@ -193,6 +240,40 @@ func viewVisitsOfPet(svc *domain.Service, c config) http.HandlerFunc {
 		var al [][]string
 		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
 			if xs, err = svc.VisitsOfPet(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedVisit(ctx, actor, xs...)
+			return err
+		})
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		items := specrt.Map(xs, visitView)
+		for i := range items {
+			items[i].Allowed = al[i]
+		}
+		specrt.WriteJSON(w, http.StatusOK, VisitList{Items: items})
+	}
+}
+
+// viewVisitWithFile: GET /visits/views/visit-with-file -> VisitWithFile.
+func viewVisitWithFile(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleOwner, domain.RoleReceptionist, domain.RoleVet, domain.RoleNurse, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := viewVisitWithFileInput(specrt.Query(r))
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var xs []*domain.Visit
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.VisitWithFile(ctx, actor, in); err != nil {
 				return err
 			}
 			al, err = svc.AllowedVisit(ctx, actor, xs...)

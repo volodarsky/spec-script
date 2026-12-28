@@ -42,6 +42,9 @@ func (s *LotService) CreateLot(ctx context.Context, actor Actor, in CreateLotInp
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -138,6 +141,9 @@ func (s *LotService) SetMoisture(ctx context.Context, actor Actor, id string, in
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -210,6 +216,9 @@ func (s *LotService) Ship(ctx context.Context, actor Actor, id string, in ShipIn
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)

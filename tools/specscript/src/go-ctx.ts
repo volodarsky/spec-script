@@ -5,6 +5,7 @@ import { loadIR, agentParams, refParams, emptyRefText, type Dict } from './lib.t
 import { createCelGo, pascal, withInputs, goEnum, hasNotify, loaderName, type NameDef, type Scope, goPlural, RULES_VAR, WCAL } from './cel-go.ts';
 import { expandRules, type Rules } from './rules.ts';
 import { loadProfile, projectOf } from './rel.ts';
+import { readResources } from './resources.ts';
 import { sitesAt, expressionIndex } from './expr-scope.ts';
 import { httpRoutes, allowedEnabled } from './http.ts';
 import { usesNow } from './go-names.ts';
@@ -26,6 +27,8 @@ export const ROUTES = httpRoutes(ir);
 export const NUMBERS: [string, string, string][] = Object.entries<any>(ir.aggregates).flatMap(([a, x]) =>
   Object.entries<any>(x.fields).filter(([, f]) => f.number).map(([f, fd]) => [a, f, fd.number] as [string, string, string]));
 export const JOURNAL = loadProfile().journal === true;
+// хранилища профиля (resources): код impl/ привязывает файл в транзакции команды — Base.WithinCommand
+export const RESOURCES = readResources(loadProfile()).list.length > 0;
 // что читают выражения модели — по общим областям имён (expr-scope.ts): загрузки связей, now, календарь — как в симуляторе
 export const EXPRS = expressionIndex(ir);
 // представление: guard и выборка; count — без проекции и сводки (как считает счётчик)

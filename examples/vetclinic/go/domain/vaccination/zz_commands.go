@@ -46,6 +46,9 @@ func (s *VaccinationService) RemindSoon(ctx context.Context, actor Actor, id str
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -127,6 +130,9 @@ func (s *VaccinationService) RemindDue(ctx context.Context, actor Actor, id stri
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
@@ -212,6 +218,9 @@ func (s *VaccinationService) MarkOverdue(ctx context.Context, actor Actor, id st
 		if err := s.Notify(ctx, st, out.Events); err != nil {
 			return err
 		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
 		return st.Outbox().Add(ctx, out.Events)
 	})
 	if err != nil {
@@ -288,6 +297,9 @@ func (s *VaccinationService) Renew(ctx context.Context, actor Actor, id string, 
 		}
 		res = *out
 		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
 			return err
 		}
 		return st.Outbox().Add(ctx, out.Events)
