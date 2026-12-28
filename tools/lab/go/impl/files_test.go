@@ -30,7 +30,8 @@ type papers struct {
 	t     *testing.T
 	store *filert.Mem
 	up    *filert.Uploads
-	seen  []string // что дошло до FileCheck
+	mu    sync.Mutex // seen: запросы бывают одновременными
+	seen  []string   // что дошло до FileCheck
 }
 
 type reply struct {
@@ -52,7 +53,9 @@ func newPapers(t *testing.T) *papers {
 			if strings.Contains(string(data), "вирус") {
 				return specrt.ErrInvalidInput.With("файл заражён")
 			}
+			p.mu.Lock()
 			p.seen = append(p.seen, command)
+			p.mu.Unlock()
 			return err
 		},
 	})
