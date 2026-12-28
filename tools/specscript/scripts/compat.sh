@@ -180,7 +180,8 @@ upgrade() {
       const assert = require("node:assert/strict");
       const { result: r } = require(process.argv[1]);
       assert.equal(r.commit, process.argv[2]);
-      assert.deepEqual([r.changes, r.migrations, r.observations.changed, r.observations.skipped], [[], [], [], []]);
+      const migrations = r.migrations.filter(m => !m.endsWith("_file_uploads_keep.sql"));   // ручной переход на 1.98
+      assert.deepEqual([r.changes, migrations, r.observations.changed, r.observations.skipped], [[], [], [], []]);
       assert.equal(r.observations.compared, Number(process.argv[3]));
       console.log(`  diff ${r.base}: сравнено ${r.observations.compared}, без расхождений`);
     ' "$W/diff.json" "$(git rev-parse "$rev^{commit}")" "$observed"
