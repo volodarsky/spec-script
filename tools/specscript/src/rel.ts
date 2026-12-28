@@ -172,6 +172,7 @@ export type Profile = {
     kind?: 'memory' | 'postgres';
     schema?: string;            // схема БД: все таблицы (и служебные) — в ней; подключение — pg.Open (search_path)
     audit?: boolean;            // created_at и updated_at в каждой таблице
+    withinCommand?: boolean;    // svc.WithinCommand: impl/ меняет свою таблицу в транзакции команды (при resources — и без ключа)
     versionColumn?: string;     // имя колонки версии строки (по умолчанию version)
     comments?: boolean;         // COMMENT ON TABLE / COLUMN из @label и описаний модели
     onDelete?: 'restrict';      // внешние ключи — с явным ON DELETE RESTRICT (по умолчанию — без ON DELETE)
@@ -343,7 +344,7 @@ export function buildRel(ir: any, profile: Profile): Rel {
   if (st.refsForeignKeys !== undefined && typeof st.refsForeignKeys !== 'boolean') problems.push('профиль: storage.refsForeignKeys — true или false');
   if ((st as any).autoTargets !== undefined) problems.push(`профиль: storage.autoTargets убран (0.7) — участник объявляется в модели: @participant у агрегата${(st as any).autoTargets?.[0] ? ` ${(st as any).autoTargets[0]}` : ''}`);
   if (st.onDelete !== undefined && st.onDelete !== 'restrict') problems.push('профиль: storage.onDelete — restrict (или не задавать)');
-  for (const k of ['audit', 'comments'] as const) if (st[k] !== undefined && typeof st[k] !== 'boolean') problems.push(`профиль: storage.${k} — true или false`);
+  for (const k of ['audit', 'comments', 'withinCommand'] as const) if (st[k] !== undefined && typeof st[k] !== 'boolean') problems.push(`профиль: storage.${k} — true или false`);
   const tableOf = (agg: string) => ir.storage?.tables.find((t: StorageTable) => t.aggregate === agg)?.name ?? over[agg]?.table ?? ir.aggregates[agg]?.dictionary?.table ?? (naming.tables === 'singular' ? snake(agg) : plural(snake(agg)));
   // комментарий объекта БД: название (@label) и описание из модели
   const about = (key: string, fallback: string) => {

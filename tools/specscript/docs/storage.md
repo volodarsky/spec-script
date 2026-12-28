@@ -477,8 +477,8 @@ SQL пишется руками, применяется по порядку вм
 их меняет только `specscript evolve`. Применённую миграцию не правят — следующая `--impl`.
 `CREATE TABLE IF NOT EXISTS` при старте больше не нужен: база новой установки получает таблицы из той же цепочки.
 
-Команда и своя таблица — одной транзакцией. С 1.94.0 у проекта с [`resources`](service.md#внешние-хранилища-resources) это делает
-`svc.WithinCommand`: fn выполняется в транзакции команды, когда та уже удалась; ошибка fn команду откатывает.
+Команда и своя таблица — одной транзакцией. С 1.94.0 у проекта с [`resources`](service.md#внешние-хранилища-resources), а с 1.95.0 и с
+`storage: { withinCommand: true }` это делает `svc.WithinCommand`: fn выполняется в транзакции команды, когда та уже удалась; ошибка fn команду откатывает.
 
 ```go
 ctx := svc.WithinCommand(r.Context(), func(ctx context.Context, st domain.Store, out *specrt.Outcome) error {

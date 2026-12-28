@@ -67,3 +67,10 @@ test('resources: сервис без раздела — прежний; разд
     assert.match(withS3.mod, /minio-go\/v7 v7\.4\.1/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('svc.WithinCommand: при resources или storage.withinCommand, иначе — нет', async () => {
+  const { withinEnabled } = await import('./resources.ts');
+  assert.equal(withinEnabled({ storage: { kind: 'postgres' } }), false);
+  assert.equal(withinEnabled({ storage: { kind: 'postgres', withinCommand: true } }), true);
+  assert.equal(withinEnabled(profile(`  docs: { ${s3} }`)), true);
+});

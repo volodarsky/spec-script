@@ -1,6 +1,6 @@
 // Рантайм Go в проекте: specscript vendor-runtime
 //
-// Копия общего Go-кода инструментов (specrt, pgrt, kafkart, authrt, filert, s3rt) — в <goDir>/third_party/specscript; go.mod проекта
+// Копия общего Go-кода инструментов (specrt, pgrt, kafkart, authrt, filert, callrt, s3rt) — в <goDir>/third_party/specscript; go.mod проекта
 // ссылается на неё (replace specdev/specscript => ./third_party/specscript). Тогда сборка сервиса (образ, CI) — только Go:
 // без npm ci, node_modules и доступа к GitHub. Копия — той же версии, что инструменты: npm run gen обновляет её сама
 // (шаг генерации с --refresh), руками её не правят. Вернуть ссылку на node_modules — specscript vendor-runtime --off.

@@ -7,7 +7,7 @@
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
 import { siteAddresses } from './addresses.ts';
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, RESOURCES, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, WITHIN, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { branchesOf, createsOf, eachesOf, heldAggregates, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
@@ -291,7 +291,7 @@ func (s *Base) ReadTx(ctx context.Context, fn func(Store) error) error {
 	return s.UOW.Do(ctx, fn)
 }
 `;
-  if (RESOURCES) s += `
+  if (WITHIN) s += `
 type within struct{}
 
 // WithinCommand — команда, вызванная с этим ctx, выполнит fn в своей транзакции, когда сама уже выполнена: своя таблица impl/ (pg.Tx(st),
@@ -325,7 +325,7 @@ func (s *Base) Within(ctx context.Context, st Store, out *${RT}.Outcome) error {
   domain.add('domain/core/zz_ports.go', s);
 }
 
-const WITHIN_CALL = RESOURCES ? `\t\tif err := s.Within(ctx, st, out); err != nil {\n\t\t\treturn err\n\t\t}\n` : '';
+const WITHIN_CALL = WITHIN ? `\t\tif err := s.Within(ctx, st, out); err != nil {\n\t\t\treturn err\n\t\t}\n` : '';
 const NOTIFY_CALL = NOTIFY ? `\t\tif err := s.Notify(ctx, st, out.Events); err != nil {\n\t\t\treturn err\n\t\t}\n` : '';
 
 // ---------- zz_journal.go: журнал действий (profile: journal) ----------

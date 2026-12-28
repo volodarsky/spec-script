@@ -9,6 +9,8 @@ const VARS = ['ENDPOINT', 'PUBLIC_ENDPOINT', 'REGION', 'BUCKET', 'PATH_STYLE', '
 const METHODS = ['Problems', 'Ready'];   // методы app.Resources: поле с таким именем Go не примет
 
 export const envPrefixOf = (p: any): string => p?.project?.envPrefix ?? String(p?.project?.name ?? '').toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+/** svc.WithinCommand нужен: есть хранилища или storage.withinCommand. */
+export const withinEnabled = (p: any): boolean => p?.storage?.withinCommand === true || readResources(p).list.length > 0;
 const snake = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
 
 /** Хранилища профиля и ошибки в нём: путь и что нужно. */
