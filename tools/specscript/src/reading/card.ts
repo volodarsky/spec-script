@@ -3,6 +3,7 @@
 // глагол — только из проверенного словаря, иначе нейтрально «выбирает действие „…“»; суммы — по объявленной единице;
 // причина — @label/описание ошибки, проверки модели, дающие этот код, без утверждения, какая сработала.
 
+import { InputError } from '../diagnostics.ts';
 import { errorLabelOf, labelOf, moneyLabel, shownValue, isMoney, words, type ShowOptions } from '../labels.ts';
 import { recordFacts, targetOf, scenarioId, valuesFacts, tableOf, rowModelOf, listTable, normalized, derivedType, type Fact, type Table } from './facts.ts';
 import { celText } from '../cel-text.ts';
@@ -94,7 +95,11 @@ export function paramLabel(ir: any, agg: string, op: string, p: string, def: any
 
 export function buildCard(book: Book, page: ScenarioPage): Card {
   const ir: any = book.ir, o: ShowOptions = { timezone: book.project.timezone, lang: book.project.lang }, W = words(o.lang);
-  const sc: any = page.scenario, agg = page.aggregate!, a = ir.aggregates[agg];
+  if (!page.aggregate) {   // переименовали команду, а сценарий прежний
+    const what = page.kind === 'command' ? 'команды' : page.kind === 'query' ? 'представления' : 'вида';
+    throw new InputError({ code: `scenario.${page.kind === 'query' ? 'view' : page.kind}`, source: 'scenario', severity: 'error', scenario: page.id, message: `${page.path}: ${page.id}: в модели нет ${what} ${page.kind === 'read' ? page.key.replace(/\.read$/, '') : page.operation}` });
+  }
+  const sc: any = page.scenario, agg = page.aggregate, a = ir.aggregates[agg];
   const opDef: any = page.kind === 'command' ? a.commands[page.operation] : page.kind === 'query' ? a.views?.[page.operation] : a.read ?? {};
   const aggLabel = labelOf(ir, agg, agg);
   const opLabel = page.kind === 'read' ? (o.lang === 'ru' ? 'Открыть по id' : 'Open by id') : labelOf(ir, `${agg}.${page.operation}`, page.operation);

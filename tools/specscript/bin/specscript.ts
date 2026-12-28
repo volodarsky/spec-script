@@ -41,19 +41,22 @@ const src = (f: string) => join(TOOLS, 'src', f);
 
 // Сигнал получает и сама программа: иначе прерванный прогон продолжал бы работать без родителя, со своими базами и серверами.
 // Ctrl-C в терминале приходит всей группе процессов — там её не повторяем, только ждём, пока программа уберёт за собой
+// quiet — вывод вспомогательного шага не нужен, пока он удался: при сбое в нём причина (ошибки модели), и она — в stderr
 async function run(cmd: string, args: string[], quiet = false): Promise<void> {
-  const child = spawn(cmd, args, { stdio: quiet ? ['inherit', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, SPEC_TOOLS: TOOLS } });
+  const child = spawn(cmd, args, { stdio: quiet ? ['inherit', 'pipe', 'inherit'] : 'inherit', env: { ...process.env, SPEC_TOOLS: TOOLS } });
+  const out: Buffer[] = [];
+  child.stdout?.on('data', d => out.push(d));
   let got: NodeJS.Signals | undefined;
   const pass = (s: NodeJS.Signals) => { got = s; if (s !== 'SIGINT' || !process.stdin.isTTY) child.kill(s); }, signals = ['SIGTERM', 'SIGINT', 'SIGHUP'] as const;
   for (const s of signals) process.on(s, pass);
   const status = await new Promise<number | null>(res => {
     child.on('error', e => { console.error(`✖ ${cmd}: ${e.message}`); res(1); });
-    child.on('exit', code => res(code));
+    child.on(quiet ? 'close' : 'exit', code => res(code));
   });
   for (const s of signals) process.off(s, pass);
   // прерванная команда не бывает успешной и не идёт дальше, даже если программа успела закончить
   if (got) process.exit(status || 128 + constants.signals[got]);
-  if (status !== 0) process.exit(status ?? 1);
+  if (status !== 0) { show(2, out); process.exit(status ?? 1); }
 }
 const node = (f: string, args: string[] = [], quiet = false) => run(process.execPath, [src(f), ...args], quiet);
 // Вывод целиком: канал принимает его частями или занят; читатель ушёл (gen | head) — генерация всё равно идёт до конца
@@ -66,7 +69,7 @@ const show = (fd: number, parts: Buffer[]) => {
 // независимые шаги — одновременно, но не больше числа ядер (копия рантайма — только обновить, если есть)
 const steps = async (list: string[], quiet = false) => {
   const start = startNode(src, f => (f === 'vendor-runtime.ts' ? ['--refresh'] : []), { ...process.env, SPEC_TOOLS: TOOLS });
-  const code = await runSteps(list, start, (_, d) => { if (!quiet) show(1, d.out); show(2, d.err); }, availableParallelism());
+  const code = await runSteps(list, start, (_, d) => { if (!quiet || d.code) show(quiet ? 2 : 1, d.out); show(2, d.err); }, availableParallelism());
   if (code) process.exit(code);
 };
 // полная генерация: отметка (go/zz_generation.json) снимается до шагов и пишется после всех — parity сверяет её

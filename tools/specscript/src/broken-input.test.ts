@@ -90,3 +90,23 @@ test('форма профиля: примеры репозитория прох�
     ['render: { css: [1] }', ['render.css.0 — нужна строка, а здесь 1']], ['events: { topics: { A: [] } }', ['events.topics.A — нужен строка или объект, а здесь список']],
   ] as [string, string[]][]) assert.deepEqual(profileProblems(parse(text) ?? {}), want, text);
 });
+
+test('команды, которые собирают модель без вывода, при ошибке в ней называют причину', async () => {
+  const dir = project('silent'), file = join(dir, 'tsp/main.tsp');
+  writeFileSync(file, readFileSync(file, 'utf8') + '\nmodel Broken { x: NoSuchType; }\n');
+  for (const a of [['render'], ['evolve'], ['seed'], ['migrate', 'ids']]) {
+    const r = await run(dir, a);
+    assert.notEqual(r.code, 0, a.join(' '));
+    assert.match(r.err, /main\.tsp:\d+.*NoSuchType/, a.join(' '));
+    assert.equal(r.out, '', a.join(' '));
+  }
+});
+
+test('render: сценарий на операцию, которой нет в модели, — причина, а не внутренняя ошибка', async () => {
+  const dir = project('renamed'), file = join(dir, SPEC);
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/\bPay: \{/, 'PayOld: {'));
+  const r = await run(dir, ['render']);
+  assert.equal(r.code, 1);
+  assert.match(r.out + r.err, /✖ spec\/invoice\.scenarios\.yaml: [\w/-]+: в модели нет команды PayOld/);
+  assert.doesNotMatch(r.out + r.err, INTERNAL);
+});
