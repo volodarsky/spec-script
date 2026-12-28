@@ -10,7 +10,7 @@
 //   specscript evolve --impl <имя>   — миграция таблиц impl/ (пишется руками): тот же номер подряд, снимок модели не меняется
 
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
-import { parse as parseYaml } from 'yaml';
+import { parseYamlExact } from './exact.ts';
 import { loadProfile, migrationsOf, sqlDirOf, upgradeRel, keyOf, pkColumn, type Column, type Rel, type Table, goPath } from './rel.ts';
 import { JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
 import { shortInputErrors } from './diagnostics.ts';
@@ -889,7 +889,7 @@ const implFiles = () => existsSync(DIR) ? readdirSync(DIR).filter(f => /^\d{4}_[
 export function plan(): Plan & { first: boolean; same: boolean; unrecorded?: boolean; decisions: Decisions } {
   const snap = readSnapshot(SNAP), cur = current(), unrecorded = !!snap && !snap.events && (cur.events as any)?.delivery === 'outbox';
   if (unrecorded) cur.events = undefined;
-  const decisions: Decisions = existsSync(NEXT) ? parseYaml(readFileSync(NEXT, 'utf8')) ?? {} : {};
+  const decisions: Decisions = existsSync(NEXT) ? parseYamlExact(readFileSync(NEXT, 'utf8')) ?? {} : {};
   if (!snap) return { first: true, same: false, decisions, sql: cur.rel ? [schemaSQL(cur.rel)] : [], problems: [], api: { breaking: [], compatible: [] } };
   // порядок ключей не важен: он зависит от порядка ссылок в модели, а не от контракта
   const canon = (v: any): any => Array.isArray(v) ? v.map(canon)

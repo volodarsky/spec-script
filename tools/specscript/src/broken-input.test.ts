@@ -2,7 +2,7 @@
 // внутренняя ошибка. Берётся ветклиника и портится один узел. node --test src/broken-input.test.ts; длинный прогон — BROKEN_CASES=400 BROKEN_SEED=7.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -109,4 +109,15 @@ test('render: сценарий на операцию, которой нет в �
   assert.equal(r.code, 1);
   assert.match(r.out + r.err, /✖ spec\/invoice\.scenarios\.yaml: [\w/-]+: в модели нет команды PayOld/);
   assert.doesNotMatch(r.out + r.err, INTERNAL);
+});
+
+test('опечатка во флаге или лишний аргумент: отказ до любой работы, проект не тронут', async () => {
+  const dir = project('flags'), before = readFileSync(join(dir, 'go/zz_generation.json'), 'utf8');
+  for (const [a, want] of [[['evolve', '--chek'], /неизвестная опция: --chek\n.*evolve \[--check/], [['evolve', '--wirte', 'x'], /--wirte/], [['evolve', '--json'], /--json/], [['evolve', 'add_x'], /лишний аргумент: add_x/], [['evolve', '--check', '--write', 'x'], /--check — без других/],
+    [['evolve', '--write', 'x', '--impl', 'y'], /по одной/], [['evolve', '--write', '--impl'], /у --write нет значения/], [['seed', 'a.yaml', '--wirte', 'x'], /--wirte/], [['gen', '--force'], /--force/], [['vendor-runtime', '--chek'], /--chek/], [['migrate', 'ids', '--wirte'], /--wirte/], [['init', 'd', 'n', 'm', '--godir', 'x'], /--godir/]] as [string[], RegExp][]) {
+    const r = await run(dir, a);
+    assert.deepEqual([r.code, r.out], [1, ''], a.join(' '));
+    assert.match(r.err, want, a.join(' '));
+  }
+  assert.deepEqual([readFileSync(join(dir, 'go/zz_generation.json'), 'utf8'), existsSync(join(dir, 'go/third_party'))], [before, false]);
 });

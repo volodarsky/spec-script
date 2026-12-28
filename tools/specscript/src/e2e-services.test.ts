@@ -79,6 +79,7 @@ before(async () => {
   const currency = (s: string) => s.replace('orderId: string; amount: int64; }\n@e', 'orderId: string; amount: int64; currency: string; }\n@e');
   await Promise.all([project('billing', 'billing', BILLING, ''), project('shop', 'shop', SHOP, PAYMENTS), project('depot', 'depot', DEPOT, PAID),
     project('billing-next', 'billing', currency(BILLING).replace('emits: #["PaymentTaken"] })', 'emits: #["PaymentTaken"] })\n  @eventField(PaymentTaken, "currency", "\'RUB\'")'), ''),
+    project('billing-big', 'billing', BILLING.replaceAll('amount: int64', '@bigint amount: int64'), ''), project('shop-big', 'shop', SHOP.replaceAll(/(amount|total|paid): int64/g, '@bigint $1: int64'), PAYMENTS),
     project('shop-next', 'shop', currency(SHOP).replace('Receive(amount: int64)', 'Receive(amount: int64, currency: string)').replace('@error model TooMuch {}', '@error model TooMuch {}\n@error model BadCurrency {}').replace('  @guard("self.paid', '  @guard("input.currency == \'RUB\'", BadCurrency)\n  @guard("self.paid'), PAYMENTS)]);
 });
 after(() => { if (root) rmSync(root, { recursive: true, force: true }); });
@@ -160,6 +161,17 @@ test('файл проверяется до запуска: место и при�
   const r = await run(file('list.yaml', OK), '--list');
   assert.deepEqual([r.code, r.result.routes.map((x: any) => [x.from, x.to, x.status])], [0, [['billing', 'shop', 'ok'], ['shop', 'depot', 'ok']]]);
   assert.equal(r.result.upgrades.find((u: any) => u.from.service === 'billing').order, 'sender-first');
+});
+
+test('целое вне диапазона своего типа — ошибка файла, а не прогона; ожидаемому отказу негодный ввод разрешён', async () => {
+  const big = 'services:\n  billing: { dir: billing-big }\n  shop: { dir: shop-big }\n  depot: { dir: depot }\n', list = (text: string, services: string) => run(file(`wide${text.length}${services.length}.yaml`, text, services), '--list');
+  const [arg, field, plain, float, wrong] = await Promise.all([list(OK.replace('total: 10', 'total: 9223372036854775808'), big), list(OK.replace('paid: 10 }', 'paid: "-9223372036854775809" }'), big), list(OK.replace('total: 10', 'total: 9007199254740993'), SERVICES),
+    list(OK.replace('total: 10', 'total: 1.00000000000000001'), SERVICES), list(OK.replace('args: { total: 10 }, as: order', 'args: { total: 9223372036854775808 }, error: InvalidInput').replaceAll('$order', 'o-1'), big)]);
+  assert.match(arg.diagnostics[0].message, /pay\/ok\.steps\[0\]\.args\.total — «9223372036854775808» — вне int64/);
+  assert.match(field.diagnostics[0].message, /then\.records\[0\]\.fields\.paid — «-9223372036854775809» — вне int64/);
+  assert.match(plain.diagnostics[0].message, /args\.total — 9007199254740993 — вне точного диапазона целых/);
+  assert.match(float.diagnostics[0].message, /строка \d+: число 1\.00000000000000001 не сохранить точно/);
+  assert.equal(wrong.code, 0, JSON.stringify(wrong.diagnostics));
 });
 
 test('контракты не сходятся: ничего не запускается', async () => {
@@ -254,6 +266,36 @@ test('сбой виден: чужой итог, пропущенный отка�
   assert.match(find(r, 'refused').problems.join('\n'), /отказ NotFound, а в then\.refused его нет/);
   assert.ok(find(r, 'down').diagnostics.offsets.shop.shop.length);
   assert.deepEqual(await leftovers(r.result.run.id), ['', '']);
+});
+
+// соседние числа за 2^53: ошибка в одну единицу видна, а верное значение доходит по всей цепочке — вызов, outbox, брокер, получатель, база
+test('целые за 2^53: ожидание сверяется точно, значение не теряется в обмене и при повторе', { skip }, async () => {
+  const A = '9007199254740992', B = '9007199254740993', MIN = '-9223372036854775808';
+  writeFileSync(join(root, 'big-seed.sql'), `INSERT INTO orders (id, status, total, paid) VALUES ('o-seed', 'New', ${B}, 0);`);   // в базе — цифры SQL, без HTTP
+  const exact = (id: string, sent: string, want: string) => `  - id: ${id}
+    steps:
+      - { call: shop.Order.Open, actor: Clerk, args: { total: ${sent} }, as: order }
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: $order, amount: 10 }, as: payment }
+    then:
+      records: [{ record: shop.Order, id: $order, fields: { status: New, total: ${want} } }]
+      effects: [{ command: shop.Order.Receive, count: 1 }, { command: depot.Parcel.Prepare, count: 0 }]
+`, opened = (id: string, total: string) => `  - id: ${id}
+    steps: [{ call: shop.Order.Open, actor: Clerk, args: { total: ${total} }, as: order }]
+    then: { records: [{ record: shop.Order, id: $order, fields: { total: ${total} } }, { record: shop.Order, id: o-seed, fields: { total: ${B} } }] }
+`;
+  const dir = join(root, 'big-run'), r = await run(file('big.yaml', exact('wrong/number', `"${A}"`, B) + exact('wrong/text', B, `"${A}"`) + exact('right/number', `"${A}"`, A) + exact('right/text', B, `"${B}"`) + opened('low/edge', `-${B}`) + opened('low/int64', MIN) + `  - id: chain
+    steps:
+      - { call: shop.Order.Open, actor: Clerk, args: { total: ${B} }, as: order }
+      - { call: billing.Payment.Take, actor: Clerk, args: { orderId: $order, amount: ${B} }, as: payment }
+      - { redeliver: shop }
+    then:
+      records: [{ record: billing.Payment, id: $payment, fields: { amount: ${B} } }, { record: shop.Order, id: $order, fields: { status: Paid, paid: ${B} } }]
+      effects: [{ command: shop.Order.Receive, count: 1 }, { command: depot.Parcel.Prepare, count: 1 }]
+`, 'services:\n  billing: { dir: billing-big }\n  shop: { dir: shop-big, seed: big-seed.sql }\n  depot: { dir: depot }\n'), '--report-dir', dir);
+  assert.deepEqual([r.code, r.diagnostics.map(d => [d.code, d.scenario])], [1, [['e2e.failed', 'wrong/number'], ['e2e.failed', 'wrong/text']]], JSON.stringify(r.diagnostics));
+  const why = (id: string) => find(r, id).problems.map((p: string) => p.replace(/Order \S+/, 'Order …'));
+  assert.deepEqual([why('wrong/number'), why('wrong/text')], [[`shop: Order … total — ожидалось ${B}, стало ${A}`], [`shop: Order … total — ожидалось ${A}, стало ${B}`]]);
+  assert.match(readFileSync(join(dir, 'services.json'), 'utf8'), new RegExp(`ожидалось ${B}, стало ${A}`));
 });
 
 // журнал прежней версии — исходными записями: ключи с одним номером и с отправителем, номера событий billing идут с 1

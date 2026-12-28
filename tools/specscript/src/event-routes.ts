@@ -49,7 +49,7 @@ function same(a: unknown, b: unknown): boolean {
 }
 const short = (v: unknown) => { const s = JSON.stringify(v); return s.length > 80 ? `${s.slice(0, 80)}…` : s; };
 const shown = (list: unknown[]) => `${list.slice(0, 5).map(short).join(', ')}${list.length > 5 ? ` и ещё ${list.length - 5}` : ''}`;
-const kindOf = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v);
+const kindOf = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v === 'bigint' ? 'integer' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v);
 /** Что допускает узел: виды значений, кроме null (undefined — любые), перечень значений и отдельно — бывает ли null. */
 type Allowed = { kinds?: string[]; values?: unknown[]; nullable: boolean };
 function allowedBy(s: Schema): Allowed {
@@ -66,6 +66,7 @@ const UNKNOWN = ['allOf', 'anyOf', 'oneOf', 'not', 'if', 'patternProperties', 'd
 const NOTES = new Set(['description', 'title', 'examples', 'default', 'deprecated', 'readOnly', 'writeOnly', '$comment', '$id', '$schema']);
 const anything = (s: Schema) => Object.keys(s).every(k => NOTES.has(k) || k.startsWith('x-'));
 const MEANING = [['x-unit', 'единица'], ['x-scale', 'знаков после запятой']] as const;
+const meaningful = (s: unknown) => isMap(s) && MEANING.some(([k]) => Object.hasOwn(s, k));
 const DEPTH = 100, PAIRS = 20_000, FREE = {};   // FREE — «любое значение»: у отправителя на этом месте ничего не описано
 
 /** Что получатель не примет из того, что отправитель вправе прислать; unread — что сверить не удалось. */
@@ -190,8 +191,10 @@ function differences(from: Sent, to: Taken, message: Message, a: Node, b: Node):
       if (!field && more?.value === false || free && need && !required.includes(k)) { if (need) problems.push(`нет поля ${p}`); continue; }
       if (free) {
         const was = problems.length;
-        compare(any(a.node), child(props!, k)!, p, depth + 1);
-        if (problems.length > was) problems[was] += ' (отправитель это поле не описал и лишних полей не запретил)';
+        // форма у значений словаря любая, но единица или масштаб названы: они и сверяются
+        const about = more && meaningful(more.value);
+        compare(about ? more! : any(a.node), child(props!, k)!, p, depth + 1);
+        if (!about && problems.length > was) problems[was] += ' (отправитель это поле не описал и лишних полей не запретил)';
         continue;
       }
       if (need && !required.includes(k)) problems.push(`${p}: у отправителя необязательное, а нужно всегда`);

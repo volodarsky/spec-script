@@ -2,7 +2,8 @@
 // здесь: имена, команды и их маршруты, поля записей, порядок остановок. Ошибка называет место в файле.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { parse } from 'yaml';
+import { inInt64, isInt, outOfInt64 } from './bigint.ts';
+import { parseYamlExact } from './exact.ts';
 import type { Consumer, Message } from './events-contract.ts';
 import { consumers, eventMessages } from './events-contract.ts';
 import { prepare, type Prepared } from './event-routes.ts';
@@ -60,9 +61,18 @@ export function columnOf(p: Project, aggregate: string, field: string): { column
   return { column: c.name, ...(c.flag ? { flag: c.flag } : {}), moment: c.kind === 'timestamptz' };
 }
 
+/** Целое вне диапазона своего типа: место внутри значения и причина. Прочее сверяет сам сервис. */
+function wideAt(f: any, v: unknown, types: Record<string, any>, at: string): [string, string] | undefined {
+  if (f?.type === 'list' && Array.isArray(v)) { for (const [i, x] of v.entries()) { const bad = wideAt(f.of, x, types, `${at}[${i}]`); if (bad) return bad; } return; }
+  if (f?.type === 'model' && map(v)) { for (const [k, x] of Object.entries(v)) { const bad = wideAt(types[f.model]?.[k], x, types, `${at}.${k}`); if (bad) return bad; } return; }
+  if (f?.type !== 'int' || !(isInt(v) || typeof v === 'string' && /^-?\d+$/.test(v))) return;
+  const n = BigInt(v);
+  return !inInt64(n) ? [at, outOfInt64(n)] : !f.big && !Number.isSafeInteger(Number(n)) ? [at, `${n} — вне точного диапазона целых: весь int64 — у поля с @bigint`] : undefined;
+}
+
 export function loadServicesFile(path: string): ServicesFile {
   let doc: any;
-  try { doc = parse(readFileSync(path, 'utf8')); } catch (e) { throw new ServicesError(`${path}: ${(e as Error).message}`); }
+  try { doc = parseYamlExact(readFileSync(path, 'utf8')); } catch (e) { throw new ServicesError(`${path}: ${(e as Error).message}`); }
   const fail = (at: string, text: string): never => { throw new ServicesError(`${path}: ${at} — ${text}`); };
   const object = (x: unknown, at: string, keys: string[]): Record<string, any> => {
     if (!map(x)) return fail(at, 'нужны поля «имя: значение»');
@@ -155,6 +165,8 @@ export function loadServicesFile(path: string): ServicesFile {
       if (role === SYSTEM || !t.p.ir.actors.includes(role)) fail(`${here}.actor`, `роль ${role} не принимается по HTTP (есть ${t.p.ir.actors.filter(a => a !== SYSTEM).join(', ')})`);
       const args = c.args === undefined ? {} : object(c.args, `${here}.args`, Object.keys(cmd.params));
       known(args, `${here}.args`); known(c.on, `${here}.on`);
+      // отказ ждут и от негодного ввода: такой сценарий вправе послать что угодно
+      if (c.error === undefined) for (const [k, v] of Object.entries(args)) { const bad = wideAt(cmd.params[k], v, t.p.ir.types as any ?? {}, `${here}.args.${k}`); if (bad) fail(...bad); }
       if (!route.factory !== (c.on !== undefined)) fail(here, route.factory ? 'команда создаёт запись: on не нужен' : 'нужен on: id записи');
       if (c.error !== undefined) text(c.error, `${here}.error`);
       if (c.as !== undefined) { if (!/^[A-Za-z]\w*$/.test(String(c.as)) || names.has(c.as)) fail(`${here}.as`, 'имя: латиница и цифры, без повторов'); if (c.error !== undefined) fail(`${here}.as`, 'у отказа нет записи'); names.add(c.as); }
@@ -167,7 +179,7 @@ export function loadServicesFile(path: string): ServicesFile {
       if (o.id === undefined) fail(here, 'нужен id'); known(o.id, `${here}.id`);
       const fields = map(o.fields) && Object.keys(o.fields).length ? o.fields : fail(`${here}.fields`, 'нужны поля «имя: значение»');
       known(fields, `${here}.fields`);
-      for (const [f, v] of Object.entries(fields)) { const col = columnOf(t.p, t.aggregate, f); if (typeof col === 'string') fail(`${here}.fields.${f}`, col); if (typeof v === 'object' && v !== null) fail(`${here}.fields.${f}`, 'нужно простое значение'); }
+      for (const [f, v] of Object.entries(fields)) { const col = columnOf(t.p, t.aggregate, f); if (typeof col === 'string') fail(`${here}.fields.${f}`, col); if (typeof v === 'object' && v !== null) fail(`${here}.fields.${f}`, 'нужно простое значение'); const bad = wideAt(t.p.ir.aggregates[t.aggregate].fields[f], v, {}, `${here}.fields.${f}`); if (bad) fail(...bad); }
       return { service: t.s.name, aggregate: t.aggregate, id: o.id, fields };
     });
     const checks = (key: 'effects' | 'refused' | 'repeated') => list(then[key], `${at}.then.${key}`).map((r, i): CommandCheck => {

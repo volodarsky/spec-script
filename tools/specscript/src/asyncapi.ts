@@ -2,6 +2,8 @@
 // чужим, поэтому каждая неудача — не пустое место, а Unread: операция, место в документе, ссылка и причина. Внешние документы
 // не загружаются.
 
+import { Inexact } from './exact.ts';
+
 export type Reason = 'missing' | 'type' | 'external' | 'cycle' | 'limit' | 'unsupported';
 /** Чего прочитать не удалось: at — место в документе (JSON Pointer), ref — ссылка, на которой чтение остановилось. */
 export type Unread = { service: string; file?: string; operation: string; message?: string; topic?: string; at: string; ref?: string; reason: Reason; text: string };
@@ -19,7 +21,7 @@ export type Operation = { service: string; id: string; action?: 'send' | 'receiv
 
 const LINKS = 100;   // ссылок подряд: длиннее — ошибка документа
 const isObject = (x: unknown): x is Record<string, any> => typeof x === 'object' && x !== null && !Array.isArray(x);
-const nameOf = (x: unknown) => (x === undefined ? 'ничего' : x === null ? 'null' : Array.isArray(x) ? 'список' : typeof x === 'object' ? 'объект' : `${typeof x} ${JSON.stringify(x).slice(0, 40)}`);
+const nameOf = (x: unknown) => (x === undefined ? 'ничего' : x === null ? 'null' : Array.isArray(x) ? 'список' : typeof x === 'object' ? 'объект' : `${typeof x === 'bigint' ? 'number' : typeof x} ${JSON.stringify(x).slice(0, 40)}`);
 const esc = (k: string) => k.replaceAll('~', '~0').replaceAll('/', '~1');
 
 class Stop extends Error {
@@ -79,7 +81,19 @@ export const schema = (doc: any, n: Node): Node => {
   return x.value === false ? stop('unsupported', x.at, 'схема false не принимает ничего') : object(doc, n, 'схема');
 };
 const TYPES = ['null', 'boolean', 'object', 'array', 'number', 'string', 'integer'];
-type Flaw = { at: string; reason: 'type'; text: string };
+type Flaw = { at: string; reason: 'type' | 'limit'; text: string };
+const exact = new WeakSet<object>();   // проверенные значения: один и тот же enum спрашивают много раз
+/** Числа, которых не представить точно, внутри значения: сверять их нельзя — округлённые совпали бы с чужими. */
+function inexactIn(n: Node): Flaw[] {
+  const out: Flaw[] = [], queue = [n];
+  for (let x = queue.pop(); x; x = queue.pop()) {
+    if (x.value instanceof Inexact) { out.push({ at: x.at, reason: 'limit', text: `число ${x.value.source.slice(0, 60)}${x.value.source.length > 60 ? '…' : ''} не представить точно: сверить его нельзя` }); continue; }
+    if (typeof x.value !== 'object' || x.value === null || exact.has(x.value)) continue;
+    for (const k of Object.keys(x.value)) queue.push(child(x, k)!);
+  }
+  if (!out.length && typeof n.value === 'object' && n.value !== null) exact.add(n.value);
+  return out;
+}
 /** Список разных строк (required, type): место первой ошибки — сам список или его элемент. */
 function namesOf(n: Node, what: string, allowed?: string[]): Flaw[] {
   if (!Array.isArray(n.value)) return [{ at: n.at, reason: 'type', text: `${what} — не список, а ${nameOf(n.value)}` }];
@@ -98,6 +112,7 @@ export function flawsOf(n: Node): Flaw[] {
   if (required) out.push(...namesOf(required, 'required'));
   if (one && !Array.isArray(one.value)) wrong(one, 'enum', 'список');
   if (format && typeof format.value !== 'string') wrong(format, 'format', 'строка');
+  for (const k of ['const', 'enum', 'x-unit', 'x-scale']) { const c = get(k); if (c) out.push(...inexactIn(c)); }
   for (const k of MAP) { const c = get(k); if (c && !isObject(c.value)) wrong(c, k, 'объект'); }
   for (const k of LIST) { const c = get(k); if (c && k !== 'items' && (!Array.isArray(c.value) || !c.value.length)) wrong(c, k, 'непустой список'); }
   for (const c of [need, deps]) if (c) {

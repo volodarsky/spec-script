@@ -929,10 +929,13 @@ export class MissingRecord extends Error {
   constructor(relation: string, given?: string) { super(given ?? `нет записи по связи «${relation}»`); this.relation = relation; this.given = given; }
 }
 // разобранное выражение: условия модели вычисляются тысячи раз. Типы переменных от данных не зависят — все dyn
-type Parsed = { run: (ctx: Dict) => unknown; names: string[]; fields: boolean };   // names — все слова выражения; fields — self встречается только как self.поле: остальные поля записи не нужны
+type Parsed = { run: (ctx: Dict) => unknown; names?: string[]; fields: boolean };   // names — все слова выражения; fields — self встречается только как self.поле: остальные поля записи не нужны
 const parsedCel = new Map<string, Parsed>();
-const parsed = (expr: string): Parsed => parsedCel.get(expr) ?? parsedCel.set(expr, { run: env.parse(rewrite(arithRewrite(jsonRewrite(expr)))) as Parsed['run'], names: [...new Set(expr.match(/[\p{L}_][\p{L}\p{N}_]*/gu) ?? [])], fields: !/\bself\b(?!\.\w)/.test(expr) }).get(expr)!;
-export const celValue = (expr: string, ctx: Dict, integer: IntegerResult = scenarioInteger): unknown => {
+const parse = (expr: string) => env.parse(rewrite(arithRewrite(jsonRewrite(expr)))) as Parsed['run'];
+const parsed = (expr: string): Parsed => parsedCel.get(expr) ?? parsedCel.set(expr, { run: parse(expr), names: [...new Set(expr.match(/[\p{L}_][\p{L}\p{N}_]*/gu) ?? [])], fields: !/\bself\b(?!\.\w)/.test(expr) }).get(expr)!;
+/** Без ускорений: разбор заново, контекст целиком. Эталон для сверки с быстрым путём (fast-paths.test.ts). */
+export const slowCel = (expr: string): Parsed => ({ run: parse(expr), fields: false });
+export const celValue = (expr: string, ctx: Dict, integer: IntegerResult = scenarioInteger, prepare = parsed): unknown => {
   let touched: Missing | undefined;
   arithmetic = undefined;
   // метка — и в контексте, и внутри значения (self.team по полю, R10): обращение к ней — MissingRecord
@@ -951,7 +954,7 @@ export const celValue = (expr: string, ctx: Dict, integer: IntegerResult = scena
   const conv = (v: unknown): unknown => plain(v)
     ? object(v) : Array.isArray(v) ? v.map(conv) : toCel(v);
   let out: { v: unknown } | { e: unknown }, code: Parsed | undefined, broken: { e: unknown } | undefined;
-  try { code = parsed(expr); } catch (e) { broken = { e }; }
+  try { code = prepare(expr); } catch (e) { broken = { e }; }
   const top = object(ctx, code?.names);
   try { if (broken) throw broken.e; out = { v: code!.run(top) }; } catch (e) { out = { e }; }
   if (touched) throw new MissingRecord(touched.relation, touched.given);   // прочитано раньше отказа арифметики

@@ -15,7 +15,8 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { loadIR } from './lib.ts';
 import { basename, extname } from 'node:path';
-import { parse as parseYaml } from 'yaml';
+import { bigOne, inInt64, outOfInt64 } from './bigint.ts';
+import { parseYamlExact } from './exact.ts';
 import { migrationsOf, type Column, type Rel, type Table } from './rel.ts';
 import { RERUN_MARK, goose } from './migration-sql.ts';
 
@@ -52,7 +53,7 @@ export function parseCSV(text: string): Record<string, string>[] {
 export function readRows(file: string, dict?: string): Rows {
   const text = readFileSync(file, 'utf8').replace(/^﻿/, '');
   if (/\.ya?ml$/i.test(file)) {
-    const y = parseYaml(text);
+    const y = parseYamlExact(text);
     if (!y || typeof y !== 'object' || Array.isArray(y)) throw new Error(`${file}: ожидались справочники — { Station: [ { id: …, title: … } ] }`);
     for (const [k, v] of Object.entries(y)) if (!Array.isArray(v)) throw new Error(`${file}: ${k} — список строк`);
     return y as Rows;
@@ -66,7 +67,7 @@ export function readRows(file: string, dict?: string): Rows {
 }
 
 // значение поля -> литерал SQL по типу колонки; ошибка — текстом
-function literal(c: Column, v: unknown): string | { error: string } {
+function literal(c: Column, v: unknown, big = false): string | { error: string } {
   const s = typeof v === 'string' ? v.trim() : v;
   switch (c.kind) {
     case 'boolean': {
@@ -80,8 +81,10 @@ function literal(c: Column, v: unknown): string | { error: string } {
       return { error: 'true или false' };
     }
     case 'int': case 'bigint': case 'smallint':
-      if (typeof s === 'number' ? Number.isInteger(s) : /^-?\d+$/.test(String(s))) return String(s);
-      return { error: 'целое число' };
+      if (!(typeof s === 'number' ? Number.isInteger(s) : /^-?\d+$/.test(String(s)))) return { error: 'целое число' };
+      if (!inInt64(BigInt(s as string))) return { error: `целое int64: ${outOfInt64(String(s))}` };
+      if (!big && !Number.isSafeInteger(Number(s))) return { error: 'целое от −9007199254740991 до 9007199254740991; весь int64 — у поля с @bigint' };
+      return String(s);
     case 'date':
       if (s instanceof Date) return quote(s.toISOString().slice(0, 10));
       return /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? quote(String(s)) : { error: 'дата ГГГГ-ММ-ДД' };
@@ -128,7 +131,7 @@ export function seedSQL(ir: any, rel: Rel, rows: Rows): { sql: string[]; problem
           cells.push(c.sqlDefault !== undefined || c.default !== undefined ? 'DEFAULT' : 'NULL');
           continue;
         }
-        const l = literal(c, v);
+        const l = literal(c, v, bigOne(a.fields?.[f]));
         if (typeof l === 'object') { problems.push(`${where}.${f}: ${JSON.stringify(v)} — нужно ${l.error}`); cells.push('NULL'); }
         else cells.push(l);
       }

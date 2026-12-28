@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { basename, join, relative } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { parseJsonExact, wireOf } from './bigint.ts';
 import { fingerprint } from './generation.ts';
 import { InputError, reportFor } from './diagnostics.ts';
 import { EnvironmentError, GUARD, redact } from './e2e-plan.ts';
@@ -146,8 +147,9 @@ class Stand {
   }
 }
 
-const same = (want: unknown, got: unknown, moment: boolean) => want === null || got === null || got === undefined ? (want ?? null) === (got ?? null)
-  : moment ? new Date(String(want)).getTime() === new Date(String(got)).getTime() : typeof want === 'object' ? isDeepStrictEqual(want, got) : String(want) === String(got);
+const whole = (v: unknown) => /^-?\d+$/.test(String(v));
+const same = (want: unknown, got: unknown, moment: boolean, int: boolean) => want === null || got === null || got === undefined ? (want ?? null) === (got ?? null)
+  : moment ? new Date(String(want)).getTime() === new Date(String(got)).getTime() : int && whole(want) && whole(got) ? BigInt(String(want)) === BigInt(String(got)) : typeof want === 'object' ? isDeepStrictEqual(want, got) : String(want) === String(got);
 /** Запись — как её оставила последняя транзакция. */
 function recordProblems(stand: Stand, r: RecordCheck, ids: Map<string, string>): string[] {
   const p = stand.project(r.service), t = p.tables.find(x => x.role === 'root' && x.aggregate === r.aggregate)!, id = String(resolveValue(r.id, ids)), what = `${r.service}: ${r.aggregate} ${id}`;
@@ -157,7 +159,7 @@ function recordProblems(stand: Stand, r: RecordCheck, ids: Map<string, string>):
     const c = columnOf(p, r.aggregate, f), want = resolveValue(v, ids);
     if (typeof c === 'string') return [`${what}: ${c}`];
     const raw = last.row[c.column], got = c.flag && typeof raw === 'boolean' ? c.flag[raw ? 0 : 1] : raw;
-    return same(want, got, c.moment) ? [] : [`${what}: ${f} — ожидалось ${String(want)}, стало ${String(got ?? null)}`];
+    return same(want, got, c.moment, p.ir.aggregates[r.aggregate].fields[f].type === 'int') ? [] : [`${what}: ${f} — ожидалось ${String(want)}, стало ${String(got ?? null)}`];
   });
 }
 
@@ -165,11 +167,13 @@ async function call(stand: Stand, s: Step & { kind: 'call' }, ids: Map<string, s
   const p = stand.project(s.service), route = routeFor(p, s.aggregate, s.command), path = p.prefix + route.path.replace('{id}', encodeURIComponent(String(resolveValue(s.on, ids)))), name = `${s.service}: ${s.aggregate}.${s.command}`;
   await stand.observe();
   const before = stand.x.logs[s.service].at(-1)?.n ?? 0;
+  // целое с @bigint по HTTP — строкой; ввод, который должен быть отвергнут, уходит как записан
+  const args = resolveValue(s.args, ids), sent = s.error === 'InvalidInput' ? args : wireOf(p.ir.aggregates[s.aggregate].commands[s.command].params as any, args, p.ir.types as any);
   let r: Response, body: any;
   try {
-    r = await fetch(stand.bases.get(s.service)! + path, { method: 'POST', headers: { 'content-type': 'application/json', 'X-Actor': s.actor.role, 'X-Actor-Id': s.actor.id }, body: JSON.stringify(resolveValue(s.args, ids)), signal: AbortSignal.timeout(stand.file.timeoutMs) });
+    r = await fetch(stand.bases.get(s.service)! + path, { method: 'POST', headers: { 'content-type': 'application/json', 'X-Actor': s.actor.role, 'X-Actor-Id': s.actor.id }, body: JSON.stringify(sent), signal: AbortSignal.timeout(stand.file.timeoutMs) });
     const text = await r.text();
-    try { body = JSON.parse(text); } catch { body = undefined; }
+    try { body = parseJsonExact(text); } catch { body = undefined; }
   } catch (e) { throw new EnvironmentError(`${name}: ${(e as any).cause?.code ?? (e as Error).message}`); }
   const code = r.ok ? undefined : String(body?.error ?? r.status);
   if (code !== s.error) return { http: r.status, problem: `${name}: ожидалось ${s.error === undefined ? 'выполнение' : `отказ ${s.error}`}, ответ — ${code === undefined ? 'выполнена' : `отказ ${code}`}` };

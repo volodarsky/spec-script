@@ -80,6 +80,33 @@ const gen = async (quiet = false) => { const was = clear(); await steps(GEN, qui
 const regen = async (f: string) => { const was = clear('--keep'); await node(f, [], true); await node('generation.ts', ['--write', was]); };
 
 const [cmd, ...args] = process.argv.slice(2);
+// Команды без своего разбора: опечатка во флаге — отказ до любой работы. Иначе evolve --chek не проверяет ничего и отвечает «успешно»,
+// а vendor-runtime --chek вместо проверки пишет копию. alone — флаги без других аргументов; with — флаги со значением; words — сколько имён
+const SHAPES: Record<string, { usage: string; alone?: string[]; with?: string[]; flags?: string[]; words?: number }> = {
+  gen: { usage: 'gen' }, steps: { usage: 'steps' }, version: { usage: 'version' },
+  evolve: { usage: 'evolve [--check | --write <имя> | --impl <имя>]', alone: ['--check'], with: ['--write', '--impl'] },
+  seed: { usage: 'seed <файл.yaml|файл.csv> [--dict <Справочник>] [--write <имя>]', with: ['--dict', '--write'], words: 1 },
+  'vendor-runtime': { usage: 'vendor-runtime [--check | --off]', alone: ['--check', '--off', '--refresh'] },
+  'migrate ids': { usage: 'migrate ids [--write]', flags: ['--write'] },
+  init: { usage: 'init <каталог> <имя> <go-модуль> [--go-dir <каталог>]', with: ['--go-dir'], words: 3 },
+};
+function misused(name: string, given: string[]): string | undefined {
+  const s = SHAPES[name];
+  if (!s) return;
+  let words = 0; const seen = new Set<string>();
+  for (let i = 0; i < given.length; i++) {
+    const a = given[i];
+    if (!a.startsWith('-')) { if (++words > (s.words ?? 0)) return `лишний аргумент: ${a}`; continue; }
+    if (seen.has(a)) return `опция повторяется: ${a}`;
+    seen.add(a);
+    if (s.with?.includes(a)) { if (given[i + 1]?.startsWith('-')) return `у ${a} нет значения`; i++; }
+    else if (s.alone?.includes(a)) { if (given.length > 1) return `${a} — без других аргументов`; }
+    else if (!s.flags?.includes(a)) return `неизвестная опция: ${a}`;
+  }
+  if (name === 'evolve' && seen.size > 1) return '--write и --impl — по одной';
+}
+const [shape, given] = cmd === 'migrate' ? [`migrate ${args[0]}`, args.slice(1)] : [cmd, args], wrong = misused(shape, given);
+if (wrong) { console.error(`✖ ${wrong}\nспособ вызова: specscript ${SHAPES[shape].usage}`); process.exit(1); }
 switch (cmd) {
   case 'ir': await node('tsp-to-ir.ts', args); break;
   case 'check': await node('check.ts', args); break;

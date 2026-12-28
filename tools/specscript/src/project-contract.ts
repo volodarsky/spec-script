@@ -1,6 +1,7 @@
 // Контракт событий сервиса: файл AsyncAPI или каталог проекта (routes, e2e --services). Непригодный — исключение с причиной.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseJsonNumbers } from './exact.ts';
 import { processesOf, stepOf, subscriptions } from './event-process.ts';
 import type { Contract } from './event-routes.ts';
 import { checkHandlers } from './handlers.ts';
@@ -11,7 +12,7 @@ const bad = (text: string): never => { throw new Error(text); };
 export function readContract(file: string): any {
   if (!existsSync(file)) return bad(`нет файла ${file}`);
   let doc: any;
-  try { doc = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return bad(`${file}: ${(e as Error).message}`); }
+  try { doc = parseJsonNumbers(readFileSync(file, 'utf8')); } catch (e) { return bad(`${file}: ${(e as Error).message}`); }
   const map = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
   if (typeof doc?.asyncapi === 'string' && !/^3\.\d+\.\d+(-[\w.]+)?$/.test(doc.asyncapi)) return bad(`${file}: AsyncAPI ${doc.asyncapi} не читается — нужна версия 3`);
   return typeof doc?.asyncapi !== 'string' || !map(doc.channels) || !map(doc.operations) ? bad(`${file}: не контракт AsyncAPI 3 с channels и operations`) : doc;
