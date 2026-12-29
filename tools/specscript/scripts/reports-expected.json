@@ -58,5 +58,12 @@
     "report": "quality",
     "path": "^report\\.result\\.(checks\\[\\d+\\]\\.scope\\[\\]|metrics\\.parts\\.(generated\\.(lines|bytes|functions)|sdk\\.(files|lines|bytes)))$",
     "why": "1.102.0: каталог операций — имена команд в пакете api и файл zz_operations.ts в клиенте"
+  },
+  {
+    "base": "1.101.0",
+    "project": "tools/lab",
+    "report": "check",
+    "path": "^report\\.(summary\\.warnings|diagnostics\\[\\])$",
+    "why": "1.102.0: у команды с @httpImpl в lab не было обработчика — routes.absent"
   }
 ]

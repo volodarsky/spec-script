@@ -162,7 +162,7 @@ upgrade() {
   git_ add -A . && git_ commit -qm "Обновление на $version" --allow-empty
   if [[ "$base" != 0.* ]]; then
     node "$T/scripts/reports.mjs" collect "$W/reports-after" "$project" node_modules/.bin/specscript "$W/reports-before"
-    node "$T/scripts/reports.mjs" compare "$W/reports-before" "$W/reports-after" "$base"
+    node "$T/scripts/reports.mjs" compare "$W/reports-before" "$W/reports-after" "$base" "$project"
   fi
 
   # Наблюдений — по сценарию и по шагу сценария с шагами (1.12): их число — из diff проекта с самим собой

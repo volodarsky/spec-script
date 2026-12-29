@@ -1,7 +1,7 @@
 // Отчёты CLI прежнего выпуска и кандидата на одних входах (D4 плана 1.89): форма, а затем смысл — статусы, коды, решения, числа.
 //   node reports.mjs collect <каталог> <проект: examples/vetclinic | tools/lab> [<cli> [<прежние>]]   — из каталога проекта, его установленным пакетом;
 //        с <прежние> замер команды сравнивается с их замером (explain --was): отчёт прежнего выпуска читается новым
-//   node reports.mjs compare <прежние> <новые> <прежний выпуск>                    — код 1, если отличие не объяснено в reports-expected.json
+//   node reports.mjs compare <прежние> <новые> <прежний выпуск> [<проект>]         — код 1, если отличие не объяснено в reports-expected.json
 // Новое поле — не отличие. Пропавшее поле, другой тип, другое значение — отличие. Тексты для человека контрактом не являются.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -44,7 +44,7 @@ export function differences(before, after, path = 'report', out = []) {
   else if (before !== after) out.push({ path, kind: 'value', before, after });
   return out;
 }
-/** expected: { base, report, path (регулярное выражение), why }. Объяснение, которому ничего не соответствует, — тоже отличие: оно устарело. */
+/** expected: { base, report, path (регулярное выражение), why, project — если отличие только у него }. Объяснение, которому ничего не соответствует, — тоже отличие: оно устарело. */
 export function judge(found, expected) {
   const used = new Set(), left = found.filter(d => { const e = expected.find(x => x.report === d.report && new RegExp(x.path).test(d.path)); if (e) used.add(e); return !e; });
   return { left, explained: [...used], stale: expected.filter(e => !used.has(e)) };
@@ -80,7 +80,7 @@ async function collect(dir, project, cli = resolve('node_modules/.bin/specscript
   await Promise.all([0, 1, 2].map(async () => { for (let x; (x = queue.shift());) await one(x); }));
   writeFileSync(join(dir, 'inputs.txt'), hash.digest('hex') + '\n');
 }
-export function compare(before, after, base, expected) {
+export function compare(before, after, base, expected, project) {
   let missing = 0;
   const found = [], notes = [], inputs = d => readFileSync(join(d, 'inputs.txt'), 'utf8').trim();
   if (inputs(before) !== inputs(after)) notes.push('входы разные: модель или сценарии изменил переход (migrate)');
@@ -91,14 +91,14 @@ export function compare(before, after, base, expected) {
     if (a.code !== b.code) found.push({ report: name, path: 'code', kind: 'value', before: a.code, after: b.code });
     found.push(...differences(a.report, b.report).map(d => ({ report: name, ...d })));
   }
-  return { ...judge(found, expected.filter(e => e.base === base)), notes, missing, total: readdirSync(before).filter(x => x.endsWith('.json')).length };
+  return { ...judge(found, expected.filter(e => e.base === base && (!e.project || e.project === project))), notes, missing, total: readdirSync(before).filter(x => x.endsWith('.json')).length };
 }
 
 if (import.meta.main) {
-  const [what, a, b, base] = process.argv.slice(2);   // collect: четвёртым — другой исполняемый файл
+  const [what, a, b, base, project] = process.argv.slice(2);   // collect: четвёртым — другой исполняемый файл
   if (what === 'collect') await collect(resolve(a), b, base);
   else {
-    const r = compare(a, b, base, JSON.parse(readFileSync(join(HERE, 'reports-expected.json'), 'utf8')));
+    const r = compare(a, b, base, JSON.parse(readFileSync(join(HERE, 'reports-expected.json'), 'utf8')), project);
     for (const n of r.notes) console.log(`  ○ ${n}`);
     for (const e of r.explained) console.log(`  ожидаемо, ${e.report}: ${e.why}`);
     for (const d of r.left.slice(0, 40)) console.log(`✖ отчёт ${d.report}, ${d.path} (${{ lost: 'поле пропало', type: 'другой тип', value: 'другое значение', item: 'другой состав' }[d.kind]}): ${show(d.before) ?? 'нет'} → ${show(d.after) ?? 'нет'}`);
