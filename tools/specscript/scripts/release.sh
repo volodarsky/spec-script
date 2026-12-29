@@ -17,7 +17,8 @@
 # Выпущенные теги не переставляют: исправление — новая версия.
 # Пройденный шаг проверок отмечается в .git/specscript-release/ (вне истории): ключ — коммит, версия, node и go. Повтор
 # на том же коммите (после --check или упавшего выпуска) пройденные шаги не повторяет; любой новый коммит — всё заново.
-# Время каждого шага — в выводе.
+# Время каждого шага — в выводе. SPEC_SERIAL=1 — внутри шагов ничего не идёт одновременно: дольше, но машина свободна
+# (Go ограничивают GOMAXPROCS и GOFLAGS=-p=1).
 set -euo pipefail
 V="${1:-}"; PUSH=""; INSTALL=""; CHECK=""
 [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release.sh <X.Y.Z> [--push] [--install] | --check  — версия, например 0.2.0"; exit 1; }
@@ -115,6 +116,7 @@ step_mutate() {
   for project in examples/vetclinic tools/lab; do
     for mode in model go; do
       args=(--strict --json); [ "$mode" = go ] && args+=(--go --limit 8 --seed 27)
+      [ "$mode" = go ] || [ -z "${SPEC_SERIAL:-}" ] || args+=(--jobs 2)
       rep="$mut/$(basename "$project")-$mode.json"; status=0
       (cd "$R/$project" && node "$T/bin/specscript.ts" mutate "${args[@]}" >"$rep") || status=$?
       node "$T/scripts/mutate-check.mjs" "$rep" "$project" "$status" "$mode" || { echo "✖ $project: mutate ($mode) — отчёт $rep"; exit 1; }
@@ -134,9 +136,10 @@ step_explore() {
       (cd "$R/$project" && node "$T/bin/specscript.ts" explore --seed 7 --json >"$a") || status=$?
       (cd "$R/$project" && node "$T/bin/specscript.ts" explore --seed 7 --json >"$b") || true
       node "$T/scripts/explore-check.mjs" "$a" "$b" "$project" "$status" || { echo "✖ $project: explore — отчёты $exp"; exit 1; }
-    ) & pids+=($!)
+    ) &
+    if [ -n "${SPEC_SERIAL:-}" ]; then wait $! || failed=1; else pids+=($!); fi
   done
-  for p in "${pids[@]}"; do wait "$p" || failed=1; done
+  for p in ${pids[@]+"${pids[@]}"}; do wait "$p" || failed=1; done
   [ "$failed" = 0 ] || exit 1
   rm -rf "$exp"
 }

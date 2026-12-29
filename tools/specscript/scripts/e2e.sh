@@ -41,21 +41,23 @@ topics() { docker exec spec-kafka ls /var/lib/redpanda/data/kafka 2>/dev/null | 
 before="$(orphans)"; topicsBefore="$(topics)"
 [ -z "$before" ] || echo "⚠ базы прошлых прогонов, здесь не учитываются:" $before
 failed=0; pids=()
-run examples/vetclinic vet/kafka --events & pids+=($!)
-run examples/vetclinic vet/keycloak --auth oidc & pids+=($!)
-run tools/lab lab --events & pids+=($!)
-settle() { local p; for p in "${pids[@]}"; do wait "$p" || failed=1; done; pids=(); }
+# SPEC_SERIAL=1 — прогоны по очереди: дольше, но машина свободна
+started() { if [ -n "${SPEC_SERIAL:-}" ]; then wait $! || failed=1; else pids+=($!); fi; }
+run examples/vetclinic vet/kafka --events & started
+run examples/vetclinic vet/keycloak --auth oidc & started
+run tools/lab lab --events & started
+settle() { local p; for p in ${pids[@]+"${pids[@]}"}; do wait "$p" || failed=1; done; pids=(); }
 settle
 if [ -n "$FULL" ]; then
-  run examples/vetclinic vet/refusals --refusals & pids+=($!)
-  run examples/vetclinic vet/races --races & pids+=($!)
+  run examples/vetclinic vet/refusals --refusals & started
+  run examples/vetclinic vet/races --races & started
   settle
-  run tools/lab lab-refusals --refusals & pids+=($!)
-  run tools/lab lab-races --races & pids+=($!)
+  run tools/lab lab-refusals --refusals & started
+  run tools/lab lab-races --races & started
   settle
   # наблюдаемая сборка — отдельно: остальные прогоны проверяют код как есть
-  run examples/vetclinic vet/trace --http --trace & pids+=($!)
-  run tools/lab lab-trace --http --trace & pids+=($!)
+  run examples/vetclinic vet/trace --http --trace & started
+  run tools/lab lab-trace --http --trace & started
   settle
 fi
 merge=(--merge "$OUT/vet/kafka" --merge "$OUT/vet/keycloak")   # отчёта нет — матрица это покажет

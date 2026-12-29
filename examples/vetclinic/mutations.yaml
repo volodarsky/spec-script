@@ -37,3 +37,9 @@ known:
   - true:Vaccine.CreateVaccine.@guard.code.DictionaryCodeInvalid
   - true:Vaccine.CreateVaccine.@guard.DictionaryPeriodInvalid
   - true:Vaccine.UpdateVaccine.@guard.DictionaryPeriodInvalid
+  # обработчик лаборатории работает через журнал обращений в Postgres, а mutate запускает go test без базы.
+  # С базой все четыре обнаруживают TestLab, TestLabLostAnswer и TestLabResultStorage (проверено вручную 29.12.2026).
+  - go-cmp:impl/lab.go:LabDesk.fetch#0
+  - go-cmp:impl/lab.go:LabDesk.fetch#1
+  - go-cmp:impl/lab.go:LabDesk.finish#0
+  - go-cmp:impl/lab.go:LabDesk.send#0
