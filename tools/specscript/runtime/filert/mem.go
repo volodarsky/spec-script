@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"maps"
 	"slices"
 	"strconv"
 	"sync"
@@ -131,6 +132,19 @@ func (m *Mem) Protect(ctx context.Context, key, version string, until time.Time)
 	})
 }
 
+// List — ключи по возрастанию после after.
+func (m *Mem) List(ctx context.Context, after string, limit int) (out []string, err error) {
+	err = m.do(ctx, "List", after, func() error {
+		for _, k := range slices.Sorted(maps.Keys(m.objs)) {
+			if k > after && len(m.objs[k]) > 0 && len(out) < limit {
+				out = append(out, k)
+			}
+		}
+		return nil
+	})
+	return out, err
+}
+
 // Objects — все версии всех файлов: тест сверяет, что лишнего не осталось.
 func (m *Mem) Objects() (out []Object) {
 	m.mu.Lock()
@@ -151,4 +165,7 @@ func (m *Mem) Protected(key, version string) bool {
 	return err == nil && time.Now().Before(x.until)
 }
 
-var _ Store = (*Mem)(nil)
+var (
+	_ Store  = (*Mem)(nil)
+	_ Lister = (*Mem)(nil)
+)

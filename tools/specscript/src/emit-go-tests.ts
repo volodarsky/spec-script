@@ -356,7 +356,8 @@ export function emitTests(): void {
           if (cr.data.id) cid = String(cr.data.id);
           else try { cid = createdIdOf(ir, sc, type, cr.type, cr.nth, st?.world); } catch (e: any) { throw new Error(`${sc.id}: ${e.message}`); }
           s += expectGo(cr.type, `h.st.${cr.type}(${q(cid)})`, cr.data);
-          if (http && routeOf(routes, sc.when.command)?.creates === cr.type && viaHTTP(sc.when.actor))
+          // несколько записей одного вида: Location — у первой
+          if (http && cr.nth === 0 && routeOf(routes, sc.when.command)?.creates === cr.type && viaHTTP(sc.when.actor))
             s += `\th.createdAt(${q(routes.bases[cr.type] + '/' + cid)})\n`;
           if (http) s += `\th.view(h.st.${cr.type}(${q(cid)}), ${bq(JSON.stringify(cr.data))})\n`;
         }

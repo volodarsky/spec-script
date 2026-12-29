@@ -121,10 +121,10 @@ func (s *PaymentService) quoteFeeRows(ctx context.Context, actor Actor, in Quote
 				Total:     in.Amount + (specrt.MulInt(in.Amount, in.Rate) / 10000),         // input.amount + input.amount * input.rate / 10000
 				Previous:  specrt.Map(x.History, func(h AttemptLine) Fee { return h.Fee }), // self.history.map(h, h.fee)
 				Current: func() *int64 {
-					if x.Attempt != nil {
-						return specrt.Ptr[int64]((*x.Attempt).Amount)
+					if !(x.Attempt != nil) {
+						return nil
 					}
-					return nil
+					return specrt.Ptr[int64]((*x.Attempt).Amount)
 				}(), // has(self.attempt) ? self.attempt.amount : null
 			})
 		}

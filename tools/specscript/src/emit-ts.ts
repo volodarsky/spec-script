@@ -227,7 +227,7 @@ const enc = encodeURIComponent
     const rb = o.requestBody?.content?.['application/json']?.schema;
     // @file: форма — остальные параметры (input) и файл; выдача файла — Blob
     const form = o.requestBody?.content?.['multipart/form-data']?.schema, blob = !!o.responses?.['200']?.content?.['application/octet-stream'];
-    const res = [o.responses?.['200'], o.responses?.['201']].filter(Boolean).map((r: any) => r.content?.['application/json']?.schema).filter(Boolean).map(ty);
+    const res = [o.responses?.['200'], o.responses?.['201'], o.responses?.['202']].filter(Boolean).map((r: any) => r.content?.['application/json']?.schema).filter(Boolean).map(ty);
     const result = blob ? 'Blob' : res.length ? [...new Set(res)].join(' | ') : 'void';
     const big = [o.responses?.['200'], o.responses?.['201']].filter(Boolean).map((r: any) => r.content?.['application/json']?.schema).map((s: any) => bigOf(s)).find(Boolean);
     const seg = path.split('/')[1] ?? '';

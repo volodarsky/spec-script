@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 
 	"specdev/lab/api"
 	"specdev/lab/app"
@@ -21,7 +20,6 @@ var memory = app.Resources{Documents: &filert.Mem{}}
 
 // Объявленный в api.routes маршрут не зарегистрирован — сервис не стартует и называет команду.
 func TestLostRoute(t *testing.T) {
-	keep := func(up *filert.Uploads) { up.Spaces["documents"].Keep = time.Hour }
 	only := func(mux *http.ServeMux, _ *domain.Service, _ api.ActorFunc) {
 		mux.HandleFunc("GET /healthz", func(http.ResponseWriter, *http.Request) {})
 	}

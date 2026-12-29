@@ -22,6 +22,6 @@ test('карта контекстов в документации совпада
   const tools = join(dirname(fileURLToPath(import.meta.url)), '..');
   const read = (path: string) => parseYaml(readFileSync(path, 'utf8')).contexts;
   const doc = read(join(tools, 'docs', 'contexts.vetclinic.yaml'));
-  assert.ok(doc && Object.keys(doc).length === 4);
+  assert.ok(doc && Object.keys(doc).length === 5);
   assert.deepEqual(read(join(tools, '..', '..', 'examples', 'vetclinic', 'profile.yaml')), doc);
 });

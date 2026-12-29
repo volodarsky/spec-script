@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -189,6 +190,21 @@ func TestContract(t *testing.T) {
 			}
 			_, err = s.Stat(ctx, "лишний", "")
 			want(t, "после удаления", err, filert.ErrNotFound)
+
+			var keys []string
+			for after := ""; ; after = keys[len(keys)-1] {
+				page, err := s.(filert.Lister).List(ctx, after, 1)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(page) == 0 {
+					break
+				}
+				keys = append(keys, page...)
+			}
+			if !slices.Equal(keys, []string{key, "пустой"}) {
+				t.Errorf("ключи по одному: %q", keys)
+			}
 
 			stop, cancel := context.WithCancel(ctx)
 			cancel()

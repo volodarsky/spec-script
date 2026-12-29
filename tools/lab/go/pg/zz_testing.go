@@ -50,7 +50,7 @@ func ForTest(t testing.TB, url string) *Fixtures {
 		if _, err := db.Exec(ctx, "DROP SCHEMA lab CASCADE; CREATE SCHEMA lab;\n"+Schema); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := db.Exec(ctx, filert.Schema+"GRANT SELECT, INSERT, UPDATE ON file_uploads TO lab_app;"); err != nil { // учёт загрузок: в сервисе — миграцией impl/
+		if _, err := db.Exec(ctx, filert.Schema+filert.ChecksSchema+"GRANT SELECT, INSERT, UPDATE ON file_uploads, file_checks TO lab_app;"); err != nil { // учёт загрузок: в сервисе — миграцией impl/
 			t.Fatal(err)
 		}
 		if _, err := db.Exec(ctx, grantTestRole); err != nil {

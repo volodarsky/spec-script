@@ -1,8 +1,8 @@
 // Внешние хранилища сервиса — раздел resources в profile.yaml. Модель о них не знает: имя и требования — в профиле, адреса и ключи —
 // только в переменных окружения. Раздел строгий: незнакомый ключ — ошибка, иначе опечатка в retention тихо оставит файлы без защиты.
-export type Resource = { name: string; go: string; envPrefix: string; required: boolean; retention: boolean };
+export type Resource = { name: string; go: string; envPrefix: string; required: boolean; retention: boolean; deferred: boolean };   // deferred — check: deferred: команда ждёт проверки файла
 
-const KEYS = ['kind', 'provider', 'required', 'retention', 'envPrefix'];
+const KEYS = ['kind', 'provider', 'required', 'retention', 'check', 'envPrefix'];
 const ENV = /^[A-Z][A-Z0-9_]*$/;
 // переменные s3rt.FromEnv
 const VARS = ['ENDPOINT', 'PUBLIC_ENDPOINT', 'REGION', 'BUCKET', 'PATH_STYLE', 'INSECURE', 'ACCESS_KEY', 'SECRET_KEY'];
@@ -27,6 +27,7 @@ export function readResources(p: any): { list: Resource[]; problems: string[] } 
     if (raw.kind !== 'objectStorage') problems.push(`${at}.kind — нужно objectStorage, другого вида пока нет`);
     if (raw.provider !== 's3') problems.push(`${at}.provider — нужно s3 (AWS S3, MinIO), другого поставщика пока нет`);
     for (const k of ['required', 'retention']) if (raw[k] !== undefined && typeof raw[k] !== 'boolean') problems.push(`${at}.${k} — true или false`);
+    if (raw.check !== undefined && raw.check !== 'deferred') problems.push(`${at}.check — deferred: команда выполнится, когда файл проверят; без ключа — сразу`);
     const envPrefix = raw.envPrefix ?? `${prefix}_${snake(name)}`, go = name[0].toUpperCase() + name.slice(1);
     if (typeof envPrefix !== 'string' || !ENV.test(envPrefix)) problems.push(`${at}.envPrefix — латиница в верхнем регистре, цифры, _ (например VET_DOCUMENTS)`);
     if (METHODS.includes(go)) problems.push(`${at} — имя занято методом app.Resources, возьмите другое`);
@@ -35,7 +36,7 @@ export function readResources(p: any): { list: Resource[]; problems: string[] } 
     const clash = VARS.map(v => `${envPrefix}_${v}`).find(v => vars.has(v));
     if (clash) { problems.push(`${at}.envPrefix — переменную ${clash} уже читает ${vars.get(clash)}`); continue; }
     for (const v of VARS) vars.set(`${envPrefix}_${v}`, `resources.${name}`);
-    list.push({ name, go, envPrefix, required: raw.required !== false, retention: raw.retention === true });
+    list.push({ name, go, envPrefix, required: raw.required !== false, retention: raw.retention === true, deferred: raw.check === 'deferred' });
   }
   if (list.length && (p.storage?.kind !== 'postgres' || p.api?.kind !== 'http' || p.project?.app === false))
     problems.push('resources — хранилища подключает go/app: нужны storage.kind: postgres, api.kind: http и нет project.app: false; в своей точке запуска — s3rt.FromEnv');

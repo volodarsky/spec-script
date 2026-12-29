@@ -55,6 +55,11 @@ export function filePlan(ir: Ir, profile: any): FilePlan | undefined {
   return { resources, aggregates, opens };
 }
 
+/** Отложена ли команда с файлом до его проверки (resources.<имя>.check: deferred). */
+export const deferredFile = (profile: any, resource: string): boolean => readResources(profile).list.some(r => r.name === resource && r.deferred);
+/** Загрузки, которые ждут проверки: их видит только приложивший. */
+export const UPLOADS_PATH = '/uploads';
+
 /** Ошибки профиля против модели: команда и что не так. */
 export function fileProblems(ir: Ir, profile: any): { aggregate: string; command: string; message: string }[] {
   const names = readResources(profile).list.map(r => r.name);

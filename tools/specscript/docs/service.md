@@ -69,6 +69,7 @@ app.Options{
 resources:
   documents: { kind: objectStorage, provider: s3, retention: true }   # retention: корзина должна уметь защищать от удаления
   previews:  { kind: objectStorage, provider: s3, required: false }   # по умолчанию required: true
+  scans:     { kind: objectStorage, provider: s3, check: deferred }   # команда ждёт проверки файла
 ```
 
 ```go
@@ -90,6 +91,7 @@ app.Options{
 | недоступно при запуске; корзины нет, она без версий или без защиты | не стартует | предупреждение в журнале; вернётся — заработает без перезапуска |
 | пропало во время работы | его маршруты — 503 `Unavailable`, остальные работают | то же |
 
+- **`check: deferred`** (с 1.105.0) — команды с файлом этого хранилища выполняются после его проверки: [storage.md](storage.md#отложенная-проверка-файла).
 - **Готовность.** `r.Ready(ctx)` проверяет обязательные хранилища, `r.Problems(ctx)` — все, поимённо; в хранилищах они ничего не меняют.
   Маршрут готовности — ваш: `ready := specrt.CheckEvery(10*time.Second, r.Ready)`, чтобы частый опрос не шёл в S3 каждый раз.
   В проверку живости (liveness) хранилище не включайте: перезапуск его не вернёт.

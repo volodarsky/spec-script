@@ -136,6 +136,9 @@ test('evolve: предел, виды и кто открывает — часть
   const stored = (resource?: string) => ({ paths: { '/d': { post: { 'x-file': { maxSize: 1, types: [], resource } } } } });
   assert.match(planApi(stored('docs'), stored('scans')).breaking.join(), /хранилище docs → scans: прежние файлы остались в docs/);
   assert.deepEqual(planApi(stored(), stored('scans')), { breaking: [], compatible: [] });   // снимок до 1.98: хранилище не записано
+  const held = (deferred?: true) => ({ paths: { '/d': { post: { 'x-file': { maxSize: 1, types: [], deferred } } } } });
+  assert.match(planApi(held(), held(true)).breaking.join(), /команда ждёт проверки файла: ответ бывает 202/);
+  assert.match(planApi(held(true), held()).breaking.join(), /больше не ждёт проверки/);
   assert.match(planApi(api(0, [], [], true), old).breaking.join(), /теперь приходит вместе с запросом/);
 });
 

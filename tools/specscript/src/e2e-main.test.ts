@@ -13,6 +13,7 @@ const MAIN = `package main
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -33,7 +34,10 @@ func main() {
 	opt := app.Options{
 		Resources: app.Resources{Documents: &filert.Mem{}}, // обязательное хранилище — в памяти
 		ActorRoutes: impl.Routes, Policy: specrt.AllowAll,
-		Files: func(up *filert.Uploads) { up.Spaces["documents"].Keep = time.Hour },
+		Files: func(up *filert.Uploads) { 
+			up.Spaces["documents"].Keep = time.Hour
+			up.Spaces["previews"].Scan = func(context.Context, filert.Upload, io.Reader) (filert.Verdict, error) { return filert.Clean(), nil }
+		},
 		Setup: func(_ context.Context, db *pgxpool.Pool, _ *domain.Service) error { pool = db; return nil },
 		Wrap: func(next http.Handler) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

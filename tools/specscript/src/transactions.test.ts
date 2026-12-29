@@ -129,7 +129,10 @@ test('lab и ветклиника: встречные записи одного 
   assert.deepEqual(lab.stale.map(s => [s.commands[0], s.mutual]), [['Case.Close', true], ['Period.RenamePeriod', true]]);
   assert.match(transactionsText(lab)[1], /могут решить по устаревшему — 0/);
   // запись на приём держит филиал (@hold): закрыть его в это время нельзя
-  assert.deepEqual([vet.stale, vet.crossed], [[], []]);
+  // склад: остаток читают по партиям, но очередь держит сам препарат — все такие пары запирают общую запись; гонки — go/impl/stock_test.go
+  assert.deepEqual(vet.stale.filter(s => !s.common.length).map(s => s.commands), [['Clinic.ReceiveDrug', 'Clinic.ReceiveDrug']]);
+  // списание партии держит препарат, выдача идёт от препарата к партии: Postgres обрывает одну, она повторяется
+  assert.deepEqual(vet.crossed.map(c => c.commands), [['DrugBatch.WriteOffBatch', 'DrugStock.TakeDrug'], ['DrugBatch.WriteOffBatch', 'Visit.GiveDrug']]);
   assert.match(transactionsText(lab).join('\n'), /Deal\.CreateDeal дважды\n {2}запирает Pool \(a\) → Pool \(b\): вторая может назвать те же записи наоборот/);
 });
 

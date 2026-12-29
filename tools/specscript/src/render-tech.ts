@@ -9,6 +9,7 @@ import { loadIR, loadScenarios } from './lib.ts';
 import { BUILTIN_ERROR_STATUS } from './builtin-errors.ts';
 import { buildRel, loadProfile, sqlDirOf, keyOf, refSqlType, type Column, type Table, goPath } from './rel.ts';
 import { httpEnabled, httpRoutes } from './http.ts';
+import { UPLOADS_PATH } from './files.ts';
 import { checkName, fkName, indexName, sqlType, uniqueName } from './ddl.ts';
 import { chapterKey } from './reading/book.ts';
 import { erEdges, erTables, MARK_ER } from './reading/model-views.ts';
@@ -190,6 +191,7 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
     const own = Object.entries(routes.bases).find(([, b]) => p === `${b}/{id}/files/{file}`)?.[0];
     if (own && m === 'get') return { agg: own, label: `Файл: ${L(own, own)}`, link: `model.md#${own.toLowerCase()}`, roles: o.paths[p][m]['x-file']?.roles };
     if (o.paths[p][m]['x-notifications']) return { label: 'Уведомления участника', link: 'model.md#уведомления', roles: ir.actors.filter((x: string) => x !== 'System') };
+    if (p === UPLOADS_PATH || p === `${UPLOADS_PATH}/{id}`) return { label: o.paths[p][m].summary, roles: [...new Set(routes.files.flatMap(r => ir.aggregates[r.agg].commands[r.cmd].actors as string[]))] };
     return { label: o.paths[p][m].summary ?? '' };
   };
   const who = (op: any, w?: { roles?: string[] }) => {

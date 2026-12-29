@@ -89,7 +89,10 @@ type Store struct {
 	idle   func() // закрыть свободные соединения; nil — транспорт чужой
 }
 
-var _ filert.Store = (*Store)(nil)
+var (
+	_ filert.Store  = (*Store)(nil)
+	_ filert.Lister = (*Store)(nil)
+)
 
 // New готовит клиента; в сеть не ходит (проверка корзины — Check).
 func New(c Config) (*Store, error) {
@@ -211,6 +214,21 @@ func (s *Store) Stat(ctx context.Context, key, version string) (filert.Object, e
 		return filert.Object{}, fmt.Errorf("s3: %s: %w", key, wrap(err))
 	}
 	return object(key, info), nil
+}
+
+// List — ключи корзины по возрастанию после after; спрятанные удалением без версии сюда не входят. Нужно право s3:ListBucket.
+func (s *Store) List(ctx context.Context, after string, limit int) (out []string, err error) {
+	ctx, cancel := context.WithCancel(ctx) // остановить перечисление на limit
+	defer cancel()
+	for info := range s.client.ListObjects(ctx, s.c.Bucket, minio.ListObjectsOptions{Recursive: true, StartAfter: after, MaxKeys: min(limit, 1000)}) {
+		if info.Err != nil {
+			return nil, fmt.Errorf("s3: перечислить файлы: %w", wrap(info.Err))
+		}
+		if out = append(out, info.Key); len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
 }
 
 // markKey — метка загрузки (filert.Content.Mark) в сведениях о файле: x-amz-meta-specscript-upload.

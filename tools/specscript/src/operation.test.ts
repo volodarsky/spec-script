@@ -56,7 +56,7 @@ test('каждый отказ уникальности из сценариев �
       }
     }
   }
-  assert.deepEqual(seen.sort(), ['ChipTaken', 'DuplicateCase', 'PhoneTaken', 'ReviewExists', 'SlotTaken']);
+  assert.deepEqual(seen.sort(), ['BatchAlreadyReceived', 'ChipTaken', 'DuplicateCase', 'PhoneTaken', 'ReviewExists', 'SlotTaken']);
 });
 
 test('explain и impact: одни и те же отказы; у поля — без списка чтений', () => {

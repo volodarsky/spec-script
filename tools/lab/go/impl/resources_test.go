@@ -59,6 +59,12 @@ func config(t *testing.T, vars map[string]string) app.Config {
 }
 
 // start поднимает сервис с маршрутом на каждое хранилище и ждёт ответа HTTP.
+// keep — чего требует профиль: documents — со сроком хранения, previews — с отложенной проверкой; здесь годен любой файл.
+func keep(up *filert.Uploads) {
+	up.Spaces["documents"].Keep = time.Hour
+	up.Spaces["previews"].Scan = func(context.Context, filert.Upload, io.Reader) (filert.Verdict, error) { return filert.Clean(), nil }
+}
+
 func start(t *testing.T, cfg app.Config, opt app.Options) service {
 	t.Helper()
 	var res app.Resources
@@ -84,7 +90,7 @@ func start(t *testing.T, cfg app.Config, opt app.Options) service {
 		opt.ActorRoutes = impl.Routes
 	}
 	if opt.Files == nil {
-		opt.Files = func(up *filert.Uploads) { up.Spaces["documents"].Keep = time.Hour } // documents — со сроком хранения
+		opt.Files = keep
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	done, log := make(chan error, 1), &bytes.Buffer{}

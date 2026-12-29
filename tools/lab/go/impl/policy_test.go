@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"specdev/lab/app"
@@ -162,7 +161,6 @@ func TestPolicyOnlyNarrows(t *testing.T) {
 }
 
 func TestPolicyRequired(t *testing.T) {
-	keep := func(up *filert.Uploads) { up.Spaces["documents"].Keep = time.Hour }
 	err := app.Run(t.Context(), slog.New(slog.DiscardHandler), config(t, nil), impl.Effects(), app.Options{Resources: memory, Files: keep, ActorRoutes: impl.Routes})
 	if err == nil || !strings.Contains(fmt.Sprint(err), "Options.Policy") {
 		t.Fatal("без источника запретов сервис не должен запускаться:", err)

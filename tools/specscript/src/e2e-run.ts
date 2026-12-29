@@ -1,7 +1,7 @@
 // Исполнение сценария через сеть и сравнение с ожиданиями. Ожидания — из сценария (then), наблюдения — из ответа сервера,
 // повторного чтения через API, базы и outbox; сверка с моделью целиком ловит и то, чего в then не написали.
 import { fileBytes, fileForm, FILE_REFUSALS, FILE_STATUS, withoutFile } from './e2e-files.ts';
-import { filePlan } from './files.ts';
+import { deferredFile, filePlan } from './files.ts';
 import { rulesWire } from './calc.ts';
 import { parseJsonExact, wireOf } from './bigint.ts';
 import { allowedEnabled, allowedPlan, countPath, httpRoutes, queryString, routeOf, viewRouteOf, type Routes } from './http.ts';
@@ -135,11 +135,13 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     const denied: E2EScenario = { ...x, ...(x.flow && { flow: { ...x.flow, rules } }), steps: [{ ...x.steps[0], sc: { ...sc, rules } as typeof sc }, ...x.steps.slice(1)] };
     try { return !!difference(view(x), view(denied)); } catch { return true; }
   });
+  const fileResource = (command: string): string => (ir.aggregates[ownerOf(ir, command)!].commands[command] as any).file.resource;
   function unsuitable(x: E2EScenario): string | undefined {
     if (Object.keys((x.flow ?? x.steps[0].sc as any).rules ?? {}).length) return 'внешние правила заданы в сценарии, штатный сервер спрашивает настоящие';
     if (asks(x)) return 'итог зависит от ответа внешнего правила, штатный сервер спрашивает настоящее';
     const by = env.control;
     if (!x.steps.every(s => s.net || by && s.timer)) return 'часть шагов не вызывается по HTTP';
+    if (x.steps.some(s => s.file && deferredFile(profile, fileResource(s.sc.when!.command)))) return 'команда ждёт проверки файла (check: deferred): своим сервером её проверяет --http, а ожидание — тесты проекта';
     if (by) { const uuid = !by.ids && created(x).some(c => idKind(ir, c.type, profile) !== 'number'); return uuid ? RANDOM_IDS : undefined; }
     if (x.steps.some(s => s.file)) return 'штатному серверу для файлов нужно своё хранилище';
     const t = Object.keys((x.flow ?? x.steps[0].sc).given).find(g => timed.has(g));

@@ -67,8 +67,8 @@ export function machine(g: StatusGraph, prefix: string, state: (s: string) => st
   const key = new Map(nodes.map(n => [n.s, n.key]));
   const labels = arcs.map(a => {
     const full = a.labels.join(' · ');
-    const words = wrap((a.from === a.to ? '↺ ' : '') + full, 18);
-    const lines = words.length > 3 ? [...wrap(a.labels[0], 18).slice(0, 2), a.labels.length > 1 ? 'ещё ' + (a.labels.length - 1) : '…'] : words;
+    const loop = a.from === a.to ? '↺ ' : '', words = wrap(loop + full, 18);
+    const lines = words.length > 3 ? [...wrap(loop + a.labels[0], 18).slice(0, 2), a.labels.length > 1 ? 'ещё ' + (a.labels.length - 1) : '…'] : words;
     // доля подтверждённых вариантов стрелки: числитель — карточки с примером, знаменатель — все карточки стрелки
     const done = covered ? a.targets.filter(covered).length : undefined;
     const share = done === undefined ? undefined : `подтверждено ${done} из ${a.targets.length}`;

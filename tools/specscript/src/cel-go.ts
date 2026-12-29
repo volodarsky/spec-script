@@ -489,6 +489,8 @@ export function createCelGo(ir: any, pascal: (s: string) => string) {
         // ветка — тоже условие того же типа: его условия — подряд в этой же функции (a ? … : b ? … : c)
         const head = `func() ${goOf(n.type)} { `, tail = ' }()';
         const body = (x: TNode) => { const code = branch(x); return x.op === '?:' && code.startsWith(head) ? code.slice(head.length, -tail.length) : `return ${code}`; };
+        // «значение или пусто»: сначала выход — значение без лишнего уровня вложенности
+        if (branch(c[2]) === 'nil') return out(`${head}if !(${p(c[0]).code}) { return nil }; ${body(c[1])}${tail}`);
         return out(`${head}if ${p(c[0]).code} { ${body(c[1])} }; ${body(c[2])}${tail}`);
       }
       case 'list': {

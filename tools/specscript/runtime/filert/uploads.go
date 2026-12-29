@@ -116,12 +116,19 @@ type Uploads struct {
 	OnErr func(error)   // ошибки Run; по умолчанию — молча
 	// Spaces — хранилища по именам, если их несколько: у каждого свой срок. Store и Keep тогда пусты. Таблица учёта общая, ключ операции — тоже.
 	Spaces map[string]*Space
+	// Scan — отложенная проверка файлов (AttachLater); nil — команда выполняется сразу. Wait — сколько ждать ответа, по умолчанию сутки.
+	Scan Scan
+	Wait time.Duration
+	// Commands — как собрать отложенную команду, по имени «Агрегат.Команда»; заполняют сгенерированные маршруты.
+	Commands map[string]func(Held) (Attach, error)
 }
 
 // Space — одно из хранилищ Uploads.
 type Space struct {
 	Store Store
 	Keep  time.Duration // защита от удаления после привязки; 0 — не нужна
+	Scan  Scan          // отложенная проверка; nil — команда выполняется сразу
+	Wait  time.Duration // сколько ждать ответа проверки; по умолчанию сутки
 }
 
 // names — имена хранилищ; одно, без имени — [""].
@@ -363,11 +370,14 @@ func (s *Uploads) Of(ctx context.Context, ref, id string) (Upload, error) {
 
 // Check — есть ли таблица учёта и та ли она: без неё сервис с файлами не запускают.
 func (s *Uploads) Check(ctx context.Context) error {
-	if len(s.Spaces) > 0 && (s.Store != nil || s.Keep != 0) {
-		return fmt.Errorf("хранилищ несколько (%s): Store и Keep — у каждого своё, Uploads.Spaces", strings.Join(s.names(), ", "))
+	if len(s.Spaces) > 0 && (s.Store != nil || s.Keep != 0 || s.Scan != nil) {
+		return fmt.Errorf("хранилищ несколько (%s): Store, Keep и Scan — у каждого своё, Uploads.Spaces", strings.Join(s.names(), ", "))
 	}
 	if _, err := s.DB.Exec(ctx, "SELECT "+s.cols()+" FROM file_uploads LIMIT 0"); err != nil {
 		return fmt.Errorf("таблица file_uploads: нужна миграция с текстом filert.Schema (specscript evolve --impl <имя>), и после обновления SpecScript — новая: %w", err)
+	}
+	if err := s.checkSchema(ctx); err != nil {
+		return err
 	}
 	if len(s.Spaces) == 0 {
 		return s.checkOne(ctx)
@@ -516,8 +526,12 @@ func (s *Uploads) remove(ctx context.Context, store Store, u Upload) error {
 
 // Run — фоновая задача (app.Options.Background): Sweep, пока есть работа, затем пауза every.
 func (s *Uploads) Run(ctx context.Context, every time.Duration) error {
+	return s.loop(ctx, every, s.Sweep)
+}
+
+func (s *Uploads) loop(ctx context.Context, every time.Duration, step func(context.Context) (bool, error)) error {
 	for {
-		more, err := s.Sweep(ctx)
+		more, err := step(ctx)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -540,6 +554,8 @@ func (s *Uploads) Run(ctx context.Context, every time.Duration) error {
 type Backlog struct {
 	Waiting, Stuck, Orphans int
 	Oldest                  time.Duration
+	// Checking — сколько файлов ждут отложенной проверки или своей команды; CheckStuck — из них брошено: попытки кончились.
+	Checking, CheckStuck int
 }
 
 func (s *Uploads) Backlog(ctx context.Context) (all Backlog, err error) {
@@ -550,7 +566,10 @@ func (s *Uploads) Backlog(ctx context.Context) (all Backlog, err error) {
 		}
 		all.Waiting, all.Stuck, all.Orphans, all.Oldest = all.Waiting+b.Waiting, all.Stuck+b.Stuck, all.Orphans+b.Orphans, max(all.Oldest, b.Oldest)
 	}
-	return all, nil
+	if s.Deferred() {
+		err = s.DB.QueryRow(ctx, "SELECT count(*), count(*) FILTER (WHERE attempts >= $1 AND next_at <= now()) FROM file_checks WHERE state IN ('waiting', 'passed')", or(s.Tries, 10)).Scan(&all.Checking, &all.CheckStuck)
+	}
+	return all, err
 }
 
 func (s *Uploads) backlog(ctx context.Context, name string) (b Backlog, err error) {
@@ -567,8 +586,14 @@ WHERE due OR state = 'orphan' OR (state = 'protected' AND released_at IS NOT NUL
 	return b, err
 }
 
-// Resume возвращает брошенную загрузку в работу: Sweep возьмётся за неё сразу.
+// Resume возвращает брошенную загрузку в работу: Sweep или CheckNext возьмётся за неё сразу.
 func (s *Uploads) Resume(ctx context.Context, id string) error {
+	if s.Deferred() {
+		tag, err := s.DB.Exec(ctx, "UPDATE file_checks SET attempts = 0, next_at = now() WHERE upload_id = $1 AND state IN ('waiting', 'passed')", id)
+		if err != nil || tag.RowsAffected() > 0 {
+			return err
+		}
+	}
 	tag, err := s.DB.Exec(ctx, `UPDATE file_uploads SET attempts = 0, next_at = now(), state = CASE WHEN state = 'orphan' THEN 'removing' ELSE state END
 WHERE id = $1 AND state IN ('bound', 'removing', 'orphan')`, id)
 	if err == nil && tag.RowsAffected() == 0 {

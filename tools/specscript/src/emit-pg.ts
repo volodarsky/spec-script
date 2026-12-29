@@ -37,7 +37,8 @@ const rel = buildRel(ir, profile);
 // очистка — после проверки профиля: при ошибке прежний go/pg/ остаётся
 if (existsSync(DIR)) for (const f of readdirSync(DIR)) if (f.startsWith('zz_')) rmSync(`${DIR}/${f}`);
 useRel(rel);
-const FILES = filePlan(ir, profile)?.aggregates ?? [];   // записи с файлами: убранный файл отвязывается в той же транзакции
+const PLAN = filePlan(ir, profile), LATER = !!PLAN?.resources.some(r => r.deferred);   // LATER — есть отложенная проверка файлов
+const FILES = PLAN?.aggregates ?? [];   // записи с файлами: убранный файл отвязывается в той же транзакции
 const V = versionColumn();   // колонка версии строки (storage.versionColumn)
 const TOUCH = rel.audit ? ', updated_at = now()' : '';   // storage.audit: изменение строки — в той же транзакции
 writeFileSync('out/model.rel.json', JSON.stringify({ _comment: 'Сгенерировано из out/model.ir.json + profile.yaml. Не редактировать.', ...rel }, null, 2) + '\n');
@@ -1055,7 +1056,7 @@ fx += `// ForTest пересоздаёт схему при первом подк
   `\t\tif _, err := db.Exec(ctx, "DROP SCHEMA ${rel.schema ?? 'public'} CASCADE; CREATE SCHEMA ${rel.schema ?? 'public'};\\n"+Schema); err != nil {\n` +
   `\t\t\tt.Fatal(err)\n` +
   `\t\t}\n` +
-  (FILES.length ? `\t\tif _, err := db.Exec(ctx, filert.Schema${rel.appRole ? `+"GRANT SELECT, INSERT, UPDATE ON file_uploads TO ${rel.appRole};"` : ''}); err != nil { // учёт загрузок: в сервисе — миграцией impl/\n\t\t\tt.Fatal(err)\n\t\t}\n` : '') +
+  (FILES.length ? `\t\tif _, err := db.Exec(ctx, filert.Schema${LATER ? '+filert.ChecksSchema' : ''}${rel.appRole ? `+"GRANT SELECT, INSERT, UPDATE ON file_uploads${LATER ? ', file_checks' : ''} TO ${rel.appRole};"` : ''}); err != nil { // учёт загрузок: в сервисе — миграцией impl/\n\t\t\tt.Fatal(err)\n\t\t}\n` : '') +
   (rel.appRole ? `\t\tif _, err := db.Exec(ctx, grantTestRole); err != nil {\n\t\t\tt.Fatal(err)\n\t\t}\n` : '') +
   `\t\tpools[url] = db\n` +
   `\t}\n`;

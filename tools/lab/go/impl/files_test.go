@@ -33,6 +33,7 @@ type papers struct {
 	up    *filert.Uploads
 	mu    sync.Mutex // seen: запросы бывают одновременными
 	seen  []string   // что дошло до FileCheck
+	match string     // If-Match следующего запроса (sendIf)
 }
 
 type reply struct {
@@ -40,6 +41,7 @@ type reply struct {
 	body string
 	http.Header
 	ID, Title, Error, Reason string
+	State, Note, Record      string // файл на проверке (UploadView)
 	Original                 struct{ FileID, FileName, ContentType string }
 	Preview                  *struct{ FileID, ContentType string }
 	Copies                   []struct{ FileID string }
@@ -49,7 +51,20 @@ func newPapers(t *testing.T) *papers {
 	p := &papers{t: t, store: &filert.Mem{}, pics: &filert.Mem{}}
 	p.service = start(t, config(t, nil), app.Options{
 		Resources: app.Resources{Documents: p.store, Previews: p.pics},
-		Files:     func(up *filert.Uploads) { up.Spaces["documents"].Keep = time.Hour; p.up = up },
+		Files: func(up *filert.Uploads) {
+			keep(up)
+			up.Spaces["previews"].Scan = func(_ context.Context, _ filert.Upload, f io.Reader) (filert.Verdict, error) {
+				data, err := io.ReadAll(f)
+				switch text := string(data); {
+				case strings.Contains(text, "плохая"):
+					return filert.Bad("не картинка документа"), err
+				case strings.Contains(text, "позже"):
+					return filert.Later(), err
+				}
+				return filert.Clean(), err
+			}
+			p.up = up
+		},
 		FileCheck: func(_ context.Context, command string, f io.ReadSeeker) error {
 			data, err := io.ReadAll(f)
 			if strings.Contains(string(data), "вирус") {
@@ -77,6 +92,12 @@ func (p *papers) send(path, who, key, input, name, data string) (a reply) {
 	return p.do("POST", path, who, key, m.FormDataContentType(), &b)
 }
 
+func (p *papers) sendIf(path, key, version, data string) reply {
+	p.match = version
+	defer func() { p.match = "" }()
+	return p.send(path, "7", key, "", "1.png", data)
+}
+
 func (p *papers) do(method, path, who, key, kind string, body io.Reader) (a reply) {
 	p.t.Helper()
 	r, err := http.NewRequest(method, p.url+path, body)
@@ -88,6 +109,9 @@ func (p *papers) do(method, path, who, key, kind string, body io.Reader) (a repl
 	r.Header.Set("Content-Type", kind)
 	if key != "" {
 		r.Header.Set("Idempotency-Key", key)
+	}
+	if p.match != "" {
+		r.Header.Set("If-Match", p.match)
 	}
 	resp, err := http.DefaultClient.Do(r)
 	if err != nil {
@@ -238,20 +262,51 @@ func TestPaperReplace(t *testing.T) {
 }
 
 // Картинка — в другом хранилище, без срока: сервис кладёт и выдаёт её оттуда, а заменённую удаляет сразу. Документа это не касается.
+// checked отправляет картинку и ждёт, чем кончится её проверка.
+func (p *papers) checked(path, key, data string) (a reply) {
+	p.t.Helper()
+	a = p.send(path, "7", key, "", "1.png", data)
+	if a.code != 202 || a.State != filert.Waiting || a.Get("Location") != "/uploads/"+a.ID {
+		p.t.Fatal("файл на проверку:", a.code, a.body)
+	}
+	return p.outcome(a.ID)
+}
+
+func (p *papers) outcome(id string) (a reply) {
+	p.t.Helper()
+	for range 200 {
+		if _, err := p.up.CheckNext(p.t.Context()); err != nil {
+			p.t.Fatal(err)
+		}
+		if a = p.do("GET", "/uploads/"+id, "7", "", "", nil); a.code != 200 || a.State != filert.Waiting && a.State != filert.Passed {
+			return a
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	p.t.Fatal("проверка не кончилась:", a.body)
+	return a
+}
+
+// Картинка — в другом хранилище, с отложенной проверкой: до её конца запись прежняя.
 func TestPaperPreview(t *testing.T) {
 	p := newPapers(t)
 	defer func() { _ = p.stop() }()
 	const png = "\x89PNG\r\n\x1a\nкартинка"
 	a := p.send("/papers", "7", "", `{"title":"договор"}`, "1.pdf", contract)
-	path := "/papers/" + a.ID + "/set-preview"
+	at := "/papers/" + a.ID
+	path := at + "/set-preview"
+	read := func() reply { t.Helper(); return p.do("GET", at, "7", "", "", nil) }
 	if b := p.send(path, "7", "", "", "1.pdf", contract); b.code != 415 || b.Error != "FileTypeNotAllowed" {
 		t.Error("документ вместо картинки:", b.code, b.body)
 	}
-	first := p.send(path, "7", "k1", "", "1.png", png)
+	if b := p.checked(path, "k1", png); b.State != filert.Applied || b.Record != a.ID {
+		t.Fatal(b.body)
+	}
+	first := p.send(path, "7", "k1", "", "1.png", png) // повтор выполненного — как у обычной команды
 	if first.code != 200 || first.Preview == nil || first.Preview.ContentType != "image/png" {
 		t.Fatal(first.code, first.body)
 	}
-	if b := p.send("/papers/"+a.ID+"/replace-original", "7", "k1", "", "1.png", png); b.code == 200 {
+	if b := p.send(at+"/replace-original", "7", "k1", "", "1.png", png); b.code == 200 {
 		t.Error("тот же ключ у другой команды:", b.body)
 	}
 	pics := func(what string, want int) {
@@ -261,16 +316,75 @@ func TestPaperPreview(t *testing.T) {
 		}
 	}
 	for id, want := range map[string]string{first.Preview.FileID: png, a.Original.FileID: contract} {
-		if b := p.do("GET", "/papers/"+a.ID+"/files/"+id, "7", "", "", nil); b.code != 200 || b.body != want {
+		if b := p.do("GET", at+"/files/"+id, "7", "", "", nil); b.code != 200 || b.body != want {
 			t.Error("выдача:", b.code, b.body)
 		}
 	}
-	if b := p.send(path, "7", "k2", "", "2.png", png+"2"); b.code != 200 {
+
+	// отклонённая замена прежнюю картинку не трогает
+	if b := p.checked(path, "bad", png+"плохая"); b.State != filert.Rejected || b.Note != "не картинка документа" {
+		t.Error("негодная:", b.body)
+	}
+	if b := read(); b.Preview == nil || b.Preview.FileID != first.Preview.FileID {
+		t.Error("отклонённая картинка попала в запись:", b.body)
+	}
+
+	// ждёт внешнего ответа: видит только приложивший, файл не открывается никому
+	later := p.send(path, "7", "later", "", "2.png", png+"позже")
+	for _, x := range []struct {
+		what, url, who string
+		code           int
+		has            bool
+	}{
+		{"приложивший", "/uploads", "7", 200, true}, {"другой", "/uploads", "8", 200, false},
+		{"приложивший по номеру", "/uploads/" + later.ID, "7", 200, true}, {"другой по номеру", "/uploads/" + later.ID, "8", 404, false},
+		{"содержимое", at + "/files/" + later.ID, "7", 404, false},
+	} {
+		if b := p.do("GET", x.url, x.who, "", "", nil); b.code != x.code || strings.Contains(b.body, later.ID) != x.has {
+			t.Errorf("%s: %d %s", x.what, b.code, b.body)
+		}
+	}
+	u, err := p.up.Get(t.Context(), later.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// If-Match относится ко времени выполнения: запись успели изменить — команда отказывает
+	stale := p.sendIf(path, "stale", `"`+strings.Trim(read().Get("ETag"), `"`)+`"`, png+"позже3")
+	if err := p.up.Decide(t.Context(), later.ID, u.Version, filert.Clean()); err != nil {
+		t.Fatal(err)
+	}
+	if b := p.outcome(later.ID); b.State != filert.Applied {
+		t.Fatal(b.body)
+	}
+	if u, err = p.up.Get(t.Context(), stale.ID); err != nil {
+		t.Fatal(stale.code, stale.body, err)
+	}
+	if err := p.up.Decide(t.Context(), stale.ID, u.Version, filert.Clean()); err != nil {
+		t.Fatal(err)
+	}
+	if b := p.outcome(stale.ID); b.State != filert.Refused || b.Note != "Conflict" && b.Note != "PreconditionFailed" {
+		t.Error("запись изменилась за время проверки:", b.body)
+	}
+	if b := read(); b.Preview == nil || b.Preview.FileID != later.ID {
+		t.Error("в записи не та картинка:", b.body)
+	}
+
+	// запись подписали, пока шла проверка: правила модели — на момент выполнения
+	last := p.send(path, "7", "last", "", "4.png", png+"позже4")
+	if b := p.do("POST", at+"/sign", "7", "", "application/json", strings.NewReader("{}")); b.code != 200 {
 		t.Fatal(b.code, b.body)
 	}
-	pics("до уборки", 2)
+	if u, err = p.up.Get(t.Context(), last.ID); err != nil {
+		t.Fatal(last.code, last.body, err)
+	}
+	if err := p.up.Decide(t.Context(), last.ID, u.Version, filert.Clean()); err != nil {
+		t.Fatal(err)
+	}
+	if b := p.outcome(last.ID); b.State != filert.Refused || b.Note != "PaperSigned" {
+		t.Error("подписанный документ:", b.body)
+	}
 	p.sweep()
-	pics("заменённая ушла сразу", 1)
+	pics("лишние ушли", 1)
 	p.stored("документ на месте", 1)
 }
 

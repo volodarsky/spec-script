@@ -28,6 +28,8 @@ type Attach struct {
 	// Run выполняет команду с файлом u; within обязана вызвать её транзакция, передав id записи. Вызывается дважды: сначала проба — within
 	// вернёт ошибку, и транзакция откатится, — затем по-настоящему. Обращаться наружу внутри команды поэтому нельзя.
 	Run func(ctx context.Context, u Upload, within func(ctx context.Context, tx pgx.Tx, id string) error) error
+
+	held *Held // AttachLater: команду отложить до проверки файла
 }
 
 var errTrial = errors.New("проба: команда откатывается")
@@ -68,6 +70,15 @@ func (s *Uploads) Attach(w http.ResponseWriter, r *http.Request, a Attach) (stri
 	}
 	in := Accept{Resource: a.Resource, Op: op, Owner: a.Owner, Purpose: a.Purpose, Max: a.Max, Types: a.Types, Writer: w}
 	repeat := was.Ref != "" // операция выполнена: осталось сверить файл и параметры, правила она уже прошла
+	known := false          // или уже ждёт проверки файла (в том числе отклонена)
+	if a.held != nil && was.ID != "" {
+		_, err := s.Pending(r.Context(), a.Owner, was.ID)
+		if err != nil && !errors.Is(err, ErrNoUpload) {
+			return "", err
+		}
+		known = err == nil
+		repeat = repeat || known
+	}
 	in.Begin = func(input []byte, name string) error {
 		if err := a.Input(input); err != nil || a.Exact || repeat {
 			return err
@@ -84,8 +95,25 @@ func (s *Uploads) Attach(w http.ResponseWriter, r *http.Request, a Attach) (stri
 		}
 	}
 	u, err := s.Receive(r, in)
+	if known && errors.Is(err, ErrExpired) { // файл отклонён, и его уже убирают: ответ — чем кончилось
+		err = nil
+	}
 	if err != nil || u.Ref != "" {
 		return u.Ref, err
+	}
+	if a.held != nil {
+		if a.held.upload = u.ID; !known {
+			if err := s.hold(r.Context(), u, *a.held); err != nil {
+				// такой же запрос пришёл одновременно, и по нему уже решено
+				if x, e := s.Get(r.Context(), u.ID); e == nil && x.Ref != "" {
+					return x.Ref, nil
+				}
+				if _, e := s.Pending(r.Context(), a.Owner, u.ID); e != nil {
+					return "", err
+				}
+			}
+		}
+		return "", errHeld
 	}
 	id := ""
 	_, err = run(u, func(ctx context.Context, tx pgx.Tx, ref string) error {

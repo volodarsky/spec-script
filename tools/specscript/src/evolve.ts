@@ -646,6 +646,7 @@ export function planApi(old: any, cur: any): { breaking: string[]; compatible: s
       // файл (@file): предел и виды — часть договора с клиентом; уменьшили — прежний файл не примут
       const of = op['x-file'], nf = nop['x-file'], at = `${m.toUpperCase()} ${p}: файл`;
       if (m === 'post' && !op['x-impl'] && !of !== !nf) breaking.push(`${at} — ${nf ? 'теперь приходит вместе с запросом (multipart/form-data)' : 'больше не принимается, тело — JSON'}`);
+      if (of && nf && !!of.deferred !== !!nf.deferred) breaking.push(`${at} — ${nf.deferred ? 'команда ждёт проверки файла: ответ бывает 202 без записи' : 'команда больше не ждёт проверки файла: ответа 202 нет'}`);
       if (of?.maxSize && nf?.maxSize) {
         if (nf.maxSize !== of.maxSize) (nf.maxSize < of.maxSize ? breaking : compatible).push(`${at} — предел ${of.maxSize} → ${nf.maxSize} байт`);
         const less = of.types.filter((t: string) => !nf.types.includes(t)), more = nf.types.filter((t: string) => !of.types.includes(t));

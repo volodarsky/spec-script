@@ -61,4 +61,4 @@ handlers:
 # внешние хранилища (go/app): обязательное и необязательное; модель о них не знает
 resources:
   documents: { kind: objectStorage, provider: s3, retention: true }
-  previews: { kind: objectStorage, provider: s3, required: false, envPrefix: LAB_PREVIEW_FILES }
+  previews: { kind: objectStorage, provider: s3, required: false, check: deferred, envPrefix: LAB_PREVIEW_FILES }

@@ -180,6 +180,9 @@ ${files.resources.map(x => `		${JSON.stringify(x.name)}: {Store: r.${x.go}},
 ${files.resources.filter(x => x.retention).map(x => { const at = files.resources.length > 1 ? `Spaces[${JSON.stringify(x.name)}].Keep` : 'Keep'; return `	if files.${at} <= 0 {
 		return fmt.Errorf(${JSON.stringify(`хранилище ${x.name} — со сроком хранения (retention): задайте его в Options.Files, поле ${at}`)})
 	}
+`; }).join('')}${files.resources.filter(x => x.deferred).map(x => { const at = files.resources.length > 1 ? `Spaces[${JSON.stringify(x.name)}].Scan` : 'Scan'; return `	if files.${at} == nil {
+		return fmt.Errorf(${JSON.stringify(`хранилище ${x.name} — с отложенной проверкой (check: deferred): задайте её в Options.Files, поле ${at}`)})
+	}
 `; }).join('')}	if err := files.Check(ctx); err != nil {
 		return err
 	}
@@ -286,6 +289,7 @@ ${res.length ? `			if err := srv.Shutdown(sctx); err != nil {
 `;
 if (timers) g += `		func(ctx context.Context) error { return domain.RunTimers(ctx, svc, cfg.Loc, log) },\n`;
 if (files) g += `		func(ctx context.Context) error { return files.Run(ctx, time.Minute) }, // убирает файлы, не привязанные к записям\n`;
+if (files?.resources.some(x => x.deferred)) g += `		func(ctx context.Context) error { return files.RunChecks(ctx, 2*time.Second) }, // проверяет файлы и выполняет команды, которые этого ждут\n`;
 g += `	}\n`;
 // доставка событий из outbox: в Kafka (events.broker и брокеры заданы), затем — обработчикам impl/ (Subscribers); один Relay
 const subsRelay = `relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: ${q(P.events?.source ?? PROJECT.name)}, OnErr: undelivered}

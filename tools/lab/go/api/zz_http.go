@@ -5,6 +5,7 @@ package api
 import (
 	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -355,6 +356,8 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /papers/{id}/replace-original
 //	POST /papers/{id}/set-preview
 //	GET  /papers/{id}/files/{file}
+//	GET  /uploads
+//	GET  /uploads/{id}
 //	GET  /notifications
 //
 // Делает impl/ (@httpImpl) — обработчик регистрирует проект:
@@ -522,6 +525,44 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /papers/{id}/replace-original", cmdReplaceOriginal(svc, c))
 	mux.HandleFunc("POST /papers/{id}/set-preview", cmdSetPreview(svc, c))
 	mux.HandleFunc("GET /papers/{id}/files/{file}", filePaper(svc, c))
+	if c.files != nil { // команды, которые ждут проверки файла
+		c.files.Commands = map[string]func(filert.Held) (filert.Attach, error){
+			"Paper.SetPreview": func(h filert.Held) (filert.Attach, error) {
+				var actor domain.Actor
+				if err := json.Unmarshal(h.Actor, &actor); err != nil {
+					return filert.Attach{}, err
+				}
+				opts, err := specrt.IfMatch(&http.Request{Header: http.Header{"If-Match": {h.IfMatch}}})
+				return attachSetPreview(svc, c, actor, h.Record, opts), err
+			},
+		}
+	}
+	mux.HandleFunc("GET /uploads", c.limited(func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		xs, err := c.files.PendingOf(r.Context(), string(actor.Role)+":"+actor.ID)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		specrt.WriteJSON(w, http.StatusOK, xs)
+	}))
+	mux.HandleFunc("GET /uploads/{id}", c.limited(func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		x, err := c.files.Pending(r.Context(), string(actor.Role)+":"+actor.ID, r.PathValue("id"))
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		specrt.WriteJSON(w, http.StatusOK, x)
+	}))
 	mux.HandleFunc("GET /notifications", c.limited(listNotifications(svc, c)))
 }
 

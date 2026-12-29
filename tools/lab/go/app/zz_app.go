@@ -160,6 +160,9 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 	if files.Spaces["documents"].Keep <= 0 {
 		return fmt.Errorf("хранилище documents — со сроком хранения (retention): задайте его в Options.Files, поле Spaces[\"documents\"].Keep")
 	}
+	if files.Spaces["previews"].Scan == nil {
+		return fmt.Errorf("хранилище previews — с отложенной проверкой (check: deferred): задайте её в Options.Files, поле Spaces[\"previews\"].Scan")
+	}
 	if err := files.Check(ctx); err != nil {
 		return err
 	}
@@ -206,7 +209,8 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			}
 			return nil
 		},
-		func(ctx context.Context) error { return files.Run(ctx, time.Minute) }, // убирает файлы, не привязанные к записям
+		func(ctx context.Context) error { return files.Run(ctx, time.Minute) },         // убирает файлы, не привязанные к записям
+		func(ctx context.Context) error { return files.RunChecks(ctx, 2*time.Second) }, // проверяет файлы и выполняет команды, которые этого ждут
 	}
 	undelivered := func(err error) { log.Error("события не доставлены, повторю", "err", err) }
 	if opt.KafkaClient != nil || len(cfg.KafkaBrokers) > 0 {

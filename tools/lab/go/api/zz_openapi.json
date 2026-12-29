@@ -18607,7 +18607,8 @@
           "types": [
             "image/png"
           ],
-          "resource": "previews"
+          "resource": "previews",
+          "deferred": true
         },
         "parameters": [
           {
@@ -18692,6 +18693,23 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaperView"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "файл принят и проверяется; команда выполнится, когда его признают годным",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
                 }
               }
             }
@@ -18916,6 +18934,170 @@
           },
           "404": {
             "description": "нет записи, файла или права её видеть",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "хранилище файлов недоступно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads": {
+      "get": {
+        "operationId": "listUploads",
+        "summary": "Свои файлы на проверке",
+        "description": "Кто может: приложивший — только свои, за 30 дней, до 100, от новых к старым. Выполненных среди них нет: их файл уже в записи.",
+        "parameters": [
+          {
+            "name": "X-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Clerk"
+              ]
+            }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "кто именно выполняет команду (actor.id в модели)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "файлы на проверке и отклонённые",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UploadView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "роль не та",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "хранилище файлов недоступно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads/{id}": {
+      "get": {
+        "operationId": "getUpload",
+        "summary": "Файл на проверке",
+        "description": "Кто может: приложивший. Содержимое не отдаётся.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "номер загрузки",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Clerk"
+              ]
+            }
+          },
+          {
+            "name": "X-Actor-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "кто именно выполняет команду (actor.id в модели)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "чем кончилась проверка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "роль не та",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "такой загрузки у участника нет",
             "content": {
               "application/json": {
                 "schema": {
@@ -22745,6 +22927,72 @@
             "items": {
               "$ref": "#/components/schemas/DictChannelView"
             }
+          }
+        }
+      },
+      "UploadView": {
+        "type": "object",
+        "description": "Файл, который ещё не в записи: команда с ним ждёт проверки.",
+        "required": [
+          "id",
+          "state",
+          "note",
+          "command",
+          "record",
+          "fileName",
+          "contentType",
+          "size",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "номер загрузки"
+          },
+          "state": {
+            "type": "string",
+            "description": "waiting и passed — проверяется; applied — команда выполнена; rejected — файл не годен; refused — годен, но команда уже недопустима; expired — ответа проверки не дождались",
+            "enum": [
+              "waiting",
+              "passed",
+              "applied",
+              "rejected",
+              "refused",
+              "expired"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "причина: ответ проверки или код отказа команды; может быть пустой"
+          },
+          "command": {
+            "type": "string",
+            "description": "команда: Агрегат.Команда",
+            "enum": [
+              "Paper.SetPreview"
+            ]
+          },
+          "record": {
+            "type": "string",
+            "description": "id записи; у создающей команды пусто, пока она не выполнена"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "имя файла"
+          },
+          "contentType": {
+            "type": "string",
+            "description": "вид файла"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "размер, байт"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "когда принят",
+            "format": "date-time"
           }
         }
       },

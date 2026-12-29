@@ -15,8 +15,9 @@ const s3 = 'kind: objectStorage, provider: s3';
 
 test('resources: имена, префиксы и значения по умолчанию', () => {
   assert.deepEqual(readResources(profile(`  scanFiles: { ${s3} }\n  drafts: { ${s3}, required: false, retention: true, envPrefix: DRAFTS }`)), { problems: [], list: [
-    { name: 'scanFiles', go: 'ScanFiles', envPrefix: 'MY_APP_SCAN_FILES', required: true, retention: false },
-    { name: 'drafts', go: 'Drafts', envPrefix: 'DRAFTS', required: false, retention: true }] });
+    { name: 'scanFiles', go: 'ScanFiles', envPrefix: 'MY_APP_SCAN_FILES', required: true, retention: false, deferred: false },
+    { name: 'drafts', go: 'Drafts', envPrefix: 'DRAFTS', required: false, retention: true, deferred: false }] });
+  assert.equal(readResources(profile(`  docs: { ${s3}, check: deferred }`)).list[0].deferred, true);
   for (const p of [{}, { resources: null }, profile(' ')]) assert.deepEqual(readResources(p), { list: [], problems: [] });
 });
 
@@ -27,6 +28,7 @@ test('resources: ошибка названа путём, опечатка не �
     [`  docs: { kind: queue, provider: s3 }`, /^resources\.docs\.kind — нужно objectStorage/],
     [`  docs: { kind: objectStorage }`, /^resources\.docs\.provider — нужно s3/],
     [`  docs: { ${s3}, required: "no" }`, /^resources\.docs\.required — true или false/],
+    [`  docs: { ${s3}, check: true }`, /^resources\.docs\.check — deferred: команда выполнится/],
     [`  docs: { ${s3}, envPrefix: docs }`, /^resources\.docs\.envPrefix — латиница/],
     [`  Docs: { ${s3} }`, /^resources\.Docs — имя латиницей/],
     [`  ready: { ${s3} }`, /^resources\.ready — имя занято/],
@@ -64,6 +66,9 @@ test('resources: сервис без раздела — прежний; разд
     assert.match(withS3.app, /Documents filert\.Store/);
     assert.match(withS3.mod, /specdev\/specscript\/s3rt v0\.0\.0/);
     assert.ok(withS3.mod.includes(`replace specdev/specscript/s3rt => ${join(TOOLS, 'runtime/s3rt')}`), withS3.mod);
+    // отложенная проверка: без неё сервис не запускается, исполнитель — только с ней
+    assert.match(withS3.app, /files\.Spaces\["previews"\]\.Scan == nil[\s\S]*files\.RunChecks\(/);
+    assert.doesNotMatch(emit(full.replace(', check: deferred', ''), bare).app, /RunChecks|Scan == nil/);
     assert.match(withS3.mod, /minio-go\/v7 v7\.4\.1/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -73,4 +78,31 @@ test('svc.WithinCommand: при resources или storage.withinCommand, инач
   assert.equal(withinEnabled({ storage: { kind: 'postgres' } }), false);
   assert.equal(withinEnabled({ storage: { kind: 'postgres', withinCommand: true } }), true);
   assert.equal(withinEnabled(profile(`  docs: { ${s3} }`)), true);
+});
+
+test('отложенная проверка: создающая команда с параметрами и единственное хранилище собираются', { skip: spawnSync('go', ['version']).status !== 0 && 'нет Go' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'deferred-')), lab = join(TOOLS, '..', 'lab');
+  try {
+    for (const f of ['profile.yaml', 'out', 'go']) cpSync(join(lab, f), join(dir, f), { recursive: true });
+    symlinkSync(join(lab, 'node_modules'), join(dir, 'node_modules'));
+    writeFileSync(join(dir, 'go/go.mod'), readFileSync(join(dir, 'go/go.mod'), 'utf8').replaceAll('../../specscript/runtime', join(TOOLS, 'runtime')));
+    const text = readFileSync(join(lab, 'profile.yaml'), 'utf8'), ir = readFileSync(join(lab, 'out/model.ir.json'), 'utf8');
+    for (const [name, resources, model] of [
+      ['два хранилища', '$1, check: deferred }', ir],
+      ['одно хранилище', '$1, check: deferred }', ir.replaceAll('"previews"', '"documents"')],
+    ]) {
+      const own = text.replace(/(documents: \{[^}]*?) \}/, resources);
+      writeFileSync(join(dir, 'profile.yaml'), name === 'одно хранилище' ? own.replace(/\n  previews: .*/, '') : own);
+      writeFileSync(join(dir, 'out/model.ir.json'), model);
+      for (const part of ['emit-http', 'emit-app']) {
+        const r = spawnSync('node', [join(TOOLS, `src/${part}.ts`)], { cwd: dir, encoding: 'utf8' });
+        assert.equal(r.status, 0, `${name}, ${part}: ${r.stdout}${r.stderr}`);
+      }
+      const paper = readFileSync(join(dir, 'go/api/zz_paper.go'), 'utf8');
+      assert.match(paper, /func attachAddPaper\(svc \*domain\.Service, c config, actor domain\.Actor\) filert\.Attach/);
+      assert.match(paper, /Held\{Command: "Paper\.AddPaper", Record: "", Actor: who\}/);
+      const vet = spawnSync('go', ['vet', './api', './app'], { cwd: join(dir, 'go'), encoding: 'utf8' });
+      assert.equal(vet.status, 0, `${name}: ${vet.stderr}`);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

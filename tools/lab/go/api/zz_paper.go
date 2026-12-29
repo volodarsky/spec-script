@@ -4,6 +4,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 
@@ -241,7 +242,7 @@ func cmdReplaceOriginal(svc *domain.Service, c config) http.HandlerFunc {
 	}
 }
 
-// cmdSetPreview: POST /papers/{id}/set-preview -> SetPreview с файлом (multipart/form-data: file).
+// cmdSetPreview: POST /papers/{id}/set-preview -> SetPreview с файлом (multipart/form-data: file); команда ждёт проверки файла.
 func cmdSetPreview(svc *domain.Service, c config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		actor, err := c.who(r, domain.RoleClerk)
@@ -255,31 +256,47 @@ func cmdSetPreview(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		var in domain.SetPreviewInput
-		a := filert.Attach{Resource: "previews", Owner: string(actor.Role) + ":" + actor.ID, Purpose: "papers/" + id + "/set-preview", Max: 16384, Types: map[string]string{"image/png": ""}, Timeout: c.timeout}
+		a := attachSetPreview(svc, c, actor, id, opts)
 		if c.verify != nil {
 			a.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), "SetPreview", f) }
 		}
-		a.Input = func(data []byte) (err error) {
-			if len(data) > 0 {
-				return specrt.Invalid("input", "unknownParam")
-			}
-			return nil
-		}
-		a.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {
-			in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
-			_, err := svc.SetPreview(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
-				return within(ctx, pg.Tx(st), id)
-			}), actor, id, in, opts...)
-			return err
-		}
-		_, err = c.files.Attach(w, r, a)
+		who, err := json.Marshal(actor)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
+		_, wait, err := c.files.AttachLater(w, r, a, filert.Held{Command: "Paper.SetPreview", Record: id, Actor: who})
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		if wait != nil {
+			w.Header().Set("Location", "/uploads/"+wait.ID)
+			specrt.WriteJSON(w, http.StatusAccepted, *wait)
+			return
+		}
 		writePaper(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Paper, error) { return svc.GetPaper(ctx, id) })
 	}
+}
+
+// attachSetPreview — что принять и как выполнить: сразу для пробы и после проверки файла.
+func attachSetPreview(svc *domain.Service, c config, actor domain.Actor, id string, opts []specrt.CallOpt) filert.Attach {
+	var in domain.SetPreviewInput
+	a := filert.Attach{Resource: "previews", Owner: string(actor.Role) + ":" + actor.ID, Purpose: "papers/" + id + "/set-preview", Max: 16384, Types: map[string]string{"image/png": ""}, Timeout: c.timeout}
+	a.Input = func(data []byte) (err error) {
+		if len(data) > 0 {
+			return specrt.Invalid("input", "unknownParam")
+		}
+		return nil
+	}
+	a.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {
+		in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
+		_, err := svc.SetPreview(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
+			return within(ctx, pg.Tx(st), id)
+		}), actor, id, in, opts...)
+		return err
+	}
+	return a
 }
 
 // filePaper: GET /papers/{id}/files/{file} — открывает тот, кто может прочитать запись; нет права, записи или файла — 404.

@@ -39,7 +39,7 @@ func setup(t *testing.T) *bench {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	for _, q := range []string{"DROP SCHEMA IF EXISTS filert_test CASCADE; CREATE SCHEMA filert_test", Schema, Schema, "CREATE TABLE docs (id text PRIMARY KEY, file text NOT NULL)"} {
+	for _, q := range []string{"DROP SCHEMA IF EXISTS filert_test CASCADE; CREATE SCHEMA filert_test", Schema, Schema, ChecksSchema, ChecksSchema, "CREATE TABLE docs (id text PRIMARY KEY, file text NOT NULL)"} {
 		if _, err := db.Exec(ctx, q); err != nil {
 			t.Fatal(err)
 		}

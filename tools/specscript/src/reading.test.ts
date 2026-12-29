@@ -51,8 +51,8 @@ test('опись страниц: id, явные якоря, заголовки, 
 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
-  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец); 1.94: + 22 (файлы к приёму); 1.99.1: + 25 (согласие на операцию); 1.101: + 91 (внешняя лаборатория)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 440, 22], ['tools/lab', 'lab', 273, 4]] as const) {
+  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец); 1.94: + 22 (файлы к приёму); 1.99.1: + 25 (согласие на операцию); 1.101: + 91 (внешняя лаборатория); 1.105: + 90 (склад препаратов)
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 530, 40], ['tools/lab', 'lab', 273, 4]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -182,7 +182,8 @@ test('книга: главы, разделы и страницы в авторс
       'ch-visit-consent', 'sc-visit-consent-receptionist', 'sc-visit-consent-vet', 'sc-visit-consent-other-clinic', 'sc-visit-consent-other-vet', 'sc-visit-consent-photo', 'sc-visit-consent-type', 'sc-visit-consent-too-large', 'sc-visit-consent-empty', 'sc-visit-consent-smallest', 'sc-visit-consent-completed', 'sc-visit-consent-replace', 'sc-visit-consent-replace-late', 'sc-visit-consent-replace-undone', 'sc-visit-consent-late-first', 'sc-visit-operation', 'sc-visit-operation-no-consent', 'sc-visit-service-no-consent', 'sc-visit-open-consent-owner', 'sc-visit-open-consent-receptionist', 'sc-visit-open-consent-vet', 'sc-visit-open-consent-manager', 'sc-visit-open-consent-nurse', 'sc-visit-open-consent-other-owner', 'sc-visit-open-consent-other-clinic', 'sc-visit-open-consent-replaced',   // 1.99.1
       'ch-visit-files', 'sc-visit-attach-file', 'sc-visit-attach-file-largest', 'sc-visit-attach-file-smallest', 'sc-visit-attach-file-too-large', 'sc-visit-attach-file-empty', 'sc-visit-attach-file-type', 'sc-visit-attach-file-tenth', 'sc-visit-attach-file-eleventh', 'sc-visit-attach-file-twice', 'sc-visit-attach-file-other-clinic', 'sc-visit-attach-file-completed', 'sc-visit-remove-file', 'sc-visit-remove-file-absent', 'sc-visit-remove-file-other-clinic', 'sc-visit-remove-file-completed', 'sc-visit-open-file-owner', 'sc-visit-open-file-other-owner', 'sc-visit-open-file-staff', 'sc-visit-open-file-nurse', 'sc-visit-open-file-manager', 'sc-visit-open-file-other-clinic', 'sc-visit-open-file-removed']);
     for (const x of [...b.chapters.flatMap(c => [c.anchor, ...c.sections.map(s => s.anchor)]), ...b.pages.map(p => p.anchor)]) if (/^(sc|ch)-lab(-|$)/.test(x) && project !== 'tools/lab') later.add(x);   // 1.101: глава лаборатории
-    const now = [...b.chapters.flatMap(c => [c.anchor, ...c.sections.filter(s => s.pages.length).map(s => s.anchor)]).filter(x => !later.has(x)), ...b.pages.filter(p => !p.steps && !later.has(p.anchor)).map(p => p.anchor)];
+    const added = (x: string) => later.has(x) || /^(ch|sc)-stock(-|$)/.test(x); // склад ветклиники (1.105)
+    const now = [...b.chapters.flatMap(c => [c.anchor, ...c.sections.filter(s => s.pages.length).map(s => s.anchor)]).filter(x => !added(x)), ...b.pages.filter(p => !p.steps && !added(p.anchor)).map(p => p.anchor)];
     assert.deepEqual([...new Set(now)].sort(), old.filter(a => a !== 'содержание').sort());
     // главы — по имени файла (код символов), внутри — порядок файла; индекс — все страницы по разу
     assert.deepEqual(b.chapters.map(c => c.path), [...b.chapters.map(c => c.path)].sort((x, y) => (x < y ? -1 : 1)));
