@@ -26,12 +26,20 @@ type store interface {
 	Diagnosis(id string) *domain.Diagnosis
 	PutVaccine(*domain.Vaccine)
 	Vaccine(id string) *domain.Vaccine
+	PutDrug(*domain.Drug)
+	Drug(id string) *domain.Drug
 	PutStaff(*domain.Staff)
 	Staff(id string) *domain.Staff
 	PutOwner(*domain.Owner)
 	Owner(id string) *domain.Owner
 	PutInvoice(*domain.Invoice)
 	Invoice(id string) *domain.Invoice
+	PutDrugBatch(*domain.DrugBatch)
+	DrugBatch(id string) *domain.DrugBatch
+	PutDrugStock(*domain.DrugStock)
+	DrugStock(id string) *domain.DrugStock
+	PutDrugIssue(*domain.DrugIssue)
+	DrugIssue(id string) *domain.DrugIssue
 	PutVisit(*domain.Visit)
 	Visit(id string) *domain.Visit
 	PutVaccination(*domain.Vaccination)
@@ -69,6 +77,9 @@ func (h *harness) snapshot() snapshot {
 	for _, id := range h.st.IDs("Vaccine") {
 		w.put("Vaccine", id, h.st.Vaccine(id))
 	}
+	for _, id := range h.st.IDs("Drug") {
+		w.put("Drug", id, h.st.Drug(id))
+	}
 	for _, id := range h.st.IDs("Staff") {
 		w.put("Staff", id, h.st.Staff(id))
 	}
@@ -77,6 +88,15 @@ func (h *harness) snapshot() snapshot {
 	}
 	for _, id := range h.st.IDs("Invoice") {
 		w.put("Invoice", id, h.st.Invoice(id))
+	}
+	for _, id := range h.st.IDs("DrugBatch") {
+		w.put("DrugBatch", id, h.st.DrugBatch(id))
+	}
+	for _, id := range h.st.IDs("DrugStock") {
+		w.put("DrugStock", id, h.st.DrugStock(id))
+	}
+	for _, id := range h.st.IDs("DrugIssue") {
+		w.put("DrugIssue", id, h.st.DrugIssue(id))
 	}
 	for _, id := range h.st.IDs("Visit") {
 		w.put("Visit", id, h.st.Visit(id))
@@ -131,7 +151,7 @@ func (h *harness) journaled(command, outcome, actorID, role string) {
 	}
 }
 
-var testIDs = specrt.NewScenarioIDs(map[string]string{"Owner": specrt.IDNumber, "Invoice": specrt.IDUUID, "Visit": specrt.IDNumber, "Vaccination": specrt.IDNumber, "Pet": specrt.IDNumber, "Appointment": specrt.IDNumber, "LabOrder": specrt.IDNumber})
+var testIDs = specrt.NewScenarioIDs(map[string]string{"Owner": specrt.IDNumber, "Invoice": specrt.IDUUID, "DrugBatch": specrt.IDNumber, "DrugIssue": specrt.IDNumber, "Visit": specrt.IDNumber, "Vaccination": specrt.IDNumber, "Pet": specrt.IDNumber, "Appointment": specrt.IDNumber, "LabOrder": specrt.IDNumber})
 
 // testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.
 type testRules map[string]bool
@@ -166,6 +186,10 @@ func (h *harness) ensure(aggregate string, ids ...string) {
 	case "Vaccine":
 		if e, ok := h.st.(interface{ EnsureVaccine(...string) }); ok {
 			e.EnsureVaccine(ids...)
+		}
+	case "Drug":
+		if e, ok := h.st.(interface{ EnsureDrug(...string) }); ok {
+			e.EnsureDrug(ids...)
 		}
 	case "Staff":
 		if e, ok := h.st.(interface{ EnsureStaff(...string) }); ok {

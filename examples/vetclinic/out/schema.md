@@ -12,27 +12,32 @@
 - [2. dict_service](#t-dict_service) — Услуга — `PriceItem`
 - [3. dict_diagnosis](#t-dict_diagnosis) — Диагноз — `Diagnosis`
 - [4. dict_vaccine](#t-dict_vaccine) — Вакцина — `Vaccine`
-- [5. staff](#t-staff) — Сотрудник — `Staff`
-- [6. owner](#t-owner) — Владелец — `Owner`
-- [7. invoice](#t-invoice) — Счёт — `Invoice`
-- [8. invoice_lines](#t-invoice_lines) — Счёт: список «строки» — `Invoice.lines`
-- [9. invoice_payments](#t-invoice_payments) — Счёт: список «платежи» — `Invoice.payments`
-- [10. visit](#t-visit) — Приём — `Visit`
-- [11. visit_prescriptions](#t-visit_prescriptions) — Приём: список «назначения» — `Visit.prescriptions`
-- [12. visit_service_codes](#t-visit_service_codes) — Приём: список «услуги» — `Visit.serviceCodes`
-- [13. visit_vaccine_codes](#t-visit_vaccine_codes) — Приём: список «прививки» — `Visit.vaccineCodes`
-- [14. visit_files](#t-visit_files) — Приём: список «файлы» — `Visit.files`
-- [15. vaccination](#t-vaccination) — Прививка — `Vaccination`
-- [16. pet](#t-pet) — Питомец — `Pet`
-- [17. appointment](#t-appointment) — Запись на приём — `Appointment`
-- [18. clinic](#t-clinic) — Филиал — `Clinic`
-- [19. clinic_staff](#t-clinic_staff) — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
-- [20. clinic_staff_role](#t-clinic_staff_role) — Филиал: роли членов
-- [21. lab_order](#t-lab_order) — Направление на анализ — `LabOrder`
-- [22. dict_species](#t-dict_species) — Вид животного — `DictSpecies`
-- [23. outbox](#t-outbox) — служебная: события до отправки
+- [5. dict_drug](#t-dict_drug) — Препарат — `Drug`
+- [6. staff](#t-staff) — Сотрудник — `Staff`
+- [7. owner](#t-owner) — Владелец — `Owner`
+- [8. invoice](#t-invoice) — Счёт — `Invoice`
+- [9. invoice_lines](#t-invoice_lines) — Счёт: список «строки» — `Invoice.lines`
+- [10. invoice_payments](#t-invoice_payments) — Счёт: список «платежи» — `Invoice.payments`
+- [11. drug_batch](#t-drug_batch) — Партия препарата — `DrugBatch`
+- [12. drug_stock](#t-drug_stock) — Препарат на складе — `DrugStock`
+- [13. drug_issue](#t-drug_issue) — Выдача из партии — `DrugIssue`
+- [14. visit](#t-visit) — Приём — `Visit`
+- [15. visit_prescriptions](#t-visit_prescriptions) — Приём: список «назначения» — `Visit.prescriptions`
+- [16. visit_service_codes](#t-visit_service_codes) — Приём: список «услуги» — `Visit.serviceCodes`
+- [17. visit_drugs](#t-visit_drugs) — Приём: список «препараты» — `Visit.drugs`
+- [18. visit_vaccine_codes](#t-visit_vaccine_codes) — Приём: список «прививки» — `Visit.vaccineCodes`
+- [19. visit_files](#t-visit_files) — Приём: список «файлы» — `Visit.files`
+- [20. vaccination](#t-vaccination) — Прививка — `Vaccination`
+- [21. pet](#t-pet) — Питомец — `Pet`
+- [22. appointment](#t-appointment) — Запись на приём — `Appointment`
+- [23. clinic](#t-clinic) — Филиал — `Clinic`
+- [24. clinic_staff](#t-clinic_staff) — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
+- [25. clinic_staff_role](#t-clinic_staff_role) — Филиал: роли членов
+- [26. lab_order](#t-lab_order) — Направление на анализ — `LabOrder`
+- [27. dict_species](#t-dict_species) — Вид животного — `DictSpecies`
+- [28. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
-- [24. notifications](#t-notifications) — служебная: уведомления участникам
+- [29. notifications](#t-notifications) — служебная: уведомления участникам
 - [auth_session](#t-auth_session) — служебная таблица сессий
 
 **Связи:**
@@ -47,6 +52,15 @@ erDiagram
   owner ||--o{ invoice : "owner_id"
   invoice ||--o{ invoice_lines : "строки"
   invoice ||--o{ invoice_payments : "платежи"
+  drug_stock ||--o{ drug_batch : "stock_id"
+  clinic ||--o{ drug_batch : "clinic_id"
+  dict_drug ||--o{ drug_batch : "drug_code"
+  clinic ||--o{ drug_stock : "clinic_id"
+  dict_drug ||--o{ drug_stock : "drug_code"
+  visit ||--o{ drug_issue : "visit_id"
+  clinic ||--o{ drug_issue : "clinic_id"
+  drug_stock ||--o{ drug_issue : "stock_id"
+  drug_batch ||--o{ drug_issue : "batch_id"
   appointment ||--o{ visit : "appointment_id"
   clinic ||--o{ visit : "clinic_id"
   pet ||--o{ visit : "pet_id"
@@ -56,6 +70,7 @@ erDiagram
   invoice |o--o{ visit : "invoice_id"
   visit ||--o{ visit_prescriptions : "назначения"
   visit ||--o{ visit_service_codes : "услуги"
+  visit ||--o{ visit_drugs : "препараты"
   visit ||--o{ visit_vaccine_codes : "прививки"
   visit ||--o{ visit_files : "файлы"
   pet ||--o{ vaccination : "pet_id"
@@ -133,6 +148,20 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  dict_drug {
+    text code PK
+    boolean is_active
+    text title
+    integer sort_order
+    text description
+    date valid_from
+    date valid_to
+    text unit
+    bigint price
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
+  }
   staff {
     bigint id PK
     text employee_id UK
@@ -180,6 +209,7 @@ erDiagram
     text service_code
     text title
     bigint price
+    bigint quantity
     timestamptz created_at
     timestamptz updated_at
   }
@@ -189,6 +219,45 @@ erDiagram
     text method
     bigint amount
     timestamptz paid_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  drug_batch {
+    bigint id PK
+    text status
+    text stock_id FK
+    text clinic_id FK
+    text drug_code FK
+    text number
+    date expires_on
+    bigint received
+    bigint left
+    timestamptz received_at
+    bigint written_off
+    text write_off_reason
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  drug_stock {
+    text code PK
+    text status
+    text clinic_id FK
+    text drug_code FK
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  drug_issue {
+    bigint id PK
+    text status
+    bigint visit_id FK
+    text clinic_id FK
+    text stock_id FK
+    bigint batch_id FK
+    bigint quantity
+    timestamptz issued_at
+    bigint version
     timestamptz created_at
     timestamptz updated_at
   }
@@ -227,6 +296,18 @@ erDiagram
     bigint visit_id PK, FK
     integer pos PK
     text value
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  visit_drugs {
+    bigint visit_id PK, FK
+    integer pos PK
+    text stock_id
+    text drug_code
+    text title
+    bigint quantity
+    bigint price
+    bigint cost
     timestamptz created_at
     timestamptz updated_at
   }
@@ -501,9 +582,34 @@ erDiagram
 
 [↑ к содержанию](#содержание)
 
+<a id="t-dict_drug"></a>
+
+## 5. `dict_drug` — Препарат — `Drug`
+
+Агрегат — [Препарат · `Drug`](model.md#drug)
+
+`version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `code` | text | нет | код `id` | **первичный ключ** |
+| `is_active` | boolean | нет | действует `status` |  |
+| `title` | text | нет | название `title` |  |
+| `sort_order` | integer | нет | порядок `sortOrder` |  |
+| `description` | text | да | описание `description` |  |
+| `valid_from` | date | да | действует с `validFrom` |  |
+| `valid_to` | date | да | действует по `validTo` |  |
+| `unit` | text | нет | единица `unit` |  |
+| `price` | bigint | нет | цена за единицу, коп. `price` |  |
+| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
+
+[↑ к содержанию](#содержание)
+
 <a id="t-staff"></a>
 
-## 5. `staff` — Сотрудник — `Staff`
+## 6. `staff` — Сотрудник — `Staff`
 
 Агрегат — [Сотрудник · `Staff`](model.md#staff)
 
@@ -525,7 +631,7 @@ erDiagram
 
 <a id="t-owner"></a>
 
-## 6. `owner` — Владелец — `Owner`
+## 7. `owner` — Владелец — `Owner`
 
 Агрегат — [Владелец · `Owner`](model.md#owner)
 
@@ -550,7 +656,7 @@ erDiagram
 
 <a id="t-invoice"></a>
 
-## 7. `invoice` — Счёт — `Invoice`
+## 8. `invoice` — Счёт — `Invoice`
 
 Агрегат — [Счёт · `Invoice`](model.md#invoice)
 
@@ -588,7 +694,7 @@ erDiagram
 
 <a id="t-invoice_lines"></a>
 
-## 8. `invoice_lines` — Счёт: список «строки» — `Invoice.lines`
+## 9. `invoice_lines` — Счёт: список «строки» — `Invoice.lines`
 
 Агрегат — [Счёт · `Invoice`](model.md#invoice)
 
@@ -596,9 +702,10 @@ erDiagram
 
 | Колонка | Тип | Пусто | Поле модели | Ограничения |
 | --- | --- | --- | --- | --- |
-| `service_code` | text | нет | услуга `serviceCode` |  |
+| `service_code` | text | нет | услуга или препарат `serviceCode` |  |
 | `title` | text | нет | название `title` |  |
 | `price` | bigint | нет | цена, коп. `price` |  |
+| `quantity` | bigint | да | количество `quantity` |  |
 | `invoice_id` | bigint | нет | — | ссылка → [invoice](#t-invoice), удаление каскадом, **первичный ключ** вместе с `pos` |
 | `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
 
@@ -606,7 +713,7 @@ erDiagram
 
 <a id="t-invoice_payments"></a>
 
-## 9. `invoice_payments` — Счёт: список «платежи» — `Invoice.payments`
+## 10. `invoice_payments` — Счёт: список «платежи» — `Invoice.payments`
 
 Агрегат — [Счёт · `Invoice`](model.md#invoice)
 
@@ -622,9 +729,96 @@ erDiagram
 
 [↑ к содержанию](#содержание)
 
+<a id="t-drug_batch"></a>
+
+## 11. `drug_batch` — Партия препарата — `DrugBatch`
+
+Агрегат — [Партия препарата · `DrugBatch`](model.md#drugbatch)
+
+`version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | партия `id` | **первичный ключ** |
+| `status` | text | нет | статус `status` | одно из: «в наличии» `InStock`, «израсходована» `Exhausted`, «просрочена» `Expired`, «списана» `WrittenOff` — `drug_batch_status_check` |
+| `stock_id` | text | нет | препарат на складе `stockId` | ссылка → [drug_stock](#t-drug_stock) — `drug_batch_stock_id_fk` |
+| `clinic_id` | text | нет | филиал `clinicId` | ссылка → [clinic](#t-clinic) — `drug_batch_clinic_id_fk` |
+| `drug_code` | text | нет | препарат `drugCode` | ссылка → [dict_drug](#t-dict_drug) — `drug_batch_drug_code_fk` |
+| `number` | text | нет | номер партии `number` |  |
+| `expires_on` | date | нет | годна до `expiresOn` |  |
+| `received` | bigint | нет | принято `received` |  |
+| `left` | bigint | нет | остаток `left` |  |
+| `received_at` | timestamptz | нет | принята `receivedAt` |  |
+| `written_off` | bigint | да | списано `writtenOff` |  |
+| `write_off_reason` | text | да | причина списания `writeOffReason` |  |
+| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Индексы и ограничения:**
+- `drug_batch_clinic_id_idx` — поиск по `clinic_id`
+- `drug_batch_drug_code_idx` — поиск по `drug_code`
+- `drug_batch_stock_id_number_key` — **уникально** (нарушение — ошибка «BatchAlreadyReceived»): `(stock_id, number)`
+
+**Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
+
+[↑ к содержанию](#содержание)
+
+<a id="t-drug_stock"></a>
+
+## 12. `drug_stock` — Препарат на складе — `DrugStock`
+
+Агрегат — [Препарат на складе · `DrugStock`](model.md#drugstock)
+
+`version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `code` | text | нет | препарат на складе `id` | **первичный ключ** |
+| `status` | text | нет | статус `status` | одно из: «ведётся» `Open` — `drug_stock_status_check` |
+| `clinic_id` | text | нет | филиал `clinicId` | ссылка → [clinic](#t-clinic) — `drug_stock_clinic_id_fk` |
+| `drug_code` | text | нет | препарат `drugCode` | ссылка → [dict_drug](#t-dict_drug) — `drug_stock_drug_code_fk` |
+| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Индексы и ограничения:**
+- `drug_stock_drug_code_idx` — поиск по `drug_code`
+- `drug_stock_clinic_id_drug_code_key` — **уникально** (нарушение — ошибка «DrugStockExists»): `(clinic_id, drug_code)`
+
+**Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
+
+[↑ к содержанию](#содержание)
+
+<a id="t-drug_issue"></a>
+
+## 13. `drug_issue` — Выдача из партии — `DrugIssue`
+
+Агрегат — [Выдача из партии · `DrugIssue`](model.md#drugissue)
+
+`version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | выдача `id` | **первичный ключ** |
+| `status` | text | нет | статус `status` | одно из: «выдано» `Issued`, «возвращено» `Returned` — `drug_issue_status_check` |
+| `visit_id` | bigint | нет | приём `visitId` | ссылка → [visit](#t-visit) — `drug_issue_visit_id_fk` |
+| `clinic_id` | text | нет | филиал `clinicId` | ссылка → [clinic](#t-clinic) — `drug_issue_clinic_id_fk` |
+| `stock_id` | text | нет | препарат на складе `stockId` | ссылка → [drug_stock](#t-drug_stock) — `drug_issue_stock_id_fk` |
+| `batch_id` | bigint | нет | партия `batchId` | ссылка → [drug_batch](#t-drug_batch) — `drug_issue_batch_id_fk` |
+| `quantity` | bigint | нет | количество `quantity` |  |
+| `issued_at` | timestamptz | нет | выдано `issuedAt` |  |
+| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Индексы:**
+- `drug_issue_visit_id_idx` — поиск по `visit_id`
+- `drug_issue_clinic_id_idx` — поиск по `clinic_id`
+- `drug_issue_stock_id_idx` — поиск по `stock_id`
+- `drug_issue_batch_id_idx` — поиск по `batch_id`
+
+**Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
+
+[↑ к содержанию](#содержание)
+
 <a id="t-visit"></a>
 
-## 10. `visit` — Приём — `Visit`
+## 14. `visit` — Приём — `Visit`
 
 Агрегат — [Приём · `Visit`](model.md#visit)
 
@@ -666,7 +860,7 @@ erDiagram
 
 <a id="t-visit_prescriptions"></a>
 
-## 11. `visit_prescriptions` — Приём: список «назначения» — `Visit.prescriptions`
+## 15. `visit_prescriptions` — Приём: список «назначения» — `Visit.prescriptions`
 
 Агрегат — [Приём · `Visit`](model.md#visit)
 
@@ -684,7 +878,7 @@ erDiagram
 
 <a id="t-visit_service_codes"></a>
 
-## 12. `visit_service_codes` — Приём: список «услуги» — `Visit.serviceCodes`
+## 16. `visit_service_codes` — Приём: список «услуги» — `Visit.serviceCodes`
 
 Агрегат — [Приём · `Visit`](model.md#visit)
 
@@ -698,9 +892,30 @@ erDiagram
 
 [↑ к содержанию](#содержание)
 
+<a id="t-visit_drugs"></a>
+
+## 17. `visit_drugs` — Приём: список «препараты» — `Visit.drugs`
+
+Агрегат — [Приём · `Visit`](model.md#visit)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([visit](#t-visit)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `stock_id` | text | нет | препарат на складе `stockId` |  |
+| `drug_code` | text | нет | код препарата `drugCode` |  |
+| `title` | text | нет | препарат `title` |  |
+| `quantity` | bigint | нет | количество `quantity` |  |
+| `price` | bigint | нет | цена за единицу, коп. `price` |  |
+| `cost` | bigint | нет | стоимость, коп. `cost` |  |
+| `visit_id` | bigint | нет | — | ссылка → [visit](#t-visit), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
 <a id="t-visit_vaccine_codes"></a>
 
-## 13. `visit_vaccine_codes` — Приём: список «прививки» — `Visit.vaccineCodes`
+## 18. `visit_vaccine_codes` — Приём: список «прививки» — `Visit.vaccineCodes`
 
 Агрегат — [Приём · `Visit`](model.md#visit)
 
@@ -716,7 +931,7 @@ erDiagram
 
 <a id="t-visit_files"></a>
 
-## 14. `visit_files` — Приём: список «файлы» — `Visit.files`
+## 19. `visit_files` — Приём: список «файлы» — `Visit.files`
 
 Агрегат — [Приём · `Visit`](model.md#visit)
 
@@ -736,7 +951,7 @@ erDiagram
 
 <a id="t-vaccination"></a>
 
-## 15. `vaccination` — Прививка — `Vaccination`
+## 20. `vaccination` — Прививка — `Vaccination`
 
 Агрегат — [Прививка · `Vaccination`](model.md#vaccination)
 
@@ -770,7 +985,7 @@ erDiagram
 
 <a id="t-pet"></a>
 
-## 16. `pet` — Питомец — `Pet`
+## 21. `pet` — Питомец — `Pet`
 
 Агрегат — [Питомец · `Pet`](model.md#pet)
 
@@ -804,7 +1019,7 @@ erDiagram
 
 <a id="t-appointment"></a>
 
-## 17. `appointment` — Запись на приём — `Appointment`
+## 22. `appointment` — Запись на приём — `Appointment`
 
 Агрегат — [Запись на приём · `Appointment`](model.md#appointment)
 
@@ -843,7 +1058,7 @@ erDiagram
 
 <a id="t-clinic"></a>
 
-## 18. `clinic` — Филиал — `Clinic`
+## 23. `clinic` — Филиал — `Clinic`
 
 Агрегат — [Филиал · `Clinic`](model.md#clinic)
 
@@ -864,7 +1079,7 @@ erDiagram
 
 <a id="t-clinic_staff"></a>
 
-## 19. `clinic_staff` — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
+## 24. `clinic_staff` — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
 
 Агрегат — [Филиал · `Clinic`](model.md#clinic)
 
@@ -878,7 +1093,7 @@ erDiagram
 
 <a id="t-clinic_staff_role"></a>
 
-## 20. `clinic_staff_role` — Филиал: роли членов
+## 25. `clinic_staff_role` — Филиал: роли членов
 
 Агрегат — [Филиал · `Clinic`](model.md#clinic)
 
@@ -891,7 +1106,7 @@ erDiagram
 
 <a id="t-lab_order"></a>
 
-## 21. `lab_order` — Направление на анализ — `LabOrder`
+## 26. `lab_order` — Направление на анализ — `LabOrder`
 
 Агрегат — [Направление на анализ · `LabOrder`](model.md#laborder)
 
@@ -936,7 +1151,7 @@ erDiagram
 
 <a id="t-dict_species"></a>
 
-## 22. `dict_species` — Вид животного — `DictSpecies`
+## 27. `dict_species` — Вид животного — `DictSpecies`
 
 Агрегат — [Вид животного · `DictSpecies`](model.md#dictspecies)
 
@@ -968,7 +1183,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-outbox"></a>
 
-## 23. `outbox` — служебная
+## 28. `outbox` — служебная
 
 События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: `id` bigserial, `name` — имя события, `aggregate`, `aggregate_id`, `data` jsonb, `created_at`. Ещё одна служебная — `schema_migrations` (применённые миграции). Таблицы `impl/` — в миграциях с `-- impl:`, модель их не описывает.
 
@@ -984,7 +1199,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 24. `notification` — служебная
+## 29. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

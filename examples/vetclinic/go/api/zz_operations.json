@@ -507,6 +507,139 @@
         }
       }
     },
+    "Drug.CreateDrug": {
+      "label": "Добавить значение",
+      "model": "model.html#createdrug",
+      "actors": [
+        "Admin"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/drugs",
+          "operationId": "createDrug",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "unit": {
+          "type": "string",
+          "source": "client"
+        },
+        "price": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Drug.UpdateDrug": {
+      "label": "Исправить значение",
+      "model": "model.html#updatedrug",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/drugs/{id}/update",
+          "operationId": "updateDrug",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "unit": {
+          "type": "string",
+          "source": "client"
+        },
+        "price": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Drug.SetDrugActive": {
+      "label": "Действует / не действует",
+      "model": "model.html#setdrugactive",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/drugs/{id}/set-drug-active",
+          "operationId": "setDrugActive",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "active": {
+          "type": "boolean",
+          "source": "client"
+        }
+      }
+    },
     "Staff.Hire": {
       "label": "Принять на работу",
       "model": "model.html#hire",
@@ -854,6 +987,133 @@
         }
       }
     },
+    "DrugBatch.DispenseDrug": {
+      "label": "Взять из партии",
+      "model": "model.html#dispensedrug",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "DrugStock.TakeDrug"
+        }
+      ],
+      "params": {
+        "visitId": {
+          "type": "string",
+          "source": "none"
+        },
+        "quantity": {
+          "type": "int",
+          "source": "none"
+        }
+      }
+    },
+    "DrugBatch.TakeBackDrug": {
+      "label": "Вернуть в партию",
+      "model": "model.html#takebackdrug",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "DrugIssue.ReturnDrug"
+        }
+      ],
+      "params": {
+        "quantity": {
+          "type": "int",
+          "source": "none"
+        }
+      }
+    },
+    "DrugBatch.ExpireBatch": {
+      "label": "Отметить просрочку партии",
+      "model": "model.html#expirebatch",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "timer"
+        }
+      ],
+      "params": {}
+    },
+    "DrugBatch.WriteOffBatch": {
+      "label": "Списать партию",
+      "model": "model.html#writeoffbatch",
+      "actors": [
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/drug-batches/{id}/write-off-batch",
+          "operationId": "writeOffBatch",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "DrugStock.TakeDrug": {
+      "label": "Выдать со склада",
+      "model": "model.html#takedrug",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Visit.GiveDrug"
+        }
+      ],
+      "params": {
+        "visitId": {
+          "type": "string",
+          "source": "none"
+        },
+        "quantity": {
+          "type": "int",
+          "source": "none"
+        }
+      }
+    },
+    "DrugIssue.ReturnDrug": {
+      "label": "Вернуть выдачу",
+      "model": "model.html#returndrug",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Visit.RemoveDrug"
+        }
+      ],
+      "params": {}
+    },
     "Visit.RecordExam": {
       "label": "Записать осмотр",
       "model": "model.html#recordexam",
@@ -964,6 +1224,62 @@
       ],
       "params": {
         "serviceCode": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Visit.GiveDrug": {
+      "label": "Дать препарат",
+      "model": "model.html#givedrug",
+      "actors": [
+        "Vet",
+        "Nurse"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/give-drug",
+          "operationId": "giveDrug",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "stockId": {
+          "type": "ref:DrugStock",
+          "source": "client"
+        },
+        "quantity": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Visit.RemoveDrug": {
+      "label": "Убрать препарат",
+      "model": "model.html#removedrug",
+      "actors": [
+        "Vet",
+        "Nurse"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/remove-drug",
+          "operationId": "removeDrug",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "stockId": {
           "type": "string",
           "source": "client"
         }
@@ -1867,6 +2183,44 @@
       "params": {
         "staffId": {
           "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Clinic.ReceiveDrug": {
+      "label": "Принять партию",
+      "model": "model.html#receivedrug",
+      "actors": [
+        "Receptionist",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics/{id}/receive-drug",
+          "operationId": "receiveDrug",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "drugCode": {
+          "type": "ref:Drug",
+          "source": "client"
+        },
+        "number": {
+          "type": "string",
+          "source": "client"
+        },
+        "expiresOn": {
+          "type": "plainDate",
+          "source": "client"
+        },
+        "quantity": {
+          "type": "int",
           "source": "client"
         }
       }

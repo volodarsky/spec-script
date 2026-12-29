@@ -34,6 +34,7 @@ func TestScenario_lab_order(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(map[string]int64{"Visit": 1, "Pet": 1, "Owner": 1})
 	var in domain.OrderLabTestInput
 	h.patch(&in, `{"serviceCode":"blood"}`)
@@ -84,6 +85,7 @@ func TestScenario_lab_order_colleague(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(map[string]int64{"Visit": 1, "Pet": 1, "Owner": 1})
 	var in domain.OrderLabTestInput
 	h.patch(&in, `{"serviceCode":"blood"}`)
@@ -133,6 +135,7 @@ func TestScenario_lab_order_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1009")
 	testIDs.Start(map[string]int64{"Visit": 1, "Pet": 1, "Owner": 1})
 	var in domain.OrderLabTestInput
@@ -169,6 +172,7 @@ func TestScenario_lab_order_completed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.OrderLabTestInput
@@ -205,6 +209,7 @@ func TestScenario_lab_order_not_lab(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.OrderLabTestInput
@@ -241,6 +246,7 @@ func TestScenario_lab_order_unmarked(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.OrderLabTestInput
@@ -283,6 +289,7 @@ func TestScenario_lab_order_inactive(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "Pet": 1, "Owner": 1})
 	var in domain.OrderLabTestInput
@@ -319,6 +326,7 @@ func TestScenario_lab_order_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.OrderLabTestInput
@@ -364,6 +372,7 @@ func TestScenario_lab_order_again(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "LabOrder": 1, "Pet": 1, "Owner": 1})
 	var in domain.OrderLabTestInput
@@ -408,6 +417,7 @@ func TestScenario_lab_add_service(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AddServiceInput
@@ -444,6 +454,7 @@ func TestScenario_lab_remove_service(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RemoveServiceInput
@@ -474,6 +485,7 @@ func TestScenario_lab_accepted(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.AcceptLabOrderInput
@@ -498,6 +510,7 @@ func TestScenario_lab_accepted_late(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.AcceptLabOrderInput
@@ -522,6 +535,7 @@ func TestScenario_lab_accepted_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.AcceptLabOrderInput
@@ -545,6 +559,7 @@ func TestScenario_lab_accepted_cancelled(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.AcceptLabOrderInput
@@ -568,6 +583,7 @@ func TestScenario_lab_accepted_rejected(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.AcceptLabOrderInput
@@ -600,6 +616,7 @@ func TestScenario_lab_rejected(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Pet": 1, "Visit": 1, "LabOrder": 1})
 	var in domain.RejectLabOrderInput
@@ -636,6 +653,7 @@ func TestScenario_lab_rejected_unclear(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Pet": 1, "Visit": 1, "LabOrder": 1})
 	var in domain.RejectLabOrderInput
@@ -671,6 +689,7 @@ func TestScenario_lab_rejected_invoiced(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Pet": 1, "Visit": 1, "LabOrder": 1})
 	var in domain.RejectLabOrderInput
@@ -697,6 +716,7 @@ func TestScenario_lab_rejected_accepted(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.RejectLabOrderInput
@@ -720,6 +740,7 @@ func TestScenario_lab_rejected_cancelled(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.RejectLabOrderInput
@@ -743,6 +764,7 @@ func TestScenario_lab_rejected_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.RejectLabOrderInput
@@ -772,6 +794,7 @@ func TestScenario_lab_unclear(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Pet": 1, "LabOrder": 1})
 	var in domain.MarkLabOrderUnclearInput
@@ -797,6 +820,7 @@ func TestScenario_lab_unclear_answered(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.MarkLabOrderUnclearInput
@@ -820,6 +844,7 @@ func TestScenario_lab_unclear_cancelled(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.MarkLabOrderUnclearInput
@@ -843,6 +868,7 @@ func TestScenario_lab_unclear_rejected(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.MarkLabOrderUnclearInput
@@ -869,6 +895,7 @@ func TestScenario_lab_resend_vet(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ResendLabOrderInput
@@ -906,6 +933,7 @@ func TestScenario_lab_resend_manager(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "4001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ResendLabOrderInput
@@ -943,6 +971,7 @@ func TestScenario_lab_resend_other_vet(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1002")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ResendLabOrderInput
@@ -975,6 +1004,7 @@ func TestScenario_lab_resend_other_manager(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "4009")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ResendLabOrderInput
@@ -1007,6 +1037,7 @@ func TestScenario_lab_resend_accepted(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ResendLabOrderInput
@@ -1039,6 +1070,7 @@ func TestScenario_lab_resend_cancelled(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ResendLabOrderInput
@@ -1071,6 +1103,7 @@ func TestScenario_lab_resend_rejected(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ResendLabOrderInput
@@ -1106,6 +1139,7 @@ func TestScenario_lab_cancel(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "LabOrder": 1})
 	var in domain.CancelLabOrderInput
@@ -1148,6 +1182,7 @@ func TestScenario_lab_cancel_manager(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "4001")
 	testIDs.Start(map[string]int64{"Visit": 1, "LabOrder": 1})
 	var in domain.CancelLabOrderInput
@@ -1190,6 +1225,7 @@ func TestScenario_lab_cancel_unclear(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "LabOrder": 1})
 	var in domain.CancelLabOrderInput
@@ -1232,6 +1268,7 @@ func TestScenario_lab_cancel_other_vet(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1002")
 	testIDs.Start(map[string]int64{"Visit": 1, "LabOrder": 1})
 	var in domain.CancelLabOrderInput
@@ -1267,6 +1304,7 @@ func TestScenario_lab_cancel_accepted(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "LabOrder": 1})
 	var in domain.CancelLabOrderInput
@@ -1302,6 +1340,7 @@ func TestScenario_lab_cancel_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "LabOrder": 1})
 	var in domain.CancelLabOrderInput
@@ -1337,6 +1376,7 @@ func TestScenario_lab_cancel_rejected(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "LabOrder": 1})
 	var in domain.CancelLabOrderInput
@@ -1372,6 +1412,7 @@ func TestScenario_lab_cancel_invoiced(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "LabOrder": 1})
 	var in domain.CancelLabOrderInput
@@ -1408,6 +1449,7 @@ func TestScenario_lab_result_arrived(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReceiveLabResultInput
@@ -1439,6 +1481,7 @@ func TestScenario_lab_result(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Pet": 1, "LabOrder": 1})
 	var in domain.SaveLabResultInput
@@ -1473,6 +1516,7 @@ func TestScenario_lab_result_completed_visit(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Pet": 1, "Visit": 1, "LabOrder": 1})
 	var in domain.SaveLabResultInput
@@ -1499,6 +1543,7 @@ func TestScenario_lab_result_first(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReceiveLabResultInput
@@ -1523,6 +1568,7 @@ func TestScenario_lab_result_unclear(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReceiveLabResultInput
@@ -1547,6 +1593,7 @@ func TestScenario_lab_result_then_accepted(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.AcceptLabOrderInput
@@ -1571,6 +1618,7 @@ func TestScenario_lab_result_reviewed_accepted(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.AcceptLabOrderInput
@@ -1595,6 +1643,7 @@ func TestScenario_lab_result_arriving_accepted(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.AcceptLabOrderInput
@@ -1619,6 +1668,7 @@ func TestScenario_lab_result_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReceiveLabResultInput
@@ -1644,6 +1694,7 @@ func TestScenario_lab_result_reviewed_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReceiveLabResultInput
@@ -1669,6 +1720,7 @@ func TestScenario_lab_result_arriving_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReceiveLabResultInput
@@ -1694,6 +1746,7 @@ func TestScenario_lab_result_other(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReceiveLabResultInput
@@ -1717,6 +1770,7 @@ func TestScenario_lab_result_cancelled(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReceiveLabResultInput
@@ -1740,6 +1794,7 @@ func TestScenario_lab_result_rejected(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReceiveLabResultInput
@@ -1763,6 +1818,7 @@ func TestScenario_lab_save_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.SaveLabResultInput
@@ -1786,6 +1842,7 @@ func TestScenario_lab_save_rejected(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.SaveLabResultInput
@@ -1809,6 +1866,7 @@ func TestScenario_lab_save_cancelled(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.SaveLabResultInput
@@ -1842,6 +1900,7 @@ func TestScenario_lab_review(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(map[string]int64{"Pet": 1, "LabOrder": 1})
 	var in domain.ReviewLabResultInput
 	allowed := h.allowedOf(func() ([][]string, error) {
@@ -1879,6 +1938,7 @@ func TestScenario_lab_review_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1009")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReviewLabResultInput
@@ -1911,6 +1971,7 @@ func TestScenario_lab_review_nurse(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "2001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReviewLabResultInput
@@ -1942,6 +2003,7 @@ func TestScenario_lab_review_early(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReviewLabResultInput
@@ -1974,6 +2036,7 @@ func TestScenario_lab_review_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReviewLabResultInput
@@ -2006,6 +2069,7 @@ func TestScenario_lab_review_cancelled(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReviewLabResultInput
@@ -2038,6 +2102,7 @@ func TestScenario_lab_review_rejected(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"LabOrder": 1})
 	var in domain.ReviewLabResultInput

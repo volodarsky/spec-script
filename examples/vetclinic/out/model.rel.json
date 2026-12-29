@@ -387,6 +387,108 @@
       "noDelete": true
     },
     {
+      "name": "dict_drug",
+      "comment": "Препарат. Препарат, который дают на приёме. Цена — за единицу: мл, шт. Код — латиницей: meloxicam, ketamine.",
+      "aggregate": "Drug",
+      "role": "root",
+      "id": {
+        "sql": "text",
+        "column": "code",
+        "issued": "model"
+      },
+      "columns": [
+        {
+          "name": "code",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "код"
+        },
+        {
+          "name": "is_active",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "boolean",
+          "enum": "DrugStatus",
+          "flag": [
+            "Active",
+            "Inactive"
+          ],
+          "comment": "действует"
+        },
+        {
+          "name": "title",
+          "path": [
+            "title"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "название"
+        },
+        {
+          "name": "sort_order",
+          "path": [
+            "sortOrder"
+          ],
+          "nullable": false,
+          "kind": "int",
+          "sqlDefault": "0",
+          "comment": "порядок"
+        },
+        {
+          "name": "description",
+          "path": [
+            "description"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "описание"
+        },
+        {
+          "name": "valid_from",
+          "path": [
+            "validFrom"
+          ],
+          "nullable": true,
+          "kind": "date",
+          "comment": "действует с"
+        },
+        {
+          "name": "valid_to",
+          "path": [
+            "validTo"
+          ],
+          "nullable": true,
+          "kind": "date",
+          "comment": "действует по"
+        },
+        {
+          "name": "unit",
+          "path": [
+            "unit"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "единица"
+        },
+        {
+          "name": "price",
+          "path": [
+            "price"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "цена за единицу, коп."
+        }
+      ],
+      "indexes": [],
+      "noDelete": true
+    },
+    {
       "name": "staff",
       "comment": "Сотрудник. Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id).",
       "aggregate": "Staff",
@@ -544,7 +646,7 @@
     },
     {
       "name": "invoice",
-      "comment": "Счёт. Счёт владельцу за приём — по услугам прейскуранта, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.",
+      "comment": "Счёт. Счёт владельцу за приём — по услугам прейскуранта и препаратам, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.",
       "aggregate": "Invoice",
       "role": "root",
       "id": {
@@ -739,7 +841,7 @@
           ],
           "nullable": false,
           "kind": "text",
-          "comment": "услуга"
+          "comment": "услуга или препарат. Код услуги или препарата."
         },
         {
           "name": "title",
@@ -758,6 +860,15 @@
           "nullable": false,
           "kind": "bigint",
           "comment": "цена, коп."
+        },
+        {
+          "name": "quantity",
+          "path": [
+            "quantity"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "comment": "количество. Сколько препарата дали; у услуги — пусто. Цена строки — за всё количество.; хранится целым: значение × 100"
         }
       ],
       "indexes": [],
@@ -809,6 +920,347 @@
       ],
       "indexes": [],
       "comment": "Счёт: платежи"
+    },
+    {
+      "name": "drug_batch",
+      "comment": "Партия препарата. Партия препарата: номер, срок годности и остаток. В последний день срока ещё годна, на следующий — нет.",
+      "aggregate": "DrugBatch",
+      "role": "root",
+      "id": {
+        "sql": "bigint",
+        "column": "id",
+        "issued": "db"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "idOf": "DrugBatch",
+          "comment": "партия"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "InStock",
+            "Exhausted",
+            "Expired",
+            "WrittenOff"
+          ],
+          "enum": "DrugBatchStatus",
+          "comment": "статус"
+        },
+        {
+          "name": "stock_id",
+          "path": [
+            "stockId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "drug_stock",
+          "referencesColumn": "code",
+          "comment": "препарат на складе"
+        },
+        {
+          "name": "clinic_id",
+          "path": [
+            "clinicId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "clinic",
+          "referencesColumn": "code",
+          "comment": "филиал"
+        },
+        {
+          "name": "drug_code",
+          "path": [
+            "drugCode"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "dict_drug",
+          "referencesColumn": "code",
+          "comment": "препарат"
+        },
+        {
+          "name": "number",
+          "path": [
+            "number"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "номер партии"
+        },
+        {
+          "name": "expires_on",
+          "path": [
+            "expiresOn"
+          ],
+          "nullable": false,
+          "kind": "date",
+          "comment": "годна до"
+        },
+        {
+          "name": "received",
+          "path": [
+            "received"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "принято; хранится целым: значение × 100"
+        },
+        {
+          "name": "left",
+          "path": [
+            "left"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "остаток; хранится целым: значение × 100"
+        },
+        {
+          "name": "received_at",
+          "path": [
+            "receivedAt"
+          ],
+          "nullable": false,
+          "kind": "timestamptz",
+          "comment": "принята"
+        },
+        {
+          "name": "written_off",
+          "path": [
+            "writtenOff"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "comment": "списано; хранится целым: значение × 100"
+        },
+        {
+          "name": "write_off_reason",
+          "path": [
+            "writeOffReason"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "причина списания"
+        }
+      ],
+      "indexes": [
+        [
+          "clinic_id"
+        ],
+        [
+          "drug_code"
+        ]
+      ],
+      "noDelete": true,
+      "extras": [
+        {
+          "kind": "unique",
+          "name": "drug_batch_stock_id_number_key",
+          "def": "stock_id,number|",
+          "error": "BatchAlreadyReceived",
+          "create": "CREATE UNIQUE INDEX drug_batch_stock_id_number_key ON drug_batch (stock_id, number);",
+          "drop": "DROP INDEX IF EXISTS drug_batch_stock_id_number_key;"
+        }
+      ]
+    },
+    {
+      "name": "drug_stock",
+      "comment": "Препарат на складе. Препарат на складе филиала. Появляется с первой партией; остаток — в партиях. Выдачи одного препарата в филиале идут по очереди через эту запись, поэтому последнюю ампулу получает только один.",
+      "aggregate": "DrugStock",
+      "role": "root",
+      "id": {
+        "sql": "text",
+        "column": "code",
+        "issued": "model"
+      },
+      "columns": [
+        {
+          "name": "code",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "препарат на складе. Код филиала и код препарата: msk_center:meloxicam."
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Open"
+          ],
+          "enum": "DrugStockStatus",
+          "comment": "статус"
+        },
+        {
+          "name": "clinic_id",
+          "path": [
+            "clinicId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "clinic",
+          "referencesColumn": "code",
+          "comment": "филиал"
+        },
+        {
+          "name": "drug_code",
+          "path": [
+            "drugCode"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "dict_drug",
+          "referencesColumn": "code",
+          "comment": "препарат"
+        }
+      ],
+      "indexes": [
+        [
+          "drug_code"
+        ]
+      ],
+      "noDelete": true,
+      "extras": [
+        {
+          "kind": "unique",
+          "name": "drug_stock_clinic_id_drug_code_key",
+          "def": "clinic_id,drug_code|",
+          "error": "DrugStockExists",
+          "create": "CREATE UNIQUE INDEX drug_stock_clinic_id_drug_code_key ON drug_stock (clinic_id, drug_code);",
+          "drop": "DROP INDEX IF EXISTS drug_stock_clinic_id_drug_code_key;"
+        }
+      ]
+    },
+    {
+      "name": "drug_issue",
+      "comment": "Выдача из партии. Сколько взято из одной партии на одном приёме: по этим записям препарат возвращают в те же партии.",
+      "aggregate": "DrugIssue",
+      "role": "root",
+      "id": {
+        "sql": "bigint",
+        "column": "id",
+        "issued": "db"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "idOf": "DrugIssue",
+          "comment": "выдача"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Issued",
+            "Returned"
+          ],
+          "enum": "DrugIssueStatus",
+          "comment": "статус"
+        },
+        {
+          "name": "visit_id",
+          "path": [
+            "visitId"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "references": "visit",
+          "idOf": "Visit",
+          "comment": "приём"
+        },
+        {
+          "name": "clinic_id",
+          "path": [
+            "clinicId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "clinic",
+          "referencesColumn": "code",
+          "comment": "филиал"
+        },
+        {
+          "name": "stock_id",
+          "path": [
+            "stockId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "drug_stock",
+          "referencesColumn": "code",
+          "comment": "препарат на складе"
+        },
+        {
+          "name": "batch_id",
+          "path": [
+            "batchId"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "references": "drug_batch",
+          "idOf": "DrugBatch",
+          "comment": "партия"
+        },
+        {
+          "name": "quantity",
+          "path": [
+            "quantity"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "количество; хранится целым: значение × 100"
+        },
+        {
+          "name": "issued_at",
+          "path": [
+            "issuedAt"
+          ],
+          "nullable": false,
+          "kind": "timestamptz",
+          "comment": "выдано"
+        }
+      ],
+      "indexes": [
+        [
+          "visit_id"
+        ],
+        [
+          "clinic_id"
+        ],
+        [
+          "stock_id"
+        ],
+        [
+          "batch_id"
+        ]
+      ],
+      "noDelete": true
     },
     {
       "name": "visit",
@@ -1091,6 +1543,74 @@
       ],
       "indexes": [],
       "comment": "Приём: услуги"
+    },
+    {
+      "name": "visit_drugs",
+      "aggregate": "Visit",
+      "role": "list",
+      "field": "drugs",
+      "elem": {
+        "model": "VisitDrug"
+      },
+      "parentColumn": "visit_id",
+      "columns": [
+        {
+          "name": "stock_id",
+          "path": [
+            "stockId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "препарат на складе"
+        },
+        {
+          "name": "drug_code",
+          "path": [
+            "drugCode"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "код препарата"
+        },
+        {
+          "name": "title",
+          "path": [
+            "title"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "препарат"
+        },
+        {
+          "name": "quantity",
+          "path": [
+            "quantity"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "количество; хранится целым: значение × 100"
+        },
+        {
+          "name": "price",
+          "path": [
+            "price"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "цена за единицу, коп."
+        },
+        {
+          "name": "cost",
+          "path": [
+            "cost"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "comment": "стоимость, коп."
+        }
+      ],
+      "indexes": [],
+      "comment": "Приём: препараты"
     },
     {
       "name": "visit_vaccine_codes",

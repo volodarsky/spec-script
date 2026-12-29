@@ -25,6 +25,7 @@ func TestScenario_inv_pay_part(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -65,6 +66,7 @@ func TestScenario_inv_pay_min(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -107,6 +109,7 @@ func TestScenario_inv_pay_rest(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	h.seedNotes("inv:00000000-0000-7000-8000-000000000001")
@@ -149,6 +152,7 @@ func TestScenario_inv_pay_change(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	h.seedNotes("inv:00000000-0000-7000-8000-000000000001")
@@ -193,6 +197,7 @@ func TestScenario_inv_pay_change_card(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	h.seedNotes("inv:00000000-0000-7000-8000-000000000001")
@@ -236,6 +241,7 @@ func TestScenario_inv_pay_full(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1004")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -279,6 +285,7 @@ func TestScenario_inv_overpay(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -313,6 +320,7 @@ func TestScenario_inv_overpay_limit(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -347,6 +355,7 @@ func TestScenario_inv_overpay_limit_card(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -381,6 +390,7 @@ func TestScenario_inv_pay_zero(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -415,6 +425,7 @@ func TestScenario_inv_pay_insurance_method(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -449,6 +460,7 @@ func TestScenario_inv_pay_paid(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -483,6 +495,7 @@ func TestScenario_inv_pay_flow(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	// Часть картой
@@ -599,6 +612,7 @@ func TestScenario_inv_pay_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1099")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -633,6 +647,7 @@ func TestScenario_inv_insurance(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -673,6 +688,7 @@ func TestScenario_inv_insurance_whole(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	h.seedNotes("inv:00000000-0000-7000-8000-000000000001")
@@ -715,6 +731,7 @@ func TestScenario_inv_pay_second_part(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -755,6 +772,7 @@ func TestScenario_inv_insurance_second_part(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -795,6 +813,7 @@ func TestScenario_inv_insurance_full(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -834,6 +853,7 @@ func TestScenario_inv_insurance_denied(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -869,6 +889,7 @@ func TestScenario_inv_insurance_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -903,6 +924,7 @@ func TestScenario_inv_insurance_overpay(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -937,6 +959,7 @@ func TestScenario_inv_insurance_paid(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -972,6 +995,7 @@ func TestScenario_inv_cancel(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1004")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	h.seedNotes("inv:00000000-0000-7000-8000-000000000001")
@@ -1013,6 +1037,7 @@ func TestScenario_inv_cancel_partly_paid(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1004")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.CancelInvoiceInput
@@ -1047,6 +1072,7 @@ func TestScenario_inv_cancel_paid(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1004")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.CancelInvoiceInput
@@ -1081,6 +1107,7 @@ func TestScenario_inv_cancel_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1099")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.CancelInvoiceInput
@@ -1115,6 +1142,7 @@ func TestScenario_inv_refund(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1004")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.RefundInput
@@ -1155,6 +1183,7 @@ func TestScenario_inv_refund_empty_reason(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1004")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.RefundInput
@@ -1189,6 +1218,7 @@ func TestScenario_inv_refund_partly_paid(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1004")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.RefundInput
@@ -1228,6 +1258,7 @@ func TestScenario_inv_refund_unpaid(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1004")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.RefundInput
@@ -1262,6 +1293,7 @@ func TestScenario_inv_refund_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1099")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.RefundInput
@@ -1293,6 +1325,7 @@ func TestScenario_inv_closed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayInput
@@ -1627,6 +1660,7 @@ func TestScenario_inv_insurance_policy_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -1661,6 +1695,7 @@ func TestScenario_inv_insurance_one_kopeck(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -1700,6 +1735,7 @@ func TestScenario_inv_insurance_zero(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1003")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -1734,6 +1770,7 @@ func TestScenario_inv_insurance_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1099")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.PayByInsuranceInput
@@ -1769,6 +1806,7 @@ func TestScenario_inv_cancel_reason_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1004")
 	testIDs.Start(map[string]int64{"Invoice": 1})
 	var in domain.CancelInvoiceInput

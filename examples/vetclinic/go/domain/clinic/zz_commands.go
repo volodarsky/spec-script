@@ -396,6 +396,137 @@ func (s *ClinicService) unassignStaff(ctx context.Context, st Store, actor Actor
 	return out, nil
 }
 
+// ReceiveDrug: Open, Suspended → .
+func (s *ClinicService) ReceiveDrug(ctx context.Context, actor Actor, id string, in ReceiveDrugInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "ReceiveDrug", "Clinic", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Clinics().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.receiveDrug(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "ReceiveDrug", "Clinic", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "ReceiveDrug", "Clinic", id, err)
+	}
+	return res, err
+}
+
+func (s *ClinicService) receiveDrug(ctx context.Context, st Store, actor Actor, x *Clinic, in ReceiveDrugInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
+	now := s.NowMoment() // время команды
+	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	in.Number = strings.TrimSpace(in.Number)
+	if in.DrugCode == "" {
+		return nil, specrt.ErrInvalidInput.With("drugCode: поле обязательно")
+	}
+	if !specrt.SafeInteger(in.Quantity) {
+		return nil, specrt.Invalid("quantity", "integerRange")
+	}
+	switch x.Status {
+	case ClinicStatusOpen, ClinicStatusSuspended:
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	drug := specrt.Lazy(func() (*Drug, error) { return st.Drugs().Peek(ctx, in.DrugCode) })                 // @ref drug
+	drugStocks := specrt.Lazy(func() ([]DrugStock, error) { return st.DrugStocks().ByClinicID(ctx, x.ID) }) // @hasMany: DrugStock.clinicId
+	// Clinic.ReceiveDrug.@guard.number.BatchNumberEmpty: size(input.number) > 0
+	if !(int64(utf8.RuneCountInString(in.Number)) > 0) {
+		return nil, ErrBatchNumberEmpty
+	}
+	// Clinic.ReceiveDrug.@guard.quantity.QuantityInvalid: input.quantity >= 1
+	if !(in.Quantity >= 1) {
+		return nil, ErrQuantityInvalid
+	}
+	// Clinic.ReceiveDrug.@guard.NotClinicStaff: actor.id in self.receptionistIds || actor.id in self.managerIds
+	if !(slices.Contains(x.ReceptionistIds, actor.ID) || slices.Contains(x.ManagerIds, actor.ID)) {
+		return nil, ErrNotClinicStaff
+	}
+	// Clinic.ReceiveDrug.@guard.DrugInactive: drug.status == 'Active'
+	if !(drug().Status == DrugStatusActive) {
+		return nil, ErrDrugInactive
+	}
+	// Clinic.ReceiveDrug.@guard.BatchTooOld: input.expiresOn >= date(now)
+	if !(in.ExpiresOn >= specrt.DateOf(now, TimeZone)) {
+		return nil, ErrBatchTooOld
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	switch {
+	default:
+		doCreate := !specrt.Exists(drugStocks(), func(s DrugStock) bool { return s.DrugCode == in.DrugCode }) // создать DrugStock, если !drugStocks.exists(s, s.drugCode == input.drugCode)
+		if doCreate {
+			n := &DrugStock{Status: DrugStockStatusOpen}
+			n.ID = x.ID + ":" + in.DrugCode // self.id + ':' + input.drugCode
+			n.ClinicID = x.ID               // self.id
+			n.DrugCode = in.DrugCode        // input.drugCode
+			if err := CheckDrugStock(n); err != nil {
+				return nil, err
+			}
+			created = append(created, func() error { return st.DrugStocks().Create(ctx, n) })
+			out.Created = append(out.Created, specrt.Ref{Aggregate: "DrugStock", ID: n.ID})
+		}
+		n2 := &DrugBatch{Status: DrugBatchStatusInStock}
+		n2.ID = specrt.NewID(ctx, st, s.IDs, "DrugBatch", x.ID, 1)
+		n2.StockID = x.ID + ":" + in.DrugCode // self.id + ':' + input.drugCode
+		n2.ClinicID = x.ID                    // self.id
+		n2.DrugCode = in.DrugCode             // input.drugCode
+		n2.Number = in.Number                 // input.number
+		n2.ExpiresOn = in.ExpiresOn           // input.expiresOn
+		n2.Received = in.Quantity             // input.quantity
+		n2.Left = in.Quantity                 // input.quantity
+		n2.ReceivedAt = now                   // now
+		if err := CheckDrugBatch(n2); err != nil {
+			return nil, err
+		}
+		created = append(created, func() error { return st.DrugBatchs().Create(ctx, n2) })
+		out.Created = append(out.Created, specrt.Ref{Aggregate: "DrugBatch", ID: n2.ID})
+	}
+
+	if err := CheckClinic(x); err != nil {
+		return nil, err
+	}
+	if err := st.Clinics().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 // Suspend: Open → Suspended.
 func (s *ClinicService) Suspend(ctx context.Context, actor Actor, id string, in SuspendInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome

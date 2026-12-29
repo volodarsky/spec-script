@@ -993,6 +993,260 @@
         }
       }
     },
+    "Drug": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "DrugStatus",
+          "values": [
+            "Active",
+            "Inactive"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "sortOrder": {
+          "type": "int",
+          "bits": 32
+        },
+        "description": {
+          "type": "string",
+          "optional": true
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true
+        },
+        "unit": {
+          "type": "string"
+        },
+        "price": {
+          "type": "int",
+          "unit": "kopeck"
+        }
+      },
+      "stateField": "status",
+      "initial": "Active",
+      "terminal": [],
+      "examples": {
+        "base": {
+          "id": "code-1",
+          "title": "Значение",
+          "sortOrder": 0
+        }
+      },
+      "invariants": [],
+      "commands": {
+        "CreateDrug": {
+          "actors": [
+            "Admin"
+          ],
+          "from": [],
+          "factory": {
+            "id": "input.code"
+          },
+          "guards": [
+            {
+              "expr": "input.code.matches('^[a-z][a-z0-9_]*$')",
+              "error": "DictionaryCodeInvalid",
+              "param": "code"
+            },
+            {
+              "expr": "!has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo",
+              "error": "DictionaryPeriodInvalid"
+            }
+          ],
+          "params": {
+            "code": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "sortOrder": {
+              "type": "int",
+              "bits": 32
+            },
+            "description": {
+              "type": "string",
+              "optional": true
+            },
+            "validFrom": {
+              "type": "plainDate",
+              "optional": true
+            },
+            "validTo": {
+              "type": "plainDate",
+              "optional": true
+            },
+            "unit": {
+              "type": "string"
+            },
+            "price": {
+              "type": "int",
+              "unit": "kopeck"
+            }
+          },
+          "standard": true,
+          "branches": [
+            {
+              "to": "Active",
+              "set": {
+                "title": "input.title",
+                "sortOrder": "input.sortOrder",
+                "description": "input.description",
+                "validFrom": "input.validFrom",
+                "validTo": "input.validTo",
+                "unit": "input.unit",
+                "price": "input.price"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "UpdateDrug": {
+          "actors": [
+            "Admin"
+          ],
+          "from": [
+            "Active",
+            "Inactive"
+          ],
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "!has(input.validFrom) || !has(input.validTo) || input.validFrom <= input.validTo",
+              "error": "DictionaryPeriodInvalid"
+            }
+          ],
+          "params": {
+            "title": {
+              "type": "string"
+            },
+            "sortOrder": {
+              "type": "int",
+              "bits": 32
+            },
+            "description": {
+              "type": "string",
+              "optional": true
+            },
+            "validFrom": {
+              "type": "plainDate",
+              "optional": true
+            },
+            "validTo": {
+              "type": "plainDate",
+              "optional": true
+            },
+            "unit": {
+              "type": "string"
+            },
+            "price": {
+              "type": "int",
+              "unit": "kopeck"
+            }
+          },
+          "standard": true,
+          "branches": [
+            {
+              "set": {
+                "title": "input.title",
+                "sortOrder": "input.sortOrder",
+                "description": "input.description",
+                "validFrom": "input.validFrom",
+                "validTo": "input.validTo",
+                "unit": "input.unit",
+                "price": "input.price"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "SetDrugActive": {
+          "actors": [
+            "Admin"
+          ],
+          "from": [
+            "Active",
+            "Inactive"
+          ],
+          "params": {
+            "active": {
+              "type": "boolean"
+            }
+          },
+          "standard": true,
+          "branches": [
+            {
+              "when": "input.active",
+              "to": "Active",
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            },
+            {
+              "when": "!input.active",
+              "to": "Inactive",
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        }
+      },
+      "noDelete": true,
+      "dictionary": {
+        "table": "dict_drug"
+      },
+      "key": {
+        "column": "code",
+        "kind": "text"
+      },
+      "views": {
+        "DrugList": {
+          "actors": [
+            "Owner",
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager",
+            "Admin",
+            "System"
+          ],
+          "params": {},
+          "filter": "true",
+          "order": [
+            {
+              "field": "sortOrder"
+            },
+            {
+              "field": "id"
+            }
+          ],
+          "standard": true
+        }
+      }
+    },
     "Staff": {
       "fields": {
         "id": {
@@ -2342,6 +2596,729 @@
         }
       }
     },
+    "DrugBatch": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "DrugBatchStatus",
+          "values": [
+            "InStock",
+            "Exhausted",
+            "Expired",
+            "WrittenOff"
+          ]
+        },
+        "stockId": {
+          "type": "ref:DrugStock"
+        },
+        "clinicId": {
+          "type": "ref:Clinic"
+        },
+        "drugCode": {
+          "type": "ref:Drug"
+        },
+        "number": {
+          "type": "string"
+        },
+        "expiresOn": {
+          "type": "plainDate"
+        },
+        "received": {
+          "type": "int",
+          "unit": "drugUnit",
+          "scale": 2
+        },
+        "left": {
+          "type": "int",
+          "unit": "drugUnit",
+          "scale": 2
+        },
+        "receivedAt": {
+          "type": "utcDateTime"
+        },
+        "writtenOff": {
+          "type": "int",
+          "unit": "drugUnit",
+          "scale": 2,
+          "optional": true
+        },
+        "writeOffReason": {
+          "type": "string",
+          "optional": true
+        }
+      },
+      "stateField": "status",
+      "initial": "InStock",
+      "terminal": [],
+      "relations": {
+        "stock": {
+          "aggregate": "DrugStock",
+          "field": "stockId"
+        },
+        "clinic": {
+          "aggregate": "Clinic",
+          "field": "clinicId"
+        },
+        "drug": {
+          "aggregate": "Drug",
+          "field": "drugCode"
+        }
+      },
+      "rules": {
+        "clinicTeam": {
+          "expr": "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        },
+        "fresh": {
+          "expr": "self.expiresOn >= date(now)"
+        }
+      },
+      "examples": {
+        "base": {
+          "id": "1",
+          "stockId": "msk_center:meloxicam",
+          "clinicId": "msk_center",
+          "drugCode": "meloxicam",
+          "number": "A-1",
+          "expiresOn": "2027-03-31",
+          "received": 1000,
+          "left": 1000,
+          "receivedAt": "2026-11-01T07:00:00Z"
+        },
+        "Exhausted": {
+          "left": 0
+        },
+        "WrittenOff": {
+          "left": 0,
+          "writtenOff": 1000,
+          "writeOffReason": "вскрыта упаковка"
+        }
+      },
+      "invariants": [
+        {
+          "id": "batch-left",
+          "expr": "self.left >= 0 && self.left <= self.received"
+        },
+        {
+          "id": "batch-exhausted",
+          "expr": "self.status != 'InStock' || self.left > 0"
+        },
+        {
+          "id": "batch-empty",
+          "expr": "!(self.status in ['Exhausted', 'WrittenOff']) || self.left == 0"
+        },
+        {
+          "id": "batch-written-off",
+          "expr": "(self.status == 'WrittenOff') == (has(self.writeOffReason) && has(self.writtenOff))"
+        }
+      ],
+      "commands": {
+        "DispenseDrug": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "InStock"
+          ],
+          "params": {
+            "visitId": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "int",
+              "unit": "drugUnit",
+              "scale": 2
+            }
+          },
+          "internal": true,
+          "forbidden": {
+            "Expired": "BatchAlreadyExpired",
+            "WrittenOff": "BatchWrittenOff",
+            "Exhausted": "BatchExhausted"
+          },
+          "guards": [
+            {
+              "expr": "input.quantity <= self.left",
+              "error": "NotEnoughDrug"
+            }
+          ],
+          "branches": [
+            {
+              "when": "input.quantity == self.left",
+              "to": "Exhausted",
+              "set": {
+                "left": "self.left - input.quantity"
+              },
+              "emits": [],
+              "creates": [
+                {
+                  "aggregate": "DrugIssue",
+                  "status": "Issued",
+                  "set": {
+                    "visitId": "input.visitId",
+                    "clinicId": "self.clinicId",
+                    "stockId": "self.stockId",
+                    "batchId": "self.id",
+                    "quantity": "input.quantity",
+                    "issuedAt": "now"
+                  }
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            },
+            {
+              "name": "rest",
+              "set": {
+                "left": "self.left - input.quantity"
+              },
+              "emits": [],
+              "creates": [
+                {
+                  "aggregate": "DrugIssue",
+                  "status": "Issued",
+                  "set": {
+                    "visitId": "input.visitId",
+                    "clinicId": "self.clinicId",
+                    "stockId": "self.stockId",
+                    "batchId": "self.id",
+                    "quantity": "input.quantity",
+                    "issuedAt": "now"
+                  }
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "TakeBackDrug": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "InStock",
+            "Exhausted",
+            "Expired",
+            "WrittenOff"
+          ],
+          "params": {
+            "quantity": {
+              "type": "int",
+              "unit": "drugUnit",
+              "scale": 2
+            }
+          },
+          "internal": true,
+          "branches": [
+            {
+              "when": "self.status == 'Exhausted' && (self.expiresOn >= date(now))",
+              "to": "InStock",
+              "set": {
+                "left": "self.left + input.quantity"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            },
+            {
+              "when": "self.status == 'Exhausted'",
+              "to": "Expired",
+              "set": {
+                "left": "self.left + input.quantity"
+              },
+              "emits": [
+                "DrugBatchExpired"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            },
+            {
+              "name": "writtenOff",
+              "when": "self.status == 'WrittenOff' && has(self.writtenOff)",
+              "set": {
+                "writtenOff": "self.writtenOff + input.quantity"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            },
+            {
+              "name": "rest",
+              "set": {
+                "left": "self.left + input.quantity"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "ExpireBatch": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "InStock"
+          ],
+          "params": {},
+          "timer": true,
+          "timerRun": {
+            "view": "DrugBatchesToExpire",
+            "every": "day",
+            "at": "00:05"
+          },
+          "forbidden": {
+            "Expired": "BatchAlreadyExpired",
+            "WrittenOff": "BatchWrittenOff",
+            "Exhausted": "BatchExhausted"
+          },
+          "guards": [
+            {
+              "expr": "!(self.expiresOn >= date(now))",
+              "error": "BatchNotExpired"
+            }
+          ],
+          "branches": [
+            {
+              "to": "Expired",
+              "emits": [
+                "DrugBatchExpired"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "WriteOffBatch": {
+          "actors": [
+            "Manager"
+          ],
+          "from": [
+            "InStock",
+            "Expired"
+          ],
+          "params": {
+            "reason": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "WriteOffReasonEmpty"
+                }
+              ]
+            }
+          },
+          "hold": [
+            "stock"
+          ],
+          "forbidden": {
+            "WrittenOff": "BatchWrittenOff",
+            "Exhausted": "BatchExhausted"
+          },
+          "guards": [
+            {
+              "expr": "size(input.reason) > 0",
+              "error": "WriteOffReasonEmpty",
+              "param": "reason"
+            },
+            {
+              "expr": "actor.id in stock.clinic.managerIds",
+              "error": "NotClinicManager"
+            }
+          ],
+          "branches": [
+            {
+              "to": "WrittenOff",
+              "set": {
+                "writtenOff": "self.left",
+                "left": "0",
+                "writeOffReason": "input.reason"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        }
+      },
+      "read": {
+        "actors": [
+          "Receptionist",
+          "Vet",
+          "Nurse",
+          "Manager",
+          "Admin"
+        ],
+        "guards": [
+          "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        ]
+      },
+      "noDelete": true,
+      "uniqueBy": [
+        {
+          "fields": [
+            "stockId",
+            "number"
+          ],
+          "error": "BatchAlreadyReceived"
+        }
+      ],
+      "views": {
+        "DrugsExpiringSoon": {
+          "actors": [
+            "Manager"
+          ],
+          "params": {
+            "clinicId": {
+              "type": "ref:Clinic"
+            }
+          },
+          "relations": {
+            "clinic": {
+              "aggregate": "Clinic",
+              "param": "clinicId"
+            }
+          },
+          "filter": "self.clinicId == input.clinicId && self.status == 'InStock' && self.expiresOn >= date(now) && self.expiresOn <= addDays(date(now), 30) && actor.id in clinic.managerIds",
+          "order": [
+            {
+              "field": "expiresOn"
+            }
+          ]
+        },
+        "ExpiredBatches": {
+          "actors": [
+            "Manager"
+          ],
+          "params": {
+            "clinicId": {
+              "type": "ref:Clinic"
+            }
+          },
+          "relations": {
+            "clinic": {
+              "aggregate": "Clinic",
+              "param": "clinicId"
+            }
+          },
+          "filter": "self.clinicId == input.clinicId && self.status == 'Expired' && actor.id in clinic.managerIds",
+          "order": [
+            {
+              "field": "expiresOn"
+            }
+          ]
+        },
+        "DrugBatchesToExpire": {
+          "actors": [
+            "System"
+          ],
+          "params": {},
+          "filter": "self.status == 'InStock' && self.expiresOn < date(now)",
+          "order": [
+            {
+              "field": "expiresOn"
+            }
+          ]
+        }
+      }
+    },
+    "DrugStock": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "DrugStockStatus",
+          "values": [
+            "Open"
+          ]
+        },
+        "clinicId": {
+          "type": "ref:Clinic"
+        },
+        "drugCode": {
+          "type": "ref:Drug"
+        }
+      },
+      "stateField": "status",
+      "initial": "Open",
+      "terminal": [],
+      "relations": {
+        "clinic": {
+          "aggregate": "Clinic",
+          "field": "clinicId"
+        },
+        "drug": {
+          "aggregate": "Drug",
+          "field": "drugCode"
+        }
+      },
+      "rules": {
+        "clinicTeam": {
+          "expr": "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        }
+      },
+      "examples": {
+        "base": {
+          "id": "msk_center:meloxicam",
+          "clinicId": "msk_center",
+          "drugCode": "meloxicam"
+        }
+      },
+      "invariants": [],
+      "commands": {
+        "TakeDrug": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Open"
+          ],
+          "params": {
+            "visitId": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "int",
+              "unit": "drugUnit",
+              "scale": 2
+            }
+          },
+          "internal": true,
+          "guards": [
+            {
+              "expr": "sum(batches.filter(b, b.status == 'InStock' && b.expiresOn >= date(now)).map(b, b.left)) >= input.quantity",
+              "error": "NotEnoughDrug"
+            }
+          ],
+          "branches": [
+            {
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": [
+                {
+                  "relation": "batches",
+                  "command": "DispenseDrug",
+                  "args": {
+                    "visitId": "input.visitId",
+                    "quantity": "input.quantity - sum(batches.filter(b, b.status == 'InStock' && b.expiresOn >= date(now) && (b.expiresOn < item.expiresOn || b.expiresOn == item.expiresOn && b.number < item.number)).map(b, b.left)) < item.left ? input.quantity - sum(batches.filter(b, b.status == 'InStock' && b.expiresOn >= date(now) && (b.expiresOn < item.expiresOn || b.expiresOn == item.expiresOn && b.number < item.number)).map(b, b.left)) : item.left"
+                  },
+                  "when": "item.status == 'InStock' && item.expiresOn >= date(now) && sum(batches.filter(b, b.status == 'InStock' && b.expiresOn >= date(now) && (b.expiresOn < item.expiresOn || b.expiresOn == item.expiresOn && b.number < item.number)).map(b, b.left)) < input.quantity"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "read": {
+        "actors": [
+          "Receptionist",
+          "Vet",
+          "Nurse",
+          "Manager",
+          "Admin"
+        ],
+        "guards": [
+          "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        ]
+      },
+      "noDelete": true,
+      "key": {
+        "kind": "text",
+        "column": "code"
+      },
+      "uniqueBy": [
+        {
+          "fields": [
+            "clinicId",
+            "drugCode"
+          ],
+          "error": "DrugStockExists"
+        }
+      ],
+      "hasMany": {
+        "batches": {
+          "aggregate": "DrugBatch",
+          "field": "stockId"
+        }
+      },
+      "views": {
+        "DrugsLeft": {
+          "actors": [
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager",
+            "Admin"
+          ],
+          "params": {
+            "clinicId": {
+              "type": "ref:Clinic"
+            }
+          },
+          "relations": {
+            "clinic": {
+              "aggregate": "Clinic",
+              "param": "clinicId"
+            }
+          },
+          "filter": "self.clinicId == input.clinicId && (actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)",
+          "order": [
+            {
+              "field": "drugCode"
+            }
+          ],
+          "projection": {
+            "model": "DrugLeft",
+            "fields": {
+              "stockId": "self.id",
+              "title": "drug.title",
+              "unit": "drug.unit",
+              "left": "sum(batches.filter(b, b.status == 'InStock' && b.expiresOn >= date(now)).map(b, b.left))",
+              "price": "drug.price",
+              "expiresOn": "batches.exists(b, b.status == 'InStock' && b.expiresOn >= date(now)) ? batches.filter(b, b.status == 'InStock' && b.expiresOn >= date(now) && !batches.exists(c, c.status == 'InStock' && c.expiresOn >= date(now) && c.expiresOn < b.expiresOn))[0].expiresOn : null"
+            }
+          }
+        }
+      }
+    },
+    "DrugIssue": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "DrugIssueStatus",
+          "values": [
+            "Issued",
+            "Returned"
+          ]
+        },
+        "visitId": {
+          "type": "ref:Visit"
+        },
+        "clinicId": {
+          "type": "ref:Clinic"
+        },
+        "stockId": {
+          "type": "ref:DrugStock"
+        },
+        "batchId": {
+          "type": "ref:DrugBatch"
+        },
+        "quantity": {
+          "type": "int",
+          "unit": "drugUnit",
+          "scale": 2
+        },
+        "issuedAt": {
+          "type": "utcDateTime"
+        }
+      },
+      "stateField": "status",
+      "initial": "Issued",
+      "terminal": [
+        "Returned"
+      ],
+      "terminalError": "DrugAlreadyReturned",
+      "relations": {
+        "visit": {
+          "aggregate": "Visit",
+          "field": "visitId"
+        },
+        "clinic": {
+          "aggregate": "Clinic",
+          "field": "clinicId"
+        },
+        "stock": {
+          "aggregate": "DrugStock",
+          "field": "stockId"
+        },
+        "batch": {
+          "aggregate": "DrugBatch",
+          "field": "batchId"
+        }
+      },
+      "rules": {
+        "clinicTeam": {
+          "expr": "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        }
+      },
+      "examples": {
+        "base": {
+          "id": "1",
+          "visitId": "1",
+          "clinicId": "msk_center",
+          "stockId": "msk_center:meloxicam",
+          "batchId": "1",
+          "quantity": 250,
+          "issuedAt": "2026-11-10T07:20:00Z"
+        }
+      },
+      "invariants": [
+        {
+          "id": "issue-positive",
+          "expr": "self.quantity > 0"
+        }
+      ],
+      "commands": {
+        "ReturnDrug": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Issued"
+          ],
+          "params": {},
+          "internal": true,
+          "branches": [
+            {
+              "to": "Returned",
+              "emits": [],
+              "creates": [],
+              "invokes": [
+                {
+                  "relation": "batch",
+                  "command": "TakeBackDrug",
+                  "args": {
+                    "quantity": "self.quantity"
+                  }
+                }
+              ],
+              "invokesEach": []
+            }
+          ]
+        }
+      },
+      "read": {
+        "actors": [
+          "Receptionist",
+          "Vet",
+          "Nurse",
+          "Manager",
+          "Admin"
+        ],
+        "guards": [
+          "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        ]
+      },
+      "noDelete": true
+    },
     "Visit": {
       "fields": {
         "id": {
@@ -2392,6 +3369,13 @@
           "type": "list",
           "of": {
             "type": "ref:PriceItem"
+          }
+        },
+        "drugs": {
+          "type": "list",
+          "of": {
+            "type": "model",
+            "model": "VisitDrug"
           }
         },
         "vaccineCodes": {
@@ -2489,6 +3473,7 @@
           "startedAt": "2026-11-10T07:05:00Z",
           "prescriptions": [],
           "serviceCodes": [],
+          "drugs": [],
           "vaccineCodes": [],
           "files": []
         },
@@ -2738,6 +3723,121 @@
               "creates": [],
               "invokes": [],
               "invokesEach": []
+            }
+          ]
+        },
+        "GiveDrug": {
+          "actors": [
+            "Vet",
+            "Nurse"
+          ],
+          "from": [
+            "InProgress"
+          ],
+          "params": {
+            "stockId": {
+              "type": "ref:DrugStock"
+            },
+            "quantity": {
+              "type": "int",
+              "unit": "drugUnit",
+              "scale": 2,
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "QuantityInvalid"
+                }
+              ]
+            }
+          },
+          "guards": [
+            {
+              "expr": "input.quantity >= 1",
+              "error": "QuantityInvalid",
+              "param": "quantity"
+            },
+            {
+              "expr": "actor.id in clinic.vetIds || actor.id in clinic.nurseIds",
+              "error": "NotClinicStaff"
+            },
+            {
+              "expr": "stock.clinicId == self.clinicId",
+              "error": "DrugOfOtherClinic"
+            },
+            {
+              "expr": "!self.drugs.exists(d, d.stockId == input.stockId)",
+              "error": "DrugAlreadyGiven"
+            }
+          ],
+          "relations": {
+            "stock": {
+              "aggregate": "DrugStock",
+              "param": "stockId"
+            }
+          },
+          "branches": [
+            {
+              "to": "InProgress",
+              "set": {
+                "drugs": "self.drugs + [{'stockId': input.stockId, 'drugCode': stock.drugCode, 'title': stock.drug.title, 'quantity': input.quantity, 'price': stock.drug.price, 'cost': (stock.drug.price * input.quantity + 50) / 100}]"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [
+                {
+                  "relation": "stock",
+                  "command": "TakeDrug",
+                  "args": {
+                    "visitId": "self.id",
+                    "quantity": "input.quantity"
+                  }
+                }
+              ],
+              "invokesEach": []
+            }
+          ]
+        },
+        "RemoveDrug": {
+          "actors": [
+            "Vet",
+            "Nurse"
+          ],
+          "from": [
+            "InProgress"
+          ],
+          "params": {
+            "stockId": {
+              "type": "string"
+            }
+          },
+          "guards": [
+            {
+              "expr": "actor.id in clinic.vetIds || actor.id in clinic.nurseIds",
+              "error": "NotClinicStaff"
+            },
+            {
+              "expr": "self.drugs.exists(d, d.stockId == input.stockId)",
+              "error": "DrugNotGiven"
+            }
+          ],
+          "branches": [
+            {
+              "to": "InProgress",
+              "set": {
+                "drugs": "self.drugs.filter(d, d.stockId != input.stockId)"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": [
+                {
+                  "relation": "drugIssues",
+                  "command": "ReturnDrug",
+                  "args": {},
+                  "when": "item.status == 'Issued' && item.stockId == input.stockId"
+                }
+              ]
             }
           ]
         },
@@ -3146,7 +4246,7 @@
                 {
                   "aggregate": "Invoice",
                   "status": "Issued",
-                  "when": "size(self.serviceCodes) > 0",
+                  "when": "size(self.serviceCodes) > 0 || size(self.drugs) > 0",
                   "backlink": "invoiceId",
                   "emits": [
                     "InvoiceIssued"
@@ -3156,8 +4256,8 @@
                     "clinicId": "self.clinicId",
                     "petId": "self.petId",
                     "ownerId": "self.ownerId",
-                    "lines": "services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price})",
-                    "total": "sum(services.map(s, s.price))",
+                    "lines": "services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price}) + self.drugs.map(d, {'serviceCode': d.drugCode, 'title': d.title, 'quantity': d.quantity, 'price': d.cost})",
+                    "total": "sum(services.map(s, s.price)) + sum(self.drugs.map(d, d.cost))",
                     "paid": "0",
                     "payments": "[]",
                     "issuedAt": "now"
@@ -3190,6 +4290,12 @@
         ]
       },
       "noDelete": true,
+      "hasMany": {
+        "drugIssues": {
+          "aggregate": "DrugIssue",
+          "field": "visitId"
+        }
+      },
       "views": {
         "VisitsOfPet": {
           "actors": [
@@ -5392,6 +6498,111 @@
             }
           ]
         },
+        "ReceiveDrug": {
+          "actors": [
+            "Receptionist",
+            "Manager"
+          ],
+          "from": [
+            "Open",
+            "Suspended"
+          ],
+          "params": {
+            "drugCode": {
+              "type": "ref:Drug"
+            },
+            "number": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "BatchNumberEmpty"
+                }
+              ]
+            },
+            "expiresOn": {
+              "type": "plainDate"
+            },
+            "quantity": {
+              "type": "int",
+              "unit": "drugUnit",
+              "scale": 2,
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "QuantityInvalid"
+                }
+              ]
+            }
+          },
+          "guards": [
+            {
+              "expr": "size(input.number) > 0",
+              "error": "BatchNumberEmpty",
+              "param": "number"
+            },
+            {
+              "expr": "input.quantity >= 1",
+              "error": "QuantityInvalid",
+              "param": "quantity"
+            },
+            {
+              "expr": "actor.id in self.receptionistIds || actor.id in self.managerIds",
+              "error": "NotClinicStaff"
+            },
+            {
+              "expr": "drug.status == 'Active'",
+              "error": "DrugInactive"
+            },
+            {
+              "expr": "input.expiresOn >= date(now)",
+              "error": "BatchTooOld"
+            }
+          ],
+          "relations": {
+            "drug": {
+              "aggregate": "Drug",
+              "param": "drugCode"
+            }
+          },
+          "branches": [
+            {
+              "emits": [],
+              "creates": [
+                {
+                  "when": "!drugStocks.exists(s, s.drugCode == input.drugCode)",
+                  "aggregate": "DrugStock",
+                  "status": "Open",
+                  "id": "self.id + ':' + input.drugCode",
+                  "set": {
+                    "clinicId": "self.id",
+                    "drugCode": "input.drugCode"
+                  }
+                },
+                {
+                  "aggregate": "DrugBatch",
+                  "status": "InStock",
+                  "set": {
+                    "stockId": "self.id + ':' + input.drugCode",
+                    "clinicId": "self.id",
+                    "drugCode": "input.drugCode",
+                    "number": "input.number",
+                    "expiresOn": "input.expiresOn",
+                    "received": "input.quantity",
+                    "left": "input.quantity",
+                    "receivedAt": "now"
+                  }
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
         "Suspend": {
           "actors": [
             "Admin",
@@ -5451,6 +6662,10 @@
       "hasMany": {
         "appointments": {
           "aggregate": "Appointment",
+          "field": "clinicId"
+        },
+        "drugStocks": {
+          "aggregate": "DrugStock",
           "field": "clinicId"
         }
       },
@@ -6300,6 +7515,12 @@
       "price": {
         "type": "int",
         "unit": "kopeck"
+      },
+      "quantity": {
+        "type": "int",
+        "unit": "drugUnit",
+        "scale": 2,
+        "optional": true
       }
     },
     "Payment": {
@@ -6330,6 +7551,30 @@
       "days": {
         "type": "int",
         "bits": 32
+      }
+    },
+    "VisitDrug": {
+      "stockId": {
+        "type": "string"
+      },
+      "drugCode": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "quantity": {
+        "type": "int",
+        "unit": "drugUnit",
+        "scale": 2
+      },
+      "price": {
+        "type": "int",
+        "unit": "kopeck"
+      },
+      "cost": {
+        "type": "int",
+        "unit": "kopeck"
       }
     },
     "VisitFile": {
@@ -6382,6 +7627,30 @@
         "type": "string"
       }
     },
+    "DrugLeft": {
+      "stockId": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "unit": {
+        "type": "string"
+      },
+      "left": {
+        "type": "int",
+        "unit": "drugUnit",
+        "scale": 2
+      },
+      "price": {
+        "type": "int",
+        "unit": "kopeck"
+      },
+      "expiresOn": {
+        "type": "plainDate",
+        "optional": true
+      }
+    },
     "RevenueRow": {
       "month": {
         "type": "string"
@@ -6422,6 +7691,10 @@
       "Active",
       "Inactive"
     ],
+    "DrugStatus": [
+      "Active",
+      "Inactive"
+    ],
     "StaffStatus": [
       "Active",
       "Dismissed"
@@ -6447,6 +7720,19 @@
       "Cash",
       "Card",
       "Insurance"
+    ],
+    "DrugBatchStatus": [
+      "InStock",
+      "Exhausted",
+      "Expired",
+      "WrittenOff"
+    ],
+    "DrugStockStatus": [
+      "Open"
+    ],
+    "DrugIssueStatus": [
+      "Issued",
+      "Returned"
     ],
     "VisitStatus": [
       "InProgress",
@@ -6778,6 +8064,25 @@
         "type": "string"
       }
     },
+    "DrugBatchExpired": {
+      "drugBatchId": {
+        "type": "string"
+      },
+      "clinicId": {
+        "type": "string"
+      },
+      "drugCode": {
+        "type": "string"
+      },
+      "number": {
+        "type": "string"
+      },
+      "left": {
+        "type": "int",
+        "unit": "drugUnit",
+        "scale": 2
+      }
+    },
     "VaccinationDueSoon": {
       "vaccinationId": {
         "type": "string"
@@ -6976,6 +8281,9 @@
     "InvoiceNumberTaken",
     "InvoiceClosed",
     "VisitClosed",
+    "BatchAlreadyReceived",
+    "DrugStockExists",
+    "DrugAlreadyReturned",
     "VaccinationRenewed",
     "AppointmentClosed",
     "SlotTaken",
@@ -6986,6 +8294,11 @@
     "PhoneInvalid",
     "ClinicSuspended",
     "ClinicNotSuspended",
+    "BatchNumberEmpty",
+    "QuantityInvalid",
+    "NotClinicStaff",
+    "DrugInactive",
+    "BatchTooOld",
     "HasFutureAppointments",
     "EmailInvalid",
     "NotYourRecord",
@@ -7000,7 +8313,6 @@
     "AllergyUnknown",
     "StartsInPast",
     "NotClinicVet",
-    "NotClinicStaff",
     "NotYourAppointment",
     "AlreadyConfirmed",
     "NotConfirmed",
@@ -7033,6 +8345,9 @@
     "NotLabTest",
     "LabTestNeedsOrder",
     "OperationStarted",
+    "DrugOfOtherClinic",
+    "DrugAlreadyGiven",
+    "DrugNotGiven",
     "NotOrderVet",
     "OrderNotUnclear",
     "OrderNotWaiting",
@@ -7043,6 +8358,13 @@
     "ResultNotExpected",
     "ResultNotReady",
     "AlreadyReviewed",
+    "NotEnoughDrug",
+    "BatchNotExpired",
+    "BatchAlreadyExpired",
+    "BatchExhausted",
+    "BatchWrittenOff",
+    "WriteOffReasonEmpty",
+    "NotClinicManager",
     "NotDueSoon",
     "NotDueYet",
     "NotOverdueYet",
@@ -7069,12 +8391,27 @@
     },
     "Invoice.@readGuard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 79,
+      "line": 84,
+      "column": 1
+    },
+    "DrugBatch.@readGuard#0": {
+      "file": "tsp/stock.tsp",
+      "line": 69,
+      "column": 1
+    },
+    "DrugStock.@readGuard#0": {
+      "file": "tsp/stock.tsp",
+      "line": 36,
+      "column": 1
+    },
+    "DrugIssue.@readGuard#0": {
+      "file": "tsp/stock.tsp",
+      "line": 122,
       "column": 1
     },
     "Visit.@readGuard#0": {
       "file": "tsp/visit.tsp",
-      "line": 50,
+      "line": 62,
       "column": 1
     },
     "Vaccination.@readGuard#0": {
@@ -7109,47 +8446,72 @@
     },
     "Clinic.OpenClinic.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 86,
+      "line": 87,
       "column": 5
     },
     "Clinic.OpenClinic.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 87,
+      "line": 88,
       "column": 11
     },
     "Clinic.OpenClinic.@guard#2": {
       "file": "tsp/clinic.tsp",
-      "line": 89,
+      "line": 90,
       "column": 5
     },
     "Clinic.UpdateInfo.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 100,
+      "line": 101,
       "column": 11
     },
     "Clinic.UpdateInfo.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 102,
+      "line": 103,
       "column": 5
     },
     "Clinic.AssignStaff.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 110,
+      "line": 111,
       "column": 3
     },
     "Clinic.AssignStaff.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 111,
+      "line": 112,
       "column": 3
     },
     "Clinic.UnassignStaff.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 125,
+      "line": 126,
+      "column": 3
+    },
+    "Clinic.ReceiveDrug.@guard#0": {
+      "file": "tsp/clinic.tsp",
+      "line": 170,
+      "column": 5
+    },
+    "Clinic.ReceiveDrug.@guard#1": {
+      "file": "tsp/clinic.tsp",
+      "line": 174,
+      "column": 26
+    },
+    "Clinic.ReceiveDrug.@guard#2": {
+      "file": "tsp/clinic.tsp",
+      "line": 137,
+      "column": 3
+    },
+    "Clinic.ReceiveDrug.@guard#3": {
+      "file": "tsp/clinic.tsp",
+      "line": 138,
+      "column": 3
+    },
+    "Clinic.ReceiveDrug.@guard#4": {
+      "file": "tsp/clinic.tsp",
+      "line": 139,
       "column": 3
     },
     "Clinic.Suspend.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 137,
+      "line": 182,
       "column": 3
     },
     "Owner.Register.@guard#0": {
@@ -7429,187 +8791,217 @@
     },
     "Visit.RecordExam.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 171,
+      "line": 187,
       "column": 5
     },
     "Visit.RecordExam.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 164,
+      "line": 180,
       "column": 3
     },
     "Visit.RecordExam.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 165,
+      "line": 181,
       "column": 3
     },
     "Visit.Prescribe.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 186,
+      "line": 202,
       "column": 5
     },
     "Visit.Prescribe.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 191,
+      "line": 207,
       "column": 5
     },
     "Visit.Prescribe.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 194,
+      "line": 210,
       "column": 20
     },
     "Visit.Prescribe.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 181,
+      "line": 197,
       "column": 3
     },
     "Visit.AddService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 202,
+      "line": 218,
       "column": 3
     },
     "Visit.AddService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 203,
+      "line": 219,
       "column": 3
     },
     "Visit.AddService.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 204,
+      "line": 220,
       "column": 3
     },
     "Visit.AddService.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 205,
+      "line": 221,
       "column": 3
     },
     "Visit.AddService.@guard#4": {
       "file": "tsp/visit.tsp",
-      "line": 206,
+      "line": 222,
       "column": 3
     },
     "Visit.RemoveService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 214,
+      "line": 230,
       "column": 3
     },
     "Visit.RemoveService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 215,
+      "line": 231,
       "column": 3
     },
     "Visit.RemoveService.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 216,
+      "line": 232,
       "column": 3
     },
-    "Visit.OrderLabTest.@guard#0": {
+    "Visit.GiveDrug.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 224,
-      "column": 3
+      "line": 256,
+      "column": 26
     },
-    "Visit.OrderLabTest.@guard#1": {
+    "Visit.GiveDrug.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 225,
+      "line": 243,
       "column": 3
     },
-    "Visit.OrderLabTest.@guard#2": {
+    "Visit.GiveDrug.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 226,
+      "line": 244,
       "column": 3
     },
-    "Visit.OrderLabTest.@guard#3": {
+    "Visit.GiveDrug.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 227,
+      "line": 245,
       "column": 3
     },
-    "Visit.Vaccinate.@guard#0": {
+    "Visit.RemoveDrug.@guard#0": {
+      "file": "tsp/visit.tsp",
+      "line": 263,
+      "column": 3
+    },
+    "Visit.RemoveDrug.@guard#1": {
       "file": "tsp/visit.tsp",
       "line": 264,
       "column": 3
     },
+    "Visit.OrderLabTest.@guard#0": {
+      "file": "tsp/visit.tsp",
+      "line": 279,
+      "column": 3
+    },
+    "Visit.OrderLabTest.@guard#1": {
+      "file": "tsp/visit.tsp",
+      "line": 280,
+      "column": 3
+    },
+    "Visit.OrderLabTest.@guard#2": {
+      "file": "tsp/visit.tsp",
+      "line": 281,
+      "column": 3
+    },
+    "Visit.OrderLabTest.@guard#3": {
+      "file": "tsp/visit.tsp",
+      "line": 282,
+      "column": 3
+    },
+    "Visit.Vaccinate.@guard#0": {
+      "file": "tsp/visit.tsp",
+      "line": 319,
+      "column": 3
+    },
     "Visit.Vaccinate.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 265,
+      "line": 320,
       "column": 3
     },
     "Visit.Vaccinate.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 266,
+      "line": 321,
       "column": 3
     },
     "Visit.AttachFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 292,
+      "line": 347,
       "column": 5
     },
     "Visit.AttachFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 292,
+      "line": 347,
       "column": 5
     },
     "Visit.AttachFile.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 292,
+      "line": 347,
       "column": 5
     },
     "Visit.AttachFile.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 284,
+      "line": 339,
       "column": 3
     },
     "Visit.AttachFile.@guard#4": {
       "file": "tsp/visit.tsp",
-      "line": 285,
+      "line": 340,
       "column": 3
     },
     "Visit.AttachFile.@guard#5": {
       "file": "tsp/visit.tsp",
-      "line": 286,
+      "line": 341,
       "column": 3
     },
     "Visit.RemoveFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 306,
+      "line": 361,
       "column": 3
     },
     "Visit.RemoveFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 307,
+      "line": 362,
       "column": 3
     },
     "Visit.AttachConsent.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 323,
+      "line": 378,
       "column": 5
     },
     "Visit.AttachConsent.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 323,
+      "line": 378,
       "column": 5
     },
     "Visit.AttachConsent.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 323,
+      "line": 378,
       "column": 5
     },
     "Visit.AttachConsent.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 316,
+      "line": 371,
       "column": 3
     },
     "Visit.AttachConsent.@guard#4": {
       "file": "tsp/visit.tsp",
-      "line": 317,
+      "line": 372,
       "column": 3
     },
     "Visit.Complete.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 336,
+      "line": 391,
       "column": 3
     },
     "Visit.Complete.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 337,
+      "line": 392,
       "column": 3
     },
     "LabOrder.ResendLabOrder.@guard#0": {
@@ -7630,6 +9022,31 @@
     "LabOrder.ReviewLabResult.@guard#0": {
       "file": "tsp/lab.tsp",
       "line": 262,
+      "column": 3
+    },
+    "DrugStock.TakeDrug.@guard#0": {
+      "file": "tsp/stock.tsp",
+      "line": 196,
+      "column": 3
+    },
+    "DrugBatch.DispenseDrug.@guard#0": {
+      "file": "tsp/stock.tsp",
+      "line": 222,
+      "column": 3
+    },
+    "DrugBatch.ExpireBatch.@guard#0": {
+      "file": "tsp/stock.tsp",
+      "line": 274,
+      "column": 3
+    },
+    "DrugBatch.WriteOffBatch.@guard#0": {
+      "file": "tsp/stock.tsp",
+      "line": 294,
+      "column": 5
+    },
+    "DrugBatch.WriteOffBatch.@guard#1": {
+      "file": "tsp/stock.tsp",
+      "line": 285,
       "column": 3
     },
     "Vaccination.RemindSoon.@guard#0": {
@@ -7659,72 +9076,72 @@
     },
     "Invoice.Pay.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 196,
+      "line": 201,
       "column": 69
     },
     "Invoice.Pay.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 184,
+      "line": 189,
       "column": 3
     },
     "Invoice.Pay.@guard#2": {
       "file": "tsp/invoice.tsp",
-      "line": 185,
+      "line": 190,
       "column": 3
     },
     "Invoice.Pay.@guard#3": {
       "file": "tsp/invoice.tsp",
-      "line": 186,
+      "line": 191,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 216,
+      "line": 221,
       "column": 5
     },
     "Invoice.PayByInsurance.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 219,
+      "line": 224,
       "column": 36
     },
     "Invoice.PayByInsurance.@guard#2": {
       "file": "tsp/invoice.tsp",
-      "line": 203,
+      "line": 208,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#3": {
       "file": "tsp/invoice.tsp",
-      "line": 204,
+      "line": 209,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#4": {
       "file": "tsp/invoice.tsp",
-      "line": 205,
+      "line": 210,
       "column": 3
     },
     "Invoice.PayByInsurance.@guard#5": {
       "file": "tsp/invoice.tsp",
-      "line": 206,
+      "line": 211,
       "column": 3
     },
     "Invoice.CancelInvoice.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 235,
+      "line": 240,
       "column": 5
     },
     "Invoice.CancelInvoice.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 228,
+      "line": 233,
       "column": 3
     },
     "Invoice.Refund.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 251,
+      "line": 256,
       "column": 5
     },
     "Invoice.Refund.@guard#1": {
       "file": "tsp/invoice.tsp",
-      "line": 244,
+      "line": 249,
       "column": 3
     },
     "Owner.FindOwners.@guard#0": {
@@ -7749,7 +9166,7 @@
     },
     "Visit.VisitsOfPet.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 370,
+      "line": 425,
       "column": 3
     },
     "Vaccination.VaccinationsOfPet.@guard#0": {
@@ -7759,23 +9176,26 @@
     },
     "Invoice.InvoicesOfOwner.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 270,
+      "line": 275,
       "column": 3
     },
     "Invoice.UnpaidInvoices.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 280,
+      "line": 285,
       "column": 3
     },
     "Invoice.ClinicRevenue.@guard#0": {
       "file": "tsp/invoice.tsp",
-      "line": 289,
+      "line": 294,
       "column": 3
     }
   },
   "checkWritten": {
     "Owner.@readGuard#0": "ownRecord",
     "Invoice.@readGuard#0": "canSee",
+    "DrugBatch.@readGuard#0": "clinicTeam",
+    "DrugStock.@readGuard#0": "clinicTeam",
+    "DrugIssue.@readGuard#0": "clinicTeam",
     "Visit.@readGuard#0": "canSee",
     "Vaccination.@readGuard#0": "canSee",
     "Pet.@readGuard#0": "ownPet",
@@ -7791,6 +9211,11 @@
     "Clinic.AssignStaff.@guard#0": "staff.status == 'Active'",
     "Clinic.AssignStaff.@guard#1": "!onStaff",
     "Clinic.UnassignStaff.@guard#0": "onStaff",
+    "Clinic.ReceiveDrug.@guard#0": "size(input.number) > 0",
+    "Clinic.ReceiveDrug.@guard#1": "input.quantity >= 1",
+    "Clinic.ReceiveDrug.@guard#2": "actor.id in self.receptionistIds || actor.id in self.managerIds",
+    "Clinic.ReceiveDrug.@guard#3": "drug.status == 'Active'",
+    "Clinic.ReceiveDrug.@guard#4": "input.expiresOn >= date(now)",
     "Clinic.Suspend.@guard#0": "!appointments.exists(a, a.status in ['Requested', 'Confirmed'] && a.startsAt > now)",
     "Owner.Register.@guard#0": "size(input.name) > 0",
     "Owner.Register.@guard#1": "input.phone.matches(\"^\\\\+7[0-9]{10}$\")",
@@ -7862,6 +9287,12 @@
     "Visit.RemoveService.@guard#0": "clinicMedic",
     "Visit.RemoveService.@guard#1": "input.serviceCode in self.serviceCodes",
     "Visit.RemoveService.@guard#2": "!services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest)",
+    "Visit.GiveDrug.@guard#0": "input.quantity >= 1",
+    "Visit.GiveDrug.@guard#1": "clinicMedic",
+    "Visit.GiveDrug.@guard#2": "stock.clinicId == self.clinicId",
+    "Visit.GiveDrug.@guard#3": "!self.drugs.exists(d, d.stockId == input.stockId)",
+    "Visit.RemoveDrug.@guard#0": "clinicMedic",
+    "Visit.RemoveDrug.@guard#1": "self.drugs.exists(d, d.stockId == input.stockId)",
     "Visit.OrderLabTest.@guard#0": "clinicVet",
     "Visit.OrderLabTest.@guard#1": "service.status == 'Active'",
     "Visit.OrderLabTest.@guard#2": "has(service.labTest) && service.labTest",
@@ -7888,6 +9319,11 @@
     "LabOrder.CancelLabOrder.@guard#0": "orderVet",
     "LabOrder.ReceiveLabResult.@guard#0": "!has(self.resultId) || self.resultId == input.resultId",
     "LabOrder.ReviewLabResult.@guard#0": "clinicVet",
+    "DrugStock.TakeDrug.@guard#0": "sum(batches.filter(b, b.status == 'InStock' && b.expiresOn >= date(now)).map(b, b.left)) >= input.quantity",
+    "DrugBatch.DispenseDrug.@guard#0": "input.quantity <= self.left",
+    "DrugBatch.ExpireBatch.@guard#0": "!fresh",
+    "DrugBatch.WriteOffBatch.@guard#0": "size(input.reason) > 0",
+    "DrugBatch.WriteOffBatch.@guard#1": "actor.id in stock.clinic.managerIds",
     "Vaccination.RemindSoon.@guard#0": "date(now) >= addDays(self.dueOn, -7)",
     "Vaccination.RemindSoon.@guard#1": "!has(self.remindedSoonAt)",
     "Vaccination.RemindDue.@guard#0": "date(now) >= self.dueOn",
@@ -7971,13 +9407,13 @@
     "Clinic.OpenClinic": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 85,
+        "line": 86,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/clinic.tsp",
-          "line": 73,
+          "line": 74,
           "column": 3
         }
       ]
@@ -7985,24 +9421,24 @@
     "Clinic.UpdateInfo": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 99,
+        "line": 100,
         "column": 3
       },
       "branches": [],
       "effects": {
         "name": {
           "file": "tsp/clinic.tsp",
-          "line": 96,
+          "line": 97,
           "column": 3
         },
         "address": {
           "file": "tsp/clinic.tsp",
-          "line": 97,
+          "line": 98,
           "column": 3
         },
         "phone": {
           "file": "tsp/clinic.tsp",
-          "line": 98,
+          "line": 99,
           "column": 3
         }
       }
@@ -8010,29 +9446,29 @@
     "Clinic.AssignStaff": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 119,
+        "line": 120,
         "column": 3
       },
       "branches": [],
       "effects": {
         "vetIds": {
           "file": "tsp/clinic.tsp",
-          "line": 112,
+          "line": 113,
           "column": 3
         },
         "nurseIds": {
           "file": "tsp/clinic.tsp",
-          "line": 113,
+          "line": 114,
           "column": 3
         },
         "receptionistIds": {
           "file": "tsp/clinic.tsp",
-          "line": 114,
+          "line": 115,
           "column": 3
         },
         "managerIds": {
           "file": "tsp/clinic.tsp",
-          "line": 118,
+          "line": 119,
           "column": 3
         }
       }
@@ -8040,37 +9476,51 @@
     "Clinic.UnassignStaff": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 130,
+        "line": 131,
         "column": 3
       },
       "branches": [],
       "effects": {
         "vetIds": {
           "file": "tsp/clinic.tsp",
-          "line": 126,
+          "line": 127,
           "column": 3
         },
         "nurseIds": {
           "file": "tsp/clinic.tsp",
-          "line": 127,
+          "line": 128,
           "column": 3
         },
         "receptionistIds": {
           "file": "tsp/clinic.tsp",
-          "line": 128,
+          "line": 129,
           "column": 3
         },
         "managerIds": {
           "file": "tsp/clinic.tsp",
-          "line": 129,
+          "line": 130,
           "column": 3
         }
       }
     },
+    "Clinic.ReceiveDrug": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 165,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/clinic.tsp",
+          "line": 140,
+          "column": 3
+        }
+      ]
+    },
     "Clinic.Suspend": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 139,
+        "line": 184,
         "column": 3
       },
       "branches": []
@@ -8078,7 +9528,7 @@
     "Clinic.Resume": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 146,
+        "line": 191,
         "column": 3
       },
       "branches": []
@@ -8504,19 +9954,19 @@
     "Visit.RecordExam": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 168,
+        "line": 184,
         "column": 3
       },
       "branches": [],
       "effects": {
         "examination": {
           "file": "tsp/visit.tsp",
-          "line": 166,
+          "line": 182,
           "column": 3
         },
         "diagnosisCode": {
           "file": "tsp/visit.tsp",
-          "line": 167,
+          "line": 183,
           "column": 3
         }
       }
@@ -8524,14 +9974,14 @@
     "Visit.Prescribe": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 183,
+        "line": 199,
         "column": 3
       },
       "branches": [],
       "effects": {
         "prescriptions": {
           "file": "tsp/visit.tsp",
-          "line": 182,
+          "line": 198,
           "column": 3
         }
       }
@@ -8539,14 +9989,14 @@
     "Visit.AddService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 208,
+        "line": 224,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 207,
+          "line": 223,
           "column": 3
         }
       }
@@ -8554,14 +10004,56 @@
     "Visit.RemoveService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 218,
+        "line": 234,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 217,
+          "line": 233,
+          "column": 3
+        }
+      }
+    },
+    "Visit.GiveDrug": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 254,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/visit.tsp",
+          "line": 250,
+          "column": 3
+        }
+      ],
+      "effects": {
+        "drugs": {
+          "file": "tsp/visit.tsp",
+          "line": 246,
+          "column": 3
+        }
+      }
+    },
+    "Visit.RemoveDrug": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 273,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/visit.tsp",
+          "line": 266,
+          "column": 3
+        }
+      ],
+      "effects": {
+        "drugs": {
+          "file": "tsp/visit.tsp",
+          "line": 265,
           "column": 3
         }
       }
@@ -8569,20 +10061,20 @@
     "Visit.OrderLabTest": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 246,
+        "line": 301,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 229,
+          "line": 284,
           "column": 3
         }
       ],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 228,
+          "line": 283,
           "column": 3
         }
       }
@@ -8590,14 +10082,14 @@
     "Visit.DropLabTest": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 255,
+        "line": 310,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 254,
+          "line": 309,
           "column": 3
         }
       }
@@ -8605,20 +10097,20 @@
     "Visit.Vaccinate": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 277,
+        "line": 332,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 268,
+          "line": 323,
           "column": 3
         }
       ],
       "effects": {
         "vaccineCodes": {
           "file": "tsp/visit.tsp",
-          "line": 267,
+          "line": 322,
           "column": 3
         }
       }
@@ -8626,14 +10118,14 @@
     "Visit.AttachFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 291,
+        "line": 346,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 287,
+          "line": 342,
           "column": 3
         }
       }
@@ -8641,14 +10133,14 @@
     "Visit.RemoveFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 309,
+        "line": 364,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 308,
+          "line": 363,
           "column": 3
         }
       }
@@ -8656,14 +10148,14 @@
     "Visit.AttachConsent": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 322,
+        "line": 377,
         "column": 3
       },
       "branches": [],
       "effects": {
         "consent": {
           "file": "tsp/visit.tsp",
-          "line": 318,
+          "line": 373,
           "column": 3
         }
       }
@@ -8671,20 +10163,20 @@
     "Visit.Complete": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 362,
+        "line": 417,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 339,
+          "line": 394,
           "column": 3
         }
       ],
       "effects": {
         "completedAt": {
           "file": "tsp/visit.tsp",
-          "line": 338,
+          "line": 393,
           "column": 3
         }
       }
@@ -8847,6 +10339,134 @@
         "column": 3
       }
     },
+    "DrugStock.TakeDrug": {
+      "declaration": {
+        "file": "tsp/stock.tsp",
+        "line": 210,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/stock.tsp",
+          "line": 200,
+          "column": 3
+        }
+      ]
+    },
+    "DrugBatch.DispenseDrug": {
+      "declaration": {
+        "file": "tsp/stock.tsp",
+        "line": 240,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/stock.tsp",
+          "line": 238,
+          "column": 3
+        },
+        {
+          "file": "tsp/stock.tsp",
+          "line": 239,
+          "column": 3
+        }
+      ],
+      "effects": {
+        "left": {
+          "file": "tsp/stock.tsp",
+          "line": 223,
+          "column": 3
+        }
+      },
+      "creates": [
+        {
+          "file": "tsp/stock.tsp",
+          "line": 224,
+          "column": 3
+        }
+      ]
+    },
+    "DrugBatch.TakeBackDrug": {
+      "declaration": {
+        "file": "tsp/stock.tsp",
+        "line": 264,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/stock.tsp",
+          "line": 247,
+          "column": 3
+        },
+        {
+          "file": "tsp/stock.tsp",
+          "line": 252,
+          "column": 3
+        },
+        {
+          "file": "tsp/stock.tsp",
+          "line": 258,
+          "column": 3
+        },
+        {
+          "file": "tsp/stock.tsp",
+          "line": 263,
+          "column": 3
+        }
+      ]
+    },
+    "DrugBatch.ExpireBatch": {
+      "declaration": {
+        "file": "tsp/stock.tsp",
+        "line": 277,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/stock.tsp",
+        "line": 276,
+        "column": 3
+      }
+    },
+    "DrugBatch.WriteOffBatch": {
+      "declaration": {
+        "file": "tsp/stock.tsp",
+        "line": 291,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "writtenOff": {
+          "file": "tsp/stock.tsp",
+          "line": 288,
+          "column": 3
+        },
+        "left": {
+          "file": "tsp/stock.tsp",
+          "line": 289,
+          "column": 3
+        },
+        "writeOffReason": {
+          "file": "tsp/stock.tsp",
+          "line": 290,
+          "column": 3
+        }
+      }
+    },
+    "DrugIssue.ReturnDrug": {
+      "declaration": {
+        "file": "tsp/stock.tsp",
+        "line": 309,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/stock.tsp",
+          "line": 305,
+          "column": 3
+        }
+      ]
+    },
     "Vaccination.RemindSoon": {
       "declaration": {
         "file": "tsp/vaccination.tsp",
@@ -8916,61 +10536,61 @@
     "Invoice.Pay": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 196,
+        "line": 201,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 194,
+          "line": 199,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 195,
+          "line": 200,
           "column": 3
         }
       ],
       "lets": {
         "accepted": {
           "file": "tsp/invoice.tsp",
-          "line": 187,
+          "line": 192,
           "column": 3
         }
       },
       "ensures": {
         "payment-recorded": {
           "file": "tsp/invoice.tsp",
-          "line": 188,
+          "line": 193,
           "column": 3
         },
         "one-payment-added": {
           "file": "tsp/invoice.tsp",
-          "line": 189,
+          "line": 194,
           "column": 3
         }
       },
       "effects": {
         "paid": {
           "file": "tsp/invoice.tsp",
-          "line": 190,
+          "line": 195,
           "column": 3
         },
         "payments": {
           "file": "tsp/invoice.tsp",
-          "line": 191,
+          "line": 196,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 192,
+        "line": 197,
         "column": 3
       },
       "eventFields": {
         "PaymentReceived.amount": {
           "file": "tsp/invoice.tsp",
-          "line": 193,
+          "line": 198,
           "column": 3
         }
       }
@@ -8978,81 +10598,81 @@
     "Invoice.PayByInsurance": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 213,
+        "line": 218,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/invoice.tsp",
-          "line": 211,
+          "line": 216,
           "column": 3
         },
         {
           "file": "tsp/invoice.tsp",
-          "line": 212,
+          "line": 217,
           "column": 3
         }
       ],
       "effects": {
         "paid": {
           "file": "tsp/invoice.tsp",
-          "line": 207,
+          "line": 212,
           "column": 3
         },
         "payments": {
           "file": "tsp/invoice.tsp",
-          "line": 208,
+          "line": 213,
           "column": 3
         },
         "insurancePolicy": {
           "file": "tsp/invoice.tsp",
-          "line": 209,
+          "line": 214,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 210,
+        "line": 215,
         "column": 3
       }
     },
     "Invoice.CancelInvoice": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 232,
+        "line": 237,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/invoice.tsp",
-          "line": 230,
+          "line": 235,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 231,
+        "line": 236,
         "column": 3
       }
     },
     "Invoice.Refund": {
       "declaration": {
         "file": "tsp/invoice.tsp",
-        "line": 248,
+        "line": 253,
         "column": 3
       },
       "branches": [],
       "effects": {
         "refundReason": {
           "file": "tsp/invoice.tsp",
-          "line": 246,
+          "line": 251,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/invoice.tsp",
-        "line": 247,
+        "line": 252,
         "column": 3
       }
     }
@@ -9129,6 +10749,16 @@
       "service": {
         "aggregate": "PriceItem",
         "field": "serviceCode"
+      }
+    },
+    "DrugBatchExpired": {
+      "clinic": {
+        "aggregate": "Clinic",
+        "field": "clinicId"
+      },
+      "drug": {
+        "aggregate": "Drug",
+        "field": "drugCode"
       }
     },
     "VaccinationDueSoon": {
@@ -9219,6 +10849,13 @@
       "link": "'/visits/' + event.visitId"
     },
     {
+      "event": "DrugBatchExpired",
+      "to": "clinic.managerIds",
+      "text": "'Партия просрочена: ' + drug.title + ', ' + event.number + ', остаток ' + string(event.left / 100) + ',' + (event.left % 100 < 10 ? '0' : '') + string(event.left % 100) + ' ' + drug.unit",
+      "link": "'/stock/' + event.clinicId",
+      "many": true
+    },
+    {
       "event": "VaccinationDueSoon",
       "to": "event.ownerId",
       "text": "'Через неделю срок прививки «' + vaccine.title + '» у питомца ' + pet.name",
@@ -9299,6 +10936,18 @@
       "self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))": "self.ownerId == input.ownerId && canSee",
       "actor.role == 'Admin' || (actor.id in clinic.managerIds)": "actor.role == 'Admin' || clinicManager"
     },
+    "DrugBatch": {
+      "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicTeam",
+      "self.status == 'Exhausted' && (self.expiresOn >= date(now))": "self.status == 'Exhausted' && fresh",
+      "!(self.expiresOn >= date(now))": "!fresh"
+    },
+    "DrugStock": {
+      "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicTeam",
+      "self.clinicId == input.clinicId && (actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "self.clinicId == input.clinicId && clinicTeam"
+    },
+    "DrugIssue": {
+      "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicTeam"
+    },
     "Visit": {
       "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "canSee",
       "actor.id in clinic.vetIds": "clinicVet",
@@ -9343,6 +10992,7 @@
     "PriceItem.labTest": "Анализ, который делает внешняя лаборатория: в приёме его отмечают направлением. Не указано — обычная услуга.",
     "Diagnosis": "Диагноз — значения добавляет администратор сети. Код — латиницей: otitis, dermatitis.",
     "Vaccine": "Вакцина — значения добавляет администратор сети. Код — латиницей: rabies, dhpp.",
+    "Drug": "Препарат, который дают на приёме. Цена — за единицу: мл, шт. Код — латиницей: meloxicam, ketamine.",
     "Staff": "Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id).",
     "Staff.id": "Табельный номер.",
     "StaffStatus": "Сотрудник работает или уволен; уволенного не вернуть — принимают заново с новым табельным номером.",
@@ -9351,16 +11001,25 @@
     "Owner.phone": "Телефон — по нему владельца находят в регистратуре; у двух владельцев одного номера не бывает.",
     "OwnerStatus": "Владелец активен или заблокирован управляющим (например, за неоплаченные счета): заблокированный не записывается и не заводит питомцев.",
     "Actor": "Кто действует в системе.",
-    "Invoice": "Счёт владельцу за приём — по услугам прейскуранта, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.",
+    "Invoice": "Счёт владельцу за приём — по услугам прейскуранта и препаратам, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.",
     "InvoiceStatus": "Счёт выставлен → оплачивается частями → оплачен; неоплаченный можно отменить, оплаченный — вернуть целиком.",
-    "InvoiceLine": "Строка счёта — услуга прейскуранта по цене на момент выставления.",
+    "InvoiceLine": "Строка счёта — услуга прейскуранта по цене на момент выставления или препарат по стоимости на момент выдачи.",
+    "InvoiceLine.serviceCode": "Код услуги или препарата.",
+    "InvoiceLine.quantity": "Сколько препарата дали; у услуги — пусто. Цена строки — за всё количество.",
+    "DrugBatch": "Партия препарата: номер, срок годности и остаток. В последний день срока ещё годна, на следующий — нет.",
+    "DrugBatchStatus": "Партия в наличии → израсходована; в наличии или израсходованная → просрочена; негодную списывает управляющий.",
+    "DrugStock": "Препарат на складе филиала. Появляется с первой партией; остаток — в партиях. Выдачи одного препарата в филиале идут по очереди через эту запись, поэтому последнюю ампулу получает только один.",
+    "DrugStock.id": "Код филиала и код препарата: msk_center:meloxicam.",
+    "DrugIssue": "Сколько взято из одной партии на одном приёме: по этим записям препарат возвращают в те же партии.",
     "Visit": "Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.",
     "Visit.examination": "Что врач увидел на осмотре — свободным текстом.",
     "Visit.serviceCodes": "Услуги прейскуранта, оказанные на приёме: по ним выставляется счёт.",
+    "Visit.drugs": "Препараты со склада филиала: тоже попадают в счёт.",
     "Visit.files": "Анализы и снимки: до 10 файлов.",
     "Visit.consent": "Скан подписанного согласия на операцию — один на приём; хранится три года.",
     "VisitStatus": "Приём идёт, пока врач его не завершит; завершённый приём не меняется.",
     "Prescription": "Назначение врача: препарат, как принимать, сколько дней.",
+    "VisitDrug": "Препарат, который дали на приёме: цена — на этот момент, стоимость округляется до копейки.",
     "VisitFile": "Файл к приёму: анализ, снимок. Содержимое — в хранилище файлов, здесь — сведения о нём.",
     "VisitFile.size": "В байтах.",
     "Vaccination": "Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.",
@@ -9385,6 +11044,7 @@
     "Staff.ChangePosition": "Перевести на другую должность. В списках персонала филиала сотрудник остаётся прежним — его переназначает управляющий.",
     "Staff.Dismiss": "Уволить: дата увольнения — сегодня.",
     "Clinic.AssignStaff": "Включить сотрудника в персонал: список — по его должности.",
+    "Clinic.ReceiveDrug": "Принять партию препарата на склад филиала. Первая партия препарата заводит его на складе.",
     "Clinic.Suspend": "Временно закрыть: только если на будущее нет записей — их сначала переносят или отменяют.",
     "Owner.Register": "Зарегистрировать владельца: в регистратуре или при входе в приложение (система).",
     "Owner.UpdateContacts": "Новый телефон — и новый вход: владельца узнают по номеру из учётной записи Keycloak. Номер там сотрудник клиники меняет вручную сразу после этой команды; до этого владелец войти не сможет.",
@@ -9406,6 +11066,8 @@
     "Appointment.CancelForDeceased": "Питомец умер — его будущие записи отменяются (вызывает «Отметить смерть»).",
     "Visit.RecordExam": "Записать осмотр и диагноз; повторная запись заменяет прежнюю.",
     "Visit.AddService": "Отметить оказанную услугу прейскуранта — она попадёт в счёт.",
+    "Visit.GiveDrug": "Дать препарат: он списывается со склада филиала из партии, которая истекает раньше, и попадает в счёт. Просроченный не выдаётся; не хватает остатка — отказ.",
+    "Visit.RemoveDrug": "Убрать препарат с приёма: всё взятое возвращается в те же партии. Вернуть часть нельзя — убирают и дают заново.",
     "Visit.OrderLabTest": "Направить на анализ во внешнюю лабораторию: анализ — среди услуг приёма, заявку отправляет сервис.",
     "Visit.DropLabTest": "Направление отменено или лаборатория отказала — анализа в услугах больше нет.",
     "Visit.Vaccinate": "Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.",
@@ -9414,7 +11076,7 @@
     "Visit.RemoveFile": "Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.",
     "Visit.AttachConsent": "Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний.",
     "Visit.AttachConsent.size": "В байтах.",
-    "Visit.Complete": "Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.",
+    "Visit.Complete": "Завершить приём после осмотра: запись на приём завершается, по оказанным услугам и препаратам выставляется счёт.",
     "LabOrder.AcceptLabOrder": "Лаборатория приняла заявку. Результат мог прийти раньше этого ответа — тогда записывается только номер.",
     "LabOrder.RejectLabOrder": "Лаборатория отказала: анализ убирается из услуг, пока приём идёт; выставленный счёт не меняется.",
     "LabOrder.MarkLabOrderUnclear": "Связь оборвалась после отправки: сама заявка не повторяется, решает человек.",
@@ -9423,6 +11085,10 @@
     "LabOrder.SaveLabResult": "Файл результата получен и сохранён.",
     "LabOrder.SaveLabResult.size": "В байтах.",
     "LabOrder.ReviewLabResult": "Врач посмотрел результат: теперь его видит владелец.",
+    "DrugStock.TakeDrug": "Выдать препарат на приём: из партии, которая истекает раньше; не хватило — из следующей. Просроченную не выдают, даже если её ещё не отметили просроченной. Не хватает всего остатка — отказ, и ни одна партия не меняется.",
+    "DrugBatch.TakeBackDrug": "Препарат убрали с приёма: взятое возвращается в эту же партию.",
+    "DrugBatch.ExpireBatch": "На следующий день после срока партия просрочена. Запускает таймер.",
+    "DrugBatch.WriteOffBatch": "Списать негодную партию целиком: просроченную или испорченную.",
     "Vaccination.RemindSoon": "Напоминание за 7 дней до срока следующей прививки — один раз. Запускает таймер.",
     "Vaccination.RemindDue": "Напоминание в день срока — один раз. Запускает таймер.",
     "Vaccination.MarkOverdue": "На следующий день после срока прививка просрочена. Запускает таймер.",
@@ -9449,6 +11115,12 @@
     "LabOrder.LabOrderWithResult": "Направление, если участнику можно открыть его результат: персоналу филиала — сразу, владельцу — когда врач посмотрел.",
     "LabOrder.LabOrdersToSend": "Что отправить в лабораторию.",
     "LabOrder.LabResultsToFetch": "Чьи результаты надо забрать.",
+    "DrugStock.DrugsLeft": "Остатки филиала по препаратам — персоналу этого филиала.",
+    "DrugLeft": "Остаток препарата в филиале: только годные партии.",
+    "DrugLeft.stockId": "Его передают команде «Дать препарат».",
+    "DrugLeft.expiresOn": "Ближайший срок годности; годных партий нет — пусто.",
+    "DrugBatch.DrugsExpiringSoon": "Партии, срок которых истекает в ближайшие 30 дней.",
+    "DrugBatch.ExpiredBatches": "Просроченные и ещё не списанные партии.",
     "Vaccination.VaccinationsOfPet": "Прививки питомца — ближайший срок первым.",
     "Vaccination.DueSoonVaccinations": "Кому напомнить за неделю.",
     "Vaccination.DueVaccinations": "Кому напомнить в день срока.",
@@ -9476,6 +11148,10 @@
     "Vaccine.UpdateVaccine": "Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.",
     "Vaccine.SetVaccineActive": "Включить или отключить значение справочника (active: да — действует).",
     "Vaccine.VaccineList": "Все значения справочника — по порядку, затем по коду.",
+    "Drug.CreateDrug": "Добавить значение справочника: код задаётся один раз и не меняется.",
+    "Drug.UpdateDrug": "Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.",
+    "Drug.SetDrugActive": "Включить или отключить значение справочника (active: да — действует).",
+    "Drug.DrugList": "Все значения справочника — по порядку, затем по коду.",
     "DictSpecies.UpdateDictSpecies": "Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.",
     "DictSpecies.SetDictSpeciesActive": "Включить или отключить значение справочника (active: да — действует).",
     "DictSpecies.DictSpeciesList": "Все значения справочника — по порядку, затем по коду.",
@@ -9486,11 +11162,15 @@
     "PetDeceased": "Питомец умер — записать на приём нельзя.",
     "InvoiceClosed": "Счёт отменён или возвращён — он больше не меняется.",
     "VisitClosed": "Приём завершён — он больше не меняется.",
+    "BatchAlreadyReceived": "Партия с этим номером уже принята в филиале.",
     "VaccinationRenewed": "Прививку заменила новая — она больше не меняется.",
     "AppointmentClosed": "Запись завершена, отменена или питомец не пришёл — она больше не меняется.",
     "SlotTaken": "У врача на это время уже есть запись.",
     "PhoneInvalid": "Телефон — в формате +7 и 10 цифр.",
     "ClinicSuspended": "Филиал временно закрыт — записи не принимаются.",
+    "QuantityInvalid": "Количество — больше нуля.",
+    "NotClinicStaff": "Сотрудник не в персонале этого филиала.",
+    "BatchTooOld": "Срок годности уже прошёл.",
     "EmailInvalid": "Некорректный e-mail.",
     "ReasonEmpty": "Причина не указана.",
     "QueryEmpty": "Пустой запрос поиска: ищут хотя бы по одному слову.",
@@ -9499,7 +11179,6 @@
     "NotYourPet": "Это питомец другого владельца.",
     "StartsInPast": "Время приёма уже прошло — выберите будущее время.",
     "NotClinicVet": "Врач не работает в этом филиале.",
-    "NotClinicStaff": "Сотрудник не в персонале этого филиала.",
     "AlreadyConfirmed": "Запись уже подтверждена.",
     "NotConfirmed": "Запись ещё не подтверждена.",
     "AlreadyCheckedIn": "Питомец уже пришёл на приём.",
@@ -9514,6 +11193,8 @@
     "NotLabTest": "Эту услугу делает не лаборатория.",
     "LabTestNeedsOrder": "Анализ отмечают направлением в лабораторию, а убирают отменой направления.",
     "OperationStarted": "Операция отмечена — согласие, по которому её начали, уже не заменить.",
+    "DrugOfOtherClinic": "Препарат берут со склада своего филиала.",
+    "DrugAlreadyGiven": "Этот препарат на приёме уже дали: другое количество — убрать и дать заново.",
     "NotOrderVet": "Снова отправляет и отменяет врач приёма или управляющий филиала.",
     "OrderNotUnclear": "Снова отправляют, только когда неизвестно, дошла ли заявка.",
     "OrderNotWaiting": "Лаборатория уже ответила на заявку.",
@@ -9521,6 +11202,8 @@
     "OrderRejected": "Лаборатория отказала по этому направлению.",
     "ResultAlreadyReceived": "Другой результат по тому же направлению: первый он не заменяет.",
     "ResultNotExpected": "Файл результата не ждут: он уже получен или лаборатория его не присылала.",
+    "NotEnoughDrug": "На складе меньше, чем нужно.",
+    "NotClinicManager": "Негодную партию списывает управляющий филиала.",
     "AmountInvalid": "Сумма оплаты — больше нуля.",
     "Overpayment": "Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.",
     "UseInsurancePayment": "Страховкой платят отдельной командой — с номером полиса.",
@@ -9580,6 +11263,18 @@
     "Vaccine.validTo": "действует по",
     "VaccineStatus.Active": "действует",
     "VaccineStatus.Inactive": "не действует",
+    "Drug": "Препарат",
+    "Drug.unit": "единица",
+    "Drug.price": "цена за единицу, коп.",
+    "Drug.id": "код",
+    "Drug.status": "действует",
+    "Drug.title": "название",
+    "Drug.sortOrder": "порядок",
+    "Drug.description": "описание",
+    "Drug.validFrom": "действует с",
+    "Drug.validTo": "действует по",
+    "DrugStatus.Active": "действует",
+    "DrugStatus.Inactive": "не действует",
     "Staff": "Сотрудник",
     "Staff.id": "табельный номер",
     "Staff.status": "статус",
@@ -9634,9 +11329,10 @@
     "InvoiceStatus.Cancelled": "отменён",
     "InvoiceStatus.Refunded": "возвращён",
     "InvoiceLine": "Строка счёта",
-    "InvoiceLine.serviceCode": "услуга",
+    "InvoiceLine.serviceCode": "услуга или препарат",
     "InvoiceLine.title": "название",
     "InvoiceLine.price": "цена, коп.",
+    "InvoiceLine.quantity": "количество",
     "Payment": "Платёж",
     "Payment.method": "способ",
     "Payment.amount": "сумма, коп.",
@@ -9652,6 +11348,47 @@
     "Invoice.clinicManager": "управляющий филиала",
     "Invoice.canSee": "свой счёт или регистратура и управляющий филиала",
     "Actor.Admin": "администратор сети",
+    "DrugBatch": "Партия препарата",
+    "DrugBatch.id": "партия",
+    "DrugBatch.status": "статус",
+    "DrugBatch.stockId": "препарат на складе",
+    "DrugBatch.clinicId": "филиал",
+    "DrugBatch.drugCode": "препарат",
+    "DrugBatch.number": "номер партии",
+    "DrugBatch.expiresOn": "годна до",
+    "DrugBatch.received": "принято",
+    "DrugBatch.left": "остаток",
+    "DrugBatch.receivedAt": "принята",
+    "DrugBatch.writtenOff": "списано",
+    "DrugBatch.writeOffReason": "причина списания",
+    "DrugBatchStatus": "Статус партии",
+    "DrugBatchStatus.InStock": "в наличии",
+    "DrugBatchStatus.Exhausted": "израсходована",
+    "DrugBatchStatus.Expired": "просрочена",
+    "DrugBatchStatus.WrittenOff": "списана",
+    "DrugBatch.clinicTeam": "персонал филиала",
+    "DrugBatch.fresh": "срок годности не прошёл",
+    "DrugStock": "Препарат на складе",
+    "DrugStock.id": "препарат на складе",
+    "DrugStock.status": "статус",
+    "DrugStock.clinicId": "филиал",
+    "DrugStock.drugCode": "препарат",
+    "DrugStockStatus": "Статус препарата в филиале",
+    "DrugStockStatus.Open": "ведётся",
+    "DrugStock.clinicTeam": "персонал филиала",
+    "DrugIssue": "Выдача из партии",
+    "DrugIssue.id": "выдача",
+    "DrugIssue.status": "статус",
+    "DrugIssue.visitId": "приём",
+    "DrugIssue.clinicId": "филиал",
+    "DrugIssue.stockId": "препарат на складе",
+    "DrugIssue.batchId": "партия",
+    "DrugIssue.quantity": "количество",
+    "DrugIssue.issuedAt": "выдано",
+    "DrugIssueStatus": "Статус выдачи",
+    "DrugIssueStatus.Issued": "выдано",
+    "DrugIssueStatus.Returned": "возвращено",
+    "DrugIssue.clinicTeam": "персонал филиала",
     "Visit": "Приём",
     "Visit.id": "приём",
     "Visit.status": "статус",
@@ -9665,6 +11402,7 @@
     "Visit.diagnosisCode": "диагноз",
     "Visit.prescriptions": "назначения",
     "Visit.serviceCodes": "услуги",
+    "Visit.drugs": "препараты",
     "Visit.vaccineCodes": "прививки",
     "Visit.files": "файлы",
     "Visit.consent": "согласие на операцию",
@@ -9677,6 +11415,13 @@
     "Prescription.drug": "препарат",
     "Prescription.dosage": "как принимать",
     "Prescription.days": "дней",
+    "VisitDrug": "Препарат на приёме",
+    "VisitDrug.stockId": "препарат на складе",
+    "VisitDrug.drugCode": "код препарата",
+    "VisitDrug.title": "препарат",
+    "VisitDrug.quantity": "количество",
+    "VisitDrug.price": "цена за единицу, коп.",
+    "VisitDrug.cost": "стоимость, коп.",
     "VisitFile": "Файл",
     "VisitFile.fileId": "файл",
     "VisitFile.fileName": "имя файла",
@@ -9813,6 +11558,11 @@
     "Clinic.UpdateInfo": "Изменить сведения",
     "Clinic.AssignStaff": "Включить в персонал",
     "Clinic.UnassignStaff": "Исключить из персонала",
+    "Clinic.ReceiveDrug": "Принять партию",
+    "Clinic.ReceiveDrug.drugCode": "препарат",
+    "Clinic.ReceiveDrug.number": "номер партии",
+    "Clinic.ReceiveDrug.expiresOn": "годна до",
+    "Clinic.ReceiveDrug.quantity": "количество",
     "Clinic.Suspend": "Временно закрыть",
     "Clinic.Resume": "Открыть снова",
     "Owner.Register": "Зарегистрировать владельца",
@@ -9852,6 +11602,11 @@
     "Visit.AddService.serviceCode": "услуга",
     "Visit.RemoveService": "Убрать услугу",
     "Visit.RemoveService.serviceCode": "услуга",
+    "Visit.GiveDrug": "Дать препарат",
+    "Visit.GiveDrug.stockId": "препарат на складе",
+    "Visit.GiveDrug.quantity": "количество",
+    "Visit.RemoveDrug": "Убрать препарат",
+    "Visit.RemoveDrug.stockId": "препарат на складе",
     "Visit.OrderLabTest": "Направить на анализ",
     "Visit.OrderLabTest.serviceCode": "анализ",
     "Visit.DropLabTest": "Убрать анализ",
@@ -9882,6 +11637,13 @@
     "LabOrder.SaveLabResult.contentType": "вид",
     "LabOrder.SaveLabResult.size": "размер",
     "LabOrder.ReviewLabResult": "Отметить просмотр",
+    "DrugStock.TakeDrug": "Выдать со склада",
+    "DrugBatch.DispenseDrug": "Взять из партии",
+    "DrugBatch.TakeBackDrug": "Вернуть в партию",
+    "DrugBatch.ExpireBatch": "Отметить просрочку партии",
+    "DrugBatch.WriteOffBatch": "Списать партию",
+    "DrugBatch.WriteOffBatch.reason": "причина",
+    "DrugIssue.ReturnDrug": "Вернуть выдачу",
     "Vaccination.RemindSoon": "Напомнить за неделю",
     "Vaccination.RemindDue": "Напомнить в срок",
     "Vaccination.MarkOverdue": "Отметить просрочку",
@@ -9925,6 +11687,17 @@
     "LabOrder.LabOrderWithResult.fileId": "файл",
     "LabOrder.LabOrdersToSend": "Ждут отправки",
     "LabOrder.LabResultsToFetch": "Ждут файла результата",
+    "DrugStock.DrugsLeft": "Остатки филиала",
+    "DrugLeft": "Остаток препарата",
+    "DrugLeft.stockId": "препарат на складе",
+    "DrugLeft.title": "препарат",
+    "DrugLeft.unit": "единица",
+    "DrugLeft.left": "остаток",
+    "DrugLeft.price": "цена за единицу, коп.",
+    "DrugLeft.expiresOn": "ближайший срок",
+    "DrugBatch.DrugsExpiringSoon": "Скоро истекает срок",
+    "DrugBatch.ExpiredBatches": "Списать",
+    "DrugBatch.DrugBatchesToExpire": "Прошёл срок годности",
     "Vaccination.VaccinationsOfPet": "Прививки питомца",
     "Vaccination.DueSoonVaccinations": "Скоро срок прививки",
     "Vaccination.DueVaccinations": "Срок прививки",
@@ -9949,6 +11722,9 @@
     "Vaccine.CreateVaccine": "Добавить значение",
     "Vaccine.UpdateVaccine": "Исправить значение",
     "Vaccine.SetVaccineActive": "Действует / не действует",
+    "Drug.CreateDrug": "Добавить значение",
+    "Drug.UpdateDrug": "Исправить значение",
+    "Drug.SetDrugActive": "Действует / не действует",
     "DictSpecies.UpdateDictSpecies": "Исправить значение",
     "DictSpecies.SetDictSpeciesActive": "Действует / не действует",
     "StaffDismissed": "Сотрудник уволен",
@@ -9969,6 +11745,7 @@
     "LabResultReviewed": "Врач посмотрел результат",
     "LabTestOrdered": "Направили на анализ",
     "LabOrderRejected": "Лаборатория отказала",
+    "DrugBatchExpired": "Партия просрочена",
     "VaccinationDueSoon": "Скоро срок прививки",
     "VaccinationDue": "Срок прививки",
     "VaccinationOverdue": "Прививка просрочена",

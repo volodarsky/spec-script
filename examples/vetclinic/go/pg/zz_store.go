@@ -64,6 +64,10 @@ func (i IDs) take(ctx context.Context, db interface {
 	switch aggregate {
 	case "Owner":
 		seq = "pg_get_serial_sequence('owner', 'id')"
+	case "DrugBatch":
+		seq = "pg_get_serial_sequence('drug_batch', 'id')"
+	case "DrugIssue":
+		seq = "pg_get_serial_sequence('drug_issue', 'id')"
 	case "Visit":
 		seq = "pg_get_serial_sequence('visit', 'id')"
 	case "Vaccination":
@@ -145,6 +149,8 @@ func (t *txStore) Diagnosiss() domain.DiagnosisRepo { return diagnosisRepo{t} }
 
 func (t *txStore) Vaccines() domain.VaccineRepo { return vaccineRepo{t} }
 
+func (t *txStore) Drugs() domain.DrugRepo { return drugRepo{t} }
+
 func (t *txStore) Staffs() domain.StaffRepo { return staffRepo{t} }
 
 func (t *txStore) Owners() domain.OwnerRepo { return ownerRepo{t} }
@@ -184,6 +190,8 @@ func pgErr(err error) error {
 		return specrt.ErrAlreadyExists
 	case "dict_vaccine_pkey":
 		return specrt.ErrAlreadyExists
+	case "dict_drug_pkey":
+		return specrt.ErrAlreadyExists
 	case "staff_pkey":
 		return specrt.ErrAlreadyExists
 	case "staff_employee_id_key":
@@ -198,6 +206,16 @@ func pgErr(err error) error {
 		return specrt.ErrAlreadyExists
 	case "invoice_number_key":
 		return domain.ErrInvoiceNumberTaken
+	case "drug_batch_pkey":
+		return specrt.ErrAlreadyExists
+	case "drug_batch_stock_id_number_key":
+		return domain.ErrBatchAlreadyReceived
+	case "drug_stock_pkey":
+		return specrt.ErrAlreadyExists
+	case "drug_stock_clinic_id_drug_code_key":
+		return domain.ErrDrugStockExists
+	case "drug_issue_pkey":
+		return specrt.ErrAlreadyExists
 	case "visit_pkey":
 		return specrt.ErrAlreadyExists
 	case "vaccination_pkey":

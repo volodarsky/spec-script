@@ -33,6 +33,7 @@ func TestScenario_visit_start(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(map[string]int64{"Appointment": 1, "Pet": 1, "Owner": 1})
 	var in domain.StartVisitInput
 	allowed := h.allowedOf(func() ([][]string, error) {
@@ -70,6 +71,7 @@ func TestScenario_visit_start_not_checked_in(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.StartVisitInput
@@ -100,6 +102,7 @@ func TestScenario_visit_start_requested(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.StartVisitInput
@@ -136,6 +139,7 @@ func TestScenario_visit_start_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1, "Visit": 1})
 	var in domain.StartVisitInput
@@ -169,6 +173,7 @@ func TestScenario_visit_start_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1002")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.StartVisitInput
@@ -199,6 +204,7 @@ func TestScenario_visit_start_closed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1})
 	var in domain.StartVisitInput
@@ -232,6 +238,7 @@ func TestScenario_visit_exam(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RecordExamInput
@@ -271,6 +278,7 @@ func TestScenario_visit_exam_inactive_diagnosis(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RecordExamInput
@@ -303,6 +311,7 @@ func TestScenario_visit_exam_nurse(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "2001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RecordExamInput
@@ -335,6 +344,7 @@ func TestScenario_visit_prescribe(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.PrescribeInput
@@ -372,6 +382,7 @@ func TestScenario_visit_prescribe_one_day(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.PrescribeInput
@@ -408,6 +419,7 @@ func TestScenario_visit_prescribe_days(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.PrescribeInput
@@ -444,6 +456,7 @@ func TestScenario_visit_add_service(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "2001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AddServiceInput
@@ -484,6 +497,7 @@ func TestScenario_visit_add_service_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AddServiceInput
@@ -518,6 +532,7 @@ func TestScenario_visit_add_service_inactive(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AddServiceInput
@@ -553,6 +568,7 @@ func TestScenario_visit_add_service_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "2001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AddServiceInput
@@ -591,6 +607,7 @@ func TestScenario_visit_remove_service(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RemoveServiceInput
@@ -628,6 +645,7 @@ func TestScenario_visit_remove_service_absent(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RemoveServiceInput
@@ -661,6 +679,7 @@ func TestScenario_visit_attach_file(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -692,6 +711,7 @@ func TestScenario_visit_attach_file_largest(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -723,6 +743,7 @@ func TestScenario_visit_attach_file_smallest(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -754,6 +775,7 @@ func TestScenario_visit_attach_file_too_large(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -784,6 +806,7 @@ func TestScenario_visit_attach_file_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -814,6 +837,7 @@ func TestScenario_visit_attach_file_type(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -844,6 +868,7 @@ func TestScenario_visit_attach_file_tenth(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -875,6 +900,7 @@ func TestScenario_visit_attach_file_eleventh(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -905,6 +931,7 @@ func TestScenario_visit_attach_file_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -935,6 +962,7 @@ func TestScenario_visit_attach_file_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1002")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -965,6 +993,7 @@ func TestScenario_visit_attach_file_completed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachFileInput
@@ -995,6 +1024,7 @@ func TestScenario_visit_remove_file(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RemoveFileInput
@@ -1033,6 +1063,7 @@ func TestScenario_visit_remove_file_absent(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RemoveFileInput
@@ -1066,6 +1097,7 @@ func TestScenario_visit_remove_file_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1002")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RemoveFileInput
@@ -1099,6 +1131,7 @@ func TestScenario_visit_remove_file_completed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RemoveFileInput
@@ -1279,6 +1312,7 @@ func TestScenario_visit_consent_receptionist(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1310,6 +1344,7 @@ func TestScenario_visit_consent_vet(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1341,6 +1376,7 @@ func TestScenario_visit_consent_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3002")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1371,6 +1407,7 @@ func TestScenario_visit_consent_other_vet(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1002")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1401,6 +1438,7 @@ func TestScenario_visit_consent_photo(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1432,6 +1470,7 @@ func TestScenario_visit_consent_type(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1462,6 +1501,7 @@ func TestScenario_visit_consent_too_large(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1492,6 +1532,7 @@ func TestScenario_visit_consent_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1522,6 +1563,7 @@ func TestScenario_visit_consent_smallest(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1553,6 +1595,7 @@ func TestScenario_visit_consent_completed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1586,6 +1629,7 @@ func TestScenario_visit_consent_replace(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1620,6 +1664,7 @@ func TestScenario_visit_consent_replace_late(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1653,6 +1698,7 @@ func TestScenario_visit_consent_replace_undone(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1687,6 +1733,7 @@ func TestScenario_visit_consent_late_first(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "3001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AttachConsentInput
@@ -1721,6 +1768,7 @@ func TestScenario_visit_operation(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AddServiceInput
@@ -1762,6 +1810,7 @@ func TestScenario_visit_operation_no_consent(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AddServiceInput
@@ -1798,6 +1847,7 @@ func TestScenario_visit_service_no_consent(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AddServiceInput
@@ -2015,6 +2065,7 @@ func TestScenario_visit_vaccinate(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "Owner": 1, "Pet": 1, "Vaccination": 1})
 	h.seedNotes("vacc:1")
@@ -2071,6 +2122,7 @@ func TestScenario_visit_vaccinate_interval(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "2001")
 	testIDs.Start(map[string]int64{"Visit": 1, "Owner": 1, "Pet": 1})
 	var in domain.VaccinateInput
@@ -2115,6 +2167,7 @@ func TestScenario_visit_vaccinate_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Pet": 1, "Visit": 1})
 	var in domain.VaccinateInput
@@ -2152,6 +2205,7 @@ func TestScenario_visit_vaccinate_inactive(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Pet": 1, "Visit": 1})
 	var in domain.VaccinateInput
@@ -2201,6 +2255,7 @@ func TestScenario_visit_complete(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1, "Visit": 1, "Appointment": 1})
 	var in domain.CompleteInput
@@ -2248,6 +2303,7 @@ func TestScenario_visit_complete_no_services(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "Appointment": 1})
 	var in domain.CompleteInput
@@ -2288,6 +2344,7 @@ func TestScenario_visit_complete_no_exam(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Appointment": 1, "Visit": 1})
 	var in domain.CompleteInput
@@ -2319,6 +2376,7 @@ func TestScenario_visit_closed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.AddServiceInput
@@ -2369,6 +2427,7 @@ func TestScenario_visit_vaccinate_active(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "Owner": 1, "Pet": 1, "Vaccination": 2})
 	var in domain.VaccinateInput
@@ -2416,6 +2475,7 @@ func TestScenario_visit_complete_not_checked_in(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "Appointment": 1})
 	var in domain.CompleteInput
@@ -2452,6 +2512,7 @@ func TestScenario_visit_complete_requested(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1, "Appointment": 1})
 	var in domain.CompleteInput
@@ -2487,6 +2548,7 @@ func TestScenario_vacc_remind_soon(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1, "Pet": 1})
 	var in domain.RemindSoonInput
@@ -2510,6 +2572,7 @@ func TestScenario_vacc_remind_soon_early(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindSoonInput
@@ -2532,6 +2595,7 @@ func TestScenario_vacc_remind_soon_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindSoonInput
@@ -2560,6 +2624,7 @@ func TestScenario_vacc_remind_due(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1, "Pet": 1})
 	var in domain.RemindDueInput
@@ -2583,6 +2648,7 @@ func TestScenario_vacc_remind_due_early(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindDueInput
@@ -2605,6 +2671,7 @@ func TestScenario_vacc_remind_due_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindDueInput
@@ -2626,6 +2693,7 @@ func TestScenario_vacc_overdue(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.MarkOverdueInput
@@ -2648,6 +2716,7 @@ func TestScenario_vacc_overdue_due_day(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.MarkOverdueInput
@@ -2669,6 +2738,7 @@ func TestScenario_vacc_overdue_no_remind(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindSoonInput
@@ -2690,6 +2760,7 @@ func TestScenario_vacc_overdue_no_remind_due(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindDueInput
@@ -2711,6 +2782,7 @@ func TestScenario_vacc_overdue_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.MarkOverdueInput
@@ -2732,6 +2804,7 @@ func TestScenario_vacc_renewed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Vaccination": 1})
 	var in domain.RemindDueInput
@@ -3106,6 +3179,7 @@ func TestScenario_visit_exam_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RecordExamInput
@@ -3138,6 +3212,7 @@ func TestScenario_visit_prescribe_drug_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.PrescribeInput
@@ -3170,6 +3245,7 @@ func TestScenario_visit_prescribe_dosage_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.PrescribeInput
@@ -3202,6 +3278,7 @@ func TestScenario_visit_prescribe_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1099")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.PrescribeInput
@@ -3234,6 +3311,7 @@ func TestScenario_visit_remove_service_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1099")
 	testIDs.Start(map[string]int64{"Visit": 1})
 	var in domain.RemoveServiceInput
@@ -3278,6 +3356,7 @@ func TestScenario_visit_vaccinate_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1099")
 	testIDs.Start(map[string]int64{"Visit": 1, "Owner": 1, "Pet": 1, "Vaccination": 1})
 	var in domain.VaccinateInput
@@ -3327,6 +3406,7 @@ func TestScenario_visit_complete_other_clinic(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001", "1099")
 	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1, "Visit": 1, "Appointment": 1})
 	var in domain.CompleteInput

@@ -21,6 +21,7 @@ enum ClinicStatus {
 @terminal
 @noDelete
 @hasMany("appointments", Appointment, "clinicId")
+@hasMany("drugStocks", DrugStock, "clinicId")
 @rule(
   "onStaff",
   "input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds",
@@ -128,6 +129,50 @@ interface ClinicCommands {
   @effect("receptionistIds", "self.receptionistIds.filter(s, s != input.staffId)")
   @effect("managerIds", "self.managerIds.filter(s, s != input.staffId)")
   UnassignStaff(staffId: string): void;
+
+  /** Принять партию препарата на склад филиала. Первая партия препарата заводит его на складе. */
+  @label("Принять партию")
+  @by(Actor.Receptionist, Actor.Manager)
+  @from(ClinicStatus.Open, ClinicStatus.Suspended)
+  @guard("actor.id in self.receptionistIds || actor.id in self.managerIds", NotClinicStaff)
+  @guard("drug.status == 'Active'", DrugInactive)
+  @guard("input.expiresOn >= date(now)", BatchTooOld)
+  @branch(#{
+    creates: #[
+      #{
+        when: "!drugStocks.exists(s, s.drugCode == input.drugCode)",
+        aggregate: "DrugStock",
+        status: DrugStockStatus.Open,
+        id: "self.id + ':' + input.drugCode",
+        set: #{ clinicId: "self.id", drugCode: "input.drugCode" },
+      },
+      #{
+        aggregate: "DrugBatch",
+        status: DrugBatchStatus.InStock,
+        set: #{
+          stockId: "self.id + ':' + input.drugCode",
+          clinicId: "self.id",
+          drugCode: "input.drugCode",
+          number: "input.number",
+          expiresOn: "input.expiresOn",
+          received: "input.quantity",
+          left: "input.quantity",
+          receivedAt: "now",
+        },
+      }
+    ],
+  })
+  ReceiveDrug(
+    @label("препарат") @ref(Drug, "drug") drugCode: string,
+
+    @label("номер партии")
+    @trim
+    @nonEmpty(BatchNumberEmpty)
+    number: string,
+
+    @label("годна до") expiresOn: plainDate,
+    @label("количество") @atLeast(1, QuantityInvalid) quantity: Quantity,
+  ): void;
 
   /** Временно закрыть: только если на будущее нет записей — их сначала переносят или отменяют. */
   @label("Временно закрыть")

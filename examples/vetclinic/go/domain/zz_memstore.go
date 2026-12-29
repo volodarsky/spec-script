@@ -17,9 +17,13 @@ type memData struct {
 	PriceItems   map[string]*PriceItem
 	Diagnosiss   map[string]*Diagnosis
 	Vaccines     map[string]*Vaccine
+	Drugs        map[string]*Drug
 	Staffs       map[string]*Staff
 	Owners       map[string]*Owner
 	Invoices     map[string]*Invoice
+	DrugBatchs   map[string]*DrugBatch
+	DrugStocks   map[string]*DrugStock
+	DrugIssues   map[string]*DrugIssue
 	Visits       map[string]*Visit
 	Vaccinations map[string]*Vaccination
 	Pets         map[string]*Pet
@@ -39,7 +43,7 @@ type MemStore struct{ d memData }
 
 // NewMemStore создаёт хранилище в памяти для тестов и прототипов.
 func NewMemStore() *MemStore {
-	m := &MemStore{d: memData{Breeds: map[string]*Breed{}, PriceItems: map[string]*PriceItem{}, Diagnosiss: map[string]*Diagnosis{}, Vaccines: map[string]*Vaccine{}, Staffs: map[string]*Staff{}, Owners: map[string]*Owner{}, Invoices: map[string]*Invoice{}, Visits: map[string]*Visit{}, Vaccinations: map[string]*Vaccination{}, Pets: map[string]*Pet{}, Appointments: map[string]*Appointment{}, Clinics: map[string]*Clinic{}, LabOrders: map[string]*LabOrder{}, DictSpeciess: map[string]*DictSpecies{}}}
+	m := &MemStore{d: memData{Breeds: map[string]*Breed{}, PriceItems: map[string]*PriceItem{}, Diagnosiss: map[string]*Diagnosis{}, Vaccines: map[string]*Vaccine{}, Drugs: map[string]*Drug{}, Staffs: map[string]*Staff{}, Owners: map[string]*Owner{}, Invoices: map[string]*Invoice{}, DrugBatchs: map[string]*DrugBatch{}, DrugStocks: map[string]*DrugStock{}, DrugIssues: map[string]*DrugIssue{}, Visits: map[string]*Visit{}, Vaccinations: map[string]*Vaccination{}, Pets: map[string]*Pet{}, Appointments: map[string]*Appointment{}, Clinics: map[string]*Clinic{}, LabOrders: map[string]*LabOrder{}, DictSpeciess: map[string]*DictSpecies{}}}
 	m.d.DictSpeciess["Dog"] = &DictSpecies{ID: "Dog", Status: DictSpeciesStatusActive, Title: "собака", SortOrder: 1, VaccinationIntervalDays: 365}
 	m.d.DictSpeciess["Cat"] = &DictSpecies{ID: "Cat", Status: DictSpeciesStatusActive, Title: "кошка", SortOrder: 2, VaccinationIntervalDays: 365}
 	m.d.DictSpeciess["Bird"] = &DictSpecies{ID: "Bird", Status: DictSpeciesStatusActive, Title: "птица", SortOrder: 3, VaccinationIntervalDays: 180}
@@ -394,6 +398,28 @@ func (m *MemStore) PutVaccine(x *Vaccine) { m.d.Vaccines[x.ID] = specrt.Clone(x)
 // Vaccine возвращает запись по id для проверки результата в тестах.
 func (m *MemStore) Vaccine(id string) *Vaccine { return m.d.Vaccines[id] }
 
+type memDrugRepo struct{ memRows[Drug] }
+
+func (t *memTx) Drugs() DrugRepo {
+	return memDrugRepo{memRows[Drug]{
+		rows:     t.d.Drugs,
+		seen:     t.seen,
+		prefix:   "Drug:",
+		identity: func(x *Drug) (string, *int64) { return x.ID, &x.Version },
+	}}
+}
+
+// DrugList: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memDrugRepo) DrugList(_ context.Context, _ DrugListQuery) ([]*Drug, bool, error) {
+	return r.all(), false, nil
+}
+
+// PutDrug кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutDrug(x *Drug) { m.d.Drugs[x.ID] = specrt.Clone(x) }
+
+// Drug возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) Drug(id string) *Drug { return m.d.Drugs[id] }
+
 type memStaffRepo struct{ memRows[Staff] }
 
 func (t *memTx) Staffs() StaffRepo {
@@ -508,6 +534,160 @@ func (m *MemStore) PutInvoice(x *Invoice) { m.d.Invoices[x.ID] = specrt.Clone(x)
 
 // Invoice возвращает запись по id для проверки результата в тестах.
 func (m *MemStore) Invoice(id string) *Invoice { return m.d.Invoices[id] }
+
+type memDrugBatchRepo struct{ memRows[DrugBatch] }
+
+func (t *memTx) DrugBatchs() DrugBatchRepo {
+	return memDrugBatchRepo{memRows[DrugBatch]{
+		rows:     t.d.DrugBatchs,
+		seen:     t.seen,
+		prefix:   "DrugBatch:",
+		identity: func(x *DrugBatch) (string, *int64) { return x.ID, &x.Version },
+		unique:   uniqueDrugBatch,
+	}}
+}
+
+func uniqueDrugBatch(rows map[string]*DrugBatch, x *DrugBatch) error {
+	for id, o := range rows {
+		if id == x.ID {
+			continue
+		}
+		if x.StockID == o.StockID && x.Number == o.Number { // stockId, number
+			return ErrBatchAlreadyReceived
+		}
+	}
+	return nil
+}
+
+// DrugsExpiringSoon: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memDrugBatchRepo) DrugsExpiringSoon(_ context.Context, _ DrugsExpiringSoonQuery) ([]*DrugBatch, bool, error) {
+	return r.all(), false, nil
+}
+
+// ExpiredBatches: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memDrugBatchRepo) ExpiredBatches(_ context.Context, _ ExpiredBatchesQuery) ([]*DrugBatch, bool, error) {
+	return r.all(), false, nil
+}
+
+// DrugBatchesToExpire: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memDrugBatchRepo) DrugBatchesToExpire(_ context.Context, _ DrugBatchesToExpireQuery) ([]*DrugBatch, bool, error) {
+	return r.all(), false, nil
+}
+
+func (r memDrugBatchRepo) ByStockIDMany(ctx context.Context, ids []string) ([]DrugBatch, error) {
+	out := []DrugBatch{}
+	for _, id := range ids {
+		xs, _ := r.ByStockID(ctx, id)
+		out = append(out, xs...)
+	}
+	return out, nil
+}
+
+func (r memDrugBatchRepo) ByStockID(_ context.Context, id string) ([]DrugBatch, error) {
+	out := []DrugBatch{}
+	for _, x := range r.all() {
+		if x.StockID == id {
+			out = append(out, *x)
+		}
+	}
+	return out, nil
+}
+
+// PutDrugBatch кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutDrugBatch(x *DrugBatch) { m.d.DrugBatchs[x.ID] = specrt.Clone(x) }
+
+// DrugBatch возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) DrugBatch(id string) *DrugBatch { return m.d.DrugBatchs[id] }
+
+type memDrugStockRepo struct{ memRows[DrugStock] }
+
+func (t *memTx) DrugStocks() DrugStockRepo {
+	return memDrugStockRepo{memRows[DrugStock]{
+		rows:     t.d.DrugStocks,
+		seen:     t.seen,
+		prefix:   "DrugStock:",
+		identity: func(x *DrugStock) (string, *int64) { return x.ID, &x.Version },
+		unique:   uniqueDrugStock,
+	}}
+}
+
+func uniqueDrugStock(rows map[string]*DrugStock, x *DrugStock) error {
+	for id, o := range rows {
+		if id == x.ID {
+			continue
+		}
+		if x.ClinicID == o.ClinicID && x.DrugCode == o.DrugCode { // clinicId, drugCode
+			return ErrDrugStockExists
+		}
+	}
+	return nil
+}
+
+// DrugsLeft: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memDrugStockRepo) DrugsLeft(_ context.Context, _ DrugsLeftQuery) ([]*DrugStock, bool, error) {
+	return r.all(), false, nil
+}
+
+func (r memDrugStockRepo) ByClinicIDMany(ctx context.Context, ids []string) ([]DrugStock, error) {
+	out := []DrugStock{}
+	for _, id := range ids {
+		xs, _ := r.ByClinicID(ctx, id)
+		out = append(out, xs...)
+	}
+	return out, nil
+}
+
+func (r memDrugStockRepo) ByClinicID(_ context.Context, id string) ([]DrugStock, error) {
+	out := []DrugStock{}
+	for _, x := range r.all() {
+		if x.ClinicID == id {
+			out = append(out, *x)
+		}
+	}
+	return out, nil
+}
+
+// PutDrugStock кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutDrugStock(x *DrugStock) { m.d.DrugStocks[x.ID] = specrt.Clone(x) }
+
+// DrugStock возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) DrugStock(id string) *DrugStock { return m.d.DrugStocks[id] }
+
+type memDrugIssueRepo struct{ memRows[DrugIssue] }
+
+func (t *memTx) DrugIssues() DrugIssueRepo {
+	return memDrugIssueRepo{memRows[DrugIssue]{
+		rows:     t.d.DrugIssues,
+		seen:     t.seen,
+		prefix:   "DrugIssue:",
+		identity: func(x *DrugIssue) (string, *int64) { return x.ID, &x.Version },
+	}}
+}
+
+func (r memDrugIssueRepo) ByVisitIDMany(ctx context.Context, ids []string) ([]DrugIssue, error) {
+	out := []DrugIssue{}
+	for _, id := range ids {
+		xs, _ := r.ByVisitID(ctx, id)
+		out = append(out, xs...)
+	}
+	return out, nil
+}
+
+func (r memDrugIssueRepo) ByVisitID(_ context.Context, id string) ([]DrugIssue, error) {
+	out := []DrugIssue{}
+	for _, x := range r.all() {
+		if x.VisitID == id {
+			out = append(out, *x)
+		}
+	}
+	return out, nil
+}
+
+// PutDrugIssue кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutDrugIssue(x *DrugIssue) { m.d.DrugIssues[x.ID] = specrt.Clone(x) }
+
+// DrugIssue возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) DrugIssue(id string) *DrugIssue { return m.d.DrugIssues[id] }
 
 type memVisitRepo struct{ memRows[Visit] }
 
@@ -844,12 +1024,20 @@ func (m *MemStore) IDs(aggregate string) []string {
 		return slices.Sorted(maps.Keys(m.d.Diagnosiss))
 	case "Vaccine":
 		return slices.Sorted(maps.Keys(m.d.Vaccines))
+	case "Drug":
+		return slices.Sorted(maps.Keys(m.d.Drugs))
 	case "Staff":
 		return slices.Sorted(maps.Keys(m.d.Staffs))
 	case "Owner":
 		return slices.Sorted(maps.Keys(m.d.Owners))
 	case "Invoice":
 		return slices.Sorted(maps.Keys(m.d.Invoices))
+	case "DrugBatch":
+		return slices.Sorted(maps.Keys(m.d.DrugBatchs))
+	case "DrugStock":
+		return slices.Sorted(maps.Keys(m.d.DrugStocks))
+	case "DrugIssue":
+		return slices.Sorted(maps.Keys(m.d.DrugIssues))
 	case "Visit":
 		return slices.Sorted(maps.Keys(m.d.Visits))
 	case "Vaccination":

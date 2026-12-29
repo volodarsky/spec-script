@@ -10,6 +10,26 @@ import (
 	"specdev/vetclinic/domain"
 )
 
+type DrugLeftView struct {
+	StockID   string  `json:"stockId"`
+	Title     string  `json:"title"`
+	Unit      string  `json:"unit"`
+	Left      int64   `json:"left"`
+	Price     int64   `json:"price"`
+	ExpiresOn *string `json:"expiresOn"`
+}
+
+func drugLeftView(x domain.DrugLeft) DrugLeftView {
+	return DrugLeftView{
+		StockID:   x.StockID,
+		Title:     x.Title,
+		Unit:      x.Unit,
+		Left:      x.Left,
+		Price:     x.Price,
+		ExpiresOn: x.ExpiresOn,
+	}
+}
+
 // BreedView — ответ GET /breeds/{id}: поля и вычисляемые значения.
 type BreedView struct {
 	ID          string  `json:"id"`
@@ -115,6 +135,35 @@ func vaccineView(x *domain.Vaccine) VaccineView {
 		Description: x.Description,
 		ValidFrom:   x.ValidFrom,
 		ValidTo:     x.ValidTo,
+	}
+}
+
+// DrugView — ответ GET /drugs/{id}: поля и вычисляемые значения.
+type DrugView struct {
+	ID          string  `json:"id"`
+	Status      string  `json:"status"`
+	Title       string  `json:"title"`
+	SortOrder   int64   `json:"sortOrder"`
+	Description *string `json:"description"`
+	ValidFrom   *string `json:"validFrom"`
+	ValidTo     *string `json:"validTo"`
+	Unit        string  `json:"unit"`
+	Price       int64   `json:"price"`
+
+	Allowed []string `json:"allowed"` // команды, которые участник может вызвать сейчас (Service.AllowedDrug); заполняет обработчик
+}
+
+func drugView(x *domain.Drug) DrugView {
+	return DrugView{
+		ID:          x.ID,
+		Status:      string(x.Status),
+		Title:       x.Title,
+		SortOrder:   x.SortOrder,
+		Description: x.Description,
+		ValidFrom:   x.ValidFrom,
+		ValidTo:     x.ValidTo,
+		Unit:        x.Unit,
+		Price:       x.Price,
 	}
 }
 
@@ -481,6 +530,100 @@ func (r SetVaccineActiveRequest) input() (in domain.SetVaccineActiveInput, err e
 	return in, nil
 }
 
+// CreateDrugRequest — тело POST /drugs.
+type CreateDrugRequest struct {
+	Code        *string `json:"code"`
+	Title       *string `json:"title"`
+	SortOrder   *int64  `json:"sortOrder"`
+	Description *string `json:"description"`
+	ValidFrom   *string `json:"validFrom"`
+	ValidTo     *string `json:"validTo"`
+	Unit        *string `json:"unit"`
+	Price       *int64  `json:"price"`
+}
+
+func (r CreateDrugRequest) input() (in domain.CreateDrugInput, err error) {
+	if in.Code, err = specrt.Required("code", r.Code); err != nil {
+		return in, err
+	}
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
+		return in, err
+	}
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
+		return in, err
+	}
+	in.Description = r.Description
+	in.ValidFrom = r.ValidFrom
+	if in.ValidFrom != nil {
+		if err = specrt.Date("validFrom", *in.ValidFrom); err != nil {
+			return in, err
+		}
+	}
+	in.ValidTo = r.ValidTo
+	if in.ValidTo != nil {
+		if err = specrt.Date("validTo", *in.ValidTo); err != nil {
+			return in, err
+		}
+	}
+	if in.Unit, err = specrt.Required("unit", r.Unit); err != nil {
+		return in, err
+	}
+	if in.Price, err = specrt.Required("price", r.Price); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
+// UpdateDrugRequest — тело POST /drugs/{id}/update.
+type UpdateDrugRequest struct {
+	Title       *string `json:"title"`
+	SortOrder   *int64  `json:"sortOrder"`
+	Description *string `json:"description"`
+	ValidFrom   *string `json:"validFrom"`
+	ValidTo     *string `json:"validTo"`
+	Unit        *string `json:"unit"`
+	Price       *int64  `json:"price"`
+}
+
+func (r UpdateDrugRequest) input() (in domain.UpdateDrugInput, err error) {
+	if in.Title, err = specrt.Required("title", r.Title); err != nil {
+		return in, err
+	}
+	if in.SortOrder, err = specrt.Required("sortOrder", r.SortOrder); err != nil {
+		return in, err
+	}
+	in.Description = r.Description
+	in.ValidFrom = r.ValidFrom
+	if in.ValidFrom != nil {
+		if err = specrt.Date("validFrom", *in.ValidFrom); err != nil {
+			return in, err
+		}
+	}
+	in.ValidTo = r.ValidTo
+	if in.ValidTo != nil {
+		if err = specrt.Date("validTo", *in.ValidTo); err != nil {
+			return in, err
+		}
+	}
+	if in.Unit, err = specrt.Required("unit", r.Unit); err != nil {
+		return in, err
+	}
+	if in.Price, err = specrt.Required("price", r.Price); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
+// SetDrugActiveRequest — тело POST /drugs/{id}/set-drug-active.
+type SetDrugActiveRequest struct {
+	Active *bool `json:"active"`
+}
+
+func (r SetDrugActiveRequest) input() (in domain.SetDrugActiveInput, err error) {
+	in.Active = specrt.Deref(r.Active) // нет поля — false
+	return in, nil
+}
+
 // UpdateDictSpeciesRequest — тело POST /dict-specieses/{id}/update.
 type UpdateDictSpeciesRequest struct {
 	Title                   *string `json:"title"`
@@ -547,6 +690,16 @@ type VaccineList struct {
 	Items []VaccineView `json:"items"`
 }
 
+// DrugList — ответ представления: агрегаты по порядку.
+type DrugList struct {
+	Items []DrugView `json:"items"`
+}
+
+// DrugLeftList — ответ представления: проекции по порядку.
+type DrugLeftList struct {
+	Items []DrugLeftView `json:"items"`
+}
+
 // DictSpeciesList — ответ представления: агрегаты по порядку.
 type DictSpeciesList struct {
 	Items []DictSpeciesView `json:"items"`
@@ -569,6 +722,11 @@ func viewDiagnosisListInput(q *specrt.QueryParams) (in domain.DiagnosisListInput
 
 // viewVaccineListInput — параметры GET /vaccines/views/vaccine-list.
 func viewVaccineListInput(q *specrt.QueryParams) (in domain.VaccineListInput, err error) {
+	return in, q.Done()
+}
+
+// viewDrugListInput — параметры GET /drugs/views/drug-list.
+func viewDrugListInput(q *specrt.QueryParams) (in domain.DrugListInput, err error) {
 	return in, q.Done()
 }
 
@@ -710,6 +868,40 @@ func getVaccine(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		writeVaccine(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Vaccine, error) { return svc.ReadVaccine(ctx, actor, id) })
+	}
+}
+
+// writeDrug — представление с версией в ETag и командами, доступными участнику (allowed): запись и команды — одной транзакцией.
+func writeDrug(w http.ResponseWriter, r *http.Request, svc *domain.Service, actor domain.Actor, code int, load func(context.Context) (*domain.Drug, error)) {
+	var x *domain.Drug
+	var al [][]string
+	err := svc.Together(r.Context(), func(ctx context.Context) (err error) {
+		if x, err = load(ctx); err != nil {
+			return err
+		}
+		al, err = svc.AllowedDrug(ctx, actor, x)
+		return err
+	})
+	if err != nil {
+		specrt.WriteError(w, err)
+		return
+	}
+	v := drugView(x)
+	v.Allowed = al[0]
+	w.Header().Set("ETag", specrt.ETag(x.Version))
+	specrt.WriteJSON(w, code, v)
+}
+
+// getDrug: GET /drugs/{id} -> ReadDrug: правило чтения модели; чужой — 404, роль не та — 403.
+func getDrug(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleAdmin, domain.RoleOwner, domain.RoleReceptionist, domain.RoleVet, domain.RoleNurse, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		writeDrug(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Drug, error) { return svc.ReadDrug(ctx, actor, id) })
 	}
 }
 
@@ -883,6 +1075,40 @@ func viewVaccineList(svc *domain.Service, c config) http.HandlerFunc {
 	}
 }
 
+// viewDrugList: GET /drugs/views/drug-list -> DrugList.
+func viewDrugList(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleOwner, domain.RoleReceptionist, domain.RoleVet, domain.RoleNurse, domain.RoleManager, domain.RoleAdmin)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := viewDrugListInput(specrt.Query(r))
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var xs []*domain.Drug
+		var al [][]string
+		err = svc.Together(r.Context(), func(ctx context.Context) (err error) {
+			if xs, err = svc.DrugList(ctx, actor, in); err != nil {
+				return err
+			}
+			al, err = svc.AllowedDrug(ctx, actor, xs...)
+			return err
+		})
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		items := specrt.Map(xs, drugView)
+		for i := range items {
+			items[i].Allowed = al[i]
+		}
+		specrt.WriteJSON(w, http.StatusOK, DrugList{Items: items})
+	}
+}
+
 // viewDictSpeciesList: GET /dict-specieses/views/dict-species-list -> DictSpeciesList.
 func viewDictSpeciesList(svc *domain.Service, c config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -1030,6 +1256,35 @@ func cmdCreateVaccine(svc *domain.Service, c config) http.HandlerFunc {
 		id := out.Created[0].ID
 		w.Header().Set("Location", "/api/v1/vaccines/"+id)
 		writeVaccine(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Vaccine, error) { return svc.GetVaccine(ctx, id) })
+	}
+}
+
+// cmdCreateDrug: POST /drugs -> CreateDrug (создаёт Drug): 201, Location и представление созданного.
+func cmdCreateDrug(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleAdmin)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req CreateDrugRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		out, err := svc.CreateDrug(r.Context(), actor, in)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := out.Created[0].ID
+		w.Header().Set("Location", "/api/v1/drugs/"+id)
+		writeDrug(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Drug, error) { return svc.GetDrug(ctx, id) })
 	}
 }
 
@@ -1294,6 +1549,72 @@ func cmdSetVaccineActive(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		writeVaccine(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Vaccine, error) { return svc.GetVaccine(ctx, id) })
+	}
+}
+
+// cmdUpdateDrug: POST /drugs/{id}/update -> UpdateDrug.
+func cmdUpdateDrug(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleAdmin)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req UpdateDrugRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.UpdateDrug(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeDrug(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Drug, error) { return svc.GetDrug(ctx, id) })
+	}
+}
+
+// cmdSetDrugActive: POST /drugs/{id}/set-drug-active -> SetDrugActive.
+func cmdSetDrugActive(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleAdmin)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req SetDrugActiveRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.SetDrugActive(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeDrug(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Drug, error) { return svc.GetDrug(ctx, id) })
 	}
 }
 

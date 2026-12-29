@@ -37,13 +37,13 @@ func newClinicFiles(t *testing.T) *clinicFiles {
 		t.Skip("нет SPEC_PG_URL")
 	}
 	st := pg.ForTest(t, url)
-	for id, p := range map[string]domain.Position{"1001": domain.PositionVet, "1002": domain.PositionVet, "3001": domain.PositionReceptionist, "2001": domain.PositionNurse} {
+	for id, p := range map[string]domain.Position{"1001": domain.PositionVet, "1002": domain.PositionVet, "3001": domain.PositionReceptionist, "2001": domain.PositionNurse, "4001": domain.PositionManager} {
 		x := domain.SampleStaff(domain.StaffStatusActive)
 		x.ID, x.Position = id, p
 		st.PutStaff(x)
 	}
 	c := domain.SampleClinic(domain.ClinicStatusOpen)
-	c.VetIds, c.NurseIds, c.ReceptionistIds, c.ManagerIds = []string{"1001"}, []string{"2001"}, []string{"3001"}, nil
+	c.VetIds, c.NurseIds, c.ReceptionistIds, c.ManagerIds = []string{"1001"}, []string{"2001"}, []string{"3001"}, []string{"4001"}
 	st.PutClinic(c)
 	v := domain.SampleVisit(domain.VisitStatusInProgress)
 	v.ClinicID = c.ID

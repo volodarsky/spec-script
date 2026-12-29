@@ -38,6 +38,7 @@ func TestGetLocks(t *testing.T) {
 			return x.ID
 		}, func(st domain.Store, id string) error { _, err := st.Diagnosiss().Get(ctx, id); return err }},
 		{"Vaccine", "dict_vaccine", func() string { x := domain.SampleVaccine(domain.VaccineStatusActive); f.PutVaccine(x); return x.ID }, func(st domain.Store, id string) error { _, err := st.Vaccines().Get(ctx, id); return err }},
+		{"Drug", "dict_drug", func() string { x := domain.SampleDrug(domain.DrugStatusActive); f.PutDrug(x); return x.ID }, func(st domain.Store, id string) error { _, err := st.Drugs().Get(ctx, id); return err }},
 		{"Staff", "staff", func() string { x := domain.SampleStaff(domain.StaffStatusActive); f.PutStaff(x); return x.ID }, func(st domain.Store, id string) error { _, err := st.Staffs().Get(ctx, id); return err }},
 		{"Owner", "owner", func() string {
 			x := domain.SampleOwner(domain.OwnerStatusActive)
@@ -51,6 +52,19 @@ func TestGetLocks(t *testing.T) {
 			f.PutInvoice(x)
 			return x.ID
 		}, func(st domain.Store, id string) error { _, err := st.Invoices().Get(ctx, id); return err }},
+		{"DrugBatch", "drug_batch", func() string {
+			x := domain.SampleDrugBatch(domain.DrugBatchStatusInStock)
+			x.ID = "903"
+			f.PutDrugBatch(x)
+			return x.ID
+		}, func(st domain.Store, id string) error { _, err := st.DrugBatchs().Get(ctx, id); return err }},
+		{"DrugStock", "drug_stock", func() string { x := domain.SampleDrugStock(domain.DrugStockStatusOpen); f.PutDrugStock(x); return x.ID }, func(st domain.Store, id string) error { _, err := st.DrugStocks().Get(ctx, id); return err }},
+		{"DrugIssue", "drug_issue", func() string {
+			x := domain.SampleDrugIssue(domain.DrugIssueStatusIssued)
+			x.ID = "903"
+			f.PutDrugIssue(x)
+			return x.ID
+		}, func(st domain.Store, id string) error { _, err := st.DrugIssues().Get(ctx, id); return err }},
 		{"Visit", "visit", func() string {
 			x := domain.SampleVisit(domain.VisitStatusInProgress)
 			x.ID = "903"

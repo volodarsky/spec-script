@@ -29,6 +29,12 @@ for (const s of staff) {
 for (const [i, p] of [['exam', 'Осмотр', 150000], ['vaccine', 'Вакцинация', 120000], ['xray', 'Рентген', 320000], ['blood', 'Анализ крови', 90000]].entries())
   await admin.createPriceItem({ code: p[0] as string, title: p[1] as string, sortOrder: i + 1, price: p[2] as number, ...(p[0] === 'blood' && { labTest: true }) })
 
+// склад: две партии мелоксикама и одна кетамина
+await admin.createDrug({ code: 'meloxicam', title: 'Мелоксикам', sortOrder: 1, unit: 'мл', price: 12000 })
+await admin.createDrug({ code: 'ketamine', title: 'Кетамин', sortOrder: 2, unit: 'мл', price: 35000 })
+for (const [drugCode, number, days, quantity] of [['meloxicam', 'M-1', 20, 300], ['meloxicam', 'M-2', 200, 1000], ['ketamine', 'K-1', 90, 550]] as const)
+  await desk.receiveDrug(clinic.id, { drugCode, number, expiresOn: day(days), quantity })
+
 const owners = [
   { name: 'Иванова Мария', phone: '+79160000001', pets: [{ name: 'Рекс', species: 'Dog' as const, sex: 'Male' as const }, { name: 'Мурка', species: 'Cat' as const, sex: 'Female' as const }] },
   { name: 'Иванов Пётр', phone: '+79160000002', pets: [{ name: 'Барсик', species: 'Cat' as const, sex: 'Male' as const }] },
@@ -71,6 +77,7 @@ const visitId = 'appointmentId' in started ? started.id : started.visitId ?? '' 
 await vet.recordExam(visitId, { examination: 'порез подушечки лапы, обработан' })
 await vet.addService(visitId, { serviceCode: 'exam' })
 await vet.addService(visitId, { serviceCode: 'xray' })
+await vet.giveDrug(visitId, { stockId: `${clinic.id}:meloxicam`, quantity: 400 })
 await vet.complete(visitId)
 
 // второй питомец пришёл на операцию: приём идёт, согласие ещё не приложено

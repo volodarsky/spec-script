@@ -455,6 +455,117 @@
         ]
       }
     },
+    "/drugs/{id}": {
+      "get": {
+        "operationId": "getDrug",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "description": "Кто видит: Admin, Owner, Receptionist, Vet, Nurse, Manager.",
+        "x-read": {
+          "roles": [
+            "Admin",
+            "Owner",
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Drug",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "роль не читает этот агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден или не виден участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "owners": []
+          },
+          {
+            "ownersSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/staffs/{id}": {
       "get": {
         "operationId": "getStaff",
@@ -784,6 +895,327 @@
           },
           {
             "ownersSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/drug-batches/{id}": {
+      "get": {
+        "operationId": "getDrugBatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "description": "Кто видит: Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds.",
+        "x-read": {
+          "roles": [
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager",
+            "Admin"
+          ],
+          "guards": [
+            "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "DrugBatch",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugBatchView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "роль не читает этот агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден или не виден участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/drug-stocks/{id}": {
+      "get": {
+        "operationId": "getDrugStock",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "description": "Кто видит: Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds.",
+        "x-read": {
+          "roles": [
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager",
+            "Admin"
+          ],
+          "guards": [
+            "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "DrugStock",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugStockView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "роль не читает этот агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден или не виден участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/drug-issues/{id}": {
+      "get": {
+        "operationId": "getDrugIssue",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "description": "Кто видит: Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds.",
+        "x-read": {
+          "roles": [
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager",
+            "Admin"
+          ],
+          "guards": [
+            "actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "DrugIssue",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugIssueView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "роль не читает этот агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден или не виден участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
           },
           {
             "dev": []
@@ -1966,6 +2398,102 @@
         ]
       }
     },
+    "/drugs/views/drug-list": {
+      "get": {
+        "operationId": "drugList",
+        "summary": "DrugList: true",
+        "description": "Кто может: Owner, Receptionist, Vet, Nurse, Manager, Admin. Порядок: sortOrder, id, id.",
+        "parameters": [
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Drug по порядку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "параметр не соответствует типу или неизвестен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "представление не разрешено участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден связанный агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "owners": []
+          },
+          {
+            "ownersSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/staffs/views/staff-by-position": {
       "get": {
         "operationId": "staffByPosition",
@@ -2827,6 +3355,300 @@
                       }
                     }
                   ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/drug-batches/views/drugs-expiring-soon": {
+      "get": {
+        "operationId": "drugsExpiringSoon",
+        "summary": "DrugsExpiringSoon: self.clinicId == input.clinicId && self.status == 'InStock' && self.expiresOn >= date(now) && self.expiresOn <= addDays(date(now), 30) && actor.id in clinic.managerIds",
+        "description": "Кто может: Manager. Порядок: expiresOn, id.",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DrugBatch по порядку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugBatchList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "параметр не соответствует типу или неизвестен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "представление не разрешено участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден связанный агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/drug-batches/views/expired-batches": {
+      "get": {
+        "operationId": "expiredBatches",
+        "summary": "ExpiredBatches: self.clinicId == input.clinicId && self.status == 'Expired' && actor.id in clinic.managerIds",
+        "description": "Кто может: Manager. Порядок: expiresOn, id.",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DrugBatch по порядку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugBatchList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "параметр не соответствует типу или неизвестен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "представление не разрешено участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден связанный агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/drug-stocks/views/drugs-left": {
+      "get": {
+        "operationId": "drugsLeft",
+        "summary": "DrugsLeft: self.clinicId == input.clinicId && (actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)",
+        "description": "Кто может: Receptionist, Vet, Nurse, Manager, Admin. Порядок: drugCode, id.",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DrugLeft по порядку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugLeftList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "параметр не соответствует типу или неизвестен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "представление не разрешено участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден связанный агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -6039,6 +6861,466 @@
         ]
       }
     },
+    "/drugs": {
+      "post": {
+        "operationId": "createDrug",
+        "summary": "CreateDrug: создаёт Drug → Active",
+        "description": "Кто может: Admin.",
+        "parameters": [
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDrugRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "создан Drug",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден связанный агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "агрегат с таким id уже есть",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "DictionaryCodeInvalid",
+                            "DictionaryPeriodInvalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/drugs/{id}/update": {
+      "post": {
+        "operationId": "updateDrug",
+        "summary": "UpdateDrug: Active, Inactive → статус не меняется",
+        "description": "Кто может: Admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDrugRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Drug после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "DictionaryPeriodInvalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/drugs/{id}/set-drug-active": {
+      "post": {
+        "operationId": "setDrugActive",
+        "summary": "SetDrugActive: Active, Inactive → Active | Inactive",
+        "description": "Кто может: Admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDrugActiveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Drug после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/staffs": {
       "post": {
         "operationId": "hire",
@@ -8118,6 +9400,178 @@
         ]
       }
     },
+    "/drug-batches/{id}/write-off-batch": {
+      "post": {
+        "operationId": "writeOffBatch",
+        "summary": "WriteOffBatch: InStock, Expired → WrittenOff",
+        "description": "Кто может: Manager.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteOffBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "DrugBatch после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugBatchView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "BatchAlreadyReceived",
+                            "BatchExhausted",
+                            "BatchWrittenOff",
+                            "NotClinicManager",
+                            "WriteOffReasonEmpty"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/visits/{id}/record-exam": {
       "post": {
         "operationId": "recordExam",
@@ -8781,6 +10235,379 @@
                             "LabTestNeedsOrder",
                             "NotClinicStaff",
                             "ServiceNotAdded",
+                            "VisitClosed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/visits/{id}/give-drug": {
+      "post": {
+        "operationId": "giveDrug",
+        "summary": "GiveDrug: InProgress → InProgress",
+        "description": "Кто может: Vet, Nurse.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveDrugRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Visit после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitView"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "создан DrugIssue",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrugIssueView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "BatchAlreadyExpired",
+                            "BatchAlreadyReceived",
+                            "BatchExhausted",
+                            "BatchWrittenOff",
+                            "DrugAlreadyGiven",
+                            "DrugOfOtherClinic",
+                            "DrugStockExists",
+                            "NotClinicStaff",
+                            "NotEnoughDrug",
+                            "QuantityInvalid",
+                            "VisitClosed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/visits/{id}/remove-drug": {
+      "post": {
+        "operationId": "removeDrug",
+        "summary": "RemoveDrug: InProgress → InProgress",
+        "description": "Кто может: Vet, Nurse.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveDrugRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Visit после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "BatchAlreadyReceived",
+                            "DrugAlreadyReturned",
+                            "DrugNotGiven",
+                            "NotClinicStaff",
                             "VisitClosed"
                           ]
                         }
@@ -12613,6 +14440,180 @@
         ]
       }
     },
+    "/clinics/{id}/receive-drug": {
+      "post": {
+        "operationId": "receiveDrug",
+        "summary": "ReceiveDrug: Open, Suspended → ",
+        "description": "Кто может: Receptionist, Manager.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiveDrugRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Clinic после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "BatchAlreadyReceived",
+                            "BatchNumberEmpty",
+                            "BatchTooOld",
+                            "DrugInactive",
+                            "DrugStockExists",
+                            "NotClinicStaff",
+                            "QuantityInvalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/clinics/{id}/suspend": {
       "post": {
         "operationId": "suspend",
@@ -14650,7 +16651,8 @@
         "required": [
           "serviceCode",
           "title",
-          "price"
+          "price",
+          "quantity"
         ],
         "properties": {
           "serviceCode": {
@@ -14663,6 +16665,16 @@
             "type": "integer",
             "format": "int64",
             "x-unit": "kopeck"
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit"
           }
         }
       },
@@ -14712,6 +16724,46 @@
           "days": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "VisitDrugView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stockId",
+          "drugCode",
+          "title",
+          "quantity",
+          "price",
+          "cost"
+        ],
+        "properties": {
+          "stockId": {
+            "type": "string"
+          },
+          "drugCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "x-unit": "kopeck"
+          },
+          "cost": {
+            "type": "integer",
+            "format": "int64",
+            "x-unit": "kopeck"
           }
         }
       },
@@ -14787,6 +16839,48 @@
           },
           "ownerPhone": {
             "type": "string"
+          }
+        }
+      },
+      "DrugLeftView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stockId",
+          "title",
+          "unit",
+          "left",
+          "price",
+          "expiresOn"
+        ],
+        "properties": {
+          "stockId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "left": {
+            "type": "integer",
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "x-unit": "kopeck"
+          },
+          "expiresOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           }
         }
       },
@@ -15113,6 +17207,82 @@
           }
         }
       },
+      "DrugView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "title",
+          "sortOrder",
+          "description",
+          "validFrom",
+          "validTo",
+          "unit",
+          "price",
+          "allowed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Inactive"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "x-unit": "kopeck"
+          },
+          "allowed": {
+            "type": "array",
+            "readOnly": true,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "UpdateDrug",
+                "SetDrugActive"
+              ]
+            },
+            "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
+          }
+        }
+      },
       "StaffView": {
         "type": "object",
         "additionalProperties": false,
@@ -15349,6 +17519,208 @@
           }
         }
       },
+      "DrugBatchView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "stockId",
+          "clinicId",
+          "drugCode",
+          "number",
+          "expiresOn",
+          "received",
+          "left",
+          "receivedAt",
+          "writtenOff",
+          "writeOffReason",
+          "allowed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "InStock",
+              "Exhausted",
+              "Expired",
+              "WrittenOff"
+            ]
+          },
+          "stockId": {
+            "type": "string",
+            "description": "ID: DrugStock"
+          },
+          "clinicId": {
+            "type": "string",
+            "description": "ID: Clinic"
+          },
+          "drugCode": {
+            "type": "string",
+            "description": "ID: Drug"
+          },
+          "number": {
+            "type": "string"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "received": {
+            "type": "integer",
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit"
+          },
+          "left": {
+            "type": "integer",
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "writtenOff": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit"
+          },
+          "writeOffReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allowed": {
+            "type": "array",
+            "readOnly": true,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "WriteOffBatch"
+              ]
+            },
+            "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
+          }
+        }
+      },
+      "DrugStockView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "clinicId",
+          "drugCode",
+          "allowed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Open"
+            ]
+          },
+          "clinicId": {
+            "type": "string",
+            "description": "ID: Clinic"
+          },
+          "drugCode": {
+            "type": "string",
+            "description": "ID: Drug"
+          },
+          "allowed": {
+            "type": "array",
+            "readOnly": true,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 0,
+            "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
+          }
+        }
+      },
+      "DrugIssueView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "visitId",
+          "clinicId",
+          "stockId",
+          "batchId",
+          "quantity",
+          "issuedAt",
+          "allowed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Issued",
+              "Returned"
+            ]
+          },
+          "visitId": {
+            "type": "string",
+            "description": "ID: Visit"
+          },
+          "clinicId": {
+            "type": "string",
+            "description": "ID: Clinic"
+          },
+          "stockId": {
+            "type": "string",
+            "description": "ID: DrugStock"
+          },
+          "batchId": {
+            "type": "string",
+            "description": "ID: DrugBatch"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allowed": {
+            "type": "array",
+            "readOnly": true,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 0,
+            "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
+          }
+        }
+      },
       "VisitView": {
         "type": "object",
         "additionalProperties": false,
@@ -15365,6 +17737,7 @@
           "diagnosisCode",
           "prescriptions",
           "serviceCodes",
+          "drugs",
           "vaccineCodes",
           "files",
           "consent",
@@ -15433,6 +17806,12 @@
               "description": "ID: PriceItem"
             }
           },
+          "drugs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitDrugView"
+            }
+          },
           "vaccineCodes": {
             "type": "array",
             "items": {
@@ -15480,6 +17859,8 @@
                 "Prescribe",
                 "AddService",
                 "RemoveService",
+                "GiveDrug",
+                "RemoveDrug",
                 "OrderLabTest",
                 "Vaccinate",
                 "AttachFile",
@@ -15876,6 +18257,7 @@
                 "UpdateInfo",
                 "AssignStaff",
                 "UnassignStaff",
+                "ReceiveDrug",
                 "Suspend",
                 "Resume"
               ]
@@ -16498,6 +18880,115 @@
           }
         }
       },
+      "CreateDrugRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "title",
+          "sortOrder",
+          "unit",
+          "price"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "сервер нормализует: убирает пробелы по краям"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "x-unit": "kopeck"
+          }
+        }
+      },
+      "UpdateDrugRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "sortOrder",
+          "unit",
+          "price"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "x-unit": "kopeck"
+          }
+        }
+      },
+      "SetDrugActiveRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
       "HireRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -16749,6 +19240,20 @@
           }
         }
       },
+      "WriteOffBatchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "сервер нормализует: убирает пробелы по краям"
+          }
+        }
+      },
       "RecordExamRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -16817,6 +19322,40 @@
         ],
         "properties": {
           "serviceCode": {
+            "type": "string"
+          }
+        }
+      },
+      "GiveDrugRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stockId",
+          "quantity"
+        ],
+        "properties": {
+          "stockId": {
+            "type": "string",
+            "description": "ID: DrugStock"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit",
+            "minimum": 1
+          }
+        }
+      },
+      "RemoveDrugRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stockId"
+        ],
+        "properties": {
+          "stockId": {
             "type": "string"
           }
         }
@@ -17199,6 +19738,39 @@
           }
         }
       },
+      "ReceiveDrugRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "drugCode",
+          "number",
+          "expiresOn",
+          "quantity"
+        ],
+        "properties": {
+          "drugCode": {
+            "type": "string",
+            "description": "ID: Drug"
+          },
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "description": "сервер нормализует: убирает пробелы по краям"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit",
+            "minimum": 1
+          }
+        }
+      },
       "SuspendRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -17359,6 +19931,20 @@
           }
         }
       },
+      "DrugList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrugView"
+            }
+          }
+        }
+      },
       "StaffList": {
         "type": "object",
         "required": [
@@ -17419,6 +20005,34 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RevenueRowView"
+            }
+          }
+        }
+      },
+      "DrugBatchList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrugBatchView"
+            }
+          }
+        }
+      },
+      "DrugLeftList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrugLeftView"
             }
           }
         }

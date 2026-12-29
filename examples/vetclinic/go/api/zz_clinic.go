@@ -107,6 +107,33 @@ func (r UnassignStaffRequest) input() (in domain.UnassignStaffInput, err error) 
 	return in, nil
 }
 
+// ReceiveDrugRequest — тело POST /clinics/{id}/receive-drug.
+type ReceiveDrugRequest struct {
+	DrugCode  *string `json:"drugCode"`
+	Number    *string `json:"number"`
+	ExpiresOn *string `json:"expiresOn"`
+	Quantity  *int64  `json:"quantity"`
+}
+
+func (r ReceiveDrugRequest) input() (in domain.ReceiveDrugInput, err error) {
+	if in.DrugCode, err = specrt.Required("drugCode", r.DrugCode); err != nil {
+		return in, err
+	}
+	if in.Number, err = specrt.Required("number", r.Number); err != nil {
+		return in, err
+	}
+	if in.ExpiresOn, err = specrt.Required("expiresOn", r.ExpiresOn); err != nil {
+		return in, err
+	}
+	if err = specrt.Date("expiresOn", in.ExpiresOn); err != nil {
+		return in, err
+	}
+	if in.Quantity, err = specrt.Required("quantity", r.Quantity); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
 // ClinicList — ответ представления: агрегаты по порядку.
 type ClinicList struct {
 	Items []ClinicView `json:"items"`
@@ -347,6 +374,39 @@ func cmdUnassignStaff(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		_, err = svc.UnassignStaff(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
+	}
+}
+
+// cmdReceiveDrug: POST /clinics/{id}/receive-drug -> ReceiveDrug.
+func cmdReceiveDrug(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleReceptionist, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req ReceiveDrugRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.ReceiveDrug(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return

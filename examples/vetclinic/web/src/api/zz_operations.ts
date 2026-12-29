@@ -14,6 +14,9 @@ export type OperationId =
   | "Vaccine.CreateVaccine"
   | "Vaccine.UpdateVaccine"
   | "Vaccine.SetVaccineActive"
+  | "Drug.CreateDrug"
+  | "Drug.UpdateDrug"
+  | "Drug.SetDrugActive"
   | "Staff.Hire"
   | "Staff.ChangePosition"
   | "Staff.Dismiss"
@@ -26,10 +29,18 @@ export type OperationId =
   | "Invoice.PayByInsurance"
   | "Invoice.CancelInvoice"
   | "Invoice.Refund"
+  | "DrugBatch.DispenseDrug"
+  | "DrugBatch.TakeBackDrug"
+  | "DrugBatch.ExpireBatch"
+  | "DrugBatch.WriteOffBatch"
+  | "DrugStock.TakeDrug"
+  | "DrugIssue.ReturnDrug"
   | "Visit.RecordExam"
   | "Visit.Prescribe"
   | "Visit.AddService"
   | "Visit.RemoveService"
+  | "Visit.GiveDrug"
+  | "Visit.RemoveDrug"
   | "Visit.OrderLabTest"
   | "Visit.DropLabTest"
   | "Visit.Vaccinate"
@@ -65,6 +76,7 @@ export type OperationId =
   | "Clinic.UpdateInfo"
   | "Clinic.AssignStaff"
   | "Clinic.UnassignStaff"
+  | "Clinic.ReceiveDrug"
   | "Clinic.Suspend"
   | "Clinic.Resume"
   | "LabOrder.AcceptLabOrder"
@@ -94,6 +106,9 @@ export const operations: Readonly<Record<OperationId, { actors: readonly string[
   "Vaccine.CreateVaccine": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/vaccines","by":"generated"}] },
   "Vaccine.UpdateVaccine": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/vaccines/{id}/update","by":"generated"}] },
   "Vaccine.SetVaccineActive": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/vaccines/{id}/set-vaccine-active","by":"generated"}] },
+  "Drug.CreateDrug": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/drugs","by":"generated"}] },
+  "Drug.UpdateDrug": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/drugs/{id}/update","by":"generated"}] },
+  "Drug.SetDrugActive": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/drugs/{id}/set-drug-active","by":"generated"}] },
   "Staff.Hire": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/staffs","by":"generated"}] },
   "Staff.ChangePosition": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/staffs/{id}/change-position","by":"generated"}] },
   "Staff.Dismiss": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/staffs/{id}/dismiss","by":"generated"}] },
@@ -106,10 +121,18 @@ export const operations: Readonly<Record<OperationId, { actors: readonly string[
   "Invoice.PayByInsurance": { actors: ["Receptionist","Manager"], routes: [{"method":"POST","path":"/api/v1/invoices/{id}/pay-by-insurance","by":"generated"}] },
   "Invoice.CancelInvoice": { actors: ["Manager"], routes: [{"method":"POST","path":"/api/v1/invoices/{id}/cancel","by":"generated"}] },
   "Invoice.Refund": { actors: ["Manager"], routes: [{"method":"POST","path":"/api/v1/invoices/{id}/refund","by":"generated"}] },
+  "DrugBatch.DispenseDrug": { actors: ["System"], routes: [] },
+  "DrugBatch.TakeBackDrug": { actors: ["System"], routes: [] },
+  "DrugBatch.ExpireBatch": { actors: ["System"], routes: [] },
+  "DrugBatch.WriteOffBatch": { actors: ["Manager"], routes: [{"method":"POST","path":"/api/v1/drug-batches/{id}/write-off-batch","by":"generated"}] },
+  "DrugStock.TakeDrug": { actors: ["System"], routes: [] },
+  "DrugIssue.ReturnDrug": { actors: ["System"], routes: [] },
   "Visit.RecordExam": { actors: ["Vet"], routes: [{"method":"POST","path":"/api/v1/visits/{id}/record-exam","by":"generated"}] },
   "Visit.Prescribe": { actors: ["Vet"], routes: [{"method":"POST","path":"/api/v1/visits/{id}/prescribe","by":"generated"}] },
   "Visit.AddService": { actors: ["Vet","Nurse"], routes: [{"method":"POST","path":"/api/v1/visits/{id}/add-service","by":"generated"}] },
   "Visit.RemoveService": { actors: ["Vet","Nurse"], routes: [{"method":"POST","path":"/api/v1/visits/{id}/remove-service","by":"generated"}] },
+  "Visit.GiveDrug": { actors: ["Vet","Nurse"], routes: [{"method":"POST","path":"/api/v1/visits/{id}/give-drug","by":"generated"}] },
+  "Visit.RemoveDrug": { actors: ["Vet","Nurse"], routes: [{"method":"POST","path":"/api/v1/visits/{id}/remove-drug","by":"generated"}] },
   "Visit.OrderLabTest": { actors: ["Vet"], routes: [{"method":"POST","path":"/api/v1/visits/{id}/order-lab-test","by":"generated"}] },
   "Visit.DropLabTest": { actors: ["System"], routes: [] },
   "Visit.Vaccinate": { actors: ["Vet","Nurse"], routes: [{"method":"POST","path":"/api/v1/visits/{id}/vaccinate","by":"generated"}] },
@@ -145,6 +168,7 @@ export const operations: Readonly<Record<OperationId, { actors: readonly string[
   "Clinic.UpdateInfo": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/update-info","by":"generated"}] },
   "Clinic.AssignStaff": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/assign-staff","by":"generated"}] },
   "Clinic.UnassignStaff": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/unassign-staff","by":"generated"}] },
+  "Clinic.ReceiveDrug": { actors: ["Receptionist","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/receive-drug","by":"generated"}] },
   "Clinic.Suspend": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/suspend","by":"generated"}] },
   "Clinic.Resume": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/resume","by":"generated"}] },
   "LabOrder.AcceptLabOrder": { actors: ["System"], routes: [] },

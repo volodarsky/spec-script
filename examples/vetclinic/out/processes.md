@@ -213,7 +213,7 @@
 - [Завершить приём · `Visit.Complete`](model.md#complete)
   - роли: врач
   - вызывает в той же транзакции: [Завершить: приём окончен · `Appointment.CompleteVisit`](model.md#completevisit)
-  - переходы: [идёт → завершён](model.md#visit-states "step-process-visitcompleted|Visit.Complete|fsm-Visit-edge-2"), Счёт: [создание → выставлен](model.md#invoice-states "step-process-visitcompleted|Visit.Complete|fsm-Invoice-create-0") (при условии), Запись на приём: [пришёл → завершена](model.md#appointment-states "step-process-visitcompleted|Appointment.CompleteVisit|fsm-Appointment-edge-8")
+  - переходы: [идёт → завершён](model.md#visit-states "step-process-visitcompleted|Visit.Complete|fsm-Visit-edge-4"), Счёт: [создание → выставлен](model.md#invoice-states "step-process-visitcompleted|Visit.Complete|fsm-Invoice-create-0") (при условии), Запись на приём: [пришёл → завершена](model.md#appointment-states "step-process-visitcompleted|Appointment.CompleteVisit|fsm-Appointment-edge-8")
   - пишет в таблицы: [`visit`, `invoice`, `invoice_lines`, `invoice_payments`, `appointment`](schema.md#t-visit "step-process-visitcompleted|visit,invoice,invoice_lines,invoice_payments,appointment|er-map")
 
 **Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
@@ -314,6 +314,27 @@
 **Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
 
 - **Тема Kafka** `vetclinic.lab_order` — сообщение `LabOrderRejected`. Получателей в других системах показывает `specscript routes`
+
+<a id="process-drugbatchexpired"></a>
+
+## Партия просрочена · `DrugBatchExpired`
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [Вернуть в партию · `DrugBatch.TakeBackDrug`](model.md#takebackdrug)
+  - вызывается из [Вернуть выдачу · `DrugIssue.ReturnDrug`](model.md#returndrug), [Убрать препарат · `Visit.RemoveDrug`](model.md#removedrug)
+  - роли: система
+  - переходы: [израсходована → в наличии](model.md#drugbatch-states "step-process-drugbatchexpired|DrugBatch.TakeBackDrug|fsm-DrugBatch-edge-3"), [израсходована → просрочена](model.md#drugbatch-states "step-process-drugbatchexpired|DrugBatch.TakeBackDrug|fsm-DrugBatch-edge-4")
+  - пишет в таблицы: [`drug_batch`](schema.md#t-drug_batch "step-process-drugbatchexpired|drug_batch|er-map")
+- [Отметить просрочку партии · `DrugBatch.ExpireBatch`](model.md#expirebatch)
+  - запускается по расписанию
+  - роли: система
+  - переходы: [в наличии → просрочена](model.md#drugbatch-states "step-process-drugbatchexpired|DrugBatch.ExpireBatch|fsm-DrugBatch-edge-1")
+  - пишет в таблицы: [`drug_batch`](schema.md#t-drug_batch "step-process-drugbatchexpired|drug_batch|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `vetclinic.drug_batch` — сообщение `DrugBatchExpired`. Получателей в других системах показывает `specscript routes`
 
 <a id="process-vaccinationduesoon"></a>
 
@@ -463,7 +484,7 @@
 - [Завершить приём · `Visit.Complete`](model.md#complete)
   - роли: врач
   - вызывает в той же транзакции: [Завершить: приём окончен · `Appointment.CompleteVisit`](model.md#completevisit)
-  - переходы: [идёт → завершён](model.md#visit-states "step-process-invoiceissued|Visit.Complete|fsm-Visit-edge-2"), Счёт: [создание → выставлен](model.md#invoice-states "step-process-invoiceissued|Visit.Complete|fsm-Invoice-create-0") (при условии), Запись на приём: [пришёл → завершена](model.md#appointment-states "step-process-invoiceissued|Appointment.CompleteVisit|fsm-Appointment-edge-8")
+  - переходы: [идёт → завершён](model.md#visit-states "step-process-invoiceissued|Visit.Complete|fsm-Visit-edge-4"), Счёт: [создание → выставлен](model.md#invoice-states "step-process-invoiceissued|Visit.Complete|fsm-Invoice-create-0") (при условии), Запись на приём: [пришёл → завершена](model.md#appointment-states "step-process-invoiceissued|Appointment.CompleteVisit|fsm-Appointment-edge-8")
   - пишет в таблицы: [`visit`, `invoice`, `invoice_lines`, `invoice_payments`, `appointment`](schema.md#t-visit "step-process-invoiceissued|visit,invoice,invoice_lines,invoice_payments,appointment|er-map")
 
 **Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.

@@ -65,6 +65,20 @@ type VaccineRepo interface {
 	VaccineList(ctx context.Context, q VaccineListQuery) ([]*Vaccine, bool, error)
 }
 
+type DrugRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*Drug, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*Drug, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*Drug, error)
+	Save(ctx context.Context, x *Drug) error
+	Create(ctx context.Context, x *Drug) error
+	// DrugList — кандидаты для представления DrugList: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	DrugList(ctx context.Context, q DrugListQuery) ([]*Drug, bool, error)
+}
+
 type StaffRepo interface {
 	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
 	Get(ctx context.Context, id string) (*Staff, error)
@@ -118,6 +132,65 @@ type InvoiceRepo interface {
 	ClinicRevenue(ctx context.Context, q ClinicRevenueQuery) ([]*Invoice, bool, error)
 	// ClinicRevenueSummary — строки сводки, если её целиком считает хранилище (второй результат — true); иначе считает Service.
 	ClinicRevenueSummary(ctx context.Context, q ClinicRevenueQuery) ([]RevenueRow, bool, error)
+}
+
+type DrugBatchRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*DrugBatch, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*DrugBatch, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*DrugBatch, error)
+	Save(ctx context.Context, x *DrugBatch) error
+	Create(ctx context.Context, x *DrugBatch) error
+	// ByStockID — агрегаты, у которых stockId = id (@hasMany; только чтение).
+	ByStockID(ctx context.Context, id string) ([]DrugBatch, error)
+	// ByStockIDMany — то же для нескольких id одним запросом (представления: обратная связь у всех кандидатов).
+	ByStockIDMany(ctx context.Context, ids []string) ([]DrugBatch, error)
+	// DrugsExpiringSoon — кандидаты для представления DrugsExpiringSoon: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	DrugsExpiringSoon(ctx context.Context, q DrugsExpiringSoonQuery) ([]*DrugBatch, bool, error)
+	// ExpiredBatches — кандидаты для представления ExpiredBatches: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	ExpiredBatches(ctx context.Context, q ExpiredBatchesQuery) ([]*DrugBatch, bool, error)
+	// DrugBatchesToExpire — кандидаты для представления DrugBatchesToExpire: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	DrugBatchesToExpire(ctx context.Context, q DrugBatchesToExpireQuery) ([]*DrugBatch, bool, error)
+}
+
+type DrugStockRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*DrugStock, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*DrugStock, error)
+	// Hold — для команды, которая по записи решает, но не меняет её (@hold): до конца транзакции её не изменит никто (Postgres: FOR SHARE).
+	Hold(ctx context.Context, id string) (*DrugStock, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*DrugStock, error)
+	Save(ctx context.Context, x *DrugStock) error
+	Create(ctx context.Context, x *DrugStock) error
+	// ByClinicID — агрегаты, у которых clinicId = id (@hasMany; только чтение).
+	ByClinicID(ctx context.Context, id string) ([]DrugStock, error)
+	// ByClinicIDMany — то же для нескольких id одним запросом (представления: обратная связь у всех кандидатов).
+	ByClinicIDMany(ctx context.Context, ids []string) ([]DrugStock, error)
+	// DrugsLeft — кандидаты для представления DrugsLeft: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	DrugsLeft(ctx context.Context, q DrugsLeftQuery) ([]*DrugStock, bool, error)
+}
+
+type DrugIssueRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*DrugIssue, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*DrugIssue, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*DrugIssue, error)
+	Save(ctx context.Context, x *DrugIssue) error
+	Create(ctx context.Context, x *DrugIssue) error
+	// ByVisitID — агрегаты, у которых visitId = id (@hasMany; только чтение).
+	ByVisitID(ctx context.Context, id string) ([]DrugIssue, error)
+	// ByVisitIDMany — то же для нескольких id одним запросом (представления: обратная связь у всех кандидатов).
+	ByVisitIDMany(ctx context.Context, ids []string) ([]DrugIssue, error)
 }
 
 type VisitRepo interface {
@@ -318,9 +391,13 @@ type Store interface {
 	PriceItems() PriceItemRepo
 	Diagnosiss() DiagnosisRepo
 	Vaccines() VaccineRepo
+	Drugs() DrugRepo
 	Staffs() StaffRepo
 	Owners() OwnerRepo
 	Invoices() InvoiceRepo
+	DrugBatchs() DrugBatchRepo
+	DrugStocks() DrugStockRepo
+	DrugIssues() DrugIssueRepo
 	Visits() VisitRepo
 	Vaccinations() VaccinationRepo
 	Pets() PetRepo
@@ -483,6 +560,22 @@ func (s *Base) GetVaccine(ctx context.Context, id string) (*Vaccine, error) {
 	return x, err
 }
 
+// GetDrug читает агрегат (для API).
+func (s *Base) GetDrug(ctx context.Context, id string) (*Drug, error) {
+	var x *Drug
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.Drugs().Peek(ctx, id)
+		return err
+	})
+	if err == nil {
+		if err := CheckDrugIntegers(x); err != nil {
+			return nil, err
+		}
+	}
+	return x, err
+}
+
 // GetStaff читает агрегат (для API).
 func (s *Base) GetStaff(ctx context.Context, id string) (*Staff, error) {
 	var x *Staff
@@ -515,6 +608,49 @@ func (s *Base) GetInvoice(ctx context.Context, id string) (*Invoice, error) {
 	})
 	if err == nil {
 		if err := CheckInvoiceIntegers(x); err != nil {
+			return nil, err
+		}
+	}
+	return x, err
+}
+
+// GetDrugBatch читает агрегат (для API).
+func (s *Base) GetDrugBatch(ctx context.Context, id string) (*DrugBatch, error) {
+	var x *DrugBatch
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.DrugBatchs().Peek(ctx, id)
+		return err
+	})
+	if err == nil {
+		if err := CheckDrugBatchIntegers(x); err != nil {
+			return nil, err
+		}
+	}
+	return x, err
+}
+
+// GetDrugStock читает агрегат (для API).
+func (s *Base) GetDrugStock(ctx context.Context, id string) (*DrugStock, error) {
+	var x *DrugStock
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.DrugStocks().Peek(ctx, id)
+		return err
+	})
+	return x, err
+}
+
+// GetDrugIssue читает агрегат (для API).
+func (s *Base) GetDrugIssue(ctx context.Context, id string) (*DrugIssue, error) {
+	var x *DrugIssue
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.DrugIssues().Peek(ctx, id)
+		return err
+	})
+	if err == nil {
+		if err := CheckDrugIssueIntegers(x); err != nil {
 			return nil, err
 		}
 	}

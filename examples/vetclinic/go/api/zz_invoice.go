@@ -14,6 +14,7 @@ type InvoiceLineView struct {
 	ServiceCode string `json:"serviceCode"`
 	Title       string `json:"title"`
 	Price       int64  `json:"price"`
+	Quantity    *int64 `json:"quantity"`
 }
 
 func invoiceLineView(x domain.InvoiceLine) InvoiceLineView {
@@ -21,6 +22,7 @@ func invoiceLineView(x domain.InvoiceLine) InvoiceLineView {
 		ServiceCode: x.ServiceCode,
 		Title:       x.Title,
 		Price:       x.Price,
+		Quantity:    x.Quantity,
 	}
 }
 

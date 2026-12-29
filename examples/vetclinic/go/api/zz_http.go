@@ -38,6 +38,9 @@ const (
 	OpCreateVaccine        Operation = "Vaccine.CreateVaccine"
 	OpUpdateVaccine        Operation = "Vaccine.UpdateVaccine"
 	OpSetVaccineActive     Operation = "Vaccine.SetVaccineActive"
+	OpCreateDrug           Operation = "Drug.CreateDrug"
+	OpUpdateDrug           Operation = "Drug.UpdateDrug"
+	OpSetDrugActive        Operation = "Drug.SetDrugActive"
 	OpHire                 Operation = "Staff.Hire"
 	OpChangePosition       Operation = "Staff.ChangePosition"
 	OpDismiss              Operation = "Staff.Dismiss"
@@ -50,10 +53,18 @@ const (
 	OpPayByInsurance       Operation = "Invoice.PayByInsurance"
 	OpCancelInvoice        Operation = "Invoice.CancelInvoice"
 	OpRefund               Operation = "Invoice.Refund"
+	OpDispenseDrug         Operation = "DrugBatch.DispenseDrug"
+	OpTakeBackDrug         Operation = "DrugBatch.TakeBackDrug"
+	OpExpireBatch          Operation = "DrugBatch.ExpireBatch"
+	OpWriteOffBatch        Operation = "DrugBatch.WriteOffBatch"
+	OpTakeDrug             Operation = "DrugStock.TakeDrug"
+	OpReturnDrug           Operation = "DrugIssue.ReturnDrug"
 	OpRecordExam           Operation = "Visit.RecordExam"
 	OpPrescribe            Operation = "Visit.Prescribe"
 	OpAddService           Operation = "Visit.AddService"
 	OpRemoveService        Operation = "Visit.RemoveService"
+	OpGiveDrug             Operation = "Visit.GiveDrug"
+	OpRemoveDrug           Operation = "Visit.RemoveDrug"
 	OpOrderLabTest         Operation = "Visit.OrderLabTest"
 	OpDropLabTest          Operation = "Visit.DropLabTest"
 	OpVaccinate            Operation = "Visit.Vaccinate"
@@ -89,6 +100,7 @@ const (
 	OpUpdateInfo           Operation = "Clinic.UpdateInfo"
 	OpAssignStaff          Operation = "Clinic.AssignStaff"
 	OpUnassignStaff        Operation = "Clinic.UnassignStaff"
+	OpReceiveDrug          Operation = "Clinic.ReceiveDrug"
 	OpSuspend              Operation = "Clinic.Suspend"
 	OpResume               Operation = "Clinic.Resume"
 	OpAcceptLabOrder       Operation = "LabOrder.AcceptLabOrder"
@@ -182,9 +194,13 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /price-items/{id}
 //	GET  /diagnosises/{id}
 //	GET  /vaccines/{id}
+//	GET  /drugs/{id}
 //	GET  /staffs/{id}
 //	GET  /owners/{id}
 //	GET  /invoices/{id}
+//	GET  /drug-batches/{id}
+//	GET  /drug-stocks/{id}
+//	GET  /drug-issues/{id}
 //	GET  /visits/{id}
 //	GET  /vaccinations/{id}
 //	GET  /pets/{id}
@@ -196,6 +212,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /price-items/views/price-item-list
 //	GET  /diagnosises/views/diagnosis-list
 //	GET  /vaccines/views/vaccine-list
+//	GET  /drugs/views/drug-list
 //	GET  /staffs/views/staff-by-position
 //	GET  /owners/views/owner-by-phone
 //	GET  /owners/views/find-owners
@@ -203,6 +220,9 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /invoices/views/unpaid-invoices
 //	GET  /invoices/views/unpaid-invoices/count
 //	GET  /invoices/views/clinic-revenue
+//	GET  /drug-batches/views/drugs-expiring-soon
+//	GET  /drug-batches/views/expired-batches
+//	GET  /drug-stocks/views/drugs-left
 //	GET  /visits/views/visits-of-pet
 //	GET  /visits/views/visit-with-file
 //	GET  /vaccinations/views/vaccinations-of-pet
@@ -227,6 +247,9 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /vaccines
 //	POST /vaccines/{id}/update
 //	POST /vaccines/{id}/set-vaccine-active
+//	POST /drugs
+//	POST /drugs/{id}/update
+//	POST /drugs/{id}/set-drug-active
 //	POST /staffs
 //	POST /staffs/{id}/change-position
 //	POST /staffs/{id}/dismiss
@@ -239,10 +262,13 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /invoices/{id}/pay-by-insurance
 //	POST /invoices/{id}/cancel
 //	POST /invoices/{id}/refund
+//	POST /drug-batches/{id}/write-off-batch
 //	POST /visits/{id}/record-exam
 //	POST /visits/{id}/prescribe
 //	POST /visits/{id}/add-service
 //	POST /visits/{id}/remove-service
+//	POST /visits/{id}/give-drug
+//	POST /visits/{id}/remove-drug
 //	POST /visits/{id}/order-lab-test
 //	POST /visits/{id}/vaccinate
 //	POST /visits/{id}/remove-file
@@ -265,6 +291,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /clinics/{id}/update-info
 //	POST /clinics/{id}/assign-staff
 //	POST /clinics/{id}/unassign-staff
+//	POST /clinics/{id}/receive-drug
 //	POST /clinics/{id}/suspend
 //	POST /clinics/{id}/resume
 //	POST /lab-orders/{id}/resend
@@ -290,9 +317,13 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /api/v1/price-items/{id}", c.limited(getPriceItem(svc, c)))
 	mux.HandleFunc("GET /api/v1/diagnosises/{id}", c.limited(getDiagnosis(svc, c)))
 	mux.HandleFunc("GET /api/v1/vaccines/{id}", c.limited(getVaccine(svc, c)))
+	mux.HandleFunc("GET /api/v1/drugs/{id}", c.limited(getDrug(svc, c)))
 	mux.HandleFunc("GET /api/v1/staffs/{id}", c.limited(getStaff(svc, c)))
 	mux.HandleFunc("GET /api/v1/owners/{id}", c.limited(getOwner(svc, c)))
 	mux.HandleFunc("GET /api/v1/invoices/{id}", c.limited(getInvoice(svc, c)))
+	mux.HandleFunc("GET /api/v1/drug-batches/{id}", c.limited(getDrugBatch(svc, c)))
+	mux.HandleFunc("GET /api/v1/drug-stocks/{id}", c.limited(getDrugStock(svc, c)))
+	mux.HandleFunc("GET /api/v1/drug-issues/{id}", c.limited(getDrugIssue(svc, c)))
 	mux.HandleFunc("GET /api/v1/visits/{id}", c.limited(getVisit(svc, c)))
 	mux.HandleFunc("GET /api/v1/vaccinations/{id}", c.limited(getVaccination(svc, c)))
 	mux.HandleFunc("GET /api/v1/pets/{id}", c.limited(getPet(svc, c)))
@@ -304,12 +335,16 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /api/v1/price-items/views/price-item-list", c.limited(viewPriceItemList(svc, c)))
 	mux.HandleFunc("GET /api/v1/diagnosises/views/diagnosis-list", c.limited(viewDiagnosisList(svc, c)))
 	mux.HandleFunc("GET /api/v1/vaccines/views/vaccine-list", c.limited(viewVaccineList(svc, c)))
+	mux.HandleFunc("GET /api/v1/drugs/views/drug-list", c.limited(viewDrugList(svc, c)))
 	mux.HandleFunc("GET /api/v1/staffs/views/staff-by-position", c.limited(viewStaffByPosition(svc, c)))
 	mux.HandleFunc("GET /api/v1/owners/views/owner-by-phone", c.limited(viewOwnerByPhone(svc, c)))
 	mux.HandleFunc("GET /api/v1/owners/views/find-owners", c.limited(viewFindOwners(svc, c)))
 	mux.HandleFunc("GET /api/v1/invoices/views/invoices-of-owner", c.limited(viewInvoicesOfOwner(svc, c)))
 	mux.HandleFunc("GET /api/v1/invoices/views/unpaid-invoices", c.limited(viewUnpaidInvoices(svc, c)))
 	mux.HandleFunc("GET /api/v1/invoices/views/clinic-revenue", c.limited(viewClinicRevenue(svc, c)))
+	mux.HandleFunc("GET /api/v1/drug-batches/views/drugs-expiring-soon", c.limited(viewDrugsExpiringSoon(svc, c)))
+	mux.HandleFunc("GET /api/v1/drug-batches/views/expired-batches", c.limited(viewExpiredBatches(svc, c)))
+	mux.HandleFunc("GET /api/v1/drug-stocks/views/drugs-left", c.limited(viewDrugsLeft(svc, c)))
 	mux.HandleFunc("GET /api/v1/visits/views/visits-of-pet", c.limited(viewVisitsOfPet(svc, c)))
 	mux.HandleFunc("GET /api/v1/visits/views/visit-with-file", c.limited(viewVisitWithFile(svc, c)))
 	mux.HandleFunc("GET /api/v1/vaccinations/views/vaccinations-of-pet", c.limited(viewVaccinationsOfPet(svc, c)))
@@ -335,6 +370,9 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/vaccines", c.limited(cmdCreateVaccine(svc, c)))
 	mux.HandleFunc("POST /api/v1/vaccines/{id}/update", c.limited(cmdUpdateVaccine(svc, c)))
 	mux.HandleFunc("POST /api/v1/vaccines/{id}/set-vaccine-active", c.limited(cmdSetVaccineActive(svc, c)))
+	mux.HandleFunc("POST /api/v1/drugs", c.limited(cmdCreateDrug(svc, c)))
+	mux.HandleFunc("POST /api/v1/drugs/{id}/update", c.limited(cmdUpdateDrug(svc, c)))
+	mux.HandleFunc("POST /api/v1/drugs/{id}/set-drug-active", c.limited(cmdSetDrugActive(svc, c)))
 	mux.HandleFunc("POST /api/v1/staffs", c.limited(cmdHire(svc, c)))
 	mux.HandleFunc("POST /api/v1/staffs/{id}/change-position", c.limited(cmdChangePosition(svc, c)))
 	mux.HandleFunc("POST /api/v1/staffs/{id}/dismiss", c.limited(cmdDismiss(svc, c)))
@@ -347,10 +385,13 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/invoices/{id}/pay-by-insurance", c.limited(cmdPayByInsurance(svc, c)))
 	mux.HandleFunc("POST /api/v1/invoices/{id}/cancel", c.limited(cmdCancelInvoice(svc, c)))
 	mux.HandleFunc("POST /api/v1/invoices/{id}/refund", c.limited(cmdRefund(svc, c)))
+	mux.HandleFunc("POST /api/v1/drug-batches/{id}/write-off-batch", c.limited(cmdWriteOffBatch(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/record-exam", c.limited(cmdRecordExam(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/prescribe", c.limited(cmdPrescribe(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/add-service", c.limited(cmdAddService(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/remove-service", c.limited(cmdRemoveService(svc, c)))
+	mux.HandleFunc("POST /api/v1/visits/{id}/give-drug", c.limited(cmdGiveDrug(svc, c)))
+	mux.HandleFunc("POST /api/v1/visits/{id}/remove-drug", c.limited(cmdRemoveDrug(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/order-lab-test", c.limited(cmdOrderLabTest(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/vaccinate", c.limited(cmdVaccinate(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/remove-file", c.limited(cmdRemoveFile(svc, c)))
@@ -373,6 +414,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/clinics/{id}/update-info", c.limited(cmdUpdateInfo(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/assign-staff", c.limited(cmdAssignStaff(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/unassign-staff", c.limited(cmdUnassignStaff(svc, c)))
+	mux.HandleFunc("POST /api/v1/clinics/{id}/receive-drug", c.limited(cmdReceiveDrug(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/suspend", c.limited(cmdSuspend(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/resume", c.limited(cmdResume(svc, c)))
 	mux.HandleFunc("POST /api/v1/lab-orders/{id}/resend", c.limited(cmdResendLabOrder(svc, c)))

@@ -73,6 +73,13 @@ const (
 	VaccineStatusInactive VaccineStatus = "Inactive"
 )
 
+type DrugStatus string
+
+const (
+	DrugStatusActive   DrugStatus = "Active"
+	DrugStatusInactive DrugStatus = "Inactive"
+)
+
 type StaffStatus string
 
 const (
@@ -112,6 +119,28 @@ const (
 	PaymentMethodCash      PaymentMethod = "Cash"
 	PaymentMethodCard      PaymentMethod = "Card"
 	PaymentMethodInsurance PaymentMethod = "Insurance"
+)
+
+type DrugBatchStatus string
+
+const (
+	DrugBatchStatusInStock    DrugBatchStatus = "InStock"
+	DrugBatchStatusExhausted  DrugBatchStatus = "Exhausted"
+	DrugBatchStatusExpired    DrugBatchStatus = "Expired"
+	DrugBatchStatusWrittenOff DrugBatchStatus = "WrittenOff"
+)
+
+type DrugStockStatus string
+
+const (
+	DrugStockStatusOpen DrugStockStatus = "Open"
+)
+
+type DrugIssueStatus string
+
+const (
+	DrugIssueStatusIssued   DrugIssueStatus = "Issued"
+	DrugIssueStatusReturned DrugIssueStatus = "Returned"
 )
 
 type VisitStatus string
@@ -186,6 +215,7 @@ type InvoiceLine struct {
 	ServiceCode string `json:"serviceCode"`
 	Title       string `json:"title"`
 	Price       int64  `json:"price"`
+	Quantity    *int64 `json:"quantity,omitempty"`
 }
 
 type Payment struct {
@@ -198,6 +228,15 @@ type Prescription struct {
 	Drug   string `json:"drug"`
 	Dosage string `json:"dosage"`
 	Days   int64  `json:"days"`
+}
+
+type VisitDrug struct {
+	StockID  string `json:"stockId"`
+	DrugCode string `json:"drugCode"`
+	Title    string `json:"title"`
+	Quantity int64  `json:"quantity"`
+	Price    int64  `json:"price"`
+	Cost     int64  `json:"cost"`
 }
 
 type VisitFile struct {
@@ -216,6 +255,15 @@ type AppointmentSlot struct {
 	PetName    string            `json:"petName"`
 	VetName    string            `json:"vetName"`
 	OwnerPhone string            `json:"ownerPhone"`
+}
+
+type DrugLeft struct {
+	StockID   string  `json:"stockId"`
+	Title     string  `json:"title"`
+	Unit      string  `json:"unit"`
+	Left      int64   `json:"left"`
+	Price     int64   `json:"price"`
+	ExpiresOn *string `json:"expiresOn,omitempty"`
 }
 
 type RevenueRow struct {
@@ -301,6 +349,26 @@ func (x *Vaccine) JournalRefs() []specrt.Ref {
 	return out
 }
 
+// Drug — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type Drug struct {
+	ID          string     `json:"id"`
+	Status      DrugStatus `json:"status"`
+	Title       string     `json:"title"`
+	SortOrder   int64      `json:"sortOrder"`
+	Description *string    `json:"description,omitempty"`
+	ValidFrom   *string    `json:"validFrom,omitempty"`
+	ValidTo     *string    `json:"validTo,omitempty"`
+	Unit        string     `json:"unit"`
+	Price       int64      `json:"price"`
+	Version     int64      `json:"version"`
+}
+
+// JournalRefs — ссылки Drug на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *Drug) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	return out
+}
+
 // Staff — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
 type Staff struct {
 	ID          string      `json:"id"`
@@ -372,6 +440,84 @@ func (x *Invoice) JournalRefs() []specrt.Ref {
 	return out
 }
 
+// DrugBatch — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type DrugBatch struct {
+	ID             string          `json:"id"`
+	Status         DrugBatchStatus `json:"status"`
+	StockID        string          `json:"stockId"`
+	ClinicID       string          `json:"clinicId"`
+	DrugCode       string          `json:"drugCode"`
+	Number         string          `json:"number"`
+	ExpiresOn      string          `json:"expiresOn"`
+	Received       int64           `json:"received"`
+	Left           int64           `json:"left"`
+	ReceivedAt     string          `json:"receivedAt"`
+	WrittenOff     *int64          `json:"writtenOff,omitempty"`
+	WriteOffReason *string         `json:"writeOffReason,omitempty"`
+	Version        int64           `json:"version"`
+}
+
+// JournalRefs — ссылки DrugBatch на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *DrugBatch) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.StockID != "" {
+		out = append(out, specrt.Ref{Aggregate: "DrugStock", ID: x.StockID})
+	}
+	if x.ClinicID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Clinic", ID: x.ClinicID})
+	}
+	return out
+}
+
+// DrugStock — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type DrugStock struct {
+	ID       string          `json:"id"`
+	Status   DrugStockStatus `json:"status"`
+	ClinicID string          `json:"clinicId"`
+	DrugCode string          `json:"drugCode"`
+	Version  int64           `json:"version"`
+}
+
+// JournalRefs — ссылки DrugStock на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *DrugStock) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.ClinicID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Clinic", ID: x.ClinicID})
+	}
+	return out
+}
+
+// DrugIssue — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type DrugIssue struct {
+	ID       string          `json:"id"`
+	Status   DrugIssueStatus `json:"status"`
+	VisitID  string          `json:"visitId"`
+	ClinicID string          `json:"clinicId"`
+	StockID  string          `json:"stockId"`
+	BatchID  string          `json:"batchId"`
+	Quantity int64           `json:"quantity"`
+	IssuedAt string          `json:"issuedAt"`
+	Version  int64           `json:"version"`
+}
+
+// JournalRefs — ссылки DrugIssue на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *DrugIssue) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.VisitID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Visit", ID: x.VisitID})
+	}
+	if x.ClinicID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Clinic", ID: x.ClinicID})
+	}
+	if x.StockID != "" {
+		out = append(out, specrt.Ref{Aggregate: "DrugStock", ID: x.StockID})
+	}
+	if x.BatchID != "" {
+		out = append(out, specrt.Ref{Aggregate: "DrugBatch", ID: x.BatchID})
+	}
+	return out
+}
+
 // Visit — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
 type Visit struct {
 	ID            string         `json:"id"`
@@ -386,6 +532,7 @@ type Visit struct {
 	DiagnosisCode *string        `json:"diagnosisCode,omitempty"`
 	Prescriptions []Prescription `json:"prescriptions"`
 	ServiceCodes  []string       `json:"serviceCodes"`
+	Drugs         []VisitDrug    `json:"drugs"`
 	VaccineCodes  []string       `json:"vaccineCodes"`
 	Files         []VisitFile    `json:"files"`
 	Consent       *VisitFile     `json:"consent,omitempty"`

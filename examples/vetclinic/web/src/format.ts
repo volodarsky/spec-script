@@ -17,6 +17,16 @@ export const moment = (day: string, hhmm: string) => `${day}T${hhmm}:00+03:00`
 /** копейки -> «1 500,00 ₽» */
 export const rub = (kop: number) => (kop / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽'
 
+/** сотые доли -> «2,5» */
+export const quantity = (hundredths: number) => (hundredths / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 })
+/** «2,5» -> сотые доли; не число или точнее сотых — undefined */
+export function hundredths(text: string): number | undefined {
+  const m = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(text.trim())
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : undefined
+}
+/** 2027-03-31 -> «31.03.2027» */
+export const dayShort = (day: string) => day.split('-').reverse().join('.')
+
 /** Сохранить полученный файл под его именем. */
 export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)

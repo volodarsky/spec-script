@@ -67,12 +67,20 @@ func View(x any) any {
 		return diagnosisView(v)
 	case *domain.Vaccine:
 		return vaccineView(v)
+	case *domain.Drug:
+		return drugView(v)
 	case *domain.Staff:
 		return staffView(v)
 	case *domain.Owner:
 		return ownerView(v)
 	case *domain.Invoice:
 		return invoiceView(v)
+	case *domain.DrugBatch:
+		return drugBatchView(v)
+	case *domain.DrugStock:
+		return drugStockView(v)
+	case *domain.DrugIssue:
+		return drugIssueView(v)
 	case *domain.Visit:
 		return visitView(v)
 	case *domain.Vaccination:
@@ -93,10 +101,14 @@ func View(x any) any {
 		return paymentView(v)
 	case domain.Prescription:
 		return prescriptionView(v)
+	case domain.VisitDrug:
+		return visitDrugView(v)
 	case domain.VisitFile:
 		return visitFileView(v)
 	case domain.AppointmentSlot:
 		return appointmentSlotView(v)
+	case domain.DrugLeft:
+		return drugLeftView(v)
 	case domain.RevenueRow:
 		return revenueRowView(v)
 	}

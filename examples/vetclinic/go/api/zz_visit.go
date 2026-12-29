@@ -14,6 +14,26 @@ import (
 	"specdev/vetclinic/pg"
 )
 
+type VisitDrugView struct {
+	StockID  string `json:"stockId"`
+	DrugCode string `json:"drugCode"`
+	Title    string `json:"title"`
+	Quantity int64  `json:"quantity"`
+	Price    int64  `json:"price"`
+	Cost     int64  `json:"cost"`
+}
+
+func visitDrugView(x domain.VisitDrug) VisitDrugView {
+	return VisitDrugView{
+		StockID:  x.StockID,
+		DrugCode: x.DrugCode,
+		Title:    x.Title,
+		Quantity: x.Quantity,
+		Price:    x.Price,
+		Cost:     x.Cost,
+	}
+}
+
 type VisitFileView struct {
 	FileID      string `json:"fileId"`
 	FileName    string `json:"fileName"`
@@ -46,6 +66,7 @@ type VisitView struct {
 	DiagnosisCode *string            `json:"diagnosisCode"`
 	Prescriptions []PrescriptionView `json:"prescriptions"`
 	ServiceCodes  []string           `json:"serviceCodes"`
+	Drugs         []VisitDrugView    `json:"drugs"`
 	VaccineCodes  []string           `json:"vaccineCodes"`
 	Files         []VisitFileView    `json:"files"`
 	Consent       *VisitFileView     `json:"consent"`
@@ -69,6 +90,7 @@ func visitView(x *domain.Visit) VisitView {
 		DiagnosisCode: x.DiagnosisCode,
 		Prescriptions: specrt.Map(x.Prescriptions, func(e domain.Prescription) PrescriptionView { return prescriptionView(e) }),
 		ServiceCodes:  specrt.Map(x.ServiceCodes, func(e string) string { return e }),
+		Drugs:         specrt.Map(x.Drugs, func(e domain.VisitDrug) VisitDrugView { return visitDrugView(e) }),
 		VaccineCodes:  specrt.Map(x.VaccineCodes, func(e string) string { return e }),
 		Files:         specrt.Map(x.Files, func(e domain.VisitFile) VisitFileView { return visitFileView(e) }),
 		Consent: func() *VisitFileView {
@@ -136,6 +158,34 @@ type RemoveServiceRequest struct {
 
 func (r RemoveServiceRequest) input() (in domain.RemoveServiceInput, err error) {
 	if in.ServiceCode, err = specrt.Required("serviceCode", r.ServiceCode); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
+// GiveDrugRequest — тело POST /visits/{id}/give-drug.
+type GiveDrugRequest struct {
+	StockID  *string `json:"stockId"`
+	Quantity *int64  `json:"quantity"`
+}
+
+func (r GiveDrugRequest) input() (in domain.GiveDrugInput, err error) {
+	if in.StockID, err = specrt.Required("stockId", r.StockID); err != nil {
+		return in, err
+	}
+	if in.Quantity, err = specrt.Required("quantity", r.Quantity); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
+// RemoveDrugRequest — тело POST /visits/{id}/remove-drug.
+type RemoveDrugRequest struct {
+	StockID *string `json:"stockId"`
+}
+
+func (r RemoveDrugRequest) input() (in domain.RemoveDrugInput, err error) {
+	if in.StockID, err = specrt.Required("stockId", r.StockID); err != nil {
 		return in, err
 	}
 	return in, nil
@@ -435,6 +485,78 @@ func cmdRemoveService(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		_, err = svc.RemoveService(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+	}
+}
+
+// cmdGiveDrug: POST /visits/{id}/give-drug -> GiveDrug.
+func cmdGiveDrug(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleVet, domain.RoleNurse)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req GiveDrugRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		out, err := svc.GiveDrug(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		// создан агрегат — 201, Location и его представление; иначе — VisitView после команды
+		if cid, ok := out.CreatedOf("DrugIssue"); ok {
+			w.Header().Set("Location", "/api/v1/drug-issues/"+cid)
+			writeDrugIssue(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.DrugIssue, error) { return svc.GetDrugIssue(ctx, cid) })
+			return
+		}
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+	}
+}
+
+// cmdRemoveDrug: POST /visits/{id}/remove-drug -> RemoveDrug.
+func cmdRemoveDrug(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleVet, domain.RoleNurse)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req RemoveDrugRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.RemoveDrug(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return

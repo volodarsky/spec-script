@@ -11,6 +11,9 @@ func CheckInvoiceLineIntegers(x InvoiceLine) error {
 	if !specrt.SafeInteger(x.Price) {
 		return &specrt.InvariantError{Aggregate: "InvoiceLine", ID: "range-price"}
 	}
+	if !specrt.SafeInteger(specrt.Deref(x.Quantity)) {
+		return &specrt.InvariantError{Aggregate: "InvoiceLine", ID: "range-quantity"}
+	}
 	return nil
 }
 
@@ -30,10 +33,35 @@ func CheckPrescriptionIntegers(x Prescription) error {
 	return nil
 }
 
+// CheckVisitDrugIntegers проверяет точность целых в VisitDrug.
+func CheckVisitDrugIntegers(x VisitDrug) error {
+	if !specrt.SafeInteger(x.Quantity) {
+		return &specrt.InvariantError{Aggregate: "VisitDrug", ID: "range-quantity"}
+	}
+	if !specrt.SafeInteger(x.Price) {
+		return &specrt.InvariantError{Aggregate: "VisitDrug", ID: "range-price"}
+	}
+	if !specrt.SafeInteger(x.Cost) {
+		return &specrt.InvariantError{Aggregate: "VisitDrug", ID: "range-cost"}
+	}
+	return nil
+}
+
 // CheckVisitFileIntegers проверяет точность целых в VisitFile.
 func CheckVisitFileIntegers(x VisitFile) error {
 	if !specrt.SafeInteger(x.Size) {
 		return &specrt.InvariantError{Aggregate: "VisitFile", ID: "range-size"}
+	}
+	return nil
+}
+
+// CheckDrugLeftIntegers проверяет точность целых в DrugLeft.
+func CheckDrugLeftIntegers(x DrugLeft) error {
+	if !specrt.SafeInteger(x.Left) {
+		return &specrt.InvariantError{Aggregate: "DrugLeft", ID: "range-left"}
+	}
+	if !specrt.SafeInteger(x.Price) {
+		return &specrt.InvariantError{Aggregate: "DrugLeft", ID: "range-price"}
 	}
 	return nil
 }
@@ -48,6 +76,14 @@ func CheckRevenueRowIntegers(x RevenueRow) error {
 	}
 	if !specrt.SafeInteger(x.Collected) {
 		return &specrt.InvariantError{Aggregate: "RevenueRow", ID: "range-collected"}
+	}
+	return nil
+}
+
+// CheckDrugBatchExpiredIntegers проверяет точность целых в DrugBatchExpired.
+func CheckDrugBatchExpiredIntegers(x DrugBatchExpired) error {
+	if !specrt.SafeInteger(x.Left) {
+		return &specrt.InvariantError{Aggregate: "DrugBatchExpired", ID: "range-left"}
 	}
 	return nil
 }
@@ -127,6 +163,17 @@ func CheckVaccineIntegers(x *Vaccine) error {
 	return nil
 }
 
+// CheckDrugIntegers проверяет точность целых в Drug.
+func CheckDrugIntegers(x *Drug) error {
+	if !specrt.SafeInteger(x.SortOrder) {
+		return &specrt.InvariantError{Aggregate: "Drug", ID: "range-sortOrder"}
+	}
+	if !specrt.SafeInteger(x.Price) {
+		return &specrt.InvariantError{Aggregate: "Drug", ID: "range-price"}
+	}
+	return nil
+}
+
 // CheckInvoiceIntegers проверяет точность целых в Invoice.
 func CheckInvoiceIntegers(x *Invoice) error {
 	for _, item := range x.Lines {
@@ -151,10 +198,37 @@ func CheckInvoiceIntegers(x *Invoice) error {
 	return nil
 }
 
+// CheckDrugBatchIntegers проверяет точность целых в DrugBatch.
+func CheckDrugBatchIntegers(x *DrugBatch) error {
+	if !specrt.SafeInteger(x.Received) {
+		return &specrt.InvariantError{Aggregate: "DrugBatch", ID: "range-received"}
+	}
+	if !specrt.SafeInteger(x.Left) {
+		return &specrt.InvariantError{Aggregate: "DrugBatch", ID: "range-left"}
+	}
+	if !specrt.SafeInteger(specrt.Deref(x.WrittenOff)) {
+		return &specrt.InvariantError{Aggregate: "DrugBatch", ID: "range-writtenOff"}
+	}
+	return nil
+}
+
+// CheckDrugIssueIntegers проверяет точность целых в DrugIssue.
+func CheckDrugIssueIntegers(x *DrugIssue) error {
+	if !specrt.SafeInteger(x.Quantity) {
+		return &specrt.InvariantError{Aggregate: "DrugIssue", ID: "range-quantity"}
+	}
+	return nil
+}
+
 // CheckVisitIntegers проверяет точность целых в Visit.
 func CheckVisitIntegers(x *Visit) error {
 	for _, item := range x.Prescriptions {
 		if err := CheckPrescriptionIntegers(item); err != nil {
+			return err
+		}
+	}
+	for _, item := range x.Drugs {
+		if err := CheckVisitDrugIntegers(item); err != nil {
 			return err
 		}
 	}

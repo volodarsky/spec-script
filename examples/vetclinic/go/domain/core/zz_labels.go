@@ -61,6 +61,17 @@ func (v VaccineStatus) Label() string {
 	return string(v)
 }
 
+// Label — подпись значения DrugStatus из модели (@label); нет — само значение.
+func (v DrugStatus) Label() string {
+	switch v {
+	case DrugStatusActive:
+		return "действует"
+	case DrugStatusInactive:
+		return "не действует"
+	}
+	return string(v)
+}
+
 // Label — подпись значения StaffStatus из модели (@label); нет — само значение.
 func (v StaffStatus) Label() string {
 	switch v {
@@ -124,6 +135,41 @@ func (v PaymentMethod) Label() string {
 		return "карта"
 	case PaymentMethodInsurance:
 		return "страховка"
+	}
+	return string(v)
+}
+
+// Label — подпись значения DrugBatchStatus из модели (@label); нет — само значение.
+func (v DrugBatchStatus) Label() string {
+	switch v {
+	case DrugBatchStatusInStock:
+		return "в наличии"
+	case DrugBatchStatusExhausted:
+		return "израсходована"
+	case DrugBatchStatusExpired:
+		return "просрочена"
+	case DrugBatchStatusWrittenOff:
+		return "списана"
+	}
+	return string(v)
+}
+
+// Label — подпись значения DrugStockStatus из модели (@label); нет — само значение.
+func (v DrugStockStatus) Label() string {
+	switch v {
+	case DrugStockStatusOpen:
+		return "ведётся"
+	}
+	return string(v)
+}
+
+// Label — подпись значения DrugIssueStatus из модели (@label); нет — само значение.
+func (v DrugIssueStatus) Label() string {
+	switch v {
+	case DrugIssueStatusIssued:
+		return "выдано"
+	case DrugIssueStatusReturned:
+		return "возвращено"
 	}
 	return string(v)
 }
@@ -267,9 +313,13 @@ var aggregateLabels = map[string]string{
 	"PriceItem":   "Услуга",
 	"Diagnosis":   "Диагноз",
 	"Vaccine":     "Вакцина",
+	"Drug":        "Препарат",
 	"Staff":       "Сотрудник",
 	"Owner":       "Владелец",
 	"Invoice":     "Счёт",
+	"DrugBatch":   "Партия препарата",
+	"DrugStock":   "Препарат на складе",
+	"DrugIssue":   "Выдача из партии",
 	"Visit":       "Приём",
 	"Vaccination": "Прививка",
 	"Pet":         "Питомец",
@@ -293,6 +343,9 @@ var commandLabels = map[string]string{
 	"CreateVaccine":        "Добавить значение",
 	"UpdateVaccine":        "Исправить значение",
 	"SetVaccineActive":     "Действует / не действует",
+	"CreateDrug":           "Добавить значение",
+	"UpdateDrug":           "Исправить значение",
+	"SetDrugActive":        "Действует / не действует",
 	"Hire":                 "Принять на работу",
 	"ChangePosition":       "Сменить должность",
 	"Dismiss":              "Уволить",
@@ -305,10 +358,18 @@ var commandLabels = map[string]string{
 	"PayByInsurance":       "Оплатить страховкой",
 	"CancelInvoice":        "Отменить счёт",
 	"Refund":               "Вернуть оплату",
+	"DispenseDrug":         "Взять из партии",
+	"TakeBackDrug":         "Вернуть в партию",
+	"ExpireBatch":          "Отметить просрочку партии",
+	"WriteOffBatch":        "Списать партию",
+	"TakeDrug":             "Выдать со склада",
+	"ReturnDrug":           "Вернуть выдачу",
 	"RecordExam":           "Записать осмотр",
 	"Prescribe":            "Назначить лечение",
 	"AddService":           "Добавить услугу",
 	"RemoveService":        "Убрать услугу",
+	"GiveDrug":             "Дать препарат",
+	"RemoveDrug":           "Убрать препарат",
 	"OrderLabTest":         "Направить на анализ",
 	"DropLabTest":          "Убрать анализ",
 	"Vaccinate":            "Сделать прививку",
@@ -344,6 +405,7 @@ var commandLabels = map[string]string{
 	"UpdateInfo":           "Изменить сведения",
 	"AssignStaff":          "Включить в персонал",
 	"UnassignStaff":        "Исключить из персонала",
+	"ReceiveDrug":          "Принять партию",
 	"Suspend":              "Временно закрыть",
 	"Resume":               "Открыть снова",
 	"AcceptLabOrder":       "Заявка принята",
@@ -364,12 +426,17 @@ var viewLabels = map[string]string{
 	"PriceItemList":       "PriceItemList",
 	"DiagnosisList":       "DiagnosisList",
 	"VaccineList":         "VaccineList",
+	"DrugList":            "DrugList",
 	"StaffByPosition":     "Сотрудники по должности",
 	"OwnerByPhone":        "Владелец по телефону",
 	"FindOwners":          "Поиск владельца",
 	"InvoicesOfOwner":     "Мои счета",
 	"UnpaidInvoices":      "К оплате",
 	"ClinicRevenue":       "Выручка филиала по месяцам",
+	"DrugsExpiringSoon":   "Скоро истекает срок",
+	"ExpiredBatches":      "Списать",
+	"DrugBatchesToExpire": "Прошёл срок годности",
+	"DrugsLeft":           "Остатки филиала",
 	"VisitsOfPet":         "Приёмы питомца",
 	"VisitWithFile":       "Приём с файлом",
 	"VaccinationsOfPet":   "Прививки питомца",
@@ -404,6 +471,9 @@ var errorLabels = map[string]string{
 	"InvoiceNumberTaken":      "InvoiceNumberTaken",
 	"InvoiceClosed":           "InvoiceClosed",
 	"VisitClosed":             "VisitClosed",
+	"BatchAlreadyReceived":    "BatchAlreadyReceived",
+	"DrugStockExists":         "DrugStockExists",
+	"DrugAlreadyReturned":     "DrugAlreadyReturned",
 	"VaccinationRenewed":      "VaccinationRenewed",
 	"AppointmentClosed":       "AppointmentClosed",
 	"SlotTaken":               "SlotTaken",
@@ -414,6 +484,11 @@ var errorLabels = map[string]string{
 	"PhoneInvalid":            "PhoneInvalid",
 	"ClinicSuspended":         "ClinicSuspended",
 	"ClinicNotSuspended":      "ClinicNotSuspended",
+	"BatchNumberEmpty":        "BatchNumberEmpty",
+	"QuantityInvalid":         "QuantityInvalid",
+	"NotClinicStaff":          "NotClinicStaff",
+	"DrugInactive":            "DrugInactive",
+	"BatchTooOld":             "BatchTooOld",
 	"HasFutureAppointments":   "HasFutureAppointments",
 	"EmailInvalid":            "EmailInvalid",
 	"NotYourRecord":           "NotYourRecord",
@@ -428,7 +503,6 @@ var errorLabels = map[string]string{
 	"AllergyUnknown":          "AllergyUnknown",
 	"StartsInPast":            "StartsInPast",
 	"NotClinicVet":            "NotClinicVet",
-	"NotClinicStaff":          "NotClinicStaff",
 	"NotYourAppointment":      "NotYourAppointment",
 	"AlreadyConfirmed":        "AlreadyConfirmed",
 	"NotConfirmed":            "NotConfirmed",
@@ -461,6 +535,9 @@ var errorLabels = map[string]string{
 	"NotLabTest":              "NotLabTest",
 	"LabTestNeedsOrder":       "LabTestNeedsOrder",
 	"OperationStarted":        "OperationStarted",
+	"DrugOfOtherClinic":       "DrugOfOtherClinic",
+	"DrugAlreadyGiven":        "DrugAlreadyGiven",
+	"DrugNotGiven":            "DrugNotGiven",
 	"NotOrderVet":             "NotOrderVet",
 	"OrderNotUnclear":         "OrderNotUnclear",
 	"OrderNotWaiting":         "OrderNotWaiting",
@@ -471,6 +548,13 @@ var errorLabels = map[string]string{
 	"ResultNotExpected":       "ResultNotExpected",
 	"ResultNotReady":          "ResultNotReady",
 	"AlreadyReviewed":         "AlreadyReviewed",
+	"NotEnoughDrug":           "NotEnoughDrug",
+	"BatchNotExpired":         "BatchNotExpired",
+	"BatchAlreadyExpired":     "BatchAlreadyExpired",
+	"BatchExhausted":          "BatchExhausted",
+	"BatchWrittenOff":         "BatchWrittenOff",
+	"WriteOffReasonEmpty":     "WriteOffReasonEmpty",
+	"NotClinicManager":        "NotClinicManager",
 	"NotDueSoon":              "NotDueSoon",
 	"NotDueYet":               "NotDueYet",
 	"NotOverdueYet":           "NotOverdueYet",
@@ -498,11 +582,15 @@ var errorDocs = map[string]string{
 	"PetDeceased":             "Питомец умер — записать на приём нельзя.",
 	"InvoiceClosed":           "Счёт отменён или возвращён — он больше не меняется.",
 	"VisitClosed":             "Приём завершён — он больше не меняется.",
+	"BatchAlreadyReceived":    "Партия с этим номером уже принята в филиале.",
 	"VaccinationRenewed":      "Прививку заменила новая — она больше не меняется.",
 	"AppointmentClosed":       "Запись завершена, отменена или питомец не пришёл — она больше не меняется.",
 	"SlotTaken":               "У врача на это время уже есть запись.",
 	"PhoneInvalid":            "Телефон — в формате +7 и 10 цифр.",
 	"ClinicSuspended":         "Филиал временно закрыт — записи не принимаются.",
+	"QuantityInvalid":         "Количество — больше нуля.",
+	"NotClinicStaff":          "Сотрудник не в персонале этого филиала.",
+	"BatchTooOld":             "Срок годности уже прошёл.",
 	"EmailInvalid":            "Некорректный e-mail.",
 	"ReasonEmpty":             "Причина не указана.",
 	"QueryEmpty":              "Пустой запрос поиска: ищут хотя бы по одному слову.",
@@ -511,7 +599,6 @@ var errorDocs = map[string]string{
 	"NotYourPet":              "Это питомец другого владельца.",
 	"StartsInPast":            "Время приёма уже прошло — выберите будущее время.",
 	"NotClinicVet":            "Врач не работает в этом филиале.",
-	"NotClinicStaff":          "Сотрудник не в персонале этого филиала.",
 	"AlreadyConfirmed":        "Запись уже подтверждена.",
 	"NotConfirmed":            "Запись ещё не подтверждена.",
 	"AlreadyCheckedIn":        "Питомец уже пришёл на приём.",
@@ -526,6 +613,8 @@ var errorDocs = map[string]string{
 	"NotLabTest":              "Эту услугу делает не лаборатория.",
 	"LabTestNeedsOrder":       "Анализ отмечают направлением в лабораторию, а убирают отменой направления.",
 	"OperationStarted":        "Операция отмечена — согласие, по которому её начали, уже не заменить.",
+	"DrugOfOtherClinic":       "Препарат берут со склада своего филиала.",
+	"DrugAlreadyGiven":        "Этот препарат на приёме уже дали: другое количество — убрать и дать заново.",
 	"NotOrderVet":             "Снова отправляет и отменяет врач приёма или управляющий филиала.",
 	"OrderNotUnclear":         "Снова отправляют, только когда неизвестно, дошла ли заявка.",
 	"OrderNotWaiting":         "Лаборатория уже ответила на заявку.",
@@ -533,6 +622,8 @@ var errorDocs = map[string]string{
 	"OrderRejected":           "Лаборатория отказала по этому направлению.",
 	"ResultAlreadyReceived":   "Другой результат по тому же направлению: первый он не заменяет.",
 	"ResultNotExpected":       "Файл результата не ждут: он уже получен или лаборатория его не присылала.",
+	"NotEnoughDrug":           "На складе меньше, чем нужно.",
+	"NotClinicManager":        "Негодную партию списывает управляющий филиала.",
 	"AmountInvalid":           "Сумма оплаты — больше нуля.",
 	"Overpayment":             "Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.",
 	"UseInsurancePayment":     "Страховкой платят отдельной командой — с номером полиса.",
@@ -581,6 +672,8 @@ func EnumLabel(enum, value string) string {
 		return DiagnosisStatus(value).Label()
 	case "VaccineStatus":
 		return VaccineStatus(value).Label()
+	case "DrugStatus":
+		return DrugStatus(value).Label()
 	case "StaffStatus":
 		return StaffStatus(value).Label()
 	case "Position":
@@ -591,6 +684,12 @@ func EnumLabel(enum, value string) string {
 		return InvoiceStatus(value).Label()
 	case "PaymentMethod":
 		return PaymentMethod(value).Label()
+	case "DrugBatchStatus":
+		return DrugBatchStatus(value).Label()
+	case "DrugStockStatus":
+		return DrugStockStatus(value).Label()
+	case "DrugIssueStatus":
+		return DrugIssueStatus(value).Label()
 	case "VisitStatus":
 		return VisitStatus(value).Label()
 	case "VaccinationStatus":
@@ -662,6 +761,17 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "validFrom", Label: "действует с", Optional: true},
 		{Name: "validTo", Label: "действует по", Optional: true},
 	},
+	"Drug": {
+		{Name: "id", Label: "код"},
+		{Name: "status", Label: "действует"},
+		{Name: "title", Label: "название"},
+		{Name: "sortOrder", Label: "порядок"},
+		{Name: "description", Label: "описание", Optional: true},
+		{Name: "validFrom", Label: "действует с", Optional: true},
+		{Name: "validTo", Label: "действует по", Optional: true},
+		{Name: "unit", Label: "единица"},
+		{Name: "price", Label: "цена за единицу, коп."},
+	},
 	"Staff": {
 		{Name: "id", Label: "табельный номер"},
 		{Name: "status", Label: "статус"},
@@ -694,6 +804,36 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "cancelReason", Label: "причина отмены", Optional: true},
 		{Name: "refundReason", Label: "причина возврата", Optional: true},
 	},
+	"DrugBatch": {
+		{Name: "id", Label: "партия"},
+		{Name: "status", Label: "статус"},
+		{Name: "stockId", Label: "препарат на складе"},
+		{Name: "clinicId", Label: "филиал"},
+		{Name: "drugCode", Label: "препарат"},
+		{Name: "number", Label: "номер партии"},
+		{Name: "expiresOn", Label: "годна до"},
+		{Name: "received", Label: "принято", Scale: 2},
+		{Name: "left", Label: "остаток", Scale: 2},
+		{Name: "receivedAt", Label: "принята"},
+		{Name: "writtenOff", Label: "списано", Scale: 2, Optional: true},
+		{Name: "writeOffReason", Label: "причина списания", Optional: true},
+	},
+	"DrugStock": {
+		{Name: "id", Label: "препарат на складе"},
+		{Name: "status", Label: "статус"},
+		{Name: "clinicId", Label: "филиал"},
+		{Name: "drugCode", Label: "препарат"},
+	},
+	"DrugIssue": {
+		{Name: "id", Label: "выдача"},
+		{Name: "status", Label: "статус"},
+		{Name: "visitId", Label: "приём"},
+		{Name: "clinicId", Label: "филиал"},
+		{Name: "stockId", Label: "препарат на складе"},
+		{Name: "batchId", Label: "партия"},
+		{Name: "quantity", Label: "количество", Scale: 2},
+		{Name: "issuedAt", Label: "выдано"},
+	},
 	"Visit": {
 		{Name: "id", Label: "приём"},
 		{Name: "status", Label: "статус"},
@@ -707,6 +847,7 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "diagnosisCode", Label: "диагноз", Optional: true},
 		{Name: "prescriptions", Label: "назначения"},
 		{Name: "serviceCodes", Label: "услуги"},
+		{Name: "drugs", Label: "препараты"},
 		{Name: "vaccineCodes", Label: "прививки"},
 		{Name: "files", Label: "файлы"},
 		{Name: "consent", Label: "согласие на операцию", Optional: true},
@@ -797,9 +938,10 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "vaccinationIntervalDays", Label: "интервал прививок, дней"},
 	},
 	"InvoiceLine": {
-		{Name: "serviceCode", Label: "услуга"},
+		{Name: "serviceCode", Label: "услуга или препарат"},
 		{Name: "title", Label: "название"},
 		{Name: "price", Label: "цена, коп."},
+		{Name: "quantity", Label: "количество", Scale: 2, Optional: true},
 	},
 	"Payment": {
 		{Name: "method", Label: "способ"},
@@ -810,6 +952,14 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "drug", Label: "препарат"},
 		{Name: "dosage", Label: "как принимать"},
 		{Name: "days", Label: "дней"},
+	},
+	"VisitDrug": {
+		{Name: "stockId", Label: "препарат на складе"},
+		{Name: "drugCode", Label: "код препарата"},
+		{Name: "title", Label: "препарат"},
+		{Name: "quantity", Label: "количество", Scale: 2},
+		{Name: "price", Label: "цена за единицу, коп."},
+		{Name: "cost", Label: "стоимость, коп."},
 	},
 	"VisitFile": {
 		{Name: "fileId", Label: "файл"},
@@ -826,6 +976,14 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "petName", Label: "питомец"},
 		{Name: "vetName", Label: "врач"},
 		{Name: "ownerPhone", Label: "телефон владельца"},
+	},
+	"DrugLeft": {
+		{Name: "stockId", Label: "препарат на складе"},
+		{Name: "title", Label: "препарат"},
+		{Name: "unit", Label: "единица"},
+		{Name: "left", Label: "остаток", Scale: 2},
+		{Name: "price", Label: "цена за единицу, коп."},
+		{Name: "expiresOn", Label: "ближайший срок", Optional: true},
 	},
 	"RevenueRow": {
 		{Name: "month", Label: "месяц"},

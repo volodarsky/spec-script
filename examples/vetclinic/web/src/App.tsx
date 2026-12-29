@@ -8,6 +8,7 @@ import { Login } from './pages/Login'
 import { Owner } from './pages/Owner'
 import { Owners } from './pages/Owners'
 import { Schedule } from './pages/Schedule'
+import { Stock } from './pages/Stock'
 import { go, href, useRoute } from './router'
 import { desk, setDesk, signOut, whoami, type Desk } from './session'
 
@@ -43,6 +44,7 @@ function Shell({ me, onLogout }: { me: Desk; onLogout: () => void }) {
         <nav>
           {tab('schedule', 'Расписание')}
           {tab('owners', 'Владельцы')}
+          {tab('stock', 'Склад')}
           {tab('invoices', 'Счета к оплате', unpaid.data?.count ? String(unpaid.data.count) : undefined)}
         </nav>
         <div className="me">
@@ -56,6 +58,7 @@ function Shell({ me, onLogout }: { me: Desk; onLogout: () => void }) {
         {page === 'owners' && <Owners q={route.query.get('q') ?? ''} />}
         {page === 'owner' && id && <Owner id={id} />}
         {page === 'book' && route.query.get('owner') && <Book clinicId={me.clinicId} ownerId={route.query.get('owner')!} petId={route.query.get('pet') ?? undefined} />}
+        {page === 'stock' && <Stock clinicId={me.clinicId} />}
         {page === 'invoices' && <Invoices clinicId={me.clinicId} />}
       </main>
     </div>

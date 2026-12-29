@@ -15,6 +15,9 @@ import (
 // Запись, которую успели изменить, отказывает проверкой — это не сбой; прочие ошибки — в log, запись подождёт.
 func RunTimers(ctx context.Context, svc *Service, loc *time.Location, log *slog.Logger) error {
 	return specrt.RunTimers(ctx, loc, log,
+		specrt.Timer{Daily: true, At: 5 * time.Minute, Run: func(ctx context.Context) {
+			TimerDrugBatchExpireBatch(ctx, svc, log)
+		}},
 		specrt.Timer{Daily: true, At: 10 * time.Hour, Run: func(ctx context.Context) {
 			TimerVaccinationRemindSoon(ctx, svc, log)
 			TimerVaccinationRemindDue(ctx, svc, log)
@@ -26,6 +29,18 @@ func RunTimers(ctx context.Context, svc *Service, loc *time.Location, log *slog.
 			TimerAppointmentExpireRequest(ctx, svc, log)
 		}},
 	)
+}
+
+// TimerDrugBatchExpireBatch — проход DrugBatch.ExpireBatch: записи из DrugBatchesToExpire (раз в день в 00:05).
+func TimerDrugBatchExpireBatch(ctx context.Context, svc *Service, log *slog.Logger) {
+	specrt.EachRecord(ctx, log, "DrugBatch.ExpireBatch",
+		func() ([]*DrugBatch, error) {
+			return svc.DrugBatchesToExpire(ctx, ActorSystem, DrugBatchesToExpireInput{})
+		},
+		func(x *DrugBatch) error {
+			_, err := svc.ExpireBatch(ctx, ActorSystem, x.ID, ExpireBatchInput{})
+			return err
+		})
 }
 
 // TimerVaccinationRemindSoon — проход Vaccination.RemindSoon: записи из DueSoonVaccinations (раз в день в 10:00).

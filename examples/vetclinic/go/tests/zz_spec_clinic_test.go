@@ -21,6 +21,7 @@ func TestScenario_dict_species_interval(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.UpdateDictSpeciesInput
@@ -54,6 +55,7 @@ func TestScenario_dict_species_interval_range(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.UpdateDictSpeciesInput
@@ -77,6 +79,7 @@ func TestScenario_dict_breed_create(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.CreateBreedInput
@@ -105,6 +108,7 @@ func TestScenario_dict_breed_code(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.CreateBreedInput
@@ -127,6 +131,7 @@ func TestScenario_dict_service_price(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.CreatePriceItemInput
@@ -156,6 +161,7 @@ func TestScenario_staff_hire(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.HireInput
 	h.patch(&in, `{"employeeId":"2001","name":"  Сидоров Пётр ","position":"Vet"}`)
@@ -185,6 +191,7 @@ func TestScenario_staff_hire_id(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.HireInput
 	h.patch(&in, `{"employeeId":"A-12","name":"Сидоров Пётр","position":"Vet"}`)
@@ -210,6 +217,7 @@ func TestScenario_staff_hire_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.HireInput
 	h.patch(&in, `{"employeeId":"1001","name":"Сидоров Пётр","position":"Vet"}`)
@@ -235,6 +243,7 @@ func TestScenario_staff_position(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.ChangePositionInput
 	h.patch(&in, `{"position":"Vet"}`)
@@ -268,6 +277,7 @@ func TestScenario_staff_dismiss(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.DismissInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedStaff(h.ctx, domain.ActorAdmin, staff) })
@@ -299,6 +309,7 @@ func TestScenario_staff_dismissed_position(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.ChangePositionInput
@@ -327,6 +338,7 @@ func TestScenario_staff_dismissed_again(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.DismissInput
@@ -378,6 +390,7 @@ func TestScenario_clinic_open(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.OpenClinicInput
@@ -407,6 +420,7 @@ func TestScenario_clinic_open_phone(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.OpenClinicInput
@@ -432,6 +446,7 @@ func TestScenario_clinic_update_suspended(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.UpdateInfoInput
@@ -466,6 +481,7 @@ func TestScenario_clinic_unassign_suspended(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.UnassignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
@@ -497,6 +513,7 @@ func TestScenario_clinic_update(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.UpdateInfoInput
@@ -534,6 +551,7 @@ func TestScenario_clinic_assign_vet(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.AssignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
@@ -570,6 +588,7 @@ func TestScenario_clinic_assign_manager(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.AssignStaffInput
 	h.patch(&in, `{"staffId":"1009"}`)
@@ -605,6 +624,7 @@ func TestScenario_clinic_assign_dismissed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.AssignStaffInput
@@ -636,6 +656,7 @@ func TestScenario_clinic_assign_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.AssignStaffInput
@@ -664,6 +685,7 @@ func TestScenario_clinic_assign_unknown(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.AssignStaffInput
@@ -692,6 +714,7 @@ func TestScenario_clinic_unassign(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.UnassignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
@@ -724,6 +747,7 @@ func TestScenario_clinic_unassign_absent(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.UnassignStaffInput
@@ -751,6 +775,7 @@ func TestScenario_clinic_suspend(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.SuspendInput
@@ -782,6 +807,7 @@ func TestScenario_clinic_suspend_twice(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.SuspendInput
@@ -808,6 +834,7 @@ func TestScenario_clinic_resume(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.ResumeInput
@@ -839,6 +866,7 @@ func TestScenario_clinic_resume_open(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.ResumeInput
@@ -868,6 +896,7 @@ func TestScenario_clinic_receptionist_cannot(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.AssignStaffInput
@@ -939,6 +968,7 @@ func TestScenario_staff_hire_name_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.HireInput
 	h.patch(&in, `{"employeeId":"2001","name":"","position":"Vet"}`)
@@ -961,6 +991,7 @@ func TestScenario_clinic_open_name_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.OpenClinicInput
@@ -986,6 +1017,7 @@ func TestScenario_clinic_update_name_empty(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.UpdateInfoInput
@@ -1010,6 +1042,7 @@ func TestScenario_dict_breed_one_day(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.CreateBreedInput
@@ -1038,6 +1071,7 @@ func TestScenario_dict_breed_period_reversed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.CreateBreedInput
@@ -1060,6 +1094,7 @@ func TestScenario_dict_service_price_one_day(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.CreatePriceItemInput
@@ -1088,6 +1123,7 @@ func TestScenario_dict_service_price_period_reversed(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.CreatePriceItemInput
@@ -1114,6 +1150,7 @@ func TestScenario_dict_species_one_day(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.UpdateDictSpeciesInput
@@ -1147,6 +1184,7 @@ func TestScenario_dict_species_period_reversed(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.UpdateDictSpeciesInput
@@ -1171,6 +1209,7 @@ func TestScenario_dict_service_price_code_invalid(t *testing.T) {
 	h.ensure("Breed", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.CreatePriceItemInput
@@ -1194,6 +1233,7 @@ func TestScenario_clinic_open_code_invalid(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.OpenClinicInput
@@ -1219,6 +1259,7 @@ func TestScenario_clinic_update_phone_invalid(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.UpdateInfoInput
@@ -1251,6 +1292,7 @@ func TestScenario_clinic_assign_nurse(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.AssignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
@@ -1287,6 +1329,7 @@ func TestScenario_clinic_assign_receptionist(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.AssignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
@@ -1320,6 +1363,7 @@ func TestScenario_clinic_unassign_nurse(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.UnassignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
@@ -1353,6 +1397,7 @@ func TestScenario_clinic_unassign_receptionist(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.UnassignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)
@@ -1386,6 +1431,7 @@ func TestScenario_clinic_unassign_manager(t *testing.T) {
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
 	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
 	testIDs.Start(nil)
 	var in domain.UnassignStaffInput
 	h.patch(&in, `{"staffId":"1001"}`)

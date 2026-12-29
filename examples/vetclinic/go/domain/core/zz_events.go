@@ -157,6 +157,15 @@ type LabOrderRejected struct {
 	RejectReason string `json:"rejectReason"`
 }
 
+// DrugBatchExpired — данные события (поле Data у Event).
+type DrugBatchExpired struct {
+	DrugBatchID string `json:"drugBatchId"`
+	ClinicID    string `json:"clinicId"`
+	DrugCode    string `json:"drugCode"`
+	Number      string `json:"number"`
+	Left        int64  `json:"left"`
+}
+
 // VaccinationDueSoon — данные события (поле Data у Event).
 type VaccinationDueSoon struct {
 	VaccinationID string `json:"vaccinationId"`
@@ -274,6 +283,7 @@ type Subscribers struct {
 	LabResultReviewed        []func(context.Context, LabResultReviewed) error
 	LabTestOrdered           []func(context.Context, LabTestOrdered) error
 	LabOrderRejected         []func(context.Context, LabOrderRejected) error
+	DrugBatchExpired         []func(context.Context, DrugBatchExpired) error
 	VaccinationDueSoon       []func(context.Context, VaccinationDueSoon) error
 	VaccinationDue           []func(context.Context, VaccinationDue) error
 	VaccinationOverdue       []func(context.Context, VaccinationOverdue) error
@@ -330,6 +340,8 @@ func (s *Subscribers) Publish(ctx context.Context, events []specrt.Envelope) err
 			err = specrt.Deliver(ctx, e, s.LabTestOrdered, s.Bad)
 		case "LabOrderRejected":
 			err = specrt.Deliver(ctx, e, s.LabOrderRejected, s.Bad)
+		case "DrugBatchExpired":
+			err = specrt.Deliver(ctx, e, s.DrugBatchExpired, s.Bad)
 		case "VaccinationDueSoon":
 			err = specrt.Deliver(ctx, e, s.VaccinationDueSoon, s.Bad)
 		case "VaccinationDue":

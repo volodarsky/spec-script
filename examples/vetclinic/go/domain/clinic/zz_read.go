@@ -4,6 +4,7 @@ package clinic
 
 import (
 	"context"
+	"slices"
 
 	"specdev/specscript/specrt"
 )
@@ -37,6 +38,7 @@ func (s *ClinicService) ReadClinic(ctx context.Context, actor Actor, id string) 
 //	AssignStaff: staff.status == 'Active' (StaffNotActive)
 //	AssignStaff: !onStaff (AlreadyOnStaff)
 //	UnassignStaff: onStaff (NotOnStaff)
+//	ReceiveDrug: drug.status == 'Active' (DrugInactive)
 func (s *ClinicService) AllowedClinic(ctx context.Context, actor Actor, xs ...*Clinic) ([][]string, error) {
 	res := make([][]string, len(xs))
 	now := s.NowMoment() // время запроса
@@ -50,6 +52,10 @@ func (s *ClinicService) AllowedClinic(ctx context.Context, actor Actor, xs ...*C
 			appointments := specrt.Lazy(func() ([]Appointment, error) { return appointmentsOf.Get(x.ID) })
 			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) {
 				ok = append(ok, "UpdateInfo", "AssignStaff", "UnassignStaff")
+			}
+			// ReceiveDrug: actor.id in self.receptionistIds || actor.id in self.managerIds
+			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) && (slices.Contains(x.ReceptionistIds, actor.ID) || slices.Contains(x.ManagerIds, actor.ID)) {
+				ok = append(ok, "ReceiveDrug")
 			}
 			// Suspend: !appointments.exists(a, a.status in ['Requested', 'Confirmed'] && a.startsAt > now)
 			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen) {

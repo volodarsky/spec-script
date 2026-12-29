@@ -5,6 +5,7 @@ package core
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"specdev/specscript/specrt"
 )
@@ -34,6 +35,8 @@ func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) erro
 			err = s.notifyLabResultReviewed(ctx, st, ev, &batch)
 		case LabOrderRejected:
 			err = s.notifyLabOrderRejected(ctx, st, ev, &batch)
+		case DrugBatchExpired:
+			err = s.notifyDrugBatchExpired(ctx, st, ev, &batch)
 		case VaccinationDueSoon:
 			err = s.notifyVaccinationDueSoon(ctx, st, ev, &batch)
 		case VaccinationDue:
@@ -198,6 +201,31 @@ func (s *Base) notifyLabOrderRejected(ctx context.Context, st Store, ev LabOrder
 	}
 	// кому: event.vetId; текст: 'Лаборатория отказала: ' + service.title + ', ' + pet.name + '. ' + event.rejectReason
 	*batch = append(*batch, specrt.Notes("LabOrderRejected", []string{ev.VetID}, "Лаборатория отказала: "+service.Title+", "+pet.Name+". "+ev.RejectReason, "/visits/"+ev.VisitID, "")...)
+	return nil
+}
+
+func (s *Base) notifyDrugBatchExpired(ctx context.Context, st Store, ev DrugBatchExpired, batch *[]specrt.Notification) error {
+	clinic, err := st.Clinics().Peek(ctx, ev.ClinicID)
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	drug, err := st.Drugs().Peek(ctx, ev.DrugCode)
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	// кому: clinic.managerIds; текст: 'Партия просрочена: ' + drug.title + ', ' + event.number + ', остаток ' + string(event.left / 100) + ',' + (event.left % 100 < 10 ? '0' : '') + string(event.left % 100) + ' ' + drug.unit
+	*batch = append(*batch, specrt.Notes("DrugBatchExpired", clinic.ManagerIds, "Партия просрочена: "+drug.Title+", "+ev.Number+", остаток "+strconv.FormatInt(ev.Left/100, 10)+","+func() string {
+		if (ev.Left % 100) < 10 {
+			return "0"
+		}
+		return ""
+	}()+strconv.FormatInt(ev.Left%100, 10)+" "+drug.Unit, "/stock/"+ev.ClinicID, "")...)
 	return nil
 }
 

@@ -44,6 +44,13 @@ type UnassignStaffInput struct {
 	StaffID string `json:"staffId"`
 }
 
+type ReceiveDrugInput struct {
+	DrugCode  string `json:"drugCode"`
+	Number    string `json:"number"`
+	ExpiresOn string `json:"expiresOn"`
+	Quantity  int64  `json:"quantity"`
+}
+
 type SuspendInput struct {
 }
 

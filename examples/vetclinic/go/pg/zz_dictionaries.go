@@ -484,6 +484,130 @@ func insertVaccineLists(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
+type drugRepo struct{ t *txStore }
+
+// Peek — без блокировки: чтение (API, представления, связанные агрегаты для правил).
+func (r drugRepo) Peek(ctx context.Context, id string) (*domain.Drug, error) {
+	return r.load(ctx, id, false)
+}
+
+func (r drugRepo) Get(ctx context.Context, id string) (*domain.Drug, error) {
+	if x, ok := r.t.seen["Drug:"+id].(*domain.Drug); ok {
+		return x, nil
+	}
+	x, err := r.load(ctx, id, true)
+	if err == nil {
+		r.t.seen["Drug:"+id] = x
+	}
+	return x, err
+}
+
+func (r drugRepo) load(ctx context.Context, id string, lock bool) (*domain.Drug, error) {
+	var x DrugRow
+	query := "SELECT code, (CASE WHEN is_active THEN 'Active' ELSE 'Inactive' END), title, sort_order, description, valid_from, valid_to, unit, price, version FROM dict_drug WHERE code = $1"
+	if lock {
+		query += " FOR UPDATE"
+	}
+	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.Code, &x.IsActive, &x.Title, &x.SortOrder, &x.Description, &x.ValidFrom, &x.ValidTo, &x.Unit, &x.Price, &x.Version)
+	if errors.Is(err, pgx.ErrNoRows) || badKey(err) {
+		return nil, specrt.ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return drugFromRows(x), nil
+}
+
+func (r drugRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Drug, error) {
+	if len(ids) == 0 {
+		return []*domain.Drug{}, nil
+	}
+	rows, err := r.t.tx.Query(ctx, "SELECT code, (CASE WHEN is_active THEN 'Active' ELSE 'Inactive' END), title, sort_order, description, valid_from, valid_to, unit, price, version, code FROM dict_drug WHERE code = ANY($1::text[])", ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]*DrugRow{}
+	for rows.Next() {
+		var x DrugRow
+		var id string
+		if err := rows.Scan(&x.Code, &x.IsActive, &x.Title, &x.SortOrder, &x.Description, &x.ValidFrom, &x.ValidTo, &x.Unit, &x.Price, &x.Version, &id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		byID[id] = &x
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]*domain.Drug, 0, len(byID))
+	found := map[string]*domain.Drug{}
+	for _, id := range ids {
+		x := byID[id]
+		if x == nil || found[id] != nil {
+			continue
+		}
+		a := drugFromRows(*x)
+		found[id] = a
+		out = append(out, a)
+	}
+	return out, nil
+}
+
+func (r drugRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.Drug, error) {
+	return r.loadMany(ctx, specrt.OnlyKeys(ids, "text"))
+}
+
+// DrugList: все строки; условие целиком — в Service.
+func (r drugRepo) DrugList(ctx context.Context, q domain.DrugListQuery) ([]*domain.Drug, bool, error) {
+	xs, err := r.list(ctx, "SELECT code FROM dict_drug ORDER BY code", q.Args...)
+	return xs, false, err
+}
+
+func (r drugRepo) list(ctx context.Context, query string, args ...any) ([]*domain.Drug, error) {
+	rows, err := r.t.tx.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	return r.loadMany(ctx, ids)
+}
+
+// Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
+func (r drugRepo) Save(ctx context.Context, x *domain.Drug) error {
+	row := drugToRows(x)
+	tag, err := r.t.tx.Exec(ctx, "UPDATE dict_drug SET is_active = ($2 = 'Active'), title = $3, sort_order = $4, description = $5, valid_from = $6, valid_to = $7, unit = $8, price = $9, version = version + 1, updated_at = now() WHERE code = $1 AND version = $10", x.ID, row.IsActive, row.Title, row.SortOrder, row.Description, row.ValidFrom, row.ValidTo, row.Unit, row.Price, x.Version)
+	if err != nil {
+		return pgErr(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return specrt.ErrConflict
+	}
+	x.Version++
+	return insertDrugLists(ctx, r.t.tx)
+}
+
+func (r drugRepo) Create(ctx context.Context, x *domain.Drug) error {
+	row := drugToRows(x)
+	if _, err := r.t.tx.Exec(ctx, "INSERT INTO dict_drug (code, is_active, title, sort_order, description, valid_from, valid_to, unit, price, version) VALUES ($1, ($2 = 'Active'), $3, $4, $5, $6, $7, $8, $9, $10)", row.Code, row.IsActive, row.Title, row.SortOrder, row.Description, row.ValidFrom, row.ValidTo, row.Unit, row.Price, row.Version); err != nil {
+		return pgErr(err)
+	}
+	return insertDrugLists(ctx, r.t.tx)
+}
+
+func insertDrugLists(ctx context.Context, tx pgx.Tx) error {
+	return nil
+}
+
+func (t *txStore) DrugBatchs() domain.DrugBatchRepo { return drugBatchRepo{t} }
+
+func (t *txStore) DrugStocks() domain.DrugStockRepo { return drugStockRepo{t} }
+
+func (t *txStore) DrugIssues() domain.DrugIssueRepo { return drugIssueRepo{t} }
+
 type dictSpeciesRepo struct{ t *txStore }
 
 // Peek — без блокировки: чтение (API, представления, связанные агрегаты для правил).
@@ -654,6 +778,20 @@ type VaccineRow struct {
 	Version     int64
 }
 
+// DrugRow — строка таблицы dict_drug.
+type DrugRow struct {
+	Code        string
+	IsActive    string
+	Title       string
+	SortOrder   int32
+	Description *string
+	ValidFrom   *time.Time
+	ValidTo     *time.Time
+	Unit        string
+	Price       int64
+	Version     int64
+}
+
 // VisitVaccineCodesRow — строка таблицы visit_vaccine_codes.
 type VisitVaccineCodesRow struct {
 	VisitID string
@@ -746,6 +884,26 @@ func vaccineFromRows(r VaccineRow) *domain.Vaccine {
 	x.Description = r.Description
 	x.ValidFrom = dateStrPtr(r.ValidFrom)
 	x.ValidTo = dateStrPtr(r.ValidTo)
+	x.Version = r.Version
+	return x
+}
+
+func drugToRows(x *domain.Drug) (r DrugRow) {
+	r = DrugRow{Code: x.ID, IsActive: string(x.Status), Title: x.Title, SortOrder: int32(x.SortOrder), Description: x.Description, ValidFrom: datePtr(x.ValidFrom), ValidTo: datePtr(x.ValidTo), Unit: x.Unit, Price: x.Price, Version: x.Version}
+	return
+}
+
+func drugFromRows(r DrugRow) *domain.Drug {
+	x := &domain.Drug{}
+	x.ID = r.Code
+	x.Status = domain.DrugStatus(r.IsActive)
+	x.Title = r.Title
+	x.SortOrder = int64(r.SortOrder)
+	x.Description = r.Description
+	x.ValidFrom = dateStrPtr(r.ValidFrom)
+	x.ValidTo = dateStrPtr(r.ValidTo)
+	x.Unit = r.Unit
+	x.Price = r.Price
 	x.Version = r.Version
 	return x
 }

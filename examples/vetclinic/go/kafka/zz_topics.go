@@ -12,6 +12,7 @@ var Topics = map[string]string{
 	"Staff":       "vetclinic.staff",       // StaffHired, StaffDismissed
 	"Owner":       "vetclinic.owner",       // OwnerRegistered
 	"Invoice":     "vetclinic.invoice",     // InvoicePaid, InsurancePaymentReceived, InvoiceCancelled, InvoiceRefunded, InvoiceIssued
+	"DrugBatch":   "vetclinic.drug_batch",  // DrugBatchExpired
 	"Visit":       "vetclinic.visit",       // VisitCompleted, VisitStarted
 	"Vaccination": "vetclinic.vaccination", // VaccinationDueSoon, VaccinationDue, VaccinationOverdue, VaccinationReplaced, VaccinationGiven
 	"Pet":         "vetclinic.pet",         // PetRegistered, PetDied

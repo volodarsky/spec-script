@@ -17,6 +17,9 @@ var (
 	ErrInvoiceNumberTaken      = &specrt.DomainError{Code: "InvoiceNumberTaken"}
 	ErrInvoiceClosed           = &specrt.DomainError{Code: "InvoiceClosed"}
 	ErrVisitClosed             = &specrt.DomainError{Code: "VisitClosed"}
+	ErrBatchAlreadyReceived    = &specrt.DomainError{Code: "BatchAlreadyReceived"}
+	ErrDrugStockExists         = &specrt.DomainError{Code: "DrugStockExists"}
+	ErrDrugAlreadyReturned     = &specrt.DomainError{Code: "DrugAlreadyReturned"}
 	ErrVaccinationRenewed      = &specrt.DomainError{Code: "VaccinationRenewed"}
 	ErrAppointmentClosed       = &specrt.DomainError{Code: "AppointmentClosed"}
 	ErrSlotTaken               = &specrt.DomainError{Code: "SlotTaken"}
@@ -27,6 +30,11 @@ var (
 	ErrPhoneInvalid            = &specrt.DomainError{Code: "PhoneInvalid"}
 	ErrClinicSuspended         = &specrt.DomainError{Code: "ClinicSuspended"}
 	ErrClinicNotSuspended      = &specrt.DomainError{Code: "ClinicNotSuspended"}
+	ErrBatchNumberEmpty        = &specrt.DomainError{Code: "BatchNumberEmpty"}
+	ErrQuantityInvalid         = &specrt.DomainError{Code: "QuantityInvalid"}
+	ErrNotClinicStaff          = &specrt.DomainError{Code: "NotClinicStaff"}
+	ErrDrugInactive            = &specrt.DomainError{Code: "DrugInactive"}
+	ErrBatchTooOld             = &specrt.DomainError{Code: "BatchTooOld"}
 	ErrHasFutureAppointments   = &specrt.DomainError{Code: "HasFutureAppointments"}
 	ErrEmailInvalid            = &specrt.DomainError{Code: "EmailInvalid"}
 	ErrNotYourRecord           = &specrt.DomainError{Code: "NotYourRecord"}
@@ -41,7 +49,6 @@ var (
 	ErrAllergyUnknown          = &specrt.DomainError{Code: "AllergyUnknown"}
 	ErrStartsInPast            = &specrt.DomainError{Code: "StartsInPast"}
 	ErrNotClinicVet            = &specrt.DomainError{Code: "NotClinicVet"}
-	ErrNotClinicStaff          = &specrt.DomainError{Code: "NotClinicStaff"}
 	ErrNotYourAppointment      = &specrt.DomainError{Code: "NotYourAppointment"}
 	ErrAlreadyConfirmed        = &specrt.DomainError{Code: "AlreadyConfirmed"}
 	ErrNotConfirmed            = &specrt.DomainError{Code: "NotConfirmed"}
@@ -74,6 +81,9 @@ var (
 	ErrNotLabTest              = &specrt.DomainError{Code: "NotLabTest"}
 	ErrLabTestNeedsOrder       = &specrt.DomainError{Code: "LabTestNeedsOrder"}
 	ErrOperationStarted        = &specrt.DomainError{Code: "OperationStarted"}
+	ErrDrugOfOtherClinic       = &specrt.DomainError{Code: "DrugOfOtherClinic"}
+	ErrDrugAlreadyGiven        = &specrt.DomainError{Code: "DrugAlreadyGiven"}
+	ErrDrugNotGiven            = &specrt.DomainError{Code: "DrugNotGiven"}
 	ErrNotOrderVet             = &specrt.DomainError{Code: "NotOrderVet"}
 	ErrOrderNotUnclear         = &specrt.DomainError{Code: "OrderNotUnclear"}
 	ErrOrderNotWaiting         = &specrt.DomainError{Code: "OrderNotWaiting"}
@@ -84,6 +94,13 @@ var (
 	ErrResultNotExpected       = &specrt.DomainError{Code: "ResultNotExpected"}
 	ErrResultNotReady          = &specrt.DomainError{Code: "ResultNotReady"}
 	ErrAlreadyReviewed         = &specrt.DomainError{Code: "AlreadyReviewed"}
+	ErrNotEnoughDrug           = &specrt.DomainError{Code: "NotEnoughDrug"}
+	ErrBatchNotExpired         = &specrt.DomainError{Code: "BatchNotExpired"}
+	ErrBatchAlreadyExpired     = &specrt.DomainError{Code: "BatchAlreadyExpired"}
+	ErrBatchExhausted          = &specrt.DomainError{Code: "BatchExhausted"}
+	ErrBatchWrittenOff         = &specrt.DomainError{Code: "BatchWrittenOff"}
+	ErrWriteOffReasonEmpty     = &specrt.DomainError{Code: "WriteOffReasonEmpty"}
+	ErrNotClinicManager        = &specrt.DomainError{Code: "NotClinicManager"}
 	ErrNotDueSoon              = &specrt.DomainError{Code: "NotDueSoon"}
 	ErrNotDueYet               = &specrt.DomainError{Code: "NotDueYet"}
 	ErrNotOverdueYet           = &specrt.DomainError{Code: "NotOverdueYet"}

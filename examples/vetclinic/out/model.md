@@ -12,6 +12,11 @@
 
 - **Booking**
   - [Запись на приём](#appointment)
+- **Stock**
+  - [Препарат на складе](#drugstock)
+  - [Партия препарата](#drugbatch)
+  - [Выдача из партии](#drugissue)
+  - [Препарат](#drug)
 - **Visits**
   - [Приём](#visit)
   - [Прививка](#vaccination)
@@ -42,48 +47,61 @@ flowchart LR
   a1["PriceItem"]
   a2["Diagnosis"]
   a3["Vaccine"]
-  a4["Staff"]
-  a5["Owner"]
-  a6["Invoice"]
-  a7["Visit"]
-  a8["Vaccination"]
-  a9["Pet"]
-  a10["Appointment"]
-  a11["Clinic"]
-  a12["LabOrder"]
-  a13["DictSpecies"]
-  a6 -->|"1"| a7
-  a6 -->|"1"| a11
-  a6 -->|"1"| a9
-  a6 -->|"1"| a5
-  a7 -->|"1"| a10
+  a4["Drug"]
+  a5["Staff"]
+  a6["Owner"]
+  a7["Invoice"]
+  a8["DrugBatch"]
+  a9["DrugStock"]
+  a10["DrugIssue"]
+  a11["Visit"]
+  a12["Vaccination"]
+  a13["Pet"]
+  a14["Appointment"]
+  a15["Clinic"]
+  a16["LabOrder"]
+  a17["DictSpecies"]
   a7 -->|"1"| a11
-  a7 -->|"1"| a9
-  a7 -->|"1"| a5
-  a7 -->|"1"| a4
-  a7 -->|"0..1"| a2
-  a7 -->|"0..*"| a1
-  a7 -->|"0..1"| a6
+  a7 -->|"1"| a15
+  a7 -->|"1"| a13
+  a7 -->|"1"| a6
   a8 -->|"1"| a9
-  a8 -->|"1"| a5
-  a8 -->|"1"| a11
-  a8 -->|"1"| a7
-  a8 -->|"1"| a3
-  a9 -->|"1"| a5
-  a9 -->|"1"| a13
-  a9 -->|"0..1"| a0
+  a8 -->|"1"| a15
+  a8 -->|"1"| a4
+  a9 -->|"1"| a15
+  a9 -->|"1"| a4
   a10 -->|"1"| a11
+  a10 -->|"1"| a15
   a10 -->|"1"| a9
-  a10 -->|"1"| a5
-  a10 -->|"1"| a4
-  a10 -->|"0..1"| a7
-  a11 -->|"×4"| a4
-  a12 -->|"1"| a7
+  a10 -->|"1"| a8
+  a11 -->|"1"| a14
+  a11 -->|"1"| a15
+  a11 -->|"1"| a13
+  a11 -->|"1"| a6
+  a11 -->|"1"| a5
+  a11 -->|"0..1"| a2
+  a11 -->|"0..*"| a1
+  a11 -->|"0..1"| a7
+  a12 -->|"1"| a13
+  a12 -->|"1"| a6
+  a12 -->|"1"| a15
   a12 -->|"1"| a11
-  a12 -->|"1"| a9
-  a12 -->|"1"| a5
-  a12 -->|"×2"| a4
-  a12 -->|"1"| a1
+  a12 -->|"1"| a3
+  a13 -->|"1"| a6
+  a13 -->|"1"| a17
+  a13 -->|"0..1"| a0
+  a14 -->|"1"| a15
+  a14 -->|"1"| a13
+  a14 -->|"1"| a6
+  a14 -->|"1"| a5
+  a14 -->|"0..1"| a11
+  a15 -->|"×4"| a5
+  a16 -->|"1"| a11
+  a16 -->|"1"| a15
+  a16 -->|"1"| a13
+  a16 -->|"1"| a6
+  a16 -->|"×2"| a5
+  a16 -->|"1"| a1
 ```
 
 <details class="concept-list"><summary>Поля связей, статусы и хранение</summary>
@@ -96,6 +114,8 @@ flowchart LR
   - Нет исходящих ссылок
 - <a id="links-vaccine"></a>**[Вакцина](#vaccine)** · [Статусы](#vaccine-states) · [`dict_vaccine`](schema.md#t-dict_vaccine)
   - Нет исходящих ссылок
+- <a id="links-drug"></a>**[Препарат](#drug)** · [Статусы](#drug-states) · [`dict_drug`](schema.md#t-dict_drug)
+  - Нет исходящих ссылок
 - <a id="links-staff"></a>**[Сотрудник](#staff)** · [Статусы](#staff-states) · [`staff`](schema.md#t-staff)
   - Нет исходящих ссылок
 - <a id="links-owner"></a>**[Владелец](#owner)** · [Статусы](#owner-states) · [`owner`](schema.md#t-owner)
@@ -105,7 +125,19 @@ flowchart LR
   - [Филиал](#clinic) — филиал · clinicId (1)
   - [Питомец](#pet) — питомец · petId (1)
   - [Владелец](#owner) — владелец · ownerId (1)
-- <a id="links-visit"></a>**[Приём](#visit)** · [Статусы](#visit-states) · [`visit`](schema.md#t-visit) · [`visit_prescriptions`](schema.md#t-visit_prescriptions) (назначения) · [`visit_service_codes`](schema.md#t-visit_service_codes) (услуги) · [`visit_vaccine_codes`](schema.md#t-visit_vaccine_codes) (прививки) · [`visit_files`](schema.md#t-visit_files) (файлы)
+- <a id="links-drugbatch"></a>**[Партия препарата](#drugbatch)** · [Статусы](#drugbatch-states) · [`drug_batch`](schema.md#t-drug_batch)
+  - [Препарат на складе](#drugstock) — препарат на складе · stockId (1)
+  - [Филиал](#clinic) — филиал · clinicId (1)
+  - [Препарат](#drug) — препарат · drugCode (1)
+- <a id="links-drugstock"></a>**[Препарат на складе](#drugstock)** · [Статусы](#drugstock-states) · [`drug_stock`](schema.md#t-drug_stock)
+  - [Филиал](#clinic) — филиал · clinicId (1)
+  - [Препарат](#drug) — препарат · drugCode (1)
+- <a id="links-drugissue"></a>**[Выдача из партии](#drugissue)** · [Статусы](#drugissue-states) · [`drug_issue`](schema.md#t-drug_issue)
+  - [Приём](#visit) — приём · visitId (1)
+  - [Филиал](#clinic) — филиал · clinicId (1)
+  - [Препарат на складе](#drugstock) — препарат на складе · stockId (1)
+  - [Партия препарата](#drugbatch) — партия · batchId (1)
+- <a id="links-visit"></a>**[Приём](#visit)** · [Статусы](#visit-states) · [`visit`](schema.md#t-visit) · [`visit_prescriptions`](schema.md#t-visit_prescriptions) (назначения) · [`visit_service_codes`](schema.md#t-visit_service_codes) (услуги) · [`visit_drugs`](schema.md#t-visit_drugs) (препараты) · [`visit_vaccine_codes`](schema.md#t-visit_vaccine_codes) (прививки) · [`visit_files`](schema.md#t-visit_files) (файлы)
   - [Запись на приём](#appointment) — запись · appointmentId (1)
   - [Филиал](#clinic) — филиал · clinicId (1)
   - [Питомец](#pet) — питомец · petId (1)
@@ -172,87 +204,115 @@ flowchart LR
    - [4.3. Команды](#vaccine-commands): [Добавить значение](#createvaccine) · [Исправить значение](#updatevaccine) · [Действует / не действует](#setvaccineactive)
    - [4.4. Представления](#vaccine-views): [VaccineList](#vaccinelist)
    - [4.5. Поля](#vaccine-fields)
-- [5. Сотрудник](#staff) — Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id).
-   - [5.1. Статусы](#staff-states)
-   - [5.2. Что можно в каждом статусе](#staff-matrix)
-   - [5.3. Команды](#staff-commands): [Принять на работу](#hire) · [Сменить должность](#changeposition) · [Уволить](#dismiss)
-   - [5.4. Представления](#staff-views): [Сотрудники по должности](#staffbyposition)
-   - [5.5. Инварианты](#staff-invariants)
-   - [5.6. Поля](#staff-fields)
-- [6. Владелец](#owner) — Владелец питомцев: контакты для записи и напоминаний. Владелец видит и меняет только свою запись.
-   - [6.1. Статусы](#owner-states)
-   - [6.2. Что можно в каждом статусе](#owner-matrix)
-   - [6.3. Правила](#owner-rules)
-   - [6.4. Команды](#owner-commands): [Зарегистрировать владельца](#register) · [Изменить контакты](#updatecontacts) · [Завести питомца](#addpet) · [Заблокировать](#block) · [Разблокировать](#unblock)
-   - [6.5. Представления](#owner-views): [Владелец по телефону](#ownerbyphone) · [Поиск владельца](#findowners)
-   - [6.6. Инварианты](#owner-invariants)
-   - [6.7. Поля](#owner-fields)
-- [7. Счёт](#invoice) — Счёт владельцу за приём — по услугам прейскуранта, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.
-   - [7.1. Статусы](#invoice-states)
-   - [7.2. Что можно в каждом статусе](#invoice-matrix)
-   - [7.3. Правила](#invoice-rules)
-   - [7.4. Команды](#invoice-commands): [Принять оплату](#pay) · [Оплатить страховкой](#paybyinsurance) · [Отменить счёт](#cancelinvoice) · [Вернуть оплату](#refund)
-   - [7.5. Представления](#invoice-views): [Мои счета](#invoicesofowner) · [К оплате](#unpaidinvoices) · [Выручка филиала по месяцам](#clinicrevenue)
-   - [7.6. Инварианты](#invoice-invariants)
-   - [7.7. Поля](#invoice-fields)
-   - [7.8. Вычисляемые поля](#invoice-derived)
-- [8. Приём](#visit) — Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.
-   - [8.1. Статусы](#visit-states)
-   - [8.2. Что можно в каждом статусе](#visit-matrix)
-   - [8.3. Правила](#visit-rules)
-   - [8.4. Команды](#visit-commands): [Записать осмотр](#recordexam) · [Назначить лечение](#prescribe) · [Добавить услугу](#addservice) · [Убрать услугу](#removeservice) · [Направить на анализ](#orderlabtest) · [Убрать анализ](#droplabtest) · [Сделать прививку](#vaccinate) · [Приложить файл](#attachfile) · [Убрать файл](#removefile) · [Приложить согласие](#attachconsent) · [Завершить приём](#complete)
-   - [8.5. Представления](#visit-views): [Приёмы питомца](#visitsofpet) · [Приём с файлом](#visitwithfile)
-   - [8.6. Инварианты](#visit-invariants)
-   - [8.7. Поля](#visit-fields)
-- [9. Прививка](#vaccination) — Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.
-   - [9.1. Статусы](#vaccination-states)
-   - [9.2. Что можно в каждом статусе](#vaccination-matrix)
-   - [9.3. Правила](#vaccination-rules)
-   - [9.4. Команды](#vaccination-commands): [Напомнить за неделю](#remindsoon) · [Напомнить в срок](#reminddue) · [Отметить просрочку](#markoverdue) · [Заменить новой](#renew)
-   - [9.5. Представления](#vaccination-views): [Прививки питомца](#vaccinationsofpet) · [Скоро срок прививки](#duesoonvaccinations) · [Срок прививки](#duevaccinations) · [Просроченные прививки](#overduevaccinations)
-   - [9.6. Инварианты](#vaccination-invariants)
-   - [9.7. Поля](#vaccination-fields)
-- [10. Питомец](#pet) — Питомец владельца: вид, порода, чип, аллергии. Владелец видит только своих питомцев.
-   - [10.1. Статусы](#pet-states)
-   - [10.2. Что можно в каждом статусе](#pet-matrix)
-   - [10.3. Правила](#pet-rules)
-   - [10.4. Команды](#pet-commands): [Изменить сведения](#updatepet) · [Записать чип](#setchip) · [Добавить аллергию](#addallergy) · [Убрать аллергию](#removeallergy) · [Изменить дополнительные сведения](#updateextra) · [Записать прививку](#recordvaccination) · [Отметить смерть](#markdeceased)
-   - [10.5. Представления](#pet-views): [Питомцы владельца](#petsofowner) · [Питомец по чипу](#petbychip)
-   - [10.6. Инварианты](#pet-invariants)
-   - [10.7. Поля](#pet-fields)
-- [11. Запись на приём](#appointment) — Запись питомца на приём к врачу филиала. Номер — «ПР-год-номер». У врача на одно время — одна действующая запись. Владелец видит свои записи, персонал — записи своего филиала.
-   - [11.1. Статусы](#appointment-states)
-   - [11.2. Что можно в каждом статусе](#appointment-matrix)
-   - [11.3. Правила](#appointment-rules)
-   - [11.4. Команды](#appointment-commands): [Записаться](#request) · [Записать](#book) · [Принять без записи](#walkin) · [Подтвердить](#confirm) · [Отменить](#cancel) · [Отметить приход](#checkin) · [Перенести](#reschedule) · [Напомнить](#remind) · [Отметить неявку](#marknoshow) · [Отменить неподтверждённую](#expirerequest) · [Начать приём](#startvisit) · [Завершить: приём окончен](#completevisit) · [Отменить: питомец умер](#cancelfordeceased)
-   - [11.5. Представления](#appointment-views): [Мои записи](#appointmentsofowner) · [Расписание филиала на день](#clinicday) · [Пора напомнить](#duereminders) · [Кандидаты в неявку](#noshowcandidates) · [Просроченные заявки](#expiredrequests)
-   - [11.6. Инварианты](#appointment-invariants)
-   - [11.7. Поля](#appointment-fields)
-- [12. Филиал](#clinic) — Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center.
-   - [12.1. Статусы](#clinic-states)
-   - [12.2. Что можно в каждом статусе](#clinic-matrix)
-   - [12.3. Правила](#clinic-rules)
-   - [12.4. Команды](#clinic-commands): [Открыть филиал](#openclinic) · [Изменить сведения](#updateinfo) · [Включить в персонал](#assignstaff) · [Исключить из персонала](#unassignstaff) · [Временно закрыть](#suspend) · [Открыть снова](#resume)
-   - [12.5. Представления](#clinic-views): [Работающие филиалы](#openclinics) · [Филиалы сотрудника](#clinicsofstaff)
-   - [12.6. Поля](#clinic-fields)
-- [13. Направление на анализ](#laborder) — Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.
-   - [13.1. Статусы](#laborder-states)
-   - [13.2. Что можно в каждом статусе](#laborder-matrix)
-   - [13.3. Правила](#laborder-rules)
-   - [13.4. Команды](#laborder-commands): [Заявка принята](#acceptlaborder) · [Лаборатория отказала](#rejectlaborder) · [Исход неизвестен](#marklaborderunclear) · [Отправить снова](#resendlaborder) · [Отменить направление](#cancellaborder) · [Пришёл результат](#receivelabresult) · [Сохранить результат](#savelabresult) · [Отметить просмотр](#reviewlabresult)
-   - [13.5. Представления](#laborder-views): [Анализы приёма](#labordersofvisit) · [Направление с результатом](#laborderwithresult) · [Ждут отправки](#laborderstosend) · [Ждут файла результата](#labresultstofetch)
-   - [13.6. Инварианты](#laborder-invariants)
-   - [13.7. Поля](#laborder-fields)
-- [14. Вид животного](#dictspecies) — Свойства вида животного.
-   - [14.1. Статусы](#dictspecies-states)
-   - [14.2. Что можно в каждом статусе](#dictspecies-matrix)
-   - [14.3. Команды](#dictspecies-commands): [Исправить значение](#updatedictspecies) · [Действует / не действует](#setdictspeciesactive)
-   - [14.4. Представления](#dictspecies-views): [DictSpeciesList](#dictspecieslist)
-   - [14.5. Поля](#dictspecies-fields)
-- [15. События](#события): [Сотрудник уволен](#staffdismissed) · [Сотрудник принят](#staffhired) · [Владелец зарегистрирован](#ownerregistered) · [Питомец заведён](#petregistered) · [Питомец умер](#petdied) · [Запись подтверждена](#appointmentconfirmed) · [Запись отменена](#appointmentcancelled) · [Питомец пришёл](#appointmentcheckedin) · [Напоминание о приёме](#appointmentreminder) · [Питомец не пришёл](#appointmentmissed) · [Заявка на приём](#appointmentrequested) · [Приём начат](#visitstarted) · [Приём завершён](#visitcompleted) · [Неизвестно, дошла ли заявка](#laborderunclear) · [Результат анализа готов](#labresultready) · [Врач посмотрел результат](#labresultreviewed) · [Направили на анализ](#labtestordered) · [Лаборатория отказала](#laborderrejected) · [Скоро срок прививки](#vaccinationduesoon) · [Срок прививки](#vaccinationdue) · [Прививка просрочена](#vaccinationoverdue) · [Прививка заменена новой](#vaccinationreplaced) · [Прививка сделана](#vaccinationgiven) · [Платёж принят](#paymentreceived) · [Оплата страховкой](#insurancepaymentreceived) · [Счёт отменён](#invoicecancelled) · [Оплата возвращена](#invoicerefunded) · [Счёт выставлен](#invoiceissued) · [Счёт оплачен](#invoicepaid)
-- [16. Уведомления](#уведомления)
-- [17. Ошибки](#ошибки)
-- [18. Перечисления](#перечисления): [BreedStatus](#breedstatus) · [Вид животного](#species) · [PriceItemStatus](#priceitemstatus) · [DiagnosisStatus](#diagnosisstatus) · [VaccineStatus](#vaccinestatus) · [Статус сотрудника](#staffstatus) · [Должность](#position) · [Статус владельца](#ownerstatus) · [Статус счёта](#invoicestatus) · [Способ оплаты](#paymentmethod) · [Статус приёма](#visitstatus) · [Статус прививки](#vaccinationstatus) · [Статус питомца](#petstatus) · [Пол](#petsex) · [Статус записи](#appointmentstatus) · [Статус филиала](#clinicstatus) · [Статус направления](#laborderstatus) · [DictSpeciesStatus](#dictspeciesstatus)
+- [5. Препарат](#drug) — Препарат, который дают на приёме. Цена — за единицу: мл, шт. Код — латиницей: meloxicam, ketamine.
+   - [5.1. Статусы](#drug-states)
+   - [5.2. Что можно в каждом статусе](#drug-matrix)
+   - [5.3. Команды](#drug-commands): [Добавить значение](#createdrug) · [Исправить значение](#updatedrug) · [Действует / не действует](#setdrugactive)
+   - [5.4. Представления](#drug-views): [DrugList](#druglist)
+   - [5.5. Поля](#drug-fields)
+- [6. Сотрудник](#staff) — Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id).
+   - [6.1. Статусы](#staff-states)
+   - [6.2. Что можно в каждом статусе](#staff-matrix)
+   - [6.3. Команды](#staff-commands): [Принять на работу](#hire) · [Сменить должность](#changeposition) · [Уволить](#dismiss)
+   - [6.4. Представления](#staff-views): [Сотрудники по должности](#staffbyposition)
+   - [6.5. Инварианты](#staff-invariants)
+   - [6.6. Поля](#staff-fields)
+- [7. Владелец](#owner) — Владелец питомцев: контакты для записи и напоминаний. Владелец видит и меняет только свою запись.
+   - [7.1. Статусы](#owner-states)
+   - [7.2. Что можно в каждом статусе](#owner-matrix)
+   - [7.3. Правила](#owner-rules)
+   - [7.4. Команды](#owner-commands): [Зарегистрировать владельца](#register) · [Изменить контакты](#updatecontacts) · [Завести питомца](#addpet) · [Заблокировать](#block) · [Разблокировать](#unblock)
+   - [7.5. Представления](#owner-views): [Владелец по телефону](#ownerbyphone) · [Поиск владельца](#findowners)
+   - [7.6. Инварианты](#owner-invariants)
+   - [7.7. Поля](#owner-fields)
+- [8. Счёт](#invoice) — Счёт владельцу за приём — по услугам прейскуранта и препаратам, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.
+   - [8.1. Статусы](#invoice-states)
+   - [8.2. Что можно в каждом статусе](#invoice-matrix)
+   - [8.3. Правила](#invoice-rules)
+   - [8.4. Команды](#invoice-commands): [Принять оплату](#pay) · [Оплатить страховкой](#paybyinsurance) · [Отменить счёт](#cancelinvoice) · [Вернуть оплату](#refund)
+   - [8.5. Представления](#invoice-views): [Мои счета](#invoicesofowner) · [К оплате](#unpaidinvoices) · [Выручка филиала по месяцам](#clinicrevenue)
+   - [8.6. Инварианты](#invoice-invariants)
+   - [8.7. Поля](#invoice-fields)
+   - [8.8. Вычисляемые поля](#invoice-derived)
+- [9. Партия препарата](#drugbatch) — Партия препарата: номер, срок годности и остаток. В последний день срока ещё годна, на следующий — нет.
+   - [9.1. Статусы](#drugbatch-states)
+   - [9.2. Что можно в каждом статусе](#drugbatch-matrix)
+   - [9.3. Правила](#drugbatch-rules)
+   - [9.4. Команды](#drugbatch-commands): [Взять из партии](#dispensedrug) · [Вернуть в партию](#takebackdrug) · [Отметить просрочку партии](#expirebatch) · [Списать партию](#writeoffbatch)
+   - [9.5. Представления](#drugbatch-views): [Скоро истекает срок](#drugsexpiringsoon) · [Списать](#expiredbatches) · [Прошёл срок годности](#drugbatchestoexpire)
+   - [9.6. Инварианты](#drugbatch-invariants)
+   - [9.7. Поля](#drugbatch-fields)
+- [10. Препарат на складе](#drugstock) — Препарат на складе филиала. Появляется с первой партией; остаток — в партиях. Выдачи одного препарата в филиале идут по очереди через эту запись, поэтому последнюю ампулу получает только один.
+   - [10.1. Статусы](#drugstock-states)
+   - [10.2. Что можно в каждом статусе](#drugstock-matrix)
+   - [10.3. Правила](#drugstock-rules)
+   - [10.4. Команды](#drugstock-commands): [Выдать со склада](#takedrug)
+   - [10.5. Представления](#drugstock-views): [Остатки филиала](#drugsleft)
+   - [10.6. Поля](#drugstock-fields)
+- [11. Выдача из партии](#drugissue) — Сколько взято из одной партии на одном приёме: по этим записям препарат возвращают в те же партии.
+   - [11.1. Статусы](#drugissue-states)
+   - [11.2. Что можно в каждом статусе](#drugissue-matrix)
+   - [11.3. Правила](#drugissue-rules)
+   - [11.4. Команды](#drugissue-commands): [Вернуть выдачу](#returndrug)
+   - [11.5. Инварианты](#drugissue-invariants)
+   - [11.6. Поля](#drugissue-fields)
+- [12. Приём](#visit) — Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.
+   - [12.1. Статусы](#visit-states)
+   - [12.2. Что можно в каждом статусе](#visit-matrix)
+   - [12.3. Правила](#visit-rules)
+   - [12.4. Команды](#visit-commands): [Записать осмотр](#recordexam) · [Назначить лечение](#prescribe) · [Добавить услугу](#addservice) · [Убрать услугу](#removeservice) · [Дать препарат](#givedrug) · [Убрать препарат](#removedrug) · [Направить на анализ](#orderlabtest) · [Убрать анализ](#droplabtest) · [Сделать прививку](#vaccinate) · [Приложить файл](#attachfile) · [Убрать файл](#removefile) · [Приложить согласие](#attachconsent) · [Завершить приём](#complete)
+   - [12.5. Представления](#visit-views): [Приёмы питомца](#visitsofpet) · [Приём с файлом](#visitwithfile)
+   - [12.6. Инварианты](#visit-invariants)
+   - [12.7. Поля](#visit-fields)
+- [13. Прививка](#vaccination) — Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.
+   - [13.1. Статусы](#vaccination-states)
+   - [13.2. Что можно в каждом статусе](#vaccination-matrix)
+   - [13.3. Правила](#vaccination-rules)
+   - [13.4. Команды](#vaccination-commands): [Напомнить за неделю](#remindsoon) · [Напомнить в срок](#reminddue) · [Отметить просрочку](#markoverdue) · [Заменить новой](#renew)
+   - [13.5. Представления](#vaccination-views): [Прививки питомца](#vaccinationsofpet) · [Скоро срок прививки](#duesoonvaccinations) · [Срок прививки](#duevaccinations) · [Просроченные прививки](#overduevaccinations)
+   - [13.6. Инварианты](#vaccination-invariants)
+   - [13.7. Поля](#vaccination-fields)
+- [14. Питомец](#pet) — Питомец владельца: вид, порода, чип, аллергии. Владелец видит только своих питомцев.
+   - [14.1. Статусы](#pet-states)
+   - [14.2. Что можно в каждом статусе](#pet-matrix)
+   - [14.3. Правила](#pet-rules)
+   - [14.4. Команды](#pet-commands): [Изменить сведения](#updatepet) · [Записать чип](#setchip) · [Добавить аллергию](#addallergy) · [Убрать аллергию](#removeallergy) · [Изменить дополнительные сведения](#updateextra) · [Записать прививку](#recordvaccination) · [Отметить смерть](#markdeceased)
+   - [14.5. Представления](#pet-views): [Питомцы владельца](#petsofowner) · [Питомец по чипу](#petbychip)
+   - [14.6. Инварианты](#pet-invariants)
+   - [14.7. Поля](#pet-fields)
+- [15. Запись на приём](#appointment) — Запись питомца на приём к врачу филиала. Номер — «ПР-год-номер». У врача на одно время — одна действующая запись. Владелец видит свои записи, персонал — записи своего филиала.
+   - [15.1. Статусы](#appointment-states)
+   - [15.2. Что можно в каждом статусе](#appointment-matrix)
+   - [15.3. Правила](#appointment-rules)
+   - [15.4. Команды](#appointment-commands): [Записаться](#request) · [Записать](#book) · [Принять без записи](#walkin) · [Подтвердить](#confirm) · [Отменить](#cancel) · [Отметить приход](#checkin) · [Перенести](#reschedule) · [Напомнить](#remind) · [Отметить неявку](#marknoshow) · [Отменить неподтверждённую](#expirerequest) · [Начать приём](#startvisit) · [Завершить: приём окончен](#completevisit) · [Отменить: питомец умер](#cancelfordeceased)
+   - [15.5. Представления](#appointment-views): [Мои записи](#appointmentsofowner) · [Расписание филиала на день](#clinicday) · [Пора напомнить](#duereminders) · [Кандидаты в неявку](#noshowcandidates) · [Просроченные заявки](#expiredrequests)
+   - [15.6. Инварианты](#appointment-invariants)
+   - [15.7. Поля](#appointment-fields)
+- [16. Филиал](#clinic) — Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center.
+   - [16.1. Статусы](#clinic-states)
+   - [16.2. Что можно в каждом статусе](#clinic-matrix)
+   - [16.3. Правила](#clinic-rules)
+   - [16.4. Команды](#clinic-commands): [Открыть филиал](#openclinic) · [Изменить сведения](#updateinfo) · [Включить в персонал](#assignstaff) · [Исключить из персонала](#unassignstaff) · [Принять партию](#receivedrug) · [Временно закрыть](#suspend) · [Открыть снова](#resume)
+   - [16.5. Представления](#clinic-views): [Работающие филиалы](#openclinics) · [Филиалы сотрудника](#clinicsofstaff)
+   - [16.6. Поля](#clinic-fields)
+- [17. Направление на анализ](#laborder) — Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.
+   - [17.1. Статусы](#laborder-states)
+   - [17.2. Что можно в каждом статусе](#laborder-matrix)
+   - [17.3. Правила](#laborder-rules)
+   - [17.4. Команды](#laborder-commands): [Заявка принята](#acceptlaborder) · [Лаборатория отказала](#rejectlaborder) · [Исход неизвестен](#marklaborderunclear) · [Отправить снова](#resendlaborder) · [Отменить направление](#cancellaborder) · [Пришёл результат](#receivelabresult) · [Сохранить результат](#savelabresult) · [Отметить просмотр](#reviewlabresult)
+   - [17.5. Представления](#laborder-views): [Анализы приёма](#labordersofvisit) · [Направление с результатом](#laborderwithresult) · [Ждут отправки](#laborderstosend) · [Ждут файла результата](#labresultstofetch)
+   - [17.6. Инварианты](#laborder-invariants)
+   - [17.7. Поля](#laborder-fields)
+- [18. Вид животного](#dictspecies) — Свойства вида животного.
+   - [18.1. Статусы](#dictspecies-states)
+   - [18.2. Что можно в каждом статусе](#dictspecies-matrix)
+   - [18.3. Команды](#dictspecies-commands): [Исправить значение](#updatedictspecies) · [Действует / не действует](#setdictspeciesactive)
+   - [18.4. Представления](#dictspecies-views): [DictSpeciesList](#dictspecieslist)
+   - [18.5. Поля](#dictspecies-fields)
+- [19. События](#события): [Сотрудник уволен](#staffdismissed) · [Сотрудник принят](#staffhired) · [Владелец зарегистрирован](#ownerregistered) · [Питомец заведён](#petregistered) · [Питомец умер](#petdied) · [Запись подтверждена](#appointmentconfirmed) · [Запись отменена](#appointmentcancelled) · [Питомец пришёл](#appointmentcheckedin) · [Напоминание о приёме](#appointmentreminder) · [Питомец не пришёл](#appointmentmissed) · [Заявка на приём](#appointmentrequested) · [Приём начат](#visitstarted) · [Приём завершён](#visitcompleted) · [Неизвестно, дошла ли заявка](#laborderunclear) · [Результат анализа готов](#labresultready) · [Врач посмотрел результат](#labresultreviewed) · [Направили на анализ](#labtestordered) · [Лаборатория отказала](#laborderrejected) · [Партия просрочена](#drugbatchexpired) · [Скоро срок прививки](#vaccinationduesoon) · [Срок прививки](#vaccinationdue) · [Прививка просрочена](#vaccinationoverdue) · [Прививка заменена новой](#vaccinationreplaced) · [Прививка сделана](#vaccinationgiven) · [Платёж принят](#paymentreceived) · [Оплата страховкой](#insurancepaymentreceived) · [Счёт отменён](#invoicecancelled) · [Оплата возвращена](#invoicerefunded) · [Счёт выставлен](#invoiceissued) · [Счёт оплачен](#invoicepaid)
+- [20. Уведомления](#уведомления)
+- [21. Ошибки](#ошибки)
+- [22. Перечисления](#перечисления): [BreedStatus](#breedstatus) · [Вид животного](#species) · [PriceItemStatus](#priceitemstatus) · [DiagnosisStatus](#diagnosisstatus) · [VaccineStatus](#vaccinestatus) · [DrugStatus](#drugstatus) · [Статус сотрудника](#staffstatus) · [Должность](#position) · [Статус владельца](#ownerstatus) · [Статус счёта](#invoicestatus) · [Способ оплаты](#paymentmethod) · [Статус партии](#drugbatchstatus) · [Статус препарата в филиале](#drugstockstatus) · [Статус выдачи](#drugissuestatus) · [Статус приёма](#visitstatus) · [Статус прививки](#vaccinationstatus) · [Статус питомца](#petstatus) · [Пол](#petsex) · [Статус записи](#appointmentstatus) · [Статус филиала](#clinicstatus) · [Статус направления](#laborderstatus) · [DictSpeciesStatus](#dictspeciesstatus)
 
 <a id="breed"></a>
 
@@ -1370,9 +1430,295 @@ stateDiagram-v2
 
 [↑ к содержанию](#содержание)
 
+<a id="drug"></a>
+
+## 5. Препарат · `Drug`
+
+Препарат, который дают на приёме. Цена — за единицу: мл, шт. Код — латиницей: meloxicam, ketamine.
+
+**Хранение** — [`dict_drug`](schema.md#t-dict_drug)
+
+Статус — `действует`: начальный «действует».
+
+<a id="read-drug"></a>
+
+**Кто видит по id:** администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).
+
+**Справочник** (таблица `dict_drug`): значения добавляет и ведёт участник; код значения — id, после создания не меняется.
+
+**Записи не удаляются** (@noDelete): удаление запрещено и в базе.
+
+<a id="drug-states"></a>
+
+### 5.1. Статусы
+
+**Создание:** [Добавить значение](#createdrug) → «действует». Объявленный начальный статус (`@initial`) — «действует».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status Drug
+  state "действует" as Active
+  state "не действует" as Inactive
+  [*] --> Active: Добавить значение
+  Active --> Active: Действует / не действует
+  Active --> Inactive: Действует / не действует
+  Inactive --> Active: Действует / не действует
+  Inactive --> Inactive: Действует / не действует
+```
+
+Не меняют статус: [Исправить значение](#updatedrug).
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [Добавить значение](#createdrug) | — | действует | сценариев: 1 · [примеры](#transition-drug-create-drug-createdrug-else) |
+
+**Переходы**
+
+| Из статуса | Действие | Условие ветки | В статус | Подтверждено |
+| --- | --- | --- | --- | --- |
+| действует | [Действует / не действует](#setdrugactive) (ветка 1) | *active* | действует (тот же) | нет подтверждённого примера |
+| действует | [Действует / не действует](#setdrugactive) (ветка 2) | не *active* | не действует | нет подтверждённого примера |
+| не действует | [Действует / не действует](#setdrugactive) (ветка 1) | *active* | действует | нет подтверждённого примера |
+| не действует | [Действует / не действует](#setdrugactive) (ветка 2) | не *active* | не действует (тот же) | нет подтверждённого примера |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-drug-create-drug-createdrug-else"></a><a id="transition-drug-create-0"></a>Создание → [Добавить значение](#createdrug) → «действует»: [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create): администратор сети
+
+</details>
+
+<a id="drug-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «действует»; [Добавить значение](#createdrug) → «действует».
+- От создания достижимы все статусы: «действует», «не действует».
+- Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
+- Условия зависят от данных и разобраны не полностью у [Добавить значение](#createdrug), [Исправить значение](#updatedrug): их ветки остаются в графе, переход возможен, но не доказан.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="drug-matrix"></a>
+
+### 5.2. Что можно в каждом статусе
+
+| Статус | [Исправить значение](#updatedrug) | [Действует / не действует](#setdrugactive) |
+| --- | --- | --- |
+| действует | ✓ | → действует / не действует |
+| не действует | ✓ | → действует / не действует |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="drug-commands"></a>
+
+### 5.3. Команды
+
+<a id="createdrug"></a>
+
+#### Добавить значение · `CreateDrug`
+
+Добавить значение справочника: код задаётся один раз и не меняется.
+
+- **Кто:** администратор сети.
+- **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *unit* (строка), *price* (целое, единица kopeck).
+- **Создаёт:** «Препарат» в статусе «действует»; id — *code*.
+- **Проверки:**
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-drug-createdrug-guard-dictionaryperiodinvalid)
+- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `единица` ← *unit*; `цена за единицу, коп.` ← *price*.
+- **Где это видно:**
+   - переходы: [создание → действует](#drug-states "fsm-Drug-create-0")
+   - колонки: [`dict_drug.title`](schema.md#t-dict_drug "erc-dict_drug-title"), [`dict_drug.sort_order`](schema.md#t-dict_drug "erc-dict_drug-sort_order"), [`dict_drug.description`](schema.md#t-dict_drug "erc-dict_drug-description"), [`dict_drug.valid_from`](schema.md#t-dict_drug "erc-dict_drug-valid_from"), [`dict_drug.valid_to`](schema.md#t-dict_drug "erc-dict_drug-valid_to"), [`dict_drug.unit`](schema.md#t-dict_drug "erc-dict_drug-unit"), [`dict_drug.price`](schema.md#t-dict_drug "erc-dict_drug-price"), [`dict_drug.is_active`](schema.md#t-dict_drug "erc-dict_drug-is_active")
+- **Примеры:** [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create)
+- **Отказы:** [Код препарата — латиницей](scenarios.md#sc-stock-drug-code) (DictionaryCodeInvalid) · [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed) (DictionaryPeriodInvalid)
+
+<details class="check-examples op-tables" id="op-tables-drug-createdrug"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>dict_drug</code> — пишет</summary>
+
+- пишет: [`code`](schema.md#t-dict_drug "erc-dict_drug-code"), [`is_active`](schema.md#t-dict_drug "erc-dict_drug-is_active"), [`title`](schema.md#t-dict_drug "erc-dict_drug-title"), [`sort_order`](schema.md#t-dict_drug "erc-dict_drug-sort_order"), [`description`](schema.md#t-dict_drug "erc-dict_drug-description"), [`valid_from`](schema.md#t-dict_drug "erc-dict_drug-valid_from"), [`valid_to`](schema.md#t-dict_drug "erc-dict_drug-valid_to"), [`unit`](schema.md#t-dict_drug "erc-dict_drug-unit"), [`price`](schema.md#t-dict_drug "erc-dict_drug-price")
+- [вся таблица](schema.md#t-dict_drug)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-drug-createdrug-guard-code-dictionarycodeinvalid"></a><a id="evidence-drug-createdrug-guard-0"></a>**input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') → DictionaryCodeInvalid**
+  - **Условие выполнено · 2**
+    - [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create)
+    - [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed)
+  - **Отказ на этом условии · 1**
+    - [Код препарата — латиницей](scenarios.md#sc-stock-drug-code)
+- <a id="evidence-drug-createdrug-guard-dictionaryperiodinvalid"></a><a id="evidence-drug-createdrug-guard-1"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 1**
+    - [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create)
+  - **Отказ на этом условии · 1**
+    - [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 7, показаны не полностью · 4</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.code.matches('^\[a-z\]\[a-z0-9\_\]\*$') | 2: [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create); [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed) | 1: [Код препарата — латиницей](scenarios.md#sc-stock-drug-code) |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | 1: [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create) | 1: [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed) |
+| ↳ \!has(input.validFrom) | — | 2: [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create); [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed) |
+| ↳ ↳ has(input.validFrom) | 2: [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create); [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed) | — |
+| ↳ \!has(input.validTo) | — | 2: [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create); [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed) |
+| ↳ ↳ has(input.validTo) | 2: [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create); [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed) | — |
+| ↳ input.validFrom &lt;= input.validTo | 1: [Администратор заводит препарат; действовать он может и один день](scenarios.md#sc-stock-drug-create) | 1: [Препарат — «действует по» не раньше «действует с»](scenarios.md#sc-stock-drug-period-reversed) |
+
+</details>
+
+<a id="updatedrug"></a>
+
+#### Исправить значение · `UpdateDrug`
+
+Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.
+
+- **Кто:** администратор сети.
+- **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *unit* (строка), *price* (целое, единица kopeck).
+- **Когда:** «действует», «не действует» — статус не меняется.
+- **Проверки:**
+   1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-drug-updatedrug-guard-dictionaryperiodinvalid)
+- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `единица` ← *unit*; `цена за единицу, коп.` ← *price*.
+- **Где это видно:**
+   - колонки: [`dict_drug.title`](schema.md#t-dict_drug "erc-dict_drug-title"), [`dict_drug.sort_order`](schema.md#t-dict_drug "erc-dict_drug-sort_order"), [`dict_drug.description`](schema.md#t-dict_drug "erc-dict_drug-description"), [`dict_drug.valid_from`](schema.md#t-dict_drug "erc-dict_drug-valid_from"), [`dict_drug.valid_to`](schema.md#t-dict_drug "erc-dict_drug-valid_to"), [`dict_drug.unit`](schema.md#t-dict_drug "erc-dict_drug-unit"), [`dict_drug.price`](schema.md#t-dict_drug "erc-dict_drug-price")
+- **Примеры:** [Администратор меняет цену препарата](scenarios.md#sc-stock-drug-update)
+- **Отказы:** [При изменении препарата «действует по» тоже не раньше «действует с»](scenarios.md#sc-stock-drug-update-period-reversed) (DictionaryPeriodInvalid)
+
+<details class="check-examples op-tables" id="op-tables-drug-updatedrug"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Препарат
+
+<details><summary><code>dict_drug</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_drug "erc-dict_drug-is_active"), [`title`](schema.md#t-dict_drug "erc-dict_drug-title"), [`sort_order`](schema.md#t-dict_drug "erc-dict_drug-sort_order"), [`description`](schema.md#t-dict_drug "erc-dict_drug-description"), [`valid_from`](schema.md#t-dict_drug "erc-dict_drug-valid_from"), [`valid_to`](schema.md#t-dict_drug "erc-dict_drug-valid_to"), [`unit`](schema.md#t-dict_drug "erc-dict_drug-unit"), [`price`](schema.md#t-dict_drug "erc-dict_drug-price")
+- [вся таблица](schema.md#t-dict_drug)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-drug-updatedrug-guard-dictionaryperiodinvalid"></a><a id="evidence-drug-updatedrug-guard-0"></a>**\!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo → DictionaryPeriodInvalid**
+  - **Условие выполнено · 1**
+    - [Администратор меняет цену препарата](scenarios.md#sc-stock-drug-update)
+  - **Отказ на этом условии · 1**
+    - [При изменении препарата «действует по» тоже не раньше «действует с»](scenarios.md#sc-stock-drug-update-period-reversed)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 4</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(input.validFrom) \|\| \!has(input.validTo) \|\| input.validFrom &lt;= input.validTo | 1: [Администратор меняет цену препарата](scenarios.md#sc-stock-drug-update) | 1: [При изменении препарата «действует по» тоже не раньше «действует с»](scenarios.md#sc-stock-drug-update-period-reversed) |
+| ↳ \!has(input.validFrom) | — | 2: [Администратор меняет цену препарата](scenarios.md#sc-stock-drug-update); [При изменении препарата «действует по» тоже не раньше «действует с»](scenarios.md#sc-stock-drug-update-period-reversed) |
+| ↳ ↳ has(input.validFrom) | 2: [Администратор меняет цену препарата](scenarios.md#sc-stock-drug-update); [При изменении препарата «действует по» тоже не раньше «действует с»](scenarios.md#sc-stock-drug-update-period-reversed) | — |
+| ↳ \!has(input.validTo) | — | 2: [Администратор меняет цену препарата](scenarios.md#sc-stock-drug-update); [При изменении препарата «действует по» тоже не раньше «действует с»](scenarios.md#sc-stock-drug-update-period-reversed) |
+| ↳ ↳ has(input.validTo) | 2: [Администратор меняет цену препарата](scenarios.md#sc-stock-drug-update); [При изменении препарата «действует по» тоже не раньше «действует с»](scenarios.md#sc-stock-drug-update-period-reversed) | — |
+| ↳ input.validFrom &lt;= input.validTo | 1: [Администратор меняет цену препарата](scenarios.md#sc-stock-drug-update) | 1: [При изменении препарата «действует по» тоже не раньше «действует с»](scenarios.md#sc-stock-drug-update-period-reversed) |
+
+</details>
+
+<a id="setdrugactive"></a>
+
+#### Действует / не действует · `SetDrugActive`
+
+Включить или отключить значение справочника (active: да — действует).
+
+- **Кто:** администратор сети.
+- **Параметры:** *active* (да/нет).
+- **Когда:** «действует», «не действует».
+- **Варианты** (первый подходящий):
+   1. если *active* → «действует»
+   2. если не *active* → «не действует»
+- **Где это видно:**
+   - переходы: [действует → не действует](#drug-states "fsm-Drug-edge-1"), [не действует → действует](#drug-states "fsm-Drug-edge-2")
+   - колонки: [`dict_drug.is_active`](schema.md#t-dict_drug "erc-dict_drug-is_active")
+- **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-drug-setdrugactive"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Препарат
+
+<details><summary><code>dict_drug</code> — запирает, пишет</summary>
+
+- пишет: [`is_active`](schema.md#t-dict_drug "erc-dict_drug-is_active")
+- [вся таблица](schema.md#t-dict_drug)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.active | — | — |
+| \!input.active | — | не требуется |
+| ↳ input.active | не требуется | — |
+
+</details>
+
+<a id="drug-views"></a>
+
+### 5.4. Представления
+
+Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
+
+<a id="druglist"></a>
+
+#### DrugList
+
+Все значения справочника — по порядку, затем по коду.
+
+- **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети, система.
+- **Показывает:** препарат, где да.
+- **Порядок:** `порядок`, `код`, `код`.
+- **Примеров нет.**
+
+<a id="drug-fields"></a>
+
+### 5.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| код | `id` | строка | Код значения (`code` в командах): задаётся при добавлении и не меняется. |
+| название | `title` | строка | Название значения для людей. |
+| порядок | `sortOrder` | целое | Место в списке: меньшее число — выше, при равных — по коду. |
+| описание | `description` | строка, необязательное | Пояснение к значению. |
+| действует с | `validFrom` | дата, необязательное | Первый день действия; не задан — без ограничения. |
+| действует по | `validTo` | дата, необязательное | Последний день действия; не задан — без ограничения. |
+| единица | `unit` | строка |  |
+| цена за единицу, коп. | `price` | целое, единица kopeck |  |
+
+[↑ к содержанию](#содержание)
+
 <a id="staff"></a>
 
-## 5. Сотрудник · `Staff`
+## 6. Сотрудник · `Staff`
 
 Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id).
 
@@ -1398,7 +1744,7 @@ stateDiagram-v2
 
 <a id="staff-states"></a>
 
-### 5.1. Статусы
+### 6.1. Статусы
 
 **Создание:** [Принять на работу](#hire) → «работает». Объявленный начальный статус (`@initial`) — «работает».
 
@@ -1445,7 +1791,7 @@ stateDiagram-v2
 
 <a id="staff-matrix"></a>
 
-### 5.2. Что можно в каждом статусе
+### 6.2. Что можно в каждом статусе
 
 | Статус | [Сменить должность](#changeposition) | [Уволить](#dismiss) |
 | --- | --- | --- |
@@ -1456,7 +1802,7 @@ stateDiagram-v2
 
 <a id="staff-commands"></a>
 
-### 5.3. Команды
+### 6.3. Команды
 
 <a id="hire"></a>
 
@@ -1587,7 +1933,7 @@ stateDiagram-v2
 
 <a id="staff-views"></a>
 
-### 5.4. Представления
+### 6.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -1605,7 +1951,7 @@ stateDiagram-v2
 
 <a id="staff-invariants"></a>
 
-### 5.5. Инварианты
+### 6.5. Инварианты
 
 | Всегда верно | В коде |
 | --- | --- |
@@ -1613,7 +1959,7 @@ stateDiagram-v2
 
 <a id="staff-fields"></a>
 
-### 5.6. Поля
+### 6.6. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -1626,7 +1972,7 @@ stateDiagram-v2
 
 <a id="owner"></a>
 
-## 6. Владелец · `Owner`
+## 7. Владелец · `Owner`
 
 Владелец питомцев: контакты для записи и напоминаний. Владелец видит и меняет только свою запись.
 
@@ -1659,7 +2005,7 @@ stateDiagram-v2
 | ownRecord | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
 | ↳ actor.role \!= 'Owner' | — | 2: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other); [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) |
 | ↳ self.id == actor.id | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
-| self.status == 'Blocked') == has(self.blockReason) | 20: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
+| self.status == 'Blocked') == has(self.blockReason) | 22: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
 
 </details>
 
@@ -1669,7 +2015,7 @@ stateDiagram-v2
 
 <a id="owner-states"></a>
 
-### 6.1. Статусы
+### 7.1. Статусы
 
 **Создание:** [Зарегистрировать владельца](#register) → «активен». Объявленный начальный статус (`@initial`) — «активен».
 
@@ -1718,7 +2064,7 @@ stateDiagram-v2
 
 <a id="owner-matrix"></a>
 
-### 6.2. Что можно в каждом статусе
+### 7.2. Что можно в каждом статусе
 
 | Статус | [Изменить контакты](#updatecontacts) | [Завести питомца](#addpet) | [Заблокировать](#block) | [Разблокировать](#unblock) |
 | --- | --- | --- | --- | --- |
@@ -1729,7 +2075,7 @@ stateDiagram-v2
 
 <a id="owner-rules"></a>
 
-### 6.3. Правила
+### 7.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
@@ -1739,7 +2085,7 @@ stateDiagram-v2
 
 <a id="owner-commands"></a>
 
-### 6.4. Команды
+### 7.4. Команды
 
 <a id="register"></a>
 
@@ -2092,7 +2438,7 @@ stateDiagram-v2
 
 <a id="owner-views"></a>
 
-### 6.5. Представления
+### 7.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -2148,7 +2494,7 @@ stateDiagram-v2
 
 <a id="owner-invariants"></a>
 
-### 6.6. Инварианты
+### 7.6. Инварианты
 
 | Всегда верно | В коде |
 | --- | --- |
@@ -2156,7 +2502,7 @@ stateDiagram-v2
 
 <a id="owner-fields"></a>
 
-### 6.7. Поля
+### 7.7. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -2170,9 +2516,9 @@ stateDiagram-v2
 
 <a id="invoice"></a>
 
-## 7. Счёт · `Invoice`
+## 8. Счёт · `Invoice`
 
-Счёт владельцу за приём — по услугам прейскуранта, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.
+Счёт владельцу за приём — по услугам прейскуранта и препаратам, отмеченным на приёме, без скидок. Оплачивают частями: наличными, картой, страховкой (один раз на счёт). Наличными и картой можно внести до 100 ₽ сверх остатка — в счёт идёт только остаток; страховка — не больше остатка. Номер — «СЧ-год-номер», наружу — UUID.
 
 **Хранение** — [`invoice`](schema.md#t-invoice) · [`invoice_lines`](schema.md#t-invoice_lines) (строки) · [`invoice_payments`](schema.md#t-invoice_payments) (платежи)
 
@@ -2210,23 +2556,23 @@ stateDiagram-v2
 | ↳ ↳ clinicDesk | 1: [Оплата по частям с отказом посередине — счёт оплачен, шаг 4](scenarios.md#sc-inv-pay-flow.4) | 1: [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) |
 | ↳ ↳ ↳ actor.id in clinic.receptionistIds | 1: [Оплата по частям с отказом посередине — счёт оплачен, шаг 4](scenarios.md#sc-inv-pay-flow.4) | 1: [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) |
 | ↳ ↳ ↳ actor.id in clinic.managerIds | — | 1: [Регистратор другого филиала не видит счёт](scenarios.md#sc-inv-read-other-clinic) |
-| self.total == sum(self.lines.map(l, l.price)) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
-| self.paid == sum(self.payments.map(p, p.amount)) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
-| self.paid &lt;= self.total | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
-| \!(self.status in \['Issued', 'Cancelled'\]) \|\| self.paid == 0 | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
-| ↳ \!(self.status in \['Issued', 'Cancelled'\] | 16: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) |
-| ↳ ↳ self.status in \['Issued', 'Cancelled'\] | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) | 16: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … |
-| ↳ self.paid == 0 | 2: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) | не требуется |
-| self.status \!= 'PartiallyPaid' \|\| (self.paid &gt; 0 && self.paid &lt; self.total | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
-| ↳ self.status \!= 'PartiallyPaid' | 11: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … |
+| self.total == sum(self.lines.map(l, l.price)) | 20: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| self.paid == sum(self.payments.map(p, p.amount)) | 20: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| self.paid &lt;= self.total | 20: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| \!(self.status in \['Issued', 'Cancelled'\]) \|\| self.paid == 0 | 20: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| ↳ \!(self.status in \['Issued', 'Cancelled'\] | 16: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … | 4: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both); … |
+| ↳ ↳ self.status in \['Issued', 'Cancelled'\] | 4: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both); … | 16: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … |
+| ↳ self.paid == 0 | 4: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both); … | не требуется |
+| self.status \!= 'PartiallyPaid' \|\| (self.paid &gt; 0 && self.paid &lt; self.total | 20: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| ↳ self.status \!= 'PartiallyPaid' | 13: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); … | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … |
 | ↳ self.paid &gt; 0 && self.paid &lt; self.total | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | не требуется |
 | ↳ ↳ self.paid &gt; 0 | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | не требуется |
 | ↳ ↳ self.paid &lt; self.total | 7: [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); [Страховая может покрыть и одну копейку](scenarios.md#sc-inv-insurance-one-kopeck); … | не требуется |
-| self.status \!= 'Paid' \|\| self.paid == self.total | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
-| ↳ self.status \!= 'Paid' | 11: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | 7: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole); … |
+| self.status \!= 'Paid' \|\| self.paid == self.total | 20: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| ↳ self.status \!= 'Paid' | 13: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | 7: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole); … |
 | ↳ self.paid == self.total | 7: [Страховая покрывает остаток — счёт оплачен](scenarios.md#sc-inv-insurance-full); [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole); … | не требуется |
-| self.status == 'Cancelled') == has(self.cancelReason) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
-| self.status == 'Refunded') == has(self.refundReason) | 18: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| self.status == 'Cancelled') == has(self.cancelReason) | 20: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
+| self.status == 'Refunded') == has(self.refundReason) | 20: [Управляющий отменяет неоплаченный счёт](scenarios.md#sc-inv-cancel); [Страховая покрывает часть — остаток платит владелец](scenarios.md#sc-inv-insurance); … | не требуется |
 
 </details>
 
@@ -2234,9 +2580,9 @@ stateDiagram-v2
 
 <a id="invoice-states"></a>
 
-### 7.1. Статусы
+### 8.1. Статусы
 
-**Создание:** [Приём: Завершить приём](#complete) (создаёт другой агрегат) → «выставлен» — если `услуги` не пусто. Объявленный начальный статус (`@initial`) — «выставлен».
+**Создание:** [Приём: Завершить приём](#complete) (создаёт другой агрегат) → «выставлен» — если `услуги` не пусто **или** `препараты` не пусто. Объявленный начальный статус (`@initial`) — «выставлен».
 
 ```mermaid
 stateDiagram-v2
@@ -2264,7 +2610,7 @@ stateDiagram-v2
 
 | Действие | Условие | В статус | Подтверждено |
 | --- | --- | --- | --- |
-| [Приём: Завершить приём](#complete) (создаёт другой агрегат) | `услуги` не пусто | выставлен | сценариев: 1 · [примеры](#transition-invoice-create-visit-complete-else) |
+| [Приём: Завершить приём](#complete) (создаёт другой агрегат) | `услуги` не пусто **или** `препараты` не пусто | выставлен | сценариев: 3 · [примеры](#transition-invoice-create-visit-complete-else) |
 
 **Переходы**
 
@@ -2284,7 +2630,7 @@ stateDiagram-v2
 
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
-- <a id="transition-invoice-create-visit-complete-else"></a><a id="transition-invoice-create-0"></a>Создание → [Приём: Завершить приём](#complete) → «выставлен»: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): врач
+- <a id="transition-invoice-create-visit-complete-else"></a><a id="transition-invoice-create-0"></a>Создание → [Приём: Завершить приём](#complete) → «выставлен»: [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both): врач; [Услуг не было — счёт только за препарат](scenarios.md#sc-stock-invoice-drug-only): врач; [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): врач
 - <a id="transition-invoice-issued-pay-paid"></a><a id="transition-invoice-0"></a>«выставлен» → [Принять оплату](#pay) (ветка 1) → «оплачен»: [Вся сумма сразу — счёт оплачен](scenarios.md#sc-inv-pay-full): управляющий филиалом
 - <a id="transition-invoice-issued-pay-else"></a><a id="transition-invoice-1"></a>«выставлен» → [Принять оплату](#pay) (ветка 2) → «частично оплачен»: [Часть суммы картой — счёт частично оплачен](scenarios.md#sc-inv-pay-part): администратор регистратуры; [Оплата в 1 копейку принимается — счёт частично оплачен](scenarios.md#sc-inv-pay-min): администратор регистратуры; [Оплата по частям с отказом посередине — счёт оплачен](scenarios.md#sc-inv-pay-flow): [шаг 1](scenarios.md#sc-inv-pay-flow.1) — администратор регистратуры
 - <a id="transition-invoice-issued-paybyinsurance-paid"></a><a id="transition-invoice-2"></a>«выставлен» → [Оплатить страховкой](#paybyinsurance) (ветка 1) → «оплачен»: [Страховая покрывает весь счёт — он сразу оплачен](scenarios.md#sc-inv-insurance-whole): администратор регистратуры
@@ -2309,7 +2655,7 @@ stateDiagram-v2
 
 <a id="invoice-matrix"></a>
 
-### 7.2. Что можно в каждом статусе
+### 8.2. Что можно в каждом статусе
 
 | Статус | [Принять оплату](#pay) | [Оплатить страховкой](#paybyinsurance) | [Отменить счёт](#cancelinvoice) | [Вернуть оплату](#refund) |
 | --- | --- | --- | --- | --- |
@@ -2323,7 +2669,7 @@ stateDiagram-v2
 
 <a id="invoice-rules"></a>
 
-### 7.3. Правила
+### 8.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
@@ -2337,7 +2683,7 @@ stateDiagram-v2
 
 <a id="invoice-commands"></a>
 
-### 7.4. Команды
+### 8.4. Команды
 
 <a id="pay"></a>
 
@@ -2790,7 +3136,7 @@ stateDiagram-v2
 
 <a id="invoice-views"></a>
 
-### 7.5. Представления
+### 8.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -2925,7 +3271,7 @@ stateDiagram-v2
 
 <a id="invoice-invariants"></a>
 
-### 7.6. Инварианты
+### 8.6. Инварианты
 
 | Всегда верно | В коде |
 | --- | --- |
@@ -2940,7 +3286,7 @@ stateDiagram-v2
 
 <a id="invoice-fields"></a>
 
-### 7.7. Поля
+### 8.7. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -2961,7 +3307,7 @@ stateDiagram-v2
 
 <a id="invoice-derived"></a>
 
-### 7.8. Вычисляемые поля
+### 8.8. Вычисляемые поля
 
 | Поле | В коде | Как считается |
 | --- | --- | --- |
@@ -2969,13 +3315,904 @@ stateDiagram-v2
 
 [↑ к содержанию](#содержание)
 
+<a id="drugbatch"></a>
+
+## 9. Партия препарата · `DrugBatch`
+
+Партия препарата: номер, срок годности и остаток. В последний день срока ещё годна, на следующий — нет.
+
+**Хранение** — [`drug_batch`](schema.md#t-drug_batch)
+
+Статус — `статус`: начальный «в наличии».
+
+<a id="read-drugbatch"></a>
+
+**Кто видит по id:** администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: [персонал филиала](#rule-drugbatch-clinicteam). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Врач филиала видит партию](scenarios.md#sc-stock-read-batch-vet) · [Медсестра филиала видит партию](scenarios.md#sc-stock-read-batch-nurse) · [Регистратура филиала видит партию](scenarios.md#sc-stock-read-batch-receptionist) · [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager) · [Администратор сети видит партию](scenarios.md#sc-stock-read-batch-admin) · [Врач другого филиала не видит партию](scenarios.md#sc-stock-read-batch-stranger) (NotFound)
+
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-drugbatch-readguard"></a><a id="evidence-drugbatch-readguard-0"></a>**clinicTeam → NotFound**
+  - **Условие выполнено · 5**
+    - [Администратор сети видит партию](scenarios.md#sc-stock-read-batch-admin)
+    - [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager)
+    - [Медсестра филиала видит партию](scenarios.md#sc-stock-read-batch-nurse)
+    - [Регистратура филиала видит партию](scenarios.md#sc-stock-read-batch-receptionist)
+    - [Врач филиала видит партию](scenarios.md#sc-stock-read-batch-vet)
+  - **Отказ на этом условии · 1**
+    - [Врач другого филиала не видит партию](scenarios.md#sc-stock-read-batch-stranger)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 17</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicTeam | 5: [Администратор сети видит партию](scenarios.md#sc-stock-read-batch-admin); [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager); … | 1: [Врач другого филиала не видит партию](scenarios.md#sc-stock-read-batch-stranger) |
+| ↳ actor.role == 'Admin' | 1: [Администратор сети видит партию](scenarios.md#sc-stock-read-batch-admin) | 5: [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager); [Медсестра филиала видит партию](scenarios.md#sc-stock-read-batch-nurse); … |
+| ↳ actor.id in clinic.vetIds | 1: [Врач филиала видит партию](scenarios.md#sc-stock-read-batch-vet) | 4: [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager); [Медсестра филиала видит партию](scenarios.md#sc-stock-read-batch-nurse); … |
+| ↳ actor.id in clinic.nurseIds | 1: [Медсестра филиала видит партию](scenarios.md#sc-stock-read-batch-nurse) | 3: [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager); [Регистратура филиала видит партию](scenarios.md#sc-stock-read-batch-receptionist); … |
+| ↳ actor.id in clinic.receptionistIds | 1: [Регистратура филиала видит партию](scenarios.md#sc-stock-read-batch-receptionist) | 2: [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager); [Врач другого филиала не видит партию](scenarios.md#sc-stock-read-batch-stranger) |
+| ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager) | 1: [Врач другого филиала не видит партию](scenarios.md#sc-stock-read-batch-stranger) |
+| self.left &gt;= 0 && self.left &lt;= self.received | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| ↳ self.left &gt;= 0 | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| ↳ self.left &lt;= self.received | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| self.status \!= 'InStock' \|\| self.left &gt; 0 | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| ↳ self.status \!= 'InStock' | 10: [На следующий день после срока партия просрочена, управляющий получает уведомление](scenarios.md#sc-stock-expire); [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); … | 17: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
+| ↳ self.left &gt; 0 | 17: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| \!(self.status in \['Exhausted', 'WrittenOff'\]) \|\| self.left == 0 | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| ↳ \!(self.status in \['Exhausted', 'WrittenOff'\] | 19: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 7: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … |
+| ↳ ↳ self.status in \['Exhausted', 'WrittenOff'\] | 7: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … | 19: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
+| ↳ self.left == 0 | 7: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … | не требуется |
+| self.status == 'WrittenOff') == (has(self.writeOffReason) && has(self.writtenOff) | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+
+</details>
+
+**Записи не удаляются** (@noDelete): удаление запрещено и в базе.
+
+**Не повторяется:** `препарат на складе` + `номер партии`; иначе — [BatchAlreadyReceived](#batchalreadyreceived).
+
+<a id="drugbatch-states"></a>
+
+### 9.1. Статусы
+
+**Создание:** [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат) → «в наличии». Объявленный начальный статус (`@initial`) — «в наличии».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status DrugBatch
+  state "в наличии" as InStock
+  state "израсходована" as Exhausted
+  state "просрочена" as Expired
+  state "списана" as WrittenOff
+  [*] --> InStock: Филиал: Принять партию
+  InStock --> Exhausted: Взять из партии
+  InStock --> Expired: Отметить просрочку партии
+  InStock --> WrittenOff: Списать партию
+  Exhausted --> InStock: Вернуть в партию
+  Exhausted --> Expired: Вернуть в партию
+  Expired --> WrittenOff: Списать партию
+```
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат) | — | в наличии | сценариев: 3 · [примеры](#transition-drugbatch-create-clinic-receivedrug-else) |
+
+**Переходы**
+
+| Из статуса | Действие | Условие ветки | В статус | Подтверждено |
+| --- | --- | --- | --- | --- |
+| в наличии | [Взять из партии](#dispensedrug) (ветка 1) | *quantity* = `остаток` | израсходована | сценариев: 4 · [примеры](#transition-drugbatch-instock-dispensedrug-exhausted) |
+| в наличии | [Отметить просрочку партии](#expirebatch) | — | просрочена | сценариев: 1 · [примеры](#transition-drugbatch-instock-expirebatch-else) |
+| в наличии | [Списать партию](#writeoffbatch) | — | списана | сценариев: 1 · [примеры](#transition-drugbatch-instock-writeoffbatch-else) |
+| израсходована | [Вернуть в партию](#takebackdrug) (ветка 1) | `статус` = «израсходована» **и** [срок годности не прошёл](#rule-drugbatch-fresh) | в наличии | сценариев: 2 · [примеры](#transition-drugbatch-exhausted-takebackdrug-instock) |
+| израсходована | [Вернуть в партию](#takebackdrug) (ветка 2) | `статус` = «израсходована» | просрочена | сценариев: 1 · [примеры](#transition-drugbatch-exhausted-takebackdrug-expired) |
+| просрочена | [Списать партию](#writeoffbatch) | — | списана | сценариев: 1 · [примеры](#transition-drugbatch-expired-writeoffbatch-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-drugbatch-create-clinic-receivedrug-else"></a><a id="transition-drugbatch-create-0"></a>Создание → [Филиал: Принять партию](#receivedrug) → «в наличии»: [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first): управляющий филиалом; [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next): администратор регистратуры; [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day): управляющий филиалом
+- <a id="transition-drugbatch-instock-dispensedrug-exhausted"></a><a id="transition-drugbatch-0"></a>«в наличии» → [Взять из партии](#dispensedrug) (ветка 1) → «израсходована»: [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches): вложенный вызов (инициатор — врач); [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches): вложенный вызов (инициатор — врач); [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all): вложенный вызов (инициатор — врач); [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule): [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) — вложенный вызов (инициатор — врач)
+- <a id="transition-drugbatch-instock-expirebatch-else"></a><a id="transition-drugbatch-1"></a>«в наличии» → [Отметить просрочку партии](#expirebatch) → «просрочена»: [На следующий день после срока партия просрочена, управляющий получает уведомление](scenarios.md#sc-stock-expire): система
+- <a id="transition-drugbatch-instock-writeoffbatch-else"></a><a id="transition-drugbatch-2"></a>«в наличии» → [Списать партию](#writeoffbatch) → «списана»: [Управляющий списывает испорченную партию с причиной](scenarios.md#sc-stock-write-off-in-stock): управляющий филиалом
+- <a id="transition-drugbatch-exhausted-takebackdrug-instock"></a><a id="transition-drugbatch-3"></a>«израсходована» → [Вернуть в партию](#takebackdrug) (ветка 1) → «в наличии»: [Взятое из двух партий вернулось в обе, израсходованная снова в наличии](scenarios.md#sc-stock-remove-two-batches): вложенный вызов (инициатор — врач); [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day): вложенный вызов (инициатор — врач)
+- <a id="transition-drugbatch-exhausted-takebackdrug-expired"></a><a id="transition-drugbatch-4"></a>«израсходована» → [Вернуть в партию](#takebackdrug) (ветка 2) → «просрочена»: [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired): вложенный вызов (инициатор — врач)
+- <a id="transition-drugbatch-expired-writeoffbatch-else"></a><a id="transition-drugbatch-5"></a>«просрочена» → [Списать партию](#writeoffbatch) → «списана»: [Управляющий списывает просроченную партию](scenarios.md#sc-stock-write-off-expired): управляющий филиалом
+
+</details>
+
+<a id="drugbatch-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «в наличии»; [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат — если достижим его исходный статус).
+- От создания достижимы все статусы: «в наличии», «израсходована», «просрочена», «списана».
+- Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
+- Условия зависят от данных и разобраны не полностью у [Вернуть в партию](#takebackdrug), [Отметить просрочку партии](#expirebatch), [Списать партию](#writeoffbatch), [Филиал: Принять партию](#receivedrug): их ветки остаются в графе, переход возможен, но не доказан.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="drugbatch-matrix"></a>
+
+### 9.2. Что можно в каждом статусе
+
+| Статус | [Взять из партии](#dispensedrug) | [Вернуть в партию](#takebackdrug) | [Отметить просрочку партии](#expirebatch) | [Списать партию](#writeoffbatch) |
+| --- | --- | --- | --- | --- |
+| в наличии | → израсходована / в наличии | ✓ | → просрочена | → списана |
+| израсходована | ✗ BatchExhausted | → в наличии / просрочена | ✗ BatchExhausted | ✗ BatchExhausted |
+| просрочена | ✗ BatchAlreadyExpired | ✓ | ✗ BatchAlreadyExpired | → списана |
+| списана | ✗ BatchWrittenOff | ✓ | ✗ BatchWrittenOff | ✗ BatchWrittenOff |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="drugbatch-rules"></a>
+
+### 9.3. Правила
+
+Именованные условия: в проверках и вариантах команд — по названию.
+
+| Правило | В коде | Условие | Где применяется |
+| --- | --- | --- | --- |
+| <a id="rule-drugbatch-clinicteam"></a>персонал филиала | `clinicTeam` | (((**роль того, кто выполняет** = «администратор сети» **или** **тот, кто выполняет** ∈ `филиал.врачи`) **или** **тот, кто выполняет** ∈ `филиал.медсёстры`) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [кто видит по id](#read-drugbatch) |
+| <a id="rule-drugbatch-fresh"></a>срок годности не прошёл | `fresh` | `годна до` ≥ date(now) | [Вернуть в партию](#takebackdrug), [Отметить просрочку партии](#expirebatch) |
+
+<a id="drugbatch-commands"></a>
+
+### 9.4. Команды
+
+<a id="dispensedrug"></a>
+
+#### Взять из партии · `DispenseDrug`
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *visitId* (строка), *quantity* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit).
+- **Когда:** «в наличии».
+- **Отказ по статусу:** «просрочена» — [BatchAlreadyExpired](#batchalreadyexpired); «списана» — [BatchWrittenOff](#batchwrittenoff); «израсходована» — [BatchExhausted](#batchexhausted).
+- **Проверки:**
+   1. *quantity* ≤ `остаток` — иначе [NotEnoughDrug](#notenoughdrug) · [Сценарии](#evidence-drugbatch-dispensedrug-guard-notenoughdrug)
+- **Варианты** (первый подходящий):
+   1. если *quantity* = `остаток` → «израсходована»: `остаток` ← `остаток` − *quantity*; создаёт: выдача из партии в статусе «выдано» (`приём` ← *visitId*, `филиал` ← `филиал`, `препарат на складе` ← `препарат на складе`, `партия` ← `партия`, `количество` ← *quantity*, `выдано` ← now)
+   2. иначе → статус не меняется: `остаток` ← `остаток` − *quantity*; создаёт: выдача из партии в статусе «выдано» (`приём` ← *visitId*, `филиал` ← `филиал`, `препарат на складе` ← `препарат на складе`, `партия` ← `партия`, `количество` ← *quantity*, `выдано` ← now)
+- **Где это видно:**
+   - переходы: [в наличии → израсходована](#drugbatch-states "fsm-DrugBatch-edge-0")
+   - колонки: [`drug_batch.left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`drug_batch.status`](schema.md#t-drug_batch "erc-drug_batch-status")
+- **Отказы:** [Из израсходованной партии не взять](scenarios.md#sc-stock-dispense-exhausted) (BatchExhausted) · [Из просроченной партии не взять](scenarios.md#sc-stock-dispense-expired) (BatchAlreadyExpired) · [Из списанной партии не взять](scenarios.md#sc-stock-dispense-written-off) (BatchWrittenOff) · [Из партии не взять больше, чем в ней есть](scenarios.md#sc-stock-dispense-too-much) (NotEnoughDrug)
+
+<details class="check-examples op-tables" id="op-tables-drugbatch-dispensedrug"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Партия препарата
+
+<details><summary><code>drug_batch</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left")
+- [вся таблица](schema.md#t-drug_batch)
+
+</details>
+
+<details><summary><code>drug_issue</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-drug_issue "erc-drug_issue-id"), [`status`](schema.md#t-drug_issue "erc-drug_issue-status"), [`visit_id`](schema.md#t-drug_issue "erc-drug_issue-visit_id"), [`clinic_id`](schema.md#t-drug_issue "erc-drug_issue-clinic_id"), [`stock_id`](schema.md#t-drug_issue "erc-drug_issue-stock_id"), [`batch_id`](schema.md#t-drug_issue "erc-drug_issue-batch_id"), [`quantity`](schema.md#t-drug_issue "erc-drug_issue-quantity"), [`issued_at`](schema.md#t-drug_issue "erc-drug_issue-issued_at")
+- ссылается: [`batch_id`](schema.md#t-drug_issue "erc-drug_issue-batch_id") → `drug_batch`
+- [вся таблица](schema.md#t-drug_issue)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-drugbatch-dispensedrug-guard-notenoughdrug"></a><a id="evidence-drugbatch-dispensedrug-guard-0"></a>**input.quantity &lt;= self.left → NotEnoughDrug**
+  - **Условие выполнено · 12**
+    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
+    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
+    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
+    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
+    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
+    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1)
+    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
+    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
+    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
+    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
+  - **Отказ на этом условии · 1**
+    - [Из партии не взять больше, чем в ней есть](scenarios.md#sc-stock-dispense-too-much)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.quantity &lt;= self.left | 12: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Из партии не взять больше, чем в ней есть](scenarios.md#sc-stock-dispense-too-much) |
+| input.quantity == self.left | 4: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … | 10: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
+| иначе | 10: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+
+</details>
+
+<a id="takebackdrug"></a>
+
+#### Вернуть в партию · `TakeBackDrug`
+
+Препарат убрали с приёма: взятое возвращается в эту же партию.
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *quantity* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit).
+- **Когда:** «в наличии», «израсходована», «просрочена», «списана».
+- **Варианты** (первый подходящий):
+   1. если `статус` = «израсходована» **и** [срок годности не прошёл](#rule-drugbatch-fresh) → «в наличии»: `остаток` ← `остаток` + *quantity*
+   2. если `статус` = «израсходована» → «просрочена»: `остаток` ← `остаток` + *quantity*; события: [Партия просрочена](#drugbatchexpired)
+   3. если `статус` = «списана» **и** `списано` указан → статус не меняется: `списано` ← `списано` + *quantity*
+   4. иначе → статус не меняется: `остаток` ← `остаток` + *quantity*
+- **Где это видно:**
+   - переходы: [израсходована → в наличии](#drugbatch-states "fsm-DrugBatch-edge-3"), [израсходована → просрочена](#drugbatch-states "fsm-DrugBatch-edge-4")
+   - колонки: [`drug_batch.left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`drug_batch.status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`drug_batch.written_off`](schema.md#t-drug_batch "erc-drug_batch-written_off")
+- **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-drugbatch-takebackdrug"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Партия препарата
+
+<details><summary><code>drug_batch</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`written_off`](schema.md#t-drug_batch "erc-drug_batch-written_off")
+- [вся таблица](schema.md#t-drug_batch)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 8, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| self.status == 'Exhausted' && fresh | 2: [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day); [Взятое из двух партий вернулось в обе, израсходованная снова в наличии](scenarios.md#sc-stock-remove-two-batches) | 4: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove); [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); … |
+| ↳ self.status == 'Exhausted' | 3: [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day); … | 4: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove); [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); … |
+| ↳ fresh | 2: [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day); [Взятое из двух партий вернулось в обе, израсходованная снова в наличии](scenarios.md#sc-stock-remove-two-batches) | 1: [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired) |
+| self.status == 'Exhausted' | 1: [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired) | 4: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove); [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); … |
+| self.status == 'WrittenOff' && has(self.writtenOff) | 1: [Партию за время приёма списали — возвращённое тоже списано](scenarios.md#sc-stock-remove-written-off) | 3: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove); [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); … |
+| ↳ self.status == 'WrittenOff' | 1: [Партию за время приёма списали — возвращённое тоже списано](scenarios.md#sc-stock-remove-written-off) | 3: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove); [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); … |
+| ↳ has(self.writtenOff) | 1: [Партию за время приёма списали — возвращённое тоже списано](scenarios.md#sc-stock-remove-written-off) | — |
+| иначе | 3: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove); [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); … | не требуется |
+
+</details>
+
+<a id="expirebatch"></a>
+
+#### Отметить просрочку партии · `ExpireBatch`
+
+На следующий день после срока партия просрочена. Запускает таймер.
+
+- **Кто:** система (по таймеру).
+- **Когда:** «в наличии» → «просрочена».
+- **Отказ по статусу:** «просрочена» — [BatchAlreadyExpired](#batchalreadyexpired); «списана» — [BatchWrittenOff](#batchwrittenoff); «израсходована» — [BatchExhausted](#batchexhausted).
+- **Проверки:**
+   1. не [срок годности не прошёл](#rule-drugbatch-fresh) — иначе [BatchNotExpired](#batchnotexpired) · [Сценарии](#evidence-drugbatch-expirebatch-guard-batchnotexpired)
+- **События:** [Партия просрочена](#drugbatchexpired).
+- **Где это видно:**
+   - переходы: [в наличии → просрочена](#drugbatch-states "fsm-DrugBatch-edge-1")
+   - колонки: [`drug_batch.status`](schema.md#t-drug_batch "erc-drug_batch-status")
+- **Примеры:** [На следующий день после срока партия просрочена, управляющий получает уведомление](scenarios.md#sc-stock-expire)
+- **Отказы:** [В последний день срока партия ещё годна](scenarios.md#sc-stock-expire-early) (BatchNotExpired) · [Израсходованная партия просроченной не становится](scenarios.md#sc-stock-expire-exhausted) (BatchExhausted) · [Просроченную второй раз не отмечают](scenarios.md#sc-stock-expire-again) (BatchAlreadyExpired) · [Списанную просроченной не отмечают](scenarios.md#sc-stock-expire-written-off) (BatchWrittenOff)
+
+<details class="check-examples op-tables" id="op-tables-drugbatch-expirebatch"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Партия препарата
+
+<details><summary><code>drug_batch</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_batch "erc-drug_batch-status")
+- [вся таблица](schema.md#t-drug_batch)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-drugbatch-expirebatch-guard-batchnotexpired"></a><a id="evidence-drugbatch-expirebatch-guard-0"></a>**\!fresh → BatchNotExpired**
+  - **Условие выполнено · 1**
+    - [На следующий день после срока партия просрочена, управляющий получает уведомление](scenarios.md#sc-stock-expire)
+  - **Отказ на этом условии · 1**
+    - [В последний день срока партия ещё годна](scenarios.md#sc-stock-expire-early)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!fresh | 1: [На следующий день после срока партия просрочена, управляющий получает уведомление](scenarios.md#sc-stock-expire) | 1: [В последний день срока партия ещё годна](scenarios.md#sc-stock-expire-early) |
+| ↳ fresh | 1: [В последний день срока партия ещё годна](scenarios.md#sc-stock-expire-early) | 1: [На следующий день после срока партия просрочена, управляющий получает уведомление](scenarios.md#sc-stock-expire) |
+
+</details>
+
+<a id="writeoffbatch"></a>
+
+#### Списать партию · `WriteOffBatch`
+
+Списать негодную партию целиком: просроченную или испорченную.
+
+- **Кто:** управляющий филиалом.
+- **Параметры:**
+   - *причина* (строка; без пробелов по краям): не пусто — иначе [WriteOffReasonEmpty](#writeoffreasonempty)
+- **Когда:** «в наличии», «просрочена» → «списана».
+- **До конца команды не меняются:** «препарат на складе» — кто меняет эту запись, ждёт.
+- **Отказ по статусу:** «списана» — [BatchWrittenOff](#batchwrittenoff); «израсходована» — [BatchExhausted](#batchexhausted).
+- **Проверки:**
+   1. **тот, кто выполняет** ∈ `препарат на складе.clinic`.`managerIds` — иначе [NotClinicManager](#notclinicmanager) · [Сценарии](#evidence-drugbatch-writeoffbatch-guard-notclinicmanager)
+- **Меняет:** `списано` ← `остаток`; `остаток` ← 0,00; `причина списания` ← *причина*.
+- **Где это видно:**
+   - переходы: [в наличии → списана](#drugbatch-states "fsm-DrugBatch-edge-2"), [просрочена → списана](#drugbatch-states "fsm-DrugBatch-edge-5")
+   - колонки: [`drug_batch.written_off`](schema.md#t-drug_batch "erc-drug_batch-written_off"), [`drug_batch.left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`drug_batch.write_off_reason`](schema.md#t-drug_batch "erc-drug_batch-write_off_reason"), [`drug_batch.status`](schema.md#t-drug_batch "erc-drug_batch-status")
+- **Примеры:** [Управляющий списывает испорченную партию с причиной](scenarios.md#sc-stock-write-off-in-stock) · [Управляющий списывает просроченную партию](scenarios.md#sc-stock-write-off-expired)
+- **Отказы:** [Без причины партию не списать](scenarios.md#sc-stock-write-off-no-reason) (WriteOffReasonEmpty) · [Управляющий другого филиала партию не списывает](scenarios.md#sc-stock-write-off-stranger) (NotClinicManager) · [В израсходованной партии списывать нечего](scenarios.md#sc-stock-write-off-exhausted) (BatchExhausted) · [Списанную партию второй раз не списать](scenarios.md#sc-stock-write-off-again) (BatchWrittenOff) · [Врач партию не списывает](scenarios.md#sc-stock-write-off-vet) (ActorNotAllowed)
+
+<details class="check-examples op-tables" id="op-tables-drugbatch-writeoffbatch"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Партия препарата → Препарат на складе (`stock`, разделяемо)
+
+<details><summary><code>drug_batch</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`written_off`](schema.md#t-drug_batch "erc-drug_batch-written_off"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`write_off_reason`](schema.md#t-drug_batch "erc-drug_batch-write_off_reason")
+- ссылается: [`stock_id`](schema.md#t-drug_batch "erc-drug_batch-stock_id") → `drug_stock`
+- [вся таблица](schema.md#t-drug_batch)
+
+</details>
+
+<details><summary><code>drug_stock</code> — запирает разделяемо</summary>
+
+- [вся таблица](schema.md#t-drug_stock)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-drugbatch-writeoffbatch-guard-reason-writeoffreasonempty"></a><a id="evidence-drugbatch-writeoffbatch-guard-0"></a>**reason · nonEmpty → WriteOffReasonEmpty**
+  - **Условие выполнено · 3**
+    - [Управляющий списывает просроченную партию](scenarios.md#sc-stock-write-off-expired)
+    - [Управляющий списывает испорченную партию с причиной](scenarios.md#sc-stock-write-off-in-stock)
+    - [Управляющий другого филиала партию не списывает](scenarios.md#sc-stock-write-off-stranger)
+  - **Отказ на этом условии · 1**
+    - [Без причины партию не списать](scenarios.md#sc-stock-write-off-no-reason)
+- <a id="evidence-drugbatch-writeoffbatch-guard-notclinicmanager"></a><a id="evidence-drugbatch-writeoffbatch-guard-1"></a>**actor.id in stock.clinic.managerIds → NotClinicManager**
+  - **Условие выполнено · 2**
+    - [Управляющий списывает просроченную партию](scenarios.md#sc-stock-write-off-expired)
+    - [Управляющий списывает испорченную партию с причиной](scenarios.md#sc-stock-write-off-in-stock)
+  - **Отказ на этом условии · 1**
+    - [Управляющий другого филиала партию не списывает](scenarios.md#sc-stock-write-off-stranger)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 3: [Управляющий списывает просроченную партию](scenarios.md#sc-stock-write-off-expired); [Управляющий списывает испорченную партию с причиной](scenarios.md#sc-stock-write-off-in-stock); … | 1: [Без причины партию не списать](scenarios.md#sc-stock-write-off-no-reason) |
+| actor.id in stock.clinic.managerIds | 2: [Управляющий списывает просроченную партию](scenarios.md#sc-stock-write-off-expired); [Управляющий списывает испорченную партию с причиной](scenarios.md#sc-stock-write-off-in-stock) | 1: [Управляющий другого филиала партию не списывает](scenarios.md#sc-stock-write-off-stranger) |
+
+</details>
+
+<a id="drugbatch-views"></a>
+
+### 9.5. Представления
+
+Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
+
+<a id="drugsexpiringsoon"></a>
+
+#### Скоро истекает срок · `DrugsExpiringSoon`
+
+Партии, срок которых истекает в ближайшие 30 дней.
+
+- **Кто:** управляющий филиалом.
+- **Параметры:** *clinicId* (ссылка: филиал).
+- **Показывает:** партия препарата, где `филиал` = *clinicId* **и** `статус` = «в наличии» **и** `годна до` ≥ date(now) **и** `годна до` ≤ date(now) + 30 дн. **и** **тот, кто выполняет** ∈ `филиал.управляющие`.
+- **Порядок:** `годна до`, `партия`.
+- **Примеры:** [Управляющий видит партии, срок которых истекает за 30 дней](scenarios.md#sc-stock-expiring) · [Управляющий другого филиала этих партий не видит](scenarios.md#sc-stock-expiring-stranger)
+
+<a id="expiredbatches"></a>
+
+#### Списать · `ExpiredBatches`
+
+Просроченные и ещё не списанные партии.
+
+- **Кто:** управляющий филиалом.
+- **Параметры:** *clinicId* (ссылка: филиал).
+- **Показывает:** партия препарата, где `филиал` = *clinicId* **и** `статус` = «просрочена» **и** **тот, кто выполняет** ∈ `филиал.управляющие`.
+- **Порядок:** `годна до`, `партия`.
+- **Примеры:** [Управляющий видит просроченные партии, которые пора списать](scenarios.md#sc-stock-to-write-off) · [Управляющему другого филиала просроченные партии не показываются](scenarios.md#sc-stock-to-write-off-stranger)
+
+<a id="drugbatchestoexpire"></a>
+
+#### Прошёл срок годности · `DrugBatchesToExpire`
+
+- **Кто:** система (только изнутри, не по HTTP).
+- **Показывает:** партия препарата, где `статус` = «в наличии» **и** `годна до` < date(now).
+- **Порядок:** `годна до`, `партия`.
+- **Примеры:** [Проход берёт только партии в наличии, срок которых прошёл](scenarios.md#sc-stock-to-expire)
+
+<a id="drugbatch-invariants"></a>
+
+### 9.6. Инварианты
+
+| Всегда верно | В коде |
+| --- | --- |
+| `остаток` ≥ 0,00 **и** `остаток` ≤ `принято` | `batch-left` |
+| `статус` ≠ «в наличии» **или** `остаток` > 0,00 | `batch-exhausted` |
+| не (`статус` ∈ {«израсходована», «списана»}) **или** `остаток` = 0,00 | `batch-empty` |
+| (`статус` = «списана») ⇔ (`причина списания` указан **и** `списано` указан) | `batch-written-off` |
+
+<a id="drugbatch-fields"></a>
+
+### 9.7. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| партия | `id` | строка |  |
+| препарат на складе | `stockId` | ссылка: препарат на складе |  |
+| филиал | `clinicId` | ссылка: филиал |  |
+| препарат | `drugCode` | ссылка: препарат |  |
+| номер партии | `number` | строка |  |
+| годна до | `expiresOn` | дата |  |
+| принято | `received` | число, 2 знака после запятой; хранится целым × 100, единица drugUnit |  |
+| остаток | `left` | число, 2 знака после запятой; хранится целым × 100, единица drugUnit |  |
+| принята | `receivedAt` | момент (дата и время) |  |
+| списано | `writtenOff` | число, 2 знака после запятой; хранится целым × 100, единица drugUnit, необязательное |  |
+| причина списания | `writeOffReason` | строка, необязательное |  |
+
+[↑ к содержанию](#содержание)
+
+<a id="drugstock"></a>
+
+## 10. Препарат на складе · `DrugStock`
+
+Препарат на складе филиала. Появляется с первой партией; остаток — в партиях. Выдачи одного препарата в филиале идут по очереди через эту запись, поэтому последнюю ампулу получает только один.
+
+**Хранение** — [`drug_stock`](schema.md#t-drug_stock)
+
+Статус — `статус`: начальный «ведётся».
+
+<a id="read-drugstock"></a>
+
+**Кто видит по id:** администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: [персонал филиала](#rule-drugstock-clinicteam). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Врач филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-vet) · [Медсестра филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-nurse) · [Регистратура филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-receptionist) · [Управляющий филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-manager) · [Администратор сети видит препарат на складе](scenarios.md#sc-stock-read-stock-card-admin) · [Врач другого филиала не видит препарат на складе](scenarios.md#sc-stock-read-stock-card-stranger) (NotFound)
+
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-drugstock-readguard"></a><a id="evidence-drugstock-readguard-0"></a>**clinicTeam → NotFound**
+  - **Условие выполнено · 5**
+    - [Администратор сети видит препарат на складе](scenarios.md#sc-stock-read-stock-card-admin)
+    - [Управляющий филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-manager)
+    - [Медсестра филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-nurse)
+    - [Регистратура филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-receptionist)
+    - [Врач филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-vet)
+  - **Отказ на этом условии · 1**
+    - [Врач другого филиала не видит препарат на складе](scenarios.md#sc-stock-read-stock-card-stranger)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicTeam | 5: [Администратор сети видит препарат на складе](scenarios.md#sc-stock-read-stock-card-admin); [Управляющий филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-manager); … | 1: [Врач другого филиала не видит препарат на складе](scenarios.md#sc-stock-read-stock-card-stranger) |
+| ↳ actor.role == 'Admin' | 1: [Администратор сети видит препарат на складе](scenarios.md#sc-stock-read-stock-card-admin) | 5: [Управляющий филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-manager); [Медсестра филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-nurse); … |
+| ↳ actor.id in clinic.vetIds | 1: [Врач филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-vet) | 4: [Управляющий филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-manager); [Медсестра филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-nurse); … |
+| ↳ actor.id in clinic.nurseIds | 1: [Медсестра филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-nurse) | 3: [Управляющий филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-manager); [Регистратура филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-receptionist); … |
+| ↳ actor.id in clinic.receptionistIds | 1: [Регистратура филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-receptionist) | 2: [Управляющий филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-manager); [Врач другого филиала не видит препарат на складе](scenarios.md#sc-stock-read-stock-card-stranger) |
+| ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала видит препарат на складе](scenarios.md#sc-stock-read-stock-card-manager) | 1: [Врач другого филиала не видит препарат на складе](scenarios.md#sc-stock-read-stock-card-stranger) |
+
+</details>
+
+**Записи не удаляются** (@noDelete): удаление запрещено и в базе.
+
+**Не повторяется:** `филиал` + `препарат`; иначе — [DrugStockExists](#drugstockexists).
+
+**Связанные (только чтение):** `batches` — партия препарата, у которых `препарат на складе` = id.
+
+<a id="drugstock-states"></a>
+
+### 10.1. Статусы
+
+**Создание:** [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат) → «ведётся» — если не хотя бы для одного из `drugStocks`: `препарат` = *препарат*. Объявленный начальный статус (`@initial`) — «ведётся».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status DrugStock
+  state "ведётся" as Open
+  [*] --> Open: Филиал: Принять партию
+```
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат) | не хотя бы для одного из `drugStocks`: `препарат` = *препарат* | ведётся | сценариев: 2 · [примеры](#transition-drugstock-create-clinic-receivedrug-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-drugstock-create-clinic-receivedrug-else"></a><a id="transition-drugstock-create-0"></a>Создание → [Филиал: Принять партию](#receivedrug) → «ведётся»: [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first): управляющий филиалом; [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day): управляющий филиалом
+
+</details>
+
+<a id="drugstock-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «ведётся»; [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат — если достижим его исходный статус).
+- От создания достижимы все статусы: «ведётся».
+- Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
+- Условия зависят от данных и разобраны не полностью у [Выдать со склада](#takedrug), [Филиал: Принять партию](#receivedrug): их ветки остаются в графе, переход возможен, но не доказан.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="drugstock-matrix"></a>
+
+### 10.2. Что можно в каждом статусе
+
+| Статус | [Выдать со склада](#takedrug) |
+| --- | --- |
+| ведётся | ✓ |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="drugstock-rules"></a>
+
+### 10.3. Правила
+
+Именованные условия: в проверках и вариантах команд — по названию.
+
+| Правило | В коде | Условие | Где применяется |
+| --- | --- | --- | --- |
+| <a id="rule-drugstock-clinicteam"></a>персонал филиала | `clinicTeam` | (((**роль того, кто выполняет** = «администратор сети» **или** **тот, кто выполняет** ∈ `филиал.врачи`) **или** **тот, кто выполняет** ∈ `филиал.медсёстры`) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Остатки филиала](#drugsleft), [кто видит по id](#read-drugstock) |
+
+<a id="drugstock-commands"></a>
+
+### 10.4. Команды
+
+<a id="takedrug"></a>
+
+#### Выдать со склада · `TakeDrug`
+
+Выдать препарат на приём: из партии, которая истекает раньше; не хватило — из следующей. Просроченную не выдают, даже если её ещё не отметили просроченной. Не хватает всего остатка — отказ, и ни одна партия не меняется.
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *visitId* (строка), *quantity* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit).
+- **Когда:** «ведётся» — статус не меняется.
+- **Проверки:**
+   1. сумма *b*.`остаток` по *b* из (*b* из `batches`, где *b*.`статус` = «в наличии» **и** *b*.`годна до` ≥ date(now)) ≥ *quantity* — иначе [NotEnoughDrug](#notenoughdrug) · [Сценарии](#evidence-drugstock-takedrug-guard-notenoughdrug)
+- **Меняет:** для каждого из `batches`, где `партия препарата.статус` = «в наличии» **и** `партия препарата.годна до` ≥ date(now) **и** сумма *b*.`остаток` по *b* из (*b* из `batches`, где *b*.`статус` = «в наличии» **и** *b*.`годна до` ≥ date(now) **и** (*b*.`годна до` < `партия препарата.годна до` **или** (*b*.`годна до` = `партия препарата.годна до` **и** *b*.`номер партии` < `партия препарата.номер партии`))) < *quantity*: [Взять из партии](#dispensedrug).
+- **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-drugstock-takedrug"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Препарат на складе → Партия препарата (`batches`, каждая из списка)
+
+<details><summary><code>drug_stock</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_stock "erc-drug_stock-status")
+- [вся таблица](schema.md#t-drug_stock)
+
+</details>
+
+<details><summary><code>drug_batch</code> — запирает, пишет, читает без блокировки</summary>
+
+- пишет: [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left")
+- читает без блокировки: [`stock_id`](schema.md#t-drug_batch "erc-drug_batch-stock_id"), [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`expires_on`](schema.md#t-drug_batch "erc-drug_batch-expires_on"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`number`](schema.md#t-drug_batch "erc-drug_batch-number")
+- ссылается: [`stock_id`](schema.md#t-drug_batch "erc-drug_batch-stock_id") → `drug_stock`
+- [вся таблица](schema.md#t-drug_batch)
+
+</details>
+
+<details><summary><code>drug_issue</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-drug_issue "erc-drug_issue-id"), [`status`](schema.md#t-drug_issue "erc-drug_issue-status"), [`visit_id`](schema.md#t-drug_issue "erc-drug_issue-visit_id"), [`clinic_id`](schema.md#t-drug_issue "erc-drug_issue-clinic_id"), [`stock_id`](schema.md#t-drug_issue "erc-drug_issue-stock_id"), [`batch_id`](schema.md#t-drug_issue "erc-drug_issue-batch_id"), [`quantity`](schema.md#t-drug_issue "erc-drug_issue-quantity"), [`issued_at`](schema.md#t-drug_issue "erc-drug_issue-issued_at")
+- ссылается: [`stock_id`](schema.md#t-drug_issue "erc-drug_issue-stock_id") → `drug_stock`, [`batch_id`](schema.md#t-drug_issue "erc-drug_issue-batch_id") → `drug_batch`
+- [вся таблица](schema.md#t-drug_issue)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-drugstock-takedrug-guard-notenoughdrug"></a><a id="evidence-drugstock-takedrug-guard-0"></a>**sum(batches.filter(b, b.status == 'InStock' && b.expiresOn &gt;= date(now)).map(b, b.left)) &gt;= input.quantity → NotEnoughDrug**
+  В одном сценарии проверка могла выполниться несколько раз с разными результатами.
+  - **Условие выполнено · 12**
+    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
+    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
+    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
+    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
+    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
+    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1)
+    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
+    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
+    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
+    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
+  - **Отказ на этом условии · 3**
+    - [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
+    - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| sum(batches.filter(b, b.status == 'InStock' && b.expiresOn &gt;= date(now)).map(b, b.left)) &gt;= input.quantity | 12: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 3: [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count); [Последнюю ампулу получает первый приём, второму — отказ, шаг 2](scenarios.md#sc-stock-give-last-ampoule.2); … |
+
+</details>
+
+<a id="drugstock-views"></a>
+
+### 10.5. Представления
+
+Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
+
+<a id="drugsleft"></a>
+
+#### Остатки филиала · `DrugsLeft`
+
+Остатки филиала по препаратам — персоналу этого филиала.
+
+- **Кто:** администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети.
+- **Параметры:** *clinicId* (ссылка: филиал).
+- **Показывает:** по одному на каждый «Препарат на складе», где `филиал` = *clinicId* **и** [персонал филиала](#rule-drugstock-clinicteam).
+- **Состав** (Остаток препарата):
+   - препарат на складе `stockId` ← `препарат на складе`
+   - препарат `title` ← `препарат.название`
+   - единица `unit` ← `препарат.единица`
+   - остаток `left` ← сумма *b*.`остаток` по *b* из (*b* из `batches`, где *b*.`статус` = «в наличии» **и** *b*.`годна до` ≥ date(now))
+   - цена за единицу, коп. `price` ← `препарат.цена за единицу, коп.`
+   - ближайший срок `expiresOn` ← если хотя бы для одного *b* из `batches`: *b*.`статус` = «в наличии» **и** *b*.`годна до` ≥ date(now), то (*b* из `batches`, где *b*.`статус` = «в наличии» **и** *b*.`годна до` ≥ date(now) **и** не хотя бы для одного *c* из `batches`: *c*.`статус` = «в наличии» **и** *c*.`годна до` ≥ date(now) **и** *c*.`годна до` < *b*.`годна до`)[0].`expiresOn`, иначе нет значения
+- **Порядок:** `препарат`, `препарат на складе`.
+- **Примеры:** [Остаток — только годные партии, с ближайшим сроком](scenarios.md#sc-stock-left) · [Персонал другого филиала остатков не видит](scenarios.md#sc-stock-left-stranger) · [Врач филиала видит остатки](scenarios.md#sc-stock-left-vet) · [Регистратура филиала видит остатки](scenarios.md#sc-stock-left-receptionist) · [Управляющий филиала видит остатки](scenarios.md#sc-stock-left-manager) · [Администратор сети видит остатки](scenarios.md#sc-stock-left-admin)
+
+<a id="drugstock-fields"></a>
+
+### 10.6. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| препарат на складе | `id` | строка | Код филиала и код препарата: msk_center:meloxicam. |
+| филиал | `clinicId` | ссылка: филиал |  |
+| препарат | `drugCode` | ссылка: препарат |  |
+
+[↑ к содержанию](#содержание)
+
+<a id="drugissue"></a>
+
+## 11. Выдача из партии · `DrugIssue`
+
+Сколько взято из одной партии на одном приёме: по этим записям препарат возвращают в те же партии.
+
+**Хранение** — [`drug_issue`](schema.md#t-drug_issue)
+
+Статус — `статус`: начальный «выдано», конечные «возвращено».
+
+<a id="read-drugissue"></a>
+
+**Кто видит по id:** администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: [персонал филиала](#rule-drugissue-clinicteam). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Врач филиала видит выдачу](scenarios.md#sc-stock-read-issue-vet) · [Медсестра филиала видит выдачу](scenarios.md#sc-stock-read-issue-nurse) · [Регистратура филиала видит выдачу](scenarios.md#sc-stock-read-issue-receptionist) · [Управляющий филиала видит выдачу](scenarios.md#sc-stock-read-issue-manager) · [Администратор сети видит выдачу](scenarios.md#sc-stock-read-issue-admin) · [Врач другого филиала не видит выдачу](scenarios.md#sc-stock-read-issue-stranger) (NotFound)
+
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-drugissue-readguard"></a><a id="evidence-drugissue-readguard-0"></a>**clinicTeam → NotFound**
+  - **Условие выполнено · 5**
+    - [Администратор сети видит выдачу](scenarios.md#sc-stock-read-issue-admin)
+    - [Управляющий филиала видит выдачу](scenarios.md#sc-stock-read-issue-manager)
+    - [Медсестра филиала видит выдачу](scenarios.md#sc-stock-read-issue-nurse)
+    - [Регистратура филиала видит выдачу](scenarios.md#sc-stock-read-issue-receptionist)
+    - [Врач филиала видит выдачу](scenarios.md#sc-stock-read-issue-vet)
+  - **Отказ на этом условии · 1**
+    - [Врач другого филиала не видит выдачу](scenarios.md#sc-stock-read-issue-stranger)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 7</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicTeam | 5: [Администратор сети видит выдачу](scenarios.md#sc-stock-read-issue-admin); [Управляющий филиала видит выдачу](scenarios.md#sc-stock-read-issue-manager); … | 1: [Врач другого филиала не видит выдачу](scenarios.md#sc-stock-read-issue-stranger) |
+| ↳ actor.role == 'Admin' | 1: [Администратор сети видит выдачу](scenarios.md#sc-stock-read-issue-admin) | 5: [Управляющий филиала видит выдачу](scenarios.md#sc-stock-read-issue-manager); [Медсестра филиала видит выдачу](scenarios.md#sc-stock-read-issue-nurse); … |
+| ↳ actor.id in clinic.vetIds | 1: [Врач филиала видит выдачу](scenarios.md#sc-stock-read-issue-vet) | 4: [Управляющий филиала видит выдачу](scenarios.md#sc-stock-read-issue-manager); [Медсестра филиала видит выдачу](scenarios.md#sc-stock-read-issue-nurse); … |
+| ↳ actor.id in clinic.nurseIds | 1: [Медсестра филиала видит выдачу](scenarios.md#sc-stock-read-issue-nurse) | 3: [Управляющий филиала видит выдачу](scenarios.md#sc-stock-read-issue-manager); [Регистратура филиала видит выдачу](scenarios.md#sc-stock-read-issue-receptionist); … |
+| ↳ actor.id in clinic.receptionistIds | 1: [Регистратура филиала видит выдачу](scenarios.md#sc-stock-read-issue-receptionist) | 2: [Управляющий филиала видит выдачу](scenarios.md#sc-stock-read-issue-manager); [Врач другого филиала не видит выдачу](scenarios.md#sc-stock-read-issue-stranger) |
+| ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала видит выдачу](scenarios.md#sc-stock-read-issue-manager) | 1: [Врач другого филиала не видит выдачу](scenarios.md#sc-stock-read-issue-stranger) |
+| self.quantity &gt; 0 | 17: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+
+</details>
+
+**Записи не удаляются** (@noDelete): удаление запрещено и в базе.
+
+<a id="drugissue-states"></a>
+
+### 11.1. Статусы
+
+**Создание:** [Партия препарата: Взять из партии](#dispensedrug) (создаёт другой агрегат) → «выдано» — если *quantity* = `остаток`; [Партия препарата: Взять из партии](#dispensedrug) (создаёт другой агрегат) → «выдано» — если иначе. Объявленный начальный статус (`@initial`) — «выдано».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status DrugIssue
+  state "выдано" as Issued
+  state "возвращено" as Returned
+  [*] --> Issued: Партия препарата: Взять из партии
+  Issued --> Returned: Вернуть выдачу
+  Returned --> [*]
+```
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [Партия препарата: Взять из партии](#dispensedrug) (создаёт другой агрегат) (ветка 1) | *quantity* = `остаток` | выдано | сценариев: 4 · [примеры](#transition-drugissue-create-drugbatch-dispensedrug-exhausted) |
+| [Партия препарата: Взять из партии](#dispensedrug) (создаёт другой агрегат) (ветка 2) | иначе | выдано | сценариев: 10 · [примеры](#transition-drugissue-create-drugbatch-dispensedrug-rest) |
+
+**Переходы**
+
+| Из статуса | Действие | Условие ветки | В статус | Подтверждено |
+| --- | --- | --- | --- | --- |
+| выдано | [Вернуть выдачу](#returndrug) | — | возвращено | сценариев: 5 · [примеры](#transition-drugissue-issued-returndrug-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-drugissue-create-drugbatch-dispensedrug-exhausted"></a><a id="transition-drugissue-create-0"></a>Создание → [Партия препарата: Взять из партии](#dispensedrug) (ветка 1) → «выдано»: [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches): вложенный вызов (инициатор — врач); [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches): вложенный вызов (инициатор — врач); [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all): вложенный вызов (инициатор — врач); [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule): [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) — вложенный вызов (инициатор — врач)
+- <a id="transition-drugissue-create-drugbatch-dispensedrug-rest"></a><a id="transition-drugissue-create-1"></a>Создание → [Партия препарата: Взять из партии](#dispensedrug) (ветка 2) → «выдано»: [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give): вложенный вызов (инициатор — медсестра); [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest): вложенный вызов (инициатор — врач); [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old): вложенный вызов (инициатор — врач); [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day): вложенный вызов (инициатор — врач); [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches): вложенный вызов (инициатор — врач); [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches): вложенный вызов (инициатор — врач); [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up): вложенный вызов (инициатор — врач); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half): вложенный вызов (инициатор — врач); [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down): вложенный вызов (инициатор — врач); [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least): вложенный вызов (инициатор — врач)
+- <a id="transition-drugissue-issued-returndrug-else"></a><a id="transition-drugissue-0"></a>«выдано» → [Вернуть выдачу](#returndrug) → «возвращено»: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove): вложенный вызов (инициатор — медсестра); [Взятое из двух партий вернулось в обе, израсходованная снова в наличии](scenarios.md#sc-stock-remove-two-batches): вложенный вызов (инициатор — врач); [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired): вложенный вызов (инициатор — врач); [Партию за время приёма списали — возвращённое тоже списано](scenarios.md#sc-stock-remove-written-off): вложенный вызов (инициатор — врач); [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day): вложенный вызов (инициатор — врач)
+
+</details>
+
+<a id="drugissue-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «выдано»; [Партия препарата: Взять из партии](#dispensedrug) (создаёт другой агрегат — если достижим его исходный статус).
+- От создания достижимы все статусы: «выдано», «возвращено».
+- Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="drugissue-matrix"></a>
+
+### 11.2. Что можно в каждом статусе
+
+| Статус | [Вернуть выдачу](#returndrug) |
+| --- | --- |
+| выдано | → возвращено |
+| возвращено | ✗ DrugAlreadyReturned (конечный) |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="drugissue-rules"></a>
+
+### 11.3. Правила
+
+Именованные условия: в проверках и вариантах команд — по названию.
+
+| Правило | В коде | Условие | Где применяется |
+| --- | --- | --- | --- |
+| <a id="rule-drugissue-clinicteam"></a>персонал филиала | `clinicTeam` | (((**роль того, кто выполняет** = «администратор сети» **или** **тот, кто выполняет** ∈ `филиал.врачи`) **или** **тот, кто выполняет** ∈ `филиал.медсёстры`) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [кто видит по id](#read-drugissue) |
+
+<a id="drugissue-commands"></a>
+
+### 11.4. Команды
+
+<a id="returndrug"></a>
+
+#### Вернуть выдачу · `ReturnDrug`
+
+- **Кто:** система (только из других команд).
+- **Когда:** «выдано» → «возвращено».
+- **Отказ по статусу:** «возвращено» — [DrugAlreadyReturned](#drugalreadyreturned) (конечные).
+- **Меняет:** вызывает: [Вернуть в партию](#takebackdrug).
+- **Где это видно:**
+   - переходы: [выдано → возвращено](#drugissue-states "fsm-DrugIssue-edge-0")
+   - колонки: [`drug_issue.status`](schema.md#t-drug_issue "erc-drug_issue-status")
+- **Отказы:** [Возвращённое второй раз не вернуть](scenarios.md#sc-stock-return-again) (DrugAlreadyReturned)
+
+<details class="check-examples op-tables" id="op-tables-drugissue-returndrug"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Выдача из партии → Партия препарата (`batch`)
+
+<details><summary><code>drug_issue</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_issue "erc-drug_issue-status")
+- ссылается: [`batch_id`](schema.md#t-drug_issue "erc-drug_issue-batch_id") → `drug_batch`
+- [вся таблица](schema.md#t-drug_issue)
+
+</details>
+
+<details><summary><code>drug_batch</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`written_off`](schema.md#t-drug_batch "erc-drug_batch-written_off")
+- [вся таблица](schema.md#t-drug_batch)
+
+</details>
+
+</details>
+
+<a id="drugissue-invariants"></a>
+
+### 11.5. Инварианты
+
+| Всегда верно | В коде |
+| --- | --- |
+| `количество` > 0,00 | `issue-positive` |
+
+<a id="drugissue-fields"></a>
+
+### 11.6. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| выдача | `id` | строка |  |
+| приём | `visitId` | ссылка: приём |  |
+| филиал | `clinicId` | ссылка: филиал |  |
+| препарат на складе | `stockId` | ссылка: препарат на складе |  |
+| партия | `batchId` | ссылка: партия препарата |  |
+| количество | `quantity` | число, 2 знака после запятой; хранится целым × 100, единица drugUnit |  |
+| выдано | `issuedAt` | момент (дата и время) |  |
+
+[↑ к содержанию](#содержание)
+
 <a id="visit"></a>
 
-## 8. Приём · `Visit`
+## 12. Приём · `Visit`
 
 Приём пришедшего питомца: осмотр, диагноз, назначения, оказанные услуги и прививки. Начинает его врач филиала из записи; завершает — тоже врач филиала, после осмотра: запись на приём тогда завершается.
 
-**Хранение** — [`visit`](schema.md#t-visit) · [`visit_prescriptions`](schema.md#t-visit_prescriptions) (назначения) · [`visit_service_codes`](schema.md#t-visit_service_codes) (услуги) · [`visit_vaccine_codes`](schema.md#t-visit_vaccine_codes) (прививки) · [`visit_files`](schema.md#t-visit_files) (файлы)
+**Хранение** — [`visit`](schema.md#t-visit) · [`visit_prescriptions`](schema.md#t-visit_prescriptions) (назначения) · [`visit_service_codes`](schema.md#t-visit_service_codes) (услуги) · [`visit_drugs`](schema.md#t-visit_drugs) (препараты) · [`visit_vaccine_codes`](schema.md#t-visit_vaccine_codes) (прививки) · [`visit_files`](schema.md#t-visit_files) (файлы)
 
 Статус — `статус`: начальный «идёт», конечные «завершён».
 
@@ -3011,18 +4248,20 @@ stateDiagram-v2
 | ↳ ↳ ↳ actor.id in clinic.nurseIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
 | ↳ ↳ actor.id in clinic.receptionistIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
 | ↳ ↳ actor.id in clinic.managerIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
-| self.status == 'Completed') == has(self.completedAt) | 36: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); … | не требуется |
-| self.status \!= 'Completed' \|\| has(self.examination) | 36: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); … | не требуется |
-| ↳ self.status \!= 'Completed' | 31: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Управляющий филиала отменяет направление](scenarios.md#sc-lab-cancel-manager); … | 5: [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); [Отказ после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-rejected-invoiced); … |
-| ↳ has(self.examination) | 5: [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); [Отказ после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-rejected-invoiced); … | не требуется |
+| self.status == 'Completed') == has(self.completedAt) | 55: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); … | не требуется |
+| self.status \!= 'Completed' \|\| has(self.examination) | 55: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); … | не требуется |
+| ↳ self.status \!= 'Completed' | 48: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Управляющий филиала отменяет направление](scenarios.md#sc-lab-cancel-manager); … | 7: [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); [Отказ после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-rejected-invoiced); … |
+| ↳ has(self.examination) | 7: [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); [Отказ после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-rejected-invoiced); … | не требуется |
 
 </details>
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
+**Связанные (только чтение):** `drugIssues` — выдача из партии, у которых `приём` = id.
+
 <a id="visit-states"></a>
 
-### 8.1. Статусы
+### 12.1. Статусы
 
 **Создание:** [Запись на приём: Начать приём](#startvisit) (создаёт другой агрегат) → «идёт». Объявленный начальный статус (`@initial`) — «идёт».
 
@@ -3032,7 +4271,7 @@ stateDiagram-v2
   state "идёт" as InProgress
   state "завершён" as Completed
   [*] --> InProgress: Запись на приём: Начать приём
-  InProgress --> InProgress: Направить на анализ, Сделать прививку
+  InProgress --> InProgress: Дать препарат, Убрать препарат, Направить на анализ, Сделать прививку
   InProgress --> Completed: Завершить приём
   Completed --> [*]
 ```
@@ -3051,16 +4290,20 @@ stateDiagram-v2
 
 | Из статуса | Действие | Условие ветки | В статус | Подтверждено |
 | --- | --- | --- | --- | --- |
+| идёт | [Дать препарат](#givedrug) | — | идёт (тот же) | сценариев: 12 · [примеры](#transition-visit-inprogress-givedrug-else) |
+| идёт | [Убрать препарат](#removedrug) | — | идёт (тот же) | сценариев: 5 · [примеры](#transition-visit-inprogress-removedrug-else) |
 | идёт | [Направить на анализ](#orderlabtest) | — | идёт (тот же) | сценариев: 3 · [примеры](#transition-visit-inprogress-orderlabtest-else) |
 | идёт | [Сделать прививку](#vaccinate) | — | идёт (тот же) | сценариев: 3 · [примеры](#transition-visit-inprogress-vaccinate-else) |
-| идёт | [Завершить приём](#complete) | — | завершён | сценариев: 2 · [примеры](#transition-visit-inprogress-complete-else) |
+| идёт | [Завершить приём](#complete) | — | завершён | сценариев: 4 · [примеры](#transition-visit-inprogress-complete-else) |
 
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
 - <a id="transition-visit-create-appointment-startvisit-else"></a><a id="transition-visit-create-0"></a>Создание → [Запись на приём: Начать приём](#startvisit) → «идёт»: [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start): врач
-- <a id="transition-visit-inprogress-orderlabtest-else"></a><a id="transition-visit-0"></a>«идёт» → [Направить на анализ](#orderlabtest) → «идёт (тот же)»: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order): врач; [Направил другой врач филиала — отвечает врач приёма](scenarios.md#sc-lab-order-colleague): врач; [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again): врач
-- <a id="transition-visit-inprogress-vaccinate-else"></a><a id="transition-visit-1"></a>«идёт» → [Сделать прививку](#vaccinate) → «идёт (тот же)»: [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate): врач; [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval): медсестра; [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active): врач
-- <a id="transition-visit-inprogress-complete-else"></a><a id="transition-visit-2"></a>«идёт» → [Завершить приём](#complete) → «завершён»: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): врач; [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services): врач
+- <a id="transition-visit-inprogress-givedrug-else"></a><a id="transition-visit-0"></a>«идёт» → [Дать препарат](#givedrug) → «идёт (тот же)»: [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give): медсестра; [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest): врач; [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old): врач; [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day): врач; [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches): врач; [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches): врач; [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all): врач; [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule): [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) — врач; [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up): врач; [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half): врач; [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down): врач; [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least): врач
+- <a id="transition-visit-inprogress-removedrug-else"></a><a id="transition-visit-1"></a>«идёт» → [Убрать препарат](#removedrug) → «идёт (тот же)»: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove): медсестра; [Взятое из двух партий вернулось в обе, израсходованная снова в наличии](scenarios.md#sc-stock-remove-two-batches): врач; [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired): врач; [Партию за время приёма списали — возвращённое тоже списано](scenarios.md#sc-stock-remove-written-off): врач; [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day): врач
+- <a id="transition-visit-inprogress-orderlabtest-else"></a><a id="transition-visit-2"></a>«идёт» → [Направить на анализ](#orderlabtest) → «идёт (тот же)»: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order): врач; [Направил другой врач филиала — отвечает врач приёма](scenarios.md#sc-lab-order-colleague): врач; [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again): врач
+- <a id="transition-visit-inprogress-vaccinate-else"></a><a id="transition-visit-3"></a>«идёт» → [Сделать прививку](#vaccinate) → «идёт (тот же)»: [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate): врач; [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval): медсестра; [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active): врач
+- <a id="transition-visit-inprogress-complete-else"></a><a id="transition-visit-4"></a>«идёт» → [Завершить приём](#complete) → «завершён»: [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both): врач; [Услуг не было — счёт только за препарат](scenarios.md#sc-stock-invoice-drug-only): врач; [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): врач; [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services): врач
 
 </details>
 
@@ -3069,36 +4312,36 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «идёт»; [Запись на приём: Начать приём](#startvisit) (создаёт другой агрегат — если достижим его исходный статус).
 - От создания достижимы все статусы: «идёт», «завершён».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
-- Условия зависят от данных и разобраны не полностью у [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Направить на анализ](#orderlabtest), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete), [Запись на приём: Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Дать препарат](#givedrug), [Убрать препарат](#removedrug), [Направить на анализ](#orderlabtest), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete), [Запись на приём: Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="visit-matrix"></a>
 
-### 8.2. Что можно в каждом статусе
+### 12.2. Что можно в каждом статусе
 
-| Статус | [Записать осмотр](#recordexam) | [Назначить лечение](#prescribe) | [Добавить услугу](#addservice) | [Убрать услугу](#removeservice) | [Направить на анализ](#orderlabtest) | [Убрать анализ](#droplabtest) | [Сделать прививку](#vaccinate) | [Приложить файл](#attachfile) | [Убрать файл](#removefile) | [Приложить согласие](#attachconsent) | [Завершить приём](#complete) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| идёт | ✓ | ✓ | ✓ | ✓ | ↻ идёт | ✓ | ↻ идёт | ✓ | ✓ | ✓ | → завершён |
-| завершён | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) |
+| Статус | [Записать осмотр](#recordexam) | [Назначить лечение](#prescribe) | [Добавить услугу](#addservice) | [Убрать услугу](#removeservice) | [Дать препарат](#givedrug) | [Убрать препарат](#removedrug) | [Направить на анализ](#orderlabtest) | [Убрать анализ](#droplabtest) | [Сделать прививку](#vaccinate) | [Приложить файл](#attachfile) | [Убрать файл](#removefile) | [Приложить согласие](#attachconsent) | [Завершить приём](#complete) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| идёт | ✓ | ✓ | ✓ | ✓ | ↻ идёт | ↻ идёт | ↻ идёт | ✓ | ↻ идёт | ✓ | ✓ | ✓ | → завершён |
+| завершён | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="visit-rules"></a>
 
-### 8.3. Правила
+### 12.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
 | Правило | В коде | Условие | Где применяется |
 | --- | --- | --- | --- |
 | <a id="rule-visit-clinicvet"></a>врач филиала | `clinicVet` | **тот, кто выполняет** ∈ `филиал.врачи` | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Направить на анализ](#orderlabtest), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
-| <a id="rule-visit-clinicmedic"></a>врач или медсестра филиала | `clinicMedic` | **тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры` | [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), правило [свой питомец или персонал филиала](#rule-visit-cansee) |
+| <a id="rule-visit-clinicmedic"></a>врач или медсестра филиала | `clinicMedic` | **тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры` | [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Дать препарат](#givedrug), [Убрать препарат](#removedrug), [Сделать прививку](#vaccinate), правило [свой питомец или персонал филиала](#rule-visit-cansee) |
 | <a id="rule-visit-cansee"></a>свой питомец или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе ((**роль того, кто выполняет** = «администратор сети» **или** [врач или медсестра филиала](#rule-visit-clinicmedic)) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Приёмы питомца](#visitsofpet), [Приём с файлом](#visitwithfile), [кто видит по id](#read-visit) |
 | <a id="rule-visit-operationstarted"></a>в приёме отмечена операция | `operationStarted` | хотя бы для одного из `услуги`: `нужно согласие` указан **и** `нужно согласие` | [Приложить согласие](#attachconsent) |
 
 <a id="visit-commands"></a>
 
-### 8.4. Команды
+### 12.4. Команды
 
 <a id="recordexam"></a>
 
@@ -3519,6 +4762,286 @@ stateDiagram-v2
 | input.serviceCode in self.serviceCodes | 2: [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service); [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service) | 1: [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) |
 | \!services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest) | 1: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service) | 1: [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service) |
 | ↳ services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest) | 1: [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service) | 1: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service) |
+
+</details>
+
+<a id="givedrug"></a>
+
+#### Дать препарат · `GiveDrug`
+
+Дать препарат: он списывается со склада филиала из партии, которая истекает раньше, и попадает в счёт. Просроченный не выдаётся; не хватает остатка — отказ.
+
+- **Кто:** врач, медсестра.
+- **Параметры:**
+   - *препарат на складе* (ссылка: препарат на складе)
+   - *количество* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе [QuantityInvalid](#quantityinvalid)
+- **Когда:** «идёт» → «идёт».
+- **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
+- **Проверки:**
+   1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-givedrug-guard-notclinicstaff)
+   2. `препарат на складе.филиал` = `филиал` — иначе [DrugOfOtherClinic](#drugofotherclinic) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-givedrug-guard-drugofotherclinic)
+   3. не хотя бы для одного из `препараты`: `препарат на складе` = *препарат на складе* — иначе [DrugAlreadyGiven](#drugalreadygiven) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-givedrug-guard-drugalreadygiven)
+- **Меняет:** `препараты` ← `препараты` + {{stockId: *препарат на складе*, drugCode: `препарат на складе.препарат`, title: `препарат на складе.drug`.`title`, quantity: *количество*, price: `препарат на складе.drug`.`price`, cost: (`препарат на складе.drug`.`price` × *количество* + 50) ÷ 100}}; вызывает: [Выдать со склада](#takedrug) (препарат на складе).
+- **Где это видно:**
+   - колонки: [`visit_drugs.stock_id`](schema.md#t-visit_drugs "erc-visit_drugs-stock_id"), [`visit_drugs.drug_code`](schema.md#t-visit_drugs "erc-visit_drugs-drug_code"), [`visit_drugs.title`](schema.md#t-visit_drugs "erc-visit_drugs-title"), [`visit_drugs.quantity`](schema.md#t-visit_drugs "erc-visit_drugs-quantity"), [`visit_drugs.price`](schema.md#t-visit_drugs "erc-visit_drugs-price"), [`visit_drugs.cost`](schema.md#t-visit_drugs "erc-visit_drugs-cost"), [`visit.status`](schema.md#t-visit "erc-visit-status")
+- **Примеры:** [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give) · [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest) · [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old) · [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day) · [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches) · [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches) · [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all) · [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up) · [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half) · [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down) · [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least) · [Последнюю ампулу получает первый приём, второму — отказ — шаг 1](scenarios.md#sc-stock-give-last-ampoule.1)
+- **Отказы:** [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough) (NotEnoughDrug) · [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic) (DrugOfOtherClinic) · [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice) (DrugAlreadyGiven) · [На завершённом приёме препарат не дать](scenarios.md#sc-stock-give-visit-completed) (VisitClosed) · [Ноль не дать](scenarios.md#sc-stock-give-zero) (QuantityInvalid) · [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) (NotClinicStaff) · [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count) (NotEnoughDrug) · [Последнюю ампулу получает первый приём, второму — отказ — шаг 2](scenarios.md#sc-stock-give-last-ampoule.2) (NotEnoughDrug)
+
+<details class="check-examples op-tables" id="op-tables-visit-givedrug"><summary>Транзакция и таблицы · 6</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём → Препарат на складе (`stock`) → Партия препарата (`stock.batches`, каждая из списка)
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>drug_stock</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_stock "erc-drug_stock-status")
+- [вся таблица](schema.md#t-drug_stock)
+
+</details>
+
+<details><summary><code>drug_batch</code> — запирает, пишет, читает без блокировки</summary>
+
+- пишет: [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left")
+- читает без блокировки: [`stock_id`](schema.md#t-drug_batch "erc-drug_batch-stock_id"), [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`expires_on`](schema.md#t-drug_batch "erc-drug_batch-expires_on"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`number`](schema.md#t-drug_batch "erc-drug_batch-number")
+- ссылается: [`stock_id`](schema.md#t-drug_batch "erc-drug_batch-stock_id") → `drug_stock`
+- [вся таблица](schema.md#t-drug_batch)
+
+</details>
+
+<details><summary><code>visit_drugs</code> — пишет</summary>
+
+- пишет: [`stock_id`](schema.md#t-visit_drugs "erc-visit_drugs-stock_id"), [`drug_code`](schema.md#t-visit_drugs "erc-visit_drugs-drug_code"), [`title`](schema.md#t-visit_drugs "erc-visit_drugs-title"), [`quantity`](schema.md#t-visit_drugs "erc-visit_drugs-quantity"), [`price`](schema.md#t-visit_drugs "erc-visit_drugs-price"), [`cost`](schema.md#t-visit_drugs "erc-visit_drugs-cost")
+- ссылается: [`visit_id`](schema.md#t-visit_drugs "erc-visit_drugs-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_drugs)
+
+</details>
+
+<details><summary><code>drug_issue</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-drug_issue "erc-drug_issue-id"), [`status`](schema.md#t-drug_issue "erc-drug_issue-status"), [`visit_id`](schema.md#t-drug_issue "erc-drug_issue-visit_id"), [`clinic_id`](schema.md#t-drug_issue "erc-drug_issue-clinic_id"), [`stock_id`](schema.md#t-drug_issue "erc-drug_issue-stock_id"), [`batch_id`](schema.md#t-drug_issue "erc-drug_issue-batch_id"), [`quantity`](schema.md#t-drug_issue "erc-drug_issue-quantity"), [`issued_at`](schema.md#t-drug_issue "erc-drug_issue-issued_at")
+- ссылается: [`visit_id`](schema.md#t-drug_issue "erc-drug_issue-visit_id") → `visit`, [`stock_id`](schema.md#t-drug_issue "erc-drug_issue-stock_id") → `drug_stock`, [`batch_id`](schema.md#t-drug_issue "erc-drug_issue-batch_id") → `drug_batch`
+- [вся таблица](schema.md#t-drug_issue)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-givedrug-guard-quantity-quantityinvalid"></a><a id="evidence-visit-givedrug-guard-0"></a>**quantity · atLeast → QuantityInvalid**
+  - **Условие выполнено · 17**
+    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
+    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
+    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
+    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
+    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
+    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
+    - [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
+    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
+    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
+    - [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic)
+    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
+    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
+    - [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger)
+    - [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice)
+    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
+  - **Отказ на этом условии · 1**
+    - [Ноль не дать](scenarios.md#sc-stock-give-zero)
+- <a id="evidence-visit-givedrug-guard-notclinicstaff"></a><a id="evidence-visit-givedrug-guard-1"></a>**clinicMedic → NotClinicStaff**
+  - **Условие выполнено · 16**
+    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
+    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
+    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
+    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
+    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
+    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
+    - [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
+    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
+    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
+    - [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic)
+    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
+    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
+    - [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice)
+    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
+  - **Отказ на этом условии · 1**
+    - [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger)
+- <a id="evidence-visit-givedrug-guard-drugofotherclinic"></a><a id="evidence-visit-givedrug-guard-2"></a>**stock.clinicId == self.clinicId → DrugOfOtherClinic**
+  - **Условие выполнено · 15**
+    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
+    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
+    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
+    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
+    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
+    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
+    - [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
+    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
+    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
+    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
+    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
+    - [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice)
+    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
+  - **Отказ на этом условии · 1**
+    - [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic)
+- <a id="evidence-visit-givedrug-guard-drugalreadygiven"></a><a id="evidence-visit-givedrug-guard-3"></a>**\!self.drugs.exists(d, d.stockId == input.stockId) → DrugAlreadyGiven**
+  - **Условие выполнено · 14**
+    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
+    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
+    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
+    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
+    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
+    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
+    - [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
+    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
+    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
+    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
+    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
+    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
+  - **Отказ на этом условии · 1**
+    - [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 7</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.quantity &gt;= 1 | 18: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Ноль не дать](scenarios.md#sc-stock-give-zero) |
+| clinicMedic | 17: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) |
+| ↳ actor.id in clinic.vetIds | 16: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 2: [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give); [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) |
+| ↳ actor.id in clinic.nurseIds | 1: [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give) | 1: [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) |
+| stock.clinicId == self.clinicId | 16: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic) |
+| \!self.drugs.exists(d, d.stockId == input.stockId) | 15: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice) |
+| ↳ self.drugs.exists(d, d.stockId == input.stockId) | 1: [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice) | 15: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
+
+</details>
+
+<a id="removedrug"></a>
+
+#### Убрать препарат · `RemoveDrug`
+
+Убрать препарат с приёма: всё взятое возвращается в те же партии. Вернуть часть нельзя — убирают и дают заново.
+
+- **Кто:** врач, медсестра.
+- **Параметры:** *препарат на складе* (строка).
+- **Когда:** «идёт» → «идёт».
+- **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
+- **Проверки:**
+   1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-removedrug-guard-notclinicstaff)
+   2. хотя бы для одного из `препараты`: `препарат на складе` = *препарат на складе* — иначе [DrugNotGiven](#drugnotgiven) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-removedrug-guard-drugnotgiven)
+- **Меняет:** `препараты` ← (`препараты`, где `препарат на складе` ≠ *препарат на складе*); для каждого из `drugIssues`, где `выдача из партии.статус` = «выдано» **и** `выдача из партии.препарат на складе` = *препарат на складе*: [Вернуть выдачу](#returndrug).
+- **Где это видно:**
+   - колонки: [`visit_drugs.stock_id`](schema.md#t-visit_drugs "erc-visit_drugs-stock_id"), [`visit_drugs.drug_code`](schema.md#t-visit_drugs "erc-visit_drugs-drug_code"), [`visit_drugs.title`](schema.md#t-visit_drugs "erc-visit_drugs-title"), [`visit_drugs.quantity`](schema.md#t-visit_drugs "erc-visit_drugs-quantity"), [`visit_drugs.price`](schema.md#t-visit_drugs "erc-visit_drugs-price"), [`visit_drugs.cost`](schema.md#t-visit_drugs "erc-visit_drugs-cost"), [`visit.status`](schema.md#t-visit "erc-visit-status")
+- **Примеры:** [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove) · [Взятое из двух партий вернулось в обе, израсходованная снова в наличии](scenarios.md#sc-stock-remove-two-batches) · [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired) · [Партию за время приёма списали — возвращённое тоже списано](scenarios.md#sc-stock-remove-written-off) · [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day)
+- **Отказы:** [Препарат, которого не давали, не убрать](scenarios.md#sc-stock-remove-not-given) (DrugNotGiven) · [Медсестра другого филиала препарат не убирает](scenarios.md#sc-stock-remove-stranger) (NotClinicStaff) · [С завершённого приёма препарат не убрать](scenarios.md#sc-stock-remove-visit-completed) (VisitClosed)
+
+<details class="check-examples op-tables" id="op-tables-visit-removedrug"><summary>Транзакция и таблицы · 5</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём → Выдача из партии (`drugIssues`, каждая из списка) → Партия препарата (`drugIssues.batch`, каждая из списка)
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>drug_issue</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_issue "erc-drug_issue-status")
+- ссылается: [`visit_id`](schema.md#t-drug_issue "erc-drug_issue-visit_id") → `visit`, [`batch_id`](schema.md#t-drug_issue "erc-drug_issue-batch_id") → `drug_batch`
+- [вся таблица](schema.md#t-drug_issue)
+
+</details>
+
+<details><summary><code>drug_batch</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`written_off`](schema.md#t-drug_batch "erc-drug_batch-written_off")
+- [вся таблица](schema.md#t-drug_batch)
+
+</details>
+
+<details><summary><code>visit_drugs</code> — пишет</summary>
+
+- пишет: [`stock_id`](schema.md#t-visit_drugs "erc-visit_drugs-stock_id"), [`drug_code`](schema.md#t-visit_drugs "erc-visit_drugs-drug_code"), [`title`](schema.md#t-visit_drugs "erc-visit_drugs-title"), [`quantity`](schema.md#t-visit_drugs "erc-visit_drugs-quantity"), [`price`](schema.md#t-visit_drugs "erc-visit_drugs-price"), [`cost`](schema.md#t-visit_drugs "erc-visit_drugs-cost")
+- ссылается: [`visit_id`](schema.md#t-visit_drugs "erc-visit_drugs-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_drugs)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-removedrug-guard-notclinicstaff"></a><a id="evidence-visit-removedrug-guard-0"></a>**clinicMedic → NotClinicStaff**
+  - **Условие выполнено · 6**
+    - [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove)
+    - [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired)
+    - [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day)
+    - [Препарат, которого не давали, не убрать](scenarios.md#sc-stock-remove-not-given)
+    - [Взятое из двух партий вернулось в обе, израсходованная снова в наличии](scenarios.md#sc-stock-remove-two-batches)
+    - [Партию за время приёма списали — возвращённое тоже списано](scenarios.md#sc-stock-remove-written-off)
+  - **Отказ на этом условии · 1**
+    - [Медсестра другого филиала препарат не убирает](scenarios.md#sc-stock-remove-stranger)
+- <a id="evidence-visit-removedrug-guard-drugnotgiven"></a><a id="evidence-visit-removedrug-guard-1"></a>**self.drugs.exists(d, d.stockId == input.stockId) → DrugNotGiven**
+  - **Условие выполнено · 5**
+    - [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove)
+    - [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired)
+    - [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day)
+    - [Взятое из двух партий вернулось в обе, израсходованная снова в наличии](scenarios.md#sc-stock-remove-two-batches)
+    - [Партию за время приёма списали — возвращённое тоже списано](scenarios.md#sc-stock-remove-written-off)
+  - **Отказ на этом условии · 1**
+    - [Препарат, которого не давали, не убрать](scenarios.md#sc-stock-remove-not-given)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 4</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicMedic | 6: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove); [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); … | 1: [Медсестра другого филиала препарат не убирает](scenarios.md#sc-stock-remove-stranger) |
+| ↳ actor.id in clinic.vetIds | 5: [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); [В последний день срока возвращённая партия снова в наличии](scenarios.md#sc-stock-remove-last-day); … | 2: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove); [Медсестра другого филиала препарат не убирает](scenarios.md#sc-stock-remove-stranger) |
+| ↳ actor.id in clinic.nurseIds | 1: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove) | 1: [Медсестра другого филиала препарат не убирает](scenarios.md#sc-stock-remove-stranger) |
+| self.drugs.exists(d, d.stockId == input.stockId) | 5: [Препарат убрали — количество вернулось в ту же партию](scenarios.md#sc-stock-remove); [Партия за время приёма истекла — количество вернулось, но она просрочена](scenarios.md#sc-stock-remove-expired); … | 1: [Препарат, которого не давали, не убрать](scenarios.md#sc-stock-remove-not-given) |
 
 </details>
 
@@ -4184,7 +5707,7 @@ stateDiagram-v2
 
 #### Завершить приём · `Complete`
 
-Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.
+Завершить приём после осмотра: запись на приём завершается, по оказанным услугам и препаратам выставляется счёт.
 
 - **Кто:** врач.
 - **Когда:** «идёт» → «завершён».
@@ -4192,12 +5715,12 @@ stateDiagram-v2
 - **Проверки:**
    1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-visit-complete-guard-notclinicvet)
    2. `осмотр` указан — иначе [ExamMissing](#exammissing) · [Сценарии](#evidence-visit-complete-guard-exammissing)
-- **Меняет:** `завершён` ← now; создаёт: счёт в статусе «выставлен» (`приём` ← `приём`, `филиал` ← `филиал`, `питомец` ← `питомец`, `владелец` ← `владелец`, `строки` ← {serviceCode: `код`, title: `название`, price: `цена, коп.`} по `услуги`, `сумма, коп.` ← сумма `цена, коп.` по `услуги`, `оплачено, коп.` ← 0, `платежи` ← пусто, `выставлен` ← now) — если `услуги` не пусто; вызывает: [Завершить: приём окончен](#completevisit).
+- **Меняет:** `завершён` ← now; создаёт: счёт в статусе «выставлен» (`приём` ← `приём`, `филиал` ← `филиал`, `питомец` ← `питомец`, `владелец` ← `владелец`, `строки` ← {serviceCode: *s*.`код`, title: *s*.`название`, price: *s*.`цена, коп.`} по *s* из `услуги` + {serviceCode: *d*.`код препарата`, title: *d*.`препарат`, quantity: *d*.`количество`, price: *d*.`стоимость, коп.`} по *d* из `препараты`, `сумма, коп.` ← сумма *s*.`цена, коп.` по *s* из `услуги` + сумма *d*.`стоимость, коп.` по *d* из `препараты`, `оплачено, коп.` ← 0, `платежи` ← пусто, `выставлен` ← now) — если `услуги` не пусто **или** `препараты` не пусто; вызывает: [Завершить: приём окончен](#completevisit).
 - **События:** [Приём завершён](#visitcompleted), [Счёт выставлен](#invoiceissued) (о созданном).
 - **Где это видно:**
-   - переходы: [идёт → завершён](#visit-states "fsm-Visit-edge-2")
+   - переходы: [идёт → завершён](#visit-states "fsm-Visit-edge-4")
    - колонки: [`visit.completed_at`](schema.md#t-visit "erc-visit-completed_at"), [`visit.status`](schema.md#t-visit "erc-visit-status")
-- **Примеры:** [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) · [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
+- **Примеры:** [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both) · [Услуг не было — счёт только за препарат](scenarios.md#sc-stock-invoice-drug-only) · [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) · [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
 - **Отказы:** [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) (ExamMissing) · [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in) (NotCheckedIn) · [По заявке приём не завершить](scenarios.md#sc-visit-complete-requested) (NotCheckedIn) · [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic) (NotClinicVet)
 
 <details class="check-examples op-tables" id="op-tables-visit-complete"><summary>Транзакция и таблицы · 7</summary>
@@ -4233,7 +5756,7 @@ stateDiagram-v2
 
 <details><summary><code>invoice_lines</code> — пишет</summary>
 
-- пишет: [`service_code`](schema.md#t-invoice_lines "erc-invoice_lines-service_code"), [`title`](schema.md#t-invoice_lines "erc-invoice_lines-title"), [`price`](schema.md#t-invoice_lines "erc-invoice_lines-price")
+- пишет: [`service_code`](schema.md#t-invoice_lines "erc-invoice_lines-service_code"), [`title`](schema.md#t-invoice_lines "erc-invoice_lines-title"), [`price`](schema.md#t-invoice_lines "erc-invoice_lines-price"), [`quantity`](schema.md#t-invoice_lines "erc-invoice_lines-quantity")
 - ссылается: [`invoice_id`](schema.md#t-invoice_lines "erc-invoice_lines-invoice_id") → `invoice`
 - [вся таблица](schema.md#t-invoice_lines)
 
@@ -4268,7 +5791,9 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-visit-complete-guard-notclinicvet"></a><a id="evidence-visit-complete-guard-0"></a>**clinicVet → NotClinicVet**
-  - **Условие выполнено · 5**
+  - **Условие выполнено · 7**
+    - [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both)
+    - [Услуг не было — счёт только за препарат](scenarios.md#sc-stock-invoice-drug-only)
     - [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete)
     - [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam)
     - [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
@@ -4277,7 +5802,9 @@ stateDiagram-v2
   - **Отказ на этом условии · 1**
     - [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic)
 - <a id="evidence-visit-complete-guard-exammissing"></a><a id="evidence-visit-complete-guard-1"></a>**has(self.examination) → ExamMissing**
-  - **Условие выполнено · 4**
+  - **Условие выполнено · 6**
+    - [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both)
+    - [Услуг не было — счёт только за препарат](scenarios.md#sc-stock-invoice-drug-only)
     - [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete)
     - [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
     - [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in)
@@ -4293,14 +5820,14 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| clinicVet | 5: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam); … | 1: [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic) |
-| has(self.examination) | 4: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services); … | 1: [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) |
+| clinicVet | 7: [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both); [Услуг не было — счёт только за препарат](scenarios.md#sc-stock-invoice-drug-only); … | 1: [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic) |
+| has(self.examination) | 6: [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both); [Услуг не было — счёт только за препарат](scenarios.md#sc-stock-invoice-drug-only); … | 1: [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) |
 
 </details>
 
 <a id="visit-views"></a>
 
-### 8.5. Представления
+### 12.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -4361,7 +5888,7 @@ stateDiagram-v2
 
 <a id="visit-invariants"></a>
 
-### 8.6. Инварианты
+### 12.6. Инварианты
 
 | Всегда верно | В коде |
 | --- | --- |
@@ -4370,7 +5897,7 @@ stateDiagram-v2
 
 <a id="visit-fields"></a>
 
-### 8.7. Поля
+### 12.7. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -4385,6 +5912,7 @@ stateDiagram-v2
 | диагноз | `diagnosisCode` | ссылка: диагноз, необязательное |  |
 | назначения | `prescriptions` | список: Назначение |  |
 | услуги | `serviceCodes` | список: ссылка: услуга | Услуги прейскуранта, оказанные на приёме: по ним выставляется счёт. |
+| препараты | `drugs` | список: Препарат на приёме | Препараты со склада филиала: тоже попадают в счёт. |
 | прививки | `vaccineCodes` | список: строка |  |
 | файлы | `files` | список: Файл | Анализы и снимки: до 10 файлов. |
 | согласие на операцию | `consent` | Файл, необязательное | Скан подписанного согласия на операцию — один на приём; хранится три года. |
@@ -4395,7 +5923,7 @@ stateDiagram-v2
 
 <a id="vaccination"></a>
 
-## 9. Прививка · `Vaccination`
+## 13. Прививка · `Vaccination`
 
 Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.
 
@@ -4436,7 +5964,7 @@ stateDiagram-v2
 
 <a id="vaccination-states"></a>
 
-### 9.1. Статусы
+### 13.1. Статусы
 
 **Создание:** [Питомец: Записать прививку](#recordvaccination) (создаёт другой агрегат) → «действует». Объявленный начальный статус (`@initial`) — «действует».
 
@@ -4490,7 +6018,7 @@ stateDiagram-v2
 
 <a id="vaccination-matrix"></a>
 
-### 9.2. Что можно в каждом статусе
+### 13.2. Что можно в каждом статусе
 
 | Статус | [Напомнить за неделю](#remindsoon) | [Напомнить в срок](#reminddue) | [Отметить просрочку](#markoverdue) | [Заменить новой](#renew) |
 | --- | --- | --- | --- | --- |
@@ -4502,7 +6030,7 @@ stateDiagram-v2
 
 <a id="vaccination-rules"></a>
 
-### 9.3. Правила
+### 13.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
@@ -4512,7 +6040,7 @@ stateDiagram-v2
 
 <a id="vaccination-commands"></a>
 
-### 9.4. Команды
+### 13.4. Команды
 
 <a id="remindsoon"></a>
 
@@ -4729,7 +6257,7 @@ stateDiagram-v2
 
 <a id="vaccination-views"></a>
 
-### 9.5. Представления
+### 13.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -4807,7 +6335,7 @@ stateDiagram-v2
 
 <a id="vaccination-invariants"></a>
 
-### 9.6. Инварианты
+### 13.6. Инварианты
 
 | Всегда верно | В коде |
 | --- | --- |
@@ -4815,7 +6343,7 @@ stateDiagram-v2
 
 <a id="vaccination-fields"></a>
 
-### 9.7. Поля
+### 13.7. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -4834,7 +6362,7 @@ stateDiagram-v2
 
 <a id="pet"></a>
 
-## 10. Питомец · `Pet`
+## 14. Питомец · `Pet`
 
 Питомец владельца: вид, порода, чип, аллергии. Владелец видит только своих питомцев.
 
@@ -4867,7 +6395,7 @@ stateDiagram-v2
 | ownPet | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
 | ↳ actor.role \!= 'Owner' | — | 2: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other); [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) |
 | ↳ self.ownerId == actor.id | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
-| self.status == 'Deceased') == has(self.diedOn) | 33: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); … | не требуется |
+| self.status == 'Deceased') == has(self.diedOn) | 35: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); … | не требуется |
 
 </details>
 
@@ -4877,7 +6405,7 @@ stateDiagram-v2
 
 <a id="pet-states"></a>
 
-### 10.1. Статусы
+### 14.1. Статусы
 
 **Создание:** [Владелец: Завести питомца](#addpet) (создаёт другой агрегат) → «жив». Объявленный начальный статус (`@initial`) — «жив».
 
@@ -4927,7 +6455,7 @@ stateDiagram-v2
 
 <a id="pet-matrix"></a>
 
-### 10.2. Что можно в каждом статусе
+### 14.2. Что можно в каждом статусе
 
 | Статус | [Изменить сведения](#updatepet) | [Записать чип](#setchip) | [Добавить аллергию](#addallergy) | [Убрать аллергию](#removeallergy) | [Изменить дополнительные сведения](#updateextra) | [Записать прививку](#recordvaccination) | [Отметить смерть](#markdeceased) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -4938,7 +6466,7 @@ stateDiagram-v2
 
 <a id="pet-rules"></a>
 
-### 10.3. Правила
+### 14.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
@@ -4948,7 +6476,7 @@ stateDiagram-v2
 
 <a id="pet-commands"></a>
 
-### 10.4. Команды
+### 14.4. Команды
 
 <a id="updatepet"></a>
 
@@ -5305,7 +6833,7 @@ stateDiagram-v2
 
 <a id="pet-views"></a>
 
-### 10.5. Представления
+### 14.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -5362,7 +6890,7 @@ stateDiagram-v2
 
 <a id="pet-invariants"></a>
 
-### 10.6. Инварианты
+### 14.6. Инварианты
 
 | Всегда верно | В коде |
 | --- | --- |
@@ -5370,7 +6898,7 @@ stateDiagram-v2
 
 <a id="pet-fields"></a>
 
-### 10.7. Поля
+### 14.7. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -5392,7 +6920,7 @@ stateDiagram-v2
 
 <a id="appointment"></a>
 
-## 11. Запись на приём · `Appointment`
+## 15. Запись на приём · `Appointment`
 
 Запись питомца на приём к врачу филиала. Номер — «ПР-год-номер». У врача на одно время — одна действующая запись. Владелец видит свои записи, персонал — записи своего филиала.
 
@@ -5433,11 +6961,11 @@ stateDiagram-v2
 | ↳ ↳ ↳ actor.id in clinic.nurseIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
 | ↳ ↳ ↳ actor.id in clinic.receptionistIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
 | ↳ ↳ ↳ actor.id in clinic.managerIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
-| self.status == 'Cancelled') == has(self.cancelReason) | 26: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
-| \!(self.status in \['CheckedIn', 'Completed'\]) \|\| has(self.checkedInAt) | 26: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
-| ↳ \!(self.status in \['CheckedIn', 'Completed'\] | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … |
-| ↳ ↳ self.status in \['CheckedIn', 'Completed'\] | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … |
-| ↳ has(self.checkedInAt) | 7: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | не требуется |
+| self.status == 'Cancelled') == has(self.cancelReason) | 28: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
+| \!(self.status in \['CheckedIn', 'Completed'\]) \|\| has(self.checkedInAt) | 28: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
+| ↳ \!(self.status in \['CheckedIn', 'Completed'\] | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | 9: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … |
+| ↳ ↳ self.status in \['CheckedIn', 'Completed'\] | 9: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … |
+| ↳ has(self.checkedInAt) | 9: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | не требуется |
 
 </details>
 
@@ -5447,7 +6975,7 @@ stateDiagram-v2
 
 <a id="appointment-states"></a>
 
-### 11.1. Статусы
+### 15.1. Статусы
 
 **Создание:** [Записаться](#request) → «заявка»; [Записать](#book) → «подтверждена»; [Принять без записи](#walkin) → «пришёл». Объявленный начальный статус (`@initial`) — «заявка».
 
@@ -5498,7 +7026,7 @@ stateDiagram-v2
 | подтверждена | [Отметить приход](#checkin) | — | пришёл | сценариев: 2 · [примеры](#transition-appointment-confirmed-checkin-else) |
 | подтверждена | [Отметить неявку](#marknoshow) | — | не пришёл | сценариев: 1 · [примеры](#transition-appointment-confirmed-marknoshow-else) |
 | подтверждена | [Отменить: питомец умер](#cancelfordeceased) | — | отменена | сценариев: 1 · [примеры](#transition-appointment-confirmed-cancelfordeceased-else) |
-| пришёл | [Завершить: приём окончен](#completevisit) | — | завершена | сценариев: 2 · [примеры](#transition-appointment-checkedin-completevisit-else) |
+| пришёл | [Завершить: приём окончен](#completevisit) | — | завершена | сценариев: 4 · [примеры](#transition-appointment-checkedin-completevisit-else) |
 
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
@@ -5513,7 +7041,7 @@ stateDiagram-v2
 - <a id="transition-appointment-confirmed-checkin-else"></a><a id="transition-appointment-5"></a>«подтверждена» → [Отметить приход](#checkin) → «пришёл»: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in): администратор регистратуры; [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager): управляющий филиалом
 - <a id="transition-appointment-confirmed-marknoshow-else"></a><a id="transition-appointment-6"></a>«подтверждена» → [Отметить неявку](#marknoshow) → «не пришёл»: [Не пришёл за 30 минут — неявка](scenarios.md#sc-appt-no-show): система
 - <a id="transition-appointment-confirmed-cancelfordeceased-else"></a><a id="transition-appointment-7"></a>«подтверждена» → [Отменить: питомец умер](#cancelfordeceased) → «отменена»: [Смерть питомца отменяет его будущие записи](scenarios.md#sc-appt-pet-died): вложенный вызов (инициатор — врач)
-- <a id="transition-appointment-checkedin-completevisit-else"></a><a id="transition-appointment-8"></a>«пришёл» → [Завершить: приём окончен](#completevisit) → «завершена»: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): вложенный вызов (инициатор — врач); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services): вложенный вызов (инициатор — врач)
+- <a id="transition-appointment-checkedin-completevisit-else"></a><a id="transition-appointment-8"></a>«пришёл» → [Завершить: приём окончен](#completevisit) → «завершена»: [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both): вложенный вызов (инициатор — врач); [Услуг не было — счёт только за препарат](scenarios.md#sc-stock-invoice-drug-only): вложенный вызов (инициатор — врач); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): вложенный вызов (инициатор — врач); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services): вложенный вызов (инициатор — врач)
 
 </details>
 
@@ -5527,7 +7055,7 @@ stateDiagram-v2
 
 <a id="appointment-matrix"></a>
 
-### 11.2. Что можно в каждом статусе
+### 15.2. Что можно в каждом статусе
 
 | Статус | [Подтвердить](#confirm) | [Отменить](#cancel) | [Отметить приход](#checkin) | [Перенести](#reschedule) | [Напомнить](#remind) | [Отметить неявку](#marknoshow) | [Отменить неподтверждённую](#expirerequest) | [Начать приём](#startvisit) | [Завершить: приём окончен](#completevisit) | [Отменить: питомец умер](#cancelfordeceased) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -5542,7 +7070,7 @@ stateDiagram-v2
 
 <a id="appointment-rules"></a>
 
-### 11.3. Правила
+### 15.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
@@ -5554,7 +7082,7 @@ stateDiagram-v2
 
 <a id="appointment-commands"></a>
 
-### 11.4. Команды
+### 15.4. Команды
 
 <a id="request"></a>
 
@@ -6698,7 +8226,7 @@ stateDiagram-v2
 
 <a id="appointment-views"></a>
 
-### 11.5. Представления
+### 15.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -6830,7 +8358,7 @@ stateDiagram-v2
 
 <a id="appointment-invariants"></a>
 
-### 11.6. Инварианты
+### 15.6. Инварианты
 
 | Всегда верно | В коде |
 | --- | --- |
@@ -6839,7 +8367,7 @@ stateDiagram-v2
 
 <a id="appointment-fields"></a>
 
-### 11.7. Поля
+### 15.7. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -6860,7 +8388,7 @@ stateDiagram-v2
 
 <a id="clinic"></a>
 
-## 12. Филиал · `Clinic`
+## 16. Филиал · `Clinic`
 
 Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center.
 
@@ -6874,11 +8402,11 @@ stateDiagram-v2
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
-**Связанные (только чтение):** `appointments` — запись на приём, у которых `филиал` = id.
+**Связанные (только чтение):** `appointments` — запись на приём, у которых `филиал` = id; `drugStocks` — препарат на складе, у которых `филиал` = id.
 
 <a id="clinic-states"></a>
 
-### 12.1. Статусы
+### 16.1. Статусы
 
 **Создание:** [Открыть филиал](#openclinic) → «работает». Объявленный начальный статус (`@initial`) — «работает».
 
@@ -6922,23 +8450,23 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «работает»; [Открыть филиал](#openclinic) → «работает».
 - От создания достижимы все статусы: «работает», «временно закрыт».
 - Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
-- Условия зависят от данных и разобраны не полностью у [Открыть филиал](#openclinic), [Изменить сведения](#updateinfo), [Включить в персонал](#assignstaff), [Исключить из персонала](#unassignstaff), [Временно закрыть](#suspend): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Открыть филиал](#openclinic), [Изменить сведения](#updateinfo), [Включить в персонал](#assignstaff), [Исключить из персонала](#unassignstaff), [Принять партию](#receivedrug), [Временно закрыть](#suspend): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="clinic-matrix"></a>
 
-### 12.2. Что можно в каждом статусе
+### 16.2. Что можно в каждом статусе
 
-| Статус | [Изменить сведения](#updateinfo) | [Включить в персонал](#assignstaff) | [Исключить из персонала](#unassignstaff) | [Временно закрыть](#suspend) | [Открыть снова](#resume) |
-| --- | --- | --- | --- | --- | --- |
-| работает | ✓ | ✓ | ✓ | → временно закрыт | ✗ ClinicNotSuspended |
-| временно закрыт | ✓ | ✓ | ✓ | ✗ ClinicSuspended | → работает |
+| Статус | [Изменить сведения](#updateinfo) | [Включить в персонал](#assignstaff) | [Исключить из персонала](#unassignstaff) | [Принять партию](#receivedrug) | [Временно закрыть](#suspend) | [Открыть снова](#resume) |
+| --- | --- | --- | --- | --- | --- | --- |
+| работает | ✓ | ✓ | ✓ | ✓ | → временно закрыт | ✗ ClinicNotSuspended |
+| временно закрыт | ✓ | ✓ | ✓ | ✓ | ✗ ClinicSuspended | → работает |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
 <a id="clinic-rules"></a>
 
-### 12.3. Правила
+### 16.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
@@ -6948,7 +8476,7 @@ stateDiagram-v2
 
 <a id="clinic-commands"></a>
 
-### 12.4. Команды
+### 16.4. Команды
 
 <a id="openclinic"></a>
 
@@ -7244,6 +8772,141 @@ stateDiagram-v2
 
 </details>
 
+<a id="receivedrug"></a>
+
+#### Принять партию · `ReceiveDrug`
+
+Принять партию препарата на склад филиала. Первая партия препарата заводит его на складе.
+
+- **Кто:** администратор регистратуры, управляющий филиалом.
+- **Параметры:**
+   - *препарат* (ссылка: препарат)
+   - *номер партии* (строка; без пробелов по краям): не пусто — иначе [BatchNumberEmpty](#batchnumberempty)
+   - *годна до* (дата)
+   - *количество* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе [QuantityInvalid](#quantityinvalid)
+- **Когда:** «работает», «временно закрыт» — статус не меняется.
+- **Проверки:**
+   1. **тот, кто выполняет** ∈ `администраторы регистратуры` **или** **тот, кто выполняет** ∈ `управляющие` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-clinic-receivedrug-guard-notclinicstaff)
+   2. `препарат.действует` = «действует» — иначе [DrugInactive](#druginactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-receivedrug-guard-druginactive)
+   3. *годна до* ≥ date(now) — иначе [BatchTooOld](#batchtooold) · [Сценарии](#evidence-clinic-receivedrug-guard-batchtooold)
+- **Меняет:** создаёт: препарат на складе в статусе «ведётся» (id — "`код филиала`:*препарат*"; `филиал` ← `код филиала`, `препарат` ← *препарат*) — если не хотя бы для одного из `drugStocks`: `препарат` = *препарат*; создаёт: партия препарата в статусе «в наличии» (`препарат на складе` ← "`код филиала`:*препарат*", `филиал` ← `код филиала`, `препарат` ← *препарат*, `номер партии` ← *номер партии*, `годна до` ← *годна до*, `принято` ← *количество*, `остаток` ← *количество*, `принята` ← now).
+- **Примеры:** [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first) · [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next) · [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+- **Отказы:** [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again) (BatchAlreadyReceived) · [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old) (BatchTooOld) · [Количество — больше нуля](scenarios.md#sc-stock-receive-zero) (QuantityInvalid) · [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number) (BatchNumberEmpty) · [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive) (DrugInactive) · [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic) (NotClinicStaff) · [Врач партию не принимает](scenarios.md#sc-stock-receive-vet) (ActorNotAllowed)
+
+<details class="check-examples op-tables" id="op-tables-clinic-receivedrug"><summary>Транзакция и таблицы · 4</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+- **Не повторяется:** `clinicId` + `drugCode` у «Препарат на складе» — иначе `DrugStockExists`
+- **Не повторяется:** `stockId` + `number` у «Партия препарата» — иначе `BatchAlreadyReceived`
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>drug_stock</code> — создаёт запись, читает без блокировки</summary>
+
+- пишет: [`code`](schema.md#t-drug_stock "erc-drug_stock-code"), [`status`](schema.md#t-drug_stock "erc-drug_stock-status"), [`clinic_id`](schema.md#t-drug_stock "erc-drug_stock-clinic_id"), [`drug_code`](schema.md#t-drug_stock "erc-drug_stock-drug_code")
+- читает без блокировки: [`clinic_id`](schema.md#t-drug_stock "erc-drug_stock-clinic_id"), [`drug_code`](schema.md#t-drug_stock "erc-drug_stock-drug_code")
+- ссылается: [`clinic_id`](schema.md#t-drug_stock "erc-drug_stock-clinic_id") → `clinic`, [`drug_code`](schema.md#t-drug_stock "erc-drug_stock-drug_code") → `dict_drug`
+- [вся таблица](schema.md#t-drug_stock)
+
+</details>
+
+<details><summary><code>drug_batch</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-drug_batch "erc-drug_batch-id"), [`status`](schema.md#t-drug_batch "erc-drug_batch-status"), [`stock_id`](schema.md#t-drug_batch "erc-drug_batch-stock_id"), [`clinic_id`](schema.md#t-drug_batch "erc-drug_batch-clinic_id"), [`drug_code`](schema.md#t-drug_batch "erc-drug_batch-drug_code"), [`number`](schema.md#t-drug_batch "erc-drug_batch-number"), [`expires_on`](schema.md#t-drug_batch "erc-drug_batch-expires_on"), [`received`](schema.md#t-drug_batch "erc-drug_batch-received"), [`left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`received_at`](schema.md#t-drug_batch "erc-drug_batch-received_at")
+- ссылается: [`stock_id`](schema.md#t-drug_batch "erc-drug_batch-stock_id") → `drug_stock`, [`clinic_id`](schema.md#t-drug_batch "erc-drug_batch-clinic_id") → `clinic`, [`drug_code`](schema.md#t-drug_batch "erc-drug_batch-drug_code") → `dict_drug`
+- [вся таблица](schema.md#t-drug_batch)
+
+</details>
+
+<details><summary><code>dict_drug</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`is_active`](schema.md#t-dict_drug "erc-dict_drug-is_active")
+- [вся таблица](schema.md#t-dict_drug)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 5</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-clinic-receivedrug-guard-number-batchnumberempty"></a><a id="evidence-clinic-receivedrug-guard-0"></a>**number · nonEmpty → BatchNumberEmpty**
+  - **Условие выполнено · 8**
+    - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
+    - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
+    - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
+    - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
+    - [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic)
+    - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
+    - [Количество — больше нуля](scenarios.md#sc-stock-receive-zero)
+  - **Отказ на этом условии · 1**
+    - [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number)
+- <a id="evidence-clinic-receivedrug-guard-quantity-quantityinvalid"></a><a id="evidence-clinic-receivedrug-guard-1"></a>**quantity · atLeast → QuantityInvalid**
+  - **Условие выполнено · 7**
+    - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
+    - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
+    - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
+    - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
+    - [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic)
+    - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
+  - **Отказ на этом условии · 1**
+    - [Количество — больше нуля](scenarios.md#sc-stock-receive-zero)
+- <a id="evidence-clinic-receivedrug-guard-notclinicstaff"></a><a id="evidence-clinic-receivedrug-guard-2"></a>**actor.id in self.receptionistIds \|\| actor.id in self.managerIds → NotClinicStaff**
+  - **Условие выполнено · 6**
+    - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
+    - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
+    - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
+    - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
+    - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
+  - **Отказ на этом условии · 1**
+    - [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic)
+- <a id="evidence-clinic-receivedrug-guard-druginactive"></a><a id="evidence-clinic-receivedrug-guard-3"></a>**drug.status == 'Active' → DrugInactive**
+  - **Условие выполнено · 5**
+    - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
+    - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
+    - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
+    - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
+  - **Отказ на этом условии · 1**
+    - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
+- <a id="evidence-clinic-receivedrug-guard-batchtooold"></a><a id="evidence-clinic-receivedrug-guard-4"></a>**input.expiresOn &gt;= date(now) → BatchTooOld**
+  - **Условие выполнено · 4**
+    - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
+    - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
+    - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
+  - **Отказ на этом условии · 1**
+    - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 7</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.number) &gt; 0 | 8: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number) |
+| input.quantity &gt;= 1 | 7: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Количество — больше нуля](scenarios.md#sc-stock-receive-zero) |
+| actor.id in self.receptionistIds \|\| actor.id in self.managerIds | 6: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic) |
+| ↳ actor.id in self.receptionistIds | 1: [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next) | 6: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … |
+| ↳ actor.id in self.managerIds | 5: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic) |
+| drug.status == 'Active' | 5: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive) |
+| input.expiresOn &gt;= date(now) | 4: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old) |
+
+</details>
+
 <a id="suspend"></a>
 
 #### Временно закрыть · `Suspend`
@@ -7338,7 +9001,7 @@ stateDiagram-v2
 
 <a id="clinic-views"></a>
 
-### 12.5. Представления
+### 16.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -7367,7 +9030,7 @@ stateDiagram-v2
 
 <a id="clinic-fields"></a>
 
-### 12.6. Поля
+### 16.6. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -7384,7 +9047,7 @@ stateDiagram-v2
 
 <a id="laborder"></a>
 
-## 13. Направление на анализ · `LabOrder`
+## 17. Направление на анализ · `LabOrder`
 
 Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.
 
@@ -7440,7 +9103,7 @@ stateDiagram-v2
 
 <a id="laborder-states"></a>
 
-### 13.1. Статусы
+### 17.1. Статусы
 
 **Создание:** [Приём: Направить на анализ](#orderlabtest) (создаёт другой агрегат) → «ждёт отправки». Объявленный начальный статус (`@initial`) — «ждёт отправки».
 
@@ -7528,7 +9191,7 @@ stateDiagram-v2
 
 <a id="laborder-matrix"></a>
 
-### 13.2. Что можно в каждом статусе
+### 17.2. Что можно в каждом статусе
 
 | Статус | [Заявка принята](#acceptlaborder) | [Лаборатория отказала](#rejectlaborder) | [Исход неизвестен](#marklaborderunclear) | [Отправить снова](#resendlaborder) | [Отменить направление](#cancellaborder) | [Пришёл результат](#receivelabresult) | [Сохранить результат](#savelabresult) | [Отметить просмотр](#reviewlabresult) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -7545,7 +9208,7 @@ stateDiagram-v2
 
 <a id="laborder-rules"></a>
 
-### 13.3. Правила
+### 17.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
@@ -7558,7 +9221,7 @@ stateDiagram-v2
 
 <a id="laborder-commands"></a>
 
-### 13.4. Команды
+### 17.4. Команды
 
 <a id="acceptlaborder"></a>
 
@@ -8002,7 +9665,7 @@ stateDiagram-v2
 
 <a id="laborder-views"></a>
 
-### 13.5. Представления
+### 17.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -8052,7 +9715,7 @@ stateDiagram-v2
 
 <a id="laborder-invariants"></a>
 
-### 13.6. Инварианты
+### 17.6. Инварианты
 
 | Всегда верно | В коде |
 | --- | --- |
@@ -8063,7 +9726,7 @@ stateDiagram-v2
 
 <a id="laborder-fields"></a>
 
-### 13.7. Поля
+### 17.7. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -8087,7 +9750,7 @@ stateDiagram-v2
 
 <a id="dictspecies"></a>
 
-## 14. Вид животного · `DictSpecies`
+## 18. Вид животного · `DictSpecies`
 
 Свойства вида животного.
 
@@ -8105,7 +9768,7 @@ stateDiagram-v2
 
 <a id="dictspecies-states"></a>
 
-### 14.1. Статусы
+### 18.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -8148,7 +9811,7 @@ stateDiagram-v2
 
 <a id="dictspecies-matrix"></a>
 
-### 14.2. Что можно в каждом статусе
+### 18.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictspecies) | [Действует / не действует](#setdictspeciesactive) |
 | --- | --- | --- |
@@ -8159,7 +9822,7 @@ stateDiagram-v2
 
 <a id="dictspecies-commands"></a>
 
-### 14.3. Команды
+### 18.3. Команды
 
 <a id="updatedictspecies"></a>
 
@@ -8267,7 +9930,7 @@ stateDiagram-v2
 
 <a id="dictspecies-views"></a>
 
-### 14.4. Представления
+### 18.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -8284,7 +9947,7 @@ stateDiagram-v2
 
 <a id="dictspecies-fields"></a>
 
-### 14.5. Поля
+### 18.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -8300,7 +9963,7 @@ stateDiagram-v2
 
 <a id="события"></a>
 
-## 15. События
+## 19. События
 
 <a id="staffdismissed"></a>
 
@@ -8446,6 +10109,14 @@ stateDiagram-v2
 - **Публикуют:** [Лаборатория отказала](#rejectlaborder).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
+<a id="drugbatchexpired"></a>
+
+### Партия просрочена · `DrugBatchExpired`
+
+- **Поля:** партия препарата — `drugBatchId` (строка), филиал — `clinicId` (строка), препарат — `drugCode` (строка), номер — `number` (строка), остаток — `left` (число, 2 знака после запятой; хранится целым × 100, единица drugUnit).
+- **Публикуют:** [Вернуть в партию](#takebackdrug), [Отметить просрочку партии](#expirebatch).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
 <a id="vaccinationduesoon"></a>
 
 ### Скоро срок прививки · `VaccinationDueSoon`
@@ -8536,7 +10207,7 @@ stateDiagram-v2
 
 <a id="уведомления"></a>
 
-## 16. Уведомления
+## 20. Уведомления
 
 Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом `GET /notifications?after=<курсор>`.
 
@@ -8550,6 +10221,7 @@ stateDiagram-v2
 | [Результат анализа готов](#labresultready) | всегда | `врач` | «Готов результат: {Услуга.название}, {Питомец.кличка}» | «/visits/{приём}» | — |
 | [Врач посмотрел результат](#labresultreviewed) | всегда | `владелец` | «Готов анализ: {Услуга.название}, {Питомец.кличка}» | «/visits/{приём}» | — |
 | [Лаборатория отказала](#laborderrejected) | всегда | `врач` | «Лаборатория отказала: {Услуга.название}, {Питомец.кличка}. {причина отказа}» | «/visits/{приём}» | — |
+| [Партия просрочена](#drugbatchexpired) | всегда | `Филиал.управляющие` | «Партия просрочена: {Препарат.название}, {номер}, остаток {(остаток ÷ 100)},{если остаток mod 100 < 10, то «0», иначе пусто}{(остаток mod 100)} {Препарат.единица}» | «/stock/{филиал}» | — |
 | [Скоро срок прививки](#vaccinationduesoon) | всегда | `владелец` | «Через неделю срок прививки «{Вакцина.название}» у питомца {Питомец.кличка}» | «/pets/{питомец}» | «vacc:{прививка}» |
 | [Срок прививки](#vaccinationdue) | всегда | `владелец` | «Сегодня срок прививки «{Вакцина.название}» у питомца {Питомец.кличка} — запишитесь на приём» | «/pets/{питомец}» | «vacc:{прививка}» |
 | [Оплата возвращена](#invoicerefunded) | всегда | `владелец` | «Оплата по счёту {номер} возвращена» | — | — |
@@ -8566,7 +10238,7 @@ stateDiagram-v2
 
 <a id="ошибки"></a>
 
-## 17. Ошибки
+## 21. Ошибки
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
@@ -8579,7 +10251,10 @@ stateDiagram-v2
 | <a id="petdeceased"></a>PetDeceased | `PetDeceased` | Питомец умер — записать на приём нельзя. | [Изменить сведения](#updatepet), [Записать чип](#setchip), [Добавить аллергию](#addallergy), [Убрать аллергию](#removeallergy), [Изменить дополнительные сведения](#updateextra), [Записать прививку](#recordvaccination), [Отметить смерть](#markdeceased), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin) |
 | <a id="invoicenumbertaken"></a>InvoiceNumberTaken | `InvoiceNumberTaken` |  |  |
 | <a id="invoiceclosed"></a>InvoiceClosed | `InvoiceClosed` | Счёт отменён или возвращён — он больше не меняется. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund) |
-| <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Направить на анализ](#orderlabtest), [Убрать анализ](#droplabtest), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
+| <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Дать препарат](#givedrug), [Убрать препарат](#removedrug), [Направить на анализ](#orderlabtest), [Убрать анализ](#droplabtest), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
+| <a id="batchalreadyreceived"></a>BatchAlreadyReceived | `BatchAlreadyReceived` | Партия с этим номером уже принята в филиале. |  |
+| <a id="drugstockexists"></a>DrugStockExists | `DrugStockExists` |  |  |
+| <a id="drugalreadyreturned"></a>DrugAlreadyReturned | `DrugAlreadyReturned` | *пример:* [Возвращённое второй раз не вернуть](scenarios.md#sc-stock-return-again) | [Вернуть выдачу](#returndrug) |
 | <a id="vaccinationrenewed"></a>VaccinationRenewed | `VaccinationRenewed` | Прививку заменила новая — она больше не меняется. | [Напомнить за неделю](#remindsoon), [Напомнить в срок](#reminddue), [Отметить просрочку](#markoverdue), [Заменить новой](#renew) |
 | <a id="appointmentclosed"></a>AppointmentClosed | `AppointmentClosed` | Запись завершена, отменена или питомец не пришёл — она больше не меняется. | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit), [Отменить: питомец умер](#cancelfordeceased) |
 | <a id="slottaken"></a>SlotTaken | `SlotTaken` | У врача на это время уже есть запись. |  |
@@ -8590,6 +10265,11 @@ stateDiagram-v2
 | <a id="phoneinvalid"></a>PhoneInvalid | `PhoneInvalid` | Телефон — в формате +7 и 10 цифр. | [Зарегистрировать владельца](#register), [Изменить контакты](#updatecontacts), [Открыть филиал](#openclinic), [Изменить сведения](#updateinfo) |
 | <a id="clinicsuspended"></a>ClinicSuspended | `ClinicSuspended` | Филиал временно закрыт — записи не принимаются. | [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Временно закрыть](#suspend) |
 | <a id="clinicnotsuspended"></a>ClinicNotSuspended | `ClinicNotSuspended` | *пример:* [Работающий не открыть снова](scenarios.md#sc-clinic-resume-open) | [Открыть снова](#resume) |
+| <a id="batchnumberempty"></a>BatchNumberEmpty | `BatchNumberEmpty` | *пример:* [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number) | [Принять партию](#receivedrug) |
+| <a id="quantityinvalid"></a>QuantityInvalid | `QuantityInvalid` | Количество — больше нуля. | [Дать препарат](#givedrug), [Принять партию](#receivedrug) |
+| <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Дать препарат](#givedrug), [Убрать препарат](#removedrug), [Сделать прививку](#vaccinate), [Приложить согласие](#attachconsent), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Принять партию](#receivedrug), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday) |
+| <a id="druginactive"></a>DrugInactive | `DrugInactive` | *пример:* [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive) | [Принять партию](#receivedrug) |
+| <a id="batchtooold"></a>BatchTooOld | `BatchTooOld` | Срок годности уже прошёл. | [Принять партию](#receivedrug) |
 | <a id="hasfutureappointments"></a>HasFutureAppointments | `HasFutureAppointments` | *пример:* [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future) | [Временно закрыть](#suspend) |
 | <a id="emailinvalid"></a>EmailInvalid | `EmailInvalid` | Некорректный e-mail. | [Зарегистрировать владельца](#register), [Изменить контакты](#updatecontacts) |
 | <a id="notyourrecord"></a>NotYourRecord | `NotYourRecord` | *пример:* [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) | [Изменить контакты](#updatecontacts), [Завести питомца](#addpet), [Записаться](#request), [Мои счета](#invoicesofowner), [Питомцы владельца](#petsofowner), [Мои записи](#appointmentsofowner) |
@@ -8604,7 +10284,6 @@ stateDiagram-v2
 | <a id="allergyunknown"></a>AllergyUnknown | `AllergyUnknown` | *пример:* [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) | [Убрать аллергию](#removeallergy) |
 | <a id="startsinpast"></a>StartsInPast | `StartsInPast` | Время приёма уже прошло — выберите будущее время. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
 | <a id="notclinicvet"></a>NotClinicVet | `NotClinicVet` | Врач не работает в этом филиале. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Направить на анализ](#orderlabtest), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Перенести](#reschedule), [Начать приём](#startvisit), [Отметить просмотр](#reviewlabresult) |
-| <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить согласие](#attachconsent), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday) |
 | <a id="notyourappointment"></a>NotYourAppointment | `NotYourAppointment` | *пример:* [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) | [Отменить](#cancel) |
 | <a id="alreadyconfirmed"></a>AlreadyConfirmed | `AlreadyConfirmed` | Запись уже подтверждена. | [Подтвердить](#confirm), [Отменить неподтверждённую](#expirerequest) |
 | <a id="notconfirmed"></a>NotConfirmed | `NotConfirmed` | Запись ещё не подтверждена. | [Отметить приход](#checkin), [Напомнить](#remind) |
@@ -8614,7 +10293,7 @@ stateDiagram-v2
 | <a id="tooearlytoremind"></a>TooEarlyToRemind | `TooEarlyToRemind` | *пример:* [Раньше чем за сутки не напоминают](scenarios.md#sc-appt-remind-early) | [Напомнить](#remind) |
 | <a id="tooearlyfornoshow"></a>TooEarlyForNoShow | `TooEarlyForNoShow` | *пример:* [Через 20 минут — ещё ждём](scenarios.md#sc-appt-no-show-early) | [Отметить неявку](#marknoshow) |
 | <a id="tooearlytoexpire"></a>TooEarlyToExpire | `TooEarlyToExpire` | Время приёма ещё не наступило — заявку можно подтвердить. | [Отменить неподтверждённую](#expirerequest) |
-| <a id="notcheckedin"></a>NotCheckedIn | `NotCheckedIn` | *пример:* [Пока питомец не пришёл, приём не начать](scenarios.md#sc-visit-start-not-checked-in) | [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit) |
+| <a id="notcheckedin"></a>NotCheckedIn | `NotCheckedIn` | *пример:* [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in) | [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit) |
 | <a id="visitalreadystarted"></a>VisitAlreadyStarted | `VisitAlreadyStarted` | *пример:* [На одну запись — один приём](scenarios.md#sc-visit-start-twice) | [Начать приём](#startvisit) |
 | <a id="examempty"></a>ExamEmpty | `ExamEmpty` | *пример:* [Осмотр без описания не записывают](scenarios.md#sc-visit-exam-empty) | [Записать осмотр](#recordexam) |
 | <a id="exammissing"></a>ExamMissing | `ExamMissing` | Завершить приём можно только после осмотра. | [Завершить приём](#complete) |
@@ -8637,6 +10316,9 @@ stateDiagram-v2
 | <a id="notlabtest"></a>NotLabTest | `NotLabTest` | Эту услугу делает не лаборатория. | [Направить на анализ](#orderlabtest) |
 | <a id="labtestneedsorder"></a>LabTestNeedsOrder | `LabTestNeedsOrder` | Анализ отмечают направлением в лабораторию, а убирают отменой направления. | [Добавить услугу](#addservice), [Убрать услугу](#removeservice) |
 | <a id="operationstarted"></a>OperationStarted | `OperationStarted` | Операция отмечена — согласие, по которому её начали, уже не заменить. | [Приложить согласие](#attachconsent) |
+| <a id="drugofotherclinic"></a>DrugOfOtherClinic | `DrugOfOtherClinic` | Препарат берут со склада своего филиала. | [Дать препарат](#givedrug) |
+| <a id="drugalreadygiven"></a>DrugAlreadyGiven | `DrugAlreadyGiven` | Этот препарат на приёме уже дали: другое количество — убрать и дать заново. | [Дать препарат](#givedrug) |
+| <a id="drugnotgiven"></a>DrugNotGiven | `DrugNotGiven` | *пример:* [Препарат, которого не давали, не убрать](scenarios.md#sc-stock-remove-not-given) | [Убрать препарат](#removedrug) |
 | <a id="notordervet"></a>NotOrderVet | `NotOrderVet` | Снова отправляет и отменяет врач приёма или управляющий филиала. | [Отправить снова](#resendlaborder), [Отменить направление](#cancellaborder) |
 | <a id="ordernotunclear"></a>OrderNotUnclear | `OrderNotUnclear` | Снова отправляют, только когда неизвестно, дошла ли заявка. | [Отправить снова](#resendlaborder) |
 | <a id="ordernotwaiting"></a>OrderNotWaiting | `OrderNotWaiting` | Лаборатория уже ответила на заявку. | [Заявка принята](#acceptlaborder), [Лаборатория отказала](#rejectlaborder), [Исход неизвестен](#marklaborderunclear) |
@@ -8647,6 +10329,13 @@ stateDiagram-v2
 | <a id="resultnotexpected"></a>ResultNotExpected | `ResultNotExpected` | Файл результата не ждут: он уже получен или лаборатория его не присылала. | [Сохранить результат](#savelabresult) |
 | <a id="resultnotready"></a>ResultNotReady | `ResultNotReady` | *пример:* [Результата ещё нет](scenarios.md#sc-lab-review-early) | [Отметить просмотр](#reviewlabresult) |
 | <a id="alreadyreviewed"></a>AlreadyReviewed | `AlreadyReviewed` | *пример:* [Просмотр уже отмечен](scenarios.md#sc-lab-review-twice) | [Отметить просмотр](#reviewlabresult) |
+| <a id="notenoughdrug"></a>NotEnoughDrug | `NotEnoughDrug` | На складе меньше, чем нужно. | [Взять из партии](#dispensedrug), [Выдать со склада](#takedrug) |
+| <a id="batchnotexpired"></a>BatchNotExpired | `BatchNotExpired` | *пример:* [В последний день срока партия ещё годна](scenarios.md#sc-stock-expire-early) | [Отметить просрочку партии](#expirebatch) |
+| <a id="batchalreadyexpired"></a>BatchAlreadyExpired | `BatchAlreadyExpired` | *пример:* [Просроченную второй раз не отмечают](scenarios.md#sc-stock-expire-again) | [Взять из партии](#dispensedrug), [Отметить просрочку партии](#expirebatch) |
+| <a id="batchexhausted"></a>BatchExhausted | `BatchExhausted` | *пример:* [Израсходованная партия просроченной не становится](scenarios.md#sc-stock-expire-exhausted) | [Взять из партии](#dispensedrug), [Отметить просрочку партии](#expirebatch), [Списать партию](#writeoffbatch) |
+| <a id="batchwrittenoff"></a>BatchWrittenOff | `BatchWrittenOff` | *пример:* [Списанную просроченной не отмечают](scenarios.md#sc-stock-expire-written-off) | [Взять из партии](#dispensedrug), [Отметить просрочку партии](#expirebatch), [Списать партию](#writeoffbatch) |
+| <a id="writeoffreasonempty"></a>WriteOffReasonEmpty | `WriteOffReasonEmpty` | *пример:* [Без причины партию не списать](scenarios.md#sc-stock-write-off-no-reason) | [Списать партию](#writeoffbatch) |
+| <a id="notclinicmanager"></a>NotClinicManager | `NotClinicManager` | Негодную партию списывает управляющий филиала. | [Списать партию](#writeoffbatch) |
 | <a id="notduesoon"></a>NotDueSoon | `NotDueSoon` | *пример:* [Раньше чем за неделю не напоминают](scenarios.md#sc-vacc-remind-soon-early) | [Напомнить за неделю](#remindsoon) |
 | <a id="notdueyet"></a>NotDueYet | `NotDueYet` | *пример:* [До срока «в срок» не напоминают](scenarios.md#sc-vacc-remind-due-early) | [Напомнить в срок](#reminddue) |
 | <a id="notoverdueyet"></a>NotOverdueYet | `NotOverdueYet` | *пример:* [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day) | [Отметить просрочку](#markoverdue) |
@@ -8662,12 +10351,12 @@ stateDiagram-v2
 | <a id="alreadypaid"></a>AlreadyPaid | `AlreadyPaid` | Счёт уже оплачен полностью. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance) |
 | <a id="haspayments"></a>HasPayments | `HasPayments` | Счёт с платежами не отменяют — по нему делают возврат. | [Отменить счёт](#cancelinvoice) |
 | <a id="nothingtorefund"></a>NothingToRefund | `NothingToRefund` | По счёту ничего не заплачено — его отменяют, а не возвращают. | [Вернуть оплату](#refund) |
-| <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createbreed), [Исправить значение](#updatebreed), [Добавить значение](#createpriceitem), [Исправить значение](#updatepriceitem), [Добавить значение](#creatediagnosis), [Исправить значение](#updatediagnosis), [Добавить значение](#createvaccine), [Исправить значение](#updatevaccine), [Исправить значение](#updatedictspecies) |
-| <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createbreed), [Добавить значение](#createpriceitem), [Добавить значение](#creatediagnosis), [Добавить значение](#createvaccine) |
+| <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createbreed), [Исправить значение](#updatebreed), [Добавить значение](#createpriceitem), [Исправить значение](#updatepriceitem), [Добавить значение](#creatediagnosis), [Исправить значение](#updatediagnosis), [Добавить значение](#createvaccine), [Исправить значение](#updatevaccine), [Добавить значение](#createdrug), [Исправить значение](#updatedrug), [Исправить значение](#updatedictspecies) |
+| <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createbreed), [Добавить значение](#createpriceitem), [Добавить значение](#creatediagnosis), [Добавить значение](#createvaccine), [Добавить значение](#createdrug) |
 
 <a id="перечисления"></a>
 
-## 18. Перечисления
+## 22. Перечисления
 
 <a id="breedstatus"></a>
 
@@ -8710,6 +10399,15 @@ stateDiagram-v2
 <a id="vaccinestatus"></a>
 
 ### VaccineStatus
+
+Действует ли значение справочника.
+
+- «действует» — `Active`
+- «не действует» — `Inactive`
+
+<a id="drugstatus"></a>
+
+### DrugStatus
 
 Действует ли значение справочника.
 
@@ -8764,6 +10462,30 @@ stateDiagram-v2
 - «наличные» — `Cash`
 - «карта» — `Card`
 - «страховка» — `Insurance`
+
+<a id="drugbatchstatus"></a>
+
+### Статус партии · `DrugBatchStatus`
+
+Партия в наличии → израсходована; в наличии или израсходованная → просрочена; негодную списывает управляющий.
+
+- «в наличии» — `InStock`
+- «израсходована» — `Exhausted`
+- «просрочена» — `Expired`
+- «списана» — `WrittenOff`
+
+<a id="drugstockstatus"></a>
+
+### Статус препарата в филиале · `DrugStockStatus`
+
+- «ведётся» — `Open`
+
+<a id="drugissuestatus"></a>
+
+### Статус выдачи · `DrugIssueStatus`
+
+- «выдано» — `Issued`
+- «возвращено» — `Returned`
 
 <a id="visitstatus"></a>
 

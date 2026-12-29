@@ -26,6 +26,9 @@ export function apiHooks(api: Api) {
     /** GET /vaccines/{id} */
     useGetVaccine: (id: string, options?: QOpts<A.VaccineView>) =>
       useQuery({ queryKey: ['api', "getVaccine", id], queryFn: ({ signal }) => api.getVaccine(id, { signal }), structuralSharing: false, ...options }),
+    /** GET /drugs/{id} */
+    useGetDrug: (id: string, options?: QOpts<A.DrugView>) =>
+      useQuery({ queryKey: ['api', "getDrug", id], queryFn: ({ signal }) => api.getDrug(id, { signal }), structuralSharing: false, ...options }),
     /** GET /staffs/{id} */
     useGetStaff: (id: string, options?: QOpts<A.StaffView>) =>
       useQuery({ queryKey: ['api', "getStaff", id], queryFn: ({ signal }) => api.getStaff(id, { signal }), structuralSharing: false, ...options }),
@@ -35,6 +38,15 @@ export function apiHooks(api: Api) {
     /** GET /invoices/{id} */
     useGetInvoice: (id: string, options?: QOpts<A.InvoiceView>) =>
       useQuery({ queryKey: ['api', "getInvoice", id], queryFn: ({ signal }) => api.getInvoice(id, { signal }), structuralSharing: false, ...options }),
+    /** GET /drug-batches/{id} */
+    useGetDrugBatch: (id: string, options?: QOpts<A.DrugBatchView>) =>
+      useQuery({ queryKey: ['api', "getDrugBatch", id], queryFn: ({ signal }) => api.getDrugBatch(id, { signal }), structuralSharing: false, ...options }),
+    /** GET /drug-stocks/{id} */
+    useGetDrugStock: (id: string, options?: QOpts<A.DrugStockView>) =>
+      useQuery({ queryKey: ['api', "getDrugStock", id], queryFn: ({ signal }) => api.getDrugStock(id, { signal }), structuralSharing: false, ...options }),
+    /** GET /drug-issues/{id} */
+    useGetDrugIssue: (id: string, options?: QOpts<A.DrugIssueView>) =>
+      useQuery({ queryKey: ['api', "getDrugIssue", id], queryFn: ({ signal }) => api.getDrugIssue(id, { signal }), structuralSharing: false, ...options }),
     /** GET /visits/{id} */
     useGetVisit: (id: string, options?: QOpts<A.VisitView>) =>
       useQuery({ queryKey: ['api', "getVisit", id], queryFn: ({ signal }) => api.getVisit(id, { signal }), structuralSharing: false, ...options }),
@@ -68,6 +80,9 @@ export function apiHooks(api: Api) {
     /** GET /vaccines/views/vaccine-list */
     useVaccineList: (options?: QOpts<A.VaccineList>) =>
       useQuery({ queryKey: ['api', "vaccineList", ], queryFn: ({ signal }) => api.vaccineList({ signal }), structuralSharing: false, ...options }),
+    /** GET /drugs/views/drug-list */
+    useDrugList: (options?: QOpts<A.DrugList>) =>
+      useQuery({ queryKey: ['api', "drugList", ], queryFn: ({ signal }) => api.drugList({ signal }), structuralSharing: false, ...options }),
     /** GET /staffs/views/staff-by-position */
     useStaffByPosition: (query: { position: "Vet" | "Nurse" | "Receptionist" | "Manager" }, options?: QOpts<A.StaffList>) =>
       useQuery({ queryKey: ['api', "staffByPosition", query], queryFn: ({ signal }) => api.staffByPosition(query, { signal }), structuralSharing: false, ...options }),
@@ -101,6 +116,15 @@ export function apiHooks(api: Api) {
     /** GET /invoices/views/clinic-revenue */
     useClinicRevenue: (query: { clinicId: string }, options?: QOpts<A.RevenueRowList>) =>
       useQuery({ queryKey: ['api', "clinicRevenue", query], queryFn: ({ signal }) => api.clinicRevenue(query, { signal }), structuralSharing: false, ...options }),
+    /** GET /drug-batches/views/drugs-expiring-soon */
+    useDrugsExpiringSoon: (query: { clinicId: string }, options?: QOpts<A.DrugBatchList>) =>
+      useQuery({ queryKey: ['api', "drugsExpiringSoon", query], queryFn: ({ signal }) => api.drugsExpiringSoon(query, { signal }), structuralSharing: false, ...options }),
+    /** GET /drug-batches/views/expired-batches */
+    useExpiredBatches: (query: { clinicId: string }, options?: QOpts<A.DrugBatchList>) =>
+      useQuery({ queryKey: ['api', "expiredBatches", query], queryFn: ({ signal }) => api.expiredBatches(query, { signal }), structuralSharing: false, ...options }),
+    /** GET /drug-stocks/views/drugs-left */
+    useDrugsLeft: (query: { clinicId: string }, options?: QOpts<A.DrugLeftList>) =>
+      useQuery({ queryKey: ['api', "drugsLeft", query], queryFn: ({ signal }) => api.drugsLeft(query, { signal }), structuralSharing: false, ...options }),
     /** GET /visits/views/visits-of-pet */
     useVisitsOfPet: (query: { petId: string }, options?: QOpts<A.VisitList>) =>
       useQuery({ queryKey: ['api', "visitsOfPet", query], queryFn: ({ signal }) => api.visitsOfPet(query, { signal }), structuralSharing: false, ...options }),
@@ -209,6 +233,24 @@ export function apiHooks(api: Api) {
       return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.SetVaccineActiveRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.setVaccineActive(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
+    /** POST /drugs */
+    useCreateDrug: (options?: MOpts<A.DrugView, { body: A.CreateDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { body: A.CreateDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.createDrug(v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /drugs/{id}/update */
+    useUpdateDrug: (options?: MOpts<A.DrugView, { id: string; body: A.UpdateDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.UpdateDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.updateDrug(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /drugs/{id}/set-drug-active */
+    useSetDrugActive: (options?: MOpts<A.DrugView, { id: string; body?: A.SetDrugActiveRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.SetDrugActiveRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.setDrugActive(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
     /** POST /staffs */
     useHire: (options?: MOpts<A.StaffView, { body: A.HireRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
@@ -281,6 +323,12 @@ export function apiHooks(api: Api) {
       return useMutation({ ...options, mutationFn: (v: { id: string; body: A.RefundRequest; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }) => api.refund(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole, idempotencyKey: v.idempotencyKey }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
+    /** POST /drug-batches/{id}/write-off-batch */
+    useWriteOffBatch: (options?: MOpts<A.DrugBatchView, { id: string; body: A.WriteOffBatchRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.WriteOffBatchRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.writeOffBatch(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
     /** POST /visits/{id}/record-exam */
     useRecordExam: (options?: MOpts<A.VisitView, { id: string; body: A.RecordExamRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
@@ -303,6 +351,18 @@ export function apiHooks(api: Api) {
     useRemoveService: (options?: MOpts<A.VisitView, { id: string; body: A.RemoveServiceRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
       return useMutation({ ...options, mutationFn: (v: { id: string; body: A.RemoveServiceRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.removeService(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /visits/{id}/give-drug */
+    useGiveDrug: (options?: MOpts<A.VisitView | A.DrugIssueView, { id: string; body: A.GiveDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.GiveDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.giveDrug(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /visits/{id}/remove-drug */
+    useRemoveDrug: (options?: MOpts<A.VisitView, { id: string; body: A.RemoveDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.RemoveDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.removeDrug(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** POST /visits/{id}/order-lab-test */
@@ -435,6 +495,12 @@ export function apiHooks(api: Api) {
     useUnassignStaff: (options?: MOpts<A.ClinicView, { id: string; body: A.UnassignStaffRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
       return useMutation({ ...options, mutationFn: (v: { id: string; body: A.UnassignStaffRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.unassignStaff(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /clinics/{id}/receive-drug */
+    useReceiveDrug: (options?: MOpts<A.ClinicView, { id: string; body: A.ReceiveDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.ReceiveDrugRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.receiveDrug(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** POST /clinics/{id}/suspend */

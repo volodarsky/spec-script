@@ -1,0 +1,1392 @@
+title: "Склад препаратов"
+intro: >
+  Препараты приходят в филиал партиями со сроком годности. Препарат, который дали на приёме, списывается со склада и
+  попадает в счёт. Просроченное отмечается само, негодное списывает управляющий.
+
+sections:
+  drug:
+    title: Справочник препаратов
+    text: >
+      Препарат с единицей и ценой за неё заводит администратор сети.
+  receive:
+    title: Приход
+    text: >
+      Партию принимает регистратура или управляющий филиала: препарат, номер, срок годности, количество — до сотых.
+      Склад у каждого филиала свой. Один номер партии препарата филиал принимает один раз.
+  give:
+    title: Выдача на приёме
+    text: >
+      Препарат дают врач или медсестра филиала, пока приём идёт. Списывается партия, которая истекает раньше; не хватило —
+      остальное берётся из следующей. В последний день срока партия ещё годна. Не хватает всего остатка — отказ, и ни одна
+      партия не меняется. Один препарат на приёме — одной строкой: другое количество — убрать и дать заново.
+  back:
+    title: Возврат
+    text: >
+      Пока приём идёт, препарат можно убрать — целиком. Количество возвращается в те же партии. Если партия за это время
+      истекла, она остаётся просроченной; если её списали, возвращённое тоже считается списанным.
+  invoice:
+    title: Счёт
+    text: >
+      Препарат попадает в счёт по цене за единицу на момент выдачи. Стоимость строки округляется до копейки, половина —
+      вверх.
+  expiry:
+    title: Срок годности
+    text: >
+      На следующий день после срока партия с остатком становится просроченной, управляющие филиала получают уведомление.
+  writeoff:
+    title: Списание
+    text: >
+      Негодную партию целиком списывает управляющий филиала и называет причину.
+  view:
+    title: Кто что видит
+    text: >
+      Остатки, партии и выдачи видит персонал филиала. Владелец питомца их не видит. Управляющий видит, что истекает за 30
+      дней и что пора списать.
+
+fixtures:
+  people:
+    Clinic:
+      { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+  clinic:
+    Clinic:
+      { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+    Drug: { id: meloxicam, status: Active, title: Мелоксикам, unit: мл, price: 12000 }
+  visit:
+    Clinic:
+      { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+    Drug: { id: meloxicam, status: Active, title: Мелоксикам, unit: мл, price: 12000 }
+    DrugStock: { status: Open }
+    Visit: { status: InProgress }
+
+scenarios:
+  # ---------- приход ----------
+  - id: stock/receive-first
+    section: receive
+    title: Управляющий принимает первую партию препарата
+    given: { use: clinic }
+    when:
+      ReceiveDrug: { drugCode: meloxicam, number: " A-1 ", expiresOn: 2027-03-31, quantity: "10,00" }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T10:00:00+03:00
+    then:
+      created:
+        DrugStock: { clinicId: msk_center, drugCode: meloxicam }
+        DrugBatch:
+          {
+            status: InStock,
+            stockId: "msk_center:meloxicam",
+            number: A-1,
+            expiresOn: 2027-03-31,
+            received: "10,00",
+            left: "10,00",
+          }
+
+  - id: stock/receive-next
+    section: receive
+    title: Регистратура принимает следующую партию в закрытом на ремонт филиале
+    given:
+      Drug: { id: meloxicam, status: Active, title: Мелоксикам, unit: мл, price: 12000 }
+      Clinic: { status: Suspended, receptionistIds: ["3001"] }
+      DrugStock: { status: Open }
+      DrugBatch: { status: InStock, number: A-1 }
+    when:
+      ReceiveDrug: { drugCode: meloxicam, number: A-2, expiresOn: 2027-05-31, quantity: "0,01" }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T10:00:00+03:00
+    then:
+      created: { DrugBatch: { number: A-2, left: "0,01" } }
+
+  - id: stock/receive-again
+    section: receive
+    title: Партию с тем же номером второй раз не принять
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      DrugBatch: { status: InStock, number: A-1 }
+    when:
+      ReceiveDrug: { drugCode: meloxicam, number: A-1, expiresOn: 2027-03-31, quantity: "5,00" }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T10:00:00+03:00
+    then: { error: BatchAlreadyReceived }
+
+  - section: receive
+    given:
+      use: people
+      Drug: { id: meloxicam, status: { $: drug } }
+    when:
+      ReceiveDrug: { drugCode: meloxicam, number: { $: number }, expiresOn: { $: expires }, quantity: { $: quantity } }
+      by: Manager
+      as: { $: person }
+      at: 2026-11-01T10:00:00+03:00
+    then: { error: { $: error } }
+    examples:
+      - {
+          id: stock/receive-too-old,
+          drug: Active,
+          number: A-1,
+          expires: 2026-10-31,
+          quantity: 1000,
+          person: "4001",
+          error: BatchTooOld,
+          title: "Партию, срок которой прошёл вчера, не принять",
+        }
+      - {
+          id: stock/receive-zero,
+          drug: Active,
+          number: A-1,
+          expires: 2027-03-31,
+          quantity: 0,
+          person: "4001",
+          error: QuantityInvalid,
+          title: "Количество — больше нуля",
+        }
+      - {
+          id: stock/receive-no-number,
+          drug: Active,
+          number: " ",
+          expires: 2027-03-31,
+          quantity: 1000,
+          person: "4001",
+          error: BatchNumberEmpty,
+          title: "Без номера партию не принять",
+        }
+      - {
+          id: stock/receive-inactive,
+          drug: Inactive,
+          number: A-1,
+          expires: 2027-03-31,
+          quantity: 1000,
+          person: "4001",
+          error: DrugInactive,
+          title: "Недействующий препарат не принять",
+        }
+      - {
+          id: stock/receive-other-clinic,
+          drug: Active,
+          number: A-1,
+          expires: 2027-03-31,
+          quantity: 1000,
+          person: "4009",
+          error: NotClinicStaff,
+          title: "Управляющий другого филиала партию не принимает",
+        }
+
+  - id: stock/receive-last-day
+    section: receive
+    title: Партию, срок которой сегодня, ещё можно принять
+    given: { use: clinic }
+    when:
+      ReceiveDrug: { drugCode: meloxicam, number: A-1, expiresOn: 2026-11-01, quantity: "1,00" }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T10:00:00+03:00
+    then:
+      created: { DrugStock: { drugCode: meloxicam }, DrugBatch: { expiresOn: 2026-11-01 } }
+
+  - id: stock/receive-vet
+    section: receive
+    title: Врач партию не принимает
+    given: { use: clinic }
+    when:
+      ReceiveDrug: { drugCode: meloxicam, number: A-1, expiresOn: 2027-03-31, quantity: "1,00" }
+      by: Vet
+      as: "1001"
+    then: { error: ActorNotAllowed }
+
+  # ---------- выдача ----------
+  - id: stock/give
+    section: give
+    title: Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой
+    given:
+      use: visit
+      DrugBatch: { status: InStock, left: "10,00" }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "2,50" }
+      by: Nurse
+      as: "2001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      Visit:
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "2,50",
+              price: 12000,
+              cost: 30000,
+            },
+          ]
+      DrugBatch: { status: InStock, left: "7,50" }
+      created:
+        DrugIssue: { status: Issued, visitId: visit_1, batchId: drug_batch_1, quantity: "2,50" }
+
+  - id: stock/give-earliest
+    section: give
+    title: Списывается партия, которая истекает раньше
+    given:
+      use: visit
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: A-1, expiresOn: 2027-03-31, left: "10,00" },
+          { id: drug_batch_2, status: InStock, number: A-2, expiresOn: 2026-12-31, left: "10,00" },
+        ]
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "1,00" }
+      by: Vet
+      as: "1002"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      DrugBatch: [{ id: drug_batch_1, left: "10,00" }, { id: drug_batch_2, left: "9,00" }]
+      created: { DrugIssue: { batchId: drug_batch_2, quantity: "1,00" } }
+
+  - id: stock/give-skips-old
+    section: give
+    title: Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной
+    given:
+      use: visit
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: A-1, expiresOn: 2026-11-09, left: "10,00" },
+          { id: drug_batch_2, status: InStock, number: A-2, expiresOn: 2027-03-31, left: "10,00" },
+          { id: drug_batch_3, status: Expired, number: A-3, expiresOn: 2026-11-01, left: "10,00" },
+        ]
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "1,00" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      DrugBatch:
+        [{ id: drug_batch_1, left: "10,00" }, { id: drug_batch_2, left: "9,00" }, { id: drug_batch_3, left: "10,00" }]
+      created: { DrugIssue: { batchId: drug_batch_2, quantity: "1,00" } }
+
+  - id: stock/give-last-day
+    section: give
+    title: В последний день срока препарат ещё дают
+    given:
+      use: visit
+      DrugBatch: { status: InStock, expiresOn: 2026-11-10, left: "10,00" }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "1,00" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T23:50:00+03:00
+    then:
+      DrugBatch: { left: "9,00" }
+      created: { DrugIssue: { quantity: "1,00" } }
+
+  - id: stock/give-two-batches
+    section: give
+    title: Одной партии не хватило — остальное из следующей
+    given:
+      use: visit
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: A-1, expiresOn: 2026-12-31, left: "3,00" },
+          { id: drug_batch_2, status: InStock, number: A-2, expiresOn: 2027-03-31, left: "10,00" },
+          { id: drug_batch_3, status: InStock, number: A-3, expiresOn: 2027-04-30, left: "10,00" },
+        ]
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "5,00" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      Visit:
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "5,00",
+              price: 12000,
+              cost: 60000,
+            },
+          ]
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: Exhausted, left: "0,00" },
+          { id: drug_batch_2, status: InStock, left: "8,00" },
+          { id: drug_batch_3, status: InStock, left: "10,00" },
+        ]
+      created:
+        DrugIssue: [{ batchId: drug_batch_1, quantity: "3,00" }, { batchId: drug_batch_2, quantity: "2,00" }]
+
+  - id: stock/give-same-day-batches
+    section: give
+    title: Партии истекают в один день — по очереди берутся обе, по номеру
+    given:
+      use: visit
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: B, expiresOn: 2026-12-31, left: "1,00" },
+          { id: drug_batch_2, status: InStock, number: A, expiresOn: 2026-12-31, left: "1,00" },
+        ]
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "1,50" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      DrugBatch:
+        [{ id: drug_batch_1, status: InStock, left: "0,50" }, { id: drug_batch_2, status: Exhausted, left: "0,00" }]
+      created:
+        DrugIssue: [{ batchId: drug_batch_1, quantity: "0,50" }, { batchId: drug_batch_2, quantity: "1,00" }]
+
+  - id: stock/give-all
+    section: give
+    title: Взяли всё до сотой — партии израсходованы
+    given:
+      use: visit
+      DrugBatch: { status: InStock, left: "0,33" }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "0,33" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      DrugBatch: { status: Exhausted, left: "0,00" }
+      created: { DrugIssue: { quantity: "0,33" } }
+
+  - id: stock/give-not-enough
+    section: give
+    title: На складе меньше, чем нужно, — отказ, партии не меняются
+    given:
+      use: visit
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: A-1, expiresOn: 2026-12-31, left: "3,00" },
+          { id: drug_batch_2, status: InStock, number: A-2, expiresOn: 2027-03-31, left: "1,99" },
+        ]
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "5,00" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotEnoughDrug }
+
+  - id: stock/give-other-clinic
+    section: give
+    title: Препарат есть только в другом филиале — отказ
+    given:
+      Clinic:
+        [
+          {
+            id: msk_center,
+            status: Open,
+            vetIds: ["1001"],
+            nurseIds: ["2001"],
+            receptionistIds: ["3001"],
+            managerIds: ["4001"],
+          },
+          { id: spb_north, status: Open, name: Северный },
+        ]
+      Drug: { id: meloxicam, status: Active, title: Мелоксикам, unit: мл, price: 12000 }
+      Visit: { status: InProgress }
+      DrugStock: { id: "spb_north:meloxicam", status: Open, clinicId: spb_north, drugCode: meloxicam }
+      DrugBatch: { status: InStock, stockId: "spb_north:meloxicam", clinicId: spb_north }
+    when:
+      GiveDrug: { stockId: "spb_north:meloxicam", quantity: "1,00" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: DrugOfOtherClinic }
+
+  - id: stock/give-twice
+    section: give
+    title: Тот же препарат второй строкой не добавить
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      Visit:
+        status: InProgress
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "1,00",
+              price: 12000,
+              cost: 12000,
+            },
+          ]
+      DrugBatch: { status: InStock }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "1,00" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: DrugAlreadyGiven }
+
+  - id: stock/give-last-ampoule
+    section: give
+    title: Последнюю ампулу получает первый приём, второму — отказ
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      Visit: [{ id: visit_1, status: InProgress }, { id: visit_2, status: InProgress, appointmentId: appointment_2 }]
+      DrugBatch: { status: InStock, left: "1,00" }
+    steps:
+      - when:
+          GiveDrug: { stockId: "msk_center:meloxicam", quantity: "1,00" }
+          on: visit_1
+          by: Vet
+          as: "1001"
+          at: 2026-11-10T10:20:00+03:00
+        then:
+          DrugBatch: { status: Exhausted, left: "0,00" }
+          created: { DrugIssue: { visitId: visit_1 } }
+      - when:
+          GiveDrug: { stockId: "msk_center:meloxicam", quantity: "1,00" }
+          on: visit_2
+          by: Vet
+          as: "1002"
+          at: 2026-11-10T10:20:01+03:00
+        then: { error: NotEnoughDrug }
+
+  - id: stock/give-visit-completed
+    section: give
+    title: На завершённом приёме препарат не дать
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      Visit: { status: Completed }
+      DrugBatch: { status: InStock }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "1,00" }
+      by: Vet
+      as: "1001"
+    then: { error: VisitClosed }
+
+  - id: stock/give-zero
+    section: give
+    title: Ноль не дать
+    given: { use: visit }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: 0 }
+      by: Vet
+      as: "1001"
+    then: { error: QuantityInvalid }
+
+  - id: stock/give-stranger
+    section: give
+    title: Врач другого филиала препарат не даёт
+    given: { use: visit }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "1,00" }
+      by: Vet
+      as: "1009"
+    then: { error: NotClinicStaff }
+
+  # ---------- возврат ----------
+  - id: stock/remove
+    section: back
+    title: Препарат убрали — количество вернулось в ту же партию
+    given:
+      use: people
+      Drug:
+        [
+          { id: ketamine, status: Active, title: Кетамин, unit: мл, price: 5000 },
+          { id: meloxicam, status: Active, title: Мелоксикам, unit: мл, price: 12000 },
+        ]
+      DrugStock:
+        [
+          { id: "msk_center:ketamine", status: Open, drugCode: ketamine },
+          { id: "msk_center:meloxicam", status: Open, drugCode: meloxicam },
+        ]
+      Visit:
+        status: InProgress
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "2,50",
+              price: 12000,
+              cost: 30000,
+            },
+            {
+              stockId: "msk_center:ketamine",
+              drugCode: ketamine,
+              title: Кетамин,
+              quantity: "1,00",
+              price: 5000,
+              cost: 5000,
+            },
+          ]
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: A-1, left: "7,50" },
+          { id: drug_batch_2, status: InStock, number: A-2, left: "10,00", received: "20,00" },
+        ]
+      DrugIssue:
+        [
+          { id: drug_issue_1, status: Issued, batchId: drug_batch_1, quantity: "2,50" },
+          { id: drug_issue_2, status: Returned, batchId: drug_batch_2, quantity: "1,00" },
+          { id: drug_issue_3, status: Issued, batchId: drug_batch_2, quantity: "1,00", stockId: "msk_center:ketamine" },
+        ]
+    when:
+      RemoveDrug: { stockId: "msk_center:meloxicam" }
+      by: Nurse
+      as: "2001"
+    then:
+      Visit:
+        drugs:
+          [
+            {
+              stockId: "msk_center:ketamine",
+              drugCode: ketamine,
+              title: Кетамин,
+              quantity: "1,00",
+              price: 5000,
+              cost: 5000,
+            },
+          ]
+      DrugBatch: [{ id: drug_batch_1, status: InStock, left: "10,00" }, { id: drug_batch_2, left: "10,00" }]
+      DrugIssue:
+        [
+          { id: drug_issue_1, status: Returned },
+          { id: drug_issue_2, status: Returned },
+          { id: drug_issue_3, status: Issued },
+        ]
+
+  - id: stock/remove-two-batches
+    section: back
+    title: Взятое из двух партий вернулось в обе, израсходованная снова в наличии
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      Visit:
+        status: InProgress
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "5,00",
+              price: 12000,
+              cost: 60000,
+            },
+          ]
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: Exhausted, number: A-1, expiresOn: 2026-12-31 },
+          { id: drug_batch_2, status: InStock, number: A-2, left: "8,00" },
+        ]
+      DrugIssue:
+        [
+          { id: drug_issue_1, status: Issued, batchId: drug_batch_1, quantity: "3,00" },
+          { id: drug_issue_2, status: Issued, batchId: drug_batch_2, quantity: "2,00" },
+        ]
+    when:
+      RemoveDrug: { stockId: "msk_center:meloxicam" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:30:00+03:00
+    then:
+      Visit: { drugs: [] }
+      DrugBatch: [{ id: drug_batch_1, status: InStock, left: "3,00" }, { id: drug_batch_2, left: "10,00" }]
+      DrugIssue: [{ id: drug_issue_1, status: Returned }, { id: drug_issue_2, status: Returned }]
+
+  - id: stock/remove-expired
+    section: back
+    title: Партия за время приёма истекла — количество вернулось, но она просрочена
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      Visit:
+        status: InProgress
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "3,00",
+              price: 12000,
+              cost: 36000,
+            },
+          ]
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: Exhausted, number: A-1, expiresOn: 2026-11-10 },
+          { id: drug_batch_2, status: Expired, number: A-2, expiresOn: 2026-11-10, left: "8,00" },
+        ]
+      DrugIssue:
+        [
+          { id: drug_issue_1, status: Issued, batchId: drug_batch_1, quantity: "1,00" },
+          { id: drug_issue_2, status: Issued, batchId: drug_batch_2, quantity: "2,00" },
+        ]
+    when:
+      RemoveDrug: { stockId: "msk_center:meloxicam" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-11T00:10:00+03:00
+    then:
+      DrugBatch:
+        [{ id: drug_batch_1, status: Expired, left: "1,00" }, { id: drug_batch_2, status: Expired, left: "10,00" }]
+      events: [DrugBatchExpired]
+      notified: [{ to: "4001", text: "Партия просрочена: Мелоксикам, A-1, остаток 1,00 мл" }]
+
+  - id: stock/remove-written-off
+    section: back
+    title: Партию за время приёма списали — возвращённое тоже списано
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      Visit:
+        status: InProgress
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "2,00",
+              price: 12000,
+              cost: 24000,
+            },
+          ]
+      DrugBatch: { status: WrittenOff, writtenOff: "8,00" }
+      DrugIssue: { status: Issued, quantity: "2,00" }
+    when:
+      RemoveDrug: { stockId: "msk_center:meloxicam" }
+      by: Vet
+      as: "1001"
+    then:
+      DrugBatch: { status: WrittenOff, left: "0,00", writtenOff: "10,00" }
+      DrugIssue: { status: Returned }
+
+  - id: stock/remove-not-given
+    section: back
+    title: Препарат, которого не давали, не убрать
+    given: { use: visit }
+    when:
+      RemoveDrug: { stockId: "msk_center:meloxicam" }
+      by: Vet
+      as: "1001"
+    then: { error: DrugNotGiven }
+
+  - id: stock/remove-stranger
+    section: back
+    title: Медсестра другого филиала препарат не убирает
+    given: { use: visit }
+    when:
+      RemoveDrug: { stockId: "msk_center:meloxicam" }
+      by: Nurse
+      as: "2009"
+    then: { error: NotClinicStaff }
+
+  - id: stock/remove-visit-completed
+    section: back
+    title: С завершённого приёма препарат не убрать
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      Visit: { status: Completed }
+    when:
+      RemoveDrug: { stockId: "msk_center:meloxicam" }
+      by: Vet
+      as: "1001"
+    then: { error: VisitClosed }
+
+  # ---------- счёт ----------
+  - id: stock/invoice-both
+    section: invoice
+    title: В счёте — услуга и препарат, хотя цена препарата уже другая
+    given:
+      use: people
+      Drug: { id: meloxicam, status: Active, title: Мелоксикам, unit: мл, price: 99900 }
+      PriceItem: { id: exam, status: Active, title: Осмотр, price: 150000 }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Appointment: { status: CheckedIn }
+      Visit:
+        status: InProgress
+        examination: здоров
+        serviceCodes: [exam]
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "2,50",
+              price: 12000,
+              cost: 30000,
+            },
+          ]
+    when:
+      Complete: {}
+      by: Vet
+      as: "1001"
+    then:
+      Visit: { status: Completed }
+      Appointment: { status: Completed }
+      created:
+        Invoice:
+          lines:
+            [
+              { serviceCode: exam, title: Осмотр, price: 150000 },
+              { serviceCode: meloxicam, title: Мелоксикам, price: 30000, quantity: "2,50" },
+            ]
+          total: 180000
+      events: [VisitCompleted, InvoiceIssued]
+
+  - id: stock/invoice-drug-only
+    section: invoice
+    title: Услуг не было — счёт только за препарат
+    given:
+      use: clinic
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Appointment: { status: CheckedIn }
+      Visit:
+        status: InProgress
+        examination: здоров
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "1,00",
+              price: 12000,
+              cost: 12000,
+            },
+          ]
+    when:
+      Complete: {}
+      by: Vet
+      as: "1001"
+    then:
+      Visit: { status: Completed }
+      Appointment: { status: Completed }
+      created:
+        {
+          Invoice:
+            { lines: [{ serviceCode: meloxicam, title: Мелоксикам, price: 12000, quantity: "1,00" }], total: 12000 },
+        }
+      events: [VisitCompleted, InvoiceIssued]
+
+  - section: invoice
+    given:
+      use: people
+      DrugStock: { status: Open }
+      Visit: { status: InProgress }
+      Drug: { id: meloxicam, status: Active, title: Мелоксикам, unit: мл, price: { $: price } }
+      DrugBatch: { status: InStock }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: { $: quantity } }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      Visit:
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: { $: quantity },
+              price: { $: price },
+              cost: { $: cost },
+            },
+          ]
+      created: { DrugIssue: { quantity: { $: quantity } } }
+    examples:
+      - { id: stock/cost-up, title: "0,33 мл по 99,99 ₽ — 33,00 ₽", quantity: "0,33", price: 9999, cost: 3300 }
+      - {
+          id: stock/cost-half,
+          title: "0,50 мл по 0,01 ₽ — половина копейки вверх",
+          quantity: "0,50",
+          price: 1,
+          cost: 1,
+        }
+      - { id: stock/cost-down, title: "0,49 мл по 0,01 ₽ — вниз", quantity: "0,49", price: 1, cost: 0 }
+
+  # ---------- срок ----------
+  - id: stock/expire
+    section: expiry
+    title: На следующий день после срока партия просрочена, управляющий получает уведомление
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      DrugBatch: { status: InStock, expiresOn: 2026-11-09, left: "7,05" }
+    when:
+      ExpireBatch: {}
+      by: System
+      at: 2026-11-10T00:05:00+03:00
+    then:
+      DrugBatch: { status: Expired, left: "7,05" }
+      events: [DrugBatchExpired]
+      notified: [{ to: "4001", text: "Партия просрочена: Мелоксикам, A-1, остаток 7,05 мл", link: /stock/msk_center }]
+
+  - id: stock/expire-early
+    section: expiry
+    title: В последний день срока партия ещё годна
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      DrugBatch: { status: InStock, expiresOn: 2026-11-10 }
+    when:
+      ExpireBatch: {}
+      by: System
+      at: 2026-11-10T00:05:00+03:00
+    then: { error: BatchNotExpired }
+
+  - section: expiry
+    given:
+      DrugBatch: { status: { $: status }, expiresOn: 2026-11-09 }
+    when:
+      ExpireBatch: {}
+      by: System
+      at: 2026-11-10T00:05:00+03:00
+    then: { error: { $: error } }
+    examples:
+      - {
+          id: stock/expire-exhausted,
+          title: "Израсходованная партия просроченной не становится",
+          status: Exhausted,
+          error: BatchExhausted,
+        }
+      - {
+          id: stock/expire-again,
+          title: "Просроченную второй раз не отмечают",
+          status: Expired,
+          error: BatchAlreadyExpired,
+        }
+      - {
+          id: stock/expire-written-off,
+          title: "Списанную просроченной не отмечают",
+          status: WrittenOff,
+          error: BatchWrittenOff,
+        }
+
+  - id: stock/to-expire
+    section: expiry
+    title: Проход берёт только партии в наличии, срок которых прошёл
+    given:
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: A-1, expiresOn: 2026-11-09 },
+          { id: drug_batch_2, status: InStock, number: A-2, expiresOn: 2026-11-10 },
+          { id: drug_batch_3, status: Exhausted, number: A-3, expiresOn: 2026-11-09 },
+          { id: drug_batch_4, status: WrittenOff, number: A-4, expiresOn: 2026-11-09 },
+        ]
+    query:
+      DrugBatchesToExpire: {}
+      by: System
+      at: 2026-11-10T00:05:00+03:00
+    then: { ids: [drug_batch_1] }
+
+  # ---------- списание ----------
+  - section: writeoff
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      DrugBatch: { status: { $: status }, left: "7,50" }
+    when:
+      WriteOffBatch: { reason: " вскрыта упаковка " }
+      by: Manager
+      as: "4001"
+    then:
+      DrugBatch: { status: WrittenOff, left: "0,00", writtenOff: "7,50", writeOffReason: вскрыта упаковка }
+    examples:
+      - { id: stock/write-off-in-stock, title: "Управляющий списывает испорченную партию с причиной", status: InStock }
+      - { id: stock/write-off-expired, title: "Управляющий списывает просроченную партию", status: Expired }
+
+  - section: writeoff
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      DrugBatch: { status: { $: status } }
+    when:
+      WriteOffBatch: { reason: { $: reason } }
+      by: Manager
+      as: { $: person }
+    then: { error: { $: error } }
+    examples:
+      - {
+          id: stock/write-off-no-reason,
+          title: "Без причины партию не списать",
+          status: Expired,
+          reason: " ",
+          person: "4001",
+          error: WriteOffReasonEmpty,
+        }
+      - {
+          id: stock/write-off-stranger,
+          title: "Управляющий другого филиала партию не списывает",
+          status: Expired,
+          reason: срок,
+          person: "4009",
+          error: NotClinicManager,
+        }
+      - {
+          id: stock/write-off-exhausted,
+          title: "В израсходованной партии списывать нечего",
+          status: Exhausted,
+          reason: срок,
+          person: "4001",
+          error: BatchExhausted,
+        }
+      - {
+          id: stock/write-off-again,
+          title: "Списанную партию второй раз не списать",
+          status: WrittenOff,
+          reason: срок,
+          person: "4001",
+          error: BatchWrittenOff,
+        }
+
+  - id: stock/write-off-vet
+    section: writeoff
+    title: Врач партию не списывает
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      DrugBatch: { status: Expired }
+    when:
+      WriteOffBatch: { reason: срок }
+      by: Vet
+      as: "1001"
+    then: { error: ActorNotAllowed }
+
+  # ---------- просмотр ----------
+  - id: stock/left
+    section: view
+    title: Остаток — только годные партии, с ближайшим сроком
+    given:
+      Clinic:
+        [
+          {
+            id: msk_center,
+            status: Open,
+            vetIds: ["1001"],
+            nurseIds: ["2001"],
+            receptionistIds: ["3001"],
+            managerIds: ["4001"],
+          },
+          { id: spb_north, status: Open, name: Северный },
+        ]
+      Drug:
+        [
+          { id: ketamine, status: Active, title: Кетамин, unit: мл, price: 5000 },
+          { id: meloxicam, status: Active, title: Мелоксикам, unit: мл, price: 12000 },
+        ]
+      DrugStock:
+        [
+          { id: "msk_center:meloxicam", status: Open, drugCode: meloxicam },
+          { id: "msk_center:ketamine", status: Open, drugCode: ketamine },
+          { id: "spb_north:meloxicam", status: Open, drugCode: meloxicam, clinicId: spb_north },
+        ]
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: A-1, expiresOn: 2026-11-09, left: "10,00" },
+          { id: drug_batch_2, status: InStock, number: A-2, expiresOn: 2027-03-31, left: "2,00" },
+          { id: drug_batch_3, status: InStock, number: A-3, expiresOn: 2026-11-10, left: "1,50" },
+          { id: drug_batch_4, status: Expired, number: A-4, expiresOn: 2026-11-01, left: "5,00" },
+        ]
+    query:
+      DrugsLeft: { clinicId: msk_center }
+      by: Nurse
+      as: "2001"
+      at: 2026-11-10T10:00:00+03:00
+    then:
+      items:
+        [
+          { stockId: "msk_center:ketamine", title: Кетамин, left: "0,00", expiresOn: null },
+          {
+            stockId: "msk_center:meloxicam",
+            title: Мелоксикам,
+            unit: мл,
+            left: "3,50",
+            price: 12000,
+            expiresOn: 2026-11-10,
+          },
+        ]
+
+  - id: stock/left-stranger
+    section: view
+    title: Персонал другого филиала остатков не видит
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      DrugBatch: { status: InStock }
+    query:
+      DrugsLeft: { clinicId: msk_center }
+      by: Vet
+      as: "1009"
+    then: { items: [] }
+
+  - id: stock/expiring
+    section: view
+    title: Управляющий видит партии, срок которых истекает за 30 дней
+    given:
+      use: clinic
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: A-1, expiresOn: 2026-12-10 },
+          { id: drug_batch_2, status: InStock, number: A-2, expiresOn: 2026-12-11 },
+          { id: drug_batch_3, status: InStock, number: A-3, expiresOn: 2026-11-10 },
+          { id: drug_batch_4, status: InStock, number: A-4, expiresOn: 2026-11-09 },
+          { id: drug_batch_5, status: Exhausted, number: A-5, expiresOn: 2026-12-01 },
+        ]
+    query:
+      DrugsExpiringSoon: { clinicId: msk_center }
+      by: Manager
+      as: "4001"
+      at: 2026-11-10T10:00:00+03:00
+    then: { ids: [drug_batch_3, drug_batch_1] }
+
+  - id: stock/expiring-stranger
+    section: view
+    title: Управляющий другого филиала этих партий не видит
+    given:
+      use: clinic
+      DrugBatch: { status: InStock, expiresOn: 2026-12-01 }
+    query:
+      DrugsExpiringSoon: { clinicId: msk_center }
+      by: Manager
+      as: "4009"
+      at: 2026-11-10T10:00:00+03:00
+    then: { ids: [] }
+
+  - id: stock/to-write-off
+    section: view
+    title: Управляющий видит просроченные партии, которые пора списать
+    given:
+      use: clinic
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: Expired, number: A-1, expiresOn: 2026-11-09 },
+          { id: drug_batch_2, status: InStock, number: A-2 },
+          { id: drug_batch_3, status: WrittenOff, number: A-3 },
+        ]
+    query:
+      ExpiredBatches: { clinicId: msk_center }
+      by: Manager
+      as: "4001"
+    then: { ids: [drug_batch_1] }
+
+  - id: stock/to-write-off-stranger
+    section: view
+    title: Управляющему другого филиала просроченные партии не показываются
+    given:
+      use: clinic
+      DrugBatch: { status: Expired, expiresOn: 2026-11-09 }
+    query:
+      ExpiredBatches: { clinicId: msk_center }
+      by: Manager
+      as: "4009"
+    then: { ids: [] }
+
+  - section: view
+    given:
+      use: clinic
+      DrugStock: { id: "msk_center:meloxicam", status: Open }
+    read: { DrugStock: "msk_center:meloxicam", by: { $: role }, as: { $: person } }
+    then:
+      DrugStock: { drugCode: meloxicam }
+    examples:
+      - { id: stock/read-stock-card-vet, title: "Врач филиала видит препарат на складе", role: Vet, person: "1002" }
+      - {
+          id: stock/read-stock-card-nurse,
+          title: "Медсестра филиала видит препарат на складе",
+          role: Nurse,
+          person: "2001",
+        }
+      - {
+          id: stock/read-stock-card-receptionist,
+          title: "Регистратура филиала видит препарат на складе",
+          role: Receptionist,
+          person: "3001",
+        }
+      - {
+          id: stock/read-stock-card-manager,
+          title: "Управляющий филиала видит препарат на складе",
+          role: Manager,
+          person: "4001",
+        }
+      - {
+          id: stock/read-stock-card-admin,
+          title: "Администратор сети видит препарат на складе",
+          role: Admin,
+          person: "9001",
+        }
+
+  - id: stock/read-stock-card-stranger
+    section: view
+    title: "Врач другого филиала не видит препарат на складе"
+    given:
+      use: clinic
+      DrugStock: { id: "msk_center:meloxicam", status: Open }
+    read: { DrugStock: "msk_center:meloxicam", by: Vet, as: "1009" }
+    then: { error: NotFound }
+
+  - section: view
+    given:
+      use: clinic
+      DrugBatch: { id: "drug_batch_1", status: InStock }
+    read: { DrugBatch: "drug_batch_1", by: { $: role }, as: { $: person } }
+    then:
+      DrugBatch: { number: A-1 }
+    examples:
+      - { id: stock/read-batch-vet, title: "Врач филиала видит партию", role: Vet, person: "1002" }
+      - { id: stock/read-batch-nurse, title: "Медсестра филиала видит партию", role: Nurse, person: "2001" }
+      - {
+          id: stock/read-batch-receptionist,
+          title: "Регистратура филиала видит партию",
+          role: Receptionist,
+          person: "3001",
+        }
+      - { id: stock/read-batch-manager, title: "Управляющий филиала видит партию", role: Manager, person: "4001" }
+      - { id: stock/read-batch-admin, title: "Администратор сети видит партию", role: Admin, person: "9001" }
+
+  - id: stock/read-batch-stranger
+    section: view
+    title: "Врач другого филиала не видит партию"
+    given:
+      use: clinic
+      DrugBatch: { id: "drug_batch_1", status: InStock }
+    read: { DrugBatch: "drug_batch_1", by: Vet, as: "1009" }
+    then: { error: NotFound }
+
+  - section: view
+    given:
+      use: clinic
+      DrugIssue: { id: "drug_issue_1", status: Issued }
+    read: { DrugIssue: "drug_issue_1", by: { $: role }, as: { $: person } }
+    then:
+      DrugIssue: { visitId: visit_1 }
+    examples:
+      - { id: stock/read-issue-vet, title: "Врач филиала видит выдачу", role: Vet, person: "1002" }
+      - { id: stock/read-issue-nurse, title: "Медсестра филиала видит выдачу", role: Nurse, person: "2001" }
+      - {
+          id: stock/read-issue-receptionist,
+          title: "Регистратура филиала видит выдачу",
+          role: Receptionist,
+          person: "3001",
+        }
+      - { id: stock/read-issue-manager, title: "Управляющий филиала видит выдачу", role: Manager, person: "4001" }
+      - { id: stock/read-issue-admin, title: "Администратор сети видит выдачу", role: Admin, person: "9001" }
+
+  - id: stock/read-issue-stranger
+    section: view
+    title: "Врач другого филиала не видит выдачу"
+    given:
+      use: clinic
+      DrugIssue: { id: "drug_issue_1", status: Issued }
+    read: { DrugIssue: "drug_issue_1", by: Vet, as: "1009" }
+    then: { error: NotFound }
+
+  - section: give
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      Visit: { status: InProgress }
+      DrugBatch: { status: { $: status } }
+    when:
+      DispenseDrug: { visitId: visit_1, quantity: "1,00" }
+      by: System
+    then: { error: { $: error } }
+    examples:
+      - {
+          id: stock/dispense-exhausted,
+          title: "Из израсходованной партии не взять",
+          status: Exhausted,
+          error: BatchExhausted,
+        }
+      - {
+          id: stock/dispense-expired,
+          title: "Из просроченной партии не взять",
+          status: Expired,
+          error: BatchAlreadyExpired,
+        }
+      - {
+          id: stock/dispense-written-off,
+          title: "Из списанной партии не взять",
+          status: WrittenOff,
+          error: BatchWrittenOff,
+        }
+
+  - id: stock/dispense-too-much
+    section: give
+    title: Из партии не взять больше, чем в ней есть
+    given:
+      use: visit
+      DrugBatch: { status: InStock, left: "0,99" }
+    when:
+      DispenseDrug: { visitId: visit_1, quantity: "1,00" }
+      by: System
+    then: { error: NotEnoughDrug }
+
+  - id: stock/return-again
+    section: back
+    title: Возвращённое второй раз не вернуть
+    given:
+      DrugBatch: { status: InStock }
+      DrugIssue: { status: Returned }
+    when:
+      ReturnDrug: {}
+      by: System
+    then: { error: DrugAlreadyReturned }
+
+  - id: stock/give-expired-does-not-count
+    section: give
+    title: Партия, срок которой прошёл, нехватку не закрывает
+    given:
+      use: visit
+      DrugBatch:
+        [
+          { id: drug_batch_1, status: InStock, number: A-1, expiresOn: 2026-11-09, left: "10,00" },
+          { id: drug_batch_2, status: InStock, number: A-2, expiresOn: 2027-03-31, left: "1,00" },
+        ]
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "2,00" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotEnoughDrug }
+
+  - id: stock/give-least
+    section: give
+    title: Меньше всего можно дать одну сотую
+    given:
+      use: visit
+      DrugBatch: { status: InStock, left: "1,00" }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: "0,01" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      DrugBatch: { left: "0,99" }
+      created: { DrugIssue: { quantity: "0,01" } }
+
+  - id: stock/remove-last-day
+    section: back
+    title: В последний день срока возвращённая партия снова в наличии
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      Visit:
+        status: InProgress
+        drugs:
+          [
+            {
+              stockId: "msk_center:meloxicam",
+              drugCode: meloxicam,
+              title: Мелоксикам,
+              quantity: "1,00",
+              price: 12000,
+              cost: 12000,
+            },
+          ]
+      DrugBatch: { status: Exhausted, expiresOn: 2026-11-10 }
+      DrugIssue: { status: Issued, quantity: "1,00" }
+    when:
+      RemoveDrug: { stockId: "msk_center:meloxicam" }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:30:00+03:00
+    then:
+      Visit: { drugs: [] }
+      DrugBatch: { status: InStock, left: "1,00" }
+      DrugIssue: { status: Returned }
+
+  - section: view
+    given:
+      use: clinic
+      DrugStock: { status: Open }
+      DrugBatch: { status: InStock, left: "2,50" }
+    query:
+      DrugsLeft: { clinicId: msk_center }
+      by: { $: role }
+      as: { $: person }
+      at: 2026-11-10T10:00:00+03:00
+    then: { items: [{ stockId: "msk_center:meloxicam", left: "2,50" }] }
+    examples:
+      - { id: stock/left-vet, title: "Врач филиала видит остатки", role: Vet, person: "1002" }
+      - { id: stock/left-receptionist, title: "Регистратура филиала видит остатки", role: Receptionist, person: "3001" }
+      - { id: stock/left-manager, title: "Управляющий филиала видит остатки", role: Manager, person: "4001" }
+      - { id: stock/left-admin, title: "Администратор сети видит остатки", role: Admin, person: "9001" }
+
+  # ---------- справочник ----------
+  - id: stock/drug-create
+    section: drug
+    title: Администратор заводит препарат; действовать он может и один день
+    given: {}
+    when:
+      CreateDrug:
+        {
+          code: meloxicam,
+          title: Мелоксикам,
+          sortOrder: 1,
+          unit: мл,
+          price: 12000,
+          validFrom: 2026-01-01,
+          validTo: 2026-01-01,
+        }
+      by: Admin
+    then:
+      created: { Drug: { id: meloxicam, status: Active, unit: мл, price: 12000 } }
+
+  - id: stock/drug-code
+    section: drug
+    title: Код препарата — латиницей
+    given: {}
+    when:
+      CreateDrug: { code: Мелоксикам, title: Мелоксикам, sortOrder: 1, unit: мл, price: 12000 }
+      by: Admin
+    then: { error: DictionaryCodeInvalid }
+
+  - id: stock/drug-period-reversed
+    section: drug
+    title: Препарат — «действует по» не раньше «действует с»
+    given: {}
+    when:
+      CreateDrug:
+        {
+          code: meloxicam,
+          title: Мелоксикам,
+          sortOrder: 1,
+          unit: мл,
+          price: 12000,
+          validFrom: 2026-01-02,
+          validTo: 2026-01-01,
+        }
+      by: Admin
+    then: { error: DictionaryPeriodInvalid }
+
+  - id: stock/drug-update
+    section: drug
+    title: Администратор меняет цену препарата
+    given: { use: clinic }
+    when:
+      UpdateDrug:
+        { title: Мелоксикам, sortOrder: 1, unit: мл, price: 13000, validFrom: 2026-01-01, validTo: 2026-01-01 }
+      by: Admin
+    then:
+      Drug: { price: 13000, validFrom: 2026-01-01, validTo: 2026-01-01 }
+
+  - id: stock/drug-update-period-reversed
+    section: drug
+    title: При изменении препарата «действует по» тоже не раньше «действует с»
+    given: { use: clinic }
+    when:
+      UpdateDrug:
+        { title: Мелоксикам, sortOrder: 1, unit: мл, price: 13000, validFrom: 2026-01-02, validTo: 2026-01-01 }
+      by: Admin
+    then: { error: DictionaryPeriodInvalid }

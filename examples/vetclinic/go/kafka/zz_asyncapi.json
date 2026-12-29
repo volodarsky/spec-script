@@ -49,6 +49,15 @@
         }
       }
     },
+    "drug_batch": {
+      "address": "vetclinic.drug_batch",
+      "description": "события DrugBatch; ключ — ID агрегата",
+      "messages": {
+        "DrugBatchExpired": {
+          "$ref": "#/components/messages/DrugBatchExpired"
+        }
+      }
+    },
     "visit": {
       "address": "vetclinic.visit",
       "description": "события Visit; ключ — ID агрегата",
@@ -217,6 +226,17 @@
         },
         {
           "$ref": "#/channels/invoice/messages/InvoiceIssued"
+        }
+      ]
+    },
+    "sendDrugBatchEvents": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/drug_batch"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/drug_batch/messages/DrugBatchExpired"
         }
       ]
     },
@@ -891,6 +911,36 @@
                 },
                 "data": {
                   "$ref": "#/components/schemas/LabOrderRejected"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "DrugBatchExpired": {
+        "name": "DrugBatchExpired",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "DrugBatchExpired"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "DrugBatchExpired"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/DrugBatchExpired"
                 }
               }
             }
@@ -1744,6 +1794,38 @@
           },
           "rejectReason": {
             "type": "string"
+          }
+        }
+      },
+      "DrugBatchExpired": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "drugBatchId",
+          "clinicId",
+          "drugCode",
+          "number",
+          "left"
+        ],
+        "properties": {
+          "drugBatchId": {
+            "type": "string"
+          },
+          "clinicId": {
+            "type": "string"
+          },
+          "drugCode": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "left": {
+            "type": "integer",
+            "format": "int64",
+            "x-scale": 2,
+            "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
+            "x-unit": "drugUnit"
           }
         }
       },

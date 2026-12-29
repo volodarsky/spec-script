@@ -265,6 +265,69 @@ type VaccineListQuery struct {
 	Sort  []specrt.SortKey // @sortable: порядок из запроса (последний ключ — id)
 }
 
+func CheckDrug(x *Drug) error {
+	if err := CheckDrugIntegers(x); err != nil {
+		return err
+	}
+	if x.SortOrder < -2147483648 || x.SortOrder > 2147483647 {
+		return &specrt.InvariantError{Aggregate: "Drug", ID: "range-sortOrder"}
+	}
+	if !(specrt.OneOf(x.Status, DrugStatusActive, DrugStatusInactive)) {
+		return &specrt.InvariantError{Aggregate: "Drug", ID: "enum-status"}
+	}
+	return nil
+}
+
+// SampleDrug — образец агрегата в нужном статусе (база + отличия для статуса).
+func SampleDrug(status DrugStatus) *Drug {
+	x := &Drug{}
+	mustJSON(x, `{"id":"code-1","title":"Значение","sortOrder":0}`)
+	switch status {
+	}
+	x.Status = status
+	return x
+}
+
+type CreateDrugInput struct {
+	Code        string  `json:"code"`
+	Title       string  `json:"title"`
+	SortOrder   int64   `json:"sortOrder"`
+	Description *string `json:"description,omitempty"`
+	ValidFrom   *string `json:"validFrom,omitempty"`
+	ValidTo     *string `json:"validTo,omitempty"`
+	Unit        string  `json:"unit"`
+	Price       int64   `json:"price"`
+}
+
+type UpdateDrugInput struct {
+	Title       string  `json:"title"`
+	SortOrder   int64   `json:"sortOrder"`
+	Description *string `json:"description,omitempty"`
+	ValidFrom   *string `json:"validFrom,omitempty"`
+	ValidTo     *string `json:"validTo,omitempty"`
+	Unit        string  `json:"unit"`
+	Price       int64   `json:"price"`
+}
+
+type SetDrugActiveInput struct {
+	Active bool `json:"active"`
+}
+
+type DrugListInput struct {
+}
+
+// DrugListQuery — запрос кандидатов DrugList у хранилища: In — параметры; Args — значения условий SQL ($1, $2, …), их считает Service;
+// After — только после этой записи (по порядку представления), Limit — сколько прочитать (0 — все).
+// Exact — условие хранилища для этого запроса точное (SQL отбирает ровно то, что Go): счётчик можно считать в базе.
+type DrugListQuery struct {
+	In    DrugListInput
+	Args  []any
+	After *Drug
+	Limit int
+	Exact bool
+	Sort  []specrt.SortKey // @sortable: порядок из запроса (последний ключ — id)
+}
+
 func CheckDictSpecies(x *DictSpecies) error {
 	if err := CheckDictSpeciesIntegers(x); err != nil {
 		return err

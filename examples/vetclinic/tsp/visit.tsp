@@ -21,6 +21,17 @@ model Prescription {
   @label("дней") days: int32;
 }
 
+/** Препарат, который дали на приёме: цена — на этот момент, стоимость округляется до копейки. */
+@label("Препарат на приёме")
+model VisitDrug {
+  @label("препарат на складе") stockId: string;
+  @label("код препарата") drugCode: string;
+  @label("препарат") title: string;
+  @label("количество") quantity: Quantity;
+  @label("цена за единицу, коп.") price: Money;
+  @label("стоимость, коп.") cost: Money;
+}
+
 /** Файл к приёму: анализ, снимок. Содержимое — в хранилище файлов, здесь — сведения о нём. */
 @label("Файл")
 model VisitFile {
@@ -38,6 +49,7 @@ model VisitFile {
 @terminal(VisitStatus.Completed)
 @terminalError(VisitClosed)
 @noDelete
+@hasMany("drugIssues", DrugIssue, "visitId")
 @rule("clinicVet", "actor.id in clinic.vetIds", "врач филиала")
 @rule("clinicMedic", "actor.id in clinic.vetIds || actor.id in clinic.nurseIds", "врач или медсестра филиала")
 @rule(
@@ -58,6 +70,7 @@ model VisitFile {
   startedAt: "2026-11-10T07:05:00Z",
   prescriptions: #[],
   serviceCodes: #[],
+  drugs: #[],
   vaccineCodes: #[],
   files: #[],
 })
@@ -82,6 +95,9 @@ model Visit {
 
   /** Услуги прейскуранта, оказанные на приёме: по ним выставляется счёт. */
   @label("услуги") @refs(PriceItem, "services") serviceCodes: string[];
+
+  /** Препараты со склада филиала: тоже попадают в счёт. */
+  @label("препараты") drugs: VisitDrug[];
 
   @label("прививки") vaccineCodes: string[];
 
@@ -217,6 +233,45 @@ interface VisitCommands {
   @effect("serviceCodes", "self.serviceCodes.filter(c, c != input.serviceCode)")
   RemoveService(@label("услуга") serviceCode: string): void;
 
+  /**
+   * Дать препарат: он списывается со склада филиала из партии, которая истекает раньше, и попадает в счёт. Просроченный не выдаётся;
+   * не хватает остатка — отказ.
+   */
+  @label("Дать препарат")
+  @by(Actor.Vet, Actor.Nurse)
+  @from(VisitStatus.InProgress)
+  @guard("clinicMedic", NotClinicStaff)
+  @guard("stock.clinicId == self.clinicId", DrugOfOtherClinic)
+  @guard("!self.drugs.exists(d, d.stockId == input.stockId)", DrugAlreadyGiven)
+  @effect(
+    "drugs",
+    "self.drugs + [{'stockId': input.stockId, 'drugCode': stock.drugCode, 'title': stock.drug.title, 'quantity': input.quantity, 'price': stock.drug.price, 'cost': (stock.drug.price * input.quantity + 50) / 100}]"
+  )
+  @branch(#{
+    to: VisitStatus.InProgress,
+    invokes: #[#{ command: "stock.TakeDrug", args: #{ visitId: "self.id", quantity: "input.quantity" } }],
+  })
+  GiveDrug(
+    @label("препарат на складе") @ref(DrugStock, "stock") stockId: string,
+    @label("количество") @atLeast(1, QuantityInvalid) quantity: Quantity,
+  ): void;
+
+  /** Убрать препарат с приёма: всё взятое возвращается в те же партии. Вернуть часть нельзя — убирают и дают заново. */
+  @label("Убрать препарат")
+  @by(Actor.Vet, Actor.Nurse)
+  @from(VisitStatus.InProgress)
+  @guard("clinicMedic", NotClinicStaff)
+  @guard("self.drugs.exists(d, d.stockId == input.stockId)", DrugNotGiven)
+  @effect("drugs", "self.drugs.filter(d, d.stockId != input.stockId)")
+  @branch(#{
+    to: VisitStatus.InProgress,
+    invokesEach: #{
+      command: "drugIssues.ReturnDrug",
+      when: "item.status == 'Issued' && item.stockId == input.stockId",
+    },
+  })
+  RemoveDrug(@label("препарат на складе") stockId: string): void;
+
   /** Направить на анализ во внешнюю лабораторию: анализ — среди услуг приёма, заявку отправляет сервис. */
   @label("Направить на анализ")
   @by(Actor.Vet)
@@ -329,7 +384,7 @@ interface VisitCommands {
     file: File,
   ): void;
 
-  /** Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт. */
+  /** Завершить приём после осмотра: запись на приём завершается, по оказанным услугам и препаратам выставляется счёт. */
   @label("Завершить приём")
   @by(Actor.Vet)
   @from(VisitStatus.InProgress)
@@ -343,7 +398,7 @@ interface VisitCommands {
     creates: #{
       aggregate: "Invoice",
       status: InvoiceStatus.Issued,
-      when: "size(self.serviceCodes) > 0",
+      when: "size(self.serviceCodes) > 0 || size(self.drugs) > 0",
       backlink: "invoiceId",
       emits: #["InvoiceIssued"],
       set: #{
@@ -351,8 +406,8 @@ interface VisitCommands {
         clinicId: "self.clinicId",
         petId: "self.petId",
         ownerId: "self.ownerId",
-        lines: "services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price})",
-        total: "sum(services.map(s, s.price))",
+        lines: "services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price}) + self.drugs.map(d, {'serviceCode': d.drugCode, 'title': d.title, 'quantity': d.quantity, 'price': d.cost})",
+        total: "sum(services.map(s, s.price)) + sum(self.drugs.map(d, d.cost))",
         paid: "0",
         payments: "[]",
         issuedAt: "now",

@@ -406,6 +406,223 @@ func (s *VisitService) removeService(ctx context.Context, st Store, actor Actor,
 	return out, nil
 }
 
+// GiveDrug: InProgress → InProgress.
+func (s *VisitService) GiveDrug(ctx context.Context, actor Actor, id string, in GiveDrugInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "GiveDrug", "Visit", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Visits().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.giveDrug(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "GiveDrug", "Visit", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "GiveDrug", "Visit", id, err)
+	}
+	return res, err
+}
+
+func (s *VisitService) giveDrug(ctx context.Context, st Store, actor Actor, x *Visit, in GiveDrugInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.RecoverIn(&err_, "Visit")
+	loadDrugStockDrug := specrt.Loader(func(id string) (*Drug, error) { return st.Drugs().Peek(ctx, id) }) // @ref DrugStock.drug
+	if !specrt.OneOf(actor.Role, RoleVet, RoleNurse) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	if in.StockID == "" {
+		return nil, specrt.ErrInvalidInput.With("stockId: поле обязательно")
+	}
+	if !specrt.SafeInteger(in.Quantity) {
+		return nil, specrt.Invalid("quantity", "integerRange")
+	}
+	switch x.Status {
+	case VisitStatusInProgress:
+	case VisitStatusCompleted:
+		return nil, ErrVisitClosed
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })     // @ref clinic
+	stock := specrt.Lazy(func() (*DrugStock, error) { return st.DrugStocks().Get(ctx, in.StockID) }) // @ref stock
+	// Visit.GiveDrug.@guard.quantity.QuantityInvalid: input.quantity >= 1
+	if !(in.Quantity >= 1) {
+		return nil, ErrQuantityInvalid
+	}
+	// Visit.GiveDrug.@guard.NotClinicStaff: clinicMedic
+	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
+		return nil, ErrNotClinicStaff
+	}
+	// Visit.GiveDrug.@guard.DrugOfOtherClinic: stock.clinicId == self.clinicId
+	if !(stock().ClinicID == x.ClinicID) {
+		return nil, ErrDrugOfOtherClinic
+	}
+	// Visit.GiveDrug.@guard.DrugAlreadyGiven: !self.drugs.exists(d, d.stockId == input.stockId)
+	if specrt.Exists(x.Drugs, func(d VisitDrug) bool { return d.StockID == in.StockID }) {
+		return nil, ErrDrugAlreadyGiven
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	switch {
+	default:
+		var setDrugs []VisitDrug = specrt.Concat(x.Drugs, []VisitDrug{VisitDrug{StockID: in.StockID, DrugCode: stock().DrugCode, Title: loadDrugStockDrug(stock().DrugCode).Title, Quantity: in.Quantity, Price: loadDrugStockDrug(stock().DrugCode).Price, Cost: specrt.AddInt(specrt.MulInt(loadDrugStockDrug(stock().DrugCode).Price, in.Quantity), 50) / 100}}) // drugs = self.drugs + [{'stockId': input.stockId, 'drugCode': stock.drugCode, 'title': stock.drug.title, 'quantity': input.quantity, 'price': stock.drug.price, 'cost': (stock.drug.price * input.quantity + 50) / 100}]
+		sub, err := s.In.TakeDrugTx(ctx, st, ActorSystem, stock(), TakeDrugInput{VisitID: x.ID, Quantity: in.Quantity})
+		if err != nil {
+			return nil, err
+		}
+		out.Add(sub)
+		x.Drugs = setDrugs
+		x.Status = VisitStatusInProgress
+	}
+
+	if err := CheckVisit(x); err != nil {
+		return nil, err
+	}
+	if err := st.Visits().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// RemoveDrug: InProgress → InProgress.
+func (s *VisitService) RemoveDrug(ctx context.Context, actor Actor, id string, in RemoveDrugInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "RemoveDrug", "Visit", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Visits().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.removeDrug(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "RemoveDrug", "Visit", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "RemoveDrug", "Visit", id, err)
+	}
+	return res, err
+}
+
+func (s *VisitService) removeDrug(ctx context.Context, st Store, actor Actor, x *Visit, in RemoveDrugInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
+	if !specrt.OneOf(actor.Role, RoleVet, RoleNurse) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	switch x.Status {
+	case VisitStatusInProgress:
+	case VisitStatusCompleted:
+		return nil, ErrVisitClosed
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
+	// Visit.RemoveDrug.@guard.NotClinicStaff: clinicMedic
+	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
+		return nil, ErrNotClinicStaff
+	}
+	// Visit.RemoveDrug.@guard.DrugNotGiven: self.drugs.exists(d, d.stockId == input.stockId)
+	if !(specrt.Exists(x.Drugs, func(d VisitDrug) bool { return d.StockID == in.StockID })) {
+		return nil, ErrDrugNotGiven
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	switch {
+	default:
+		eachList, err := st.DrugIssues().ByVisitID(ctx, x.ID)
+		if err != nil {
+			return nil, err
+		}
+		eachIDs := specrt.Map(eachList, func(e DrugIssue) string { return e.ID })
+		var setDrugs []VisitDrug = specrt.Filter(x.Drugs, func(d VisitDrug) bool { return d.StockID != in.StockID }) // drugs = self.drugs.filter(d, d.stockId != input.stockId)
+		for _, rid := range eachIDs {
+			item, err := st.DrugIssues().Get(ctx, rid)
+			if err != nil {
+				return nil, err
+			}
+			// item.status == 'Issued' && item.stockId == input.stockId
+			if !((item.Status == DrugIssueStatusIssued) && (item.StockID == in.StockID)) {
+				continue
+			}
+			sub, err := s.In.ReturnDrugTx(ctx, st, ActorSystem, item, ReturnDrugInput{})
+			if err != nil {
+				return nil, err
+			}
+			out.Add(sub)
+		}
+		x.Drugs = setDrugs
+		x.Status = VisitStatusInProgress
+	}
+
+	if err := CheckVisit(x); err != nil {
+		return nil, err
+	}
+	if err := st.Visits().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 // OrderLabTest: InProgress → InProgress.
 func (s *VisitService) OrderLabTest(ctx context.Context, actor Actor, id string, in OrderLabTestInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
@@ -1067,8 +1284,8 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 
 	switch {
 	default:
-		var setCompletedAt string = now            // completedAt = now
-		doCreate := int64(len(x.ServiceCodes)) > 0 // создать Invoice, если size(self.serviceCodes) > 0
+		var setCompletedAt string = now                                           // completedAt = now
+		doCreate := (int64(len(x.ServiceCodes)) > 0) || (int64(len(x.Drugs)) > 0) // создать Invoice, если size(self.serviceCodes) > 0 || size(self.drugs) > 0
 		var createdEvents []specrt.Event
 		if doCreate {
 			n := &Invoice{Status: InvoiceStatusIssued}
@@ -1080,15 +1297,17 @@ func (s *VisitService) complete(ctx context.Context, st Store, actor Actor, x *V
 			n.Number = numNumber
 			n.Lines = []InvoiceLine{}
 			n.Payments = []Payment{}
-			n.VisitID = x.ID                                                                                                                          // self.id
-			n.ClinicID = x.ClinicID                                                                                                                   // self.clinicId
-			n.PetID = x.PetID                                                                                                                         // self.petId
-			n.OwnerID = x.OwnerID                                                                                                                     // self.ownerId
-			n.Lines = specrt.Map(services(), func(s PriceItem) InvoiceLine { return InvoiceLine{ServiceCode: s.ID, Title: s.Title, Price: s.Price} }) // services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price})
-			n.Total = specrt.Sum(specrt.Map(services(), func(s PriceItem) int64 { return s.Price }))                                                  // sum(services.map(s, s.price))
-			n.Paid = 0                                                                                                                                // 0
-			n.Payments = []Payment{}                                                                                                                  // []
-			n.IssuedAt = now                                                                                                                          // now
+			n.VisitID = x.ID        // self.id
+			n.ClinicID = x.ClinicID // self.clinicId
+			n.PetID = x.PetID       // self.petId
+			n.OwnerID = x.OwnerID   // self.ownerId
+			n.Lines = specrt.Concat(specrt.Map(services(), func(s PriceItem) InvoiceLine { return InvoiceLine{ServiceCode: s.ID, Title: s.Title, Price: s.Price} }), specrt.Map(x.Drugs, func(d VisitDrug) InvoiceLine {
+				return InvoiceLine{ServiceCode: d.DrugCode, Title: d.Title, Quantity: specrt.Ptr[int64](d.Quantity), Price: d.Cost}
+			})) // services.map(s, {'serviceCode': s.id, 'title': s.title, 'price': s.price}) + self.drugs.map(d, {'serviceCode': d.drugCode, 'title': d.title, 'quantity': d.quantity, 'price': d.cost})
+			n.Total = specrt.AddInt(specrt.Sum(specrt.Map(services(), func(s PriceItem) int64 { return s.Price })), specrt.Sum(specrt.Map(x.Drugs, func(d VisitDrug) int64 { return d.Cost }))) // sum(services.map(s, s.price)) + sum(self.drugs.map(d, d.cost))
+			n.Paid = 0                                                                                                                                                                          // 0
+			n.Payments = []Payment{}                                                                                                                                                            // []
+			n.IssuedAt = now                                                                                                                                                                    // now
 			x.InvoiceID = &n.ID
 			if err := CheckInvoice(n); err != nil {
 				return nil, err

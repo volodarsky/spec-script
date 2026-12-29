@@ -1113,6 +1113,7 @@ func (s *AppointmentService) startVisit(ctx context.Context, st Store, actor Act
 	n.ID = specrt.NewID(ctx, st, s.IDs, "Visit", x.ID, 1)
 	n.Prescriptions = []Prescription{}
 	n.ServiceCodes = []string{}
+	n.Drugs = []VisitDrug{}
 	n.VaccineCodes = []string{}
 	n.Files = []VisitFile{}
 	n.AppointmentID = x.ID  // self.id

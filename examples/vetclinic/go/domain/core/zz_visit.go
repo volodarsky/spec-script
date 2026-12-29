@@ -27,7 +27,7 @@ func CheckVisit(x *Visit) error {
 // SampleVisit — образец агрегата в нужном статусе (база + отличия для статуса).
 func SampleVisit(status VisitStatus) *Visit {
 	x := &Visit{}
-	mustJSON(x, `{"id":"1","appointmentId":"1","clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startedAt":"2026-11-10T07:05:00Z","prescriptions":[],"serviceCodes":[],"vaccineCodes":[],"files":[]}`)
+	mustJSON(x, `{"id":"1","appointmentId":"1","clinicId":"msk_center","petId":"1","ownerId":"1","vetId":"1001","startedAt":"2026-11-10T07:05:00Z","prescriptions":[],"serviceCodes":[],"drugs":[],"vaccineCodes":[],"files":[]}`)
 	switch status {
 	case VisitStatusCompleted:
 		mustJSON(x, `{"examination":"состояние удовлетворительное","completedAt":"2026-11-10T07:40:00Z"}`)
@@ -53,6 +53,15 @@ type AddServiceInput struct {
 
 type RemoveServiceInput struct {
 	ServiceCode string `json:"serviceCode"`
+}
+
+type GiveDrugInput struct {
+	StockID  string `json:"stockId"`
+	Quantity int64  `json:"quantity"`
+}
+
+type RemoveDrugInput struct {
+	StockID string `json:"stockId"`
 }
 
 type OrderLabTestInput struct {

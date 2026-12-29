@@ -45,12 +45,12 @@ func (r invoiceRepo) load(ctx context.Context, id string, lock bool) (*domain.In
 	if err != nil {
 		return nil, err
 	}
-	linesListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_lines.invoice_id), pos, service_code, title, price FROM invoice_lines WHERE invoice_id = (SELECT k.id FROM invoice k WHERE k.external_uuid = (CASE WHEN $1::text ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN $1::text::uuid END)) ORDER BY pos", id)
+	linesListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_lines.invoice_id), pos, service_code, title, price, quantity FROM invoice_lines WHERE invoice_id = (SELECT k.id FROM invoice k WHERE k.external_uuid = (CASE WHEN $1::text ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN $1::text::uuid END)) ORDER BY pos", id)
 	if err != nil {
 		return nil, err
 	}
 	linesList, err := pgx.CollectRows(linesListRows, func(row pgx.CollectableRow) (e InvoiceLinesRow, err error) {
-		err = row.Scan(&e.InvoiceID, &e.Pos, &e.ServiceCode, &e.Title, &e.Price)
+		err = row.Scan(&e.InvoiceID, &e.Pos, &e.ServiceCode, &e.Title, &e.Price, &e.Quantity)
 		return
 	})
 	if err != nil {
@@ -97,12 +97,12 @@ func (r invoiceRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Invo
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	linesListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_lines.invoice_id), pos, service_code, title, price FROM invoice_lines WHERE invoice_id IN (SELECT id FROM invoice WHERE external_uuid = ANY($1::text[]::uuid[])) ORDER BY invoice_id, pos", ids)
+	linesListRows, err := r.t.tx.Query(ctx, "SELECT (SELECT k.external_uuid::text FROM invoice k WHERE k.id = invoice_lines.invoice_id), pos, service_code, title, price, quantity FROM invoice_lines WHERE invoice_id IN (SELECT id FROM invoice WHERE external_uuid = ANY($1::text[]::uuid[])) ORDER BY invoice_id, pos", ids)
 	if err != nil {
 		return nil, err
 	}
 	linesListAll, err := pgx.CollectRows(linesListRows, func(row pgx.CollectableRow) (e InvoiceLinesRow, err error) {
-		err = row.Scan(&e.InvoiceID, &e.Pos, &e.ServiceCode, &e.Title, &e.Price)
+		err = row.Scan(&e.InvoiceID, &e.Pos, &e.ServiceCode, &e.Title, &e.Price, &e.Quantity)
 		return
 	})
 	if err != nil {
@@ -271,7 +271,7 @@ func (r invoiceRepo) Create(ctx context.Context, x *domain.Invoice) error {
 
 func insertInvoiceLists(ctx context.Context, tx pgx.Tx, linesList []InvoiceLinesRow, paymentsList []InvoicePaymentsRow) error {
 	if len(linesList) > 0 {
-		if _, err := tx.Exec(ctx, "INSERT INTO invoice_lines (invoice_id, pos, service_code, title, price) SELECT (SELECT invoice_key($1::uuid)), e.pos, e.c1, e.c2, e.c3 FROM unnest($2::int[], $3::text[], $4::text[], $5::bigint[]) AS e(pos, c1, c2, c3)", linesList[0].InvoiceID, specrt.Map(linesList, func(e InvoiceLinesRow) int32 { return e.Pos }), specrt.Map(linesList, func(e InvoiceLinesRow) string { return e.ServiceCode }), specrt.Map(linesList, func(e InvoiceLinesRow) string { return e.Title }), specrt.Map(linesList, func(e InvoiceLinesRow) int64 { return e.Price })); err != nil {
+		if _, err := tx.Exec(ctx, "INSERT INTO invoice_lines (invoice_id, pos, service_code, title, price, quantity) SELECT (SELECT invoice_key($1::uuid)), e.pos, e.c1, e.c2, e.c3, e.c4 FROM unnest($2::int[], $3::text[], $4::text[], $5::bigint[], $6::bigint[]) AS e(pos, c1, c2, c3, c4)", linesList[0].InvoiceID, specrt.Map(linesList, func(e InvoiceLinesRow) int32 { return e.Pos }), specrt.Map(linesList, func(e InvoiceLinesRow) string { return e.ServiceCode }), specrt.Map(linesList, func(e InvoiceLinesRow) string { return e.Title }), specrt.Map(linesList, func(e InvoiceLinesRow) int64 { return e.Price }), specrt.Map(linesList, func(e InvoiceLinesRow) *int64 { return e.Quantity })); err != nil {
 			return err
 		}
 	}
@@ -308,6 +308,7 @@ type InvoiceLinesRow struct {
 	ServiceCode string
 	Title       string
 	Price       int64
+	Quantity    *int64
 }
 
 // InvoicePaymentsRow — строка таблицы invoice_payments.
@@ -322,7 +323,7 @@ type InvoicePaymentsRow struct {
 func invoiceToRows(x *domain.Invoice) (r InvoiceRow, linesList []InvoiceLinesRow, paymentsList []InvoicePaymentsRow) {
 	r = InvoiceRow{ExternalUuid: x.ID, Status: string(x.Status), Number: x.Number, VisitID: x.VisitID, ClinicID: x.ClinicID, PetID: x.PetID, OwnerID: x.OwnerID, Total: x.Total, Paid: x.Paid, IssuedAt: specrt.MomentTime(x.IssuedAt), InsurancePolicy: x.InsurancePolicy, CancelReason: x.CancelReason, RefundReason: x.RefundReason, Version: x.Version}
 	for i, e := range x.Lines {
-		linesList = append(linesList, InvoiceLinesRow{InvoiceID: x.ID, Pos: int32(i), ServiceCode: e.ServiceCode, Title: e.Title, Price: e.Price})
+		linesList = append(linesList, InvoiceLinesRow{InvoiceID: x.ID, Pos: int32(i), ServiceCode: e.ServiceCode, Title: e.Title, Price: e.Price, Quantity: e.Quantity})
 	}
 	for i, e := range x.Payments {
 		paymentsList = append(paymentsList, InvoicePaymentsRow{InvoiceID: x.ID, Pos: int32(i), Method: string(e.Method), Amount: e.Amount, PaidAt: specrt.MomentTime(e.PaidAt)})
@@ -348,7 +349,7 @@ func invoiceFromRows(r InvoiceRow, linesList []InvoiceLinesRow, paymentsList []I
 	x.Version = r.Version
 	x.Lines = make([]domain.InvoiceLine, 0, len(linesList))
 	for _, e := range linesList {
-		x.Lines = append(x.Lines, domain.InvoiceLine{ServiceCode: e.ServiceCode, Title: e.Title, Price: e.Price})
+		x.Lines = append(x.Lines, domain.InvoiceLine{ServiceCode: e.ServiceCode, Title: e.Title, Price: e.Price, Quantity: e.Quantity})
 	}
 	x.Payments = make([]domain.Payment, 0, len(paymentsList))
 	for _, e := range paymentsList {

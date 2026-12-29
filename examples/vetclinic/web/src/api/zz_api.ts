@@ -9,6 +9,8 @@ export interface InvoiceLineView {
   title: string
   /** Единица: kopeck. */
   price: number
+  /** число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00) Единица: drugUnit. */
+  quantity: number | null
 }
 
 export interface PaymentView {
@@ -22,6 +24,18 @@ export interface PrescriptionView {
   drug: string
   dosage: string
   days: number
+}
+
+export interface VisitDrugView {
+  stockId: string
+  drugCode: string
+  title: string
+  /** число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00) Единица: drugUnit. */
+  quantity: number
+  /** Единица: kopeck. */
+  price: number
+  /** Единица: kopeck. */
+  cost: number
 }
 
 export interface VisitFileView {
@@ -40,6 +54,17 @@ export interface AppointmentSlotView {
   petName: string
   vetName: string
   ownerPhone: string
+}
+
+export interface DrugLeftView {
+  stockId: string
+  title: string
+  unit: string
+  /** число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00) Единица: drugUnit. */
+  left: number
+  /** Единица: kopeck. */
+  price: number
+  expiresOn: string | null
 }
 
 export interface RevenueRowView {
@@ -104,6 +129,21 @@ export interface VaccineView {
   readonly allowed: ("UpdateVaccine" | "SetVaccineActive")[]
 }
 
+export interface DrugView {
+  id: string
+  status: "Active" | "Inactive"
+  title: string
+  sortOrder: number
+  description: string | null
+  validFrom: string | null
+  validTo: string | null
+  unit: string
+  /** Единица: kopeck. */
+  price: number
+  /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
+  readonly allowed: ("UpdateDrug" | "SetDrugActive")[]
+}
+
 export interface StaffView {
   id: string
   status: "Active" | "Dismissed"
@@ -153,6 +193,58 @@ export interface InvoiceView {
   readonly allowed: ("Pay" | "PayByInsurance" | "CancelInvoice" | "Refund")[]
 }
 
+export interface DrugBatchView {
+  id: string
+  status: "InStock" | "Exhausted" | "Expired" | "WrittenOff"
+  /** ID: DrugStock */
+  stockId: string
+  /** ID: Clinic */
+  clinicId: string
+  /** ID: Drug */
+  drugCode: string
+  number: string
+  expiresOn: string
+  /** число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00) Единица: drugUnit. */
+  received: number
+  /** число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00) Единица: drugUnit. */
+  left: number
+  receivedAt: string
+  /** число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00) Единица: drugUnit. */
+  writtenOff: number | null
+  writeOffReason: string | null
+  /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
+  readonly allowed: "WriteOffBatch"[]
+}
+
+export interface DrugStockView {
+  id: string
+  status: "Open"
+  /** ID: Clinic */
+  clinicId: string
+  /** ID: Drug */
+  drugCode: string
+  /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
+  readonly allowed: string[]
+}
+
+export interface DrugIssueView {
+  id: string
+  status: "Issued" | "Returned"
+  /** ID: Visit */
+  visitId: string
+  /** ID: Clinic */
+  clinicId: string
+  /** ID: DrugStock */
+  stockId: string
+  /** ID: DrugBatch */
+  batchId: string
+  /** число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00) Единица: drugUnit. */
+  quantity: number
+  issuedAt: string
+  /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
+  readonly allowed: string[]
+}
+
 export interface VisitView {
   id: string
   status: "InProgress" | "Completed"
@@ -172,6 +264,7 @@ export interface VisitView {
   diagnosisCode: string | null
   prescriptions: PrescriptionView[]
   serviceCodes: string[]
+  drugs: VisitDrugView[]
   vaccineCodes: string[]
   files: VisitFileView[]
   consent: VisitFileView | null
@@ -179,7 +272,7 @@ export interface VisitView {
   /** ID: Invoice */
   invoiceId: string | null
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
-  readonly allowed: ("RecordExam" | "Prescribe" | "AddService" | "RemoveService" | "OrderLabTest" | "Vaccinate" | "AttachFile" | "RemoveFile" | "AttachConsent" | "Complete")[]
+  readonly allowed: ("RecordExam" | "Prescribe" | "AddService" | "RemoveService" | "GiveDrug" | "RemoveDrug" | "OrderLabTest" | "Vaccinate" | "AttachFile" | "RemoveFile" | "AttachConsent" | "Complete")[]
 }
 
 export interface VaccinationView {
@@ -258,7 +351,7 @@ export interface ClinicView {
   receptionistIds: string[]
   managerIds: string[]
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
-  readonly allowed: ("UpdateInfo" | "AssignStaff" | "UnassignStaff" | "Suspend" | "Resume")[]
+  readonly allowed: ("UpdateInfo" | "AssignStaff" | "UnassignStaff" | "ReceiveDrug" | "Suspend" | "Resume")[]
 }
 
 export interface LabOrderView {
@@ -400,6 +493,34 @@ export interface SetVaccineActiveRequest {
   active?: boolean
 }
 
+export interface CreateDrugRequest {
+  /** сервер нормализует: убирает пробелы по краям */
+  code: string
+  title: string
+  sortOrder: number
+  description?: string | null
+  validFrom?: string | null
+  validTo?: string | null
+  unit: string
+  /** Единица: kopeck. */
+  price: number
+}
+
+export interface UpdateDrugRequest {
+  title: string
+  sortOrder: number
+  description?: string | null
+  validFrom?: string | null
+  validTo?: string | null
+  unit: string
+  /** Единица: kopeck. */
+  price: number
+}
+
+export interface SetDrugActiveRequest {
+  active?: boolean
+}
+
 export interface HireRequest {
   employeeId: string
   /** сервер нормализует: убирает пробелы по краям */
@@ -469,6 +590,11 @@ export interface RefundRequest {
   reason: string
 }
 
+export interface WriteOffBatchRequest {
+  /** сервер нормализует: убирает пробелы по краям */
+  reason: string
+}
+
 export interface RecordExamRequest {
   /** сервер нормализует: убирает пробелы по краям */
   examination: string
@@ -491,6 +617,17 @@ export interface AddServiceRequest {
 
 export interface RemoveServiceRequest {
   serviceCode: string
+}
+
+export interface GiveDrugRequest {
+  /** ID: DrugStock */
+  stockId: string
+  /** число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00) Единица: drugUnit. */
+  quantity: number
+}
+
+export interface RemoveDrugRequest {
+  stockId: string
 }
 
 export interface OrderLabTestRequest {
@@ -623,6 +760,16 @@ export interface UnassignStaffRequest {
   staffId: string
 }
 
+export interface ReceiveDrugRequest {
+  /** ID: Drug */
+  drugCode: string
+  /** сервер нормализует: убирает пробелы по краям */
+  number: string
+  expiresOn: string
+  /** число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00) Единица: drugUnit. */
+  quantity: number
+}
+
 export type SuspendRequest = Record<string, never>
 
 export type ResumeRequest = Record<string, never>
@@ -671,6 +818,10 @@ export interface VaccineList {
   items: VaccineView[]
 }
 
+export interface DrugList {
+  items: DrugView[]
+}
+
 export interface StaffList {
   items: StaffView[]
 }
@@ -689,6 +840,14 @@ export interface InvoiceList {
 
 export interface RevenueRowList {
   items: RevenueRowView[]
+}
+
+export interface DrugBatchList {
+  items: DrugBatchView[]
+}
+
+export interface DrugLeftList {
+  items: DrugLeftView[]
 }
 
 export interface VisitList {
@@ -890,6 +1049,9 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /vaccines/{id} — Кто видит: Admin, Owner, Receptionist, Vet, Nurse, Manager. */
     getVaccine: (id: string, x?: CallOptions): Promise<VaccineView> =>
       call<VaccineView>(o, "GET", `/vaccines/${enc(id)}`, undefined, undefined, x),
+    /** GET /drugs/{id} — Кто видит: Admin, Owner, Receptionist, Vet, Nurse, Manager. */
+    getDrug: (id: string, x?: CallOptions): Promise<DrugView> =>
+      call<DrugView>(o, "GET", `/drugs/${enc(id)}`, undefined, undefined, x),
     /** GET /staffs/{id} — Кто видит: Admin, Owner, Receptionist, Vet, Nurse, Manager. */
     getStaff: (id: string, x?: CallOptions): Promise<StaffView> =>
       call<StaffView>(o, "GET", `/staffs/${enc(id)}`, undefined, undefined, x),
@@ -899,6 +1061,15 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /invoices/{id} — Кто видит: Owner, Receptionist, Manager, Admin; условие: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds). */
     getInvoice: (id: string, x?: CallOptions): Promise<InvoiceView> =>
       call<InvoiceView>(o, "GET", `/invoices/${enc(id)}`, undefined, undefined, x),
+    /** GET /drug-batches/{id} — Кто видит: Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds. */
+    getDrugBatch: (id: string, x?: CallOptions): Promise<DrugBatchView> =>
+      call<DrugBatchView>(o, "GET", `/drug-batches/${enc(id)}`, undefined, undefined, x),
+    /** GET /drug-stocks/{id} — Кто видит: Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds. */
+    getDrugStock: (id: string, x?: CallOptions): Promise<DrugStockView> =>
+      call<DrugStockView>(o, "GET", `/drug-stocks/${enc(id)}`, undefined, undefined, x),
+    /** GET /drug-issues/{id} — Кто видит: Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds. */
+    getDrugIssue: (id: string, x?: CallOptions): Promise<DrugIssueView> =>
+      call<DrugIssueView>(o, "GET", `/drug-issues/${enc(id)}`, undefined, undefined, x),
     /** GET /visits/{id} — Кто видит: Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds. */
     getVisit: (id: string, x?: CallOptions): Promise<VisitView> =>
       call<VisitView>(o, "GET", `/visits/${enc(id)}`, undefined, undefined, x),
@@ -932,6 +1103,9 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /vaccines/views/vaccine-list — VaccineList: true. Кто может: Owner, Receptionist, Vet, Nurse, Manager, Admin. Порядок: sortOrder, id, id. */
     vaccineList: (x?: CallOptions): Promise<VaccineList> =>
       call<VaccineList>(o, "GET", `/vaccines/views/vaccine-list`, undefined, undefined, x),
+    /** GET /drugs/views/drug-list — DrugList: true. Кто может: Owner, Receptionist, Vet, Nurse, Manager, Admin. Порядок: sortOrder, id, id. */
+    drugList: (x?: CallOptions): Promise<DrugList> =>
+      call<DrugList>(o, "GET", `/drugs/views/drug-list`, undefined, undefined, x),
     /** GET /staffs/views/staff-by-position — StaffByPosition: self.status == 'Active' && self.position == input.position. Кто может: Admin, Manager. Порядок: name, id. */
     staffByPosition: (query: { position: "Vet" | "Nurse" | "Receptionist" | "Manager" }, x?: CallOptions): Promise<StaffList> =>
       call<StaffList>(o, "GET", `/staffs/views/staff-by-position`, query, undefined, x),
@@ -957,6 +1131,15 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /invoices/views/clinic-revenue — ClinicRevenue: self.clinicId == input.clinicId && self.status in ['Issued', 'PartiallyPaid', 'Paid']. Кто может: Manager, Admin. Порядок: id. */
     clinicRevenue: (query: { clinicId: string }, x?: CallOptions): Promise<RevenueRowList> =>
       call<RevenueRowList>(o, "GET", `/invoices/views/clinic-revenue`, query, undefined, x),
+    /** GET /drug-batches/views/drugs-expiring-soon — DrugsExpiringSoon: self.clinicId == input.clinicId && self.status == 'InStock' && self.expiresOn >= date(now) && self.expiresOn <= addDays(date(now), 30) && actor.id in clinic.managerIds. Кто может: Manager. Порядок: expiresOn, id. */
+    drugsExpiringSoon: (query: { clinicId: string }, x?: CallOptions): Promise<DrugBatchList> =>
+      call<DrugBatchList>(o, "GET", `/drug-batches/views/drugs-expiring-soon`, query, undefined, x),
+    /** GET /drug-batches/views/expired-batches — ExpiredBatches: self.clinicId == input.clinicId && self.status == 'Expired' && actor.id in clinic.managerIds. Кто может: Manager. Порядок: expiresOn, id. */
+    expiredBatches: (query: { clinicId: string }, x?: CallOptions): Promise<DrugBatchList> =>
+      call<DrugBatchList>(o, "GET", `/drug-batches/views/expired-batches`, query, undefined, x),
+    /** GET /drug-stocks/views/drugs-left — DrugsLeft: self.clinicId == input.clinicId && (actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds). Кто может: Receptionist, Vet, Nurse, Manager, Admin. Порядок: drugCode, id. */
+    drugsLeft: (query: { clinicId: string }, x?: CallOptions): Promise<DrugLeftList> =>
+      call<DrugLeftList>(o, "GET", `/drug-stocks/views/drugs-left`, query, undefined, x),
     /** GET /visits/views/visits-of-pet — VisitsOfPet: self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds). Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: -startedAt, id. */
     visitsOfPet: (query: { petId: string }, x?: CallOptions): Promise<VisitList> =>
       call<VisitList>(o, "GET", `/visits/views/visits-of-pet`, query, undefined, x),
@@ -1029,6 +1212,15 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /vaccines/{id}/set-vaccine-active — SetVaccineActive: Active, Inactive → Active | Inactive. Кто может: Admin. */
     setVaccineActive: (id: string, body?: SetVaccineActiveRequest, x?: CallOptions): Promise<VaccineView> =>
       call<VaccineView>(o, "POST", `/vaccines/${enc(id)}/set-vaccine-active`, undefined, body ?? {}, x),
+    /** POST /drugs — CreateDrug: создаёт Drug → Active. Кто может: Admin. */
+    createDrug: (body: CreateDrugRequest, x?: CallOptions): Promise<DrugView> =>
+      call<DrugView>(o, "POST", `/drugs`, undefined, body, x),
+    /** POST /drugs/{id}/update — UpdateDrug: Active, Inactive → статус не меняется. Кто может: Admin. */
+    updateDrug: (id: string, body: UpdateDrugRequest, x?: CallOptions): Promise<DrugView> =>
+      call<DrugView>(o, "POST", `/drugs/${enc(id)}/update`, undefined, body, x),
+    /** POST /drugs/{id}/set-drug-active — SetDrugActive: Active, Inactive → Active | Inactive. Кто может: Admin. */
+    setDrugActive: (id: string, body?: SetDrugActiveRequest, x?: CallOptions): Promise<DrugView> =>
+      call<DrugView>(o, "POST", `/drugs/${enc(id)}/set-drug-active`, undefined, body ?? {}, x),
     /** POST /staffs — Hire: создаёт Staff → Active. Кто может: Admin. */
     hire: (body: HireRequest, x?: CallOptions): Promise<StaffView> =>
       call<StaffView>(o, "POST", `/staffs`, undefined, body, x),
@@ -1065,6 +1257,9 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /invoices/{id}/refund — Refund: Paid, PartiallyPaid → Refunded. Кто может: Manager. */
     refund: (id: string, body: RefundRequest, x?: CallOptions): Promise<InvoiceView> =>
       call<InvoiceView>(o, "POST", `/invoices/${enc(id)}/refund`, undefined, body, x),
+    /** POST /drug-batches/{id}/write-off-batch — WriteOffBatch: InStock, Expired → WrittenOff. Кто может: Manager. */
+    writeOffBatch: (id: string, body: WriteOffBatchRequest, x?: CallOptions): Promise<DrugBatchView> =>
+      call<DrugBatchView>(o, "POST", `/drug-batches/${enc(id)}/write-off-batch`, undefined, body, x),
     /** POST /visits/{id}/record-exam — RecordExam: InProgress → статус не меняется. Кто может: Vet. */
     recordExam: (id: string, body: RecordExamRequest, x?: CallOptions): Promise<VisitView> =>
       call<VisitView>(o, "POST", `/visits/${enc(id)}/record-exam`, undefined, body, x),
@@ -1077,6 +1272,12 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /visits/{id}/remove-service — RemoveService: InProgress → статус не меняется. Кто может: Vet, Nurse. */
     removeService: (id: string, body: RemoveServiceRequest, x?: CallOptions): Promise<VisitView> =>
       call<VisitView>(o, "POST", `/visits/${enc(id)}/remove-service`, undefined, body, x),
+    /** POST /visits/{id}/give-drug — GiveDrug: InProgress → InProgress. Кто может: Vet, Nurse. */
+    giveDrug: (id: string, body: GiveDrugRequest, x?: CallOptions): Promise<VisitView | DrugIssueView> =>
+      call<VisitView | DrugIssueView>(o, "POST", `/visits/${enc(id)}/give-drug`, undefined, body, x),
+    /** POST /visits/{id}/remove-drug — RemoveDrug: InProgress → InProgress. Кто может: Vet, Nurse. */
+    removeDrug: (id: string, body: RemoveDrugRequest, x?: CallOptions): Promise<VisitView> =>
+      call<VisitView>(o, "POST", `/visits/${enc(id)}/remove-drug`, undefined, body, x),
     /** POST /visits/{id}/order-lab-test — OrderLabTest: InProgress → InProgress. Кто может: Vet. */
     orderLabTest: (id: string, body: OrderLabTestRequest, x?: CallOptions): Promise<VisitView | LabOrderView> =>
       call<VisitView | LabOrderView>(o, "POST", `/visits/${enc(id)}/order-lab-test`, undefined, body, x),
@@ -1143,6 +1344,9 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /clinics/{id}/unassign-staff — UnassignStaff: Open, Suspended → статус не меняется. Кто может: Admin, Manager. */
     unassignStaff: (id: string, body: UnassignStaffRequest, x?: CallOptions): Promise<ClinicView> =>
       call<ClinicView>(o, "POST", `/clinics/${enc(id)}/unassign-staff`, undefined, body, x),
+    /** POST /clinics/{id}/receive-drug — ReceiveDrug: Open, Suspended → . Кто может: Receptionist, Manager. */
+    receiveDrug: (id: string, body: ReceiveDrugRequest, x?: CallOptions): Promise<ClinicView> =>
+      call<ClinicView>(o, "POST", `/clinics/${enc(id)}/receive-drug`, undefined, body, x),
     /** POST /clinics/{id}/suspend — Suspend: Open → Suspended. Кто может: Admin, Manager. */
     suspend: (id: string, body?: SuspendRequest, x?: CallOptions): Promise<ClinicView> =>
       call<ClinicView>(o, "POST", `/clinics/${enc(id)}/suspend`, undefined, body ?? {}, x),

@@ -57,3 +57,12 @@ model Diagnosis {}
 @dictionary("dict_vaccine", Actor.Admin)
 @codePattern("^[a-z][a-z0-9_]*$")
 model Vaccine {}
+
+/** Препарат, который дают на приёме. Цена — за единицу: мл, шт. Код — латиницей: meloxicam, ketamine. */
+@label("Препарат")
+@dictionary("dict_drug", Actor.Admin)
+@codePattern("^[a-z][a-z0-9_]*$")
+model Drug {
+  @label("единица") unit: string;
+  @label("цена за единицу, коп.") price: Money;
+}

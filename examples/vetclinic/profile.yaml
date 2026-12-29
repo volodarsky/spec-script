@@ -89,9 +89,15 @@ contexts:
     allow:
       Visits: [ref, create]
       Registry: [ref, read]
+  Stock:
+    aggregates: [DrugStock, DrugBatch, DrugIssue, Drug]
+    allow:
+      Visits: [ref]
+      Registry: [ref, read]
   Visits:
     aggregates: [Visit, Vaccination, LabOrder]
     allow:
+      Stock: [ref, read, call]
       Booking: [ref, call]
       Billing: [ref, create]
       Registry: [ref, read, call]
@@ -104,6 +110,7 @@ contexts:
     aggregates: [Clinic, Staff, Owner, Pet, Breed, DictSpecies, PriceItem, Diagnosis, Vaccine]
     allow:
       Booking: [read, call]
+      Stock: [ref, read, create]
       Visits: [read, create, call]
 
 # Код вне модели: на что отвечает, где лежит, что меняет (показывает specscript impact).

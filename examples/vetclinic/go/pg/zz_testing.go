@@ -55,7 +55,7 @@ func ForTest(t testing.TB, url string) *Fixtures {
 		}
 		pools[url] = db
 	}
-	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_breed; DELETE FROM dict_service; DELETE FROM dict_diagnosis; DELETE FROM dict_vaccine; DELETE FROM staff; DELETE FROM owner; DELETE FROM invoice; DELETE FROM invoice_lines; DELETE FROM invoice_payments; DELETE FROM visit; DELETE FROM visit_prescriptions; DELETE FROM visit_service_codes; DELETE FROM visit_vaccine_codes; DELETE FROM visit_files; DELETE FROM vaccination; DELETE FROM pet; DELETE FROM appointment; DELETE FROM clinic; DELETE FROM clinic_staff; DELETE FROM clinic_staff_role; DELETE FROM lab_order; DELETE FROM dict_species; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; DELETE FROM file_uploads; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_breed', 'dict_service', 'dict_diagnosis', 'dict_vaccine', 'staff', 'owner', 'invoice', 'invoice_lines', 'invoice_payments', 'visit', 'visit_prescriptions', 'visit_service_codes', 'visit_vaccine_codes', 'visit_files', 'vaccination', 'pet', 'appointment', 'clinic', 'clinic_staff', 'clinic_staff_role', 'lab_order', 'dict_species', 'outbox', 'notification', 'journal', 'file_uploads'); INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES\n  ('Dog', 'собака', 1, TRUE, 365),\n  ('Cat', 'кошка', 2, TRUE, 365),\n  ('Bird', 'птица', 3, TRUE, 180),\n  ('Rodent', 'грызун', 4, TRUE, 180)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
+	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_breed; DELETE FROM dict_service; DELETE FROM dict_diagnosis; DELETE FROM dict_vaccine; DELETE FROM dict_drug; DELETE FROM staff; DELETE FROM owner; DELETE FROM invoice; DELETE FROM invoice_lines; DELETE FROM invoice_payments; DELETE FROM drug_batch; DELETE FROM drug_stock; DELETE FROM drug_issue; DELETE FROM visit; DELETE FROM visit_prescriptions; DELETE FROM visit_service_codes; DELETE FROM visit_drugs; DELETE FROM visit_vaccine_codes; DELETE FROM visit_files; DELETE FROM vaccination; DELETE FROM pet; DELETE FROM appointment; DELETE FROM clinic; DELETE FROM clinic_staff; DELETE FROM clinic_staff_role; DELETE FROM lab_order; DELETE FROM dict_species; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; DELETE FROM file_uploads; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_breed', 'dict_service', 'dict_diagnosis', 'dict_vaccine', 'dict_drug', 'staff', 'owner', 'invoice', 'invoice_lines', 'invoice_payments', 'drug_batch', 'drug_stock', 'drug_issue', 'visit', 'visit_prescriptions', 'visit_service_codes', 'visit_drugs', 'visit_vaccine_codes', 'visit_files', 'vaccination', 'pet', 'appointment', 'clinic', 'clinic_staff', 'clinic_staff_role', 'lab_order', 'dict_species', 'outbox', 'notification', 'journal', 'file_uploads'); INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES\n  ('Dog', 'собака', 1, TRUE, 365),\n  ('Cat', 'кошка', 2, TRUE, 365),\n  ('Bird', 'птица', 3, TRUE, 180),\n  ('Rodent', 'грызун', 4, TRUE, 180)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
 		t.Fatal(err)
 	}
 	return &Fixtures{Store: New(db), t: t, stubs: map[string]bool{}}
@@ -304,6 +304,63 @@ func (f *Fixtures) Vaccine(id string) *domain.Vaccine {
 	return x
 }
 
+func (f *Fixtures) PutDrug(x *domain.Drug) {
+	f.t.Helper()
+	if f.stubs["Drug|"+x.ID] { // была заготовкой: строка остаётся, значения — настоящие
+		delete(f.stubs, "Drug|"+x.ID)
+		f.put(func(ctx context.Context, st domain.Store) error {
+			tx, v := st.(*txStore).tx, x.Version
+			if err := tx.QueryRow(ctx, "SELECT version FROM dict_drug WHERE code = $1", x.ID).Scan(&x.Version); err != nil {
+				return err
+			}
+			if err := st.Drugs().Save(ctx, x); err != nil {
+				return err
+			}
+			x.Version = v
+			_, err := tx.Exec(ctx, "UPDATE dict_drug SET version = $2 WHERE code = $1", x.ID, v)
+			return err
+		})
+		return
+	}
+	f.put(func(ctx context.Context, st domain.Store) error { return st.Drugs().Create(ctx, x) })
+}
+
+// stubDrug: заготовка записи Drug с этим id — по образцу начального статуса.
+func (f *Fixtures) stubDrug(id string) {
+	if id == "" || f.stubs["Drug|"+id] || f.Drug(id) != nil {
+		return
+	}
+	x := domain.SampleDrug(domain.DrugStatusActive)
+	x.ID = id
+	f.stubs["Drug|"+id] = true // до вставки: ссылки образцов друг на друга не зациклят
+	f.put(func(ctx context.Context, st domain.Store) error { return st.Drugs().Create(ctx, x) })
+}
+
+// EnsureDrug: заготовки Drug для id, которые сценарий упоминает (участник, параметры команды, образцы) — команда может записать ссылку.
+func (f *Fixtures) EnsureDrug(ids ...string) {
+	f.t.Helper()
+	for _, id := range ids {
+		f.stubDrug(id)
+	}
+}
+
+// Drug читает агрегат; nil, если его нет.
+func (f *Fixtures) Drug(id string) *domain.Drug {
+	f.t.Helper()
+	var x *domain.Drug
+	err := f.Do(context.Background(), func(st domain.Store) (err error) {
+		x, err = st.Drugs().Get(context.Background(), id)
+		return err
+	})
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return x
+}
+
 func (f *Fixtures) PutStaff(x *domain.Staff) {
 	f.t.Helper()
 	if f.stubs["Staff|"+x.ID] { // была заготовкой: строка остаётся, значения — настоящие
@@ -430,6 +487,84 @@ func (f *Fixtures) Invoice(id string) *domain.Invoice {
 	var x *domain.Invoice
 	err := f.Do(context.Background(), func(st domain.Store) (err error) {
 		x, err = st.Invoices().Get(context.Background(), id)
+		return err
+	})
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return x
+}
+
+func (f *Fixtures) PutDrugBatch(x *domain.DrugBatch) {
+	f.t.Helper()
+	f.refsDrugBatch(x)
+	f.put(func(ctx context.Context, st domain.Store) error { return st.DrugBatchs().Create(ctx, x) })
+}
+
+// refsDrugBatch: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
+func (f *Fixtures) refsDrugBatch(x *domain.DrugBatch) {
+	f.stubDrug(x.DrugCode)
+}
+
+// DrugBatch читает агрегат; nil, если его нет.
+func (f *Fixtures) DrugBatch(id string) *domain.DrugBatch {
+	f.t.Helper()
+	var x *domain.DrugBatch
+	err := f.Do(context.Background(), func(st domain.Store) (err error) {
+		x, err = st.DrugBatchs().Get(context.Background(), id)
+		return err
+	})
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return x
+}
+
+func (f *Fixtures) PutDrugStock(x *domain.DrugStock) {
+	f.t.Helper()
+	f.refsDrugStock(x)
+	f.put(func(ctx context.Context, st domain.Store) error { return st.DrugStocks().Create(ctx, x) })
+}
+
+// refsDrugStock: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
+func (f *Fixtures) refsDrugStock(x *domain.DrugStock) {
+	f.stubDrug(x.DrugCode)
+}
+
+// DrugStock читает агрегат; nil, если его нет.
+func (f *Fixtures) DrugStock(id string) *domain.DrugStock {
+	f.t.Helper()
+	var x *domain.DrugStock
+	err := f.Do(context.Background(), func(st domain.Store) (err error) {
+		x, err = st.DrugStocks().Get(context.Background(), id)
+		return err
+	})
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return x
+}
+
+func (f *Fixtures) PutDrugIssue(x *domain.DrugIssue) {
+	f.t.Helper()
+	f.put(func(ctx context.Context, st domain.Store) error { return st.DrugIssues().Create(ctx, x) })
+}
+
+// DrugIssue читает агрегат; nil, если его нет.
+func (f *Fixtures) DrugIssue(id string) *domain.DrugIssue {
+	f.t.Helper()
+	var x *domain.DrugIssue
+	err := f.Do(context.Background(), func(st domain.Store) (err error) {
+		x, err = st.DrugIssues().Get(context.Background(), id)
 		return err
 	})
 	if errors.Is(err, specrt.ErrNotFound) {
@@ -696,12 +831,20 @@ func (f *Fixtures) IDs(aggregate string) []string {
 		sql = "SELECT code FROM dict_diagnosis ORDER BY 1"
 	case "Vaccine":
 		sql = "SELECT code FROM dict_vaccine ORDER BY 1"
+	case "Drug":
+		sql = "SELECT code FROM dict_drug ORDER BY 1"
 	case "Staff":
 		sql = "SELECT employee_id FROM staff ORDER BY 1"
 	case "Owner":
 		sql = "SELECT id::text FROM owner ORDER BY 1"
 	case "Invoice":
 		sql = "SELECT external_uuid::text FROM invoice ORDER BY 1"
+	case "DrugBatch":
+		sql = "SELECT id::text FROM drug_batch ORDER BY 1"
+	case "DrugStock":
+		sql = "SELECT code FROM drug_stock ORDER BY 1"
+	case "DrugIssue":
+		sql = "SELECT id::text FROM drug_issue ORDER BY 1"
 	case "Visit":
 		sql = "SELECT id::text FROM visit ORDER BY 1"
 	case "Vaccination":
@@ -751,14 +894,19 @@ const allRows = `SELECT 'Breed', code, to_jsonb(row_)::text FROM dict_breed AS r
 UNION ALL SELECT 'PriceItem', code, to_jsonb(row_)::text FROM dict_service AS row_
 UNION ALL SELECT 'Diagnosis', code, to_jsonb(row_)::text FROM dict_diagnosis AS row_
 UNION ALL SELECT 'Vaccine', code, to_jsonb(row_)::text FROM dict_vaccine AS row_
+UNION ALL SELECT 'Drug', code, to_jsonb(row_)::text FROM dict_drug AS row_
 UNION ALL SELECT 'Staff', employee_id, to_jsonb(row_)::text FROM staff AS row_
 UNION ALL SELECT 'Owner', id::text, to_jsonb(row_)::text FROM owner AS row_
 UNION ALL SELECT 'Invoice', external_uuid::text, to_jsonb(row_)::text FROM invoice AS row_
 UNION ALL SELECT 'invoice_lines', concat(invoice_id, '/', pos), to_jsonb(row_)::text FROM invoice_lines AS row_
 UNION ALL SELECT 'invoice_payments', concat(invoice_id, '/', pos), to_jsonb(row_)::text FROM invoice_payments AS row_
+UNION ALL SELECT 'DrugBatch', id::text, to_jsonb(row_)::text FROM drug_batch AS row_
+UNION ALL SELECT 'DrugStock', code, to_jsonb(row_)::text FROM drug_stock AS row_
+UNION ALL SELECT 'DrugIssue', id::text, to_jsonb(row_)::text FROM drug_issue AS row_
 UNION ALL SELECT 'Visit', id::text, to_jsonb(row_)::text FROM visit AS row_
 UNION ALL SELECT 'visit_prescriptions', concat(visit_id, '/', pos), to_jsonb(row_)::text FROM visit_prescriptions AS row_
 UNION ALL SELECT 'visit_service_codes', concat(visit_id, '/', pos), to_jsonb(row_)::text FROM visit_service_codes AS row_
+UNION ALL SELECT 'visit_drugs', concat(visit_id, '/', pos), to_jsonb(row_)::text FROM visit_drugs AS row_
 UNION ALL SELECT 'visit_vaccine_codes', concat(visit_id, '/', pos), to_jsonb(row_)::text FROM visit_vaccine_codes AS row_
 UNION ALL SELECT 'visit_files', concat(visit_id, '/', pos), to_jsonb(row_)::text FROM visit_files AS row_
 UNION ALL SELECT 'Vaccination', id::text, to_jsonb(row_)::text FROM vaccination AS row_
