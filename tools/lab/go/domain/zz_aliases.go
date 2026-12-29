@@ -467,6 +467,7 @@ type SetDictCaseKindActiveInput = core.SetDictCaseKindActiveInput
 type SetDictChannelActiveInput = core.SetDictChannelActiveInput
 type SetKindInput = core.SetKindInput
 type SetMoistureInput = core.SetMoistureInput
+type SetPreviewInput = core.SetPreviewInput
 type SettleInput = core.SettleInput
 type ShiftDeadlineInput = core.ShiftDeadlineInput
 type ShipInput = core.ShipInput

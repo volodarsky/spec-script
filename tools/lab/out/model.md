@@ -252,7 +252,7 @@ flowchart LR
 - [21. Документ](#paper)
    - [21.1. Статусы](#paper-states)
    - [21.2. Что можно в каждом статусе](#paper-matrix)
-   - [21.3. Команды](#paper-commands): [AddPaper](#addpaper) · [ReplaceOriginal](#replaceoriginal) · [AddCopy](#addcopy) · [SignPaper](#signpaper)
+   - [21.3. Команды](#paper-commands): [AddPaper](#addpaper) · [ReplaceOriginal](#replaceoriginal) · [SetPreview](#setpreview) · [AddCopy](#addcopy) · [SignPaper](#signpaper)
    - [21.4. Поля](#paper-fields)
 - [22. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
    - [22.1. Статусы](#dictcasekind-states)
@@ -5821,7 +5821,7 @@ stateDiagram-v2
   Signed --> [*]
 ```
 
-Не меняют статус: [ReplaceOriginal](#replaceoriginal), [AddCopy](#addcopy).
+Не меняют статус: [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview), [AddCopy](#addcopy).
 
 <details><summary>Переходы списком</summary>
 
@@ -5849,17 +5849,17 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «Draft»; [AddPaper](#addpaper) → «Draft».
 - От создания достижимы все статусы: «Draft», «Signed».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
-- Условия зависят от данных и разобраны не полностью у [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="paper-matrix"></a>
 
 ### 21.2. Что можно в каждом статусе
 
-| Статус | [ReplaceOriginal](#replaceoriginal) | [AddCopy](#addcopy) | [SignPaper](#signpaper) |
-| --- | --- | --- | --- |
-| Draft | ✓ | ✓ | → Signed |
-| Signed | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) |
+| Статус | [ReplaceOriginal](#replaceoriginal) | [SetPreview](#setpreview) | [AddCopy](#addcopy) | [SignPaper](#signpaper) |
+| --- | --- | --- | --- | --- |
+| Draft | ✓ | ✓ | ✓ | → Signed |
+| Signed | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
@@ -6051,6 +6051,79 @@ stateDiagram-v2
 
 </details>
 
+<a id="setpreview"></a>
+
+#### SetPreview
+
+- **Кто:** Clerk (вместе с файлом).
+- **Параметры:**
+   - *файл* (строка)
+   - *имя файла* (строка)
+   - *вид* (строка): одно из: `image/png` — иначе [Файлы такого вида не принимаются](#filetypenotallowed)
+   - *размер* (целое): не меньше 1 — иначе [Файл пустой](#fileempty); не больше 16384 — иначе [Файл больше допустимого](#filetoolarge)
+- **Когда:** «Draft» — статус не меняется.
+- **Отказ по статусу:** «Signed» — [PaperSigned](#papersigned) (конечные).
+- **Меняет:** `preview` ← {fileId: *файл*, fileName: *имя файла*, contentType: *вид*, size: *размер*}.
+- **Где это видно:**
+   - колонки: [`paper.preview_file_id`](schema.md#t-paper "erc-paper-preview_file_id"), [`paper.preview_file_name`](schema.md#t-paper "erc-paper-preview_file_name"), [`paper.preview_content_type`](schema.md#t-paper "erc-paper-preview_content_type"), [`paper.preview_size`](schema.md#t-paper "erc-paper-preview_size")
+- **Примеры:** [Картинка первой страницы — в другом хранилище](scenarios.md#sc-paper-preview) · [Картинка в один байт](scenarios.md#sc-paper-preview-least)
+- **Отказы:** [Картинка больше своего предела](scenarios.md#sc-paper-preview-large) (Файл больше допустимого) · [Пустая картинка](scenarios.md#sc-paper-preview-empty) (Файл пустой) · [Документ вместо картинки](scenarios.md#sc-paper-preview-type) (Файлы такого вида не принимаются) · [Подписанному картинку не поставить](scenarios.md#sc-paper-preview-signed) (PaperSigned)
+
+<details class="check-examples op-tables" id="op-tables-paper-setpreview"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Документ
+
+<details><summary><code>paper</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-paper "erc-paper-status"), [`preview_file_id`](schema.md#t-paper "erc-paper-preview_file_id"), [`preview_file_name`](schema.md#t-paper "erc-paper-preview_file_name"), [`preview_content_type`](schema.md#t-paper "erc-paper-preview_content_type"), [`preview_size`](schema.md#t-paper "erc-paper-preview_size")
+- [вся таблица](schema.md#t-paper)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-paper-setpreview-guard-contenttype-filetypenotallowed"></a><a id="evidence-paper-setpreview-guard-0"></a>**contentType · oneOf → FileTypeNotAllowed**
+  - **Условие выполнено · 4**
+    - [Картинка первой страницы — в другом хранилище](scenarios.md#sc-paper-preview)
+    - [Пустая картинка](scenarios.md#sc-paper-preview-empty)
+    - [Картинка больше своего предела](scenarios.md#sc-paper-preview-large)
+    - [Картинка в один байт](scenarios.md#sc-paper-preview-least)
+  - **Отказ на этом условии · 1**
+    - [Документ вместо картинки](scenarios.md#sc-paper-preview-type)
+- <a id="evidence-paper-setpreview-guard-size-fileempty"></a><a id="evidence-paper-setpreview-guard-1"></a>**size · atLeast → FileEmpty**
+  - **Условие выполнено · 3**
+    - [Картинка первой страницы — в другом хранилище](scenarios.md#sc-paper-preview)
+    - [Картинка больше своего предела](scenarios.md#sc-paper-preview-large)
+    - [Картинка в один байт](scenarios.md#sc-paper-preview-least)
+  - **Отказ на этом условии · 1**
+    - [Пустая картинка](scenarios.md#sc-paper-preview-empty)
+- <a id="evidence-paper-setpreview-guard-size-filetoolarge"></a><a id="evidence-paper-setpreview-guard-2"></a>**size · atMost → FileTooLarge**
+  - **Условие выполнено · 2**
+    - [Картинка первой страницы — в другом хранилище](scenarios.md#sc-paper-preview)
+    - [Картинка в один байт](scenarios.md#sc-paper-preview-least)
+  - **Отказ на этом условии · 1**
+    - [Картинка больше своего предела](scenarios.md#sc-paper-preview-large)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.contentType in \['image/png'\] | 4: [Картинка первой страницы — в другом хранилище](scenarios.md#sc-paper-preview); [Пустая картинка](scenarios.md#sc-paper-preview-empty); … | 1: [Документ вместо картинки](scenarios.md#sc-paper-preview-type) |
+| input.size &gt;= 1 | 3: [Картинка первой страницы — в другом хранилище](scenarios.md#sc-paper-preview); [Картинка больше своего предела](scenarios.md#sc-paper-preview-large); … | 1: [Пустая картинка](scenarios.md#sc-paper-preview-empty) |
+| input.size &lt;= 16384 | 2: [Картинка первой страницы — в другом хранилище](scenarios.md#sc-paper-preview); [Картинка в один байт](scenarios.md#sc-paper-preview-least) | 1: [Картинка больше своего предела](scenarios.md#sc-paper-preview-large) |
+
+</details>
+
 <a id="addcopy"></a>
 
 #### AddCopy
@@ -6138,6 +6211,7 @@ stateDiagram-v2
 | authorId | `authorId` | строка |  |
 | original | `original` | файл |  |
 | copies | `copies` | список: PaperCopy |  |
+| preview | `preview` | файл, необязательное | Картинка первой страницы — в другом хранилище, без срока хранения. |
 
 [↑ к содержанию](#содержание)
 
@@ -6706,14 +6780,14 @@ stateDiagram-v2
 | <a id="attemptexists"></a>AttemptExists | `AttemptExists` | *пример:* [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) | [Try](#try) |
 | <a id="noattempt"></a>NoAttempt | `NoAttempt` | *пример:* [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty) | [Reject](#reject), [Settle](#settle) |
 | <a id="amountnotpositive"></a>AmountNotPositive | `AmountNotPositive` | *пример:* [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) | [Try](#try), [QuoteFee](#quotefee), [InstallmentOf](#installmentof) |
-| <a id="papersigned"></a>PaperSigned | `PaperSigned` | *пример:* [В подписанном файл не заменить](scenarios.md#sc-paper-replace-signed) | [ReplaceOriginal](#replaceoriginal), [AddCopy](#addcopy), [SignPaper](#signpaper) |
+| <a id="papersigned"></a>PaperSigned | `PaperSigned` | *пример:* [В подписанном файл не заменить](scenarios.md#sc-paper-replace-signed) | [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview), [AddCopy](#addcopy), [SignPaper](#signpaper) |
 | <a id="papertitleempty"></a>PaperTitleEmpty | `PaperTitleEmpty` | *пример:* [Без названия не принять](scenarios.md#sc-paper-add-untitled) | [AddPaper](#addpaper) |
 | <a id="drafttoolarge"></a>Черновик — не больше килобайта | `DraftTooLarge` | *пример:* [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large) | [AddPaper](#addpaper) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |
-| <a id="filetypenotallowed"></a>Файлы такого вида не принимаются | `FileTypeNotAllowed` | *пример:* [Картинка вместо документа](scenarios.md#sc-paper-add-type) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal) |
-| <a id="fileempty"></a>Файл пустой | `FileEmpty` | *пример:* [Новый документ с пустым файлом](scenarios.md#sc-paper-add-empty) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal) |
-| <a id="filetoolarge"></a>Файл больше допустимого | `FileTooLarge` | *пример:* [Файл нового документа больше предела](scenarios.md#sc-paper-add-large) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal) |
+| <a id="filetypenotallowed"></a>Файлы такого вида не принимаются | `FileTypeNotAllowed` | *пример:* [Картинка вместо документа](scenarios.md#sc-paper-add-type) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview) |
+| <a id="fileempty"></a>Файл пустой | `FileEmpty` | *пример:* [Новый документ с пустым файлом](scenarios.md#sc-paper-add-empty) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview) |
+| <a id="filetoolarge"></a>Файл больше допустимого | `FileTooLarge` | *пример:* [Файл нового документа больше предела](scenarios.md#sc-paper-add-large) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview) |
 
 <a id="перечисления"></a>
 

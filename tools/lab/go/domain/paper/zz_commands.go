@@ -206,6 +206,95 @@ func (s *PaperService) replaceOriginal(ctx context.Context, st Store, actor Acto
 	return out, nil
 }
 
+// SetPreview: Draft → статус не меняется.
+func (s *PaperService) SetPreview(ctx context.Context, actor Actor, id string, in SetPreviewInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "SetPreview", "Paper", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Papers().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.setPreview(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "SetPreview", "Paper", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "SetPreview", "Paper", id, err)
+	}
+	return res, err
+}
+
+func (s *PaperService) setPreview(ctx context.Context, st Store, actor Actor, x *Paper, in SetPreviewInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleClerk) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	if !specrt.SafeInteger(in.Size) {
+		return nil, specrt.Invalid("size", "integerRange")
+	}
+	switch x.Status {
+	case PaperStatusDraft:
+	case PaperStatusSigned:
+		return nil, ErrPaperSigned
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	// Paper.SetPreview.@guard.contentType.FileTypeNotAllowed: input.contentType in ['image/png']
+	if !(in.ContentType == "image/png") {
+		return nil, ErrFileTypeNotAllowed
+	}
+	// Paper.SetPreview.@guard.size.FileEmpty: input.size >= 1
+	if !(in.Size >= 1) {
+		return nil, ErrFileEmpty
+	}
+	// Paper.SetPreview.@guard.size.FileTooLarge: input.size <= 16384
+	if !(in.Size <= 16384) {
+		return nil, ErrFileTooLarge
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setPreview File = File{FileID: in.FileID, FileName: in.FileName, ContentType: in.ContentType, Size: in.Size} // preview = {'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size}
+	x.Preview = specrt.Ptr[File](setPreview)
+
+	if err := CheckPaper(x); err != nil {
+		return nil, err
+	}
+	if err := st.Papers().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 // AddCopy: Draft → статус не меняется. Внутренняя команда.
 func (s *PaperService) AddCopy(ctx context.Context, actor Actor, id string, in AddCopyInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome

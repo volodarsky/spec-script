@@ -2212,6 +2212,50 @@
           "nullable": false,
           "kind": "bigint",
           "comment": "размер. В байтах."
+        },
+        {
+          "name": "preview_file_id",
+          "path": [
+            "preview",
+            "fileId"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "файл",
+          "struct": "preview"
+        },
+        {
+          "name": "preview_file_name",
+          "path": [
+            "preview",
+            "fileName"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "имя файла",
+          "struct": "preview"
+        },
+        {
+          "name": "preview_content_type",
+          "path": [
+            "preview",
+            "contentType"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "вид",
+          "struct": "preview"
+        },
+        {
+          "name": "preview_size",
+          "path": [
+            "preview",
+            "size"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "comment": "размер. В байтах.",
+          "struct": "preview"
         }
       ],
       "indexes": []

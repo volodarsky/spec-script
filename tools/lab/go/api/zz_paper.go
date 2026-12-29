@@ -40,6 +40,7 @@ type PaperView struct {
 	AuthorID string          `json:"authorId"`
 	Original FileView        `json:"original"`
 	Copies   []PaperCopyView `json:"copies"`
+	Preview  *FileView       `json:"preview"`
 
 	Allowed []string `json:"allowed"` // команды, которые участник может вызвать сейчас (Service.AllowedPaper); заполняет обработчик
 }
@@ -52,6 +53,13 @@ func paperView(x *domain.Paper) PaperView {
 		AuthorID: x.AuthorID,
 		Original: fileView(x.Original),
 		Copies:   specrt.Map(x.Copies, func(e domain.PaperCopy) PaperCopyView { return paperCopyView(e) }),
+		Preview: func() *FileView {
+			if x.Preview == nil {
+				return nil
+			}
+			r := fileView(*x.Preview)
+			return &r
+		}(),
 	}
 }
 
@@ -151,7 +159,7 @@ func cmdAddPaper(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		var in domain.AddPaperInput
-		a := filert.Attach{Owner: string(actor.Role) + ":" + actor.ID, Purpose: "papers", Max: 65536, Types: map[string]string{"application/pdf": "", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ""}, Exact: true, Timeout: c.timeout}
+		a := filert.Attach{Resource: "documents", Owner: string(actor.Role) + ":" + actor.ID, Purpose: "papers", Max: 65536, Types: map[string]string{"application/pdf": "", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ""}, Exact: true, Timeout: c.timeout}
 		if c.verify != nil {
 			a.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), "AddPaper", f) }
 		}
@@ -195,7 +203,7 @@ func cmdReplaceOriginal(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		var in domain.ReplaceOriginalInput
-		a := filert.Attach{Owner: string(actor.Role) + ":" + actor.ID, Purpose: "papers/" + id + "/replace-original", Max: 65536, Types: map[string]string{"application/pdf": ""}, Timeout: c.timeout}
+		a := filert.Attach{Resource: "documents", Owner: string(actor.Role) + ":" + actor.ID, Purpose: "papers/" + id + "/replace-original", Max: 65536, Types: map[string]string{"application/pdf": ""}, Timeout: c.timeout}
 		if c.verify != nil {
 			a.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), "ReplaceOriginal", f) }
 		}
@@ -208,6 +216,47 @@ func cmdReplaceOriginal(svc *domain.Service, c config) http.HandlerFunc {
 		a.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {
 			in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
 			_, err := svc.ReplaceOriginal(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
+				return within(ctx, pg.Tx(st), id)
+			}), actor, id, in, opts...)
+			return err
+		}
+		_, err = c.files.Attach(w, r, a)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writePaper(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Paper, error) { return svc.GetPaper(ctx, id) })
+	}
+}
+
+// cmdSetPreview: POST /papers/{id}/set-preview -> SetPreview с файлом (multipart/form-data: file).
+func cmdSetPreview(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		var in domain.SetPreviewInput
+		a := filert.Attach{Resource: "previews", Owner: string(actor.Role) + ":" + actor.ID, Purpose: "papers/" + id + "/set-preview", Max: 16384, Types: map[string]string{"image/png": ""}, Timeout: c.timeout}
+		if c.verify != nil {
+			a.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), "SetPreview", f) }
+		}
+		a.Input = func(data []byte) (err error) {
+			if len(data) > 0 {
+				return specrt.Invalid("input", "unknownParam")
+			}
+			return nil
+		}
+		a.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {
+			in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
+			_, err := svc.SetPreview(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
 				return within(ctx, pg.Tx(st), id)
 			}), actor, id, in, opts...)
 			return err

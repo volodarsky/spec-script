@@ -805,6 +805,7 @@ type Paper struct {
 	AuthorID string      `json:"authorId"`
 	Original File        `json:"original"`
 	Copies   []PaperCopy `json:"copies"`
+	Preview  *File       `json:"preview,omitempty"`
 	Version  int64       `json:"version"`
 }
 
@@ -814,6 +815,9 @@ func (x *Paper) FileIDs() []string {
 	ids = append(ids, x.Original.FileID)
 	for _, e := range x.Copies {
 		ids = append(ids, e.FileID)
+	}
+	if x.Preview != nil {
+		ids = append(ids, x.Preview.FileID)
 	}
 	return ids
 }

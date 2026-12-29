@@ -358,6 +358,10 @@ erDiagram
     text original_file_name
     text original_content_type
     bigint original_size
+    text preview_file_id
+    text preview_file_name
+    text preview_content_type
+    bigint preview_size
     bigint row_version
     timestamptz created_at
     timestamptz updated_at
@@ -1003,6 +1007,10 @@ erDiagram
 | `original_file_name` | text | нет | original `original.fileName` |  |
 | `original_content_type` | text | нет | original `original.contentType` |  |
 | `original_size` | bigint | нет | original `original.size` |  |
+| `preview_file_id` | text | да | preview `preview.fileId` |  |
+| `preview_file_name` | text | да | preview `preview.fileName` |  |
+| `preview_content_type` | text | да | preview `preview.contentType` |  |
+| `preview_size` | bigint | да | preview `preview.size` |  |
 | `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 [↑ к содержанию](#содержание)

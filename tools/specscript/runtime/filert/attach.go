@@ -16,6 +16,7 @@ import (
 // Attach — команда, которая принимает файл (@file): что принять и как её выполнить. Собирает сгенерированный маршрут.
 type Attach struct {
 	Owner, Purpose string
+	Resource       string // хранилище из Uploads.Spaces; хранилище одно — пусто
 	Max            int64
 	Types          map[string]string
 	Exact          bool          // правила команды смотрят на вид или размер: проба — когда файл уже принят
@@ -65,7 +66,7 @@ func (s *Uploads) Attach(w http.ResponseWriter, r *http.Request, a Attach) (stri
 		}
 		return err
 	}
-	in := Accept{Op: op, Owner: a.Owner, Purpose: a.Purpose, Max: a.Max, Types: a.Types, Writer: w}
+	in := Accept{Resource: a.Resource, Op: op, Owner: a.Owner, Purpose: a.Purpose, Max: a.Max, Types: a.Types, Writer: w}
 	repeat := was.Ref != "" // операция выполнена: осталось сверить файл и параметры, правила она уже прошла
 	in.Begin = func(input []byte, name string) error {
 		if err := a.Input(input); err != nil || a.Exact || repeat {
@@ -119,5 +120,9 @@ func (s *Uploads) ServeFile(w http.ResponseWriter, r *http.Request, ref, id stri
 	if err != nil {
 		return err
 	}
-	return Serve(w, r, s.Store, u)
+	store, err := s.StoreOf(u)
+	if err != nil {
+		return err
+	}
+	return Serve(w, r, store, u)
 }

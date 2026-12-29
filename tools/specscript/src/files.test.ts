@@ -87,7 +87,6 @@ test('@file: ошибка модели называет место и что и�
     [{ decorators: '@httpImpl' }, /@httpImpl вместе с @file/],
     [{ decorators: '@internalCommand' }, /у команды без HTTP/],
     [{ views: `@by(Actor.Clerk) @filter("true") Bad2(${FILE} scan: File): Doc[];` }, /файл принимает команда/],
-    [{ commands: `@by(Actor.Clerk) @from(St.Draft) @keepStatus Second(${FILE.replace('docs', 'scans')} scan: File): void;` }, /на модель нужно одно/],
   ] as [Parts, RegExp][]) {
     const got = ir(parts);
     assert.equal(got.ir, undefined, `прошло: ${JSON.stringify(parts)}`);
@@ -96,6 +95,9 @@ test('@file: ошибка модели называет место и что и�
     assert.doesNotMatch(got.out, /проверка модели: /, 'сбой вместо ошибки модели');
   }
   assert.match(ir({ params: at(', open: "ByFile"') }).ir.aggregates.Doc.commands.Replace.file.open, /^ByFile$/);
+  // хранилищ в модели может быть несколько: порядок — как в профиле, неиспользованное не в счёт
+  const two = ir({ commands: `@by(Actor.Clerk) @from(St.Draft) @keepStatus Second(${FILE.replace('docs', 'scans')} scan: File): void;` }).ir, s3 = { kind: 'objectStorage', provider: 's3' };
+  assert.deepEqual(filePlan(two, { project: { name: 't' }, resources: { scans: s3, other: s3, docs: s3 }, storage: { kind: 'postgres' }, api: { kind: 'http' } })?.resources.map(r => r.name), ['scans', 'docs']);
   // файл от самого сервиса: @file не нужен
   assert.equal(ir({ commands: '@by(Actor.System) @internalCommand @from(St.Draft) @keepStatus Put(scan: File): void;' }).ir.aggregates.Doc.commands.Put.file, undefined);
   // своя модель проекта с именем File — обычная структура, @file к ней не относится

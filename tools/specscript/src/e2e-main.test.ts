@@ -31,7 +31,7 @@ func main() {
 	var pool *pgxpool.Pool
 	opt := app.Options{
 		Resources: app.Resources{Documents: &filert.Mem{}}, // обязательное хранилище — в памяти
-		Files: func(up *filert.Uploads) { up.Keep = time.Hour },
+		Files: func(up *filert.Uploads) { up.Spaces["documents"].Keep = time.Hour },
 		Setup: func(_ context.Context, db *pgxpool.Pool, _ *domain.Service) error { pool = db; return nil },
 		Wrap: func(next http.Handler) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

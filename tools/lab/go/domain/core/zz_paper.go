@@ -41,6 +41,13 @@ type ReplaceOriginalInput struct {
 	Size        int64  `json:"size"`
 }
 
+type SetPreviewInput struct {
+	FileID      string `json:"fileId"`
+	FileName    string `json:"fileName"`
+	ContentType string `json:"contentType"`
+	Size        int64  `json:"size"`
+}
+
 type AddCopyInput struct {
 	FileID      string `json:"fileId"`
 	FileName    string `json:"fileName"`

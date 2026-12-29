@@ -393,6 +393,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#paper" data-key="Paper" data-name="Paper"><small>Агрегат</small><b>Документ</b><code>Paper</code></a>
 <a href="#addpaper" data-key="Paper.AddPaper" data-name="AddPaper"><small>Команда · Документ</small><b>AddPaper</b><code>Paper.AddPaper</code></a>
 <a href="#replaceoriginal" data-key="Paper.ReplaceOriginal" data-name="ReplaceOriginal"><small>Команда · Документ</small><b>ReplaceOriginal</b><code>Paper.ReplaceOriginal</code></a>
+<a href="#setpreview" data-key="Paper.SetPreview" data-name="SetPreview"><small>Команда · Документ</small><b>SetPreview</b><code>Paper.SetPreview</code></a>
 <a href="#addcopy" data-key="Paper.AddCopy" data-name="AddCopy"><small>Команда · Документ</small><b>AddCopy</b><code>Paper.AddCopy</code><span>Копию делает сам сервис: файл кладёт и привязывает impl/.</span></a>
 <a href="#signpaper" data-key="Paper.SignPaper" data-name="SignPaper"><small>Команда · Документ</small><b>SignPaper</b><code>Paper.SignPaper</code></a>
 <a href="#dictcasekind" data-key="DictCaseKind" data-name="DictCaseKind"><small>Агрегат</small><b>DictCaseKind</b><span>Виды заявок — системный справочник.</span></a>
@@ -749,7 +750,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#paper">21. Документ</a><ul>
 <li><a href="#paper-states">21.1. Статусы</a></li>
 <li><a href="#paper-matrix">21.2. Что можно в каждом статусе</a></li>
-<li><a href="#paper-commands">21.3. Команды</a>: <a href="#addpaper">AddPaper</a> · <a href="#replaceoriginal">ReplaceOriginal</a> · <a href="#addcopy">AddCopy</a> · <a href="#signpaper">SignPaper</a></li>
+<li><a href="#paper-commands">21.3. Команды</a>: <a href="#addpaper">AddPaper</a> · <a href="#replaceoriginal">ReplaceOriginal</a> · <a href="#setpreview">SetPreview</a> · <a href="#addcopy">AddCopy</a> · <a href="#signpaper">SignPaper</a></li>
 <li><a href="#paper-fields">21.4. Поля</a></li>
 </ul>
 </li>
@@ -7251,19 +7252,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Создание:</strong> <a href="#addpaper">AddPaper</a> → «Draft». Объявленный начальный статус (<code>@initial</code>) — «Draft».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Draft">Draft</option><option value="Signed">Signed</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Paper.AddPaper">AddPaper</option><option value="Paper.SignPaper">SignPaper</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Paper"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="376" viewBox="0 0 210 376" role="group" aria-labelledby="fsm-Paper-title"><title id="fsm-Paper-title">Paper · все переходы</title><defs><marker id="fsm-Paper-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Paper-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Paper-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Draft" data-keep="Paper.ReplaceOriginal Paper.AddCopy"><title>Draft · Статус не меняют — ReplaceOriginal, AddCopy</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Draft</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Paper-keep-0"><text class="minor" y="28.5">Без смены · 2</text></a></g><g transform="translate(105 329.5)" class="fsm-node final" data-state="Signed"><title>Signed</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Signed</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Paper-create-0" data-branches="fsm-Paper-create-0" aria-label="Создание → AddPaper → Draft · подтверждено 1 из 1"><title>Создание → AddPaper → Draft · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">AddPaper</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Paper-edge-0" data-branches="fsm-Paper-edge-0" aria-label="Draft → SignPaper → Signed · подтверждено 1 из 1"><title>Draft → SignPaper → Signed · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">SignPaper</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Paper"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="376" viewBox="0 0 210 376" role="group" aria-labelledby="fsm-Paper-title"><title id="fsm-Paper-title">Paper · все переходы</title><defs><marker id="fsm-Paper-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Paper-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Paper-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Draft" data-keep="Paper.ReplaceOriginal Paper.SetPreview Paper.AddCopy"><title>Draft · Статус не меняют — ReplaceOriginal, SetPreview, AddCopy</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Draft</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Paper-keep-0"><text class="minor" y="28.5">Без смены · 3</text></a></g><g transform="translate(105 329.5)" class="fsm-node final" data-state="Signed"><title>Signed</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Signed</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Paper-create-0" data-branches="fsm-Paper-create-0" aria-label="Создание → AddPaper → Draft · подтверждено 1 из 1"><title>Создание → AddPaper → Draft · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">AddPaper</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Paper-edge-0" data-branches="fsm-Paper-edge-0" aria-label="Draft → SignPaper → Signed · подтверждено 1 из 1"><title>Draft → SignPaper → Signed · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">SignPaper</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
 <figure class="lane" id="fsm-Paper-create-0" data-from="@start" data-to="Draft" data-op="Paper.AddPaper" data-roles="Clerk" tabindex="-1"><figcaption><a href="#addpaper">Новая запись → AddPaper → Draft</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>: Clerk</li><li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>: Clerk</li><li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a></li><li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a></li><li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></li></ul></details></figure>
 </details>
 <details class="from"><summary>Из статуса «Draft» <span class="note">переходов: 1</span></summary>
 <figure class="lane" id="fsm-Paper-edge-0" data-from="Draft" data-to="Signed" data-op="Paper.SignPaper" data-roles="Clerk" tabindex="-1"><figcaption><a href="#signpaper">Draft → SignPaper → Signed</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-paper-sign">Подписание убирает копии</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-paper-sign">Подписание убирает копии</a></li></ul></details></figure>
-<p id="fsm-Paper-keep-0" class="note">Статус не меняют: <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#addcopy">AddCopy</a>.</p>
+<p id="fsm-Paper-keep-0" class="note">Статус не меняют: <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a>, <a href="#addcopy">AddCopy</a>.</p>
 </details>
 <details class="from"><summary>Из статуса «Signed» — конечный <span class="note">переходов нет</span></summary>
 </details>
 </div>
-<p>Не меняют статус: <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#addcopy">AddCopy</a>.</p>
+<p>Не меняют статус: <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a>, <a href="#addcopy">AddCopy</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
 <div class="table"><table>
 <thead>
@@ -7312,7 +7313,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Точки анализа: объявленный начальный «Draft»; <a href="#addpaper">AddPaper</a> → «Draft».</li>
 <li>От создания достижимы все статусы: «Draft», «Signed».</li>
 <li>Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.</li>
-<li>Условия зависят от данных и разобраны не полностью у <a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
+<li>Условия зависят от данных и разобраны не полностью у <a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
 <h3 id="paper-matrix"><a id="21-2-что-можно-в-каждом-статусе"></a>21.2. Что можно в каждом статусе</h3>
@@ -7321,6 +7322,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tr>
 <th>Статус</th>
 <th><a href="#replaceoriginal">ReplaceOriginal</a></th>
+<th><a href="#setpreview">SetPreview</a></th>
 <th><a href="#addcopy">AddCopy</a></th>
 <th><a href="#signpaper">SignPaper</a></th>
 </tr>
@@ -7329,10 +7331,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>Draft</td>
 <td>✓</td>
 <td>✓</td>
+<td>✓</td>
 <td>→ Signed</td>
 </tr>
 <tr>
 <td>Signed</td>
+<td>✗ PaperSigned (конечный)</td>
 <td>✗ PaperSigned (конечный)</td>
 <td>✗ PaperSigned (конечный)</td>
 <td>✗ PaperSigned (конечный)</td>
@@ -7601,6 +7605,102 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </tbody></table>
 </div>
+</details><h4 id="setpreview">SetPreview</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk (вместе с файлом).</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>файл</em> (строка)</li>
+<li><em>имя файла</em> (строка)</li>
+<li><em>вид</em> (строка): одно из: <code>image/png</code> — иначе <a href="#filetypenotallowed">Файлы такого вида не принимаются</a></li>
+<li><em>размер</em> (целое): не меньше 1 — иначе <a href="#fileempty">Файл пустой</a>; не больше 16384 — иначе <a href="#filetoolarge">Файл больше допустимого</a></li>
+</ul>
+</li>
+<li><strong>Когда:</strong> «Draft» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «Signed» — <a href="#papersigned">PaperSigned</a> (конечные).</li>
+<li><strong>Меняет:</strong> <code>preview</code> ← {fileId: <em>файл</em>, fileName: <em>имя файла</em>, contentType: <em>вид</em>, size: <em>размер</em>}.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-paper-preview_file_id"><code>paper.preview_file_id</code></a>, <a href="schema.html#erc-paper-preview_file_name"><code>paper.preview_file_name</code></a>, <a href="schema.html#erc-paper-preview_content_type"><code>paper.preview_content_type</code></a>, <a href="schema.html#erc-paper-preview_size"><code>paper.preview_size</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-paper-preview">Картинка первой страницы — в другом хранилище</a> · <a href="scenarios.html#sc-paper-preview-least">Картинка в один байт</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-paper-preview-large">Картинка больше своего предела</a> (Файл больше допустимого) · <a href="scenarios.html#sc-paper-preview-empty">Пустая картинка</a> (Файл пустой) · <a href="scenarios.html#sc-paper-preview-type">Документ вместо картинки</a> (Файлы такого вида не принимаются) · <a href="scenarios.html#sc-paper-preview-signed">Подписанному картинку не поставить</a> (PaperSigned)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-paper-setpreview"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Документ</li>
+</ul>
+<details><summary><code>paper</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-paper-status"><code>status</code></a>, <a href="schema.html#erc-paper-preview_file_id"><code>preview_file_id</code></a>, <a href="schema.html#erc-paper-preview_file_name"><code>preview_file_name</code></a>, <a href="schema.html#erc-paper-preview_content_type"><code>preview_content_type</code></a>, <a href="schema.html#erc-paper-preview_size"><code>preview_size</code></a></li>
+<li><a href="schema.html#t-paper">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-paper-setpreview-guard-contenttype-filetypenotallowed"></a><a id="evidence-paper-setpreview-guard-0"></a><strong>contentType · oneOf → FileTypeNotAllowed</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-paper-preview">Картинка первой страницы — в другом хранилище</a></li>
+<li><a href="scenarios.html#sc-paper-preview-empty">Пустая картинка</a></li>
+<li><a href="scenarios.html#sc-paper-preview-large">Картинка больше своего предела</a></li>
+<li><a href="scenarios.html#sc-paper-preview-least">Картинка в один байт</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-preview-type">Документ вместо картинки</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-paper-setpreview-guard-size-fileempty"></a><a id="evidence-paper-setpreview-guard-1"></a><strong>size · atLeast → FileEmpty</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-paper-preview">Картинка первой страницы — в другом хранилище</a></li>
+<li><a href="scenarios.html#sc-paper-preview-large">Картинка больше своего предела</a></li>
+<li><a href="scenarios.html#sc-paper-preview-least">Картинка в один байт</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-preview-empty">Пустая картинка</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-paper-setpreview-guard-size-filetoolarge"></a><a id="evidence-paper-setpreview-guard-2"></a><strong>size · atMost → FileTooLarge</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-paper-preview">Картинка первой страницы — в другом хранилище</a></li>
+<li><a href="scenarios.html#sc-paper-preview-least">Картинка в один байт</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-paper-preview-large">Картинка больше своего предела</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.contentType in [&#39;image/png&#39;]</td>
+<td>4: <a href="scenarios.html#sc-paper-preview">Картинка первой страницы — в другом хранилище</a>; <a href="scenarios.html#sc-paper-preview-empty">Пустая картинка</a>; …</td>
+<td>1: <a href="scenarios.html#sc-paper-preview-type">Документ вместо картинки</a></td>
+</tr>
+<tr>
+<td>input.size &gt;= 1</td>
+<td>3: <a href="scenarios.html#sc-paper-preview">Картинка первой страницы — в другом хранилище</a>; <a href="scenarios.html#sc-paper-preview-large">Картинка больше своего предела</a>; …</td>
+<td>1: <a href="scenarios.html#sc-paper-preview-empty">Пустая картинка</a></td>
+</tr>
+<tr>
+<td>input.size &lt;= 16384</td>
+<td>2: <a href="scenarios.html#sc-paper-preview">Картинка первой страницы — в другом хранилище</a>; <a href="scenarios.html#sc-paper-preview-least">Картинка в один байт</a></td>
+<td>1: <a href="scenarios.html#sc-paper-preview-large">Картинка больше своего предела</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="addcopy">AddCopy</h4>
 <p>Копию делает сам сервис: файл кладёт и привязывает impl/.</p>
 <ul>
@@ -7695,6 +7795,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>copies</code></td>
 <td>список: PaperCopy</td>
 <td></td>
+</tr>
+<tr>
+<td>preview</td>
+<td><code>preview</code></td>
+<td>файл, необязательное</td>
+<td>Картинка первой страницы — в другом хранилище, без срока хранения.</td>
 </tr>
 </tbody></table>
 </div>
@@ -8603,7 +8709,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="papersigned"></a>PaperSigned</td>
 <td><code>PaperSigned</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-paper-replace-signed">В подписанном файл не заменить</a></td>
-<td><a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#addcopy">AddCopy</a>, <a href="#signpaper">SignPaper</a></td>
+<td><a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a>, <a href="#addcopy">AddCopy</a>, <a href="#signpaper">SignPaper</a></td>
 </tr>
 <tr>
 <td><a id="papertitleempty"></a>PaperTitleEmpty</td>
@@ -8633,19 +8739,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="filetypenotallowed"></a>Файлы такого вида не принимаются</td>
 <td><code>FileTypeNotAllowed</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-paper-add-type">Картинка вместо документа</a></td>
-<td><a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a></td>
+<td><a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a></td>
 </tr>
 <tr>
 <td><a id="fileempty"></a>Файл пустой</td>
 <td><code>FileEmpty</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-paper-add-empty">Новый документ с пустым файлом</a></td>
-<td><a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a></td>
+<td><a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a></td>
 </tr>
 <tr>
 <td><a id="filetoolarge"></a>Файл больше допустимого</td>
 <td><code>FileTooLarge</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-paper-add-large">Файл нового документа больше предела</a></td>
-<td><a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a></td>
+<td><a href="#addpaper">AddPaper</a>, <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a></td>
 </tr>
 </tbody></table>
 </div>

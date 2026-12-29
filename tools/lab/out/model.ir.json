@@ -5082,6 +5082,11 @@
             "type": "model",
             "model": "PaperCopy"
           }
+        },
+        "preview": {
+          "type": "model",
+          "model": "File",
+          "optional": true
         }
       },
       "stateField": "status",
@@ -5283,6 +5288,86 @@
             {
               "set": {
                 "original": "{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size}"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "SetPreview": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Draft"
+          ],
+          "params": {
+            "fileId": {
+              "type": "string",
+              "file": true
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "contentType": {
+              "type": "string",
+              "checks": [
+                {
+                  "kind": "oneOf",
+                  "value": [
+                    "image/png"
+                  ],
+                  "error": "FileTypeNotAllowed"
+                }
+              ]
+            },
+            "size": {
+              "type": "int",
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "FileEmpty"
+                },
+                {
+                  "kind": "atMost",
+                  "value": 16384,
+                  "error": "FileTooLarge"
+                }
+              ]
+            }
+          },
+          "keepStatus": true,
+          "file": {
+            "resource": "previews",
+            "max": 16384,
+            "types": [
+              "image/png"
+            ]
+          },
+          "guards": [
+            {
+              "expr": "input.contentType in ['image/png']",
+              "error": "FileTypeNotAllowed",
+              "param": "contentType"
+            },
+            {
+              "expr": "input.size >= 1",
+              "error": "FileEmpty",
+              "param": "size"
+            },
+            {
+              "expr": "input.size <= 16384",
+              "error": "FileTooLarge",
+              "param": "size"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "preview": "{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size}"
               },
               "emits": [],
               "creates": [],
@@ -6582,43 +6667,58 @@
     },
     "Paper.AddPaper.@guard#0": {
       "file": "tsp/paper.tsp",
-      "line": 69,
+      "line": 71,
       "column": 5
     },
     "Paper.AddPaper.@guard#1": {
       "file": "tsp/paper.tsp",
-      "line": 69,
+      "line": 71,
       "column": 5
     },
     "Paper.AddPaper.@guard#2": {
       "file": "tsp/paper.tsp",
-      "line": 69,
+      "line": 71,
       "column": 5
     },
     "Paper.AddPaper.@guard#3": {
       "file": "tsp/paper.tsp",
-      "line": 67,
+      "line": 69,
       "column": 11
     },
     "Paper.AddPaper.@guard#4": {
       "file": "tsp/paper.tsp",
-      "line": 56,
+      "line": 58,
       "column": 3
     },
     "Paper.ReplaceOriginal.@guard#0": {
       "file": "tsp/paper.tsp",
-      "line": 84,
+      "line": 86,
       "column": 19
     },
     "Paper.ReplaceOriginal.@guard#1": {
       "file": "tsp/paper.tsp",
-      "line": 84,
+      "line": 86,
       "column": 19
     },
     "Paper.ReplaceOriginal.@guard#2": {
       "file": "tsp/paper.tsp",
-      "line": 84,
+      "line": 86,
       "column": 19
+    },
+    "Paper.SetPreview.@guard#0": {
+      "file": "tsp/paper.tsp",
+      "line": 95,
+      "column": 14
+    },
+    "Paper.SetPreview.@guard#1": {
+      "file": "tsp/paper.tsp",
+      "line": 95,
+      "column": 14
+    },
+    "Paper.SetPreview.@guard#2": {
+      "file": "tsp/paper.tsp",
+      "line": 95,
+      "column": 14
     },
     "Payment.QuoteFee.@guard#0": {
       "file": "tsp/payment.tsp",
@@ -6673,6 +6773,9 @@
     "Paper.ReplaceOriginal.@guard#0": "input.contentType in ['application/pdf']",
     "Paper.ReplaceOriginal.@guard#1": "input.size >= 1",
     "Paper.ReplaceOriginal.@guard#2": "input.size <= 65536",
+    "Paper.SetPreview.@guard#0": "input.contentType in ['image/png']",
+    "Paper.SetPreview.@guard#1": "input.size >= 1",
+    "Paper.SetPreview.@guard#2": "input.size <= 16384",
     "Payment.QuoteFee.@guard#0": "input.amount > 0",
     "Payment.InstallmentOf.@guard#0": "input.months in [3, 6, 12]"
   },
@@ -7689,13 +7792,13 @@
     "Paper.AddPaper": {
       "declaration": {
         "file": "tsp/paper.tsp",
-        "line": 66,
+        "line": 68,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/paper.tsp",
-          "line": 57,
+          "line": 59,
           "column": 3
         }
       ]
@@ -7703,19 +7806,19 @@
     "Paper.ReplaceOriginal": {
       "declaration": {
         "file": "tsp/paper.tsp",
-        "line": 84,
+        "line": 86,
         "column": 3
       },
       "branches": [],
       "effects": {
         "original": {
           "file": "tsp/paper.tsp",
-          "line": 80,
+          "line": 82,
           "column": 3
         }
       }
     },
-    "Paper.AddCopy": {
+    "Paper.SetPreview": {
       "declaration": {
         "file": "tsp/paper.tsp",
         "line": 95,
@@ -7723,9 +7826,24 @@
       },
       "branches": [],
       "effects": {
-        "copies": {
+        "preview": {
           "file": "tsp/paper.tsp",
           "line": 91,
+          "column": 3
+        }
+      }
+    },
+    "Paper.AddCopy": {
+      "declaration": {
+        "file": "tsp/paper.tsp",
+        "line": 106,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "copies": {
+          "file": "tsp/paper.tsp",
+          "line": 102,
           "column": 3
         }
       }
@@ -7733,14 +7851,14 @@
     "Paper.SignPaper": {
       "declaration": {
         "file": "tsp/paper.tsp",
-        "line": 101,
+        "line": 112,
         "column": 3
       },
       "branches": [],
       "effects": {
         "copies": {
           "file": "tsp/paper.tsp",
-          "line": 100,
+          "line": 111,
           "column": 3
         }
       }
@@ -7906,6 +8024,7 @@
     "Fee": "Комиссия: ставка в сотых процента и сумма.",
     "BankReply": "Ответ банка — появляется после попытки.",
     "AttemptLine": "Строка истории: вложенная структура есть всегда, ответ — если был.",
+    "Paper.preview": "Картинка первой страницы — в другом хранилище, без срока хранения.",
     "PaperStatus": "Файлы (File,",
     "File": "Файл: сведения о нём. Содержимое — в хранилище (resources в profile.yaml), ссылок на скачивание в записи и событиях нет. В записи — сам File или своя модель с ним: model VisitFile { ...File; addedAt: utcDateTime; }. Убранный из записи файл сервис удаляет из хранилища, если его не держит срок хранения. Файл принадлежит одной записи.",
     "File.size": "В байтах.",
@@ -7922,6 +8041,7 @@
     "Deal.Touch": "Обычная команда: id сделки — в необязательный параметр вызванной.",
     "Paper.AddPaper.size": "В байтах.",
     "Paper.ReplaceOriginal.size": "В байтах.",
+    "Paper.SetPreview.size": "В байтах.",
     "Paper.AddCopy": "Копию делает сам сервис: файл кладёт и привязывает impl/.",
     "Paper.AddCopy.size": "В байтах.",
     "ReviewStatsRow": "L-74: строка сводки проверок — по статусу.",
@@ -8056,6 +8176,10 @@
     "Paper.ReplaceOriginal.fileName": "имя файла",
     "Paper.ReplaceOriginal.contentType": "вид",
     "Paper.ReplaceOriginal.size": "размер",
+    "Paper.SetPreview.fileId": "файл",
+    "Paper.SetPreview.fileName": "имя файла",
+    "Paper.SetPreview.contentType": "вид",
+    "Paper.SetPreview.size": "размер",
     "Paper.AddCopy.fileId": "файл",
     "Paper.AddCopy.fileName": "имя файла",
     "Paper.AddCopy.contentType": "вид",

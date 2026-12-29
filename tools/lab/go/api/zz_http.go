@@ -248,6 +248,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /dict-channels/{id}/set-dict-channel-active
 //	POST /papers
 //	POST /papers/{id}/replace-original
+//	POST /papers/{id}/set-preview
 //	GET  /papers/{id}/files/{file}
 //	GET  /notifications
 //
@@ -414,6 +415,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /dict-channels/{id}/set-dict-channel-active", c.limited(cmdSetDictChannelActive(svc, c)))
 	mux.HandleFunc("POST /papers", cmdAddPaper(svc, c))
 	mux.HandleFunc("POST /papers/{id}/replace-original", cmdReplaceOriginal(svc, c))
+	mux.HandleFunc("POST /papers/{id}/set-preview", cmdSetPreview(svc, c))
 	mux.HandleFunc("GET /papers/{id}/files/{file}", filePaper(svc, c))
 	mux.HandleFunc("GET /notifications", c.limited(listNotifications(svc, c)))
 }

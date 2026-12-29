@@ -99,7 +99,7 @@ type Options struct {
 	Resources Resources
 	// SetupResources — как Setup, но уже с хранилищами: собрать filert.Uploads, запомнить для маршрутов и фоновых задач.
 	SetupResources func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service, r Resources) error
-	// Files — настроить учёт загрузок до запуска: срок защиты Keep (обязателен при retention: true), TTL, Grace.
+	// Files — настроить учёт загрузок до запуска: срок защиты у каждого хранилища (up.Spaces["имя"].Keep; обязателен при retention: true), TTL, Grace.
 	Files func(*filert.Uploads)
 	// FileCheck — своя проверка содержимого до записи в хранилище: разбор книги, антивирус. command — имя команды.
 	FileCheck api.FileCheck
@@ -139,12 +139,15 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			return err
 		}
 	}
-	files := &filert.Uploads{DB: db, Store: r.Documents, OnErr: func(err error) { log.Error("файлы", "err", err) }}
+	files := &filert.Uploads{DB: db, Spaces: map[string]*filert.Space{
+		"documents": {Store: r.Documents},
+		"previews":  {Store: r.Previews},
+	}, OnErr: func(err error) { log.Error("файлы", "err", err) }}
 	if opt.Files != nil {
 		opt.Files(files)
 	}
-	if files.Keep <= 0 {
-		return fmt.Errorf("хранилище documents — со сроком хранения (retention): задайте его в Options.Files, поле Keep")
+	if files.Spaces["documents"].Keep <= 0 {
+		return fmt.Errorf("хранилище documents — со сроком хранения (retention): задайте его в Options.Files, поле Spaces[\"documents\"].Keep")
 	}
 	if err := files.Check(ctx); err != nil {
 		return err

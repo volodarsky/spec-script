@@ -896,7 +896,7 @@ function fileCommand(r: CmdRoute): string {
     `\t\tactor, err := c.who(r, ${roleList(c.actors)})\n\t\t${fail}` +
     (r.factory ? '' : `\t\topts, err := specrt.IfMatch(r)\n\t\t${fail}\t\tid := r.PathValue("id")\n`) +
     `\t\tvar in domain.${r.cmd}Input\n` +
-    `\t\ta := filert.Attach{Owner: string(actor.Role) + ":" + actor.ID, Purpose: ${purpose}, Max: ${take.max}, Types: map[string]string{${types}},${exact ? ' Exact: true,' : ''} Timeout: c.timeout}\n` +
+    `\t\ta := filert.Attach{${FILES!.resources.length > 1 ? `Resource: ${q(take.resource)}, ` : ''}Owner: string(actor.Role) + ":" + actor.ID, Purpose: ${purpose}, Max: ${take.max}, Types: map[string]string{${types}},${exact ? ' Exact: true,' : ''} Timeout: c.timeout}\n` +
     `\t\tif c.verify != nil {\n\t\t\ta.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), ${q(r.cmd)}, f) }\n\t\t}\n` +
     `\t\ta.Input = func(data []byte) (err error) {\n` + (input
       ? `\t\t\tvar req ${r.cmd}Request\n\t\t\tif err := specrt.DecodeBytes(data, &req); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tin, err = req.input()\n\t\t\treturn err\n`

@@ -41,6 +41,7 @@ var (
 // Accept — какой файл принять. Кто вправе его приложить, решает вызывающий — до Receive.
 type Accept struct {
 	Op, Owner, Purpose string // как в Request
+	Resource           string // как в Request
 	Field              string // поле формы; по умолчанию file
 	Max                int64  // предел в байтах; обязателен
 	// Types — что принимается: вид по содержимому (http.DetectContentType, без параметров) → Content-Type для хранения; пуст — тот же.
@@ -108,7 +109,7 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 			return Upload{}, err
 		}
 	}
-	u, err := s.Reserve(r.Context(), Request{Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: name, Content: c, Input: Fingerprint(input)})
+	u, err := s.Reserve(r.Context(), Request{Resource: a.Resource, Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: name, Content: c, Input: Fingerprint(input)})
 	if err != nil || u.Ref != "" {
 		return u, err
 	}

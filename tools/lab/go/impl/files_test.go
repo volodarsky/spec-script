@@ -28,7 +28,8 @@ import (
 type papers struct {
 	service
 	t     *testing.T
-	store *filert.Mem
+	store *filert.Mem // documents
+	pics  *filert.Mem // previews
 	up    *filert.Uploads
 	mu    sync.Mutex // seen: запросы бывают одновременными
 	seen  []string   // что дошло до FileCheck
@@ -40,14 +41,15 @@ type reply struct {
 	http.Header
 	ID, Title, Error, Reason string
 	Original                 struct{ FileID, FileName, ContentType string }
+	Preview                  *struct{ FileID, ContentType string }
 	Copies                   []struct{ FileID string }
 }
 
 func newPapers(t *testing.T) *papers {
-	p := &papers{t: t, store: &filert.Mem{}}
+	p := &papers{t: t, store: &filert.Mem{}, pics: &filert.Mem{}}
 	p.service = start(t, config(t, nil), app.Options{
-		Resources: app.Resources{Documents: p.store},
-		Files:     func(up *filert.Uploads) { up.Keep = time.Hour; p.up = up },
+		Resources: app.Resources{Documents: p.store, Previews: p.pics},
+		Files:     func(up *filert.Uploads) { up.Spaces["documents"].Keep = time.Hour; p.up = up },
 		FileCheck: func(_ context.Context, command string, f io.ReadSeeker) error {
 			data, err := io.ReadAll(f)
 			if strings.Contains(string(data), "вирус") {
@@ -235,6 +237,43 @@ func TestPaperReplace(t *testing.T) {
 	}
 }
 
+// Картинка — в другом хранилище, без срока: сервис кладёт и выдаёт её оттуда, а заменённую удаляет сразу. Документа это не касается.
+func TestPaperPreview(t *testing.T) {
+	p := newPapers(t)
+	defer func() { _ = p.stop() }()
+	const png = "\x89PNG\r\n\x1a\nкартинка"
+	a := p.send("/papers", "7", "", `{"title":"договор"}`, "1.pdf", contract)
+	path := "/papers/" + a.ID + "/set-preview"
+	if b := p.send(path, "7", "", "", "1.pdf", contract); b.code != 415 || b.Error != "FileTypeNotAllowed" {
+		t.Error("документ вместо картинки:", b.code, b.body)
+	}
+	first := p.send(path, "7", "k1", "", "1.png", png)
+	if first.code != 200 || first.Preview == nil || first.Preview.ContentType != "image/png" {
+		t.Fatal(first.code, first.body)
+	}
+	if b := p.send("/papers/"+a.ID+"/replace-original", "7", "k1", "", "1.png", png); b.code == 200 {
+		t.Error("тот же ключ у другой команды:", b.body)
+	}
+	pics := func(what string, want int) {
+		t.Helper()
+		if n := len(p.pics.Objects()); n != want {
+			t.Errorf("%s: картинок %d, ждали %d", what, n, want)
+		}
+	}
+	for id, want := range map[string]string{first.Preview.FileID: png, a.Original.FileID: contract} {
+		if b := p.do("GET", "/papers/"+a.ID+"/files/"+id, "7", "", "", nil); b.code != 200 || b.body != want {
+			t.Error("выдача:", b.code, b.body)
+		}
+	}
+	if b := p.send(path, "7", "k2", "", "2.png", png+"2"); b.code != 200 {
+		t.Fatal(b.code, b.body)
+	}
+	pics("до уборки", 2)
+	p.sweep()
+	pics("заменённая ушла сразу", 1)
+	p.stored("документ на месте", 1)
+}
+
 // Файл создал сам сервис: impl/ кладёт и привязывает, дальше — как с любым файлом записи. Команда, которая убирает копии, о файлах не знает.
 func TestPaperServiceCopy(t *testing.T) {
 	p := newPapers(t)
@@ -249,7 +288,7 @@ func TestPaperServiceCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	u, err := p.up.Reserve(ctx, filert.Request{Op: "copy", Owner: "service", Purpose: "copies", Name: "копия.pdf", Content: c})
+	u, err := p.up.Reserve(ctx, filert.Request{Resource: "documents", Op: "copy", Owner: "service", Purpose: "copies", Name: "копия.pdf", Content: c})
 	if err == nil {
 		u, err = p.up.Send(ctx, u, strings.NewReader(body))
 	}

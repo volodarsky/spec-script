@@ -34,6 +34,8 @@ model Paper {
   authorId: string;
   original: File;
   copies: PaperCopy[];
+  /** Картинка первой страницы — в другом хранилище, без срока хранения. */
+  preview?: File;
 }
 
 model PaperCopy {
@@ -82,6 +84,15 @@ interface PaperCommands {
     "{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size}"
   )
   ReplaceOriginal(@file(#{ resource: "documents", max: "64KB", types: #["application/pdf"] }) original: File): void;
+
+  @by(Actor.Clerk)
+  @from(PaperStatus.Draft)
+  @keepStatus
+  @effect(
+    "preview",
+    "{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size}"
+  )
+  SetPreview(@file(#{ resource: "previews", max: "16KB", types: #["image/png"] }) preview: File): void;
 
   /** Копию делает сам сервис: файл кладёт и привязывает impl/. */
   @by(Actor.System)

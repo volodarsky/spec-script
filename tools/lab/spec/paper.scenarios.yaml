@@ -215,3 +215,70 @@ scenarios:
       Paper: { id: paper_1, status: Draft }
     read: { Paper: paper_1, by: Clerk, as: "8" }
     then: { error: NotFound }
+
+  - id: paper/preview
+    section: paper
+    title: Картинка первой страницы — в другом хранилище
+    given:
+      Paper: { status: Draft }
+    when:
+      SetPreview: { fileId: f8, fileName: лист.png, contentType: image/png, size: 16384 }
+      by: Clerk
+      as: "7"
+    then:
+      Paper: { status: Draft, preview: { fileId: f8, fileName: лист.png, contentType: image/png, size: 16384 } }
+
+  - id: paper/preview-large
+    section: paper
+    title: Картинка больше своего предела
+    given:
+      Paper: { status: Draft }
+    when:
+      SetPreview: { fileId: f8, fileName: лист.png, contentType: image/png, size: 16385 }
+      by: Clerk
+      as: "7"
+    then: { error: FileTooLarge }
+
+  - id: paper/preview-empty
+    section: paper
+    title: Пустая картинка
+    given:
+      Paper: { status: Draft }
+    when:
+      SetPreview: { fileId: f8, fileName: лист.png, contentType: image/png, size: 0 }
+      by: Clerk
+      as: "7"
+    then: { error: FileEmpty }
+
+  - id: paper/preview-least
+    section: paper
+    title: Картинка в один байт
+    given:
+      Paper: { status: Draft }
+    when:
+      SetPreview: { fileId: f8, fileName: лист.png, contentType: image/png, size: 1 }
+      by: Clerk
+      as: "7"
+    then: { Paper: { status: Draft } }
+
+  - id: paper/preview-type
+    section: paper
+    title: Документ вместо картинки
+    given:
+      Paper: { status: Draft }
+    when:
+      SetPreview: { fileId: f8, fileName: a.pdf, contentType: application/pdf, size: 10 }
+      by: Clerk
+      as: "7"
+    then: { error: FileTypeNotAllowed }
+
+  - id: paper/preview-signed
+    section: paper
+    title: Подписанному картинку не поставить
+    given:
+      Paper: { status: Signed }
+    when:
+      SetPreview: { fileId: f8, fileName: лист.png, contentType: image/png, size: 10 }
+      by: Clerk
+      as: "7"
+    then: { error: PaperSigned }

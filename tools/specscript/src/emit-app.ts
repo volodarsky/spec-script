@@ -122,7 +122,7 @@ ${res.length ? `	// Resources — свои хранилища вместо по�
 	Resources Resources
 	// SetupResources — как Setup, но уже с хранилищами: собрать filert.Uploads, запомнить для маршрутов и фоновых задач.
 	SetupResources func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service, r Resources) error
-` : ''}${files ? `	// Files — настроить учёт загрузок до запуска: срок защиты Keep (обязателен при retention: true), TTL, Grace.
+` : ''}${files ? `	// Files — настроить учёт загрузок до запуска: срок защиты ${files.resources.length > 1 ? `у каждого хранилища (up.Spaces["имя"].Keep;` : 'Keep ('}${files.resources.length > 1 ? ' ' : ''}обязателен при retention: true), TTL, Grace.
 	Files func(*filert.Uploads)
 	// FileCheck — своя проверка содержимого до записи в хранилище: разбор книги, антивирус. command — имя команды.
 	FileCheck api.FileCheck
@@ -158,14 +158,16 @@ ${res.length ? `	r, closeResources, err := openResources(ctx, log, cfg, opt.Reso
 			return err
 		}
 	}
-` : ''}${files ? `	files := &filert.Uploads{DB: db, Store: r.${files.resource.go}, OnErr: func(err error) { log.Error("файлы", "err", err) }}
+` : ''}${files ? `	files := &filert.Uploads{DB: db, ${files.resources.length > 1 ? `Spaces: map[string]*filert.Space{
+${files.resources.map(x => `		${JSON.stringify(x.name)}: {Store: r.${x.go}},
+`).join('')}	}` : `Store: r.${files.resources[0].go}`}, OnErr: func(err error) { log.Error("файлы", "err", err) }}
 	if opt.Files != nil {
 		opt.Files(files)
 	}
-${files.resource.retention ? `	if files.Keep <= 0 {
-		return fmt.Errorf("хранилище ${files.resource.name} — со сроком хранения (retention): задайте его в Options.Files, поле Keep")
+${files.resources.filter(x => x.retention).map(x => { const at = files.resources.length > 1 ? `Spaces[${JSON.stringify(x.name)}].Keep` : 'Keep'; return `	if files.${at} <= 0 {
+		return fmt.Errorf(${JSON.stringify(`хранилище ${x.name} — со сроком хранения (retention): задайте его в Options.Files, поле ${at}`)})
 	}
-` : ''}	if err := files.Check(ctx); err != nil {
+`; }).join('')}	if err := files.Check(ctx); err != nil {
 		return err
 	}
 ` : ''}	mux := http.NewServeMux()

@@ -379,6 +379,7 @@ var commandLabels = map[string]string{
 	"Settle":                "Settle",
 	"AddPaper":              "AddPaper",
 	"ReplaceOriginal":       "ReplaceOriginal",
+	"SetPreview":            "SetPreview",
 	"AddCopy":               "AddCopy",
 	"SignPaper":             "SignPaper",
 	"UpdateDictCaseKind":    "Исправить значение",
@@ -782,6 +783,7 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "authorId", Label: "authorId"},
 		{Name: "original", Label: "original"},
 		{Name: "copies", Label: "copies"},
+		{Name: "preview", Label: "preview", Optional: true},
 	},
 	"DictCaseKind": {
 		{Name: "id", Label: "код"},

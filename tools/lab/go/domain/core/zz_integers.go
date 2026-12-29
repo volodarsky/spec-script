@@ -456,6 +456,11 @@ func CheckPaperIntegers(x *Paper) error {
 			return err
 		}
 	}
+	if x.Preview != nil {
+		if err := CheckFileIntegers(*x.Preview); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

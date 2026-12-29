@@ -33,11 +33,11 @@ func (r paperRepo) Get(ctx context.Context, id string) (*domain.Paper, error) {
 
 func (r paperRepo) load(ctx context.Context, id string, lock bool) (*domain.Paper, error) {
 	var x PaperRow
-	query := "SELECT id::text, status, title, author_id, original_file_id, original_file_name, original_content_type, original_size, row_version FROM paper WHERE id = $1::bigint"
+	query := "SELECT id::text, status, title, author_id, original_file_id, original_file_name, original_content_type, original_size, preview_file_id, preview_file_name, preview_content_type, preview_size, row_version FROM paper WHERE id = $1::bigint"
 	if lock {
 		query += " FOR UPDATE"
 	}
-	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.ID, &x.Status, &x.Title, &x.AuthorID, &x.OriginalFileID, &x.OriginalFileName, &x.OriginalContentType, &x.OriginalSize, &x.RowVersion)
+	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.ID, &x.Status, &x.Title, &x.AuthorID, &x.OriginalFileID, &x.OriginalFileName, &x.OriginalContentType, &x.OriginalSize, &x.PreviewFileID, &x.PreviewFileName, &x.PreviewContentType, &x.PreviewSize, &x.RowVersion)
 	if errors.Is(err, pgx.ErrNoRows) || badKey(err) {
 		return nil, specrt.ErrNotFound
 	}
@@ -70,7 +70,7 @@ func (r paperRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Paper,
 	if len(ids) == 0 {
 		return []*domain.Paper{}, nil
 	}
-	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, title, author_id, original_file_id, original_file_name, original_content_type, original_size, row_version, id::text FROM paper WHERE id = ANY($1::text[]::bigint[])", ids)
+	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, title, author_id, original_file_id, original_file_name, original_content_type, original_size, preview_file_id, preview_file_name, preview_content_type, preview_size, row_version, id::text FROM paper WHERE id = ANY($1::text[]::bigint[])", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func (r paperRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Paper,
 	for rows.Next() {
 		var x PaperRow
 		var id string
-		if err := rows.Scan(&x.ID, &x.Status, &x.Title, &x.AuthorID, &x.OriginalFileID, &x.OriginalFileName, &x.OriginalContentType, &x.OriginalSize, &x.RowVersion, &id); err != nil {
+		if err := rows.Scan(&x.ID, &x.Status, &x.Title, &x.AuthorID, &x.OriginalFileID, &x.OriginalFileName, &x.OriginalContentType, &x.OriginalSize, &x.PreviewFileID, &x.PreviewFileName, &x.PreviewContentType, &x.PreviewSize, &x.RowVersion, &id); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -124,7 +124,7 @@ func (r paperRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.Paper,
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r paperRepo) Save(ctx context.Context, x *domain.Paper) error {
 	row, copiesList := paperToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE paper SET status = $2, title = $3, author_id = $4, original_file_id = $5, original_file_name = $6, original_content_type = $7, original_size = $8, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $9", x.ID, row.Status, row.Title, row.AuthorID, row.OriginalFileID, row.OriginalFileName, row.OriginalContentType, row.OriginalSize, x.Version)
+	tag, err := r.t.tx.Exec(ctx, "UPDATE paper SET status = $2, title = $3, author_id = $4, original_file_id = $5, original_file_name = $6, original_content_type = $7, original_size = $8, preview_file_id = $9, preview_file_name = $10, preview_content_type = $11, preview_size = $12, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $13", x.ID, row.Status, row.Title, row.AuthorID, row.OriginalFileID, row.OriginalFileName, row.OriginalContentType, row.OriginalSize, row.PreviewFileID, row.PreviewFileName, row.PreviewContentType, row.PreviewSize, x.Version)
 	if err != nil {
 		return pgErr(err)
 	}
@@ -151,7 +151,7 @@ func (r paperRepo) Save(ctx context.Context, x *domain.Paper) error {
 
 func (r paperRepo) Create(ctx context.Context, x *domain.Paper) error {
 	row, copiesList := paperToRows(x)
-	if _, err := r.t.tx.Exec(ctx, "INSERT INTO paper (id, status, title, author_id, original_file_id, original_file_name, original_content_type, original_size, row_version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4, $5, $6, $7, $8, $9)", row.ID, row.Status, row.Title, row.AuthorID, row.OriginalFileID, row.OriginalFileName, row.OriginalContentType, row.OriginalSize, row.RowVersion); err != nil {
+	if _, err := r.t.tx.Exec(ctx, "INSERT INTO paper (id, status, title, author_id, original_file_id, original_file_name, original_content_type, original_size, preview_file_id, preview_file_name, preview_content_type, preview_size, row_version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)", row.ID, row.Status, row.Title, row.AuthorID, row.OriginalFileID, row.OriginalFileName, row.OriginalContentType, row.OriginalSize, row.PreviewFileID, row.PreviewFileName, row.PreviewContentType, row.PreviewSize, row.RowVersion); err != nil {
 		return pgErr(err)
 	}
 	return insertPaperLists(ctx, r.t.tx, copiesList)
@@ -176,6 +176,10 @@ type PaperRow struct {
 	OriginalFileName    string
 	OriginalContentType string
 	OriginalSize        int64
+	PreviewFileID       *string
+	PreviewFileName     *string
+	PreviewContentType  *string
+	PreviewSize         *int64
 	RowVersion          int64
 }
 
@@ -192,6 +196,12 @@ type PaperCopiesRow struct {
 
 func paperToRows(x *domain.Paper) (r PaperRow, copiesList []PaperCopiesRow) {
 	r = PaperRow{ID: x.ID, Status: string(x.Status), Title: x.Title, AuthorID: x.AuthorID, OriginalFileID: x.Original.FileID, OriginalFileName: x.Original.FileName, OriginalContentType: x.Original.ContentType, OriginalSize: x.Original.Size, RowVersion: x.Version}
+	if x.Preview != nil {
+		r.PreviewFileID = specrt.Ptr(x.Preview.FileID)
+		r.PreviewFileName = specrt.Ptr(x.Preview.FileName)
+		r.PreviewContentType = specrt.Ptr(x.Preview.ContentType)
+		r.PreviewSize = specrt.Ptr(x.Preview.Size)
+	}
 	for i, e := range x.Copies {
 		copiesList = append(copiesList, PaperCopiesRow{PaperID: x.ID, Pos: int32(i), FileID: e.FileID, FileName: e.FileName, ContentType: e.ContentType, Size: e.Size, MadeAt: specrt.MomentTime(e.MadeAt)})
 	}
@@ -208,6 +218,13 @@ func paperFromRows(r PaperRow, copiesList []PaperCopiesRow) *domain.Paper {
 	x.Original.FileName = r.OriginalFileName
 	x.Original.ContentType = r.OriginalContentType
 	x.Original.Size = r.OriginalSize
+	if r.PreviewFileID != nil || r.PreviewFileName != nil || r.PreviewContentType != nil || r.PreviewSize != nil {
+		x.Preview = &domain.File{}
+		x.Preview.FileID = specrt.Deref(r.PreviewFileID)
+		x.Preview.FileName = specrt.Deref(r.PreviewFileName)
+		x.Preview.ContentType = specrt.Deref(r.PreviewContentType)
+		x.Preview.Size = specrt.Deref(r.PreviewSize)
+	}
 	x.Version = r.RowVersion
 	x.Copies = make([]domain.PaperCopy, 0, len(copiesList))
 	for _, e := range copiesList {

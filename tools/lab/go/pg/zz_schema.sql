@@ -585,6 +585,10 @@ CREATE TABLE paper (
   original_file_name text NOT NULL,
   original_content_type text NOT NULL,
   original_size bigint NOT NULL,
+  preview_file_id text,
+  preview_file_name text,
+  preview_content_type text,
+  preview_size bigint,
   row_version bigint NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -598,6 +602,10 @@ COMMENT ON COLUMN paper.original_file_id IS 'файл';
 COMMENT ON COLUMN paper.original_file_name IS 'имя файла';
 COMMENT ON COLUMN paper.original_content_type IS 'вид';
 COMMENT ON COLUMN paper.original_size IS 'размер. В байтах.';
+COMMENT ON COLUMN paper.preview_file_id IS 'файл';
+COMMENT ON COLUMN paper.preview_file_name IS 'имя файла';
+COMMENT ON COLUMN paper.preview_content_type IS 'вид';
+COMMENT ON COLUMN paper.preview_size IS 'размер. В байтах.';
 COMMENT ON COLUMN paper.row_version IS 'номер изменения строки (оптимистичная блокировка)';
 COMMENT ON COLUMN paper.created_at IS 'когда строка создана';
 COMMENT ON COLUMN paper.updated_at IS 'когда строка изменена';

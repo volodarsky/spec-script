@@ -159,9 +159,9 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 267, из них отказов 72. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 273, из них отказов 76. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (126, из них отказов 24)<ul><li><a href="#ch-case-main">1.1. Основное</a> (126, из них отказов 24)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a> (20, из них отказов 12)<ul><li><a href="#ch-paper-paper">6.1. Документы</a> (20, из них отказов 12)</li></ul></li><li><a href="#ch-payment">7. Необязательная структура</a> (18, из них отказов 9)<ul><li><a href="#ch-payment-payment">7.1. Платёж</a> (18, из них отказов 9)</li></ul></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">9. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">9.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (126, из них отказов 24)<ul><li><a href="#ch-case-main">1.1. Основное</a> (126, из них отказов 24)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a> (26, из них отказов 16)<ul><li><a href="#ch-paper-paper">6.1. Документы</a> (26, из них отказов 16)</li></ul></li><li><a href="#ch-payment">7. Необязательная структура</a> (18, из них отказов 9)<ul><li><a href="#ch-payment-payment">7.1. Платёж</a> (18, из них отказов 9)</li></ul></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">9. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">9.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -10200,6 +10200,254 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
   }
 }</pre></details>
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-read"><i class="yes" aria-hidden="true"></i>Автор читает документ — и может открыть файл</a></nav>
+</article>
+<article class="card" id="sc-paper-preview" data-search="paper/preview картинка первой страницы — в другом хранилище setpreview setpreview документ">
+<h4><span class="num">6.1.21.</span> Картинка первой страницы — в другом хранилище</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview</code></p>
+<p class="lead">Документ paper_1: Draft. Clerk 7 выбирает действие «SetPreview». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-preview-t"><title id="flow-sc-paper-preview-t">До действия: Draft → Действие: SetPreview → Ожидается: Draft</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Draft</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается: Draft</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Участник: 7</li><li>Id записи «Документ» в сценарии не задан: paper_1 — из образца модели</li></ul></details>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Файл</dt><dd><b>f8</b></dd></div><div><dt>Имя файла</dt><dd><b>лист.png</b></dd></div><div><dt>Вид</dt><dd><b>image/png</b></dd></div><div><dt>Размер</dt><dd><b>16384</b></dd></div></dl></section>
+<p class="compare"><a href="#sc-paper-preview-large">Сравнить: Картинка больше своего предела</a> <span>Размер: 16385 — отказ (здесь 16384; разница 1).</span></p>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Документ paper_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Draft</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Документ paper_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Draft</b></dd></div><div><dt>Preview</dt><dd><b>файл: f8 · имя файла: лист.png · вид: image/png · размер: 16384</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · paper/preview</summary><p class="note">spec/paper.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;paper/preview&quot;,
+  &quot;title&quot;: &quot;Картинка первой страницы — в другом хранилище&quot;,
+  &quot;section&quot;: &quot;paper&quot;,
+  &quot;given&quot;: {
+    &quot;Paper&quot;: [
+      {
+        &quot;status&quot;: &quot;Draft&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;contentType&quot;: &quot;image/png&quot;,
+      &quot;fileId&quot;: &quot;f8&quot;,
+      &quot;fileName&quot;: &quot;лист.png&quot;,
+      &quot;size&quot;: 16384
+    },
+    &quot;as&quot;: &quot;7&quot;,
+    &quot;command&quot;: &quot;SetPreview&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {
+      &quot;Paper&quot;: [
+        {
+          &quot;preview&quot;: {
+            &quot;contentType&quot;: &quot;image/png&quot;,
+            &quot;fileId&quot;: &quot;f8&quot;,
+            &quot;fileName&quot;: &quot;лист.png&quot;,
+            &quot;size&quot;: 16384
+          },
+          &quot;status&quot;: &quot;Draft&quot;
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview-large"><i class="no" aria-hidden="true"></i>Картинка больше своего предела <span class="note">отказ</span></a><a href="#sc-paper-preview-empty"><i class="no" aria-hidden="true"></i>Пустая картинка <span class="note">отказ</span></a><a href="#sc-paper-preview-least"><i class="yes" aria-hidden="true"></i>Картинка в один байт</a><a href="#sc-paper-preview-type"><i class="no" aria-hidden="true"></i>Документ вместо картинки <span class="note">отказ</span></a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-paper-preview-large" data-search="paper/preview-large картинка больше своего предела setpreview setpreview документ">
+<h4><span class="num">6.1.22.</span> Картинка больше своего предела</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-large</code></p>
+<p class="lead">Документ paper_1: Draft. Clerk 7 пытается выполнить действие «SetPreview». Ожидается отказ: Файл больше допустимого.</p>
+<figure class="flow"><svg viewBox="0 0 612 72" role="img" aria-labelledby="flow-sc-paper-preview-large-t"><title id="flow-sc-paper-preview-large-t">До действия: Draft → Действие: SetPreview → Ожидается отказ: Файл больше допустимого</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="bad" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Файл больше</text><text x="522" y="59" text-anchor="middle">допустимого</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается отказ: Файл больше допустимого</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Участник: 7</li><li>Id записи «Документ» в сценарии не задан: paper_1 — из образца модели</li></ul></details>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Файл</dt><dd><b>f8</b></dd></div><div><dt>Имя файла</dt><dd><b>лист.png</b></dd></div><div><dt>Вид</dt><dd><b>image/png</b></dd></div><div><dt>Размер</dt><dd><b>16385</b></dd></div></dl></section>
+<p class="compare"><a href="#sc-paper-preview">Сравнить: Картинка первой страницы — в другом хранилище</a> <span>Размер: 16384 — успех (здесь 16385; разница 1).</span></p>
+<div class="reason"><p><b>Причина отказа:</b> Файл больше допустимого <code>FileTooLarge</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>размер</em> ≤ 16384</li><li>параметр <em>размер</em>: atMost 16384</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Документ paper_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Draft</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · paper/preview-large</summary><p class="note">spec/paper.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;paper/preview-large&quot;,
+  &quot;title&quot;: &quot;Картинка больше своего предела&quot;,
+  &quot;section&quot;: &quot;paper&quot;,
+  &quot;given&quot;: {
+    &quot;Paper&quot;: [
+      {
+        &quot;status&quot;: &quot;Draft&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;contentType&quot;: &quot;image/png&quot;,
+      &quot;fileId&quot;: &quot;f8&quot;,
+      &quot;fileName&quot;: &quot;лист.png&quot;,
+      &quot;size&quot;: 16385
+    },
+    &quot;as&quot;: &quot;7&quot;,
+    &quot;command&quot;: &quot;SetPreview&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;FileTooLarge&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview"><i class="yes" aria-hidden="true"></i>Картинка первой страницы — в другом хранилище</a><a href="#sc-paper-preview-empty"><i class="no" aria-hidden="true"></i>Пустая картинка <span class="note">отказ</span></a><a href="#sc-paper-preview-least"><i class="yes" aria-hidden="true"></i>Картинка в один байт</a><a href="#sc-paper-preview-type"><i class="no" aria-hidden="true"></i>Документ вместо картинки <span class="note">отказ</span></a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-paper-preview-empty" data-search="paper/preview-empty пустая картинка setpreview setpreview документ">
+<h4><span class="num">6.1.23.</span> Пустая картинка</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-empty</code></p>
+<p class="lead">Документ paper_1: Draft. Clerk 7 пытается выполнить действие «SetPreview». Ожидается отказ: Файл пустой.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-preview-empty-t"><title id="flow-sc-paper-preview-empty-t">До действия: Draft → Действие: SetPreview → Ожидается отказ: Файл пустой</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Файл пустой</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается отказ: Файл пустой</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Участник: 7</li><li>Id записи «Документ» в сценарии не задан: paper_1 — из образца модели</li></ul></details>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Файл</dt><dd><b>f8</b></dd></div><div><dt>Имя файла</dt><dd><b>лист.png</b></dd></div><div><dt>Вид</dt><dd><b>image/png</b></dd></div><div><dt>Размер</dt><dd><b>0</b></dd></div></dl></section>
+<p class="compare"><a href="#sc-paper-preview-least">Сравнить: Картинка в один байт</a> <span>Размер: 1 — успех (здесь 0; разница 1).</span></p>
+<div class="reason"><p><b>Причина отказа:</b> Файл пустой <code>FileEmpty</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>размер</em> ≥ 1</li><li>параметр <em>размер</em>: atLeast 1</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Документ paper_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Draft</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · paper/preview-empty</summary><p class="note">spec/paper.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;paper/preview-empty&quot;,
+  &quot;title&quot;: &quot;Пустая картинка&quot;,
+  &quot;section&quot;: &quot;paper&quot;,
+  &quot;given&quot;: {
+    &quot;Paper&quot;: [
+      {
+        &quot;status&quot;: &quot;Draft&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;contentType&quot;: &quot;image/png&quot;,
+      &quot;fileId&quot;: &quot;f8&quot;,
+      &quot;fileName&quot;: &quot;лист.png&quot;,
+      &quot;size&quot;: 0
+    },
+    &quot;as&quot;: &quot;7&quot;,
+    &quot;command&quot;: &quot;SetPreview&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;FileEmpty&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview"><i class="yes" aria-hidden="true"></i>Картинка первой страницы — в другом хранилище</a><a href="#sc-paper-preview-large"><i class="no" aria-hidden="true"></i>Картинка больше своего предела <span class="note">отказ</span></a><a href="#sc-paper-preview-least"><i class="yes" aria-hidden="true"></i>Картинка в один байт</a><a href="#sc-paper-preview-type"><i class="no" aria-hidden="true"></i>Документ вместо картинки <span class="note">отказ</span></a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-paper-preview-least" data-search="paper/preview-least картинка в один байт setpreview setpreview документ">
+<h4><span class="num">6.1.24.</span> Картинка в один байт</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-least</code></p>
+<p class="lead">Документ paper_1: Draft. Clerk 7 выбирает действие «SetPreview». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-preview-least-t"><title id="flow-sc-paper-preview-least-t">До действия: Draft → Действие: SetPreview → Ожидается: Draft</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Draft</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается: Draft</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Участник: 7</li><li>Id записи «Документ» в сценарии не задан: paper_1 — из образца модели</li></ul></details>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Файл</dt><dd><b>f8</b></dd></div><div><dt>Имя файла</dt><dd><b>лист.png</b></dd></div><div><dt>Вид</dt><dd><b>image/png</b></dd></div><div><dt>Размер</dt><dd><b>1</b></dd></div></dl></section>
+<p class="compare"><a href="#sc-paper-preview-empty">Сравнить: Пустая картинка</a> <span>Размер: 0 — отказ (здесь 1; разница 1).</span></p>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Документ paper_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Draft</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Документ paper_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Draft</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · paper/preview-least</summary><p class="note">spec/paper.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;paper/preview-least&quot;,
+  &quot;title&quot;: &quot;Картинка в один байт&quot;,
+  &quot;section&quot;: &quot;paper&quot;,
+  &quot;given&quot;: {
+    &quot;Paper&quot;: [
+      {
+        &quot;status&quot;: &quot;Draft&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;contentType&quot;: &quot;image/png&quot;,
+      &quot;fileId&quot;: &quot;f8&quot;,
+      &quot;fileName&quot;: &quot;лист.png&quot;,
+      &quot;size&quot;: 1
+    },
+    &quot;as&quot;: &quot;7&quot;,
+    &quot;command&quot;: &quot;SetPreview&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {
+      &quot;Paper&quot;: [
+        {
+          &quot;status&quot;: &quot;Draft&quot;
+        }
+      ]
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview"><i class="yes" aria-hidden="true"></i>Картинка первой страницы — в другом хранилище</a><a href="#sc-paper-preview-large"><i class="no" aria-hidden="true"></i>Картинка больше своего предела <span class="note">отказ</span></a><a href="#sc-paper-preview-empty"><i class="no" aria-hidden="true"></i>Пустая картинка <span class="note">отказ</span></a><a href="#sc-paper-preview-type"><i class="no" aria-hidden="true"></i>Документ вместо картинки <span class="note">отказ</span></a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-paper-preview-type" data-search="paper/preview-type документ вместо картинки setpreview setpreview документ">
+<h4><span class="num">6.1.25.</span> Документ вместо картинки</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-type</code></p>
+<p class="lead">Документ paper_1: Draft. Clerk 7 пытается выполнить действие «SetPreview». Ожидается отказ: Файлы такого вида не принимаются.</p>
+<figure class="flow"><svg viewBox="0 0 612 72" role="img" aria-labelledby="flow-sc-paper-preview-type-t"><title id="flow-sc-paper-preview-type-t">До действия: Draft → Действие: SetPreview → Ожидается отказ: Файлы такого вида не принимаются</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="bad" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Файлы такого вида не</text><text x="522" y="59" text-anchor="middle">принимаются</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается отказ: Файлы такого вида не принимаются</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Участник: 7</li><li>Id записи «Документ» в сценарии не задан: paper_1 — из образца модели</li></ul></details>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Файл</dt><dd><b>f8</b></dd></div><div><dt>Имя файла</dt><dd><b>a.pdf</b></dd></div><div><dt>Вид</dt><dd><b>application/pdf</b></dd></div><div><dt>Размер</dt><dd><b>10</b></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> Файлы такого вида не принимаются <code>FileTypeNotAllowed</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>вид</em> ∈ {«image/png»}</li><li>параметр <em>вид</em>: oneOf [&quot;image/png&quot;]</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Документ paper_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Draft</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · paper/preview-type</summary><p class="note">spec/paper.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;paper/preview-type&quot;,
+  &quot;title&quot;: &quot;Документ вместо картинки&quot;,
+  &quot;section&quot;: &quot;paper&quot;,
+  &quot;given&quot;: {
+    &quot;Paper&quot;: [
+      {
+        &quot;status&quot;: &quot;Draft&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;contentType&quot;: &quot;application/pdf&quot;,
+      &quot;fileId&quot;: &quot;f8&quot;,
+      &quot;fileName&quot;: &quot;a.pdf&quot;,
+      &quot;size&quot;: 10
+    },
+    &quot;as&quot;: &quot;7&quot;,
+    &quot;command&quot;: &quot;SetPreview&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;FileTypeNotAllowed&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview"><i class="yes" aria-hidden="true"></i>Картинка первой страницы — в другом хранилище</a><a href="#sc-paper-preview-large"><i class="no" aria-hidden="true"></i>Картинка больше своего предела <span class="note">отказ</span></a><a href="#sc-paper-preview-empty"><i class="no" aria-hidden="true"></i>Пустая картинка <span class="note">отказ</span></a><a href="#sc-paper-preview-least"><i class="yes" aria-hidden="true"></i>Картинка в один байт</a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-paper-preview-signed" data-search="paper/preview-signed подписанному картинку не поставить setpreview setpreview документ">
+<h4><span class="num">6.1.26.</span> Подписанному картинку не поставить</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-signed</code></p>
+<p class="lead">Документ paper_1: Signed. Clerk 7 пытается выполнить действие «SetPreview». Ожидается отказ: PaperSigned.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-preview-signed-t"><title id="flow-sc-paper-preview-signed-t">До действия: Signed → Действие: SetPreview → Ожидается отказ: PaperSigned</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Signed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">PaperSigned</text></svg><figcaption>До действия: Signed → Действие: SetPreview → Ожидается отказ: PaperSigned</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Участник: 7</li><li>Id записи «Документ» в сценарии не задан: paper_1 — из образца модели</li></ul></details>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Файл</dt><dd><b>f8</b></dd></div><div><dt>Имя файла</dt><dd><b>лист.png</b></dd></div><div><dt>Вид</dt><dd><b>image/png</b></dd></div><div><dt>Размер</dt><dd><b>10</b></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> PaperSigned <code>PaperSigned</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>конечный статус (Signed)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Документ paper_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Signed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · paper/preview-signed</summary><p class="note">spec/paper.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;paper/preview-signed&quot;,
+  &quot;title&quot;: &quot;Подписанному картинку не поставить&quot;,
+  &quot;section&quot;: &quot;paper&quot;,
+  &quot;given&quot;: {
+    &quot;Paper&quot;: [
+      {
+        &quot;status&quot;: &quot;Signed&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;contentType&quot;: &quot;image/png&quot;,
+      &quot;fileId&quot;: &quot;f8&quot;,
+      &quot;fileName&quot;: &quot;лист.png&quot;,
+      &quot;size&quot;: 10
+    },
+    &quot;as&quot;: &quot;7&quot;,
+    &quot;command&quot;: &quot;SetPreview&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;PaperSigned&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview"><i class="yes" aria-hidden="true"></i>Картинка первой страницы — в другом хранилище</a><a href="#sc-paper-preview-large"><i class="no" aria-hidden="true"></i>Картинка больше своего предела <span class="note">отказ</span></a><a href="#sc-paper-preview-empty"><i class="no" aria-hidden="true"></i>Пустая картинка <span class="note">отказ</span></a><a href="#sc-paper-preview-least"><i class="yes" aria-hidden="true"></i>Картинка в один байт</a><a href="#sc-paper-preview-type"><i class="no" aria-hidden="true"></i>Документ вместо картинки <span class="note">отказ</span></a></nav>
 </article>
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>

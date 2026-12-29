@@ -40,19 +40,19 @@ export function goFileIDs(ir: Ir, fields: Record<string, any>, v: string, ind = 
   return s;
 }
 
-export type FilePlan = { resource: Resource; aggregates: string[]; opens: { agg: string; path: string; view?: string }[] };
-/** Что сервис делает с файлами модели сам. Хранилище — из @file; команд с ним нет — единственное в профиле. undefined — ничего. */
+export type FilePlan = { resources: Resource[]; aggregates: string[]; opens: { agg: string; path: string; view?: string }[] };
+/** Что сервис делает с файлами модели сам. Хранилища — из @file; команд с ним нет — единственное в профиле. undefined — ничего. */
 export function filePlan(ir: Ir, profile: any): FilePlan | undefined {
   const { list } = readResources(profile), aggregates = fileAggregates(ir);
   const cmds = Object.values<any>(ir.aggregates).flatMap(a => Object.values<any>(a.commands)).filter(c => c.file);
-  const resource = cmds.length ? list.find(r => r.name === cmds[0].file.resource) : aggregates.length && list.length === 1 ? list[0] : undefined;
-  if (!resource) return;
+  const resources = cmds.length ? list.filter(r => cmds.some(c => c.file.resource === r.name)) : aggregates.length && list.length === 1 ? list : [];
+  if (!resources.length) return;
   const { bases } = httpRoutes(ir);
   const opens = aggregates.flatMap(agg => {
     const a = ir.aggregates[agg], view = Object.values<any>(a.commands).find(c => c.file?.open)?.file.open as string | undefined;
     return a.read?.none && !view ? [] : [{ agg, path: `${bases[agg]}/{id}/files/{file}`, ...(view ? { view } : {}) }];
   });
-  return { resource, aggregates, opens };
+  return { resources, aggregates, opens };
 }
 
 /** Ошибки профиля против модели: команда и что не так. */

@@ -78,7 +78,7 @@ func start(t *testing.T, cfg app.Config, opt app.Options) service {
 		mux.HandleFunc("GET /previews", show(res.Previews))
 	}
 	if opt.Files == nil {
-		opt.Files = func(up *filert.Uploads) { up.Keep = time.Hour } // documents — со сроком хранения
+		opt.Files = func(up *filert.Uploads) { up.Spaces["documents"].Keep = time.Hour } // documents — со сроком хранения
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	done, log := make(chan error, 1), &bytes.Buffer{}

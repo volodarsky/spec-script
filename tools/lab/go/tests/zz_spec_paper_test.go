@@ -411,3 +411,143 @@ func TestScenario_paper_read_other(t *testing.T) {
 	})
 	h.isErr(err, specrt.ErrNotFound)
 }
+
+// Картинка первой страницы — в другом хранилище
+func TestScenario_paper_preview(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	paper := domain.SamplePaper(domain.PaperStatusDraft)
+	h.st.PutPaper(paper)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "7", "exp-1")
+	testIDs.Start(map[string]int64{"Paper": 1})
+	var in domain.SetPreviewInput
+	h.patch(&in, `{"fileId":"f8","fileName":"лист.png","contentType":"image/png","size":16384}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+	h.allowedAgrees("SetPreview", allowed, err, false)
+	h.ok(err)
+	h.journaled("SetPreview", "ok", "7", "Clerk")
+	h.expect(h.st.Paper(paper.ID), `{"status":"Draft","preview":{"fileId":"f8","fileName":"лист.png","contentType":"image/png","size":16384}}`)
+	h.view(h.st.Paper(paper.ID), `{"status":"Draft","preview":{"fileId":"f8","fileName":"лист.png","contentType":"image/png","size":16384}}`)
+	h.events()
+}
+
+// Картинка больше своего предела
+func TestScenario_paper_preview_large(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	paper := domain.SamplePaper(domain.PaperStatusDraft)
+	h.st.PutPaper(paper)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "7", "exp-1")
+	testIDs.Start(map[string]int64{"Paper": 1})
+	var in domain.SetPreviewInput
+	h.patch(&in, `{"fileId":"f8","fileName":"лист.png","contentType":"image/png","size":16385}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	before := h.frozen()
+	_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+	h.allowedAgrees("SetPreview", allowed, err, false)
+	h.isErr(err, domain.ErrFileTooLarge)
+	h.untouched(before)
+	h.journaled("SetPreview", "FileTooLarge", "7", "Clerk")
+}
+
+// Пустая картинка
+func TestScenario_paper_preview_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	paper := domain.SamplePaper(domain.PaperStatusDraft)
+	h.st.PutPaper(paper)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "7", "exp-1")
+	testIDs.Start(map[string]int64{"Paper": 1})
+	var in domain.SetPreviewInput
+	h.patch(&in, `{"fileId":"f8","fileName":"лист.png","contentType":"image/png","size":0}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	before := h.frozen()
+	_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+	h.allowedAgrees("SetPreview", allowed, err, false)
+	h.isErr(err, domain.ErrFileEmpty)
+	h.untouched(before)
+	h.journaled("SetPreview", "FileEmpty", "7", "Clerk")
+}
+
+// Картинка в один байт
+func TestScenario_paper_preview_least(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	paper := domain.SamplePaper(domain.PaperStatusDraft)
+	h.st.PutPaper(paper)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "7", "exp-1")
+	testIDs.Start(map[string]int64{"Paper": 1})
+	var in domain.SetPreviewInput
+	h.patch(&in, `{"fileId":"f8","fileName":"лист.png","contentType":"image/png","size":1}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+	h.allowedAgrees("SetPreview", allowed, err, false)
+	h.ok(err)
+	h.journaled("SetPreview", "ok", "7", "Clerk")
+	h.expect(h.st.Paper(paper.ID), `{"status":"Draft"}`)
+	h.view(h.st.Paper(paper.ID), `{"status":"Draft"}`)
+	h.events()
+}
+
+// Документ вместо картинки
+func TestScenario_paper_preview_type(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	paper := domain.SamplePaper(domain.PaperStatusDraft)
+	h.st.PutPaper(paper)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "7", "exp-1")
+	testIDs.Start(map[string]int64{"Paper": 1})
+	var in domain.SetPreviewInput
+	h.patch(&in, `{"fileId":"f8","fileName":"a.pdf","contentType":"application/pdf","size":10}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	before := h.frozen()
+	_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+	h.allowedAgrees("SetPreview", allowed, err, false)
+	h.isErr(err, domain.ErrFileTypeNotAllowed)
+	h.untouched(before)
+	h.journaled("SetPreview", "FileTypeNotAllowed", "7", "Clerk")
+}
+
+// Подписанному картинку не поставить
+func TestScenario_paper_preview_signed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	paper := domain.SamplePaper(domain.PaperStatusSigned)
+	h.st.PutPaper(paper)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "7", "exp-1")
+	testIDs.Start(map[string]int64{"Paper": 1})
+	var in domain.SetPreviewInput
+	h.patch(&in, `{"fileId":"f8","fileName":"лист.png","contentType":"image/png","size":10}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	before := h.frozen()
+	_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+	h.allowedAgrees("SetPreview", allowed, err, true)
+	h.isErr(err, domain.ErrPaperSigned)
+	h.untouched(before)
+	h.journaled("SetPreview", "PaperSigned", "7", "Clerk")
+}

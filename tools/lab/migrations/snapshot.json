@@ -1,7 +1,7 @@
 {
   "_comment": "Состояние модели после последней миграции. Пишет specscript evolve --write.",
   "format": 1,
-  "migration": 32,
+  "migration": 34,
   "rel": {
     "tables": [
       {
@@ -2215,6 +2215,50 @@
             "nullable": false,
             "kind": "bigint",
             "comment": "размер. В байтах."
+          },
+          {
+            "name": "preview_file_id",
+            "path": [
+              "preview",
+              "fileId"
+            ],
+            "nullable": true,
+            "kind": "text",
+            "comment": "файл",
+            "struct": "preview"
+          },
+          {
+            "name": "preview_file_name",
+            "path": [
+              "preview",
+              "fileName"
+            ],
+            "nullable": true,
+            "kind": "text",
+            "comment": "имя файла",
+            "struct": "preview"
+          },
+          {
+            "name": "preview_content_type",
+            "path": [
+              "preview",
+              "contentType"
+            ],
+            "nullable": true,
+            "kind": "text",
+            "comment": "вид",
+            "struct": "preview"
+          },
+          {
+            "name": "preview_size",
+            "path": [
+              "preview",
+              "size"
+            ],
+            "nullable": true,
+            "kind": "bigint",
+            "comment": "размер. В байтах.",
+            "struct": "preview"
           }
         ],
         "indexes": []
@@ -20343,6 +20387,234 @@
           }
         }
       },
+      "/papers/{id}/set-preview": {
+        "post": {
+          "operationId": "setPreview",
+          "summary": "SetPreview: Draft",
+          "description": "Кто может: Clerk. Файл — до 16 КБ: image/png. Вид — по содержимому.",
+          "x-file": {
+            "maxSize": 16384,
+            "types": [
+              "image/png"
+            ],
+            "resource": "previews"
+          },
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": false,
+              "description": "ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "file"
+                  ],
+                  "properties": {
+                    "file": {
+                      "type": "string",
+                      "format": "binary",
+                      "description": "файл с именем, до 16 КБ: image/png"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Paper после команды",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PaperView"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "в форме нет файла или параметры неверны",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "408": {
+              "description": "файл передаётся слишком медленно",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом или ключ операции занят другим файлом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "413": {
+              "description": "файл больше допустимого",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "415": {
+              "description": "содержимое не того вида",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "FileEmpty",
+                              "FileTooLarge",
+                              "FileTypeNotAllowed",
+                              "PaperSigned"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "503": {
+              "description": "хранилище файлов недоступно",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "/papers/{id}/files/{file}": {
         "get": {
           "operationId": "openPaperFile",
@@ -22660,6 +22932,7 @@
             "authorId",
             "original",
             "copies",
+            "preview",
             "allowed"
           ],
           "properties": {
@@ -22688,6 +22961,16 @@
                 "$ref": "#/components/schemas/PaperCopyView"
               }
             },
+            "preview": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/FileView"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "allowed": {
               "type": "array",
               "readOnly": true,
@@ -22696,6 +22979,7 @@
                 "type": "string",
                 "enum": [
                   "ReplaceOriginal",
+                  "SetPreview",
                   "SignPaper"
                 ]
               },

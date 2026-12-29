@@ -45,7 +45,7 @@
 - [18. Lot](#api-lot) — [GET /lots/{id}](#op-getlot) · [GET /lots/views/heavy-lots](#op-heavylots) · [GET /lots/views/lot-totals](#op-lottotals) · [POST /lots](#op-createlot) · [POST /lots/{id}/set-moisture](#op-setmoisture) · [POST /lots/{id}/ship](#op-ship)
 - [19. Meter](#api-meter) — [GET /meters/{id}](#op-getmeter) · [GET /meters/views/meters-from](#op-metersfrom) · [POST /meters](#op-installmeter) · [POST /meters/{id}/read](#op-read) · [POST /meters/{id}/seal](#op-seal)
 - [20. Payment](#api-payment) — [GET /payments/{id}](#op-getpayment) · [GET /payments/views/payments-from](#op-paymentsfrom) · [GET /payments/views/quote-fee](#op-quotefee) · [GET /payments/views/installment-of](#op-installmentof) · [POST /payments](#op-openpayment) · [POST /payments/{id}/try](#op-try) · [POST /payments/{id}/reject](#op-reject) · [POST /payments/{id}/settle](#op-settle)
-- [21. Документ](#api-paper) — [GET /papers/{id}](#op-getpaper) · [POST /papers/{id}/sign](#op-signpaper) · [POST /papers](#op-addpaper) · [POST /papers/{id}/replace-original](#op-replaceoriginal) · [GET /papers/{id}/files/{file}](#op-openpaperfile)
+- [21. Документ](#api-paper) — [GET /papers/{id}](#op-getpaper) · [POST /papers/{id}/sign](#op-signpaper) · [POST /papers](#op-addpaper) · [POST /papers/{id}/replace-original](#op-replaceoriginal) · [POST /papers/{id}/set-preview](#op-setpreview) · [GET /papers/{id}/files/{file}](#op-openpaperfile)
 - [22. DictCaseKind](#api-dictcasekind) — [GET /dict-case-kinds/{id}](#op-getdictcasekind) · [GET /dict-case-kinds/views/dict-case-kind-list](#op-dictcasekindlist) · [POST /dict-case-kinds/{id}/update](#op-updatedictcasekind) · [POST /dict-case-kinds/{id}/set-dict-case-kind-active](#op-setdictcasekindactive)
 - [23. Канал связи](#api-dictchannel) — [GET /dict-channels/{id}](#op-getdictchannel) · [GET /dict-channels/views/dict-channel-list](#op-dictchannellist) · [POST /dict-channels/{id}/update](#op-updatedictchannel) · [POST /dict-channels/{id}/set-dict-channel-active](#op-setdictchannelactive)
 - [24. Прочее](#api-other) — [GET /notifications](#op-listnotifications)
@@ -1993,6 +1993,7 @@
 | POST | [`/papers/{id}/sign`](#op-signpaper) | SignPaper | Clerk |
 | POST | [`/papers`](#op-addpaper) | AddPaper | Clerk |
 | POST | [`/papers/{id}/replace-original`](#op-replaceoriginal) | ReplaceOriginal | Clerk |
+| POST | [`/papers/{id}/set-preview`](#op-setpreview) | SetPreview | Clerk |
 | GET | [`/papers/{id}/files/{file}`](#op-openpaperfile) | Файл: Документ | Clerk |
 
 <a id="op-getpaper"></a>
@@ -2044,9 +2045,22 @@
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [408](#codes) · [409](#codes) · [412](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
 - **Отказы по правилам (422):** [Файл пустой](model.md#fileempty) `FileEmpty`, [Файл больше допустимого](model.md#filetoolarge) `FileTooLarge`, [Файлы такого вида не принимаются](model.md#filetypenotallowed) `FileTypeNotAllowed`, [PaperSigned](model.md#papersigned) `PaperSigned`.
 
+<a id="op-setpreview"></a>
+
+### 21.5. POST `/papers/{id}/set-preview` — SetPreview
+
+- **В модели:** [SetPreview](model.md#setpreview) — `SetPreview: Draft`.
+- **Кто:** Clerk.
+- **Параметры:** `id` (в пути, строка).
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409.
+- **Тело:** multipart/form-data — `file`: файл с именем, до 16 КБ: image/png.
+- **Ответ 200:** Paper после команды — [PaperView](#s-paperview); заголовки `ETag`.
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [408](#codes) · [409](#codes) · [412](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
+- **Отказы по правилам (422):** [Файл пустой](model.md#fileempty) `FileEmpty`, [Файл больше допустимого](model.md#filetoolarge) `FileTooLarge`, [Файлы такого вида не принимаются](model.md#filetypenotallowed) `FileTypeNotAllowed`, [PaperSigned](model.md#papersigned) `PaperSigned`.
+
 <a id="op-openpaperfile"></a>
 
-### 21.5. GET `/papers/{id}/files/{file}` — Файл: Документ
+### 21.6. GET `/papers/{id}/files/{file}` — Файл: Документ
 
 - **В модели:** [Файл: Документ](model.md#paper) — `Файл записи Paper`.
 - **Кто:** Clerk.
@@ -2779,7 +2793,8 @@
 | `authorId` | строка | да |  |
 | `original` | [FileView](#s-fileview) | да |  |
 | `copies` | список: [PaperCopyView](#s-papercopyview) | да |  |
-| `allowed` | список: строка (`ReplaceOriginal`, `SignPaper`) | да | только чтение; команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) |
+| `preview` | — | да |  |
+| `allowed` | список: строка (`ReplaceOriginal`, `SetPreview`, `SignPaper`) | да | только чтение; команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) |
 
 <a id="s-dictcasekindview"></a>
 

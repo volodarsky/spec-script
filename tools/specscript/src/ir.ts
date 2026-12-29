@@ -896,9 +896,7 @@ export function buildIR(program: Program, source = 'tsp') {
 
   for (const [t] of all('codePattern')) if (!get('dictionary', t)) report(`${(t as any).name}: @codePattern — только у справочника (@dictionary на модели)`, t);
   for (const [t] of all('dictionaryValue')) if (!get('dictionary', (t as any).enum)) report(`${(t as any).enum.name}.${(t as any).name}: @dictionaryValue — только у значений enum с @dictionary`, t);
-  // файлы: учёт загрузок в сервисе один, и убирает лишнее один проход — хранилище тоже одно
   for (const f of files) {
-    if (f.resource !== files[0].resource) report(`${f.where}: @file — хранилище «${f.resource}», а у ${files[0].where} — «${files[0].resource}»: на модель нужно одно`, f.at);
     const mine = files.filter(x => x.agg === f.agg);
     if (f.open !== mine[0].open) report(`${f.where}: @file — open у команд ${f.agg} должен быть один: кому открыть файл, решает запись`, f.at);
     if (!f.open) continue;
