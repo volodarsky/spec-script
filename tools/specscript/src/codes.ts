@@ -94,6 +94,7 @@ export const CODES = {
   'contexts.analysis': error('review', 'сбой `contexts`'),
 
   'routes.absent': warning('profile', 'маршрут проекта объявлен (`api.routes` или `@httpImpl`), а в рукописном Go его нет'),
+  'routes.strict': error('profile', '`check --strict`: есть незаписанный маршрут проекта или записанный в `api.routes`, которого в коде нет'),
   'routes.undeclared': warning('profile', 'рукописный Go регистрирует маршрут, которого нет в `api.routes`: какую команду он выполняет, не сказано'),
   'routes.mismatch': error('model', '`routes`: команда другого сервиса не примет это событие'),
   'routes.unchecked': error('model', '`routes`: контракт не прочитан целиком, маршрут не проверен'),

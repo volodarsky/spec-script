@@ -128,9 +128,12 @@ upgrade() {
     for (const doc of [before, after]) assert.deepEqual([doc.version, doc.command, doc.ok, doc.strict], [1, "check", true, true]);
     // замечание о списках шире чтения (1.42.0) у прежних баз появляется впервые; остальные предупреждения — как были
     const wider = doc => doc.diagnostics.filter(d => d.code === "model.remark" && d.message.includes("а список участника не проверяет")).length;
-    const added = wider(after) - wider(before);
-    assert.deepEqual({ ...after.summary, warnings: after.summary.warnings - added }, before.summary);
+    // @httpImpl без обработчика (1.102.0): у прежних баз — впервые
+    const lost = doc => doc.diagnostics.filter(d => d.code === "routes.absent").length;
+    const added = wider(after) - wider(before), absent = lost(after) - lost(before);
+    assert.deepEqual({ ...after.summary, warnings: after.summary.warnings - added - absent }, before.summary);
     if (added) console.log(`  новых замечаний «список шире чтения»: ${added}`);
+    if (absent) console.log(`  новых замечаний «маршрута нет в коде»: ${absent}`);
     assert.equal(after.summary.gaps, 0);
     console.log(`  check --strict: ${after.summary.passed}/${after.summary.total}, как на ${process.argv[4]}`);
   ' "$W/before.json" "$W/ir.json" "$W/after.json" "$base"

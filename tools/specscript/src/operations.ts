@@ -106,8 +106,9 @@ export function catalogOf(ir: IR, profile: any): Catalog {
     routes: manual.filter(r => r.note !== undefined).map(r => ({ method: r.method, path: r.path, note: r.note! })) };
 }
 
-/** Маршруты кода проекта против объявленных: забытое объявление и объявленный, но нигде не названный маршрут. */
-export function routeProblems(ir: IR, profile: any, goDir: string): { code: 'routes.undeclared' | 'routes.absent'; message: string }[] {
+/** Маршруты кода проекта против объявленных: забытое объявление и объявленный, но нигде не названный маршрут.
+ *  strict — ошибка в строгом режиме; @httpImpl без обработчика — всегда предупреждение, как и при старте. */
+export function routeProblems(ir: IR, profile: any, goDir: string): { code: 'routes.undeclared' | 'routes.absent'; message: string; strict: boolean }[] {
   if (profile.api?.kind !== 'http') return [];
   const base: string = profile.api?.basePath ?? '', { routes, texts } = goRoutes(goDir, base);
   if (!routes.length && !texts.length) return [];   // кода ещё нет
@@ -117,11 +118,11 @@ export function routeProblems(ir: IR, profile: any, goDir: string): { code: 'rou
     const m = /^(?:([A-Z]+) )?(\/.*)$/.exec(g.route);
     if (!m || !m[1] && m[2].endsWith('/')) continue;   // «/», «/static/» — экраны и файлы, а не операции
     if (!declared.some(d => (!m[1] || m[1] === d.method) && shape(d.path) === shape(m[2])))
-      out.push({ code: 'routes.undeclared', message: `${g.file}:${g.line}: маршрут ${g.route} не объявлен — запишите в api.routes профиля, какую команду он выполняет, или { note: … }` });
+      out.push({ code: 'routes.undeclared', message: `${g.file}:${g.line}: маршрут ${g.route} не объявлен — запишите в api.routes профиля, какую команду он выполняет, или { note: … }`, strict: true });
   }
   const paths = new Set(texts.map(t => shape(t.replace(/^[A-Z]+ /, ''))));
   for (const d of declared) if (!paths.has(shape(d.path)) && !paths.has(shape(d.path.slice(base.length))))
-    out.push({ code: 'routes.absent', message: `маршрут ${d.method} ${d.path} объявлен (${d.commands.join(', ') || d.note}), а в коде проекта его нет` });
+    out.push({ code: 'routes.absent', message: `маршрут ${d.method} ${d.path} объявлен (${d.commands.join(', ') || d.note}), а в коде проекта его нет`, strict: d.declared });
   return out;
 }
 

@@ -114,8 +114,12 @@ export async function compileModel(report: Report, main?: string, out?: string, 
     }
     catch (e) { report.error(e, 'profile', 'handlers.invalid', 'profile.yaml'); return; }
     try {
-      for (const p of routeProblems(ir as IR, profile, goPath('', profile)))
-        report.add({ code: p.code, source: 'profile', severity: 'warning', message: p.message, location: { file: 'profile.yaml' } }, `⚠ ${p.message}`);
+      const found = routeProblems(ir as IR, profile, goPath('', profile)), wrong = found.filter(p => p.strict).length;
+      for (const p of found) report.add({ code: p.code, source: 'profile', severity: 'warning', message: p.message, location: { file: 'profile.yaml' } }, `⚠ ${p.message}`);
+      if (wrong && report.strict && report.command === 'check') {
+        const message = `маршрутов проекта не сошлось с api.routes: ${wrong}`;
+        report.add({ code: 'routes.strict', source: 'profile', severity: 'error', message, location: { file: 'profile.yaml' } }, `✖ --strict: ${message}`);
+      }
     }
     catch (e) { report.error(e, 'profile', 'profile.invalid', 'profile.yaml'); return; }
     // Для обзора сохраняем и разрешённые, и запрещённые рёбра. При ошибке

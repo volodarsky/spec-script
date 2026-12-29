@@ -116,3 +116,18 @@ test('@serverSet: клиент не может прислать значение
   const field = project(SAVE('@httpImpl(Body)'), false);
   assert.ok(!field.ok && field.out.includes('@serverSet — только у параметра команды'), field.out);
 });
+
+test('строгий режим: незаписанный маршрут — ошибка, обычный — предупреждение; @httpImpl без обработчика — всегда предупреждение', () => {
+  const { d } = project(SAVE('@httpImpl(Body)'));
+  mkdirSync(join(d, 'spec')); mkdirSync(join(d, 'go/impl'), { recursive: true });
+  writeFileSync(join(d, 'spec/main.scenarios.yaml'), 'title: t\nintro: t\nsections: { a: { title: a, text: a } }\nscenarios:\n  - { id: a/save, title: t, section: a, given: { Doc: { id: d-1 } }, when: { Save: { title: x, sum: y }, by: Clerk }, then: { Doc: { sum: y } } }\n');
+  const codes = (go: string, ...args: string[]) => {
+    writeFileSync(join(d, 'go/impl/r.go'), `package impl\nfunc r() { ${go} }\n`);
+    const r = JSON.parse(spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'check', '--json', ...args], { cwd: d, encoding: 'utf8' }).stdout);
+    return r.diagnostics.filter((x: any) => x.code.startsWith('routes.')).map((x: any) => `${x.code} ${x.severity}`);
+  };
+  const save = 'mux.HandleFunc("POST /docs/{id}/save", h);', own = 'mux.HandleFunc("PUT /own", h)';
+  assert.deepEqual(codes(save + own), ['routes.undeclared warning']);
+  assert.deepEqual(codes(save + own, '--strict'), ['routes.undeclared warning', 'routes.strict error']);
+  assert.deepEqual(codes('log("x")', '--strict'), ['routes.absent warning']);
+});

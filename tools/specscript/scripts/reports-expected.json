@@ -56,7 +56,7 @@
   {
     "base": "1.101.0",
     "report": "quality",
-    "path": "^report\\.result\\.metrics\\.parts\\.(generated\\.(lines|bytes|functions)|sdk\\.(files|lines|bytes))$",
+    "path": "^report\\.result\\.(checks\\[\\d+\\]\\.scope\\[\\]|metrics\\.parts\\.(generated\\.(lines|bytes|functions)|sdk\\.(files|lines|bytes)))$",
     "why": "1.102.0: каталог операций — имена команд в пакете api и файл zz_operations.ts в клиенте"
   }
 ]
