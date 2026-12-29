@@ -65,5 +65,12 @@
     "report": "check",
     "path": "^report\\.(summary\\.warnings|diagnostics\\[\\])$",
     "why": "1.102.0: у команды с @httpImpl в lab не было обработчика — routes.absent"
+  },
+  {
+    "base": "1.104.0",
+    "project": "tools/lab",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.bytes$",
+    "why": "1.105.0: выбор «значение или пусто» в сгенерированном Go — сначала выход"
   }
 ]
