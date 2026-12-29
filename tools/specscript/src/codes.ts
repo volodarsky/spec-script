@@ -2,7 +2,7 @@
 // Тест сверяет его с таблицей документации в обе стороны. Новый код — только сюда,
 // с описанием в той же таблице; код не меняет смысл в пределах мажорной версии.
 
-export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'quality' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore' | 'migrate' | 'e2e';
+export type Source = 'cli' | 'profile' | 'model' | 'scenario' | 'coverage' | 'lint' | 'quality' | 'format' | 'review' | 'parity' | 'analysis' | 'mutate' | 'explore' | 'migrate' | 'e2e' | 'doctor';
 export type Severity = 'error' | 'warning';
 // fields — поля диагностики сверх общих (code, source, severity, message, location, scenario, command, state, branch, field).
 type Entry = { source: Source; severity: Severity; meaning: string; fields?: readonly string[] };
@@ -134,6 +134,13 @@ export const CODES = {
   'e2e.services': error('e2e', '`--services`: файл с сервисами и сценариями не прочитан или не подходит проектам'),
   'e2e.snapshot': error('e2e', 'сгенерированный Go (zz_generation.json) не соответствует модели — нужна генерация; или отчёт прогона снят с другой модели, сценариев или кода'),
 
+  'doctor.mismatch': error('doctor', 'версии, сгенерированное, миграции или отчёт не сходятся; что именно — `field`, полный список — `result.items`'),
+  'doctor.unknown': warning('doctor', 'сверить не удалось: сведений нет'),
+  'doctor.plugin': warning('doctor', 'плагин Claude Code — другой версии, чем инструменты проекта, или загружена не установленная версия'),
+  'doctor.execution': error('doctor', 'сбой самой сверки'),
+  'upgrade.failed': error('doctor', 'шаг пробного обновления не прошёл; какой — `field`, подробности — `result.steps`'),
+  'upgrade.decision': warning('doctor', 'пробное обновление: шаг требует решения человека (вопрос `migrate`, несовместимость в `evolve`)'),
+  'upgrade.execution': error('doctor', 'сбой самого пробного обновления'),
   'migrate.question': warning('migrate', 'значение старой формы не переводится автоматически: вопрос человеку (`--write` ничего не пишет)'),
   'migrate.write': error('migrate', '`--write`: ничего не записано — есть вопросы или проверка перехода не пройдена'),
   'migrate.transition': error('migrate', 'проверка перехода не пройдена: после правки `check` не проходит'),

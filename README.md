@@ -100,6 +100,9 @@ replace specdev/specscript => ../node_modules/@specdev/specscript/runtime
 
 ## Переход на новую версию
 
+Сначала можно попробовать в копии: `npx github:volodarsky/spec-script#npm-vX.Y.Z upgrade --try X.Y.Z` покажет, что изменится и что придётся решать
+([пробное обновление](tools/specscript/docs/upgrade.md)). Команда работает с 1.106.0, проект она не меняет.
+
 1. Проект: поменять тег в `package.json` (`…#npm-vX.Y.Z`), удалить запись `node_modules/@specdev/specscript` из
    `package-lock.json`, затем `npm install`. Со старой записью npm молча ставит прежнюю версию. Сверить:
    `npx specscript version` — новая. Затем `npm run verify`: с 1.41.1 он сам остановится, если версии разошлись.

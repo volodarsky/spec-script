@@ -28,6 +28,8 @@
 //       ids — на числовые ключи: переписать id в сценариях и образцах
 //       strict — сценарии в строгие формы 1.17: момент с поясом, вход как его примет HTTP (и убрать adopt из профиля)
 //   specscript verify [--strict|--ci]  модель, сценарии, генерация, go test, Postgres, Kafka, детерминизм
+//   specscript doctor [--report <e2e.json>]… [--json]  сходятся ли версии инструментов, сгенерированное, миграции и отчёты; ничего не меняет
+//   specscript upgrade --try <версия | путь> [--quick] [--e2e id]… [--out каталог] [--json]  пробное обновление в копии: что изменится и что решать
 //   specscript init <каталог> <имя> <go-модуль>   новый проект
 //   specscript version   версия инструментов
 
@@ -145,6 +147,8 @@ switch (cmd) {
   // рантайм Go — копией в проект: сборка без node_modules (--off — обратно)
   case 'vendor-runtime': await node('vendor-runtime.ts', args); break;
   case 'verify': await run('bash', [join(TOOLS, 'scripts', 'verify.sh'), ...args]); break;
+  case 'doctor': await node('doctor.ts', args); break;   // сходятся ли версии, сгенерированное, миграции, отчёты; ничего не пишет
+  case 'upgrade': await node('upgrade.ts', args); break;   // пробное обновление инструментов в копии проекта
   case 'init': await node('init.ts', args); break;
   case 'version': case '--version': {
     const p = JSON.parse(readFileSync(join(TOOLS, 'package.json'), 'utf8'));
@@ -152,6 +156,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|coverage|explore|e2e|play|mutate|contexts|routes|lint|quality|fmt|render|gen|evolve|seed|vendor-runtime|verify|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
+    console.log('specscript <ir|check|diff|explain|impact|parity|analyze|coverage|explore|e2e|play|mutate|contexts|routes|lint|quality|fmt|render|gen|evolve|seed|vendor-runtime|verify|doctor|upgrade|init|version> — каждый день; specscript migrate — разовые переходы — см. tools/specscript/README.md');
     process.exit(cmd ? 1 : 0);
 }

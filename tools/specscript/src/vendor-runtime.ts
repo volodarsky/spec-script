@@ -72,6 +72,13 @@ export function copyProblems(goDir: string): string[] {
   return out;
 }
 
+/** Файлы копии, которые правили: содержимое — не как у инструментов. */
+export function copyDiffers(goDir: string): string[] {
+  const dst = join(goDir, REL);
+  const bad = files(SRC).map(f => relative(SRC, f)).filter(f => existsSync(join(dst, f)) && !readFileSync(join(dst, f)).equals(readFileSync(join(SRC, f))));
+  return bad.length ? [`другое содержимое: ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ` и ещё ${bad.length - 3}` : ''}`] : [];
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2), goDir = goPath();
   const mod = join(goDir, 'go.mod');

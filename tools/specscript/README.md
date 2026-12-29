@@ -117,6 +117,8 @@ specscript evolve --impl <имя>   # пустая миграция для св�
                                  #   миграции применяет развёртывание (init-контейнер, свой инструмент); встроить их в Go
                                  #   (pg.Migrations, pg.Migrate) — storage.migrations: { embed: true }, по умолчанию нет
 specscript seed <файл> --write <имя>  # начальные строки справочников (YAML или CSV) — миграцией INSERT … ON CONFLICT DO NOTHING
+specscript doctor                # сходятся ли версии, сгенерированное, миграции и отчёты; ничего не меняет (docs/upgrade.md)
+specscript upgrade --try X.Y.Z   # пробное обновление инструментов в копии проекта: что изменится и что решать
 specscript vendor-runtime        # рантайм Go — копией в go/third_party/specscript: сборка сервиса без node_modules (--off — обратно)
 specscript render                # читаемый вид: out/README.md → model.md, scenarios.md, schema.md, api.md, processes.md; при render.html — и out/html/
 specscript render --services <отчёт> [--report-dir <каталог>]  # копия книги с доставкой между сервисами на странице процессов (docs/e2e.md)
