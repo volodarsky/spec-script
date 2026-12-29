@@ -1,6 +1,6 @@
 // Исполнение сценария через сеть и сравнение с ожиданиями. Ожидания — из сценария (then), наблюдения — из ответа сервера,
 // повторного чтения через API, базы и outbox; сверка с моделью целиком ловит и то, чего в then не написали.
-import { fileBytes, fileForm, FILE_STATUS, withoutFile } from './e2e-files.ts';
+import { fileBytes, fileForm, FILE_REFUSALS, FILE_STATUS, withoutFile } from './e2e-files.ts';
 import { filePlan } from './files.ts';
 import { rulesWire } from './calc.ts';
 import { parseJsonExact, wireOf } from './bigint.ts';
@@ -210,12 +210,18 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
 
   // Ход исполнения в процессе сервера (--trace) против хода в модели. Проход таймера исполняет операции всех созревших
   // записей: среди них должна быть такая, как в сценарии.
-  function way(want: Step, operations: GoTrace[], timer: boolean): Observation {
+  function way(want: Step, operations: GoTrace[], timer: boolean, file = false): Observation {
     const head = { expectation: WAY, source: 'model' as const };
     if (operations.some(o => o.truncated)) return { ...head, status: 'skipped', reason: 'трасса неполная: больше узлов, чем собирает сервер' };
     const sim = addressed(stepDetail.get(want)!.trace, ADDRESS), list = operations.length ? operations : [{ nodes: [], attempts: 0, durationUs: 0 }];
     // отказ таймера виден, только если проход выбрал запись
     if (timer && sim[0]?.error && !operations.some(o => o.nodes[0]?.at === sim[0].at)) return { ...head, status: 'skipped', reason: 'проход таймера эту запись не выбрал' };
+    if (file) {
+      // негодный файл отклоняет приём; проба до него шла с годным и ничего не нарушила
+      if (FILE_REFUSALS.has(sim[0]?.error ?? '')) return { ...head, status: 'skipped', reason: 'файл отклонил приём, команда не выполнялась' };
+      // сначала проба с откатом, затем сама команда: сверяется она
+      if (operations.length === 2 && operations[0].nodes[0]?.at === operations[1].nodes[0]?.at) return way(want, operations.slice(1), timer);
+    }
     if (!timer && operations.length > 1) return { ...head, status: 'failed', expected: 'одна операция', actual: operations.map(o => o.nodes[0]?.at ?? 'без команды') };
     const found = list.map(o => traceDifference(sim, o.nodes)), d = found.every(x => x) ? found[0]! : undefined;
     return d ? { ...head, status: 'failed', expected: traceText(d.expected), actual: traceText(d.actual), reason: d.at } : { ...head, status: 'passed' };
@@ -704,7 +710,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         }
       }
       const { queries, operations } = seen ?? await watched();
-      if (observe && operations && want) pass.push(way(want as Step, operations, !!s.timer));
+      if (observe && operations && want) pass.push(way(want as Step, operations, !!s.timer, s.file));
       // запись участника добавил прогон: в сценарии и модели её нет
       for (const e of extras) for (const states of [got.states, got.before]) if (states?.[e.Type]) {
         delete states[e.Type][e.ID];

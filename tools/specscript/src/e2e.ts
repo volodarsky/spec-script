@@ -332,7 +332,7 @@ function outcome(shown: ScenarioResult[], cleanup: Cleanup, interrupted: boolean
       report.add({ code: 'e2e.environment', source: 'e2e', severity: 'error', scenario: r.id, location: at, message }, `✖ ${message}\n  ${where}\n  повторить: ${r.repeat}`);
     } else if (r.status === 'partial' || r.status === 'skipped') {
       if (r.status === 'skipped' && (stopped || interrupted)) continue;   // причина одна на всех и уже названа
-      const reasons = [...new Set(r.steps.map(s => s.reason).filter(Boolean))], message = `${r.id}: проверен не полностью — ${reasons.join('; ') || r.reason || 'нет проверенных ожиданий'}`;
+      const reasons = [...new Set(r.steps.map(s => s.reason ?? s.observations.find(o => o.status === 'skipped')?.reason).filter(Boolean))], message = `${r.id}: проверен не полностью — ${reasons.join('; ') || r.reason || 'нет проверенных ожиданий'}`;
       // в этих условиях полностью проверить нельзя: таких много и причина общая — одной строкой, поштучно они в JSON
       if (!r.required) { const why = reasons.join('; ') || r.reason!; common.set(why, (common.get(why) ?? 0) + 1); }
       report.add({ code: 'e2e.incomplete', source: 'e2e', severity: 'warning', scenario: r.id, location: at, message }, r.required ? `⚠ ${message}` : undefined);

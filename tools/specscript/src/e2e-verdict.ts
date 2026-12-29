@@ -28,7 +28,7 @@ export const HALTED = { interrupted: 'прогон прерван', stopped: 'п
 const halted = (r: ScenarioResult) => r.status === 'skipped' && Object.values(HALTED).some(x => r.reason?.startsWith(x));
 const whyOf = (r: ScenarioResult) => {
   const step = r.steps.find(s => s.status === r.status), o = step?.observations.find(x => x.status === 'failed');
-  return o ? `не совпало: ${o.expectation}` : step?.reason ?? r.reason ?? 'нет проверенных ожиданий';
+  return o ? `не совпало: ${o.expectation}` : step?.reason ?? r.reason ?? step?.observations.find(x => x.status === 'skipped')?.reason ?? 'нет проверенных ожиданий';
 };
 
 // Общая проверка: в отчёте — как записана, для людей — с названием вида. Одно место: и для прогона, и для прочитанного отчёта

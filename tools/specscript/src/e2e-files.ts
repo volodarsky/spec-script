@@ -59,4 +59,7 @@ export function fileForm(args: Args, input: Args): FormData {
 /** Код ответа, если отказал сам приём файла. */
 export const FILE_STATUS: Record<string, number> = { FileTooLarge: 413, FileTypeNotAllowed: 415 };
 
+/** Отказы, которые даёт приём файла, а не команда. */
+export const FILE_REFUSALS = new Set(['FileTooLarge', 'FileTypeNotAllowed', 'FileEmpty']);
+
 export const takesFile = (ir: IR, command: string) => Object.values<any>(ir.aggregates).some(a => a.commands[command]?.file);
