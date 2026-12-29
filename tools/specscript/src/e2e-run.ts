@@ -217,8 +217,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     // отказ таймера виден, только если проход выбрал запись
     if (timer && sim[0]?.error && !operations.some(o => o.nodes[0]?.at === sim[0].at)) return { ...head, status: 'skipped', reason: 'проход таймера эту запись не выбрал' };
     if (file) {
-      // негодный файл отклоняет приём; проба до него шла с годным и ничего не нарушила
-      if (FILE_REFUSALS.has(sim[0]?.error ?? '')) return { ...head, status: 'skipped', reason: 'файл отклонил приём, команда не выполнялась' };
+      // негодный файл отклоняет приём: была только проба — с годным файлом и с откатом
+      if (FILE_REFUSALS.has(sim[0]?.error ?? '')) return { expectation: 'файл отклонён до команды', source: 'model', status: operations.length > 1 ? 'failed' : 'passed', ...(operations.length > 1 && { expected: 'команда не выполняется', actual: operations.slice(1).map(o => o.nodes[0]?.at ?? 'без команды') }) };
       // сначала проба с откатом, затем сама команда: сверяется она
       if (operations.length === 2 && operations[0].nodes[0]?.at === operations[1].nodes[0]?.at) return way(want, operations.slice(1), timer);
     }
