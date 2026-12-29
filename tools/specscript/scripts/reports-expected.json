@@ -46,5 +46,11 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
     "why": "1.98.0: приём и выдача файлов перенесены из сгенерированного zz_http.go в рантайм filert (Attach, ServeFile) — сгенерированного кода стало меньше"
+  },
+  {
+    "base": "1.100.0",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions|complexityMax)$",
+    "why": "1.101.0: в zz_notify.go у каждого события своя функция — кода чуть больше, наибольшая сложность меньше"
   }
 ]
