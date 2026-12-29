@@ -14,6 +14,7 @@ import { createCelGo, pascal, withInputs, goEnum, hasNotify, type T } from './ce
 import { bigList, bigOne } from './bigint.ts';
 import { FILE_PARAMS, fileExact, filePlan } from './files.ts';
 import { consumers } from './events-contract.ts';
+import { catalogOf, projectRoutes } from './operations.ts';
 import { intRange, branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
 const PROJECT = projectOf();
@@ -328,6 +329,7 @@ const fail = `if err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t\treturn\n\t
 let h = `package api\n\n`;
 h += `//go:embed zz_openapi.json\nvar openapi []byte\n\n`;
 h += `// BasePath — префикс маршрутов API (profile.yaml: api.basePath)${BASE ? '' : '; пусто — от корня'}.\nconst BasePath = ${q(BASE)}\n\n`;
+h += operationsGo();
 h += `// External — участники, которые могут прийти по HTTP (System — только изнутри).\nvar External = []domain.Role{${external.map((x: string) => `domain.Role${x}`).join(', ')}}\n\n`;
 h += `// ActorFunc — кто выполняет запрос. allowed — роли, которым операция разрешена (@by; для GET агрегата — все External):
 // у пользователя с несколькими ролями (Admin и Parent) хук выбирает подходящую.
@@ -922,6 +924,18 @@ function fileOpen(o: { agg: string; path: string; view?: string }): string {
     `\t\tif err := c.files.ServeFile(w, r, id, file, has); err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t}\n\t}\n}\n\n`;
 }
 
+// имена операций каталога и маршруты, которые регистрирует проект
+function operationsGo(): string {
+  const all = Object.entries<any>(ir.aggregates).flatMap(([a, x]) => Object.keys(x.commands).map(c => [c, `${a}.${c}`])), own = projectRoutes(ir, loadProfile());
+  return `// Operation — команда модели под полным именем: ключ каталога zz_operations.json.\ntype Operation string\n\n` +
+    (all.length ? `const (\n${all.map(([c, k]) => `\tOp${c} Operation = ${q(k)}\n`).join('')})\n\n` : '') +
+    (own.length ? `// ProjectRoute — маршрут, который регистрирует проект: @httpImpl или api.routes профиля (тогда Declared). Path — полный, с BasePath.\n` +
+      `type ProjectRoute struct {\n\tMethod, Path string\n\tOperations []Operation\n\tDeclared bool\n}\n\n` +
+      `// ProjectRoutes — все такие маршруты.\nvar ProjectRoutes = []ProjectRoute{\n${own.map(r => `\t{Method: ${q(r.method)}, Path: ${q(r.path)}${r.commands.length ? `, Operations: []Operation{${r.commands.map(c => `Op${c.split('.')[1]}`).join(', ')}}` : ''}${r.declared ? ', Declared: true' : ''}},\n`).join('')}}\n\n` +
+      `// MissingRoutes — какие из ProjectRoutes в mux не зарегистрированы. go/app спрашивает об этом при старте.\n` +
+      `func MissingRoutes(mux *http.ServeMux) []ProjectRoute {\n\tvar out []ProjectRoute\n\tfor _, r := range ProjectRoutes {\n\t\tif !specrt.Registered(mux, r.Method, r.Path) {\n\t\t\tout = append(out, r)\n\t\t}\n\t}\n\treturn out\n}\n\n` : '');
+}
+
 // ---------- запись ----------
 // DTO и обработчики — файлом на агрегат (zz_<агрегат>.go), справочники — zz_dictionaries.go; общее — в zz_dto.go, zz_http.go
 const files: Record<string, string> = { 'zz_dto.go': dto, 'zz_http.go': h };
@@ -933,4 +947,5 @@ const written = writeGo(Object.fromEntries(Object.entries(files).map(([f, b]) =>
   split: splitByAggregate(ir, ['zz_dto.go', 'zz_http.go']),
   known: { io: 'io', pgx: 'github.com/jackc/pgx/v5', filert: `${RUNTIME}/filert`, pg: `${PROJECT.module}/pg`, bytes: 'bytes', json: 'encoding/json', errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
 writeFileSync(`${DIR}/zz_openapi.json`, openapi);
-console.log(`Записано: ${[...written, `${DIR}/zz_openapi.json`].join(', ')}`);
+writeFileSync(`${DIR}/zz_operations.json`, JSON.stringify(catalogOf(ir, loadProfile()), null, 2) + '\n');
+console.log(`Записано: ${[...written, `${DIR}/zz_openapi.json`, `${DIR}/zz_operations.json`].join(', ')}`);

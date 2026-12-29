@@ -611,6 +611,10 @@ export function buildIR(program: Program, source = 'tsp') {
         if (cmd.internal || has('timer', op)) report(`${aggModel.name}.${opName}: @httpImpl — у команды без HTTP (@internalCommand, @timer) не нужен`, decNode(op, 'httpImpl'));
       }
       cmd.params = propsOf({ properties: new Map([...op.parameters.properties].filter(([, p]) => !isFile(p.type))) } as Model);
+      for (const p of op.parameters.properties.values()) if (has('serverSet', p)) {
+        if (isFile(p.type)) report(`${aggModel.name}.${opName}.${p.name}: @serverSet — не у файла: имя, вид и размер сервис и так берёт из принятого содержимого`, decNode(p, 'serverSet'));
+        else cmd.params[p.name].server = true;
+      }
       const fileChecks = fileParams(`${aggModel.name}.${opName}`, aggModel.name, op, cmd) ?? [];
       if (has('transactional', op)) cmd.consistency = 'transaction';
       if (get('forbidden', op)) cmd.forbidden = Object.fromEntries(get('forbidden', op).map((f: any) => [f.state.name, f.error.name]));
@@ -1071,6 +1075,16 @@ export function buildIR(program: Program, source = 'tsp') {
     const p: any = t, scalar = p.kind === 'Scalar', ty = scalar ? p : p.type?.kind === 'Model' && p.type.indexer && p.type.name === 'Array' ? p.type.indexer.value : p.type;
     const at = scalar ? `scalar ${p.name}` : `${p.model?.name ? p.model.name + '.' : ''}${p.name}`;
     if (intBase(ty)?.name !== 'int64') report(`${at}: @bigint — только у целого int64 (или своего скаляра поверх int64, списка таких целых), не у ${(scalar ? intBase(ty)?.name ?? ty.baseScalar?.name : intBase(ty)?.name ?? ty?.name) ?? ty?.kind}`, decNode(t, 'bigint'));
+  }
+  // @serverSet: только параметр команды; в теле @httpImpl такого поля быть не может — его прислал бы клиент
+  {
+    const params = new Map<unknown, string>([...ops].flatMap(([key, op]) => [...op?.parameters?.properties.values() ?? []].map(p => [p, `${key}.${p.name}`] as const)));
+    for (const [t] of all('serverSet')) if (!params.has(t)) report(`${(t as any).name}: @serverSet — только у параметра команды`, decNode(t, 'serverSet'));
+    for (const [key, op] of ops) {
+      const [an, cn] = key.split('.'), body = ir.aggregates[an]?.commands[cn]?.httpBody, bodyFields = body ? ir.types[body] : undefined;
+      for (const p of op?.parameters?.properties.values() ?? []) if (has('serverSet', p) && bodyFields && Object.hasOwn(bodyFields, p.name))
+        report(`${key}.${p.name}: значение ставит сервер (@serverSet), а тело ${body} принимает его от клиента — уберите поле из ${body}`, decNode(p, 'serverSet'));
+    }
   }
   for (const [t] of all('editable')) if (![...dictEditable].includes(t)) report(`${(t as any).name}: @editable — только у поля модели fields системного справочника`, t);
 

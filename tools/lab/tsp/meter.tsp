@@ -83,7 +83,7 @@ interface MeterCommands {
   @factory(#{})
   @guard("input.takenAt <= now", FromFuture)
   @branch(#{ set: #{ serial: "input.serial", reading: "0", tariff: "0", marks: "[]", step: "input.kind == 'Smart' ? 10 : 1" }, emits: #[] })
-  ImportMeter(serial: SerialNo, kind: MeterKind, takenAt: utcDateTime): void;
+  ImportMeter(serial: SerialNo, kind: MeterKind, @serverSet takenAt: utcDateTime): void;
 
   @by(Actor.Clerk)
   @from(MeterStatus.Active)

@@ -73,6 +73,7 @@ export const CODES = {
   'lint.redundant-forbidden': { ...warning('lint', '`@forbidden` повторяет отказ по умолчанию (`@otherwise`)'), fields: ['id'] },
   'lint.redundant-guard': { ...warning('lint', 'проверка не может отказать после предыдущих'), fields: ['id'] },
   'lint.repeated-condition': { ...warning('lint', 'условие повторяется в нескольких местах'), fields: ['id'] },
+  'lint.server-param': { ...warning('lint', 'по имени параметр ставит сервер, а присылает его клиент'), fields: ['id'] },
   'lint.unshown-refusal': { ...warning('lint', '`--scenarios`: отказ не показан ни одним сценарием'), fields: ['id'] },
 
   'format.input': error('format', 'файл нельзя форматировать: вне модели проекта или данные изменились бы'),
@@ -92,6 +93,8 @@ export const CODES = {
   'impact.analysis': error('review', 'сбой `impact`'),
   'contexts.analysis': error('review', 'сбой `contexts`'),
 
+  'routes.absent': warning('profile', 'маршрут проекта объявлен (`api.routes` или `@httpImpl`), а в рукописном Go его нет'),
+  'routes.undeclared': warning('profile', 'рукописный Go регистрирует маршрут, которого нет в `api.routes`: какую команду он выполняет, не сказано'),
   'routes.mismatch': error('model', '`routes`: команда другого сервиса не примет это событие'),
   'routes.unchecked': error('model', '`routes`: контракт не прочитан целиком, маршрут не проверен'),
   'routes.was-unchecked': warning('model', '`routes --was`: прежний контракт не прочитан целиком, порядок обновления не проверен'),

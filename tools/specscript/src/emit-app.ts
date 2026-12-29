@@ -15,6 +15,7 @@ import { authSchemes } from './http.ts';
 import { consumers } from './events-contract.ts';
 import { replaceTarget } from './vendor-runtime.ts';
 import { filePlan } from './files.ts';
+import { projectRoutes } from './operations.ts';
 import { envPrefixOf, readResources } from './resources.ts';
 
 process.on('uncaughtException', e => { console.error(`✖ ${e.message}`); process.exit(1); });
@@ -40,6 +41,7 @@ const E = (k: string) => `${prefixRaw}_${k}`;
 const tz: string = P.project?.timezone ?? 'UTC';
 const auth = authSchemes(P, ir);
 const kafka = P.events?.broker === 'kafka';
+const OWN_ROUTES = projectRoutes(ir, P).length > 0;   // @httpImpl и api.routes: при старте сверяем, что проект их зарегистрировал
 const receives = consumers(ir, P).length > 0;
 const embed = !!P.storage?.migrations?.embed;
 const schema = !!P.storage?.schema;
@@ -113,7 +115,9 @@ type Options struct {
 	Root http.Handler
 	// Wrap — обёртка корневого обработчика: заголовки безопасности, журнал запросов, CORS.
 	Wrap func(http.Handler) http.Handler
-	Background []func(ctx context.Context, svc *domain.Service) error // свои фоновые задачи (внешние системы, specrt.Loop)
+${OWN_ROUTES ? `	// ServesRoute — маршрут обслуживает свой маршрутизатор (chi, Root), а не общий mux: сверка при старте поверит этому ответу.
+	ServesRoute func(api.ProjectRoute) bool
+` : ''}	Background []func(ctx context.Context, svc *domain.Service) error // свои фоновые задачи (внешние системы, specrt.Loop)
 	// Setup — до маршрутов и фоновых задач: пул базы для своего хранения impl/ (сессии входа, хеши паролей) — в той же базе.
 	Setup func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service) error
 	// Actor — кто выполняет запрос (свой вход: api.actor: session, сессия в cookie)${auth ? '; без него — схемы api.auth' : '; без него — заголовки X-Actor (только за шлюзом)'}.
@@ -188,6 +192,35 @@ else g += `	actor := opt.Actor
 		api.Routes(mux, svc, api.WithTimeout(cfg.RequestTimeout)${files ? ', api.WithFiles(files), api.WithFileCheck(opt.FileCheck)' : ''})
 	}
 `;
+const routesFn = !OWN_ROUTES ? '' : `
+// checkRoutes — маршруты проекта зарегистрированы. Объявленного в api.routes нет — сервис не стартует: без него команда недоступна,
+// а каталог операций говорит обратное. Нет обработчика @httpImpl — предупреждение.
+func checkRoutes(mux *http.ServeMux, log *slog.Logger, serves func(api.ProjectRoute) bool) error {
+	var lost []string
+	for _, r := range api.MissingRoutes(mux) {
+		if serves != nil && serves(r) {
+			continue
+		}
+		var ops []string
+		for _, o := range r.Operations {
+			ops = append(ops, string(o))
+		}
+		at := r.Method + " " + r.Path
+		if len(ops) > 0 {
+			at += " (" + strings.Join(ops, ", ") + ")"
+		}
+		if r.Declared {
+			lost = append(lost, at)
+		} else {
+			log.Warn("маршрут команды с @httpImpl не зарегистрирован: Options.Routes или Options.ActorRoutes", "route", at)
+		}
+	}
+	if len(lost) > 0 {
+		return fmt.Errorf("маршруты объявлены в api.routes профиля, а проект их не зарегистрировал: %s", strings.Join(lost, "; "))
+	}
+	return nil
+}
+`;
 const authFn = !auth ? '' : `
 // authRoutes — вход по схемам api.auth: маршруты /auth/…, участник запроса.
 func authRoutes(mux *http.ServeMux, svc *domain.Service, db *pgxpool.Pool, cfg Config, log *slog.Logger${files ? ', files *filert.Uploads, check api.FileCheck' : ''}) (api.ActorFunc, error) {
@@ -216,7 +249,10 @@ g += `	if opt.Routes != nil {
 	if opt.Root != nil {
 		mux.Handle("/", opt.Root)
 	}
-	var root http.Handler = mux
+${OWN_ROUTES ? `	if err := checkRoutes(mux, log, opt.ServesRoute); err != nil {
+		return err
+	}
+` : ''}	var root http.Handler = mux
 	if opt.Wrap != nil {
 		root = opt.Wrap(root)
 	}
@@ -394,6 +430,7 @@ ${res.filter(r => !r.required).map(r => `	if err := bad[${q(r.name)}]; err != ni
 }
 
 g += authFn;
+g += routesFn;
 const written = writeGo({ [`${DIR}/zz_app.go`]: g }, HEADER, {
   known: { context: 'context', errors: 'errors', fmt: 'fmt', http: 'net/http', slog: 'log/slog', strings: 'strings', time: 'time',
     pgxpool: 'github.com/jackc/pgx/v5/pgxpool', kgo: 'github.com/twmb/franz-go/pkg/kgo', kafkart: `${RUNTIME}/kafkart`,

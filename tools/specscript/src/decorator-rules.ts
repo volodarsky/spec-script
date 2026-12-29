@@ -37,7 +37,7 @@ export const RULES: Record<string, Rule> = {
   factory: { where: 'command' }, transactional: { where: 'command' }, creates: { where: 'command', many: true }, branch: { where: 'command', many: true },
   // место проверяет ir.ts (только параметр); два @matches с разными ошибками — можно
   nonEmpty: {}, atMost: { many: true }, atLeast: { many: true }, matches: { many: true }, oneOf: {}, trim: {}, lowerAscii: {}, lower: {},
-  file: {},   // место проверяет ir.ts: только параметр команды типа File
+  serverSet: {}, file: {},   // место проверяет ir.ts: только параметр команды типа File
   scale: {}, unit: {}, bigint: {},
   filter: { where: 'view' }, project: { where: 'view' }, orderBy: { where: 'view' }, page: { where: 'view' }, sortable: { where: 'view' },
   groupBy: { where: 'view' }, totals: { where: 'view' }, count: { where: 'view' },

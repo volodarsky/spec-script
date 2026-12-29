@@ -45,7 +45,7 @@ export async function measure(goDir: string, ts: NonNullable<Profile['api']>['ts
   // счётчик — один файл без зависимостей: собирается вне модуля проекта
   const parts: Metrics['parts'] = JSON.parse(go(['run', fileURLToPath(new URL('../quality/metrics/main.go', import.meta.url)), '--json', '.']));
   if (ts) {
-    const texts = ['zz_api.ts', 'zz_labels.ts', 'zz_hooks.ts'].map(f => join(ts.dir, f)).filter(existsSync).map(f => readFileSync(f, 'utf8'));
+    const texts = ['zz_api.ts', 'zz_labels.ts', 'zz_operations.ts', 'zz_hooks.ts'].map(f => join(ts.dir, f)).filter(existsSync).map(f => readFileSync(f, 'utf8'));
     parts.sdk = { files: texts.length, lines: texts.reduce((n, t) => n + t.split('\n').length - 1, 0), bytes: texts.reduce((n, t) => n + Buffer.byteLength(t), 0) };
   }
   const module = go(['list', '-m']);

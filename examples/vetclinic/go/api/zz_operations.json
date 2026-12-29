@@ -1,0 +1,2151 @@
+{
+  "version": 1,
+  "service": "vetclinic",
+  "basePath": "/api/v1",
+  "operations": {
+    "Breed.CreateBreed": {
+      "label": "Добавить значение",
+      "model": "model.html#createbreed",
+      "actors": [
+        "Admin"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/breeds",
+          "operationId": "createBreed",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "species": {
+          "type": "Species",
+          "source": "client"
+        }
+      }
+    },
+    "Breed.UpdateBreed": {
+      "label": "Исправить значение",
+      "model": "model.html#updatebreed",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/breeds/{id}/update",
+          "operationId": "updateBreed",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "species": {
+          "type": "Species",
+          "source": "client"
+        }
+      }
+    },
+    "Breed.SetBreedActive": {
+      "label": "Действует / не действует",
+      "model": "model.html#setbreedactive",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/breeds/{id}/set-breed-active",
+          "operationId": "setBreedActive",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "active": {
+          "type": "boolean",
+          "source": "client"
+        }
+      }
+    },
+    "PriceItem.CreatePriceItem": {
+      "label": "Добавить значение",
+      "model": "model.html#createpriceitem",
+      "actors": [
+        "Admin"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/price-items",
+          "operationId": "createPriceItem",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "price": {
+          "type": "int",
+          "source": "client"
+        },
+        "needsConsent": {
+          "type": "boolean",
+          "optional": true,
+          "source": "client"
+        },
+        "labTest": {
+          "type": "boolean",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "PriceItem.UpdatePriceItem": {
+      "label": "Исправить значение",
+      "model": "model.html#updatepriceitem",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/price-items/{id}/update",
+          "operationId": "updatePriceItem",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "price": {
+          "type": "int",
+          "source": "client"
+        },
+        "needsConsent": {
+          "type": "boolean",
+          "optional": true,
+          "source": "client"
+        },
+        "labTest": {
+          "type": "boolean",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "PriceItem.SetPriceItemActive": {
+      "label": "Действует / не действует",
+      "model": "model.html#setpriceitemactive",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/price-items/{id}/set-price-item-active",
+          "operationId": "setPriceItemActive",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "active": {
+          "type": "boolean",
+          "source": "client"
+        }
+      }
+    },
+    "Diagnosis.CreateDiagnosis": {
+      "label": "Добавить значение",
+      "model": "model.html#creatediagnosis",
+      "actors": [
+        "Admin"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/diagnosises",
+          "operationId": "createDiagnosis",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Diagnosis.UpdateDiagnosis": {
+      "label": "Исправить значение",
+      "model": "model.html#updatediagnosis",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/diagnosises/{id}/update",
+          "operationId": "updateDiagnosis",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Diagnosis.SetDiagnosisActive": {
+      "label": "Действует / не действует",
+      "model": "model.html#setdiagnosisactive",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/diagnosises/{id}/set-diagnosis-active",
+          "operationId": "setDiagnosisActive",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "active": {
+          "type": "boolean",
+          "source": "client"
+        }
+      }
+    },
+    "Vaccine.CreateVaccine": {
+      "label": "Добавить значение",
+      "model": "model.html#createvaccine",
+      "actors": [
+        "Admin"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/vaccines",
+          "operationId": "createVaccine",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Vaccine.UpdateVaccine": {
+      "label": "Исправить значение",
+      "model": "model.html#updatevaccine",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/vaccines/{id}/update",
+          "operationId": "updateVaccine",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Vaccine.SetVaccineActive": {
+      "label": "Действует / не действует",
+      "model": "model.html#setvaccineactive",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/vaccines/{id}/set-vaccine-active",
+          "operationId": "setVaccineActive",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "active": {
+          "type": "boolean",
+          "source": "client"
+        }
+      }
+    },
+    "Staff.Hire": {
+      "label": "Принять на работу",
+      "model": "model.html#hire",
+      "actors": [
+        "Admin"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/staffs",
+          "operationId": "hire",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "employeeId": {
+          "type": "string",
+          "source": "client"
+        },
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "position": {
+          "type": "Position",
+          "source": "client"
+        }
+      }
+    },
+    "Staff.ChangePosition": {
+      "label": "Сменить должность",
+      "model": "model.html#changeposition",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/staffs/{id}/change-position",
+          "operationId": "changePosition",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "position": {
+          "type": "Position",
+          "source": "client"
+        }
+      }
+    },
+    "Staff.Dismiss": {
+      "label": "Уволить",
+      "model": "model.html#dismiss",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/staffs/{id}/dismiss",
+          "operationId": "dismiss",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Owner.Register": {
+      "label": "Зарегистрировать владельца",
+      "model": "model.html#register",
+      "actors": [
+        "Receptionist",
+        "System"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/owners",
+          "operationId": "register",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "phone": {
+          "type": "string",
+          "source": "client"
+        },
+        "email": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Owner.UpdateContacts": {
+      "label": "Изменить контакты",
+      "model": "model.html#updatecontacts",
+      "actors": [
+        "Owner",
+        "Receptionist"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/owners/{id}/update-contacts",
+          "operationId": "updateContacts",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "phone": {
+          "type": "string",
+          "source": "client"
+        },
+        "email": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Owner.AddPet": {
+      "label": "Завести питомца",
+      "model": "model.html#addpet",
+      "actors": [
+        "Owner",
+        "Receptionist"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/owners/{id}/add-pet",
+          "operationId": "addPet",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "species": {
+          "type": "Species",
+          "source": "client"
+        },
+        "breedCode": {
+          "type": "ref:Breed",
+          "optional": true,
+          "source": "client"
+        },
+        "birthDate": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "sex": {
+          "type": "PetSex",
+          "source": "client"
+        }
+      }
+    },
+    "Owner.Block": {
+      "label": "Заблокировать",
+      "model": "model.html#block",
+      "actors": [
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/owners/{id}/block",
+          "operationId": "block",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Owner.Unblock": {
+      "label": "Разблокировать",
+      "model": "model.html#unblock",
+      "actors": [
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/owners/{id}/unblock",
+          "operationId": "unblock",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Invoice.Pay": {
+      "label": "Принять оплату",
+      "model": "model.html#pay",
+      "actors": [
+        "Receptionist",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/invoices/{id}/pay",
+          "operationId": "pay",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "method": {
+          "type": "PaymentMethod",
+          "source": "client"
+        },
+        "amount": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Invoice.PayByInsurance": {
+      "label": "Оплатить страховкой",
+      "model": "model.html#paybyinsurance",
+      "actors": [
+        "Receptionist",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/invoices/{id}/pay-by-insurance",
+          "operationId": "payByInsurance",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "policyNumber": {
+          "type": "string",
+          "source": "client"
+        },
+        "amount": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Invoice.CancelInvoice": {
+      "label": "Отменить счёт",
+      "model": "model.html#cancelinvoice",
+      "actors": [
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/invoices/{id}/cancel",
+          "operationId": "cancelInvoice",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Invoice.Refund": {
+      "label": "Вернуть оплату",
+      "model": "model.html#refund",
+      "actors": [
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/invoices/{id}/refund",
+          "operationId": "refund",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Visit.RecordExam": {
+      "label": "Записать осмотр",
+      "model": "model.html#recordexam",
+      "actors": [
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/record-exam",
+          "operationId": "recordExam",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "examination": {
+          "type": "string",
+          "source": "client"
+        },
+        "diagnosisCode": {
+          "type": "ref:Diagnosis",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Visit.Prescribe": {
+      "label": "Назначить лечение",
+      "model": "model.html#prescribe",
+      "actors": [
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/prescribe",
+          "operationId": "prescribe",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "drug": {
+          "type": "string",
+          "source": "client"
+        },
+        "dosage": {
+          "type": "string",
+          "source": "client"
+        },
+        "days": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Visit.AddService": {
+      "label": "Добавить услугу",
+      "model": "model.html#addservice",
+      "actors": [
+        "Vet",
+        "Nurse"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/add-service",
+          "operationId": "addService",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "serviceCode": {
+          "type": "ref:PriceItem",
+          "source": "client"
+        }
+      }
+    },
+    "Visit.RemoveService": {
+      "label": "Убрать услугу",
+      "model": "model.html#removeservice",
+      "actors": [
+        "Vet",
+        "Nurse"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/remove-service",
+          "operationId": "removeService",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "serviceCode": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Visit.OrderLabTest": {
+      "label": "Направить на анализ",
+      "model": "model.html#orderlabtest",
+      "actors": [
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/order-lab-test",
+          "operationId": "orderLabTest",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "serviceCode": {
+          "type": "ref:PriceItem",
+          "source": "client"
+        }
+      }
+    },
+    "Visit.DropLabTest": {
+      "label": "Убрать анализ",
+      "model": "model.html#droplabtest",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "LabOrder.CancelLabOrder"
+        },
+        {
+          "kind": "call",
+          "from": "LabOrder.RejectLabOrder"
+        }
+      ],
+      "params": {
+        "serviceCode": {
+          "type": "string",
+          "source": "none"
+        }
+      }
+    },
+    "Visit.Vaccinate": {
+      "label": "Сделать прививку",
+      "model": "model.html#vaccinate",
+      "actors": [
+        "Vet",
+        "Nurse"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/vaccinate",
+          "operationId": "vaccinate",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "vaccineCode": {
+          "type": "ref:Vaccine",
+          "source": "client"
+        }
+      }
+    },
+    "Visit.AttachFile": {
+      "label": "Приложить файл",
+      "model": "model.html#attachfile",
+      "actors": [
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/attach-file",
+          "operationId": "attachFile",
+          "body": "form"
+        }
+      ],
+      "params": {
+        "fileId": {
+          "type": "string",
+          "source": "file"
+        },
+        "fileName": {
+          "type": "string",
+          "source": "file"
+        },
+        "contentType": {
+          "type": "string",
+          "source": "file"
+        },
+        "size": {
+          "type": "int",
+          "source": "file"
+        }
+      }
+    },
+    "Visit.RemoveFile": {
+      "label": "Убрать файл",
+      "model": "model.html#removefile",
+      "actors": [
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/remove-file",
+          "operationId": "removeFile",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "fileId": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Visit.AttachConsent": {
+      "label": "Приложить согласие",
+      "model": "model.html#attachconsent",
+      "actors": [
+        "Receptionist",
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/attach-consent",
+          "operationId": "attachConsent",
+          "body": "form"
+        }
+      ],
+      "params": {
+        "fileId": {
+          "type": "string",
+          "source": "file"
+        },
+        "fileName": {
+          "type": "string",
+          "source": "file"
+        },
+        "contentType": {
+          "type": "string",
+          "source": "file"
+        },
+        "size": {
+          "type": "int",
+          "source": "file"
+        }
+      }
+    },
+    "Visit.Complete": {
+      "label": "Завершить приём",
+      "model": "model.html#complete",
+      "actors": [
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/visits/{id}/complete",
+          "operationId": "complete",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Vaccination.RemindSoon": {
+      "label": "Напомнить за неделю",
+      "model": "model.html#remindsoon",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "timer"
+        }
+      ],
+      "params": {}
+    },
+    "Vaccination.RemindDue": {
+      "label": "Напомнить в срок",
+      "model": "model.html#reminddue",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "timer"
+        }
+      ],
+      "params": {}
+    },
+    "Vaccination.MarkOverdue": {
+      "label": "Отметить просрочку",
+      "model": "model.html#markoverdue",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "timer"
+        }
+      ],
+      "params": {}
+    },
+    "Vaccination.Renew": {
+      "label": "Заменить новой",
+      "model": "model.html#renew",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Pet.RecordVaccination"
+        }
+      ],
+      "params": {}
+    },
+    "Pet.UpdatePet": {
+      "label": "Изменить сведения",
+      "model": "model.html#updatepet",
+      "actors": [
+        "Owner",
+        "Receptionist",
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/pets/{id}/update",
+          "operationId": "updatePet",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "birthDate": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "color": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "specialMarks": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Pet.SetChip": {
+      "label": "Записать чип",
+      "model": "model.html#setchip",
+      "actors": [
+        "Vet",
+        "Nurse"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/pets/{id}/set-chip",
+          "operationId": "setChip",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "chipNumber": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Pet.AddAllergy": {
+      "label": "Добавить аллергию",
+      "model": "model.html#addallergy",
+      "actors": [
+        "Vet",
+        "Nurse"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/pets/{id}/add-allergy",
+          "operationId": "addAllergy",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "allergy": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Pet.RemoveAllergy": {
+      "label": "Убрать аллергию",
+      "model": "model.html#removeallergy",
+      "actors": [
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/pets/{id}/remove-allergy",
+          "operationId": "removeAllergy",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "allergy": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Pet.UpdateExtra": {
+      "label": "Изменить дополнительные сведения",
+      "model": "model.html#updateextra",
+      "actors": [
+        "Receptionist",
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/pets/{id}/update-extra",
+          "operationId": "updateExtra",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "extra": {
+          "type": "json",
+          "source": "client"
+        }
+      }
+    },
+    "Pet.RecordVaccination": {
+      "label": "Записать прививку",
+      "model": "model.html#recordvaccination",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Visit.Vaccinate"
+        }
+      ],
+      "params": {
+        "vaccineCode": {
+          "type": "string",
+          "source": "none"
+        },
+        "visitId": {
+          "type": "string",
+          "source": "none"
+        },
+        "clinicId": {
+          "type": "string",
+          "source": "none"
+        }
+      }
+    },
+    "Pet.MarkDeceased": {
+      "label": "Отметить смерть",
+      "model": "model.html#markdeceased",
+      "actors": [
+        "Vet",
+        "Receptionist"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/pets/{id}/mark-deceased",
+          "operationId": "markDeceased",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Appointment.Request": {
+      "label": "Записаться",
+      "model": "model.html#request",
+      "actors": [
+        "Owner"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/appointments/request",
+          "operationId": "request",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "clinicId": {
+          "type": "ref:Clinic",
+          "source": "client"
+        },
+        "petId": {
+          "type": "ref:Pet",
+          "source": "client"
+        },
+        "ownerId": {
+          "type": "ref:Owner",
+          "source": "client"
+        },
+        "vetId": {
+          "type": "ref:Staff",
+          "source": "client"
+        },
+        "startsAt": {
+          "type": "utcDateTime",
+          "source": "client"
+        },
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Appointment.Book": {
+      "label": "Записать",
+      "model": "model.html#book",
+      "actors": [
+        "Receptionist"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/appointments/book",
+          "operationId": "book",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "clinicId": {
+          "type": "ref:Clinic",
+          "source": "client"
+        },
+        "petId": {
+          "type": "ref:Pet",
+          "source": "client"
+        },
+        "ownerId": {
+          "type": "ref:Owner",
+          "source": "client"
+        },
+        "vetId": {
+          "type": "ref:Staff",
+          "source": "client"
+        },
+        "startsAt": {
+          "type": "utcDateTime",
+          "source": "client"
+        },
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Appointment.WalkIn": {
+      "label": "Принять без записи",
+      "model": "model.html#walkin",
+      "actors": [
+        "Receptionist"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/appointments/walk-in",
+          "operationId": "walkIn",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "clinicId": {
+          "type": "ref:Clinic",
+          "source": "client"
+        },
+        "petId": {
+          "type": "ref:Pet",
+          "source": "client"
+        },
+        "ownerId": {
+          "type": "ref:Owner",
+          "source": "client"
+        },
+        "vetId": {
+          "type": "ref:Staff",
+          "source": "client"
+        },
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Appointment.Confirm": {
+      "label": "Подтвердить",
+      "model": "model.html#confirm",
+      "actors": [
+        "Receptionist",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/appointments/{id}/confirm",
+          "operationId": "confirm",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Appointment.Cancel": {
+      "label": "Отменить",
+      "model": "model.html#cancel",
+      "actors": [
+        "Owner",
+        "Receptionist",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/appointments/{id}/cancel",
+          "operationId": "cancel",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Appointment.CheckIn": {
+      "label": "Отметить приход",
+      "model": "model.html#checkin",
+      "actors": [
+        "Receptionist",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/appointments/{id}/check-in",
+          "operationId": "checkIn",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Appointment.Reschedule": {
+      "label": "Перенести",
+      "model": "model.html#reschedule",
+      "actors": [
+        "Receptionist",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/appointments/{id}/reschedule",
+          "operationId": "reschedule",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "startsAt": {
+          "type": "utcDateTime",
+          "source": "client"
+        },
+        "vetId": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Appointment.Remind": {
+      "label": "Напомнить",
+      "model": "model.html#remind",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "timer"
+        }
+      ],
+      "params": {}
+    },
+    "Appointment.MarkNoShow": {
+      "label": "Отметить неявку",
+      "model": "model.html#marknoshow",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "timer"
+        }
+      ],
+      "params": {}
+    },
+    "Appointment.ExpireRequest": {
+      "label": "Отменить неподтверждённую",
+      "model": "model.html#expirerequest",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "timer"
+        }
+      ],
+      "params": {}
+    },
+    "Appointment.StartVisit": {
+      "label": "Начать приём",
+      "model": "model.html#startvisit",
+      "actors": [
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/appointments/{id}/start-visit",
+          "operationId": "startVisit",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Appointment.CompleteVisit": {
+      "label": "Завершить: приём окончен",
+      "model": "model.html#completevisit",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Visit.Complete"
+        }
+      ],
+      "params": {}
+    },
+    "Appointment.CancelForDeceased": {
+      "label": "Отменить: питомец умер",
+      "model": "model.html#cancelfordeceased",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Pet.MarkDeceased"
+        }
+      ],
+      "params": {}
+    },
+    "Clinic.OpenClinic": {
+      "label": "Открыть филиал",
+      "model": "model.html#openclinic",
+      "actors": [
+        "Admin"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics",
+          "operationId": "openClinic",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "address": {
+          "type": "string",
+          "source": "client"
+        },
+        "phone": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Clinic.UpdateInfo": {
+      "label": "Изменить сведения",
+      "model": "model.html#updateinfo",
+      "actors": [
+        "Admin",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics/{id}/update-info",
+          "operationId": "updateInfo",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "address": {
+          "type": "string",
+          "source": "client"
+        },
+        "phone": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Clinic.AssignStaff": {
+      "label": "Включить в персонал",
+      "model": "model.html#assignstaff",
+      "actors": [
+        "Admin",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics/{id}/assign-staff",
+          "operationId": "assignStaff",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "staffId": {
+          "type": "ref:Staff",
+          "source": "client"
+        }
+      }
+    },
+    "Clinic.UnassignStaff": {
+      "label": "Исключить из персонала",
+      "model": "model.html#unassignstaff",
+      "actors": [
+        "Admin",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics/{id}/unassign-staff",
+          "operationId": "unassignStaff",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "staffId": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Clinic.Suspend": {
+      "label": "Временно закрыть",
+      "model": "model.html#suspend",
+      "actors": [
+        "Admin",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics/{id}/suspend",
+          "operationId": "suspend",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Clinic.Resume": {
+      "label": "Открыть снова",
+      "model": "model.html#resume",
+      "actors": [
+        "Admin",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics/{id}/resume",
+          "operationId": "resume",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "LabOrder.AcceptLabOrder": {
+      "label": "Заявка принята",
+      "model": "model.html#acceptlaborder",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [],
+      "params": {
+        "labNumber": {
+          "type": "string",
+          "source": "none"
+        }
+      }
+    },
+    "LabOrder.RejectLabOrder": {
+      "label": "Лаборатория отказала",
+      "model": "model.html#rejectlaborder",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "none"
+        }
+      }
+    },
+    "LabOrder.MarkLabOrderUnclear": {
+      "label": "Исход неизвестен",
+      "model": "model.html#marklaborderunclear",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "none"
+        }
+      }
+    },
+    "LabOrder.ResendLabOrder": {
+      "label": "Отправить снова",
+      "model": "model.html#resendlaborder",
+      "actors": [
+        "Vet",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/lab-orders/{id}/resend",
+          "operationId": "resendLabOrder",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "LabOrder.CancelLabOrder": {
+      "label": "Отменить направление",
+      "model": "model.html#cancellaborder",
+      "actors": [
+        "Vet",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/lab-orders/{id}/cancel",
+          "operationId": "cancelLabOrder",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "LabOrder.ReceiveLabResult": {
+      "label": "Пришёл результат",
+      "model": "model.html#receivelabresult",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "event",
+          "name": "lab-results",
+          "topic": "lab.results"
+        }
+      ],
+      "params": {
+        "resultId": {
+          "type": "string",
+          "source": "message"
+        }
+      }
+    },
+    "LabOrder.SaveLabResult": {
+      "label": "Сохранить результат",
+      "model": "model.html#savelabresult",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [],
+      "params": {
+        "fileId": {
+          "type": "string",
+          "source": "none"
+        },
+        "fileName": {
+          "type": "string",
+          "source": "none"
+        },
+        "contentType": {
+          "type": "string",
+          "source": "none"
+        },
+        "size": {
+          "type": "int",
+          "source": "none"
+        }
+      }
+    },
+    "LabOrder.ReviewLabResult": {
+      "label": "Отметить просмотр",
+      "model": "model.html#reviewlabresult",
+      "actors": [
+        "Vet"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/lab-orders/{id}/review-lab-result",
+          "operationId": "reviewLabResult",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "DictSpecies.UpdateDictSpecies": {
+      "label": "Исправить значение",
+      "model": "model.html#updatedictspecies",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/dict-specieses/{id}/update",
+          "operationId": "updateDictSpecies",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "vaccinationIntervalDays": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "DictSpecies.SetDictSpeciesActive": {
+      "label": "Действует / не действует",
+      "model": "model.html#setdictspeciesactive",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/dict-specieses/{id}/set-dict-species-active",
+          "operationId": "setDictSpeciesActive",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "active": {
+          "type": "boolean",
+          "source": "client"
+        }
+      }
+    }
+  },
+  "routes": []
+}

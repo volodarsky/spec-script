@@ -22,6 +22,111 @@ var openapi []byte
 // BasePath — префикс маршрутов API (profile.yaml: api.basePath); пусто — от корня.
 const BasePath = ""
 
+// Operation — команда модели под полным именем: ключ каталога zz_operations.json.
+type Operation string
+
+const (
+	OpCreateCaseType        Operation = "CaseType.CreateCaseType"
+	OpUpdateCaseType        Operation = "CaseType.UpdateCaseType"
+	OpSetCaseTypeActive     Operation = "CaseType.SetCaseTypeActive"
+	OpCreateUnit            Operation = "Unit.CreateUnit"
+	OpCreateStaff           Operation = "Staff.CreateStaff"
+	OpCreateBoard           Operation = "Board.CreateBoard"
+	OpAddExpert             Operation = "Board.AddExpert"
+	OpFinishReview          Operation = "Review.FinishReview"
+	OpRescore               Operation = "Review.Rescore"
+	OpAnnotate              Operation = "Task.Annotate"
+	OpFinish                Operation = "Task.Finish"
+	OpCancel                Operation = "Task.Cancel"
+	OpOpen                  Operation = "Case.Open"
+	OpAddTask               Operation = "Case.AddTask"
+	OpAddTaskTaken          Operation = "Case.AddTaskTaken"
+	OpRemark                Operation = "Case.Remark"
+	OpClose                 Operation = "Case.Close"
+	OpPlan                  Operation = "Case.Plan"
+	OpFork                  Operation = "Case.Fork"
+	OpStartReview           Operation = "Case.StartReview"
+	OpRequestExtension      Operation = "Case.RequestExtension"
+	OpSetKind               Operation = "Case.SetKind"
+	OpSetChannels           Operation = "Case.SetChannels"
+	OpEscalate              Operation = "Case.Escalate"
+	OpSplit                 Operation = "Case.Split"
+	OpArchive               Operation = "Case.Archive"
+	OpSetDeadline           Operation = "Case.SetDeadline"
+	OpUpdateExtra           Operation = "Case.UpdateExtra"
+	OpRetitle               Operation = "Case.Retitle"
+	OpTakeCase              Operation = "Case.TakeCase"
+	OpOpenWithTasks         Operation = "Case.OpenWithTasks"
+	OpPlanTasks             Operation = "Case.PlanTasks"
+	OpRepeatTasks           Operation = "Case.RepeatTasks"
+	OpReleaseCase           Operation = "Case.ReleaseCase"
+	OpAttachUnit            Operation = "Case.AttachUnit"
+	OpGiveCase              Operation = "Case.GiveCase"
+	OpPublishYear           Operation = "WorkCalendar.PublishYear"
+	OpCreateRegion          Operation = "Region.CreateRegion"
+	OpOpenPeriod            Operation = "Period.OpenPeriod"
+	OpRenamePeriod          Operation = "Period.RenamePeriod"
+	OpCreateLabel           Operation = "Label.CreateLabel"
+	OpRecolor               Operation = "Label.Recolor"
+	OpLoad                  Operation = "Pool.Load"
+	OpTake                  Operation = "Pool.Take"
+	OpMark                  Operation = "Pool.Mark"
+	OpCreateDeal            Operation = "Deal.CreateDeal"
+	OpTouch                 Operation = "Deal.Touch"
+	OpOpenTicket            Operation = "Ticket.OpenTicket"
+	OpAllocate              Operation = "Ticket.Allocate"
+	OpRemind                Operation = "Ticket.Remind"
+	OpRemindLater           Operation = "Ticket.RemindLater"
+	OpShiftDeadline         Operation = "Ticket.ShiftDeadline"
+	OpCloseTicket           Operation = "Ticket.CloseTicket"
+	OpCreateLot             Operation = "Lot.CreateLot"
+	OpSetMoisture           Operation = "Lot.SetMoisture"
+	OpShip                  Operation = "Lot.Ship"
+	OpInstallMeter          Operation = "Meter.InstallMeter"
+	OpRead                  Operation = "Meter.Read"
+	OpReport                Operation = "Meter.Report"
+	OpImportMeter           Operation = "Meter.ImportMeter"
+	OpSeal                  Operation = "Meter.Seal"
+	OpOpenPayment           Operation = "Payment.OpenPayment"
+	OpTry                   Operation = "Payment.Try"
+	OpReject                Operation = "Payment.Reject"
+	OpSettle                Operation = "Payment.Settle"
+	OpAddPaper              Operation = "Paper.AddPaper"
+	OpReplaceOriginal       Operation = "Paper.ReplaceOriginal"
+	OpSetPreview            Operation = "Paper.SetPreview"
+	OpAddCopy               Operation = "Paper.AddCopy"
+	OpSignPaper             Operation = "Paper.SignPaper"
+	OpUpdateDictCaseKind    Operation = "DictCaseKind.UpdateDictCaseKind"
+	OpSetDictCaseKindActive Operation = "DictCaseKind.SetDictCaseKindActive"
+	OpUpdateDictChannel     Operation = "DictChannel.UpdateDictChannel"
+	OpSetDictChannelActive  Operation = "DictChannel.SetDictChannelActive"
+)
+
+// ProjectRoute — маршрут, который регистрирует проект: @httpImpl или api.routes профиля (тогда Declared). Path — полный, с BasePath.
+type ProjectRoute struct {
+	Method, Path string
+	Operations   []Operation
+	Declared     bool
+}
+
+// ProjectRoutes — все такие маршруты.
+var ProjectRoutes = []ProjectRoute{
+	{Method: "POST", Path: "/labels/{id}/recolor", Operations: []Operation{OpRecolor}},
+	{Method: "PUT", Path: "/labels/{id}/color", Operations: []Operation{OpRecolor}, Declared: true},
+	{Method: "GET", Path: "/healthz", Declared: true},
+}
+
+// MissingRoutes — какие из ProjectRoutes в mux не зарегистрированы. go/app спрашивает об этом при старте.
+func MissingRoutes(mux *http.ServeMux) []ProjectRoute {
+	var out []ProjectRoute
+	for _, r := range ProjectRoutes {
+		if !specrt.Registered(mux, r.Method, r.Path) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 // External — участники, которые могут прийти по HTTP (System — только изнутри).
 var External = []domain.Role{domain.RoleClerk}
 

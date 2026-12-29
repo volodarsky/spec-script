@@ -8,6 +8,7 @@
 //                         на команды (после команды — запросы API заново)
 // Маршруты impl/ (@httpImpl) — без функции (тело и ответ задаёт обработчик), с моделью тела @httpImpl(Тело) — с функцией.
 
+import type { Catalog } from './operations.ts';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { loadIR } from './lib.ts';
 import { loadProfile, goPath } from './rel.ts';
@@ -332,12 +333,22 @@ const enc = encodeURIComponent
   return out;
 }
 
+/** Каталог операций для клиента: имена команд и их HTTP-маршруты вместе с маршрутами проекта. */
+export function tsOperations(c: Catalog): string {
+  const entries = Object.entries(c.operations), http = (o: Catalog['operations'][string]) => o.inputs.flatMap(i => (i.kind === 'http' ? [{ method: i.method, path: i.path, by: i.by }] : []));
+  return HEADER.replace('zz_openapi.json', 'zz_operations.json') + `/** Команда модели под полным именем — ключ каталога операций. */\nexport type OperationId =${entries.map(([k]) => `\n  | ${JSON.stringify(k)}`).join('') || ' never'}\n\n` +
+    `export type OperationRoute = { method: string; path: string; by: 'generated' | 'impl' | 'manual' }\n\n` +
+    `/** Маршруты команд (полный путь, с basePath) и роли; команда без HTTP — с пустым списком routes. */\nexport const operations: Readonly<Record<OperationId, { actors: readonly string[]; routes: readonly OperationRoute[] }>> = {\n` +
+    entries.map(([k, o]) => `  ${JSON.stringify(k)}: { actors: ${JSON.stringify(o.actors)}, routes: ${JSON.stringify(http(o))} },\n`).join('') + `}\n`;
+}
+
 if (import.meta.main) {
   const dir = cfg?.dir;
   if (!dir) process.exit(0);
   const oaPath = goPath('api/zz_openapi.json');
   if (!existsSync(oaPath)) { console.log(`✖ api.ts: нет ${oaPath} — нужен api.kind: http`); process.exit(1); }
   const files = tsClient(JSON.parse(readFileSync(oaPath, 'utf8')), loadIR('out/model.ir.json'), !!cfg.reactQuery);
+  files[`zz_operations${TS}`] = tsOperations(JSON.parse(readFileSync(goPath('api/zz_operations.json'), 'utf8')));
   mkdirSync(dir, { recursive: true });
   for (const f of readdirSync(dir)) if (/^zz_.*\.ts$/.test(f) && !files[f]) rmSync(`${dir}/${f}`);
   for (const [f, text] of Object.entries(files)) writeFileSync(`${dir}/${f}`, text);

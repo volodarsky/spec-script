@@ -10,10 +10,15 @@ import { withInputs } from './cel-go.ts';
 import { resolvedExpressions, type ResolvedExpr } from './expr-scope.ts';
 import { decide, type IR } from './lib.ts';
 import { openViewRoles } from './role-conditions.ts';
+import { FILE_PARAMS } from './files.ts';
+import { SYSTEM } from './http.ts';
 import { canonicalExpr } from './plan-diff.ts';
 
-export type Finding = { code: 'lint.label' | 'lint.repeated-condition' | 'lint.redundant-forbidden' | 'lint.redundant-guard' | 'lint.unshown-refusal' | 'lint.open-view';
+export type Finding = { code: 'lint.label' | 'lint.repeated-condition' | 'lint.redundant-forbidden' | 'lint.redundant-guard' | 'lint.unshown-refusal' | 'lint.open-view' | 'lint.server-param';
   id: string; message: string; location?: { file: string; line: number; column: number }; command?: string };   // id — «вид:адрес», ключ исключения
+
+// имена, по которым lint спрашивает, кто ставит значение
+const SERVER_NAMES = /^(checksum|sha256|contentHash|contentType|mimeType|fileSize|storageKey|objectKey|ipAddress|userAgent|(created|changed|updated|approved|signed)(By|At)|actorId)$/;
 
 function normal(e: string) { try { return canonicalExpr(e); } catch { return e.trim(); } }
 
@@ -87,6 +92,11 @@ export function lintFindings({ ir, targets }: CompiledModel, conditions?: Condit
       warn('lint.redundant-guard', addresses.get(site) ?? site, `${key}: проверка «${written}» (${g.error}) не может отказать: её условие уже гарантируют проверки до неё. Уберите её или поставьте раньше.`,
         op.decorators.find(x => ['guard', 'guardFirst'].includes(x.decorator.name) && x.args[0]?.jsValue === written)?.node ?? op, command);
     }
+    // имя похоже на служебное значение, а присылает его клиент: только подсказка — решает @serverSet
+    for (const [p, f] of op.kind === 'Operation' && command && cmd && !cmd.internal && !cmd.timer && !cmd.httpImpl && cmd.actors.some(x => x !== SYSTEM) ? Object.entries<any>(cmd.params) : [])
+      if (!f.server && !(cmd!.file && (FILE_PARAMS as readonly string[]).includes(p)) && SERVER_NAMES.test(p))
+        warn('lint.server-param', `${key}.${p}`, `${key}.${p}: имя похоже на значение, которое ставит сервер, а сейчас его присылает клиент. Если ставит сервер — @serverSet и свой вход команды; если клиент — запишите причину в lint.yaml`,
+          op.parameters.properties.get(p) ?? op, command);
     // по id запись видна не всем, а список показывает её любому с той же ролью
     const open = command ? [] : openViewRoles((agg as any).read, (agg as any).views[name]);
     if (open.length) warn('lint.open-view', key, `${key}: ${open.join(', ')} видит записи, которые чтение по id (@readGuard) этой роли закрывает: в отборе нет условия на участника. Добавьте его в @filter или @guard; если так задумано — запишите причину в lint.yaml.`, op.decorators.find(x => x.decorator.name === 'filter')?.node ?? op);

@@ -8,7 +8,7 @@
     "api/zz_clinic.go": "e38e634a907ee1e46b4bfe476920fea0609d455c037b756743c72ad51cdc1317",
     "api/zz_dictionaries.go": "bd74f99148e594dee88c9c4eea3a740ad26ca2d9f9c1a1789cf04239f474fe5b",
     "api/zz_dto.go": "b3ec92ecafc2bd095b297e96153789b846d62f5b0b988aa44f6d5e36c9423b44",
-    "api/zz_http.go": "480c66baf6ca0163559fc94aba59613b30f84ad4181349e6dced810fb2b1b3be",
+    "api/zz_http.go": "c4c03056553183eca001f3736bb43744e868b034227d7772cae595949ddc6681",
     "api/zz_invoice.go": "1b547e27e0f55d4e7a5d0419b238077cc2b46e832f5449adc30a45357e2d36f4",
     "api/zz_labOrder.go": "f307a4a5520ae2c452c79717e7b32986111f6d78a3cf304550f28b3cbcd65de5",
     "api/zz_owner.go": "7ae0f426d8a87b63d8b3866c48a74f24a903eb4c8ad866cb09bcb48642a0175b",

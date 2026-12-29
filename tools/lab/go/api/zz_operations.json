@@ -1,0 +1,1983 @@
+{
+  "version": 1,
+  "service": "lab",
+  "basePath": "",
+  "operations": {
+    "CaseType.CreateCaseType": {
+      "label": "Добавить значение",
+      "model": "model.html#createcasetype",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/case-types",
+          "operationId": "createCaseType",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "region": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "CaseType.UpdateCaseType": {
+      "label": "Исправить значение",
+      "model": "model.html#updatecasetype",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/case-types/{id}/update",
+          "operationId": "updateCaseType",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "region": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "CaseType.SetCaseTypeActive": {
+      "label": "Действует / не действует",
+      "model": "model.html#setcasetypeactive",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/case-types/{id}/set-case-type-active",
+          "operationId": "setCaseTypeActive",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "active": {
+          "type": "boolean",
+          "source": "client"
+        }
+      }
+    },
+    "Unit.CreateUnit": {
+      "model": "model.html#createunit",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/units",
+          "operationId": "createUnit",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "caseId": {
+          "type": "ref:Case",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Staff.CreateStaff": {
+      "model": "model.html#createstaff",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/staffs",
+          "operationId": "createStaff",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "name": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Board.CreateBoard": {
+      "model": "model.html#createboard",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/boards",
+          "operationId": "createBoard",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Board.AddExpert": {
+      "model": "model.html#addexpert",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/boards/{id}/add-expert",
+          "operationId": "addExpert",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "staffId": {
+          "type": "ref:Staff",
+          "source": "client"
+        }
+      }
+    },
+    "Review.FinishReview": {
+      "model": "model.html#finishreview",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/reviews/{id}/finish",
+          "operationId": "finishReview",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "note": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Review.Rescore": {
+      "model": "model.html#rescore",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/reviews/{id}/rescore",
+          "operationId": "rescore",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "score": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Task.Annotate": {
+      "model": "model.html#annotate",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Case.Retitle"
+        }
+      ],
+      "params": {
+        "note": {
+          "type": "string",
+          "source": "none"
+        }
+      }
+    },
+    "Task.Finish": {
+      "model": "model.html#finish",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/tasks/{id}/finish",
+          "operationId": "finish",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Task.Cancel": {
+      "model": "model.html#cancel",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Case.Close"
+        }
+      ],
+      "params": {}
+    },
+    "Case.Open": {
+      "model": "model.html#open",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases",
+          "operationId": "open",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "unitId": {
+          "type": "ref:Unit",
+          "optional": true,
+          "source": "client"
+        },
+        "unitIds": {
+          "type": "string[]",
+          "source": "client"
+        },
+        "tags": {
+          "type": "string[]",
+          "source": "client"
+        },
+        "previousId": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "caseTypeCode": {
+          "type": "ref:CaseType",
+          "optional": true,
+          "source": "client"
+        },
+        "kind": {
+          "type": "CaseKind",
+          "source": "client"
+        },
+        "inChannel": {
+          "type": "InChannel",
+          "source": "client"
+        },
+        "outChannel": {
+          "type": "OutChannel",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Case.AddTask": {
+      "model": "model.html#addtask",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/add-task",
+          "operationId": "addTask",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "note": {
+          "type": "string",
+          "source": "client"
+        },
+        "dueOn": {
+          "type": "plainDate",
+          "source": "client"
+        }
+      }
+    },
+    "Case.AddTaskTaken": {
+      "model": "model.html#addtasktaken",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/add-task-taken",
+          "operationId": "addTaskTaken",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "note": {
+          "type": "string",
+          "source": "client"
+        },
+        "dueOn": {
+          "type": "plainDate",
+          "source": "client"
+        }
+      }
+    },
+    "Case.Remark": {
+      "model": "model.html#remark",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/remark",
+          "operationId": "remark",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "urgent": {
+          "type": "boolean",
+          "source": "client"
+        },
+        "remark": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Case.Close": {
+      "model": "model.html#close",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/close",
+          "operationId": "close",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Case.Plan": {
+      "model": "model.html#plan",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/plan",
+          "operationId": "plan",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Case.Fork": {
+      "model": "model.html#fork",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/fork",
+          "operationId": "fork",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Case.StartReview": {
+      "model": "model.html#startreview",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/start-review",
+          "operationId": "startReview",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "score": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Case.RequestExtension": {
+      "model": "model.html#requestextension",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/request-extension",
+          "operationId": "requestExtension",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Case.SetKind": {
+      "model": "model.html#setkind",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/set-kind",
+          "operationId": "setKind",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "kind": {
+          "type": "CaseKind",
+          "source": "client"
+        }
+      }
+    },
+    "Case.SetChannels": {
+      "model": "model.html#setchannels",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/set-channels",
+          "operationId": "setChannels",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "outChannels": {
+          "type": "OutChannel[]",
+          "source": "client"
+        }
+      }
+    },
+    "Case.Escalate": {
+      "model": "model.html#escalate",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/escalate",
+          "operationId": "escalate",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Case.Split": {
+      "model": "model.html#split",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/split",
+          "operationId": "split",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Case.Archive": {
+      "model": "model.html#archive",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/archive",
+          "operationId": "archive",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Case.SetDeadline": {
+      "model": "model.html#setdeadline",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/set-deadline",
+          "operationId": "setDeadline",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "days": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Case.UpdateExtra": {
+      "model": "model.html#updateextra",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/update-extra",
+          "operationId": "updateExtra",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "extra": {
+          "type": "json",
+          "source": "client"
+        }
+      }
+    },
+    "Case.Retitle": {
+      "model": "model.html#retitle",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/retitle",
+          "operationId": "retitle",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Case.TakeCase": {
+      "model": "model.html#takecase",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/take",
+          "operationId": "takeCase",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Case.OpenWithTasks": {
+      "model": "model.html#openwithtasks",
+      "actors": [
+        "System"
+      ],
+      "creates": true,
+      "public": false,
+      "inputs": [],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "none"
+        },
+        "tasks": {
+          "type": "PlannedTask[]",
+          "source": "none"
+        }
+      }
+    },
+    "Case.PlanTasks": {
+      "model": "model.html#plantasks",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/plan-tasks",
+          "operationId": "planTasks",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "tasks": {
+          "type": "PlannedTask[]",
+          "source": "client"
+        }
+      }
+    },
+    "Case.RepeatTasks": {
+      "model": "model.html#repeattasks",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/repeat-tasks",
+          "operationId": "repeatTasks",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "dueOn": {
+          "type": "utcDateTime",
+          "source": "client"
+        }
+      }
+    },
+    "Case.ReleaseCase": {
+      "model": "model.html#releasecase",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/release",
+          "operationId": "releaseCase",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Case.AttachUnit": {
+      "model": "model.html#attachunit",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Unit.CreateUnit"
+        }
+      ],
+      "params": {
+        "newUnitId": {
+          "type": "ref:Unit",
+          "source": "none"
+        }
+      }
+    },
+    "Case.GiveCase": {
+      "model": "model.html#givecase",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/cases/{id}/give",
+          "operationId": "giveCase",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "ownerId": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "WorkCalendar.PublishYear": {
+      "model": "model.html#publishyear",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/work-calendars",
+          "operationId": "publishYear",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "year": {
+          "type": "string",
+          "source": "client"
+        },
+        "holidays": {
+          "type": "plainDate[]",
+          "source": "client"
+        },
+        "workdays": {
+          "type": "plainDate[]",
+          "source": "client"
+        },
+        "shortHours": {
+          "type": "int[]",
+          "source": "client"
+        }
+      }
+    },
+    "Region.CreateRegion": {
+      "model": "model.html#createregion",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/regions",
+          "operationId": "createRegion",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "name": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Period.OpenPeriod": {
+      "model": "model.html#openperiod",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/periods",
+          "operationId": "openPeriod",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "year": {
+          "type": "int",
+          "source": "client"
+        },
+        "note": {
+          "type": "string",
+          "source": "client"
+        },
+        "regionId": {
+          "type": "ref:Region",
+          "optional": true,
+          "source": "client"
+        },
+        "previousId": {
+          "type": "ref:Period",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Period.RenamePeriod": {
+      "model": "model.html#renameperiod",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/periods/{id}/rename",
+          "operationId": "renamePeriod",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "note": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Label.CreateLabel": {
+      "model": "model.html#createlabel",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/labels",
+          "operationId": "createLabel",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "color": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Label.Recolor": {
+      "model": "model.html#recolor",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "impl",
+          "method": "POST",
+          "path": "/labels/{id}/recolor",
+          "operationId": "recolor"
+        },
+        {
+          "kind": "http",
+          "by": "manual",
+          "method": "PUT",
+          "path": "/labels/{id}/color"
+        }
+      ],
+      "params": {
+        "color": {
+          "type": "string",
+          "source": "project"
+        }
+      }
+    },
+    "Pool.Load": {
+      "model": "model.html#load",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/pools/{id}/load",
+          "operationId": "load",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "wagons": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Pool.Take": {
+      "model": "model.html#take",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Deal.CreateDeal"
+        }
+      ],
+      "params": {
+        "n": {
+          "type": "int",
+          "source": "none"
+        }
+      }
+    },
+    "Pool.Mark": {
+      "model": "model.html#mark",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Deal.CreateDeal"
+        },
+        {
+          "kind": "call",
+          "from": "Deal.Touch"
+        }
+      ],
+      "params": {
+        "note": {
+          "type": "string",
+          "optional": true,
+          "source": "none"
+        },
+        "dealId": {
+          "type": "string",
+          "optional": true,
+          "source": "none"
+        }
+      }
+    },
+    "Deal.CreateDeal": {
+      "model": "model.html#createdeal",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/deals",
+          "operationId": "createDeal",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "aId": {
+          "type": "ref:Pool",
+          "source": "client"
+        },
+        "bId": {
+          "type": "ref:Pool",
+          "source": "client"
+        },
+        "tag": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Deal.Touch": {
+      "model": "model.html#touch",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/deals/{id}/touch",
+          "operationId": "touch",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Ticket.OpenTicket": {
+      "model": "model.html#openticket",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/tickets",
+          "operationId": "openTicket",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "hours": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Ticket.Allocate": {
+      "model": "model.html#allocate",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/tickets/{id}/allocate",
+          "operationId": "allocate",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Ticket.Remind": {
+      "model": "model.html#remind",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [],
+      "params": {}
+    },
+    "Ticket.RemindLater": {
+      "model": "model.html#remindlater",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/tickets/{id}/remind-later",
+          "operationId": "remindLater",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "minutes": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Ticket.ShiftDeadline": {
+      "model": "model.html#shiftdeadline",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/tickets/{id}/shift-deadline",
+          "operationId": "shiftDeadline",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "hours": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Ticket.CloseTicket": {
+      "model": "model.html#closeticket",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/tickets/{id}/close",
+          "operationId": "closeTicket",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Lot.CreateLot": {
+      "model": "model.html#createlot",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/lots",
+          "operationId": "createLot",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "wagons": {
+          "type": "int",
+          "source": "client"
+        },
+        "norm": {
+          "type": "int",
+          "source": "client"
+        },
+        "price": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Lot.SetMoisture": {
+      "model": "model.html#setmoisture",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/lots/{id}/set-moisture",
+          "operationId": "setMoisture",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "moisture": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Lot.Ship": {
+      "model": "model.html#ship",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/lots/{id}/ship",
+          "operationId": "ship",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "minTons": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Meter.InstallMeter": {
+      "model": "model.html#installmeter",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/meters",
+          "operationId": "installMeter",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "serial": {
+          "type": "int",
+          "source": "client"
+        },
+        "reading": {
+          "type": "int",
+          "source": "client"
+        },
+        "tariff": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Meter.Read": {
+      "model": "model.html#read",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/meters/{id}/read",
+          "operationId": "read",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "delta": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Meter.Report": {
+      "model": "model.html#report",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "event",
+          "name": "meter-readings",
+          "topic": "gateway.readings"
+        }
+      ],
+      "params": {
+        "reading": {
+          "type": "int",
+          "source": "message"
+        },
+        "marks": {
+          "type": "int[]",
+          "source": "message"
+        },
+        "day": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "message"
+        }
+      }
+    },
+    "Meter.ImportMeter": {
+      "model": "model.html#importmeter",
+      "actors": [
+        "System"
+      ],
+      "creates": true,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "event",
+          "name": "meter-imports",
+          "topic": "registry.meter"
+        }
+      ],
+      "params": {
+        "serial": {
+          "type": "int",
+          "source": "message"
+        },
+        "kind": {
+          "type": "MeterKind",
+          "source": "message"
+        },
+        "takenAt": {
+          "type": "utcDateTime",
+          "source": "server"
+        }
+      }
+    },
+    "Meter.Seal": {
+      "model": "model.html#seal",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/meters/{id}/seal",
+          "operationId": "seal",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Payment.OpenPayment": {
+      "model": "model.html#openpayment",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/payments",
+          "operationId": "openPayment",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Payment.Try": {
+      "model": "model.html#try",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/payments/{id}/try",
+          "operationId": "try",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "attemptId": {
+          "type": "string",
+          "source": "client"
+        },
+        "amount": {
+          "type": "int",
+          "source": "client"
+        },
+        "method": {
+          "type": "PayMethod",
+          "source": "client"
+        },
+        "rate": {
+          "type": "int",
+          "source": "client"
+        },
+        "retries": {
+          "type": "int",
+          "source": "client"
+        },
+        "note": {
+          "type": "string",
+          "source": "client"
+        },
+        "code": {
+          "type": "int",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Payment.Reject": {
+      "model": "model.html#reject",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/payments/{id}/reject",
+          "operationId": "reject",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "attemptId": {
+          "type": "string",
+          "source": "client"
+        },
+        "rate": {
+          "type": "int",
+          "source": "client"
+        },
+        "code": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Payment.Settle": {
+      "model": "model.html#settle",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/payments/{id}/settle",
+          "operationId": "settle",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Paper.AddPaper": {
+      "model": "model.html#addpaper",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/papers",
+          "operationId": "addPaper",
+          "body": "form"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "fileId": {
+          "type": "string",
+          "source": "file"
+        },
+        "fileName": {
+          "type": "string",
+          "source": "file"
+        },
+        "contentType": {
+          "type": "string",
+          "source": "file"
+        },
+        "size": {
+          "type": "int",
+          "source": "file"
+        }
+      }
+    },
+    "Paper.ReplaceOriginal": {
+      "model": "model.html#replaceoriginal",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/papers/{id}/replace-original",
+          "operationId": "replaceOriginal",
+          "body": "form"
+        }
+      ],
+      "params": {
+        "fileId": {
+          "type": "string",
+          "source": "file"
+        },
+        "fileName": {
+          "type": "string",
+          "source": "file"
+        },
+        "contentType": {
+          "type": "string",
+          "source": "file"
+        },
+        "size": {
+          "type": "int",
+          "source": "file"
+        }
+      }
+    },
+    "Paper.SetPreview": {
+      "model": "model.html#setpreview",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/papers/{id}/set-preview",
+          "operationId": "setPreview",
+          "body": "form"
+        }
+      ],
+      "params": {
+        "fileId": {
+          "type": "string",
+          "source": "file"
+        },
+        "fileName": {
+          "type": "string",
+          "source": "file"
+        },
+        "contentType": {
+          "type": "string",
+          "source": "file"
+        },
+        "size": {
+          "type": "int",
+          "source": "file"
+        }
+      }
+    },
+    "Paper.AddCopy": {
+      "model": "model.html#addcopy",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [],
+      "params": {
+        "fileId": {
+          "type": "string",
+          "source": "none"
+        },
+        "fileName": {
+          "type": "string",
+          "source": "none"
+        },
+        "contentType": {
+          "type": "string",
+          "source": "none"
+        },
+        "size": {
+          "type": "int",
+          "source": "none"
+        }
+      }
+    },
+    "Paper.SignPaper": {
+      "model": "model.html#signpaper",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/papers/{id}/sign",
+          "operationId": "signPaper",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "DictCaseKind.UpdateDictCaseKind": {
+      "label": "Исправить значение",
+      "model": "model.html#updatedictcasekind",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/dict-case-kinds/{id}/update",
+          "operationId": "updateDictCaseKind",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "level": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "DictCaseKind.SetDictCaseKindActive": {
+      "label": "Действует / не действует",
+      "model": "model.html#setdictcasekindactive",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/dict-case-kinds/{id}/set-dict-case-kind-active",
+          "operationId": "setDictCaseKindActive",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "active": {
+          "type": "boolean",
+          "source": "client"
+        }
+      }
+    },
+    "DictChannel.UpdateDictChannel": {
+      "label": "Исправить значение",
+      "model": "model.html#updatedictchannel",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/dict-channels/{id}/update",
+          "operationId": "updateDictChannel",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "sortOrder": {
+          "type": "int",
+          "source": "client"
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "source": "client"
+        },
+        "validFrom": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        },
+        "validTo": {
+          "type": "plainDate",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "DictChannel.SetDictChannelActive": {
+      "label": "Используется / не используется",
+      "model": "model.html#setdictchannelactive",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/dict-channels/{id}/set-dict-channel-active",
+          "operationId": "setDictChannelActive",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "active": {
+          "type": "boolean",
+          "source": "client"
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/healthz",
+      "note": "проверка готовности"
+    }
+  ]
+}

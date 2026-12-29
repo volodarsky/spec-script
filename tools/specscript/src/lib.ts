@@ -27,6 +27,7 @@ export type Dict = Record<string, any>;
 export type Field = {
   type: string; values?: string[]; default?: unknown; optional?: boolean;
   enum?: string; model?: string; of?: Field; bits?: 16 | 32; big?: true; scale?: number; unit?: string; normalize?: string[];
+  server?: true;   // параметр команды, который ставит сервер (@serverSet)
   file?: true;   // номер файла (File.fileId): по нему сервис выдаёт и убирает файл записи
 };
 

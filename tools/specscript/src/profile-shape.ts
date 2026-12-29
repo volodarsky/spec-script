@@ -17,7 +17,7 @@ const PROFILE: Shape = obj({
     tables: map(obj({ columns: map(text), indexes: list(list(text)), arrays: list(text), hostedIn: obj({}), extra: obj({ fields: either(list(text), map(text)) }),
       members: obj({ roles: obj({}), fields: map(text) }), part: map(obj({ fields: map(text) })) })) }),
   events: obj({ topics: map(either(text, map(either(text, obj({ topic: text, key: text, headers: list(text), format: text }))))) }),
-  api: obj({ session: obj({}), ts: obj({}), auth: map(obj({})) }),
+  api: obj({ session: obj({}), routes: obj({}), ts: obj({}), auth: map(obj({})) }),
   resources: map(obj({})),
 });
 

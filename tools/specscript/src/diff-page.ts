@@ -8,7 +8,7 @@ import type { CommandWords, WordsChange } from './diff-words.ts';
 import type { Limits } from './diff-limits.ts';
 import type { Example } from './review-model.ts';
 import { meaningRows, type Meaning } from './diff-meaning.ts';
-import { artifactLines, renameText, sqlText, SQL_LIMIT, KIND, celOf, excludedText, reachText, wayText, type Way, type Contract, type FieldChange, type Kind, type Structure } from './diff-structure.ts';
+import { artifactLines, operationsText, renameText, sqlText, SQL_LIMIT, KIND, celOf, excludedText, reachText, wayText, type Way, type Contract, type FieldChange, type Kind, type Structure } from './diff-structure.ts';
 import type { Witness } from './reading/transitions.ts';
 
 export type Version = { label: string; rev: string; commit?: string; date?: string; dirty?: boolean; tree?: string };
@@ -110,6 +110,9 @@ function structureHtml(s: Structure, scLink: (id: string, step?: number) => stri
   };
   contract('http', 'HTTP API', s.http);
   contract('events', 'События', s.events);
+  const [inputs, ...changes] = operationsText(s.operations);
+  out.push(`<h2 id="inputs">${esc(inputs)}</h2>`);
+  if (changes.length) out.push(`<ul>${changes.map(x => `<li>${esc(x.trim())}</li>`).join('')}</ul>`);
   if (s.artifacts.length) {
     out.push('<h2 id="artifacts">Выпущенные файлы</h2><p class="muted">Разделы выше сравнивают две модели одним генератором. Здесь — файлы из Git и рабочей копии, каждый записан генератором своей версии.</p>');
     out.push(`<ul>${s.artifacts.map(f => { const [head, ...rest] = artifactLines(f); return `<li>${esc(head)}${rest.length ? `<ul>${rest.map(r => `<li>${esc(r.trim())}</li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ul>`);

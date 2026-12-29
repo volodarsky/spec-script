@@ -103,6 +103,7 @@ export const $decorators = {
     scale: (ctx, t, n) => ctx.program.stateMap(key('scale')).set(t, num(n)),
     unit: (ctx, t, name) => ctx.program.stateMap(key('unit')).set(t, name),
     bigint: set('bigint'),
+    serverSet: set('serverSet'),
     noDelete: set('noDelete'),
     externalRule: set('externalRule'),
     idKey: (ctx, t, kind, options) => ctx.program.stateMap(key('idKey')).set(t, { kind, ...(options ?? {}) }),

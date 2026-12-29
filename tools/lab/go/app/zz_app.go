@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -89,8 +90,10 @@ type Options struct {
 	// Root — обработчик «/»: всё, что не API и не свои маршруты (экраны SPA, статика). API — под api.BasePath.
 	Root http.Handler
 	// Wrap — обёртка корневого обработчика: заголовки безопасности, журнал запросов, CORS.
-	Wrap       func(http.Handler) http.Handler
-	Background []func(ctx context.Context, svc *domain.Service) error // свои фоновые задачи (внешние системы, specrt.Loop)
+	Wrap func(http.Handler) http.Handler
+	// ServesRoute — маршрут обслуживает свой маршрутизатор (chi, Root), а не общий mux: сверка при старте поверит этому ответу.
+	ServesRoute func(api.ProjectRoute) bool
+	Background  []func(ctx context.Context, svc *domain.Service) error // свои фоновые задачи (внешние системы, specrt.Loop)
 	// Setup — до маршрутов и фоновых задач: пул базы для своего хранения impl/ (сессии входа, хеши паролей) — в той же базе.
 	Setup func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service) error
 	// Actor — кто выполняет запрос (свой вход: api.actor: session, сессия в cookie); без него — заголовки X-Actor (только за шлюзом).
@@ -169,6 +172,9 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 	}
 	if opt.Root != nil {
 		mux.Handle("/", opt.Root)
+	}
+	if err := checkRoutes(mux, log, opt.ServesRoute); err != nil {
+		return err
 	}
 	var root http.Handler = mux
 	if opt.Wrap != nil {
@@ -310,4 +316,32 @@ func openResources(ctx context.Context, log *slog.Logger, cfg Config, own Resour
 		return Resources{}, func() {}, err
 	}
 	return r, closeAll, nil
+}
+
+// checkRoutes — маршруты проекта зарегистрированы. Объявленного в api.routes нет — сервис не стартует: без него команда недоступна,
+// а каталог операций говорит обратное. Нет обработчика @httpImpl — предупреждение.
+func checkRoutes(mux *http.ServeMux, log *slog.Logger, serves func(api.ProjectRoute) bool) error {
+	var lost []string
+	for _, r := range api.MissingRoutes(mux) {
+		if serves != nil && serves(r) {
+			continue
+		}
+		var ops []string
+		for _, o := range r.Operations {
+			ops = append(ops, string(o))
+		}
+		at := r.Method + " " + r.Path
+		if len(ops) > 0 {
+			at += " (" + strings.Join(ops, ", ") + ")"
+		}
+		if r.Declared {
+			lost = append(lost, at)
+		} else {
+			log.Warn("маршрут команды с @httpImpl не зарегистрирован: Options.Routes или Options.ActorRoutes", "route", at)
+		}
+	}
+	if len(lost) > 0 {
+		return fmt.Errorf("маршруты объявлены в api.routes профиля, а проект их не зарегистрировал: %s", strings.Join(lost, "; "))
+	}
+	return nil
 }

@@ -5,6 +5,7 @@ import { buildIR } from './ir.ts';
 import { builtinErrorLabels } from './builtin-errors.ts';
 import { unreached } from './event-process.ts';
 import { checkHandlers } from './handlers.ts';
+import { routeProblems } from './operations.ts';
 import { consumers, eventMessages } from './events-contract.ts';
 import { buildRel, goPath, loadProfile, projectOf, retiredKeys, type Profile } from './rel.ts';
 import { fileProblems } from './files.ts';
@@ -86,7 +87,7 @@ export async function compileModel(report: Report, main?: string, out?: string, 
       const params = [...[...routes.commands, ...routes.files].map(r => ({ key: `${r.agg}.${r.cmd}`, op: targets.commands.get(`${r.agg}.${r.cmd}`), params: ir.aggregates[r.agg].commands[r.cmd].params, problem: (f: any) => requestProblem(f, ir.types) })),
         ...routes.views.map(r => ({ key: `${r.agg}.${r.view}`, op: targets.views.get(`${r.agg}.${r.view}`), params: ir.aggregates[r.agg].views[r.view].params, problem: queryProblem }))];
       for (const { key, op, params: ps, problem } of params) for (const [n, f] of Object.entries<any>(ps ?? {})) {
-        const why = problem(f);
+        const why = f.server ? 'значение ставит сервер (@serverSet), а сгенерированный маршрут принимает его от клиента — нужен другой вход: @httpImpl(Тело), api.routes, events.consume или @internalCommand' : problem(f);
         if (!why) continue;
         const node = op?.kind === 'Operation' ? op.parameters.properties.get(n) ?? op : op, location = node ? position(node) : undefined, message = `${key}(${n}): ${why}`;
         report.add({ code: compilerCode('specscript/model'), source: 'model', severity: 'error', message, location },
@@ -112,6 +113,11 @@ export async function compileModel(report: Report, main?: string, out?: string, 
         report.add({ code: 'handlers.unreached', source: 'profile', severity: 'warning', message: u.message, location: { file: 'profile.yaml' } }, `⚠ ${u.message}`);
     }
     catch (e) { report.error(e, 'profile', 'handlers.invalid', 'profile.yaml'); return; }
+    try {
+      for (const p of routeProblems(ir as IR, profile, goPath('', profile)))
+        report.add({ code: p.code, source: 'profile', severity: 'warning', message: p.message, location: { file: 'profile.yaml' } }, `⚠ ${p.message}`);
+    }
+    catch (e) { report.error(e, 'profile', 'profile.invalid', 'profile.yaml'); return; }
     // Для обзора сохраняем и разрешённые, и запрещённые рёбра. При ошибке
     // никакой потребитель модели не должен получить новый снимок IR.
     if (report.summary.errors && (report.command !== 'contexts' || out)) return;

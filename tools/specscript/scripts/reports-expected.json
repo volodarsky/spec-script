@@ -52,5 +52,11 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions|complexityMax)$",
     "why": "1.101.0: в zz_notify.go у каждого события своя функция — кода чуть больше, наибольшая сложность меньше"
+  },
+  {
+    "base": "1.101.0",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.(generated\\.(lines|bytes|functions)|sdk\\.(files|lines|bytes))$",
+    "why": "1.102.0: каталог операций — имена команд в пакете api и файл zz_operations.ts в клиенте"
   }
 ]

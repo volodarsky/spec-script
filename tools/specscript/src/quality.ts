@@ -127,7 +127,7 @@ async function sdkChecks(cfg: NonNullable<Profile['api']>['ts']) {
   }
   const dir = resolve(cfg.dir);
   const paths = [dir, tools];
-  const files = ['zz_api', 'zz_labels', ...(cfg.reactQuery ? ['zz_hooks'] : [])].map(f => f + TS);
+  const files = ['zz_api', 'zz_labels', 'zz_operations', ...(cfg.reactQuery ? ['zz_hooks'] : [])].map(f => f + TS);
   const scope = files.map(f => relative('.', join(dir, f)));
   const absent = scope.filter(f => !existsSync(f));
   if (absent.length) {

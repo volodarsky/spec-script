@@ -23,6 +23,8 @@ import { creationConditions } from './reading/model-views.ts';
 import { statusGraph } from './reading/status.ts';
 import { transitionIndex, type TransitionIndex, type Witness } from './reading/transitions.ts';
 import { buildRel, type Profile } from './rel.ts';
+import { catalogDiff, catalogOf, type CatalogDiff } from './operations.ts';
+import { httpEnabled } from './http.ts';
 import type { Example, Examples } from './review-model.ts';
 
 export type Kind = 'added' | 'removed' | 'changed';
@@ -53,7 +55,7 @@ export type ContractFields = { owner: string; fields: FieldChange[]; usedBy: str
 export type Contract = { operations: OperationChange[]; fields: ContractFields[]; breaking: string[]; compatible: string[] };
 // причина вместо результата — часть не сравнивалась
 export type Part<T> = T | { skipped: string };
-export type Structure = { transitions: Transitions; schema: Part<Schema>; http: Part<Contract>; events: Part<Contract>; artifacts: Artifact[] };
+export type Structure = { operations: Part<CatalogDiff>; transitions: Transitions; schema: Part<Schema>; http: Part<Contract>; events: Part<Contract>; artifacts: Artifact[] };
 
 const message = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0];
 
@@ -377,7 +379,10 @@ export function structureDiff({ base, ir, files, examples, baseProfile, profile,
     (x, y) => tableLines(ddlDiff(x, y)).filter(l => ![...own].some(o => l.startsWith(o))));
   add(!!(a.http || b.http), 'api/zz_openapi.json', lines(http), api(planApi));
   add(!!(a.events || b.events), 'kafka/zz_asyncapi.json', lines(events), api(planEvents));
-  return { transitions, schema, http, events, artifacts };
+  let operations: Part<CatalogDiff>;
+  try { operations = httpEnabled(was) || httpEnabled(profile) ? catalogDiff(catalogOf(base, was), catalogOf(ir, profile)) : { skipped: 'в профиле нет HTTP API' }; }
+  catch (e) { operations = { skipped: `каталог не построен — ${message(e)}` }; }
+  return { operations, transitions, schema, http, events, artifacts };
 }
 
 export const renameText = (r: Rename) => `${r.from} → ${r.to} (${r.before} → ${r.after})${r.confirmed ? ' — подтверждено в next.yaml' : `: ${r.single ? 'определение то же' : 'определение то же, но есть и другие варианты'}; если это переименование, запишите в next.yaml rename: { ${r.from}: ${r.to} }, иначе данные пропадут`}`;
@@ -385,6 +390,11 @@ export const sqlText = (x: SqlChange) => `${KIND[x.kind]} ${x.file}: опера�
 export const SQL_LIMIT = 'сравнены тексты операторов; что они меняют в данных и таблицах, не анализируется';
 
 // ---------- текст ----------
+const CATALOG: [keyof CatalogDiff, string][] = [['opened', 'новый публичный вход'], ['closed', 'входа больше нет'], ['unbound', 'маршрут проекта больше не связан с командой'], ['widened', 'роли шире'], ['sources', 'источник значения']];
+export function operationsText(d: Part<CatalogDiff>): string[] {
+  if ('skipped' in d) return [`Входы команд: не сравнивались — ${d.skipped}`];
+  return [`Входы команд: изменений ${CATALOG.reduce((n, [k]) => n + d[k].length, 0)}`, ...CATALOG.flatMap(([k, title]) => d[k].map(x => `  ${title}: ${x}`))];
+}
 export const KIND: Record<Kind, string> = { added: 'добавлено', removed: 'удалено', changed: 'изменено' };
 export const wayText = (w: Way) => `${w.toLabel ?? 'статус не меняется'}${w.when ? `, если ${w.when}`.replace(', если иначе', ', иначе') : ''}`;
 // запись условия рядом со словами: у разных выражений слова бывают одинаковы («сумма > сумма» — поле и параметр).
@@ -417,6 +427,7 @@ export function structureText(s: Structure): string[] {
     for (const o of c.operations) out.push(`  ${KIND[o.kind]} ${o.route}`);
     for (const b of c.breaking) out.push(`  несовместимо: ${b}`);
   }
+  out.push(...operationsText(s.operations));
   if (s.artifacts.length) out.push('Выпущенные файлы (каждый записан генератором своей версии):');
   for (const f of s.artifacts) out.push(...artifactLines(f).map((l, i) => (i ? '    ' : '  ') + l));
   return out;

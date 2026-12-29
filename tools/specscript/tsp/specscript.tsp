@@ -561,6 +561,14 @@ extern dec unit(target: Scalar, name: valueof string);
  */
 extern dec bigint(target: ModelProperty | Scalar);
 
+/**
+ * Значение параметра команды ставит сервер, а не клиент: SaveScan(@serverSet checksum: string). Поведение команды не меняется —
+ * инструменты следят, чтобы клиент не мог его прислать: команда со сгенерированным маршрутом и модель тела @httpImpl(Тело)
+ * с таким полем — ошибка. Команде нужен вход без этого параметра: @httpImpl(Тело), свой маршрут (api.routes профиля),
+ * сообщение (events.consume) или @internalCommand. В каталоге операций — source: "server". Подробно — docs/operations.md.
+ */
+extern dec serverSet(target: ModelProperty);
+
 // ---------- представления ----------
 
 /**
