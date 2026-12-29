@@ -56,6 +56,7 @@ func (s *VisitService) ReadVisit(ctx context.Context, actor Actor, id string) (*
 //	RecordExam: !has(input.diagnosisCode) || diagnosis.status == 'Active' (DiagnosisInactive)
 //	AddService: service.status == 'Active' (ServiceInactive)
 //	AddService: !(input.serviceCode in self.serviceCodes) (ServiceAlreadyAdded)
+//	AddService: !has(service.needsConsent) || !service.needsConsent || has(self.consent) (ConsentMissing)
 //	RemoveService: input.serviceCode in self.serviceCodes (ServiceNotAdded)
 //	Vaccinate: vaccine.status == 'Active' (VaccineInactive)
 //	Vaccinate: !(input.vaccineCode in self.vaccineCodes) (AlreadyVaccinated)
@@ -66,14 +67,31 @@ func (s *VisitService) AllowedVisit(ctx context.Context, actor Actor, xs ...*Vis
 	err := s.ReadTx(ctx, func(st Store) error {
 		clinicOf := specrt.NewRelated(func(id string) (*Clinic, error) { return st.Clinics().Peek(ctx, id) },
 			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
+		servicesOf := specrt.NewRelated(func(id string) (*PriceItem, error) { return st.PriceItems().Peek(ctx, id) },
+			func(ids []string) ([]*PriceItem, error) { return st.PriceItems().PeekMany(ctx, ids) }, func(x *PriceItem) string { return x.ID })
 		for i, x := range xs {
 			ok := []string{}
 			var err error
 			clinic := specrt.Lazy(func() (*Clinic, error) { return clinicOf.Get(x.ClinicID) })
+			services := specrt.Lazy(func() ([]PriceItem, error) {
+				list := make([]PriceItem, 0, len(x.ServiceCodes))
+				for _, rid := range x.ServiceCodes {
+					r, err := servicesOf.Get(rid)
+					if err != nil {
+						return nil, err
+					}
+					list = append(list, *r)
+				}
+				return list, nil
+			})
 			// @rule clinicVet: actor.id in clinic.vetIds
 			ruleClinicVet := func() bool { return slices.Contains(clinic().VetIds, actor.ID) }
 			// @rule clinicMedic: actor.id in clinic.vetIds || actor.id in clinic.nurseIds
 			ruleClinicMedic := func() bool { return ruleClinicVet() || slices.Contains(clinic().NurseIds, actor.ID) }
+			// @rule operationStarted: services.exists(s, has(s.needsConsent) && s.needsConsent)
+			ruleOperationStarted := func() bool {
+				return specrt.Exists(services(), func(s PriceItem) bool { return (s.NeedsConsent != nil) && (*s.NeedsConsent) })
+			}
 			// RecordExam: clinicVet
 			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, VisitStatusInProgress) {
 				if ok, err = specrt.Allow(ok, ruleClinicVet, "RecordExam"); err != nil {
@@ -114,6 +132,15 @@ func (s *VisitService) AllowedVisit(ctx context.Context, actor Actor, xs ...*Vis
 			// RemoveFile: clinicVet
 			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, VisitStatusInProgress) {
 				if ok, err = specrt.Allow(ok, ruleClinicVet, "RemoveFile"); err != nil {
+					return err
+				}
+			}
+			// AttachConsent: clinicVet || actor.id in clinic.receptionistIds
+			// AttachConsent: !has(self.consent) || !operationStarted
+			if specrt.OneOf(actor.Role, RoleReceptionist, RoleVet) && specrt.OneOf(x.Status, VisitStatusInProgress) {
+				if ok, err = specrt.Allow(ok, func() bool {
+					return (ruleClinicVet() || slices.Contains(clinic().ReceptionistIds, actor.ID)) && ((x.Consent == nil) || !ruleOperationStarted())
+				}, "AttachConsent"); err != nil {
 					return err
 				}
 			}

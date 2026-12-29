@@ -144,6 +144,7 @@ test('клиент TypeScript: параметры — раньше файла, �
   assert.equal(await (await api.openPaperFile('1', 'f/1')).text(), 'тело');
   assert.equal(sent[1].url, 'http://x/papers/1/files/f%2F1');
   assert.match(files['zz_hooks.ts'], /useReplaceOriginal/);
+  assert.match(files['zz_api.ts'], /\n  preview: \w+ \| null\n/);   // необязательная структура — со своим типом, а не unknown
 });
 
 test('проба до приёма файла — только если вид и размер ни на что не влияют', () => {

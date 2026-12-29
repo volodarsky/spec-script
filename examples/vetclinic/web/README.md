@@ -7,6 +7,7 @@
 | --- | --- | --- |
 | Расписание | день филиала по врачам, переход по дням | `clinicDay` |
 | Запись на приём | подтвердить, отметить приход, перенести, отменить — кнопки из `allowed` | `getAppointment`, `confirm`, `checkIn`, `reschedule`, `cancel` |
+| Запись на приём, приём начат | согласие на операцию: приложить скан, заменить, открыть | `visitsOfPet`, `getVisit`, `attachConsent`, `openVisitFile` |
 | Владельцы | поиск по словам (ФИО, телефон), регистрация | `findOwners`, `register` |
 | Владелец | питомцы (добавить), записи, счета; «Записать на приём» | `getOwner`, `petsOfOwner`, `appointmentsOfOwner`, `invoicesOfOwner`, `addPet` |
 | Запись | питомец, врач филиала, дата и время, причина | `book` |

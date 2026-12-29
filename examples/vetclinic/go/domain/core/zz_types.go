@@ -233,15 +233,16 @@ func (x *Breed) JournalRefs() []specrt.Ref {
 
 // PriceItem — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
 type PriceItem struct {
-	ID          string          `json:"id"`
-	Status      PriceItemStatus `json:"status"`
-	Title       string          `json:"title"`
-	SortOrder   int64           `json:"sortOrder"`
-	Description *string         `json:"description,omitempty"`
-	ValidFrom   *string         `json:"validFrom,omitempty"`
-	ValidTo     *string         `json:"validTo,omitempty"`
-	Price       int64           `json:"price"`
-	Version     int64           `json:"version"`
+	ID           string          `json:"id"`
+	Status       PriceItemStatus `json:"status"`
+	Title        string          `json:"title"`
+	SortOrder    int64           `json:"sortOrder"`
+	Description  *string         `json:"description,omitempty"`
+	ValidFrom    *string         `json:"validFrom,omitempty"`
+	ValidTo      *string         `json:"validTo,omitempty"`
+	Price        int64           `json:"price"`
+	NeedsConsent *bool           `json:"needsConsent,omitempty"`
+	Version      int64           `json:"version"`
 }
 
 // JournalRefs — ссылки PriceItem на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
@@ -373,6 +374,7 @@ type Visit struct {
 	ServiceCodes  []string       `json:"serviceCodes"`
 	VaccineCodes  []string       `json:"vaccineCodes"`
 	Files         []VisitFile    `json:"files"`
+	Consent       *VisitFile     `json:"consent,omitempty"`
 	CompletedAt   *string        `json:"completedAt,omitempty"`
 	InvoiceID     *string        `json:"invoiceId,omitempty"`
 	Version       int64          `json:"version"`
@@ -383,6 +385,9 @@ func (x *Visit) FileIDs() []string {
 	var ids []string
 	for _, e := range x.Files {
 		ids = append(ids, e.FileID)
+	}
+	if x.Consent != nil {
+		ids = append(ids, x.Consent.FileID)
 	}
 	return ids
 }

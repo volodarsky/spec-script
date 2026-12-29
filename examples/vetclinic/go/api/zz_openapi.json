@@ -2861,7 +2861,7 @@
     "/visits/views/visit-with-file": {
       "get": {
         "operationId": "visitWithFile",
-        "summary": "VisitWithFile: self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && self.files.exists(f, f.fileId == input.fileId)",
+        "summary": "VisitWithFile: self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && (self.files.exists(f, f.fileId == input.fileId) || has(self.consent) && self.consent.fileId == input.fileId && actor.role != 'Nurse')",
         "description": "Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: id.",
         "parameters": [
           {
@@ -8242,6 +8242,7 @@
                       "properties": {
                         "error": {
                           "enum": [
+                            "ConsentMissing",
                             "NotClinicStaff",
                             "ServiceAlreadyAdded",
                             "ServiceInactive",
@@ -12944,6 +12945,247 @@
         ]
       }
     },
+    "/visits/{id}/attach-consent": {
+      "post": {
+        "operationId": "attachConsent",
+        "summary": "AttachConsent: InProgress",
+        "description": "Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний. Кто может: Receptionist, Vet. Файл — до 20 МБ: application/pdf, image/jpeg, image/png. Вид — по содержимому.",
+        "x-file": {
+          "maxSize": 20971520,
+          "types": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "resource": "consents"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "файл с именем, до 20 МБ: application/pdf, image/jpeg, image/png"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Visit после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "в форме нет файла или параметры неверны",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "файл передаётся слишком медленно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом или ключ операции занят другим файлом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "файл больше допустимого",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "содержимое не того вида",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "FileEmpty",
+                            "FileTooLarge",
+                            "FileTypeNotAllowed",
+                            "NotClinicStaff",
+                            "OperationStarted",
+                            "VisitClosed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "хранилище файлов недоступно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/visits/{id}/files/{file}": {
       "get": {
         "operationId": "openVisitFile",
@@ -13461,6 +13703,7 @@
           "validFrom",
           "validTo",
           "price",
+          "needsConsent",
           "allowed"
         ],
         "properties": {
@@ -13505,6 +13748,12 @@
             "type": "integer",
             "format": "int64",
             "x-unit": "kopeck"
+          },
+          "needsConsent": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "allowed": {
             "type": "array",
@@ -13907,6 +14156,7 @@
           "serviceCodes",
           "vaccineCodes",
           "files",
+          "consent",
           "completedAt",
           "invoiceId",
           "allowed"
@@ -13984,6 +14234,16 @@
               "$ref": "#/components/schemas/VisitFileView"
             }
           },
+          "consent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/VisitFileView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "completedAt": {
             "type": [
               "string",
@@ -14012,6 +14272,7 @@
                 "Vaccinate",
                 "AttachFile",
                 "RemoveFile",
+                "AttachConsent",
                 "Complete"
               ]
             },
@@ -14636,6 +14897,12 @@
             "type": "integer",
             "format": "int64",
             "x-unit": "kopeck"
+          },
+          "needsConsent": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       },
@@ -14679,6 +14946,12 @@
             "type": "integer",
             "format": "int64",
             "x-unit": "kopeck"
+          },
+          "needsConsent": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       },

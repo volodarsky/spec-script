@@ -70,6 +70,13 @@ type RemoveFileInput struct {
 	FileID string `json:"fileId"`
 }
 
+type AttachConsentInput struct {
+	FileID      string `json:"fileId"`
+	FileName    string `json:"fileName"`
+	ContentType string `json:"contentType"`
+	Size        int64  `json:"size"`
+}
+
 type CompleteInput struct {
 }
 

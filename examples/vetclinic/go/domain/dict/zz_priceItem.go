@@ -84,12 +84,14 @@ func (s *DictService) createPriceItem(ctx context.Context, st Store, actor Actor
 		var setValidFrom *string = in.ValidFrom     // validFrom = input.validFrom
 		var setValidTo *string = in.ValidTo         // validTo = input.validTo
 		var setPrice int64 = in.Price               // price = input.price
+		var setNeedsConsent *bool = in.NeedsConsent // needsConsent = input.needsConsent
 		x.Title = setTitle
 		x.SortOrder = setSortOrder
 		x.Description = setDescription
 		x.ValidFrom = setValidFrom
 		x.ValidTo = setValidTo
 		x.Price = setPrice
+		x.NeedsConsent = setNeedsConsent
 		x.Status = PriceItemStatusActive
 	}
 
@@ -180,12 +182,14 @@ func (s *DictService) updatePriceItem(ctx context.Context, st Store, actor Actor
 		var setValidFrom *string = in.ValidFrom     // validFrom = input.validFrom
 		var setValidTo *string = in.ValidTo         // validTo = input.validTo
 		var setPrice int64 = in.Price               // price = input.price
+		var setNeedsConsent *bool = in.NeedsConsent // needsConsent = input.needsConsent
 		x.Title = setTitle
 		x.SortOrder = setSortOrder
 		x.Description = setDescription
 		x.ValidFrom = setValidFrom
 		x.ValidTo = setValidTo
 		x.Price = setPrice
+		x.NeedsConsent = setNeedsConsent
 	}
 
 	if err := CheckPriceItem(x); err != nil {

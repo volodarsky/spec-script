@@ -32,6 +32,7 @@ export function tsClient(oa: any, ir: any, reactQuery = false): Record<string, s
     if (!s) return 'unknown';
     if (s.$ref) return tsName(s.$ref.split('/').pop());
     if (s.allOf) return s.allOf.map(ty).join(' & ');
+    if (s.oneOf ?? s.anyOf) return (s.oneOf ?? s.anyOf).map(ty).join(' | ');   // вложенная структура, которой может не быть: схема или null
     const types: string[] = Array.isArray(s.type) ? s.type : s.type ? [s.type] : [];
     const one = (t: string): string => {
       if (t === 'null') return 'null';

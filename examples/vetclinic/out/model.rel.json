@@ -195,6 +195,15 @@
           "nullable": false,
           "kind": "bigint",
           "comment": "цена, коп."
+        },
+        {
+          "name": "needs_consent",
+          "path": [
+            "needsConsent"
+          ],
+          "nullable": true,
+          "kind": "boolean",
+          "comment": "нужно согласие. Операция: без подписанного согласия владельца её в приёме не отметить. Не указано — согласие не нужно."
         }
       ],
       "indexes": [],
@@ -910,6 +919,61 @@
           "references": "dict_diagnosis",
           "referencesColumn": "code",
           "comment": "диагноз"
+        },
+        {
+          "name": "consent_file_id",
+          "path": [
+            "consent",
+            "fileId"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "файл",
+          "struct": "consent"
+        },
+        {
+          "name": "consent_file_name",
+          "path": [
+            "consent",
+            "fileName"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "имя файла",
+          "struct": "consent"
+        },
+        {
+          "name": "consent_content_type",
+          "path": [
+            "consent",
+            "contentType"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "вид",
+          "struct": "consent"
+        },
+        {
+          "name": "consent_size",
+          "path": [
+            "consent",
+            "size"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "comment": "размер. В байтах.",
+          "struct": "consent"
+        },
+        {
+          "name": "consent_added_at",
+          "path": [
+            "consent",
+            "addedAt"
+          ],
+          "nullable": true,
+          "kind": "timestamptz",
+          "comment": "приложен",
+          "struct": "consent"
         },
         {
           "name": "completed_at",

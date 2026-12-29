@@ -74,6 +74,7 @@ export interface PriceItemView {
   validTo: string | null
   /** Единица: kopeck. */
   price: number
+  needsConsent: boolean | null
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
   readonly allowed: ("UpdatePriceItem" | "SetPriceItemActive")[]
 }
@@ -172,11 +173,12 @@ export interface VisitView {
   serviceCodes: string[]
   vaccineCodes: string[]
   files: VisitFileView[]
+  consent: VisitFileView | null
   completedAt: string | null
   /** ID: Invoice */
   invoiceId: string | null
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
-  readonly allowed: ("RecordExam" | "Prescribe" | "AddService" | "RemoveService" | "Vaccinate" | "AttachFile" | "RemoveFile" | "Complete")[]
+  readonly allowed: ("RecordExam" | "Prescribe" | "AddService" | "RemoveService" | "Vaccinate" | "AttachFile" | "RemoveFile" | "AttachConsent" | "Complete")[]
 }
 
 export interface VaccinationView {
@@ -305,6 +307,7 @@ export interface CreatePriceItemRequest {
   validTo?: string | null
   /** Единица: kopeck. */
   price: number
+  needsConsent?: boolean | null
 }
 
 export interface UpdatePriceItemRequest {
@@ -315,6 +318,7 @@ export interface UpdatePriceItemRequest {
   validTo?: string | null
   /** Единица: kopeck. */
   price: number
+  needsConsent?: boolean | null
 }
 
 export interface SetPriceItemActiveRequest {
@@ -907,7 +911,7 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /visits/views/visits-of-pet — VisitsOfPet: self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds). Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: -startedAt, id. */
     visitsOfPet: (query: { petId: string }, x?: CallOptions): Promise<VisitList> =>
       call<VisitList>(o, "GET", `/visits/views/visits-of-pet`, query, undefined, x),
-    /** GET /visits/views/visit-with-file — VisitWithFile: self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && self.files.exists(f, f.fileId == input.fileId). Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: id. */
+    /** GET /visits/views/visit-with-file — VisitWithFile: self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && (self.files.exists(f, f.fileId == input.fileId) || has(self.consent) && self.consent.fileId == input.fileId && actor.role != 'Nurse'). Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: id. */
     visitWithFile: (query: { visitId: string; fileId: string }, x?: CallOptions): Promise<VisitList> =>
       call<VisitList>(o, "GET", `/visits/views/visit-with-file`, query, undefined, x),
     /** GET /vaccinations/views/vaccinations-of-pet — VaccinationsOfPet: self.petId == input.petId && self.status != 'Renewed'. Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: dueOn, id. */
@@ -1096,6 +1100,9 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /visits/{id}/attach-file — AttachFile: InProgress. Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени. Кто может: Vet. Файл — до 20 МБ: application/pdf, image/jpeg, image/png. Вид — по содержимому. */
     attachFile: (id: string, body: { file: Blob; fileName?: string }, x?: CallOptions): Promise<VisitView> =>
       call<VisitView>(o, "POST", `/visits/${enc(id)}/attach-file`, undefined, fileForm(body), x),
+    /** POST /visits/{id}/attach-consent — AttachConsent: InProgress. Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний. Кто может: Receptionist, Vet. Файл — до 20 МБ: application/pdf, image/jpeg, image/png. Вид — по содержимому. */
+    attachConsent: (id: string, body: { file: Blob; fileName?: string }, x?: CallOptions): Promise<VisitView> =>
+      call<VisitView>(o, "POST", `/visits/${enc(id)}/attach-consent`, undefined, fileForm(body), x),
     /** GET /visits/{id}/files/{file} — Файл записи Visit. Кто может: Owner, Receptionist, Vet, Nurse, Manager — кому запись показывает представление VisitWithFile. Отдаётся как вложение. */
     openVisitFile: (id: string, file: string, x?: CallOptions): Promise<Blob> =>
       call<Blob>(o, "GET", `/visits/${enc(id)}/files/${enc(file)}`, undefined, undefined, x, undefined, true),

@@ -48,6 +48,7 @@ type VisitView struct {
 	ServiceCodes  []string           `json:"serviceCodes"`
 	VaccineCodes  []string           `json:"vaccineCodes"`
 	Files         []VisitFileView    `json:"files"`
+	Consent       *VisitFileView     `json:"consent"`
 	CompletedAt   *string            `json:"completedAt"`
 	InvoiceID     *string            `json:"invoiceId"`
 
@@ -70,8 +71,15 @@ func visitView(x *domain.Visit) VisitView {
 		ServiceCodes:  specrt.Map(x.ServiceCodes, func(e string) string { return e }),
 		VaccineCodes:  specrt.Map(x.VaccineCodes, func(e string) string { return e }),
 		Files:         specrt.Map(x.Files, func(e domain.VisitFile) VisitFileView { return visitFileView(e) }),
-		CompletedAt:   x.CompletedAt,
-		InvoiceID:     x.InvoiceID,
+		Consent: func() *VisitFileView {
+			if x.Consent == nil {
+				return nil
+			}
+			r := visitFileView(*x.Consent)
+			return &r
+		}(),
+		CompletedAt: x.CompletedAt,
+		InvoiceID:   x.InvoiceID,
 	}
 }
 
@@ -549,7 +557,7 @@ func cmdAttachFile(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		id := r.PathValue("id")
 		var in domain.AttachFileInput
-		a := filert.Attach{Owner: string(actor.Role) + ":" + actor.ID, Purpose: "visits/" + id + "/attach-file", Max: 20971520, Types: map[string]string{"application/pdf": "", "image/jpeg": "", "image/png": ""}, Timeout: c.timeout}
+		a := filert.Attach{Resource: "files", Owner: string(actor.Role) + ":" + actor.ID, Purpose: "visits/" + id + "/attach-file", Max: 20971520, Types: map[string]string{"application/pdf": "", "image/jpeg": "", "image/png": ""}, Timeout: c.timeout}
 		if c.verify != nil {
 			a.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), "AttachFile", f) }
 		}
@@ -562,6 +570,47 @@ func cmdAttachFile(svc *domain.Service, c config) http.HandlerFunc {
 		a.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {
 			in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
 			_, err := svc.AttachFile(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
+				return within(ctx, pg.Tx(st), id)
+			}), actor, id, in, opts...)
+			return err
+		}
+		_, err = c.files.Attach(w, r, a)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+	}
+}
+
+// cmdAttachConsent: POST /visits/{id}/attach-consent -> AttachConsent с файлом (multipart/form-data: file).
+func cmdAttachConsent(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleReceptionist, domain.RoleVet)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		var in domain.AttachConsentInput
+		a := filert.Attach{Resource: "consents", Owner: string(actor.Role) + ":" + actor.ID, Purpose: "visits/" + id + "/attach-consent", Max: 20971520, Types: map[string]string{"application/pdf": "", "image/jpeg": "", "image/png": ""}, Timeout: c.timeout}
+		if c.verify != nil {
+			a.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), "AttachConsent", f) }
+		}
+		a.Input = func(data []byte) (err error) {
+			if len(data) > 0 {
+				return specrt.Invalid("input", "unknownParam")
+			}
+			return nil
+		}
+		a.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {
+			in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
+			_, err := svc.AttachConsent(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
 				return within(ctx, pg.Tx(st), id)
 			}), actor, id, in, opts...)
 			return err

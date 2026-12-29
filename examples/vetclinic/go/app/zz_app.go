@@ -100,7 +100,7 @@ type Options struct {
 	Resources Resources
 	// SetupResources — как Setup, но уже с хранилищами: собрать filert.Uploads, запомнить для маршрутов и фоновых задач.
 	SetupResources func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service, r Resources) error
-	// Files — настроить учёт загрузок до запуска: срок защиты Keep (обязателен при retention: true), TTL, Grace.
+	// Files — настроить учёт загрузок до запуска: срок защиты у каждого хранилища (up.Spaces["имя"].Keep; обязателен при retention: true), TTL, Grace.
 	Files func(*filert.Uploads)
 	// FileCheck — своя проверка содержимого до записи в хранилище: разбор книги, антивирус. command — имя команды.
 	FileCheck api.FileCheck
@@ -140,9 +140,15 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			return err
 		}
 	}
-	files := &filert.Uploads{DB: db, Store: r.Files, OnErr: func(err error) { log.Error("файлы", "err", err) }}
+	files := &filert.Uploads{DB: db, Spaces: map[string]*filert.Space{
+		"files":    {Store: r.Files},
+		"consents": {Store: r.Consents},
+	}, OnErr: func(err error) { log.Error("файлы", "err", err) }}
 	if opt.Files != nil {
 		opt.Files(files)
+	}
+	if files.Spaces["consents"].Keep <= 0 {
+		return fmt.Errorf("хранилище consents — со сроком хранения (retention): задайте его в Options.Files, поле Spaces[\"consents\"].Keep")
 	}
 	if err := files.Check(ctx); err != nil {
 		return err
@@ -222,13 +228,15 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 
 // Resources — внешние хранилища (resources в профиле).
 type Resources struct {
-	Files filert.Store // files: VET_FILES_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY…; необязательно — не настроено, и методы отвечают filert.ErrUnavailable (503)
+	Files    filert.Store // files: VET_FILES_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY…; необязательно — не настроено, и методы отвечают filert.ErrUnavailable (503)
+	Consents filert.Store // consents: VET_CONSENTS_ENDPOINT, _BUCKET, _ACCESS_KEY, _SECRET_KEY…; необязательно — не настроено, и методы отвечают filert.ErrUnavailable (503)
 }
 
 // Problems — недоступные хранилища по имени; пусто — все в порядке. В хранилищах ничего не меняет.
 func (r Resources) Problems(ctx context.Context) map[string]error {
 	return filert.Problems(ctx, map[string]filert.Need{
-		"files": {Store: r.Files, Lock: false},
+		"files":    {Store: r.Files, Lock: false},
+		"consents": {Store: r.Consents, Lock: true},
 	})
 }
 
@@ -254,6 +262,7 @@ func connectResources(cfg Config, r Resources) (Resources, func(), error) {
 		to           *filert.Store
 	}{
 		{"files", "VET_FILES", false, &r.Files},
+		{"consents", "VET_CONSENTS", false, &r.Consents},
 	} {
 		if *x.to != nil {
 			continue // своё, из Options
@@ -292,6 +301,10 @@ func openResources(ctx context.Context, log *slog.Logger, cfg Config, own Resour
 	if err := bad["files"]; err != nil {
 		log.Warn("хранилище недоступно", "name", "files", "err", err)
 		delete(bad, "files")
+	}
+	if err := bad["consents"]; err != nil {
+		log.Warn("хранилище недоступно", "name", "consents", "err", err)
+		delete(bad, "consents")
 	}
 	if err := filert.Join(bad); err != nil {
 		closeAll()

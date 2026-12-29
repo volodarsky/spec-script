@@ -452,6 +452,12 @@ export function apiHooks(api: Api) {
       return useMutation({ ...options, mutationFn: (v: { id: string; body: { file: Blob; fileName?: string }; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }) => api.attachFile(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole, idempotencyKey: v.idempotencyKey }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
+    /** POST /visits/{id}/attach-consent */
+    useAttachConsent: (options?: MOpts<A.VisitView, { id: string; body: { file: Blob; fileName?: string }; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: { file: Blob; fileName?: string }; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }) => api.attachConsent(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole, idempotencyKey: v.idempotencyKey }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
     /** GET /visits/{id}/files/{file} */
     useOpenVisitFile: (id: string, file: string, options?: QOpts<Blob>) =>
       useQuery({ queryKey: ['api', "openVisitFile", id, file], queryFn: ({ signal }) => api.openVisitFile(id, file, { signal }), structuralSharing: false, ...options }),

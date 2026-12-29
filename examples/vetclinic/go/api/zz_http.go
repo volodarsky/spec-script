@@ -185,6 +185,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /dict-specieses/{id}/update
 //	POST /dict-specieses/{id}/set-dict-species-active
 //	POST /visits/{id}/attach-file
+//	POST /visits/{id}/attach-consent
 //	GET  /visits/{id}/files/{file}
 //	GET  /notifications
 func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
@@ -284,6 +285,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/dict-specieses/{id}/update", c.limited(cmdUpdateDictSpecies(svc, c)))
 	mux.HandleFunc("POST /api/v1/dict-specieses/{id}/set-dict-species-active", c.limited(cmdSetDictSpeciesActive(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/attach-file", cmdAttachFile(svc, c))
+	mux.HandleFunc("POST /api/v1/visits/{id}/attach-consent", cmdAttachConsent(svc, c))
 	mux.HandleFunc("GET /api/v1/visits/{id}/files/{file}", fileVisit(svc, c))
 	mux.HandleFunc("GET /api/v1/notifications", c.limited(listNotifications(svc, c)))
 }

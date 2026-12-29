@@ -185,7 +185,7 @@ flowchart LR
    - [8.1. Статусы](#visit-states)
    - [8.2. Что можно в каждом статусе](#visit-matrix)
    - [8.3. Правила](#visit-rules)
-   - [8.4. Команды](#visit-commands): [Записать осмотр](#recordexam) · [Назначить лечение](#prescribe) · [Добавить услугу](#addservice) · [Убрать услугу](#removeservice) · [Сделать прививку](#vaccinate) · [Приложить файл](#attachfile) · [Убрать файл](#removefile) · [Завершить приём](#complete)
+   - [8.4. Команды](#visit-commands): [Записать осмотр](#recordexam) · [Назначить лечение](#prescribe) · [Добавить услугу](#addservice) · [Убрать услугу](#removeservice) · [Сделать прививку](#vaccinate) · [Приложить файл](#attachfile) · [Убрать файл](#removefile) · [Приложить согласие](#attachconsent) · [Завершить приём](#complete)
    - [8.5. Представления](#visit-views): [Приёмы питомца](#visitsofpet) · [Приём с файлом](#visitwithfile)
    - [8.6. Инварианты](#visit-invariants)
    - [8.7. Поля](#visit-fields)
@@ -606,14 +606,14 @@ stateDiagram-v2
 Добавить значение справочника: код задаётся один раз и не меняется.
 
 - **Кто:** администратор сети.
-- **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck).
+- **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck), *needsConsent* (да/нет, необязательное).
 - **Создаёт:** «Услуга» в статусе «действует»; id — *code*.
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-priceitem-createpriceitem-guard-dictionaryperiodinvalid)
-- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*.
+- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*; `нужно согласие` ← *needsConsent*.
 - **Где это видно:**
    - переходы: [создание → действует](#priceitem-states "fsm-PriceItem-create-0")
-   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price"), [`dict_service.is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
+   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price"), [`dict_service.needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent"), [`dict_service.is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
 - **Примеры:** [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price) · [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day)
 - **Отказы:** [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) (DictionaryPeriodInvalid) · [Код услуги — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-dict-service-price-code-invalid) (DictionaryCodeInvalid)
 
@@ -623,7 +623,7 @@ stateDiagram-v2
 
 <details><summary><code>dict_service</code> — пишет</summary>
 
-- пишет: [`code`](schema.md#t-dict_service "erc-dict_service-code"), [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price")
+- пишет: [`code`](schema.md#t-dict_service "erc-dict_service-code"), [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price"), [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
 - [вся таблица](schema.md#t-dict_service)
 
 </details>
@@ -673,13 +673,13 @@ stateDiagram-v2
 Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.
 
 - **Кто:** администратор сети.
-- **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck).
+- **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck), *needsConsent* (да/нет, необязательное).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-priceitem-updatepriceitem-guard-dictionaryperiodinvalid)
-- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*.
+- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*; `нужно согласие` ← *needsConsent*.
 - **Где это видно:**
-   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price")
+   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price"), [`dict_service.needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
 - **Примеров нет.**
 
 <details class="check-examples op-tables" id="op-tables-priceitem-updatepriceitem"><summary>Транзакция и таблицы · 1</summary>
@@ -690,7 +690,7 @@ stateDiagram-v2
 
 <details><summary><code>dict_service</code> — запирает, пишет</summary>
 
-- пишет: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price")
+- пишет: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price"), [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
 - [вся таблица](schema.md#t-dict_service)
 
 </details>
@@ -796,6 +796,7 @@ stateDiagram-v2
 | действует с | `validFrom` | дата, необязательное | Первый день действия; не задан — без ограничения. |
 | действует по | `validTo` | дата, необязательное | Последний день действия; не задан — без ограничения. |
 | цена, коп. | `price` | целое, единица kopeck |  |
+| нужно согласие | `needsConsent` | да/нет, необязательное | Операция: без подписанного согласия владельца её в приёме не отметить. Не указано — согласие не нужно. |
 
 [↑ к содержанию](#содержание)
 
@@ -2986,9 +2987,9 @@ stateDiagram-v2
 | ↳ ↳ ↳ actor.id in clinic.nurseIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
 | ↳ ↳ actor.id in clinic.receptionistIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
 | ↳ ↳ actor.id in clinic.managerIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
-| self.status == 'Completed') == has(self.completedAt) | 16: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | не требуется |
-| self.status \!= 'Completed' \|\| has(self.examination) | 16: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | не требуется |
-| ↳ self.status \!= 'Completed' | 14: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) |
+| self.status == 'Completed') == has(self.completedAt) | 25: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | не требуется |
+| self.status \!= 'Completed' \|\| has(self.examination) | 25: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | не требуется |
+| ↳ self.status \!= 'Completed' | 23: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) |
 | ↳ has(self.examination) | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) | не требуется |
 
 </details>
@@ -3012,7 +3013,7 @@ stateDiagram-v2
   Completed --> [*]
 ```
 
-Не меняют статус: [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Приложить файл](#attachfile), [Убрать файл](#removefile).
+Не меняют статус: [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent).
 
 <details><summary>Переходы списком</summary>
 
@@ -3042,17 +3043,17 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «идёт»; [Запись на приём: Начать приём](#startvisit) (создаёт другой агрегат — если достижим его исходный статус).
 - От создания достижимы все статусы: «идёт», «завершён».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
-- Условия зависят от данных и разобраны не полностью у [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete), [Запись на приём: Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete), [Запись на приём: Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="visit-matrix"></a>
 
 ### 8.2. Что можно в каждом статусе
 
-| Статус | [Записать осмотр](#recordexam) | [Назначить лечение](#prescribe) | [Добавить услугу](#addservice) | [Убрать услугу](#removeservice) | [Сделать прививку](#vaccinate) | [Приложить файл](#attachfile) | [Убрать файл](#removefile) | [Завершить приём](#complete) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| идёт | ✓ | ✓ | ✓ | ✓ | ↻ идёт | ✓ | ✓ | → завершён |
-| завершён | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) |
+| Статус | [Записать осмотр](#recordexam) | [Назначить лечение](#prescribe) | [Добавить услугу](#addservice) | [Убрать услугу](#removeservice) | [Сделать прививку](#vaccinate) | [Приложить файл](#attachfile) | [Убрать файл](#removefile) | [Приложить согласие](#attachconsent) | [Завершить приём](#complete) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| идёт | ✓ | ✓ | ✓ | ✓ | ↻ идёт | ✓ | ✓ | ✓ | → завершён |
+| завершён | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
@@ -3064,9 +3065,10 @@ stateDiagram-v2
 
 | Правило | В коде | Условие | Где применяется |
 | --- | --- | --- | --- |
-| <a id="rule-visit-clinicvet"></a>врач филиала | `clinicVet` | **тот, кто выполняет** ∈ `филиал.врачи` | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete) |
+| <a id="rule-visit-clinicvet"></a>врач филиала | `clinicVet` | **тот, кто выполняет** ∈ `филиал.врачи` | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
 | <a id="rule-visit-clinicmedic"></a>врач или медсестра филиала | `clinicMedic` | **тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры` | [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), правило [свой питомец или персонал филиала](#rule-visit-cansee) |
 | <a id="rule-visit-cansee"></a>свой питомец или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе ((**роль того, кто выполняет** = «администратор сети» **или** [врач или медсестра филиала](#rule-visit-clinicmedic)) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Приёмы питомца](#visitsofpet), [Приём с файлом](#visitwithfile), [кто видит по id](#read-visit) |
+| <a id="rule-visit-operationstarted"></a>в приёме отмечена операция | `operationStarted` | хотя бы для одного из `услуги`: `нужно согласие` указан **и** `нужно согласие` | [Приложить согласие](#attachconsent) |
 
 <a id="visit-commands"></a>
 
@@ -3276,11 +3278,12 @@ stateDiagram-v2
    1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-addservice-guard-notclinicstaff)
    2. `услуга.действует` = «действует» — иначе [ServiceInactive](#serviceinactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-serviceinactive)
    3. не (*услуга* ∈ `услуги`) — иначе [ServiceAlreadyAdded](#servicealreadyadded) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-servicealreadyadded)
+   4. (`услуга.нужно согласие` не указан **или** не `услуга.нужно согласие`) **или** `согласие на операцию` указан — иначе [ConsentMissing](#consentmissing) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-consentmissing)
 - **Меняет:** `услуги` ← `услуги` + {*услуга*}.
 - **Где это видно:**
    - колонки: [`visit_service_codes.value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
-- **Примеры:** [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
-- **Отказы:** [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) (ServiceAlreadyAdded) · [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) (ServiceInactive) · [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) (NotClinicStaff) · [Завершённый приём не меняется](scenarios.md#sc-visit-closed) (VisitClosed)
+- **Примеры:** [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) · [С согласием операцию отмечают](scenarios.md#sc-visit-operation) · [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent)
+- **Отказы:** [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) (ServiceAlreadyAdded) · [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) (ServiceInactive) · [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) (NotClinicStaff) · [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent) (ConsentMissing) · [Завершённый приём не меняется](scenarios.md#sc-visit-closed) (VisitClosed)
 
 <details class="check-examples op-tables" id="op-tables-visit-addservice"><summary>Транзакция и таблицы · 4</summary>
 
@@ -3312,50 +3315,72 @@ stateDiagram-v2
 
 <details><summary><code>dict_service</code> — читает без блокировки</summary>
 
-- читает без блокировки: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
+- читает без блокировки: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
 - [вся таблица](schema.md#t-dict_service)
 
 </details>
 
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-visit-addservice-guard-notclinicstaff"></a><a id="evidence-visit-addservice-guard-0"></a>**clinicMedic → NotClinicStaff**
-  - **Условие выполнено · 3**
+  - **Условие выполнено · 6**
     - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
     - [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive)
     - [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice)
+    - [С согласием операцию отмечают](scenarios.md#sc-visit-operation)
+    - [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent)
+    - [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent)
   - **Отказ на этом условии · 1**
     - [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic)
 - <a id="evidence-visit-addservice-guard-serviceinactive"></a><a id="evidence-visit-addservice-guard-1"></a>**service.status == 'Active' → ServiceInactive**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 5**
     - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
     - [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice)
+    - [С согласием операцию отмечают](scenarios.md#sc-visit-operation)
+    - [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent)
+    - [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent)
   - **Отказ на этом условии · 1**
     - [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive)
 - <a id="evidence-visit-addservice-guard-servicealreadyadded"></a><a id="evidence-visit-addservice-guard-2"></a>**\!(input.serviceCode in self.serviceCodes) → ServiceAlreadyAdded**
-  - **Условие выполнено · 1**
+  - **Условие выполнено · 4**
     - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
+    - [С согласием операцию отмечают](scenarios.md#sc-visit-operation)
+    - [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent)
+    - [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent)
   - **Отказ на этом условии · 1**
     - [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice)
+- <a id="evidence-visit-addservice-guard-consentmissing"></a><a id="evidence-visit-addservice-guard-3"></a>**\!has(service.needsConsent) \|\| \!service.needsConsent \|\| has(self.consent) → ConsentMissing**
+  - **Условие выполнено · 3**
+    - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
+    - [С согласием операцию отмечают](scenarios.md#sc-visit-operation)
+    - [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent)
+  - **Отказ на этом условии · 1**
+    - [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 6</summary>
+<details class="check-examples"><summary>Исходы условий · 12</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| clinicMedic | 3: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive); … | 1: [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
-| ↳ actor.id in clinic.vetIds | 2: [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive); [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | 2: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
+| clinicMedic | 6: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive); … | 1: [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
+| ↳ actor.id in clinic.vetIds | 5: [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive); [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice); … | 2: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
 | ↳ actor.id in clinic.nurseIds | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) | 1: [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
-| service.status == 'Active' | 2: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | 1: [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) |
-| \!(input.serviceCode in self.serviceCodes | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) |
-| ↳ input.serviceCode in self.serviceCodes | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) |
+| service.status == 'Active' | 5: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice); … | 1: [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) |
+| \!(input.serviceCode in self.serviceCodes | 4: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [С согласием операцию отмечают](scenarios.md#sc-visit-operation); … | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) |
+| ↳ input.serviceCode in self.serviceCodes | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | 4: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [С согласием операцию отмечают](scenarios.md#sc-visit-operation); … |
+| \!has(service.needsConsent) \|\| \!service.needsConsent \|\| has(self.consent) | 3: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [С согласием операцию отмечают](scenarios.md#sc-visit-operation); … | 1: [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent) |
+| ↳ \!has(service.needsConsent) | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) | 3: [С согласием операцию отмечают](scenarios.md#sc-visit-operation); [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent); … |
+| ↳ ↳ has(service.needsConsent) | 3: [С согласием операцию отмечают](scenarios.md#sc-visit-operation); [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent); … | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) |
+| ↳ \!service.needsConsent | 1: [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent) | 2: [С согласием операцию отмечают](scenarios.md#sc-visit-operation); [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent) |
+| ↳ ↳ service.needsConsent | 2: [С согласием операцию отмечают](scenarios.md#sc-visit-operation); [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent) | 1: [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent) |
+| ↳ has(self.consent) | 1: [С согласием операцию отмечают](scenarios.md#sc-visit-operation) | 1: [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent) |
 
 </details>
 
@@ -3782,6 +3807,154 @@ stateDiagram-v2
 
 </details>
 
+<a id="attachconsent"></a>
+
+#### Приложить согласие · `AttachConsent`
+
+Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний.
+
+- **Кто:** администратор регистратуры, врач (вместе с файлом).
+- **Параметры:**
+   - *файл* (строка)
+   - *имя файла* (строка)
+   - *вид* (строка): одно из: `application/pdf`, `image/jpeg`, `image/png` — иначе [FileTypeNotAllowed](#filetypenotallowed)
+   - *размер* (целое): не меньше 1 — иначе [FileEmpty](#fileempty); не больше 20971520 — иначе [FileTooLarge](#filetoolarge)
+- **Когда:** «идёт» — статус не меняется.
+- **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
+- **Проверки:**
+   1. [врач филиала](#rule-visit-clinicvet) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-attachconsent-guard-notclinicstaff)
+   2. `согласие на операцию` не указан **или** не [в приёме отмечена операция](#rule-visit-operationstarted) — иначе [OperationStarted](#operationstarted) · [Сценарии](#evidence-visit-attachconsent-guard-operationstarted)
+- **Меняет:** `согласие на операцию` ← {fileId: *файл*, fileName: *имя файла*, contentType: *вид*, size: *размер*, addedAt: now}.
+- **Где это видно:**
+   - колонки: [`visit.consent_file_id`](schema.md#t-visit "erc-visit-consent_file_id"), [`visit.consent_file_name`](schema.md#t-visit "erc-visit-consent_file_name"), [`visit.consent_content_type`](schema.md#t-visit "erc-visit-consent_content_type"), [`visit.consent_size`](schema.md#t-visit "erc-visit-consent_size"), [`visit.consent_added_at`](schema.md#t-visit "erc-visit-consent_added_at")
+- **Примеры:** [Регистратура прикладывает подписанное согласие](scenarios.md#sc-visit-consent-receptionist) · [Врач филиала прикладывает согласие](scenarios.md#sc-visit-consent-vet) · [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo) · [Один байт — уже файл согласия](scenarios.md#sc-visit-consent-smallest) · [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace) · [Отметку об операции убрали — скан снова можно заменить](scenarios.md#sc-visit-consent-replace-undone) · [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first)
+- **Отказы:** [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic) (NotClinicStaff) · [Врач другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-vet) (NotClinicStaff) · [Согласие — PDF или снимок](scenarios.md#sc-visit-consent-type) (FileTypeNotAllowed) · [Скан больше 20 МБ](scenarios.md#sc-visit-consent-too-large) (FileTooLarge) · [Пустой скан](scenarios.md#sc-visit-consent-empty) (FileEmpty) · [К завершённому приёму согласие не приложить](scenarios.md#sc-visit-consent-completed) (VisitClosed) · [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late) (OperationStarted)
+
+<details class="check-examples op-tables" id="op-tables-visit-attachconsent"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status"), [`consent_file_id`](schema.md#t-visit "erc-visit-consent_file_id"), [`consent_file_name`](schema.md#t-visit "erc-visit-consent_file_name"), [`consent_content_type`](schema.md#t-visit "erc-visit-consent_content_type"), [`consent_size`](schema.md#t-visit "erc-visit-consent_size"), [`consent_added_at`](schema.md#t-visit "erc-visit-consent_added_at")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+<details><summary><code>dict_service</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
+- [вся таблица](schema.md#t-dict_service)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 5</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-attachconsent-guard-contenttype-filetypenotallowed"></a><a id="evidence-visit-attachconsent-guard-0"></a>**contentType · oneOf → FileTypeNotAllowed**
+  - **Условие выполнено · 12**
+    - [Пустой скан](scenarios.md#sc-visit-consent-empty)
+    - [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first)
+    - [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic)
+    - [Врач другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-vet)
+    - [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo)
+    - [Регистратура прикладывает подписанное согласие](scenarios.md#sc-visit-consent-receptionist)
+    - [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace)
+    - [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late)
+    - [Отметку об операции убрали — скан снова можно заменить](scenarios.md#sc-visit-consent-replace-undone)
+    - [Один байт — уже файл согласия](scenarios.md#sc-visit-consent-smallest)
+    - [Скан больше 20 МБ](scenarios.md#sc-visit-consent-too-large)
+    - [Врач филиала прикладывает согласие](scenarios.md#sc-visit-consent-vet)
+  - **Отказ на этом условии · 1**
+    - [Согласие — PDF или снимок](scenarios.md#sc-visit-consent-type)
+- <a id="evidence-visit-attachconsent-guard-size-fileempty"></a><a id="evidence-visit-attachconsent-guard-1"></a>**size · atLeast → FileEmpty**
+  - **Условие выполнено · 11**
+    - [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first)
+    - [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic)
+    - [Врач другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-vet)
+    - [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo)
+    - [Регистратура прикладывает подписанное согласие](scenarios.md#sc-visit-consent-receptionist)
+    - [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace)
+    - [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late)
+    - [Отметку об операции убрали — скан снова можно заменить](scenarios.md#sc-visit-consent-replace-undone)
+    - [Один байт — уже файл согласия](scenarios.md#sc-visit-consent-smallest)
+    - [Скан больше 20 МБ](scenarios.md#sc-visit-consent-too-large)
+    - [Врач филиала прикладывает согласие](scenarios.md#sc-visit-consent-vet)
+  - **Отказ на этом условии · 1**
+    - [Пустой скан](scenarios.md#sc-visit-consent-empty)
+- <a id="evidence-visit-attachconsent-guard-size-filetoolarge"></a><a id="evidence-visit-attachconsent-guard-2"></a>**size · atMost → FileTooLarge**
+  - **Условие выполнено · 10**
+    - [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first)
+    - [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic)
+    - [Врач другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-vet)
+    - [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo)
+    - [Регистратура прикладывает подписанное согласие](scenarios.md#sc-visit-consent-receptionist)
+    - [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace)
+    - [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late)
+    - [Отметку об операции убрали — скан снова можно заменить](scenarios.md#sc-visit-consent-replace-undone)
+    - [Один байт — уже файл согласия](scenarios.md#sc-visit-consent-smallest)
+    - [Врач филиала прикладывает согласие](scenarios.md#sc-visit-consent-vet)
+  - **Отказ на этом условии · 1**
+    - [Скан больше 20 МБ](scenarios.md#sc-visit-consent-too-large)
+- <a id="evidence-visit-attachconsent-guard-notclinicstaff"></a><a id="evidence-visit-attachconsent-guard-3"></a>**clinicVet \|\| actor.id in clinic.receptionistIds → NotClinicStaff**
+  - **Условие выполнено · 8**
+    - [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first)
+    - [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo)
+    - [Регистратура прикладывает подписанное согласие](scenarios.md#sc-visit-consent-receptionist)
+    - [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace)
+    - [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late)
+    - [Отметку об операции убрали — скан снова можно заменить](scenarios.md#sc-visit-consent-replace-undone)
+    - [Один байт — уже файл согласия](scenarios.md#sc-visit-consent-smallest)
+    - [Врач филиала прикладывает согласие](scenarios.md#sc-visit-consent-vet)
+  - **Отказ на этом условии · 2**
+    - [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic)
+    - [Врач другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-vet)
+- <a id="evidence-visit-attachconsent-guard-operationstarted"></a><a id="evidence-visit-attachconsent-guard-4"></a>**\!has(self.consent) \|\| \!operationStarted → OperationStarted**
+  - **Условие выполнено · 7**
+    - [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first)
+    - [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo)
+    - [Регистратура прикладывает подписанное согласие](scenarios.md#sc-visit-consent-receptionist)
+    - [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace)
+    - [Отметку об операции убрали — скан снова можно заменить](scenarios.md#sc-visit-consent-replace-undone)
+    - [Один байт — уже файл согласия](scenarios.md#sc-visit-consent-smallest)
+    - [Врач филиала прикладывает согласие](scenarios.md#sc-visit-consent-vet)
+  - **Отказ на этом условии · 1**
+    - [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 11</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.contentType in \['application/pdf', 'image/jpeg', 'image/png'\] | 12: [Пустой скан](scenarios.md#sc-visit-consent-empty); [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first); … | 1: [Согласие — PDF или снимок](scenarios.md#sc-visit-consent-type) |
+| input.size &gt;= 1 | 11: [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first); [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic); … | 1: [Пустой скан](scenarios.md#sc-visit-consent-empty) |
+| input.size &lt;= 20971520 | 10: [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first); [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic); … | 1: [Скан больше 20 МБ](scenarios.md#sc-visit-consent-too-large) |
+| clinicVet \|\| actor.id in clinic.receptionistIds | 8: [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first); [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo); … | 2: [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic); [Врач другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-vet) |
+| ↳ clinicVet | 2: [Отметку об операции убрали — скан снова можно заменить](scenarios.md#sc-visit-consent-replace-undone); [Врач филиала прикладывает согласие](scenarios.md#sc-visit-consent-vet) | 8: [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first); [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic); … |
+| ↳ actor.id in clinic.receptionistIds | 6: [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first); [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo); … | 2: [Регистратура другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-clinic); [Врач другого филиала согласие не приложит](scenarios.md#sc-visit-consent-other-vet) |
+| \!has(self.consent) \|\| \!operationStarted | 7: [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first); [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo); … | 1: [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late) |
+| ↳ \!has(self.consent) | 5: [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first); [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo); … | 3: [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace); [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late); … |
+| ↳ ↳ has(self.consent) | 3: [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace); [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late); … | 5: [Услуга стала операцией позже — согласие можно приложить и после отметки](scenarios.md#sc-visit-consent-late-first); [Снимок согласия ровно в 20 МБ](scenarios.md#sc-visit-consent-photo); … |
+| ↳ \!operationStarted | 2: [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace); [Отметку об операции убрали — скан снова можно заменить](scenarios.md#sc-visit-consent-replace-undone) | 1: [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late) |
+| ↳ ↳ operationStarted | 1: [Операция отмечена — скан не заменить](scenarios.md#sc-visit-consent-replace-late) | 2: [До операции скан можно заменить](scenarios.md#sc-visit-consent-replace); [Отметку об операции убрали — скан снова можно заменить](scenarios.md#sc-visit-consent-replace-undone) |
+
+</details>
+
 <a id="complete"></a>
 
 #### Завершить приём · `Complete`
@@ -3953,13 +4126,13 @@ stateDiagram-v2
 
 #### Приём с файлом · `VisitWithFile`
 
-Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца.
+Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца; согласие — кроме медсестры.
 
 - **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
 - **Параметры:** *visitId* (строка), *файл* (строка).
-- **Показывает:** приём, где `приём` = *visitId* **и** [свой питомец или персонал филиала](#rule-visit-cansee) **и** хотя бы для одного из `файлы`: `файл` = *файл*.
+- **Показывает:** приём, где `приём` = *visitId* **и** [свой питомец или персонал филиала](#rule-visit-cansee) **и** (хотя бы для одного из `файлы`: `файл` = *файл* **или** (`согласие на операцию` указан **и** `согласие на операцию`.`fileId` = *файл* **и** **роль того, кто выполняет** ≠ «медсестра»)).
 - **Порядок:** `приём`.
-- **Примеры:** [Владелец открывает файл своего питомца](scenarios.md#sc-visit-open-file-owner) · [Чужой владелец файла не увидит](scenarios.md#sc-visit-open-file-other-owner) · [Регистратура филиала открывает файл](scenarios.md#sc-visit-open-file-staff) · [Медсестра филиала открывает файл](scenarios.md#sc-visit-open-file-nurse) · [Управляющий филиалом открывает файл](scenarios.md#sc-visit-open-file-manager) · [Врач другого филиала файла не увидит](scenarios.md#sc-visit-open-file-other-clinic) · [Убранный файл не открыть](scenarios.md#sc-visit-open-file-removed)
+- **Примеры:** [Владелец открывает файл своего питомца](scenarios.md#sc-visit-open-file-owner) · [Чужой владелец файла не увидит](scenarios.md#sc-visit-open-file-other-owner) · [Регистратура филиала открывает файл](scenarios.md#sc-visit-open-file-staff) · [Медсестра филиала открывает файл](scenarios.md#sc-visit-open-file-nurse) · [Управляющий филиалом открывает файл](scenarios.md#sc-visit-open-file-manager) · [Врач другого филиала файла не увидит](scenarios.md#sc-visit-open-file-other-clinic) · [Убранный файл не открыть](scenarios.md#sc-visit-open-file-removed) · [Владелец открывает согласие](scenarios.md#sc-visit-open-consent-owner) · [Регистратура филиала открывает согласие](scenarios.md#sc-visit-open-consent-receptionist) · [Врач филиала открывает согласие](scenarios.md#sc-visit-open-consent-vet) · [Управляющий филиалом открывает согласие](scenarios.md#sc-visit-open-consent-manager) · [Медсестра согласие не открывает](scenarios.md#sc-visit-open-consent-nurse) · [Чужой владелец согласие не откроет](scenarios.md#sc-visit-open-consent-other-owner) · [Врач другого филиала согласие не откроет](scenarios.md#sc-visit-open-consent-other-clinic) · [Заменённый скан не открыть](scenarios.md#sc-visit-open-consent-replaced)
 
 <a id="visit-invariants"></a>
 
@@ -3989,6 +4162,7 @@ stateDiagram-v2
 | услуги | `serviceCodes` | список: ссылка: услуга | Услуги прейскуранта, оказанные на приёме: по ним выставляется счёт. |
 | прививки | `vaccineCodes` | список: строка |  |
 | файлы | `files` | список: Файл | Анализы и снимки: до 10 файлов. |
+| согласие на операцию | `consent` | Файл, необязательное | Скан подписанного согласия на операцию — один на приём; хранится три года. |
 | завершён | `completedAt` | момент (дата и время), необязательное |  |
 | счёт | `invoiceId` | ссылка: счёт, необязательное |  |
 
@@ -7433,7 +7607,7 @@ stateDiagram-v2
 | <a id="petdeceased"></a>PetDeceased | `PetDeceased` | Питомец умер — записать на приём нельзя. | [Изменить сведения](#updatepet), [Записать чип](#setchip), [Добавить аллергию](#addallergy), [Убрать аллергию](#removeallergy), [Изменить дополнительные сведения](#updateextra), [Записать прививку](#recordvaccination), [Отметить смерть](#markdeceased), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin) |
 | <a id="invoicenumbertaken"></a>InvoiceNumberTaken | `InvoiceNumberTaken` |  |  |
 | <a id="invoiceclosed"></a>InvoiceClosed | `InvoiceClosed` | Счёт отменён или возвращён — он больше не меняется. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund) |
-| <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete) |
+| <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
 | <a id="vaccinationrenewed"></a>VaccinationRenewed | `VaccinationRenewed` | Прививку заменила новая — она больше не меняется. | [Напомнить за неделю](#remindsoon), [Напомнить в срок](#reminddue), [Отметить просрочку](#markoverdue), [Заменить новой](#renew) |
 | <a id="appointmentclosed"></a>AppointmentClosed | `AppointmentClosed` | Запись завершена, отменена или питомец не пришёл — она больше не меняется. | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit), [Отменить: питомец умер](#cancelfordeceased) |
 | <a id="slottaken"></a>SlotTaken | `SlotTaken` | У врача на это время уже есть запись. |  |
@@ -7458,7 +7632,7 @@ stateDiagram-v2
 | <a id="allergyunknown"></a>AllergyUnknown | `AllergyUnknown` | *пример:* [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) | [Убрать аллергию](#removeallergy) |
 | <a id="startsinpast"></a>StartsInPast | `StartsInPast` | Время приёма уже прошло — выберите будущее время. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
 | <a id="notclinicvet"></a>NotClinicVet | `NotClinicVet` | Врач не работает в этом филиале. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Перенести](#reschedule), [Начать приём](#startvisit) |
-| <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday) |
+| <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить согласие](#attachconsent), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday) |
 | <a id="notyourappointment"></a>NotYourAppointment | `NotYourAppointment` | *пример:* [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) | [Отменить](#cancel) |
 | <a id="alreadyconfirmed"></a>AlreadyConfirmed | `AlreadyConfirmed` | Запись уже подтверждена. | [Подтвердить](#confirm), [Отменить неподтверждённую](#expirerequest) |
 | <a id="notconfirmed"></a>NotConfirmed | `NotConfirmed` | Запись ещё не подтверждена. | [Отметить приход](#checkin), [Напомнить](#remind) |
@@ -7481,12 +7655,14 @@ stateDiagram-v2
 | <a id="servicenotadded"></a>ServiceNotAdded | `ServiceNotAdded` | *пример:* [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) | [Убрать услугу](#removeservice) |
 | <a id="vaccineinactive"></a>VaccineInactive | `VaccineInactive` | *пример:* [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive) | [Сделать прививку](#vaccinate) |
 | <a id="alreadyvaccinated"></a>AlreadyVaccinated | `AlreadyVaccinated` | Эту прививку на приёме уже сделали. | [Сделать прививку](#vaccinate) |
-| <a id="filetypenotallowed"></a>FileTypeNotAllowed | `FileTypeNotAllowed` | К приёму прикладывают PDF, JPEG и PNG. | [Приложить файл](#attachfile) |
-| <a id="filetoolarge"></a>FileTooLarge | `FileTooLarge` | Файл — до 20 МБ. | [Приложить файл](#attachfile) |
-| <a id="fileempty"></a>FileEmpty | `FileEmpty` | *пример:* [Пустой файл не приложить](scenarios.md#sc-visit-attach-file-empty) | [Приложить файл](#attachfile) |
+| <a id="filetypenotallowed"></a>FileTypeNotAllowed | `FileTypeNotAllowed` | К приёму прикладывают PDF, JPEG и PNG. | [Приложить файл](#attachfile), [Приложить согласие](#attachconsent) |
+| <a id="filetoolarge"></a>FileTooLarge | `FileTooLarge` | Файл — до 20 МБ. | [Приложить файл](#attachfile), [Приложить согласие](#attachconsent) |
+| <a id="fileempty"></a>FileEmpty | `FileEmpty` | *пример:* [Пустой файл не приложить](scenarios.md#sc-visit-attach-file-empty) | [Приложить файл](#attachfile), [Приложить согласие](#attachconsent) |
 | <a id="toomanyfiles"></a>TooManyFiles | `TooManyFiles` | К приёму — не больше 10 файлов. | [Приложить файл](#attachfile) |
 | <a id="filealreadyattached"></a>FileAlreadyAttached | `FileAlreadyAttached` | *пример:* [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice) | [Приложить файл](#attachfile) |
 | <a id="filenotattached"></a>FileNotAttached | `FileNotAttached` | *пример:* [Файла нет — убирать нечего](scenarios.md#sc-visit-remove-file-absent) | [Убрать файл](#removefile) |
+| <a id="consentmissing"></a>ConsentMissing | `ConsentMissing` | Операцию отмечают только с подписанным согласием владельца. | [Добавить услугу](#addservice) |
+| <a id="operationstarted"></a>OperationStarted | `OperationStarted` | Операция отмечена — согласие, по которому её начали, уже не заменить. | [Приложить согласие](#attachconsent) |
 | <a id="notduesoon"></a>NotDueSoon | `NotDueSoon` | *пример:* [Раньше чем за неделю не напоминают](scenarios.md#sc-vacc-remind-soon-early) | [Напомнить за неделю](#remindsoon) |
 | <a id="notdueyet"></a>NotDueYet | `NotDueYet` | *пример:* [До срока «в срок» не напоминают](scenarios.md#sc-vacc-remind-due-early) | [Напомнить в срок](#reminddue) |
 | <a id="notoverdueyet"></a>NotOverdueYet | `NotOverdueYet` | *пример:* [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day) | [Отметить просрочку](#markoverdue) |

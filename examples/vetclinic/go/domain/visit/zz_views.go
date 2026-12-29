@@ -92,7 +92,7 @@ func (s *VisitService) VisitsOfPet(ctx context.Context, actor Actor, in VisitsOf
 	return specrt.CheckedRows(res, err, CheckVisitIntegers)
 }
 
-// VisitWithFile — представление: self.id == input.visitId && canSee && self.files.exists(f, f.fileId == input.fileId).
+// VisitWithFile — представление: self.id == input.visitId && canSee && (self.files.exists(f, f.fileId == input.fileId) || has(self.consent) && self.consent.fileId == input.fileId && actor.role != 'Nurse').
 // cmpVisitWithFile — порядок VisitWithFile: id.
 func cmpVisitWithFile(a, b *Visit) int {
 	return specrt.CompareNumID(a.ID, b.ID)
@@ -124,8 +124,8 @@ func (s *VisitService) VisitWithFile(ctx context.Context, actor Actor, in VisitW
 				}
 				_ = clinic
 				rules := visitRules{actor: actor, x: x, clinic: clinic}
-				// self.id == input.visitId && canSee && self.files.exists(f, f.fileId == input.fileId)
-				if ((x.ID == in.VisitID) && rules.CanSee()) && specrt.Exists(x.Files, func(f VisitFile) bool { return f.FileID == in.FileID }) {
+				// self.id == input.visitId && canSee && (self.files.exists(f, f.fileId == input.fileId) || has(self.consent) && self.consent.fileId == input.fileId && actor.role != 'Nurse')
+				if ((x.ID == in.VisitID) && rules.CanSee()) && (specrt.Exists(x.Files, func(f VisitFile) bool { return f.FileID == in.FileID }) || (((x.Consent != nil) && ((*x.Consent).FileID == in.FileID)) && (actor.Role != RoleNurse))) {
 					picked = append(picked, x)
 				}
 			}

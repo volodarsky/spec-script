@@ -1258,6 +1258,731 @@ func TestScenario_visit_open_file_removed(t *testing.T) {
 	h.ids(ids)
 }
 
+// Регистратура прикладывает подписанное согласие
+func TestScenario_visit_consent_receptionist(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachConsent", "ok", "3001", "Receptionist")
+	h.expect(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.view(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.events()
+}
+
+// Врач филиала прикладывает согласие
+func TestScenario_visit_consent_vet(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachConsent", "ok", "1001", "Vet")
+	h.expect(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.view(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.events()
+}
+
+// Регистратура другого филиала согласие не приложит
+func TestScenario_visit_consent_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3002")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3002"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3002"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.isErr(err, domain.ErrNotClinicStaff)
+	h.untouched(before)
+	h.journaled("AttachConsent", "NotClinicStaff", "3002", "Receptionist")
+}
+
+// Врач другого филиала согласие не приложит
+func TestScenario_visit_consent_other_vet(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "1002")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.isErr(err, domain.ErrNotClinicStaff)
+	h.untouched(before)
+	h.journaled("AttachConsent", "NotClinicStaff", "1002", "Vet")
+}
+
+// Снимок согласия ровно в 20 МБ
+func TestScenario_visit_consent_photo(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.jpg","contentType":"image/jpeg","size":20971520}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachConsent", "ok", "3001", "Receptionist")
+	h.expect(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.jpg","contentType":"image/jpeg","size":20971520,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.view(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.jpg","contentType":"image/jpeg","size":20971520,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.events()
+}
+
+// Согласие — PDF или снимок
+func TestScenario_visit_consent_type(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.zip","contentType":"application/zip","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.isErr(err, domain.ErrFileTypeNotAllowed)
+	h.untouched(before)
+	h.journaled("AttachConsent", "FileTypeNotAllowed", "3001", "Receptionist")
+}
+
+// Скан больше 20 МБ
+func TestScenario_visit_consent_too_large(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":20971521}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.isErr(err, domain.ErrFileTooLarge)
+	h.untouched(before)
+	h.journaled("AttachConsent", "FileTooLarge", "3001", "Receptionist")
+}
+
+// Пустой скан
+func TestScenario_visit_consent_empty(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":0}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.isErr(err, domain.ErrFileEmpty)
+	h.untouched(before)
+	h.journaled("AttachConsent", "FileEmpty", "3001", "Receptionist")
+}
+
+// Один байт — уже файл согласия
+func TestScenario_visit_consent_smallest(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachConsent", "ok", "3001", "Receptionist")
+	h.expect(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.view(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.events()
+}
+
+// К завершённому приёму согласие не приложить
+func TestScenario_visit_consent_completed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, true)
+	h.isErr(err, domain.ErrVisitClosed)
+	h.untouched(before)
+	h.journaled("AttachConsent", "VisitClosed", "3001", "Receptionist")
+}
+
+// До операции скан можно заменить — ошиблись файлом; прежний скан хранится до конца срока, но открыть его нельзя
+func TestScenario_visit_consent_replace(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},"serviceCodes":["exam"]}`)
+	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
+	h.patch(priceItem, `{"id":"exam","title":"Осмотр","price":150000,"needsConsent":false}`)
+	h.st.PutClinic(clinic)
+	h.st.PutPriceItem(priceItem)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c2","fileName":"согласие.pdf","contentType":"application/pdf","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachConsent", "ok", "3001", "Receptionist")
+	h.expect(h.st.Visit(visit.ID), `{"consent":{"fileId":"c2","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.view(h.st.Visit(visit.ID), `{"consent":{"fileId":"c2","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.events()
+}
+
+// Операция отмечена — скан не заменить — операцию начали по этому согласию
+func TestScenario_visit_consent_replace_late(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},"serviceCodes":["neutering"]}`)
+	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
+	h.patch(priceItem, `{"id":"neutering","title":"Стерилизация","price":900000,"needsConsent":true}`)
+	h.st.PutClinic(clinic)
+	h.st.PutPriceItem(priceItem)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c2","fileName":"согласие.pdf","contentType":"application/pdf","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	before := h.frozen()
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.isErr(err, domain.ErrOperationStarted)
+	h.untouched(before)
+	h.journaled("AttachConsent", "OperationStarted", "3001", "Receptionist")
+}
+
+// Отметку об операции убрали — скан снова можно заменить
+func TestScenario_visit_consent_replace_undone(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"},"serviceCodes":[]}`)
+	h.st.PutVisit(visit)
+	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
+	h.patch(priceItem, `{"id":"neutering","title":"Стерилизация","price":900000,"needsConsent":true}`)
+	h.st.PutPriceItem(priceItem)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c2","fileName":"согласие.pdf","contentType":"application/pdf","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachConsent", "ok", "1001", "Vet")
+	h.expect(h.st.Visit(visit.ID), `{"consent":{"fileId":"c2","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.view(h.st.Visit(visit.ID), `{"consent":{"fileId":"c2","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.events()
+}
+
+// Услуга стала операцией позже — согласие можно приложить и после отметки — заменять нечего
+func TestScenario_visit_consent_late_first(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:10:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","serviceCodes":["neutering"]}`)
+	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
+	h.patch(priceItem, `{"id":"neutering","title":"Стерилизация","price":900000,"needsConsent":true}`)
+	h.st.PutClinic(clinic)
+	h.st.PutPriceItem(priceItem)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "3001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AttachConsentInput
+	h.patch(&in, `{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit)
+	})
+	_, err := h.svc.AttachConsent(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, visit.ID, in)
+	h.allowedAgrees("AttachConsent", allowed, err, false)
+	h.ok(err)
+	h.journaled("AttachConsent", "ok", "3001", "Receptionist")
+	h.expect(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.view(h.st.Visit(visit.ID), `{"consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.events()
+}
+
+// С согласием операцию отмечают
+func TestScenario_visit_operation(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.st.PutVisit(visit)
+	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
+	h.patch(priceItem, `{"id":"neutering","title":"Стерилизация","price":900000,"needsConsent":true}`)
+	h.st.PutPriceItem(priceItem)
+	h.ensure("PriceItem", "code-1", "neutering")
+	h.ensure("Breed", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AddServiceInput
+	h.patch(&in, `{"serviceCode":"neutering"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/add-service", `{"serviceCode":"neutering"}`, func() error {
+		_, err := h.svc.AddService(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("AddService", allowed, err, false)
+	h.ok(err)
+	h.journaled("AddService", "ok", "1001", "Vet")
+	if h.api != nil {
+		x := h.st.Visit(visit.ID)
+		h.answered(x, x.Version, 200)
+	}
+	h.expect(h.st.Visit(visit.ID), `{"serviceCodes":["neutering"]}`)
+	h.view(h.st.Visit(visit.ID), `{"serviceCodes":["neutering"]}`)
+	h.events()
+}
+
+// Без согласия операцию не отметить
+func TestScenario_visit_operation_no_consent(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
+	h.patch(priceItem, `{"id":"neutering","title":"Стерилизация","price":900000,"needsConsent":true}`)
+	h.st.PutPriceItem(priceItem)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AddServiceInput
+	h.patch(&in, `{"serviceCode":"neutering"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/add-service", `{"serviceCode":"neutering"}`, func() error {
+		_, err := h.svc.AddService(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("AddService", allowed, err, false)
+	h.isErr(err, domain.ErrConsentMissing)
+	h.untouched(before)
+	h.journaled("AddService", "ConsentMissing", "1001", "Vet")
+}
+
+// Обычной услуге согласие не нужно
+func TestScenario_visit_service_no_consent(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1"}`)
+	h.st.PutVisit(visit)
+	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
+	h.patch(priceItem, `{"id":"exam","title":"Осмотр","price":150000,"needsConsent":false}`)
+	h.st.PutPriceItem(priceItem)
+	h.ensure("PriceItem", "code-1", "exam")
+	h.ensure("Breed", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1})
+	var in domain.AddServiceInput
+	h.patch(&in, `{"serviceCode":"exam"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/add-service", `{"serviceCode":"exam"}`, func() error {
+		_, err := h.svc.AddService(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("AddService", allowed, err, false)
+	h.ok(err)
+	h.journaled("AddService", "ok", "1001", "Vet")
+	if h.api != nil {
+		x := h.st.Visit(visit.ID)
+		h.answered(x, x.Version, 200)
+	}
+	h.expect(h.st.Visit(visit.ID), `{"serviceCodes":["exam"]}`)
+	h.view(h.st.Visit(visit.ID), `{"serviceCodes":["exam"]}`)
+	h.events()
+}
+
+// Владелец открывает согласие
+func TestScenario_visit_open_consent_owner(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"c1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/visits/views/visit-with-file?visitId=1&fileId=c1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Регистратура филиала открывает согласие
+func TestScenario_visit_open_consent_receptionist(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"c1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, "/visits/views/visit-with-file?visitId=1&fileId=c1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "3001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Врач филиала открывает согласие
+func TestScenario_visit_open_consent_vet(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"c1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/views/visit-with-file?visitId=1&fileId=c1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Управляющий филиалом открывает согласие
+func TestScenario_visit_open_consent_manager(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"c1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleManager, ID: "4001"}, "/visits/views/visit-with-file?visitId=1&fileId=c1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "4001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids, "1")
+}
+
+// Медсестра согласие не открывает
+func TestScenario_visit_open_consent_nurse(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"c1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleNurse, ID: "2001"}, "/visits/views/visit-with-file?visitId=1&fileId=c1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleNurse, ID: "2001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids)
+}
+
+// Чужой владелец согласие не откроет
+func TestScenario_visit_open_consent_other_owner(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"c1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleOwner, ID: "2"}, "/visits/views/visit-with-file?visitId=1&fileId=c1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "2"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids)
+}
+
+// Врач другого филиала согласие не откроет
+func TestScenario_visit_open_consent_other_clinic(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c1","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"c1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleVet, ID: "1002"}, "/visits/views/visit-with-file?visitId=1&fileId=c1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1002"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids)
+}
+
+// Заменённый скан не открыть
+func TestScenario_visit_open_consent_replaced(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.patch(visit, `{"id":"1","consent":{"fileId":"c2","fileName":"согласие.pdf","contentType":"application/pdf","size":1000,"addedAt":"2026-11-10T07:10:00Z"}}`)
+	h.st.PutVisit(visit)
+	var in domain.VisitWithFileInput
+	h.patch(&in, `{"visitId":"1","fileId":"c1"}`)
+	ids, err := h.query(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/views/visit-with-file?visitId=1&fileId=c1", func() ([]string, error) {
+		xs, err := h.svc.VisitWithFile(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, in)
+		return specrt.Map(xs, func(x *domain.Visit) string { return x.ID }), err
+	})
+	h.ok(err)
+	h.ids(ids)
+}
+
 // Прививка — срок следующей через год, прежняя заменена
 func TestScenario_visit_vaccinate(t *testing.T) {
 	h := newHarness(t)

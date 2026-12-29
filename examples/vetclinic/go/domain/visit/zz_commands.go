@@ -287,6 +287,10 @@ func (s *VisitService) addService(ctx context.Context, st Store, actor Actor, x 
 	if slices.Contains(x.ServiceCodes, in.ServiceCode) {
 		return nil, ErrServiceAlreadyAdded
 	}
+	// Visit.AddService.@guard.ConsentMissing: !has(service.needsConsent) || !service.needsConsent || has(self.consent)
+	if !((!(service().NeedsConsent != nil) || !(*service().NeedsConsent)) || (x.Consent != nil)) {
+		return nil, ErrConsentMissing
+	}
 	out := &specrt.Outcome{}
 	var created []func() error
 
@@ -666,6 +670,113 @@ func (s *VisitService) removeFile(ctx context.Context, st Store, actor Actor, x 
 
 	var setFiles []VisitFile = specrt.Filter(x.Files, func(f VisitFile) bool { return f.FileID != in.FileID }) // files = self.files.filter(f, f.fileId != input.fileId)
 	x.Files = setFiles
+
+	if err := CheckVisit(x); err != nil {
+		return nil, err
+	}
+	if err := st.Visits().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// AttachConsent: InProgress → статус не меняется.
+func (s *VisitService) AttachConsent(ctx context.Context, actor Actor, id string, in AttachConsentInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "AttachConsent", "Visit", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Visits().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.attachConsent(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "AttachConsent", "Visit", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "AttachConsent", "Visit", id, err)
+	}
+	return res, err
+}
+
+func (s *VisitService) attachConsent(ctx context.Context, st Store, actor Actor, x *Visit, in AttachConsentInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
+	now := s.NowMoment() // время команды
+	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleVet) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	if !specrt.SafeInteger(in.Size) {
+		return nil, specrt.Invalid("size", "integerRange")
+	}
+	switch x.Status {
+	case VisitStatusInProgress:
+	case VisitStatusCompleted:
+		return nil, ErrVisitClosed
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
+	services := specrt.Lazy(func() ([]PriceItem, error) {                                        // @refs services
+		return specrt.PeekAll(ctx, st.PriceItems(), x.ServiceCodes, func(r *PriceItem) string { return r.ID })
+	})
+	// @rule operationStarted: services.exists(s, has(s.needsConsent) && s.needsConsent)
+	ruleOperationStarted := func() bool {
+		return specrt.Exists(services(), func(s PriceItem) bool { return (s.NeedsConsent != nil) && (*s.NeedsConsent) })
+	}
+	// Visit.AttachConsent.@guard.contentType.FileTypeNotAllowed: input.contentType in ['application/pdf', 'image/jpeg', 'image/png']
+	if !(in.ContentType == "application/pdf" || in.ContentType == "image/jpeg" || in.ContentType == "image/png") {
+		return nil, ErrFileTypeNotAllowed
+	}
+	// Visit.AttachConsent.@guard.size.FileEmpty: input.size >= 1
+	if !(in.Size >= 1) {
+		return nil, ErrFileEmpty
+	}
+	// Visit.AttachConsent.@guard.size.FileTooLarge: input.size <= 20971520
+	if !(in.Size <= 20971520) {
+		return nil, ErrFileTooLarge
+	}
+	// Visit.AttachConsent.@guard.NotClinicStaff: clinicVet || actor.id in clinic.receptionistIds
+	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().ReceptionistIds, actor.ID)) {
+		return nil, ErrNotClinicStaff
+	}
+	// Visit.AttachConsent.@guard.OperationStarted: !has(self.consent) || !operationStarted
+	if !((x.Consent == nil) || !ruleOperationStarted()) {
+		return nil, ErrOperationStarted
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setConsent VisitFile = VisitFile{FileID: in.FileID, FileName: in.FileName, ContentType: in.ContentType, Size: in.Size, AddedAt: now} // consent = {'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size, 'addedAt': now}
+	x.Consent = specrt.Ptr[VisitFile](setConsent)
 
 	if err := CheckVisit(x); err != nil {
 		return nil, err

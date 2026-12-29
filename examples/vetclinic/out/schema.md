@@ -95,6 +95,7 @@ erDiagram
     date valid_from
     date valid_to
     bigint price
+    boolean needs_consent
     bigint version
     timestamptz created_at
     timestamptz updated_at
@@ -193,6 +194,11 @@ erDiagram
     timestamptz started_at
     text examination
     text diagnosis_code FK
+    text consent_file_id
+    text consent_file_name
+    text consent_content_type
+    bigint consent_size
+    timestamptz consent_added_at
     timestamptz completed_at
     bigint invoice_id FK
     bigint version
@@ -406,6 +412,7 @@ erDiagram
 | `valid_from` | date | да | действует с `validFrom` |  |
 | `valid_to` | date | да | действует по `validTo` |  |
 | `price` | bigint | нет | цена, коп. `price` |  |
+| `needs_consent` | boolean | да | нужно согласие `needsConsent` |  |
 | `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
@@ -599,6 +606,11 @@ erDiagram
 | `started_at` | timestamptz | нет | начат `startedAt` |  |
 | `examination` | text | да | осмотр `examination` |  |
 | `diagnosis_code` | text | да | диагноз `diagnosisCode` | ссылка → [dict_diagnosis](#t-dict_diagnosis) — `visit_diagnosis_code_fk` |
+| `consent_file_id` | text | да | согласие на операцию `consent.fileId` |  |
+| `consent_file_name` | text | да | согласие на операцию `consent.fileName` |  |
+| `consent_content_type` | text | да | согласие на операцию `consent.contentType` |  |
+| `consent_size` | bigint | да | согласие на операцию `consent.size` |  |
+| `consent_added_at` | timestamptz | да | согласие на операцию `consent.addedAt` |  |
 | `completed_at` | timestamptz | да | завершён `completedAt` |  |
 | `invoice_id` | bigint | да | счёт `invoiceId` | ссылка → [invoice](#t-invoice) — `visit_invoice_id_fk` |
 | `version` | bigint | нет | — | версия записи, `DEFAULT 0` |

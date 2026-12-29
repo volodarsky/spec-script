@@ -299,6 +299,10 @@
         "price": {
           "type": "int",
           "unit": "kopeck"
+        },
+        "needsConsent": {
+          "type": "boolean",
+          "optional": true
         }
       },
       "stateField": "status",
@@ -361,6 +365,10 @@
             "price": {
               "type": "int",
               "unit": "kopeck"
+            },
+            "needsConsent": {
+              "type": "boolean",
+              "optional": true
             }
           },
           "standard": true,
@@ -373,7 +381,8 @@
                 "description": "input.description",
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
-                "price": "input.price"
+                "price": "input.price",
+                "needsConsent": "input.needsConsent"
               },
               "emits": [],
               "creates": [],
@@ -420,6 +429,10 @@
             "price": {
               "type": "int",
               "unit": "kopeck"
+            },
+            "needsConsent": {
+              "type": "boolean",
+              "optional": true
             }
           },
           "standard": true,
@@ -431,7 +444,8 @@
                 "description": "input.description",
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
-                "price": "input.price"
+                "price": "input.price",
+                "needsConsent": "input.needsConsent"
               },
               "emits": [],
               "creates": [],
@@ -2379,6 +2393,11 @@
             "model": "VisitFile"
           }
         },
+        "consent": {
+          "type": "model",
+          "model": "VisitFile",
+          "optional": true
+        },
         "completedAt": {
           "type": "utcDateTime",
           "optional": true
@@ -2440,6 +2459,9 @@
         },
         "canSee": {
           "expr": "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicMedic || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        },
+        "operationStarted": {
+          "expr": "services.exists(s, has(s.needsConsent) && s.needsConsent)"
         }
       },
       "examples": {
@@ -2637,6 +2659,10 @@
             {
               "expr": "!(input.serviceCode in self.serviceCodes)",
               "error": "ServiceAlreadyAdded"
+            },
+            {
+              "expr": "!has(service.needsConsent) || !service.needsConsent || has(self.consent)",
+              "error": "ConsentMissing"
             }
           ],
           "relations": {
@@ -2881,6 +2907,100 @@
             }
           ]
         },
+        "AttachConsent": {
+          "actors": [
+            "Receptionist",
+            "Vet"
+          ],
+          "from": [
+            "InProgress"
+          ],
+          "params": {
+            "fileId": {
+              "type": "string",
+              "file": true
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "contentType": {
+              "type": "string",
+              "checks": [
+                {
+                  "kind": "oneOf",
+                  "value": [
+                    "application/pdf",
+                    "image/jpeg",
+                    "image/png"
+                  ],
+                  "error": "FileTypeNotAllowed"
+                }
+              ]
+            },
+            "size": {
+              "type": "int",
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "FileEmpty"
+                },
+                {
+                  "kind": "atMost",
+                  "value": 20971520,
+                  "error": "FileTooLarge"
+                }
+              ]
+            }
+          },
+          "keepStatus": true,
+          "file": {
+            "resource": "consents",
+            "max": 20971520,
+            "types": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "open": "VisitWithFile"
+          },
+          "guards": [
+            {
+              "expr": "input.contentType in ['application/pdf', 'image/jpeg', 'image/png']",
+              "error": "FileTypeNotAllowed",
+              "param": "contentType"
+            },
+            {
+              "expr": "input.size >= 1",
+              "error": "FileEmpty",
+              "param": "size"
+            },
+            {
+              "expr": "input.size <= 20971520",
+              "error": "FileTooLarge",
+              "param": "size"
+            },
+            {
+              "expr": "(actor.id in clinic.vetIds) || actor.id in clinic.receptionistIds",
+              "error": "NotClinicStaff"
+            },
+            {
+              "expr": "!has(self.consent) || !(services.exists(s, has(s.needsConsent) && s.needsConsent))",
+              "error": "OperationStarted"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "consent": "{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size, 'addedAt': now}"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
         "Complete": {
           "actors": [
             "Vet"
@@ -3006,7 +3126,7 @@
               "type": "string"
             }
           },
-          "filter": "self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && self.files.exists(f, f.fileId == input.fileId)",
+          "filter": "self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && (self.files.exists(f, f.fileId == input.fileId) || has(self.consent) && self.consent.fileId == input.fileId && actor.role != 'Nurse')",
           "order": []
         }
       }
@@ -6108,6 +6228,8 @@
     "TooManyFiles",
     "FileAlreadyAttached",
     "FileNotAttached",
+    "ConsentMissing",
+    "OperationStarted",
     "NotDueSoon",
     "NotDueYet",
     "NotOverdueYet",
@@ -6139,7 +6261,7 @@
     },
     "Visit.@readGuard#0": {
       "file": "tsp/visit.tsp",
-      "line": 49,
+      "line": 50,
       "column": 1
     },
     "Vaccination.@readGuard#0": {
@@ -6489,127 +6611,157 @@
     },
     "Visit.RecordExam.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 155,
+      "line": 165,
       "column": 5
     },
     "Visit.RecordExam.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 148,
+      "line": 158,
       "column": 3
     },
     "Visit.RecordExam.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 149,
+      "line": 159,
       "column": 3
     },
     "Visit.Prescribe.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 170,
+      "line": 180,
       "column": 5
     },
     "Visit.Prescribe.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 175,
+      "line": 185,
       "column": 5
     },
     "Visit.Prescribe.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 178,
+      "line": 188,
       "column": 20
     },
     "Visit.Prescribe.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 165,
+      "line": 175,
       "column": 3
     },
     "Visit.AddService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 186,
+      "line": 196,
       "column": 3
     },
     "Visit.AddService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 187,
+      "line": 197,
       "column": 3
     },
     "Visit.AddService.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 188,
+      "line": 198,
+      "column": 3
+    },
+    "Visit.AddService.@guard#3": {
+      "file": "tsp/visit.tsp",
+      "line": 199,
       "column": 3
     },
     "Visit.RemoveService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 196,
+      "line": 207,
       "column": 3
     },
     "Visit.RemoveService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 197,
+      "line": 208,
       "column": 3
     },
     "Visit.Vaccinate.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 208,
+      "line": 219,
       "column": 3
     },
     "Visit.Vaccinate.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 209,
+      "line": 220,
       "column": 3
     },
     "Visit.Vaccinate.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 210,
+      "line": 221,
       "column": 3
     },
     "Visit.AttachFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 236,
+      "line": 247,
       "column": 5
     },
     "Visit.AttachFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 236,
+      "line": 247,
       "column": 5
     },
     "Visit.AttachFile.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 236,
+      "line": 247,
       "column": 5
     },
     "Visit.AttachFile.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 228,
+      "line": 239,
       "column": 3
     },
     "Visit.AttachFile.@guard#4": {
       "file": "tsp/visit.tsp",
-      "line": 229,
+      "line": 240,
       "column": 3
     },
     "Visit.AttachFile.@guard#5": {
       "file": "tsp/visit.tsp",
-      "line": 230,
+      "line": 241,
       "column": 3
     },
     "Visit.RemoveFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 250,
+      "line": 261,
       "column": 3
     },
     "Visit.RemoveFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 251,
+      "line": 262,
+      "column": 3
+    },
+    "Visit.AttachConsent.@guard#0": {
+      "file": "tsp/visit.tsp",
+      "line": 278,
+      "column": 5
+    },
+    "Visit.AttachConsent.@guard#1": {
+      "file": "tsp/visit.tsp",
+      "line": 278,
+      "column": 5
+    },
+    "Visit.AttachConsent.@guard#2": {
+      "file": "tsp/visit.tsp",
+      "line": 278,
+      "column": 5
+    },
+    "Visit.AttachConsent.@guard#3": {
+      "file": "tsp/visit.tsp",
+      "line": 271,
+      "column": 3
+    },
+    "Visit.AttachConsent.@guard#4": {
+      "file": "tsp/visit.tsp",
+      "line": 272,
       "column": 3
     },
     "Visit.Complete.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 259,
+      "line": 291,
       "column": 3
     },
     "Visit.Complete.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 260,
+      "line": 292,
       "column": 3
     },
     "Vaccination.RemindSoon.@guard#0": {
@@ -6729,7 +6881,7 @@
     },
     "Visit.VisitsOfPet.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 293,
+      "line": 325,
       "column": 3
     },
     "Vaccination.VaccinationsOfPet.@guard#0": {
@@ -6836,6 +6988,7 @@
     "Visit.AddService.@guard#0": "clinicMedic",
     "Visit.AddService.@guard#1": "service.status == 'Active'",
     "Visit.AddService.@guard#2": "!(input.serviceCode in self.serviceCodes)",
+    "Visit.AddService.@guard#3": "!has(service.needsConsent) || !service.needsConsent || has(self.consent)",
     "Visit.RemoveService.@guard#0": "clinicMedic",
     "Visit.RemoveService.@guard#1": "input.serviceCode in self.serviceCodes",
     "Visit.Vaccinate.@guard#0": "clinicMedic",
@@ -6849,6 +7002,11 @@
     "Visit.AttachFile.@guard#5": "size(self.files) < 10",
     "Visit.RemoveFile.@guard#0": "clinicVet",
     "Visit.RemoveFile.@guard#1": "self.files.exists(f, f.fileId == input.fileId)",
+    "Visit.AttachConsent.@guard#0": "input.contentType in ['application/pdf', 'image/jpeg', 'image/png']",
+    "Visit.AttachConsent.@guard#1": "input.size >= 1",
+    "Visit.AttachConsent.@guard#2": "input.size <= 20971520",
+    "Visit.AttachConsent.@guard#3": "clinicVet || actor.id in clinic.receptionistIds",
+    "Visit.AttachConsent.@guard#4": "!has(self.consent) || !operationStarted",
     "Visit.Complete.@guard#0": "clinicVet",
     "Visit.Complete.@guard#1": "has(self.examination)",
     "Vaccination.RemindSoon.@guard#0": "date(now) >= addDays(self.dueOn, -7)",
@@ -7467,19 +7625,19 @@
     "Visit.RecordExam": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 152,
+        "line": 162,
         "column": 3
       },
       "branches": [],
       "effects": {
         "examination": {
           "file": "tsp/visit.tsp",
-          "line": 150,
+          "line": 160,
           "column": 3
         },
         "diagnosisCode": {
           "file": "tsp/visit.tsp",
-          "line": 151,
+          "line": 161,
           "column": 3
         }
       }
@@ -7487,14 +7645,14 @@
     "Visit.Prescribe": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 167,
+        "line": 177,
         "column": 3
       },
       "branches": [],
       "effects": {
         "prescriptions": {
           "file": "tsp/visit.tsp",
-          "line": 166,
+          "line": 176,
           "column": 3
         }
       }
@@ -7502,14 +7660,14 @@
     "Visit.AddService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 190,
+        "line": 201,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 189,
+          "line": 200,
           "column": 3
         }
       }
@@ -7517,14 +7675,14 @@
     "Visit.RemoveService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 199,
+        "line": 210,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 198,
+          "line": 209,
           "column": 3
         }
       }
@@ -7532,20 +7690,20 @@
     "Visit.Vaccinate": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 221,
+        "line": 232,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 212,
+          "line": 223,
           "column": 3
         }
       ],
       "effects": {
         "vaccineCodes": {
           "file": "tsp/visit.tsp",
-          "line": 211,
+          "line": 222,
           "column": 3
         }
       }
@@ -7553,14 +7711,14 @@
     "Visit.AttachFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 235,
+        "line": 246,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 231,
+          "line": 242,
           "column": 3
         }
       }
@@ -7568,14 +7726,29 @@
     "Visit.RemoveFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 253,
+        "line": 264,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 252,
+          "line": 263,
+          "column": 3
+        }
+      }
+    },
+    "Visit.AttachConsent": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 277,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "consent": {
+          "file": "tsp/visit.tsp",
+          "line": 273,
           "column": 3
         }
       }
@@ -7583,20 +7756,20 @@
     "Visit.Complete": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 285,
+        "line": 317,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 262,
+          "line": 294,
           "column": 3
         }
       ],
       "effects": {
         "completedAt": {
           "file": "tsp/visit.tsp",
-          "line": 261,
+          "line": 293,
           "column": 3
         }
       }
@@ -7983,8 +8156,10 @@
       "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "canSee",
       "actor.id in clinic.vetIds": "clinicVet",
       "actor.id in clinic.vetIds || actor.id in clinic.nurseIds": "clinicMedic",
+      "(actor.id in clinic.vetIds) || actor.id in clinic.receptionistIds": "clinicVet || actor.id in clinic.receptionistIds",
+      "!has(self.consent) || !(services.exists(s, has(s.needsConsent) && s.needsConsent))": "!has(self.consent) || !operationStarted",
       "self.petId == input.petId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "self.petId == input.petId && canSee",
-      "self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && self.files.exists(f, f.fileId == input.fileId)": "self.id == input.visitId && canSee && self.files.exists(f, f.fileId == input.fileId)"
+      "self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && (self.files.exists(f, f.fileId == input.fileId) || has(self.consent) && self.consent.fileId == input.fileId && actor.role != 'Nurse')": "self.id == input.visitId && canSee && (self.files.exists(f, f.fileId == input.fileId) || has(self.consent) && self.consent.fileId == input.fileId && actor.role != 'Nurse')"
     },
     "Vaccination": {
       "actor.role != 'Owner' || self.ownerId == actor.id": "canSee"
@@ -8009,6 +8184,7 @@
     "Breed.species": "Для какого вида животного порода.",
     "Species": "Вид животного. Коды задаёт модель; интервал прививок по виду ведёт администратор сети.",
     "PriceItem": "Позиция прейскуранта — услуга клиники: осмотр, прививка, анализ. Цена — в копейках.",
+    "PriceItem.needsConsent": "Операция: без подписанного согласия владельца её в приёме не отметить. Не указано — согласие не нужно.",
     "Diagnosis": "Диагноз — значения добавляет администратор сети. Код — латиницей: otitis, dermatitis.",
     "Vaccine": "Вакцина — значения добавляет администратор сети. Код — латиницей: rabies, dhpp.",
     "Staff": "Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id).",
@@ -8026,6 +8202,7 @@
     "Visit.examination": "Что врач увидел на осмотре — свободным текстом.",
     "Visit.serviceCodes": "Услуги прейскуранта, оказанные на приёме: по ним выставляется счёт.",
     "Visit.files": "Анализы и снимки: до 10 файлов.",
+    "Visit.consent": "Скан подписанного согласия на операцию — один на приём; хранится три года.",
     "VisitStatus": "Приём идёт, пока врач его не завершит; завершённый приём не меняется.",
     "Prescription": "Назначение врача: препарат, как принимать, сколько дней.",
     "VisitFile": "Файл к приёму: анализ, снимок. Содержимое — в хранилище файлов, здесь — сведения о нём.",
@@ -8073,6 +8250,8 @@
     "Visit.AttachFile": "Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.",
     "Visit.AttachFile.size": "В байтах.",
     "Visit.RemoveFile": "Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.",
+    "Visit.AttachConsent": "Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний.",
+    "Visit.AttachConsent.size": "В байтах.",
     "Visit.Complete": "Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.",
     "Vaccination.RemindSoon": "Напоминание за 7 дней до срока следующей прививки — один раз. Запускает таймер.",
     "Vaccination.RemindDue": "Напоминание в день срока — один раз. Запускает таймер.",
@@ -8096,7 +8275,7 @@
     "Appointment.NoShowCandidates": "Подтверждённые записи, по которым питомец не пришёл за 30 минут.",
     "Appointment.ExpiredRequests": "Заявки, время которых наступило, а их не подтвердили.",
     "Visit.VisitsOfPet": "История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала.",
-    "Visit.VisitWithFile": "Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца.",
+    "Visit.VisitWithFile": "Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца; согласие — кроме медсестры.",
     "Vaccination.VaccinationsOfPet": "Прививки питомца — ближайший срок первым.",
     "Vaccination.DueSoonVaccinations": "Кому напомнить за неделю.",
     "Vaccination.DueVaccinations": "Кому напомнить в день срока.",
@@ -8157,6 +8336,8 @@
     "FileTypeNotAllowed": "К приёму прикладывают PDF, JPEG и PNG.",
     "FileTooLarge": "Файл — до 20 МБ.",
     "TooManyFiles": "К приёму — не больше 10 файлов.",
+    "ConsentMissing": "Операцию отмечают только с подписанным согласием владельца.",
+    "OperationStarted": "Операция отмечена — согласие, по которому её начали, уже не заменить.",
     "AmountInvalid": "Сумма оплаты — больше нуля.",
     "Overpayment": "Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.",
     "UseInsurancePayment": "Страховкой платят отдельной командой — с номером полиса.",
@@ -8185,6 +8366,7 @@
     "Species.Rodent": "грызун",
     "PriceItem": "Услуга",
     "PriceItem.price": "цена, коп.",
+    "PriceItem.needsConsent": "нужно согласие",
     "PriceItem.id": "код",
     "PriceItem.status": "действует",
     "PriceItem.title": "название",
@@ -8301,6 +8483,7 @@
     "Visit.serviceCodes": "услуги",
     "Visit.vaccineCodes": "прививки",
     "Visit.files": "файлы",
+    "Visit.consent": "согласие на операцию",
     "Visit.completedAt": "завершён",
     "Visit.invoiceId": "счёт",
     "VisitStatus": "Статус приёма",
@@ -8319,6 +8502,7 @@
     "Visit.clinicVet": "врач филиала",
     "Visit.clinicMedic": "врач или медсестра филиала",
     "Visit.canSee": "свой питомец или персонал филиала",
+    "Visit.operationStarted": "в приёме отмечена операция",
     "Vaccination": "Прививка",
     "Vaccination.id": "прививка",
     "Vaccination.status": "статус",
@@ -8463,6 +8647,11 @@
     "Visit.AttachFile.size": "размер",
     "Visit.RemoveFile": "Убрать файл",
     "Visit.RemoveFile.fileId": "файл",
+    "Visit.AttachConsent": "Приложить согласие",
+    "Visit.AttachConsent.fileId": "файл",
+    "Visit.AttachConsent.fileName": "имя файла",
+    "Visit.AttachConsent.contentType": "вид",
+    "Visit.AttachConsent.size": "размер",
     "Visit.Complete": "Завершить приём",
     "Vaccination.RemindSoon": "Напомнить за неделю",
     "Vaccination.RemindDue": "Напомнить в срок",

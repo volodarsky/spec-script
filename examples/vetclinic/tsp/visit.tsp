@@ -45,6 +45,7 @@ model VisitFile {
   "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicMedic || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
   "свой питомец или персонал филиала"
 )
+@rule("operationStarted", "services.exists(s, has(s.needsConsent) && s.needsConsent)", "в приёме отмечена операция")
 @readBy(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager, Actor.Admin)
 @readGuard("canSee")
 @sample(#{
@@ -86,6 +87,9 @@ model Visit {
 
   /** Анализы и снимки: до 10 файлов. */
   @label("файлы") files: VisitFile[];
+
+  /** Скан подписанного согласия на операцию — один на приём; хранится три года. */
+  @label("согласие на операцию") consent?: VisitFile;
 
   @label("завершён") completedAt?: utcDateTime;
   @label("счёт") @ref(Invoice, "invoice") invoiceId?: string;
@@ -137,6 +141,12 @@ model TooManyFiles {}
 model FileAlreadyAttached {}
 @error
 model FileNotAttached {}
+/** Операцию отмечают только с подписанным согласием владельца. */
+@error
+model ConsentMissing {}
+/** Операция отмечена — согласие, по которому её начали, уже не заменить. */
+@error
+model OperationStarted {}
 
 @commands(Visit)
 interface VisitCommands {
@@ -186,6 +196,7 @@ interface VisitCommands {
   @guard("clinicMedic", NotClinicStaff)
   @guard("service.status == 'Active'", ServiceInactive)
   @guard("!(input.serviceCode in self.serviceCodes)", ServiceAlreadyAdded)
+  @guard("!has(service.needsConsent) || !service.needsConsent || has(self.consent)", ConsentMissing)
   @effect("serviceCodes", "self.serviceCodes + [input.serviceCode]")
   AddService(@label("услуга") @ref(PriceItem, "service") serviceCode: string): void;
 
@@ -252,6 +263,27 @@ interface VisitCommands {
   @effect("files", "self.files.filter(f, f.fileId != input.fileId)")
   RemoveFile(@label("файл") fileId: string): void;
 
+  /** Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний. */
+  @label("Приложить согласие")
+  @by(Actor.Receptionist, Actor.Vet)
+  @from(VisitStatus.InProgress)
+  @keepStatus
+  @guard("clinicVet || actor.id in clinic.receptionistIds", NotClinicStaff)
+  @guard("!has(self.consent) || !operationStarted", OperationStarted)
+  @effect(
+    "consent",
+    "{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size, 'addedAt': now}"
+  )
+  AttachConsent(
+    @file(#{
+      resource: "consents",
+      max: "20MB",
+      types: #["application/pdf", "image/jpeg", "image/png"],
+      open: "VisitWithFile",
+    })
+    file: File,
+  ): void;
+
   /** Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт. */
   @label("Завершить приём")
   @by(Actor.Vet)
@@ -295,10 +327,10 @@ interface VisitViews {
   @orderBy("-startedAt")
   VisitsOfPet(@ref(Pet, "pet") petId: string): Visit[];
 
-  /** Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца. */
+  /** Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца; согласие — кроме медсестры. */
   @label("Приём с файлом")
   @by(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager)
-  @filter("self.id == input.visitId && canSee && self.files.exists(f, f.fileId == input.fileId)")
+  @filter("self.id == input.visitId && canSee && (self.files.exists(f, f.fileId == input.fileId) || has(self.consent) && self.consent.fileId == input.fileId && actor.role != 'Nurse')")
   VisitWithFile(visitId: string, @label("файл") fileId: string): Visit[];
 }
 

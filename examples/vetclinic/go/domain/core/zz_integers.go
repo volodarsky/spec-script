@@ -163,6 +163,11 @@ func CheckVisitIntegers(x *Visit) error {
 			return err
 		}
 	}
+	if x.Consent != nil {
+		if err := CheckVisitFileIntegers(*x.Consent); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

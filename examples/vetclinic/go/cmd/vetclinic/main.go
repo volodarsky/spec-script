@@ -9,6 +9,7 @@
 //	VET_TZ             пояс, по умолчанию Europe/Moscow
 //	VET_STAFF_ISSUER, VET_STAFF_CLIENT_ID, … — вход сотрудников; VET_OWNER_ISSUER, … — владельцев; VET_DEV_HEADERS=1 — заголовки
 //	VET_FILES_ENDPOINT, VET_FILES_BUCKET, VET_FILES_ACCESS_KEY, VET_FILES_SECRET_KEY — хранилище файлов к приёмам (S3); не заданы — файлы недоступны
+//	VET_CONSENTS_ENDPOINT, … — то же для согласий на операцию: корзина с Object Lock, файлы хранятся три года
 //	VET_WEB_DIR        каталог сборки веб-кабинета (web/dist): экраны на «/», API — под /api/v1
 package main
 
@@ -31,7 +32,7 @@ func main() {
 	defer stop()
 	cfg, err := app.FromEnv(os.Getenv)
 	if err == nil {
-		opt := app.Options{}
+		opt := app.Options{Files: impl.Files}
 		if dir := os.Getenv("VET_WEB_DIR"); dir != "" {
 			opt.Root = impl.SPA(dir) // веб-кабинет регистратуры
 		}

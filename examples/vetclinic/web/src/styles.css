@@ -61,7 +61,8 @@ button.danger { background: var(--danger); border-color: var(--danger); }
 button.danger.ghost { background: transparent; color: var(--danger); border-color: var(--line); }
 input, select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
 input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+label.button { color: #fff; font-size: inherit; display: inline-block; }
+label:not(.button) { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; align-items: end; }
 .grid .wide { grid-column: span 2; }
 .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

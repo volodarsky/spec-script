@@ -5,6 +5,7 @@ import { commandLabel, aggregateLabel } from '../api/zz_labels'
 import { hm, moment, when } from '../format'
 import { href } from '../router'
 import { Card, Field, Loading, Problem, Status } from '../ui'
+import { Consent } from './Consent'
 import { useClinicVets } from './vets'
 
 /**
@@ -32,6 +33,7 @@ export function Appointment({ id, clinicId }: { id: string; clinicId: string }) 
         {a.checkedInAt && <Field model="Appointment" name="checkedInAt">{hm(a.checkedInAt)}</Field>}
         {a.cancelReason && <Field model="Appointment" name="cancelReason">{a.cancelReason}</Field>}
       </dl>
+      {a.checkedInAt && <Consent appointmentId={a.id} petId={a.petId} />}
       <Actions a={a} clinicId={clinicId} />
     </Card>
   )
@@ -48,7 +50,7 @@ function Actions({ a, clinicId }: { a: AppointmentView; clinicId: string }) {
   const ifMatch = etagOf(a)
   const errors = [confirm.error, checkIn.error, cancel.error, reschedule.error].filter(Boolean)
   const busy = [confirm, checkIn, cancel, reschedule].some(m => m.isPending)
-  if (!a.allowed.length) return <p className="muted">Действий нет: запись {a.status === 'Completed' ? 'завершена' : 'закрыта'}.</p>
+  if (!a.allowed.length) return <p className="muted">Действий нет: {a.status === 'CheckedIn' ? 'питомец на приёме' : a.status === 'Completed' ? 'запись завершена' : 'запись закрыта'}.</p>
   return (
     <div className="commands">
       <div className="buttons">

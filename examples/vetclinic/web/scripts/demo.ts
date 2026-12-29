@@ -73,5 +73,10 @@ await vet.addService(visitId, { serviceCode: 'exam' })
 await vet.addService(visitId, { serviceCode: 'xray' })
 await vet.complete(visitId)
 
+// второй питомец пришёл на операцию: приём идёт, согласие ещё не приложено
+await admin.createPriceItem({ code: 'neutering', title: 'Стерилизация', sortOrder: 5, price: 900000, needsConsent: true })
+const surgery = await desk.walkIn({ clinicId: clinic.id, petId: pets[1].id, ownerId: pets[1].ownerId, vetId: '1002', reason: 'стерилизация' })
+await vet.startVisit(surgery.id)
+
 console.log(`расписание: ${today} и ${tomorrow}`)
-console.log(`демо: филиал ${clinic.name}, сотрудников ${staff.length}, владельцев ${owners.length}, питомцев ${pets.length}, записей ${plan.length + 1}; вход — табельный номер 1003`)
+console.log(`демо: филиал ${clinic.name}, сотрудников ${staff.length}, владельцев ${owners.length}, питомцев ${pets.length}, записей ${plan.length + 2}; вход — табельный номер 1003`)

@@ -311,12 +311,14 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#vaccinate" data-key="Visit.Vaccinate" data-name="Vaccinate"><small>Команда · Приём</small><b>Сделать прививку</b><code>Visit.Vaccinate</code><span>Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.</span></a>
 <a href="#attachfile" data-key="Visit.AttachFile" data-name="AttachFile"><small>Команда · Приём</small><b>Приложить файл</b><code>Visit.AttachFile</code><span>Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.</span></a>
 <a href="#removefile" data-key="Visit.RemoveFile" data-name="RemoveFile"><small>Команда · Приём</small><b>Убрать файл</b><code>Visit.RemoveFile</code><span>Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.</span></a>
+<a href="#attachconsent" data-key="Visit.AttachConsent" data-name="AttachConsent"><small>Команда · Приём</small><b>Приложить согласие</b><code>Visit.AttachConsent</code><span>Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний.</span></a>
 <a href="#complete" data-key="Visit.Complete" data-name="Complete"><small>Команда · Приём</small><b>Завершить приём</b><code>Visit.Complete</code><span>Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.</span></a>
 <a href="#visitsofpet" data-key="Visit.VisitsOfPet" data-name="VisitsOfPet"><small>Представление · Приём</small><b>Приёмы питомца</b><code>Visit.VisitsOfPet</code><span>История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала.</span></a>
-<a href="#visitwithfile" data-key="Visit.VisitWithFile" data-name="VisitWithFile"><small>Представление · Приём</small><b>Приём с файлом</b><code>Visit.VisitWithFile</code><span>Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца.</span></a>
+<a href="#visitwithfile" data-key="Visit.VisitWithFile" data-name="VisitWithFile"><small>Представление · Приём</small><b>Приём с файлом</b><code>Visit.VisitWithFile</code><span>Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца; согласие — кроме медсестры.</span></a>
 <a href="#rule-visit-clinicvet" data-key="Visit.clinicVet" data-name="clinicVet"><small>Правило · Приём</small><b>врач филиала</b><code>Visit.clinicVet</code></a>
 <a href="#rule-visit-clinicmedic" data-key="Visit.clinicMedic" data-name="clinicMedic"><small>Правило · Приём</small><b>врач или медсестра филиала</b><code>Visit.clinicMedic</code></a>
 <a href="#rule-visit-cansee" data-key="Visit.canSee" data-name="canSee"><small>Правило · Приём</small><b>свой питомец или персонал филиала</b><code>Visit.canSee</code></a>
+<a href="#rule-visit-operationstarted" data-key="Visit.operationStarted" data-name="operationStarted"><small>Правило · Приём</small><b>в приёме отмечена операция</b><code>Visit.operationStarted</code></a>
 <a href="#vaccination" data-key="Vaccination" data-name="Vaccination"><small>Агрегат</small><b>Прививка</b><code>Vaccination</code><span>Прививка питомца, сделанная на приёме. Срок следующей — дата прививки плюс интервал по виду животного (календарные дни). Владельцу напоминают за 7 дней до срока и в день срока.</span></a>
 <a href="#remindsoon" data-key="Vaccination.RemindSoon" data-name="RemindSoon"><small>Команда · Прививка</small><b>Напомнить за неделю</b><code>Vaccination.RemindSoon</code><span>Напоминание за 7 дней до срока следующей прививки — один раз. Запускает таймер.</span></a>
 <a href="#reminddue" data-key="Vaccination.RemindDue" data-name="RemindDue"><small>Команда · Прививка</small><b>Напомнить в срок</b><code>Vaccination.RemindDue</code><span>Напоминание в день срока — один раз. Запускает таймер.</span></a>
@@ -616,7 +618,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#visit-states">8.1. Статусы</a></li>
 <li><a href="#visit-matrix">8.2. Что можно в каждом статусе</a></li>
 <li><a href="#visit-rules">8.3. Правила</a></li>
-<li><a href="#visit-commands">8.4. Команды</a>: <a href="#recordexam">Записать осмотр</a> · <a href="#prescribe">Назначить лечение</a> · <a href="#addservice">Добавить услугу</a> · <a href="#removeservice">Убрать услугу</a> · <a href="#vaccinate">Сделать прививку</a> · <a href="#attachfile">Приложить файл</a> · <a href="#removefile">Убрать файл</a> · <a href="#complete">Завершить приём</a></li>
+<li><a href="#visit-commands">8.4. Команды</a>: <a href="#recordexam">Записать осмотр</a> · <a href="#prescribe">Назначить лечение</a> · <a href="#addservice">Добавить услугу</a> · <a href="#removeservice">Убрать услугу</a> · <a href="#vaccinate">Сделать прививку</a> · <a href="#attachfile">Приложить файл</a> · <a href="#removefile">Убрать файл</a> · <a href="#attachconsent">Приложить согласие</a> · <a href="#complete">Завершить приём</a></li>
 <li><a href="#visit-views">8.5. Представления</a>: <a href="#visitsofpet">Приёмы питомца</a> · <a href="#visitwithfile">Приём с файлом</a></li>
 <li><a href="#visit-invariants">8.6. Инварианты</a></li>
 <li><a href="#visit-fields">8.7. Поля</a></li>
@@ -1213,16 +1215,16 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
-<li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое, единица kopeck).</li>
+<li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое, единица kopeck), <em>needsConsent</em> (да/нет, необязательное).</li>
 <li><strong>Создаёт:</strong> «Услуга» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-priceitem-createpriceitem-guard-dictionaryperiodinvalid">Сценарии</a></li>
 </ol>
 </li>
-<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>.</li>
+<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>; <code>нужно согласие</code> ← <em>needsConsent</em>.</li>
 <li><strong>Где это видно:</strong><ul>
 <li>переходы: <a href="#fsm-PriceItem-create-0">создание → действует</a></li>
-<li>колонки: <a href="schema.html#erc-dict_service-title"><code>dict_service.title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>dict_service.sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>dict_service.description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>dict_service.valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>dict_service.valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>dict_service.price</code></a>, <a href="schema.html#erc-dict_service-is_active"><code>dict_service.is_active</code></a></li>
+<li>колонки: <a href="schema.html#erc-dict_service-title"><code>dict_service.title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>dict_service.sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>dict_service.description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>dict_service.valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>dict_service.valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>dict_service.price</code></a>, <a href="schema.html#erc-dict_service-needs_consent"><code>dict_service.needs_consent</code></a>, <a href="schema.html#erc-dict_service-is_active"><code>dict_service.is_active</code></a></li>
 </ul>
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-dict-service-price">Услуга прейскуранта — с ценой в копейках</a> · <a href="scenarios.html#sc-dict-service-price-one-day">Услуга прейскуранта может действовать ровно один день</a></li>
@@ -1230,7 +1232,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 <details class="check-examples op-tables" id="op-tables-priceitem-createpriceitem"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
 <details><summary><code>dict_service</code> — пишет</summary><ul>
-<li>пишет: <a href="schema.html#erc-dict_service-code"><code>code</code></a>, <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_service-title"><code>title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>price</code></a></li>
+<li>пишет: <a href="schema.html#erc-dict_service-code"><code>code</code></a>, <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_service-title"><code>title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>price</code></a>, <a href="schema.html#erc-dict_service-needs_consent"><code>needs_consent</code></a></li>
 <li><a href="schema.html#t-dict_service">вся таблица</a></li>
 </ul>
 </details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
@@ -1311,15 +1313,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
-<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое, единица kopeck).</li>
+<li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое, единица kopeck), <em>needsConsent</em> (да/нет, необязательное).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
 <li>(<em>validFrom</em> не указан <strong>или</strong> <em>validTo</em> не указан) <strong>или</strong> <em>validFrom</em> ≤ <em>validTo</em> — иначе <a href="#dictionaryperiodinvalid">DictionaryPeriodInvalid</a> · <a href="#evidence-priceitem-updatepriceitem-guard-dictionaryperiodinvalid">Сценарии</a></li>
 </ol>
 </li>
-<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>.</li>
+<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>порядок</code> ← <em>sortOrder</em>; <code>описание</code> ← <em>description</em>; <code>действует с</code> ← <em>validFrom</em>; <code>действует по</code> ← <em>validTo</em>; <code>цена, коп.</code> ← <em>price</em>; <code>нужно согласие</code> ← <em>needsConsent</em>.</li>
 <li><strong>Где это видно:</strong><ul>
-<li>колонки: <a href="schema.html#erc-dict_service-title"><code>dict_service.title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>dict_service.sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>dict_service.description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>dict_service.valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>dict_service.valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>dict_service.price</code></a></li>
+<li>колонки: <a href="schema.html#erc-dict_service-title"><code>dict_service.title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>dict_service.sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>dict_service.description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>dict_service.valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>dict_service.valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>dict_service.price</code></a>, <a href="schema.html#erc-dict_service-needs_consent"><code>dict_service.needs_consent</code></a></li>
 </ul>
 </li>
 <li><strong>Примеров нет.</strong></li>
@@ -1329,7 +1331,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Запирает до конца, по порядку:</strong> Услуга</li>
 </ul>
 <details><summary><code>dict_service</code> — запирает, пишет</summary><ul>
-<li>пишет: <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_service-title"><code>title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>price</code></a></li>
+<li>пишет: <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_service-title"><code>title</code></a>, <a href="schema.html#erc-dict_service-sort_order"><code>sort_order</code></a>, <a href="schema.html#erc-dict_service-description"><code>description</code></a>, <a href="schema.html#erc-dict_service-valid_from"><code>valid_from</code></a>, <a href="schema.html#erc-dict_service-valid_to"><code>valid_to</code></a>, <a href="schema.html#erc-dict_service-price"><code>price</code></a>, <a href="schema.html#erc-dict_service-needs_consent"><code>needs_consent</code></a></li>
 <li><a href="schema.html#t-dict_service">вся таблица</a></li>
 </ul>
 </details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
@@ -1494,6 +1496,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>price</code></td>
 <td>целое, единица kopeck</td>
 <td></td>
+</tr>
+<tr>
+<td>нужно согласие</td>
+<td><code>needsConsent</code></td>
+<td>да/нет, необязательное</td>
+<td>Операция: без подписанного согласия владельца её в приёме не отметить. Не указано — согласие не нужно.</td>
 </tr>
 </tbody></table>
 </div>
@@ -4760,17 +4768,17 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 <tr>
 <td>self.status == &#39;Completed&#39;) == has(self.completedAt)</td>
-<td>16: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; …</td>
+<td>25: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>self.status != &#39;Completed&#39; || has(self.examination)</td>
-<td>16: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; …</td>
+<td>25: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>↳ self.status != &#39;Completed&#39;</td>
-<td>14: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; …</td>
+<td>23: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-attach-file">Врач прикладывает анализ к приёму</a>; …</td>
 <td>2: <a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>; <a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></td>
 </tr>
 <tr>
@@ -4785,7 +4793,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Создание:</strong> <a href="#startvisit">Запись на приём: Начать приём</a> (создаёт другой агрегат) → «идёт». Объявленный начальный статус (<code>@initial</code>) — «идёт».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="InProgress">идёт</option><option value="Completed">завершён</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Vet">врач</option><option value="Nurse">медсестра</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Appointment.StartVisit">Запись на приём: Начать приём</option><option value="Visit.Vaccinate">Сделать прививку</option><option value="Visit.Complete">Завершить приём</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Visit"><svg style="--fsm-width:392px" data-direction="TB" width="392" height="392" viewBox="0 0 392 392" role="group" aria-labelledby="fsm-Visit-title"><title id="fsm-Visit-title">Visit · все переходы</title><defs><marker id="fsm-Visit-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 108 L105 158" marker-end="url(#fsm-Visit-arrow)"/><path class="fsm-path" d="M174 186.5 Q183 169.5 193 169.5 L375 169.5 Q381 169.5 381 175.5 L381 215.5 Q381 221.5 375 221.5 L193 221.5 Q183 221.5 174 204.5" marker-end="url(#fsm-Visit-arrow)"/><path class="fsm-path" d="M105 233 L105 275 L105 317" marker-end="url(#fsm-Visit-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 195.5)" class="fsm-node" data-state="InProgress" data-keep="Visit.RecordExam Visit.Prescribe Visit.AddService Visit.RemoveService Visit.AttachFile Visit.RemoveFile"><title>идёт · Статус не меняют — Записать осмотр, Назначить лечение, Добавить услугу, Убрать услугу, Приложить файл, Убрать файл</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">идёт</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Visit-keep-0"><text class="minor" y="28.5">Без смены · 6</text></a></g><g transform="translate(105 345.5)" class="fsm-node final" data-state="Completed"><title>завершён</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">завершён</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Visit-create-0" data-branches="fsm-Visit-create-0" aria-label="Создание → Запись на приём: Начать приём → идёт · подтверждено 1 из 1"><title>Создание → Запись на приём: Начать приём → идёт · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="58" rx="7"/><text x="105" y="96">Запись на приём:</text><text x="105" y="112">Начать приём</text><text class="share" x="105" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Visit-edge-0" data-branches="fsm-Visit-edge-0" aria-label="идёт → Сделать прививку → идёт · подтверждено 1 из 1"><title>идёт → Сделать прививку → идёт · подтверждено 1 из 1</title><rect x="200" y="174.5" width="174" height="42" rx="7"/><text x="287" y="191.5">↺ Сделать прививку</text><text class="share" x="287" y="207.5">подтверждено 1 из 1</text></a><a href="#fsm-Visit-edge-1" data-branches="fsm-Visit-edge-1" aria-label="идёт → Завершить приём → завершён · подтверждено 1 из 1"><title>идёт → Завершить приём → завершён · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Завершить приём</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Visit"><svg style="--fsm-width:392px" data-direction="TB" width="392" height="392" viewBox="0 0 392 392" role="group" aria-labelledby="fsm-Visit-title"><title id="fsm-Visit-title">Visit · все переходы</title><defs><marker id="fsm-Visit-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 108 L105 158" marker-end="url(#fsm-Visit-arrow)"/><path class="fsm-path" d="M174 186.5 Q183 169.5 193 169.5 L375 169.5 Q381 169.5 381 175.5 L381 215.5 Q381 221.5 375 221.5 L193 221.5 Q183 221.5 174 204.5" marker-end="url(#fsm-Visit-arrow)"/><path class="fsm-path" d="M105 233 L105 275 L105 317" marker-end="url(#fsm-Visit-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 195.5)" class="fsm-node" data-state="InProgress" data-keep="Visit.RecordExam Visit.Prescribe Visit.AddService Visit.RemoveService Visit.AttachFile Visit.RemoveFile Visit.AttachConsent"><title>идёт · Статус не меняют — Записать осмотр, Назначить лечение, Добавить услугу, Убрать услугу, Приложить файл, Убрать файл, Приложить согласие</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">идёт</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Visit-keep-0"><text class="minor" y="28.5">Без смены · 7</text></a></g><g transform="translate(105 345.5)" class="fsm-node final" data-state="Completed"><title>завершён</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">завершён</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Visit-create-0" data-branches="fsm-Visit-create-0" aria-label="Создание → Запись на приём: Начать приём → идёт · подтверждено 1 из 1"><title>Создание → Запись на приём: Начать приём → идёт · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="58" rx="7"/><text x="105" y="96">Запись на приём:</text><text x="105" y="112">Начать приём</text><text class="share" x="105" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Visit-edge-0" data-branches="fsm-Visit-edge-0" aria-label="идёт → Сделать прививку → идёт · подтверждено 1 из 1"><title>идёт → Сделать прививку → идёт · подтверждено 1 из 1</title><rect x="200" y="174.5" width="174" height="42" rx="7"/><text x="287" y="191.5">↺ Сделать прививку</text><text class="share" x="287" y="207.5">подтверждено 1 из 1</text></a><a href="#fsm-Visit-edge-1" data-branches="fsm-Visit-edge-1" aria-label="идёт → Завершить приём → завершён · подтверждено 1 из 1"><title>идёт → Завершить приём → завершён · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Завершить приём</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
 <figure class="lane" id="fsm-Visit-create-0" data-from="@start" data-to="InProgress" data-op="Appointment.StartVisit" data-roles="Vet" tabindex="-1"><figcaption><a href="#startvisit">Новая запись → Запись на приём: Начать приём → идёт</a></figcaption><p>Кто может выполнить — врач</p><p>События — Приём начат</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — врач</p><ul><li><a href="scenarios.html#sc-visit-start">Врач начинает приём пришедшего питомца</a>: врач</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-visit-start">Врач начинает приём пришедшего питомца</a></li></ul></details></figure>
@@ -4793,12 +4801,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <details class="from"><summary>Из статуса «идёт» <span class="note">переходов: 2</span></summary>
 <figure class="lane" id="fsm-Visit-edge-0" data-from="InProgress" data-to="InProgress" data-op="Visit.Vaccinate" data-roles="Vet Nurse" tabindex="-1"><figcaption><a href="#vaccinate">идёт → Сделать прививку → идёт (тот же)</a></figcaption><p>Кто может выполнить — врач, медсестра</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — врач, медсестра</p><ul><li><a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a>: врач</li><li><a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a>: медсестра</li><li><a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a>: врач</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a></li><li><a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a></li><li><a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a></li></ul></details></figure>
 <figure class="lane" id="fsm-Visit-edge-1" data-from="InProgress" data-to="Completed" data-op="Visit.Complete" data-roles="Vet" tabindex="-1"><figcaption><a href="#complete">идёт → Завершить приём → завершён</a></figcaption><p>Кто может выполнить — врач</p><p>События — Приём завершён, Счёт выставлен</p><div class="witness"><p>Подтверждено сценариями · 2</p><p>Роли в примерах — врач</p><ul><li><a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a>: врач</li><li><a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a>: врач</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 2</summary><ul><li><a href="scenarios.html#sc-visit-complete">Врач завершает приём — запись завершена, выставлен счёт по услугам</a></li><li><a href="scenarios.html#sc-visit-complete-no-services">Без оказанных услуг счёт не выставляется</a></li></ul></details></figure>
-<p id="fsm-Visit-keep-0" class="note">Статус не меняют: <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>.</p>
+<p id="fsm-Visit-keep-0" class="note">Статус не меняют: <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#attachconsent">Приложить согласие</a>.</p>
 </details>
 <details class="from"><summary>Из статуса «завершён» — конечный <span class="note">переходов нет</span></summary>
 </details>
 </div>
-<p>Не меняют статус: <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>.</p>
+<p>Не меняют статус: <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#attachconsent">Приложить согласие</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
 <div class="table"><table>
 <thead>
@@ -4855,7 +4863,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Точки анализа: объявленный начальный «идёт»; <a href="#startvisit">Запись на приём: Начать приём</a> (создаёт другой агрегат — если достижим его исходный статус).</li>
 <li>От создания достижимы все статусы: «идёт», «завершён».</li>
 <li>Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.</li>
-<li>Условия зависят от данных и разобраны не полностью у <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#complete">Завершить приём</a>, <a href="#startvisit">Запись на приём: Начать приём</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
+<li>Условия зависят от данных и разобраны не полностью у <a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#attachconsent">Приложить согласие</a>, <a href="#complete">Завершить приём</a>, <a href="#startvisit">Запись на приём: Начать приём</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
 <h3 id="visit-matrix"><a id="8-2-что-можно-в-каждом-статусе"></a>8.2. Что можно в каждом статусе</h3>
@@ -4870,6 +4878,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <th><a href="#vaccinate">Сделать прививку</a></th>
 <th><a href="#attachfile">Приложить файл</a></th>
 <th><a href="#removefile">Убрать файл</a></th>
+<th><a href="#attachconsent">Приложить согласие</a></th>
 <th><a href="#complete">Завершить приём</a></th>
 </tr>
 </thead>
@@ -4882,10 +4891,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>↻ идёт</td>
 <td>✓</td>
 <td>✓</td>
+<td>✓</td>
 <td>→ завершён</td>
 </tr>
 <tr>
 <td>завершён</td>
+<td>✗ VisitClosed (конечный)</td>
 <td>✗ VisitClosed (конечный)</td>
 <td>✗ VisitClosed (конечный)</td>
 <td>✗ VisitClosed (конечный)</td>
@@ -4913,7 +4924,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="rule-visit-clinicvet"></a>врач филиала</td>
 <td><code>clinicVet</code></td>
 <td><strong>тот, кто выполняет</strong> ∈ <code>филиал.врачи</code></td>
-<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#complete">Завершить приём</a></td>
+<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#attachconsent">Приложить согласие</a>, <a href="#complete">Завершить приём</a></td>
 </tr>
 <tr>
 <td><a id="rule-visit-clinicmedic"></a>врач или медсестра филиала</td>
@@ -4926,6 +4937,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>canSee</code></td>
 <td>если <strong>роль того, кто выполняет</strong> = «владелец питомца», то <code>владелец</code> = <strong>тот, кто выполняет</strong>, иначе ((<strong>роль того, кто выполняет</strong> = «администратор сети» <strong>или</strong> <a href="#rule-visit-clinicmedic">врач или медсестра филиала</a>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code>) <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.управляющие</code></td>
 <td><a href="#visitsofpet">Приёмы питомца</a>, <a href="#visitwithfile">Приём с файлом</a>, <a href="#read-visit">кто видит по id</a></td>
+</tr>
+<tr>
+<td><a id="rule-visit-operationstarted"></a>в приёме отмечена операция</td>
+<td><code>operationStarted</code></td>
+<td>хотя бы для одного из <code>услуги</code>: <code>нужно согласие</code> указан <strong>и</strong> <code>нужно согласие</code></td>
+<td><a href="#attachconsent">Приложить согласие</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -5190,6 +5207,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#rule-visit-clinicmedic">врач или медсестра филиала</a> — иначе <a href="#notclinicstaff">NotClinicStaff</a> · <a href="#evidence-visit-addservice-guard-notclinicstaff">Сценарии</a></li>
 <li><code>услуга.действует</code> = «действует» — иначе <a href="#serviceinactive">ServiceInactive</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-visit-addservice-guard-serviceinactive">Сценарии</a></li>
 <li>не (<em>услуга</em> ∈ <code>услуги</code>) — иначе <a href="#servicealreadyadded">ServiceAlreadyAdded</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-visit-addservice-guard-servicealreadyadded">Сценарии</a></li>
+<li>(<code>услуга.нужно согласие</code> не указан <strong>или</strong> не <code>услуга.нужно согласие</code>) <strong>или</strong> <code>согласие на операцию</code> указан — иначе <a href="#consentmissing">ConsentMissing</a> <em>(только при вызове: кнопка может показаться, а команда — отказать)</em> · <a href="#evidence-visit-addservice-guard-consentmissing">Сценарии</a></li>
 </ol>
 </li>
 <li><strong>Меняет:</strong> <code>услуги</code> ← <code>услуги</code> + {<em>услуга</em>}.</li>
@@ -5197,8 +5215,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>колонки: <a href="schema.html#erc-visit_service_codes-value"><code>visit_service_codes.value</code></a></li>
 </ul>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a> (ServiceAlreadyAdded) · <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a> (ServiceInactive) · <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a> (NotClinicStaff) · <a href="scenarios.html#sc-visit-closed">Завершённый приём не меняется</a> (VisitClosed)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a> · <a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a> · <a href="scenarios.html#sc-visit-service-no-consent">Обычной услуге согласие не нужно</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a> (ServiceAlreadyAdded) · <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a> (ServiceInactive) · <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a> (NotClinicStaff) · <a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a> (ConsentMissing) · <a href="scenarios.html#sc-visit-closed">Завершённый приём не меняется</a> (VisitClosed)</li>
 </ul>
 <details class="check-examples op-tables" id="op-tables-visit-addservice"><summary>Транзакция и таблицы · 4</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
 <ul>
@@ -5218,16 +5236,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
 </ul>
 </details><details><summary><code>dict_service</code> — читает без блокировки</summary><ul>
-<li>читает без блокировки: <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a></li>
+<li>читает без блокировки: <a href="schema.html#erc-dict_service-is_active"><code>is_active</code></a>, <a href="schema.html#erc-dict_service-needs_consent"><code>needs_consent</code></a></li>
 <li><a href="schema.html#t-dict_service">вся таблица</a></li>
 </ul>
-</details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-addservice-guard-notclinicstaff"></a><a id="evidence-visit-addservice-guard-0"></a><strong>clinicMedic → NotClinicStaff</strong><ul>
-<li><strong>Условие выполнено · 3</strong><ul>
+<li><strong>Условие выполнено · 6</strong><ul>
 <li><a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></li>
 <li><a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a></li>
 <li><a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></li>
+<li><a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a></li>
+<li><a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a></li>
+<li><a href="scenarios.html#sc-visit-service-no-consent">Обычной услуге согласие не нужно</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -5237,9 +5258,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="evidence-visit-addservice-guard-serviceinactive"></a><a id="evidence-visit-addservice-guard-1"></a><strong>service.status == &#39;Active&#39; → ServiceInactive</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
 <li><a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></li>
 <li><a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></li>
+<li><a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a></li>
+<li><a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a></li>
+<li><a href="scenarios.html#sc-visit-service-no-consent">Обычной услуге согласие не нужно</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -5249,8 +5273,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="evidence-visit-addservice-guard-servicealreadyadded"></a><a id="evidence-visit-addservice-guard-2"></a><strong>!(input.serviceCode in self.serviceCodes) → ServiceAlreadyAdded</strong><ul>
-<li><strong>Условие выполнено · 1</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
 <li><a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></li>
+<li><a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a></li>
+<li><a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a></li>
+<li><a href="scenarios.html#sc-visit-service-no-consent">Обычной услуге согласие не нужно</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -5259,8 +5286,21 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 </ul>
 </li>
+<li><a id="evidence-visit-addservice-guard-consentmissing"></a><a id="evidence-visit-addservice-guard-3"></a><strong>!has(service.needsConsent) || !service.needsConsent || has(self.consent) → ConsentMissing</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></li>
+<li><a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a></li>
+<li><a href="scenarios.html#sc-visit-service-no-consent">Обычной услуге согласие не нужно</a></li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 6</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 12</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -5271,12 +5311,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>clinicMedic</td>
-<td>3: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a>; …</td>
+<td>6: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a>; …</td>
 <td>1: <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a></td>
 </tr>
 <tr>
 <td>↳ actor.id in clinic.vetIds</td>
-<td>2: <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a>; <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></td>
+<td>5: <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a>; <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a>; …</td>
 <td>2: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-add-service-other-clinic">Медсестра другого филиала услугу не отметит</a></td>
 </tr>
 <tr>
@@ -5286,18 +5326,48 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 <tr>
 <td>service.status == &#39;Active&#39;</td>
-<td>2: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></td>
+<td>5: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a>; …</td>
 <td>1: <a href="scenarios.html#sc-visit-add-service-inactive">Недействующую услугу не отметить</a></td>
 </tr>
 <tr>
 <td>!(input.serviceCode in self.serviceCodes</td>
-<td>1: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></td>
+<td>4: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a>; …</td>
 <td>1: <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></td>
 </tr>
 <tr>
 <td>↳ input.serviceCode in self.serviceCodes</td>
 <td>1: <a href="scenarios.html#sc-visit-add-service-twice">Одну услугу — один раз</a></td>
+<td>4: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a>; …</td>
+</tr>
+<tr>
+<td>!has(service.needsConsent) || !service.needsConsent || has(self.consent)</td>
+<td>3: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a>; <a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a></td>
+</tr>
+<tr>
+<td>↳ !has(service.needsConsent)</td>
 <td>1: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></td>
+<td>3: <a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a>; <a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a>; …</td>
+</tr>
+<tr>
+<td>↳ ↳ has(service.needsConsent)</td>
+<td>3: <a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a>; <a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-add-service">Медсестра отмечает оказанную услугу</a></td>
+</tr>
+<tr>
+<td>↳ !service.needsConsent</td>
+<td>1: <a href="scenarios.html#sc-visit-service-no-consent">Обычной услуге согласие не нужно</a></td>
+<td>2: <a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a>; <a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a></td>
+</tr>
+<tr>
+<td>↳ ↳ service.needsConsent</td>
+<td>2: <a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a>; <a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a></td>
+<td>1: <a href="scenarios.html#sc-visit-service-no-consent">Обычной услуге согласие не нужно</a></td>
+</tr>
+<tr>
+<td>↳ has(self.consent)</td>
+<td>1: <a href="scenarios.html#sc-visit-operation">С согласием операцию отмечают</a></td>
+<td>1: <a href="scenarios.html#sc-visit-operation-no-consent">Без согласия операцию не отметить</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -5813,6 +5883,216 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </tbody></table>
 </div>
+</details><h4 id="attachconsent"><a id="приложить-согласие-attachconsent"></a>Приложить согласие · <code>AttachConsent</code></h4>
+<p>Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний.</p>
+<ul>
+<li><strong>Кто:</strong> администратор регистратуры, врач (вместе с файлом).</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>файл</em> (строка)</li>
+<li><em>имя файла</em> (строка)</li>
+<li><em>вид</em> (строка): одно из: <code>application/pdf</code>, <code>image/jpeg</code>, <code>image/png</code> — иначе <a href="#filetypenotallowed">FileTypeNotAllowed</a></li>
+<li><em>размер</em> (целое): не меньше 1 — иначе <a href="#fileempty">FileEmpty</a>; не больше 20971520 — иначе <a href="#filetoolarge">FileTooLarge</a></li>
+</ul>
+</li>
+<li><strong>Когда:</strong> «идёт» — статус не меняется.</li>
+<li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
+<li><strong>Проверки:</strong><ol>
+<li><a href="#rule-visit-clinicvet">врач филиала</a> <strong>или</strong> <strong>тот, кто выполняет</strong> ∈ <code>филиал.администраторы регистратуры</code> — иначе <a href="#notclinicstaff">NotClinicStaff</a> · <a href="#evidence-visit-attachconsent-guard-notclinicstaff">Сценарии</a></li>
+<li><code>согласие на операцию</code> не указан <strong>или</strong> не <a href="#rule-visit-operationstarted">в приёме отмечена операция</a> — иначе <a href="#operationstarted">OperationStarted</a> · <a href="#evidence-visit-attachconsent-guard-operationstarted">Сценарии</a></li>
+</ol>
+</li>
+<li><strong>Меняет:</strong> <code>согласие на операцию</code> ← {fileId: <em>файл</em>, fileName: <em>имя файла</em>, contentType: <em>вид</em>, size: <em>размер</em>, addedAt: now}.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-visit-consent_file_id"><code>visit.consent_file_id</code></a>, <a href="schema.html#erc-visit-consent_file_name"><code>visit.consent_file_name</code></a>, <a href="schema.html#erc-visit-consent_content_type"><code>visit.consent_content_type</code></a>, <a href="schema.html#erc-visit-consent_size"><code>visit.consent_size</code></a>, <a href="schema.html#erc-visit-consent_added_at"><code>visit.consent_added_at</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-consent-receptionist">Регистратура прикладывает подписанное согласие</a> · <a href="scenarios.html#sc-visit-consent-vet">Врач филиала прикладывает согласие</a> · <a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a> · <a href="scenarios.html#sc-visit-consent-smallest">Один байт — уже файл согласия</a> · <a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a> · <a href="scenarios.html#sc-visit-consent-replace-undone">Отметку об операции убрали — скан снова можно заменить</a> · <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a> (NotClinicStaff) · <a href="scenarios.html#sc-visit-consent-other-vet">Врач другого филиала согласие не приложит</a> (NotClinicStaff) · <a href="scenarios.html#sc-visit-consent-type">Согласие — PDF или снимок</a> (FileTypeNotAllowed) · <a href="scenarios.html#sc-visit-consent-too-large">Скан больше 20 МБ</a> (FileTooLarge) · <a href="scenarios.html#sc-visit-consent-empty">Пустой скан</a> (FileEmpty) · <a href="scenarios.html#sc-visit-consent-completed">К завершённому приёму согласие не приложить</a> (VisitClosed) · <a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a> (OperationStarted)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-visit-attachconsent"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Приём</li>
+</ul>
+<details><summary><code>visit</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-visit-status"><code>status</code></a>, <a href="schema.html#erc-visit-consent_file_id"><code>consent_file_id</code></a>, <a href="schema.html#erc-visit-consent_file_name"><code>consent_file_name</code></a>, <a href="schema.html#erc-visit-consent_content_type"><code>consent_content_type</code></a>, <a href="schema.html#erc-visit-consent_size"><code>consent_size</code></a>, <a href="schema.html#erc-visit-consent_added_at"><code>consent_added_at</code></a></li>
+<li><a href="schema.html#t-visit">вся таблица</a></li>
+</ul>
+</details><details><summary><code>clinic_staff</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
+<li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
+</ul>
+</details><details><summary><code>dict_service</code> — читает без блокировки</summary><ul>
+<li>читает без блокировки: <a href="schema.html#erc-dict_service-needs_consent"><code>needs_consent</code></a></li>
+<li><a href="schema.html#t-dict_service">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 5</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-visit-attachconsent-guard-contenttype-filetypenotallowed"></a><a id="evidence-visit-attachconsent-guard-0"></a><strong>contentType · oneOf → FileTypeNotAllowed</strong><ul>
+<li><strong>Условие выполнено · 12</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-empty">Пустой скан</a></li>
+<li><a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a></li>
+<li><a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-consent-other-vet">Врач другого филиала согласие не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a></li>
+<li><a href="scenarios.html#sc-visit-consent-receptionist">Регистратура прикладывает подписанное согласие</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace-undone">Отметку об операции убрали — скан снова можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-smallest">Один байт — уже файл согласия</a></li>
+<li><a href="scenarios.html#sc-visit-consent-too-large">Скан больше 20 МБ</a></li>
+<li><a href="scenarios.html#sc-visit-consent-vet">Врач филиала прикладывает согласие</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-type">Согласие — PDF или снимок</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-attachconsent-guard-size-fileempty"></a><a id="evidence-visit-attachconsent-guard-1"></a><strong>size · atLeast → FileEmpty</strong><ul>
+<li><strong>Условие выполнено · 11</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a></li>
+<li><a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-consent-other-vet">Врач другого филиала согласие не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a></li>
+<li><a href="scenarios.html#sc-visit-consent-receptionist">Регистратура прикладывает подписанное согласие</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace-undone">Отметку об операции убрали — скан снова можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-smallest">Один байт — уже файл согласия</a></li>
+<li><a href="scenarios.html#sc-visit-consent-too-large">Скан больше 20 МБ</a></li>
+<li><a href="scenarios.html#sc-visit-consent-vet">Врач филиала прикладывает согласие</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-empty">Пустой скан</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-attachconsent-guard-size-filetoolarge"></a><a id="evidence-visit-attachconsent-guard-2"></a><strong>size · atMost → FileTooLarge</strong><ul>
+<li><strong>Условие выполнено · 10</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a></li>
+<li><a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-consent-other-vet">Врач другого филиала согласие не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a></li>
+<li><a href="scenarios.html#sc-visit-consent-receptionist">Регистратура прикладывает подписанное согласие</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace-undone">Отметку об операции убрали — скан снова можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-smallest">Один байт — уже файл согласия</a></li>
+<li><a href="scenarios.html#sc-visit-consent-vet">Врач филиала прикладывает согласие</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-too-large">Скан больше 20 МБ</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-attachconsent-guard-notclinicstaff"></a><a id="evidence-visit-attachconsent-guard-3"></a><strong>clinicVet || actor.id in clinic.receptionistIds → NotClinicStaff</strong><ul>
+<li><strong>Условие выполнено · 8</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a></li>
+<li><a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a></li>
+<li><a href="scenarios.html#sc-visit-consent-receptionist">Регистратура прикладывает подписанное согласие</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace-undone">Отметку об операции убрали — скан снова можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-smallest">Один байт — уже файл согласия</a></li>
+<li><a href="scenarios.html#sc-visit-consent-vet">Врач филиала прикладывает согласие</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 2</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a></li>
+<li><a href="scenarios.html#sc-visit-consent-other-vet">Врач другого филиала согласие не приложит</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-attachconsent-guard-operationstarted"></a><a id="evidence-visit-attachconsent-guard-4"></a><strong>!has(self.consent) || !operationStarted → OperationStarted</strong><ul>
+<li><strong>Условие выполнено · 7</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a></li>
+<li><a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a></li>
+<li><a href="scenarios.html#sc-visit-consent-receptionist">Регистратура прикладывает подписанное согласие</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-replace-undone">Отметку об операции убрали — скан снова можно заменить</a></li>
+<li><a href="scenarios.html#sc-visit-consent-smallest">Один байт — уже файл согласия</a></li>
+<li><a href="scenarios.html#sc-visit-consent-vet">Врач филиала прикладывает согласие</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 11</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>input.contentType in [&#39;application/pdf&#39;, &#39;image/jpeg&#39;, &#39;image/png&#39;]</td>
+<td>12: <a href="scenarios.html#sc-visit-consent-empty">Пустой скан</a>; <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-consent-type">Согласие — PDF или снимок</a></td>
+</tr>
+<tr>
+<td>input.size &gt;= 1</td>
+<td>11: <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a>; <a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-consent-empty">Пустой скан</a></td>
+</tr>
+<tr>
+<td>input.size &lt;= 20971520</td>
+<td>10: <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a>; <a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-consent-too-large">Скан больше 20 МБ</a></td>
+</tr>
+<tr>
+<td>clinicVet || actor.id in clinic.receptionistIds</td>
+<td>8: <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a>; <a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a>; …</td>
+<td>2: <a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a>; <a href="scenarios.html#sc-visit-consent-other-vet">Врач другого филиала согласие не приложит</a></td>
+</tr>
+<tr>
+<td>↳ clinicVet</td>
+<td>2: <a href="scenarios.html#sc-visit-consent-replace-undone">Отметку об операции убрали — скан снова можно заменить</a>; <a href="scenarios.html#sc-visit-consent-vet">Врач филиала прикладывает согласие</a></td>
+<td>8: <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a>; <a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a>; …</td>
+</tr>
+<tr>
+<td>↳ actor.id in clinic.receptionistIds</td>
+<td>6: <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a>; <a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a>; …</td>
+<td>2: <a href="scenarios.html#sc-visit-consent-other-clinic">Регистратура другого филиала согласие не приложит</a>; <a href="scenarios.html#sc-visit-consent-other-vet">Врач другого филиала согласие не приложит</a></td>
+</tr>
+<tr>
+<td>!has(self.consent) || !operationStarted</td>
+<td>7: <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a>; <a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a>; …</td>
+<td>1: <a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a></td>
+</tr>
+<tr>
+<td>↳ !has(self.consent)</td>
+<td>5: <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a>; <a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a>; …</td>
+<td>3: <a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a>; <a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a>; …</td>
+</tr>
+<tr>
+<td>↳ ↳ has(self.consent)</td>
+<td>3: <a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a>; <a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a>; …</td>
+<td>5: <a href="scenarios.html#sc-visit-consent-late-first">Услуга стала операцией позже — согласие можно приложить и после отметки</a>; <a href="scenarios.html#sc-visit-consent-photo">Снимок согласия ровно в 20 МБ</a>; …</td>
+</tr>
+<tr>
+<td>↳ !operationStarted</td>
+<td>2: <a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a>; <a href="scenarios.html#sc-visit-consent-replace-undone">Отметку об операции убрали — скан снова можно заменить</a></td>
+<td>1: <a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a></td>
+</tr>
+<tr>
+<td>↳ ↳ operationStarted</td>
+<td>1: <a href="scenarios.html#sc-visit-consent-replace-late">Операция отмечена — скан не заменить</a></td>
+<td>2: <a href="scenarios.html#sc-visit-consent-replace">До операции скан можно заменить</a>; <a href="scenarios.html#sc-visit-consent-replace-undone">Отметку об операции убрали — скан снова можно заменить</a></td>
+</tr>
+</tbody></table>
+</div>
 </details><h4 id="complete"><a id="завершить-приём-complete"></a>Завершить приём · <code>Complete</code></h4>
 <p>Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.</p>
 <ul>
@@ -5986,13 +6266,13 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 </details><h4 id="visitwithfile"><a id="приём-с-файлом-visitwithfile"></a>Приём с файлом · <code>VisitWithFile</code></h4>
-<p>Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца.</p>
+<p>Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца; согласие — кроме медсестры.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.</li>
 <li><strong>Параметры:</strong> <em>visitId</em> (строка), <em>файл</em> (строка).</li>
-<li><strong>Показывает:</strong> приём, где <code>приём</code> = <em>visitId</em> <strong>и</strong> <a href="#rule-visit-cansee">свой питомец или персонал филиала</a> <strong>и</strong> хотя бы для одного из <code>файлы</code>: <code>файл</code> = <em>файл</em>.</li>
+<li><strong>Показывает:</strong> приём, где <code>приём</code> = <em>visitId</em> <strong>и</strong> <a href="#rule-visit-cansee">свой питомец или персонал филиала</a> <strong>и</strong> (хотя бы для одного из <code>файлы</code>: <code>файл</code> = <em>файл</em> <strong>или</strong> (<code>согласие на операцию</code> указан <strong>и</strong> <code>согласие на операцию</code>.<code>fileId</code> = <em>файл</em> <strong>и</strong> <strong>роль того, кто выполняет</strong> ≠ «медсестра»)).</li>
 <li><strong>Порядок:</strong> <code>приём</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-open-file-owner">Владелец открывает файл своего питомца</a> · <a href="scenarios.html#sc-visit-open-file-other-owner">Чужой владелец файла не увидит</a> · <a href="scenarios.html#sc-visit-open-file-staff">Регистратура филиала открывает файл</a> · <a href="scenarios.html#sc-visit-open-file-nurse">Медсестра филиала открывает файл</a> · <a href="scenarios.html#sc-visit-open-file-manager">Управляющий филиалом открывает файл</a> · <a href="scenarios.html#sc-visit-open-file-other-clinic">Врач другого филиала файла не увидит</a> · <a href="scenarios.html#sc-visit-open-file-removed">Убранный файл не открыть</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-visit-open-file-owner">Владелец открывает файл своего питомца</a> · <a href="scenarios.html#sc-visit-open-file-other-owner">Чужой владелец файла не увидит</a> · <a href="scenarios.html#sc-visit-open-file-staff">Регистратура филиала открывает файл</a> · <a href="scenarios.html#sc-visit-open-file-nurse">Медсестра филиала открывает файл</a> · <a href="scenarios.html#sc-visit-open-file-manager">Управляющий филиалом открывает файл</a> · <a href="scenarios.html#sc-visit-open-file-other-clinic">Врач другого филиала файла не увидит</a> · <a href="scenarios.html#sc-visit-open-file-removed">Убранный файл не открыть</a> · <a href="scenarios.html#sc-visit-open-consent-owner">Владелец открывает согласие</a> · <a href="scenarios.html#sc-visit-open-consent-receptionist">Регистратура филиала открывает согласие</a> · <a href="scenarios.html#sc-visit-open-consent-vet">Врач филиала открывает согласие</a> · <a href="scenarios.html#sc-visit-open-consent-manager">Управляющий филиалом открывает согласие</a> · <a href="scenarios.html#sc-visit-open-consent-nurse">Медсестра согласие не открывает</a> · <a href="scenarios.html#sc-visit-open-consent-other-owner">Чужой владелец согласие не откроет</a> · <a href="scenarios.html#sc-visit-open-consent-other-clinic">Врач другого филиала согласие не откроет</a> · <a href="scenarios.html#sc-visit-open-consent-replaced">Заменённый скан не открыть</a></li>
 </ul>
 <h3 id="visit-invariants"><a id="8-6-инварианты"></a>8.6. Инварианты</h3>
 <div class="table"><table>
@@ -6099,6 +6379,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>files</code></td>
 <td>список: Файл</td>
 <td>Анализы и снимки: до 10 файлов.</td>
+</tr>
+<tr>
+<td>согласие на операцию</td>
+<td><code>consent</code></td>
+<td>Файл, необязательное</td>
+<td>Скан подписанного согласия на операцию — один на приём; хранится три года.</td>
 </tr>
 <tr>
 <td>завершён</td>
@@ -10825,7 +11111,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="visitclosed"></a>VisitClosed</td>
 <td><code>VisitClosed</code></td>
 <td>Приём завершён — он больше не меняется.</td>
-<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#complete">Завершить приём</a></td>
+<td><a href="#recordexam">Записать осмотр</a>, <a href="#prescribe">Назначить лечение</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#attachfile">Приложить файл</a>, <a href="#removefile">Убрать файл</a>, <a href="#attachconsent">Приложить согласие</a>, <a href="#complete">Завершить приём</a></td>
 </tr>
 <tr>
 <td><a id="vaccinationrenewed"></a>VaccinationRenewed</td>
@@ -10975,7 +11261,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="notclinicstaff"></a>NotClinicStaff</td>
 <td><code>NotClinicStaff</code></td>
 <td>Сотрудник не в персонале этого филиала.</td>
-<td><a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a>, <a href="#cancelinvoice">Отменить счёт</a>, <a href="#refund">Вернуть оплату</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a>, <a href="#confirm">Подтвердить</a>, <a href="#cancel">Отменить</a>, <a href="#checkin">Отметить приход</a>, <a href="#reschedule">Перенести</a>, <a href="#unpaidinvoices">К оплате</a>, <a href="#clinicrevenue">Выручка филиала по месяцам</a>, <a href="#clinicday">Расписание филиала на день</a></td>
+<td><a href="#pay">Принять оплату</a>, <a href="#paybyinsurance">Оплатить страховкой</a>, <a href="#cancelinvoice">Отменить счёт</a>, <a href="#refund">Вернуть оплату</a>, <a href="#addservice">Добавить услугу</a>, <a href="#removeservice">Убрать услугу</a>, <a href="#vaccinate">Сделать прививку</a>, <a href="#attachconsent">Приложить согласие</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a>, <a href="#confirm">Подтвердить</a>, <a href="#cancel">Отменить</a>, <a href="#checkin">Отметить приход</a>, <a href="#reschedule">Перенести</a>, <a href="#unpaidinvoices">К оплате</a>, <a href="#clinicrevenue">Выручка филиала по месяцам</a>, <a href="#clinicday">Расписание филиала на день</a></td>
 </tr>
 <tr>
 <td><a id="notyourappointment"></a>NotYourAppointment</td>
@@ -11113,19 +11399,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="filetypenotallowed"></a>FileTypeNotAllowed</td>
 <td><code>FileTypeNotAllowed</code></td>
 <td>К приёму прикладывают PDF, JPEG и PNG.</td>
-<td><a href="#attachfile">Приложить файл</a></td>
+<td><a href="#attachfile">Приложить файл</a>, <a href="#attachconsent">Приложить согласие</a></td>
 </tr>
 <tr>
 <td><a id="filetoolarge"></a>FileTooLarge</td>
 <td><code>FileTooLarge</code></td>
 <td>Файл — до 20 МБ.</td>
-<td><a href="#attachfile">Приложить файл</a></td>
+<td><a href="#attachfile">Приложить файл</a>, <a href="#attachconsent">Приложить согласие</a></td>
 </tr>
 <tr>
 <td><a id="fileempty"></a>FileEmpty</td>
 <td><code>FileEmpty</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-visit-attach-file-empty">Пустой файл не приложить</a></td>
-<td><a href="#attachfile">Приложить файл</a></td>
+<td><a href="#attachfile">Приложить файл</a>, <a href="#attachconsent">Приложить согласие</a></td>
 </tr>
 <tr>
 <td><a id="toomanyfiles"></a>TooManyFiles</td>
@@ -11144,6 +11430,18 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>FileNotAttached</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-visit-remove-file-absent">Файла нет — убирать нечего</a></td>
 <td><a href="#removefile">Убрать файл</a></td>
+</tr>
+<tr>
+<td><a id="consentmissing"></a>ConsentMissing</td>
+<td><code>ConsentMissing</code></td>
+<td>Операцию отмечают только с подписанным согласием владельца.</td>
+<td><a href="#addservice">Добавить услугу</a></td>
+</tr>
+<tr>
+<td><a id="operationstarted"></a>OperationStarted</td>
+<td><code>OperationStarted</code></td>
+<td>Операция отмечена — согласие, по которому её начали, уже не заменить.</td>
+<td><a href="#attachconsent">Приложить согласие</a></td>
 </tr>
 <tr>
 <td><a id="notduesoon"></a>NotDueSoon</td>

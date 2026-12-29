@@ -37,6 +37,7 @@ CREATE TABLE dict_service (
   valid_from date,
   valid_to date,
   price bigint NOT NULL,
+  needs_consent boolean,
   version bigint NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -50,6 +51,7 @@ COMMENT ON COLUMN dict_service.description IS 'описание';
 COMMENT ON COLUMN dict_service.valid_from IS 'действует с';
 COMMENT ON COLUMN dict_service.valid_to IS 'действует по';
 COMMENT ON COLUMN dict_service.price IS 'цена, коп.';
+COMMENT ON COLUMN dict_service.needs_consent IS 'нужно согласие. Операция: без подписанного согласия владельца её в приёме не отметить. Не указано — согласие не нужно.';
 COMMENT ON COLUMN dict_service.version IS 'номер изменения строки (оптимистичная блокировка)';
 COMMENT ON COLUMN dict_service.created_at IS 'когда строка создана';
 COMMENT ON COLUMN dict_service.updated_at IS 'когда строка изменена';
@@ -258,6 +260,11 @@ CREATE TABLE visit (
   started_at timestamptz NOT NULL,
   examination text,
   diagnosis_code text,
+  consent_file_id text,
+  consent_file_name text,
+  consent_content_type text,
+  consent_size bigint,
+  consent_added_at timestamptz,
   completed_at timestamptz,
   invoice_id bigint,
   version bigint NOT NULL DEFAULT 0,
@@ -275,6 +282,11 @@ COMMENT ON COLUMN visit.vet_id IS 'врач';
 COMMENT ON COLUMN visit.started_at IS 'начат';
 COMMENT ON COLUMN visit.examination IS 'осмотр. Что врач увидел на осмотре — свободным текстом.';
 COMMENT ON COLUMN visit.diagnosis_code IS 'диагноз';
+COMMENT ON COLUMN visit.consent_file_id IS 'файл';
+COMMENT ON COLUMN visit.consent_file_name IS 'имя файла';
+COMMENT ON COLUMN visit.consent_content_type IS 'вид';
+COMMENT ON COLUMN visit.consent_size IS 'размер. В байтах.';
+COMMENT ON COLUMN visit.consent_added_at IS 'приложен';
 COMMENT ON COLUMN visit.completed_at IS 'завершён';
 COMMENT ON COLUMN visit.invoice_id IS 'счёт';
 COMMENT ON COLUMN visit.version IS 'номер изменения строки (оптимистичная блокировка)';

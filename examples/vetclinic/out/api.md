@@ -41,7 +41,7 @@
 - [5. Сотрудник](#api-staff) — [GET /staffs/{id}](#op-getstaff) · [GET /staffs/views/staff-by-position](#op-staffbyposition) · [POST /staffs](#op-hire) · [POST /staffs/{id}/change-position](#op-changeposition) · [POST /staffs/{id}/dismiss](#op-dismiss)
 - [6. Владелец](#api-owner) — [GET /owners/{id}](#op-getowner) · [GET /owners/views/owner-by-phone](#op-ownerbyphone) · [GET /owners/views/find-owners](#op-findowners) · [POST /owners](#op-register) · [POST /owners/{id}/update-contacts](#op-updatecontacts) · [POST /owners/{id}/add-pet](#op-addpet) · [POST /owners/{id}/block](#op-block) · [POST /owners/{id}/unblock](#op-unblock)
 - [7. Счёт](#api-invoice) — [GET /invoices/{id}](#op-getinvoice) · [GET /invoices/views/invoices-of-owner](#op-invoicesofowner) · [GET /invoices/views/unpaid-invoices](#op-unpaidinvoices) · [GET /invoices/views/unpaid-invoices/count](#op-unpaidinvoicescount) · [GET /invoices/views/clinic-revenue](#op-clinicrevenue) · [POST /invoices/{id}/pay](#op-pay) · [POST /invoices/{id}/pay-by-insurance](#op-paybyinsurance) · [POST /invoices/{id}/cancel](#op-cancelinvoice) · [POST /invoices/{id}/refund](#op-refund)
-- [8. Приём](#api-visit) — [GET /visits/{id}](#op-getvisit) · [GET /visits/views/visits-of-pet](#op-visitsofpet) · [GET /visits/views/visit-with-file](#op-visitwithfile) · [POST /visits/{id}/record-exam](#op-recordexam) · [POST /visits/{id}/prescribe](#op-prescribe) · [POST /visits/{id}/add-service](#op-addservice) · [POST /visits/{id}/remove-service](#op-removeservice) · [POST /visits/{id}/vaccinate](#op-vaccinate) · [POST /visits/{id}/remove-file](#op-removefile) · [POST /visits/{id}/complete](#op-complete) · [POST /visits/{id}/attach-file](#op-attachfile) · [GET /visits/{id}/files/{file}](#op-openvisitfile)
+- [8. Приём](#api-visit) — [GET /visits/{id}](#op-getvisit) · [GET /visits/views/visits-of-pet](#op-visitsofpet) · [GET /visits/views/visit-with-file](#op-visitwithfile) · [POST /visits/{id}/record-exam](#op-recordexam) · [POST /visits/{id}/prescribe](#op-prescribe) · [POST /visits/{id}/add-service](#op-addservice) · [POST /visits/{id}/remove-service](#op-removeservice) · [POST /visits/{id}/vaccinate](#op-vaccinate) · [POST /visits/{id}/remove-file](#op-removefile) · [POST /visits/{id}/complete](#op-complete) · [POST /visits/{id}/attach-file](#op-attachfile) · [POST /visits/{id}/attach-consent](#op-attachconsent) · [GET /visits/{id}/files/{file}](#op-openvisitfile)
 - [9. Прививка](#api-vaccination) — [GET /vaccinations/{id}](#op-getvaccination) · [GET /vaccinations/views/vaccinations-of-pet](#op-vaccinationsofpet)
 - [10. Питомец](#api-pet) — [GET /pets/{id}](#op-getpet) · [GET /pets/views/pets-of-owner](#op-petsofowner) · [GET /pets/views/pet-by-chip](#op-petbychip) · [POST /pets/{id}/update](#op-updatepet) · [POST /pets/{id}/set-chip](#op-setchip) · [POST /pets/{id}/add-allergy](#op-addallergy) · [POST /pets/{id}/remove-allergy](#op-removeallergy) · [POST /pets/{id}/update-extra](#op-updateextra) · [POST /pets/{id}/mark-deceased](#op-markdeceased)
 - [11. Запись на приём](#api-appointment) — [GET /appointments/{id}](#op-getappointment) · [GET /appointments/views/appointments-of-owner](#op-appointmentsofowner) · [GET /appointments/views/clinic-day](#op-clinicday) · [POST /appointments/request](#op-request) · [POST /appointments/book](#op-book) · [POST /appointments/walk-in](#op-walkin) · [POST /appointments/{id}/confirm](#op-confirm) · [POST /appointments/{id}/cancel](#op-cancel) · [POST /appointments/{id}/check-in](#op-checkin) · [POST /appointments/{id}/reschedule](#op-reschedule) · [POST /appointments/{id}/start-visit](#op-startvisit)
@@ -716,6 +716,7 @@
 | POST | [`/visits/{id}/remove-file`](#op-removefile) | Убрать файл | врач |
 | POST | [`/visits/{id}/complete`](#op-complete) | Завершить приём | врач |
 | POST | [`/visits/{id}/attach-file`](#op-attachfile) | Приложить файл | врач |
+| POST | [`/visits/{id}/attach-consent`](#op-attachconsent) | Приложить согласие | администратор регистратуры, врач |
 | GET | [`/visits/{id}/files/{file}`](#op-openvisitfile) | Файл: Приём | владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом |
 
 <a id="op-getvisit"></a>
@@ -747,7 +748,7 @@
 
 ### 8.3. GET `/visits/views/visit-with-file` — Приём с файлом
 
-- **В модели:** [Приём с файлом](model.md#visitwithfile) — `VisitWithFile: self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && self.files.exists(f, f.fileId == input.fileId)`.
+- **В модели:** [Приём с файлом](model.md#visitwithfile) — `VisitWithFile: self.id == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds) || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && (self.files.exists(f, f.fileId == input.fileId) || has(self.consent) && self.consent.fileId == input.fileId && actor.role != 'Nurse')`.
 - **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`owners`](#auth), [`ownersSession`](#auth), [`dev`](#auth).
 - **Параметры:** `visitId` (в запросе, строка); `fileId` (в запросе, строка).
@@ -795,7 +796,7 @@
 - **Тело:** [AddServiceRequest](#s-addservicerequest).
 - **Ответ 200:** Visit после команды — [VisitView](#s-visitview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [ServiceAlreadyAdded](model.md#servicealreadyadded) `ServiceAlreadyAdded`, [ServiceInactive](model.md#serviceinactive) `ServiceInactive`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
+- **Отказы по правилам (422):** [ConsentMissing](model.md#consentmissing) `ConsentMissing`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [ServiceAlreadyAdded](model.md#servicealreadyadded) `ServiceAlreadyAdded`, [ServiceInactive](model.md#serviceinactive) `ServiceInactive`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
 
 <a id="op-removeservice"></a>
 
@@ -869,9 +870,23 @@
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [408](#codes) · [409](#codes) · [412](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
 - **Отказы по правилам (422):** [FileAlreadyAttached](model.md#filealreadyattached) `FileAlreadyAttached`, [FileEmpty](model.md#fileempty) `FileEmpty`, [FileTooLarge](model.md#filetoolarge) `FileTooLarge`, [FileTypeNotAllowed](model.md#filetypenotallowed) `FileTypeNotAllowed`, [NotClinicVet](model.md#notclinicvet) `NotClinicVet`, [TooManyFiles](model.md#toomanyfiles) `TooManyFiles`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
 
+<a id="op-attachconsent"></a>
+
+### 8.12. POST `/visits/{id}/attach-consent` — Приложить согласие
+
+- **В модели:** [Приложить согласие](model.md#attachconsent) — `AttachConsent: InProgress`.
+- **Кто:** администратор регистратуры, врач.
+- **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
+- **Параметры:** `id` (в пути, строка).
+- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409.
+- **Тело:** multipart/form-data — `file`: файл с именем, до 20 МБ: application/pdf, image/jpeg, image/png.
+- **Ответ 200:** Visit после команды — [VisitView](#s-visitview); заголовки `ETag`.
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [408](#codes) · [409](#codes) · [412](#codes) · [413](#codes) · [415](#codes) · [422](#codes) · [503](#codes).
+- **Отказы по правилам (422):** [FileEmpty](model.md#fileempty) `FileEmpty`, [FileTooLarge](model.md#filetoolarge) `FileTooLarge`, [FileTypeNotAllowed](model.md#filetypenotallowed) `FileTypeNotAllowed`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [OperationStarted](model.md#operationstarted) `OperationStarted`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
+
 <a id="op-openvisitfile"></a>
 
-### 8.12. GET `/visits/{id}/files/{file}` — Файл: Приём
+### 8.13. GET `/visits/{id}/files/{file}` — Файл: Приём
 
 - **В модели:** [Файл: Приём](model.md#visit) — `Файл записи Visit`.
 - **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
@@ -1550,6 +1565,7 @@
 | `validFrom` | дата, может быть null | да |  |
 | `validTo` | дата, может быть null | да |  |
 | `price` | целое | да |  |
+| `needsConsent` | да/нет, может быть null | да |  |
 | `allowed` | список: строка (`UpdatePriceItem`, `SetPriceItemActive`) | да | только чтение; команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) |
 
 <a id="s-diagnosisview"></a>
@@ -1653,9 +1669,10 @@
 | `serviceCodes` | список: строка | да |  |
 | `vaccineCodes` | список: строка | да |  |
 | `files` | список: [VisitFileView](#s-visitfileview) | да |  |
+| `consent` | — | да |  |
 | `completedAt` | строка, может быть null | да |  |
 | `invoiceId` | строка, может быть null | да | ID: Invoice |
-| `allowed` | список: строка (`RecordExam`, `Prescribe`, `AddService`, `RemoveService`, `Vaccinate`, `AttachFile`, `RemoveFile`, `Complete`) | да | только чтение; команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) |
+| `allowed` | список: строка (`RecordExam`, `Prescribe`, `AddService`, `RemoveService`, `Vaccinate`, `AttachFile`, `RemoveFile`, `AttachConsent`, `Complete`) | да | только чтение; команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) |
 
 <a id="s-vaccinationview"></a>
 
@@ -1800,6 +1817,7 @@
 | `validFrom` | дата, может быть null | нет |  |
 | `validTo` | дата, может быть null | нет |  |
 | `price` | целое | да |  |
+| `needsConsent` | да/нет, может быть null | нет |  |
 
 <a id="s-updatepriceitemrequest"></a>
 
@@ -1813,6 +1831,7 @@
 | `validFrom` | дата, может быть null | нет |  |
 | `validTo` | дата, может быть null | нет |  |
 | `price` | целое | да |  |
+| `needsConsent` | да/нет, может быть null | нет |  |
 
 <a id="s-setpriceitemactiverequest"></a>
 

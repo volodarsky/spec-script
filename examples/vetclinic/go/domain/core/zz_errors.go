@@ -70,6 +70,8 @@ var (
 	ErrTooManyFiles            = &specrt.DomainError{Code: "TooManyFiles"}
 	ErrFileAlreadyAttached     = &specrt.DomainError{Code: "FileAlreadyAttached"}
 	ErrFileNotAttached         = &specrt.DomainError{Code: "FileNotAttached"}
+	ErrConsentMissing          = &specrt.DomainError{Code: "ConsentMissing"}
+	ErrOperationStarted        = &specrt.DomainError{Code: "OperationStarted"}
 	ErrNotDueSoon              = &specrt.DomainError{Code: "NotDueSoon"}
 	ErrNotDueYet               = &specrt.DomainError{Code: "NotDueYet"}
 	ErrNotOverdueYet           = &specrt.DomainError{Code: "NotOverdueYet"}

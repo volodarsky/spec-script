@@ -21,6 +21,14 @@ sections:
       Анализы и снимки прикладывает врач филиала, пока приём не завершён: PDF, JPEG или PNG до 20 МБ, не больше
       10 файлов. Ошибочный файл он может убрать — запись об этом остаётся в журнале. Открыть файл может персонал
       филиала и владелец питомца.
+  consent:
+    title: Согласие на операцию
+    text: >
+      Услуги прейскуранта с отметкой «нужно согласие» отмечают в приёме только после того, как приложен скан
+      подписанного согласия. Прикладывает его регистратура или врач филиала, одно согласие — на все операции приёма.
+      Заменить скан можно, пока ни одна операция не отмечена. Скан хранится три года с того дня, как его приложили;
+      заменённый — тоже, но открыть его нельзя. Открывают согласие владелец питомца, регистратура, врач и
+      управляющий филиала.
   vaccinate:
     title: Прививки
     text: >
@@ -936,6 +944,569 @@ scenarios:
       Visit: { id: visit_1, status: InProgress, files: [] }
     query:
       VisitWithFile: { visitId: visit_1, fileId: f1 }
+      by: Vet
+      as: "1001"
+    then: { ids: [] }
+
+  # ---------- согласие на операцию ----------
+  - id: visit/consent-receptionist
+    section: consent
+    title: Регистратура прикладывает подписанное согласие
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.pdf, contentType: application/pdf, size: 1000 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then:
+      {
+        Visit:
+          {
+            consent:
+              {
+                fileId: c1,
+                fileName: согласие.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+          },
+      }
+
+  - id: visit/consent-vet
+    section: consent
+    title: Врач филиала прикладывает согласие
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.pdf, contentType: application/pdf, size: 1000 }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:10:00+03:00
+    then:
+      {
+        Visit:
+          {
+            consent:
+              {
+                fileId: c1,
+                fileName: согласие.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+          },
+      }
+
+  - id: visit/consent-other-clinic
+    section: consent
+    title: Регистратура другого филиала согласие не приложит
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.pdf, contentType: application/pdf, size: 1000 }
+      by: Receptionist
+      as: "3002"
+      at: 2026-11-10T10:10:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: visit/consent-other-vet
+    section: consent
+    title: Врач другого филиала согласие не приложит
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.pdf, contentType: application/pdf, size: 1000 }
+      by: Vet
+      as: "1002"
+      at: 2026-11-10T10:10:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: visit/consent-photo
+    section: consent
+    title: Снимок согласия ровно в 20 МБ
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.jpg, contentType: image/jpeg, size: 20971520 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then:
+      {
+        Visit:
+          {
+            consent:
+              {
+                fileId: c1,
+                fileName: согласие.jpg,
+                contentType: image/jpeg,
+                size: 20971520,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+          },
+      }
+
+  - id: visit/consent-type
+    section: consent
+    title: Согласие — PDF или снимок
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.zip, contentType: application/zip, size: 1000 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then: { error: FileTypeNotAllowed }
+
+  - id: visit/consent-too-large
+    section: consent
+    title: Скан больше 20 МБ
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.pdf, contentType: application/pdf, size: 20971521 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then: { error: FileTooLarge }
+
+  - id: visit/consent-empty
+    section: consent
+    title: Пустой скан
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.pdf, contentType: application/pdf, size: 0 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then: { error: FileEmpty }
+
+  - id: visit/consent-smallest
+    section: consent
+    title: Один байт — уже файл согласия
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.pdf, contentType: application/pdf, size: 1 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then:
+      {
+        Visit:
+          {
+            consent:
+              {
+                fileId: c1,
+                fileName: согласие.pdf,
+                contentType: application/pdf,
+                size: 1,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+          },
+      }
+
+  - id: visit/consent-completed
+    section: consent
+    title: К завершённому приёму согласие не приложить
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: Completed }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.pdf, contentType: application/pdf, size: 1000 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then: { error: VisitClosed }
+
+  - id: visit/consent-replace
+    section: consent
+    title: До операции скан можно заменить
+    why: ошиблись файлом; прежний скан хранится до конца срока, но открыть его нельзя
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+          serviceCodes: [exam],
+        }
+      PriceItem: { id: exam, status: Active, title: Осмотр, price: 150000, needsConsent: false }
+    when:
+      AttachConsent: { fileId: c2, fileName: согласие.pdf, contentType: application/pdf, size: 1000 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then:
+      {
+        Visit:
+          {
+            consent:
+              {
+                fileId: c2,
+                fileName: согласие.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+          },
+      }
+
+  - id: visit/consent-replace-late
+    section: consent
+    title: Операция отмечена — скан не заменить
+    why: операцию начали по этому согласию
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+          serviceCodes: [neutering],
+        }
+      PriceItem: { id: neutering, status: Active, title: Стерилизация, price: 900000, needsConsent: true }
+    when:
+      AttachConsent: { fileId: c2, fileName: согласие.pdf, contentType: application/pdf, size: 1000 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then: { error: OperationStarted }
+
+  - id: visit/consent-replace-undone
+    section: consent
+    title: Отметку об операции убрали — скан снова можно заменить
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+          serviceCodes: [],
+        }
+      PriceItem: { id: neutering, status: Active, title: Стерилизация, price: 900000, needsConsent: true }
+    when:
+      AttachConsent: { fileId: c2, fileName: согласие.pdf, contentType: application/pdf, size: 1000 }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:10:00+03:00
+    then:
+      {
+        Visit:
+          {
+            consent:
+              {
+                fileId: c2,
+                fileName: согласие.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+          },
+      }
+
+  - id: visit/consent-late-first
+    section: consent
+    title: Услуга стала операцией позже — согласие можно приложить и после отметки
+    why: заменять нечего
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [neutering] }
+      PriceItem: { id: neutering, status: Active, title: Стерилизация, price: 900000, needsConsent: true }
+    when:
+      AttachConsent: { fileId: c1, fileName: согласие.pdf, contentType: application/pdf, size: 1000 }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-10T10:10:00+03:00
+    then:
+      {
+        Visit:
+          {
+            consent:
+              {
+                fileId: c1,
+                fileName: согласие.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:10:00Z,
+              },
+          },
+      }
+
+  - id: visit/operation
+    section: consent
+    title: С согласием операцию отмечают
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+        }
+      PriceItem: { id: neutering, status: Active, title: Стерилизация, price: 900000, needsConsent: true }
+    when:
+      AddService: { serviceCode: neutering }
+      by: Vet
+      as: "1001"
+    then: { Visit: { serviceCodes: [neutering] } }
+
+  - id: visit/operation-no-consent
+    section: consent
+    title: Без согласия операцию не отметить
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+      PriceItem: { id: neutering, status: Active, title: Стерилизация, price: 900000, needsConsent: true }
+    when:
+      AddService: { serviceCode: neutering }
+      by: Vet
+      as: "1001"
+    then: { error: ConsentMissing }
+
+  - id: visit/service-no-consent
+    section: consent
+    title: Обычной услуге согласие не нужно
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress }
+      PriceItem: { id: exam, status: Active, title: Осмотр, price: 150000, needsConsent: false }
+    when:
+      AddService: { serviceCode: exam }
+      by: Vet
+      as: "1001"
+    then: { Visit: { serviceCodes: [exam] } }
+
+  - id: visit/open-consent-owner
+    section: consent
+    title: Владелец открывает согласие
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: c1 }
+      by: Owner
+      as: "owner_1"
+    then: { ids: [visit_1] }
+
+  - id: visit/open-consent-receptionist
+    section: consent
+    title: Регистратура филиала открывает согласие
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: c1 }
+      by: Receptionist
+      as: "3001"
+    then: { ids: [visit_1] }
+
+  - id: visit/open-consent-vet
+    section: consent
+    title: Врач филиала открывает согласие
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: c1 }
+      by: Vet
+      as: "1001"
+    then: { ids: [visit_1] }
+
+  - id: visit/open-consent-manager
+    section: consent
+    title: Управляющий филиалом открывает согласие
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: c1 }
+      by: Manager
+      as: "4001"
+    then: { ids: [visit_1] }
+
+  - id: visit/open-consent-nurse
+    section: consent
+    title: Медсестра согласие не открывает
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: c1 }
+      by: Nurse
+      as: "2001"
+    then: { ids: [] }
+
+  - id: visit/open-consent-other-owner
+    section: consent
+    title: Чужой владелец согласие не откроет
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: c1 }
+      by: Owner
+      as: "owner_2"
+    then: { ids: [] }
+
+  - id: visit/open-consent-other-clinic
+    section: consent
+    title: Врач другого филиала согласие не откроет
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: Completed,
+          consent:
+            {
+              fileId: c1,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: c1 }
+      by: Vet
+      as: "1002"
+    then: { ids: [] }
+
+  - id: visit/open-consent-replaced
+    section: consent
+    title: Заменённый скан не открыть
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit:
+        {
+          id: visit_1,
+          status: InProgress,
+          consent:
+            {
+              fileId: c2,
+              fileName: согласие.pdf,
+              contentType: application/pdf,
+              size: 1000,
+              addedAt: 2026-11-10T07:10:00Z,
+            },
+        }
+    query:
+      VisitWithFile: { visitId: visit_1, fileId: c1 }
       by: Vet
       as: "1001"
     then: { ids: [] }

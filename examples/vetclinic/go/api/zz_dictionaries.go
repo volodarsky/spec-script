@@ -39,28 +39,30 @@ func breedView(x *domain.Breed) BreedView {
 
 // PriceItemView — ответ GET /price-items/{id}: поля и вычисляемые значения.
 type PriceItemView struct {
-	ID          string  `json:"id"`
-	Status      string  `json:"status"`
-	Title       string  `json:"title"`
-	SortOrder   int64   `json:"sortOrder"`
-	Description *string `json:"description"`
-	ValidFrom   *string `json:"validFrom"`
-	ValidTo     *string `json:"validTo"`
-	Price       int64   `json:"price"`
+	ID           string  `json:"id"`
+	Status       string  `json:"status"`
+	Title        string  `json:"title"`
+	SortOrder    int64   `json:"sortOrder"`
+	Description  *string `json:"description"`
+	ValidFrom    *string `json:"validFrom"`
+	ValidTo      *string `json:"validTo"`
+	Price        int64   `json:"price"`
+	NeedsConsent *bool   `json:"needsConsent"`
 
 	Allowed []string `json:"allowed"` // команды, которые участник может вызвать сейчас (Service.AllowedPriceItem); заполняет обработчик
 }
 
 func priceItemView(x *domain.PriceItem) PriceItemView {
 	return PriceItemView{
-		ID:          x.ID,
-		Status:      string(x.Status),
-		Title:       x.Title,
-		SortOrder:   x.SortOrder,
-		Description: x.Description,
-		ValidFrom:   x.ValidFrom,
-		ValidTo:     x.ValidTo,
-		Price:       x.Price,
+		ID:           x.ID,
+		Status:       string(x.Status),
+		Title:        x.Title,
+		SortOrder:    x.SortOrder,
+		Description:  x.Description,
+		ValidFrom:    x.ValidFrom,
+		ValidTo:      x.ValidTo,
+		Price:        x.Price,
+		NeedsConsent: x.NeedsConsent,
 	}
 }
 
@@ -229,13 +231,14 @@ func (r SetBreedActiveRequest) input() (in domain.SetBreedActiveInput, err error
 
 // CreatePriceItemRequest — тело POST /price-items.
 type CreatePriceItemRequest struct {
-	Code        *string `json:"code"`
-	Title       *string `json:"title"`
-	SortOrder   *int64  `json:"sortOrder"`
-	Description *string `json:"description"`
-	ValidFrom   *string `json:"validFrom"`
-	ValidTo     *string `json:"validTo"`
-	Price       *int64  `json:"price"`
+	Code         *string `json:"code"`
+	Title        *string `json:"title"`
+	SortOrder    *int64  `json:"sortOrder"`
+	Description  *string `json:"description"`
+	ValidFrom    *string `json:"validFrom"`
+	ValidTo      *string `json:"validTo"`
+	Price        *int64  `json:"price"`
+	NeedsConsent *bool   `json:"needsConsent"`
 }
 
 func (r CreatePriceItemRequest) input() (in domain.CreatePriceItemInput, err error) {
@@ -264,17 +267,19 @@ func (r CreatePriceItemRequest) input() (in domain.CreatePriceItemInput, err err
 	if in.Price, err = specrt.Required("price", r.Price); err != nil {
 		return in, err
 	}
+	in.NeedsConsent = r.NeedsConsent
 	return in, nil
 }
 
 // UpdatePriceItemRequest — тело POST /price-items/{id}/update.
 type UpdatePriceItemRequest struct {
-	Title       *string `json:"title"`
-	SortOrder   *int64  `json:"sortOrder"`
-	Description *string `json:"description"`
-	ValidFrom   *string `json:"validFrom"`
-	ValidTo     *string `json:"validTo"`
-	Price       *int64  `json:"price"`
+	Title        *string `json:"title"`
+	SortOrder    *int64  `json:"sortOrder"`
+	Description  *string `json:"description"`
+	ValidFrom    *string `json:"validFrom"`
+	ValidTo      *string `json:"validTo"`
+	Price        *int64  `json:"price"`
+	NeedsConsent *bool   `json:"needsConsent"`
 }
 
 func (r UpdatePriceItemRequest) input() (in domain.UpdatePriceItemInput, err error) {
@@ -300,6 +305,7 @@ func (r UpdatePriceItemRequest) input() (in domain.UpdatePriceItemInput, err err
 	if in.Price, err = specrt.Required("price", r.Price); err != nil {
 		return in, err
 	}
+	in.NeedsConsent = r.NeedsConsent
 	return in, nil
 }
 

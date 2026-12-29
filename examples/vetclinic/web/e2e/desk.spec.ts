@@ -91,3 +91,52 @@ test('оплата счёта частями: остаток, затем пол�
   await page.locator('tr.sub').getByRole('button', { name: 'Принять оплату' }).click()
   await expect(page.getByText('Неоплаченных счетов нет.')).toBeVisible()
 })
+
+// Демо-сервис — в памяти, без хранилища файлов: приём настоящий, а ответы на передачу и выдачу файла подставлены.
+// Сами маршруты с файлами проверяет go/impl/consent_test.go на Postgres.
+test('согласие на операцию: обрыв, повтор с тем же ключом, замена и открытие', async ({ page }) => {
+  await login(page)
+  const keys: string[] = [], bodies: string[] = []
+  let consent: object | null = null, started = false
+  await page.route(/\/api\/v1\/visits\/[^/]+$/, async route => {
+    const r = await route.fetch(), v = await r.json()
+    await route.fulfill({ response: r, json: { ...v, consent, allowed: started ? [] : v.allowed } })
+  })
+  await page.route('**/attach-consent', async route => {
+    keys.push(route.request().headers()['idempotency-key'])
+    bodies.push(route.request().postDataBuffer()?.toString('utf8') ?? '')
+    if (keys.length === 1) return route.fulfill({ status: 503, json: { error: 'Unavailable' } })
+    consent = { fileId: `c${keys.length}`, fileName: `согласие ${keys.length}.pdf`, contentType: 'application/pdf', size: 10, addedAt: new Date().toISOString() }
+    const r = await page.request.get(route.request().url().replace('/attach-consent', ''), { headers: { 'X-Actor': 'Receptionist', 'X-Actor-Id': '1003' } })
+    await route.fulfill({ status: 200, json: { ...await r.json(), consent } })
+  })
+  await page.route('**/files/c3', route => route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.7 скан' }))
+
+  await page.goto('/#/owners?q=иванова мария')
+  await page.getByRole('link', { name: /Иванова Мария/ }).click()
+  await page.locator('.list a', { hasText: 'стерилизация' }).click()
+  const box = page.getByRole('region', { name: 'согласие на операцию' })
+  await expect(box).toContainText('скана нет')
+  await expect(box.getByText('Приложить согласие')).toBeVisible()
+  const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 скан') })
+  await box.locator('input[type=file]').setInputFiles(pdf('согласие.pdf'))
+  await expect(box.locator('.problem')).toBeVisible()
+  await box.getByRole('button', { name: 'Повторить' }).click()
+  await expect(box.getByRole('button', { name: 'согласие 2.pdf' })).toBeVisible()
+  await expect(box.locator('.problem')).toHaveCount(0)
+  expect(keys[0]).toBeTruthy()
+  expect(keys[1]).toBe(keys[0])
+  expect(bodies[1]).toContain('%PDF-1.7 скан')
+  await box.locator('input[type=file]').setInputFiles(pdf('исправленное.pdf'))
+  const scan = box.getByRole('button', { name: 'согласие 3.pdf' })
+  await expect(scan).toBeVisible()
+  expect(keys[2]).not.toBe(keys[0])
+  await page.screenshot({ path: 'e2e/screens/consent.png', fullPage: true })
+  const saved = page.waitForEvent('download')
+  await scan.click()
+  expect((await saved).suggestedFilename()).toBe('согласие 3.pdf')
+  started = true   // операцию отметили: сервис больше не предлагает замену
+  await page.reload()
+  await expect(scan).toBeVisible()
+  await expect(box.locator('input[type=file]')).toHaveCount(0)
+})

@@ -33,11 +33,11 @@ func (r visitRepo) Get(ctx context.Context, id string) (*domain.Visit, error) {
 
 func (r visitRepo) load(ctx context.Context, id string, lock bool) (*domain.Visit, error) {
 	var x VisitRow
-	query := "SELECT id::text, status, appointment_id::text, clinic_id, pet_id::text, owner_id::text, (SELECT k.employee_id FROM staff k WHERE k.id = visit.vet_id), started_at, examination, diagnosis_code, completed_at, (SELECT k.external_uuid::text FROM invoice k WHERE k.id = visit.invoice_id), version FROM visit WHERE id = $1::bigint"
+	query := "SELECT id::text, status, appointment_id::text, clinic_id, pet_id::text, owner_id::text, (SELECT k.employee_id FROM staff k WHERE k.id = visit.vet_id), started_at, examination, diagnosis_code, consent_file_id, consent_file_name, consent_content_type, consent_size, consent_added_at, completed_at, (SELECT k.external_uuid::text FROM invoice k WHERE k.id = visit.invoice_id), version FROM visit WHERE id = $1::bigint"
 	if lock {
 		query += " FOR UPDATE"
 	}
-	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.ID, &x.Status, &x.AppointmentID, &x.ClinicID, &x.PetID, &x.OwnerID, &x.VetID, &x.StartedAt, &x.Examination, &x.DiagnosisCode, &x.CompletedAt, &x.InvoiceID, &x.Version)
+	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.ID, &x.Status, &x.AppointmentID, &x.ClinicID, &x.PetID, &x.OwnerID, &x.VetID, &x.StartedAt, &x.Examination, &x.DiagnosisCode, &x.ConsentFileID, &x.ConsentFileName, &x.ConsentContentType, &x.ConsentSize, &x.ConsentAddedAt, &x.CompletedAt, &x.InvoiceID, &x.Version)
 	if errors.Is(err, pgx.ErrNoRows) || badKey(err) {
 		return nil, specrt.ErrNotFound
 	}
@@ -103,7 +103,7 @@ func (r visitRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Visit,
 	if len(ids) == 0 {
 		return []*domain.Visit{}, nil
 	}
-	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, appointment_id::text, clinic_id, pet_id::text, owner_id::text, (SELECT k.employee_id FROM staff k WHERE k.id = visit.vet_id), started_at, examination, diagnosis_code, completed_at, (SELECT k.external_uuid::text FROM invoice k WHERE k.id = visit.invoice_id), version, id::text FROM visit WHERE id = ANY($1::text[]::bigint[])", ids)
+	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, appointment_id::text, clinic_id, pet_id::text, owner_id::text, (SELECT k.employee_id FROM staff k WHERE k.id = visit.vet_id), started_at, examination, diagnosis_code, consent_file_id, consent_file_name, consent_content_type, consent_size, consent_added_at, completed_at, (SELECT k.external_uuid::text FROM invoice k WHERE k.id = visit.invoice_id), version, id::text FROM visit WHERE id = ANY($1::text[]::bigint[])", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +111,7 @@ func (r visitRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Visit,
 	for rows.Next() {
 		var x VisitRow
 		var id string
-		if err := rows.Scan(&x.ID, &x.Status, &x.AppointmentID, &x.ClinicID, &x.PetID, &x.OwnerID, &x.VetID, &x.StartedAt, &x.Examination, &x.DiagnosisCode, &x.CompletedAt, &x.InvoiceID, &x.Version, &id); err != nil {
+		if err := rows.Scan(&x.ID, &x.Status, &x.AppointmentID, &x.ClinicID, &x.PetID, &x.OwnerID, &x.VetID, &x.StartedAt, &x.Examination, &x.DiagnosisCode, &x.ConsentFileID, &x.ConsentFileName, &x.ConsentContentType, &x.ConsentSize, &x.ConsentAddedAt, &x.CompletedAt, &x.InvoiceID, &x.Version, &id); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -226,7 +226,7 @@ func (r visitRepo) list(ctx context.Context, query string, args ...any) ([]*doma
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r visitRepo) Save(ctx context.Context, x *domain.Visit) error {
 	row, prescriptionsList, serviceCodesList, vaccineCodesList, filesList := visitToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE visit SET status = $2, appointment_id = $3::bigint, clinic_id = $4, pet_id = $5::bigint, owner_id = $6::bigint, vet_id = staff_key($7), started_at = $8, examination = $9, diagnosis_code = $10, completed_at = $11, invoice_id = invoice_key($12::uuid), version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $13", x.ID, row.Status, row.AppointmentID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartedAt, row.Examination, row.DiagnosisCode, row.CompletedAt, row.InvoiceID, x.Version)
+	tag, err := r.t.tx.Exec(ctx, "UPDATE visit SET status = $2, appointment_id = $3::bigint, clinic_id = $4, pet_id = $5::bigint, owner_id = $6::bigint, vet_id = staff_key($7), started_at = $8, examination = $9, diagnosis_code = $10, consent_file_id = $11, consent_file_name = $12, consent_content_type = $13, consent_size = $14, consent_added_at = $15, completed_at = $16, invoice_id = invoice_key($17::uuid), version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $18", x.ID, row.Status, row.AppointmentID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartedAt, row.Examination, row.DiagnosisCode, row.ConsentFileID, row.ConsentFileName, row.ConsentContentType, row.ConsentSize, row.ConsentAddedAt, row.CompletedAt, row.InvoiceID, x.Version)
 	if err != nil {
 		return pgErr(err)
 	}
@@ -274,7 +274,7 @@ func (r visitRepo) Save(ctx context.Context, x *domain.Visit) error {
 
 func (r visitRepo) Create(ctx context.Context, x *domain.Visit) error {
 	row, prescriptionsList, serviceCodesList, vaccineCodesList, filesList := visitToRows(x)
-	if _, err := r.t.tx.Exec(ctx, "INSERT INTO visit (id, status, appointment_id, clinic_id, pet_id, owner_id, vet_id, started_at, examination, diagnosis_code, completed_at, invoice_id, version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3::bigint, $4, $5::bigint, $6::bigint, staff_key($7), $8, $9, $10, $11, invoice_key($12::uuid), $13)", row.ID, row.Status, row.AppointmentID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartedAt, row.Examination, row.DiagnosisCode, row.CompletedAt, row.InvoiceID, row.Version); err != nil {
+	if _, err := r.t.tx.Exec(ctx, "INSERT INTO visit (id, status, appointment_id, clinic_id, pet_id, owner_id, vet_id, started_at, examination, diagnosis_code, consent_file_id, consent_file_name, consent_content_type, consent_size, consent_added_at, completed_at, invoice_id, version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3::bigint, $4, $5::bigint, $6::bigint, staff_key($7), $8, $9, $10, $11, $12, $13, $14, $15, $16, invoice_key($17::uuid), $18)", row.ID, row.Status, row.AppointmentID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartedAt, row.Examination, row.DiagnosisCode, row.ConsentFileID, row.ConsentFileName, row.ConsentContentType, row.ConsentSize, row.ConsentAddedAt, row.CompletedAt, row.InvoiceID, row.Version); err != nil {
 		return pgErr(err)
 	}
 	return insertVisitLists(ctx, r.t.tx, prescriptionsList, serviceCodesList, vaccineCodesList, filesList)
@@ -306,19 +306,24 @@ func insertVisitLists(ctx context.Context, tx pgx.Tx, prescriptionsList []VisitP
 
 // VisitRow — строка таблицы visit.
 type VisitRow struct {
-	ID            string
-	Status        string
-	AppointmentID string
-	ClinicID      string
-	PetID         string
-	OwnerID       string
-	VetID         string
-	StartedAt     time.Time
-	Examination   *string
-	DiagnosisCode *string
-	CompletedAt   *time.Time
-	InvoiceID     *string
-	Version       int64
+	ID                 string
+	Status             string
+	AppointmentID      string
+	ClinicID           string
+	PetID              string
+	OwnerID            string
+	VetID              string
+	StartedAt          time.Time
+	Examination        *string
+	DiagnosisCode      *string
+	ConsentFileID      *string
+	ConsentFileName    *string
+	ConsentContentType *string
+	ConsentSize        *int64
+	ConsentAddedAt     *time.Time
+	CompletedAt        *time.Time
+	InvoiceID          *string
+	Version            int64
 }
 
 // VisitPrescriptionsRow — строка таблицы visit_prescriptions.
@@ -350,6 +355,13 @@ type VisitFilesRow struct {
 
 func visitToRows(x *domain.Visit) (r VisitRow, prescriptionsList []VisitPrescriptionsRow, serviceCodesList []VisitServiceCodesRow, vaccineCodesList []VisitVaccineCodesRow, filesList []VisitFilesRow) {
 	r = VisitRow{ID: x.ID, Status: string(x.Status), AppointmentID: x.AppointmentID, ClinicID: x.ClinicID, PetID: x.PetID, OwnerID: x.OwnerID, VetID: x.VetID, StartedAt: specrt.MomentTime(x.StartedAt), Examination: x.Examination, DiagnosisCode: x.DiagnosisCode, CompletedAt: momentPtr(x.CompletedAt), InvoiceID: x.InvoiceID, Version: x.Version}
+	if x.Consent != nil {
+		r.ConsentFileID = specrt.Ptr(x.Consent.FileID)
+		r.ConsentFileName = specrt.Ptr(x.Consent.FileName)
+		r.ConsentContentType = specrt.Ptr(x.Consent.ContentType)
+		r.ConsentSize = specrt.Ptr(x.Consent.Size)
+		r.ConsentAddedAt = specrt.Ptr(specrt.MomentTime(x.Consent.AddedAt))
+	}
 	for i, e := range x.Prescriptions {
 		prescriptionsList = append(prescriptionsList, VisitPrescriptionsRow{VisitID: x.ID, Pos: int32(i), Drug: e.Drug, Dosage: e.Dosage, Days: int32(e.Days)})
 	}
@@ -379,6 +391,14 @@ func visitFromRows(r VisitRow, prescriptionsList []VisitPrescriptionsRow, servic
 	x.DiagnosisCode = r.DiagnosisCode
 	x.CompletedAt = momentStrPtr(r.CompletedAt)
 	x.InvoiceID = r.InvoiceID
+	if r.ConsentFileID != nil || r.ConsentFileName != nil || r.ConsentContentType != nil || r.ConsentSize != nil || r.ConsentAddedAt != nil {
+		x.Consent = &domain.VisitFile{}
+		x.Consent.FileID = specrt.Deref(r.ConsentFileID)
+		x.Consent.FileName = specrt.Deref(r.ConsentFileName)
+		x.Consent.ContentType = specrt.Deref(r.ConsentContentType)
+		x.Consent.Size = specrt.Deref(r.ConsentSize)
+		x.Consent.AddedAt = specrt.Moment(specrt.Deref(r.ConsentAddedAt))
+	}
 	x.Version = r.Version
 	x.Prescriptions = make([]domain.Prescription, 0, len(prescriptionsList))
 	for _, e := range prescriptionsList {

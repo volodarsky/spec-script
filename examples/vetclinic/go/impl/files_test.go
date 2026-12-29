@@ -23,7 +23,8 @@ import (
 type clinicFiles struct {
 	t     *testing.T
 	st    *pg.Fixtures
-	store *filert.Mem
+	store *filert.Mem // files
+	scans *filert.Mem // consents
 	up    *filert.Uploads
 	url   string
 	visit string
@@ -36,35 +37,50 @@ func newClinicFiles(t *testing.T) *clinicFiles {
 		t.Skip("нет SPEC_PG_URL")
 	}
 	st := pg.ForTest(t, url)
-	for id, p := range map[string]domain.Position{"1001": domain.PositionVet, "1002": domain.PositionVet, "3001": domain.PositionReceptionist} {
+	for id, p := range map[string]domain.Position{"1001": domain.PositionVet, "1002": domain.PositionVet, "3001": domain.PositionReceptionist, "2001": domain.PositionNurse} {
 		x := domain.SampleStaff(domain.StaffStatusActive)
 		x.ID, x.Position = id, p
 		st.PutStaff(x)
 	}
 	c := domain.SampleClinic(domain.ClinicStatusOpen)
-	c.VetIds, c.NurseIds, c.ReceptionistIds, c.ManagerIds = []string{"1001"}, nil, []string{"3001"}, nil
+	c.VetIds, c.NurseIds, c.ReceptionistIds, c.ManagerIds = []string{"1001"}, []string{"2001"}, []string{"3001"}, nil
 	st.PutClinic(c)
 	v := domain.SampleVisit(domain.VisitStatusInProgress)
 	v.ClinicID = c.ID
 	st.PutVisit(v)
 
-	store := &filert.Mem{}
-	f := &clinicFiles{t: t, st: st, store: store, up: &filert.Uploads{DB: st.DB(), Store: store}, visit: v.ID}
+	f := &clinicFiles{t: t, st: st, store: &filert.Mem{}, scans: &filert.Mem{}, visit: v.ID}
+	f.up, f.url = f.serve(f.scans)
+	return f
+}
+
+// serve — ещё один экземпляр сервиса на той же базе.
+func (f *clinicFiles) serve(consents filert.Store) (*filert.Uploads, string) {
+	st, t := f.st, f.t
+	up := &filert.Uploads{DB: st.DB(), Spaces: map[string]*filert.Space{"files": {Store: f.store}, "consents": {Store: consents}}}
+	Files(up)
+	if err := up.Check(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	svc := domain.NewService(st, pg.NewIDs(st.DB()), Effects())
 	mux := http.NewServeMux()
-	api.Routes(mux, svc, api.WithFiles(f.up))
+	api.Routes(mux, svc, api.WithFiles(up))
 	s := httptest.NewServer(mux)
 	t.Cleanup(s.Close)
-	f.url = s.URL + api.BasePath + "/visits/"
-	return f
+	return up, s.URL + api.BasePath + "/visits/"
 }
 
 type answer struct {
 	code int
 	body string
 	http.Header
-	Files []struct{ FileID, FileName, ContentType string }
-	Error string
+	Files   []struct{ FileID, FileName, ContentType string }
+	Consent *struct {
+		FileID, FileName string
+		AddedAt          time.Time
+	}
+	ServiceCodes []string
+	Error        string
 }
 
 func (f *clinicFiles) do(method, path, role, id, key, contentType string, body io.Reader) (a answer) {
@@ -89,13 +105,17 @@ func (f *clinicFiles) do(method, path, role, id, key, contentType string, body i
 }
 
 func (f *clinicFiles) attach(vet, key, name, data string) answer {
+	return f.send("attach-file", "Vet", vet, key, name, data)
+}
+
+func (f *clinicFiles) send(path, role, id, key, name, data string) answer {
 	f.t.Helper()
 	var b bytes.Buffer
 	m := multipart.NewWriter(&b)
 	p, _ := m.CreateFormFile("file", name)
 	_, _ = io.WriteString(p, data)
 	_ = m.Close()
-	return f.do("POST", f.visit+"/attach-file", "Vet", vet, key, m.FormDataContentType(), &b)
+	return f.do("POST", f.visit+"/"+path, role, id, key, m.FormDataContentType(), &b)
 }
 
 func (f *clinicFiles) sweep() {
@@ -210,7 +230,7 @@ func TestVisitFileTooLate(t *testing.T) {
 // Хранилище не настроено: приём работает, файл приложить нельзя — 503.
 func TestVisitFilesOff(t *testing.T) {
 	f := newClinicFiles(t)
-	f.up.Store = filert.Off("files")
+	f.up.Spaces["files"].Store = filert.Off("files")
 	if a := f.attach("1001", "k1", "a.pdf", analysis); a.code != 503 || a.Error != "Unavailable" {
 		t.Error(a.code, a.body)
 	}

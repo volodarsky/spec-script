@@ -106,22 +106,24 @@ func SamplePriceItem(status PriceItemStatus) *PriceItem {
 }
 
 type CreatePriceItemInput struct {
-	Code        string  `json:"code"`
-	Title       string  `json:"title"`
-	SortOrder   int64   `json:"sortOrder"`
-	Description *string `json:"description,omitempty"`
-	ValidFrom   *string `json:"validFrom,omitempty"`
-	ValidTo     *string `json:"validTo,omitempty"`
-	Price       int64   `json:"price"`
+	Code         string  `json:"code"`
+	Title        string  `json:"title"`
+	SortOrder    int64   `json:"sortOrder"`
+	Description  *string `json:"description,omitempty"`
+	ValidFrom    *string `json:"validFrom,omitempty"`
+	ValidTo      *string `json:"validTo,omitempty"`
+	Price        int64   `json:"price"`
+	NeedsConsent *bool   `json:"needsConsent,omitempty"`
 }
 
 type UpdatePriceItemInput struct {
-	Title       string  `json:"title"`
-	SortOrder   int64   `json:"sortOrder"`
-	Description *string `json:"description,omitempty"`
-	ValidFrom   *string `json:"validFrom,omitempty"`
-	ValidTo     *string `json:"validTo,omitempty"`
-	Price       int64   `json:"price"`
+	Title        string  `json:"title"`
+	SortOrder    int64   `json:"sortOrder"`
+	Description  *string `json:"description,omitempty"`
+	ValidFrom    *string `json:"validFrom,omitempty"`
+	ValidTo      *string `json:"validTo,omitempty"`
+	Price        int64   `json:"price"`
+	NeedsConsent *bool   `json:"needsConsent,omitempty"`
 }
 
 type SetPriceItemActiveInput struct {
