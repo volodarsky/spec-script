@@ -1030,7 +1030,7 @@
 - **Ответ 200:** Visit после команды — [VisitView](#s-visitview); заголовки `ETag`.
 - **Ответ 201:** создан DrugIssue — [DrugIssueView](#s-drugissueview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [BatchAlreadyExpired](model.md#batchalreadyexpired) `BatchAlreadyExpired`, [BatchAlreadyReceived](model.md#batchalreadyreceived) `BatchAlreadyReceived`, [BatchExhausted](model.md#batchexhausted) `BatchExhausted`, [BatchWrittenOff](model.md#batchwrittenoff) `BatchWrittenOff`, [DrugAlreadyGiven](model.md#drugalreadygiven) `DrugAlreadyGiven`, [DrugOfOtherClinic](model.md#drugofotherclinic) `DrugOfOtherClinic`, [DrugStockExists](model.md#drugstockexists) `DrugStockExists`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [NotEnoughDrug](model.md#notenoughdrug) `NotEnoughDrug`, [QuantityInvalid](model.md#quantityinvalid) `QuantityInvalid`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
+- **Отказы по правилам (422):** [BatchAlreadyExpired](model.md#batchalreadyexpired) `BatchAlreadyExpired`, [BatchAlreadyReceived](model.md#batchalreadyreceived) `BatchAlreadyReceived`, [BatchExhausted](model.md#batchexhausted) `BatchExhausted`, [BatchWrittenOff](model.md#batchwrittenoff) `BatchWrittenOff`, [DrugAlreadyGiven](model.md#drugalreadygiven) `DrugAlreadyGiven`, [DrugOfOtherClinic](model.md#drugofotherclinic) `DrugOfOtherClinic`, [DrugStockExists](model.md#drugstockexists) `DrugStockExists`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [NotEnoughDrug](model.md#notenoughdrug) `NotEnoughDrug`, [QuantityInvalid](model.md#quantityinvalid) `QuantityInvalid`, [QuantityTooBig](model.md#quantitytoobig) `QuantityTooBig`, [VisitClosed](model.md#visitclosed) `VisitClosed`.
 
 <a id="op-removedrug"></a>
 
@@ -1609,7 +1609,7 @@
 - **Тело:** [ReceiveDrugRequest](#s-receivedrugrequest).
 - **Ответ 200:** Clinic после команды — [ClinicView](#s-clinicview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [BatchAlreadyReceived](model.md#batchalreadyreceived) `BatchAlreadyReceived`, [BatchNumberEmpty](model.md#batchnumberempty) `BatchNumberEmpty`, [BatchTooOld](model.md#batchtooold) `BatchTooOld`, [DrugInactive](model.md#druginactive) `DrugInactive`, [DrugStockExists](model.md#drugstockexists) `DrugStockExists`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [QuantityInvalid](model.md#quantityinvalid) `QuantityInvalid`.
+- **Отказы по правилам (422):** [BatchAlreadyReceived](model.md#batchalreadyreceived) `BatchAlreadyReceived`, [BatchNumberEmpty](model.md#batchnumberempty) `BatchNumberEmpty`, [BatchTooOld](model.md#batchtooold) `BatchTooOld`, [DrugInactive](model.md#druginactive) `DrugInactive`, [DrugStockExists](model.md#drugstockexists) `DrugStockExists`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [QuantityInvalid](model.md#quantityinvalid) `QuantityInvalid`, [QuantityTooBig](model.md#quantitytoobig) `QuantityTooBig`.
 
 <a id="op-suspend"></a>
 

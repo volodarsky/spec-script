@@ -32,6 +32,7 @@ var (
 	ErrClinicNotSuspended      = &specrt.DomainError{Code: "ClinicNotSuspended"}
 	ErrBatchNumberEmpty        = &specrt.DomainError{Code: "BatchNumberEmpty"}
 	ErrQuantityInvalid         = &specrt.DomainError{Code: "QuantityInvalid"}
+	ErrQuantityTooBig          = &specrt.DomainError{Code: "QuantityTooBig"}
 	ErrNotClinicStaff          = &specrt.DomainError{Code: "NotClinicStaff"}
 	ErrDrugInactive            = &specrt.DomainError{Code: "DrugInactive"}
 	ErrBatchTooOld             = &specrt.DomainError{Code: "BatchTooOld"}

@@ -3254,3 +3254,193 @@ func TestScenario_stock_drug_update_period_reversed(t *testing.T) {
 	h.untouched(before)
 	h.journaled("UpdateDrug", "DictionaryPeriodInvalid", "", "Admin")
 }
+
+// Миллион единиц — ещё допустимое количество, но на складе столько нет
+func TestScenario_stock_give_most(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:20:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001","1002"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	drug := domain.SampleDrug(domain.DrugStatusActive)
+	h.patch(drug, `{"id":"meloxicam","title":"Мелоксикам","unit":"мл","price":12000}`)
+	h.st.PutDrug(drug)
+	drugStock := domain.SampleDrugStock(domain.DrugStockStatusOpen)
+	h.st.PutDrugStock(drugStock)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.st.PutVisit(visit)
+	drugBatch := domain.SampleDrugBatch(domain.DrugBatchStatusInStock)
+	h.patch(drugBatch, `{"left":100}`)
+	h.st.PutDrugBatch(drugBatch)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1, "DrugBatch": 1})
+	var in domain.GiveDrugInput
+	h.patch(&in, `{"stockId":"msk_center:meloxicam","quantity":100000000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/give-drug", `{"stockId":"msk_center:meloxicam","quantity":100000000}`, func() error {
+		_, err := h.svc.GiveDrug(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("GiveDrug", allowed, err, false)
+	h.isErr(err, domain.ErrNotEnoughDrug)
+	h.untouched(before)
+	h.journaled("GiveDrug", "NotEnoughDrug", "1001", "Vet")
+}
+
+// Больше миллиона единиц за раз — опечатка
+func TestScenario_stock_give_too_big(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:20:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001","1002"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	drug := domain.SampleDrug(domain.DrugStatusActive)
+	h.patch(drug, `{"id":"meloxicam","title":"Мелоксикам","unit":"мл","price":12000}`)
+	h.st.PutDrug(drug)
+	drugStock := domain.SampleDrugStock(domain.DrugStockStatusOpen)
+	h.st.PutDrugStock(drugStock)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.st.PutVisit(visit)
+	drugBatch := domain.SampleDrugBatch(domain.DrugBatchStatusInStock)
+	h.patch(drugBatch, `{"left":100}`)
+	h.st.PutDrugBatch(drugBatch)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1, "DrugBatch": 1})
+	var in domain.GiveDrugInput
+	h.patch(&in, `{"stockId":"msk_center:meloxicam","quantity":100000001}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedVisit(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit)
+	})
+	before := h.frozen()
+	err := h.call(domain.Actor{Role: domain.RoleVet, ID: "1001"}, "/visits/"+visit.ID+"/give-drug", `{"stockId":"msk_center:meloxicam","quantity":100000001}`, func() error {
+		_, err := h.svc.GiveDrug(h.ctx, domain.Actor{Role: domain.RoleVet, ID: "1001"}, visit.ID, in)
+		return err
+	})
+	h.allowedAgrees("GiveDrug", allowed, err, false)
+	h.isErr(err, domain.ErrQuantityTooBig)
+	h.untouched(before)
+	h.journaled("GiveDrug", "QuantityTooBig", "1001", "Vet")
+}
+
+// Миллион единиц в одной партии принять можно
+func TestScenario_stock_receive_most(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-01T07:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001","1002"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	drug := domain.SampleDrug(domain.DrugStatusActive)
+	h.patch(drug, `{"id":"meloxicam","title":"Мелоксикам","unit":"мл","price":12000}`)
+	h.st.PutDrug(drug)
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Staff", "1001", "4001")
+	testIDs.Start(nil)
+	var in domain.ReceiveDrugInput
+	h.patch(&in, `{"drugCode":"meloxicam","number":"A-1","expiresOn":"2027-03-31","quantity":100000000}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedClinic(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "4001"}, clinic)
+	})
+	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "4001"}, "/clinics/"+clinic.ID+"/receive-drug", `{"drugCode":"meloxicam","number":"A-1","expiresOn":"2027-03-31","quantity":100000000}`, func() error {
+		_, err := h.svc.ReceiveDrug(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "4001"}, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("ReceiveDrug", allowed, err, false)
+	h.ok(err)
+	h.journaled("ReceiveDrug", "ok", "4001", "Manager")
+	if h.api != nil {
+		x := h.st.Clinic(clinic.ID)
+		h.answered(x, x.Version, 200)
+	}
+	h.expect(h.st.DrugStock("msk_center:meloxicam"), `{"drugCode":"meloxicam"}`)
+	h.view(h.st.DrugStock("msk_center:meloxicam"), `{"drugCode":"meloxicam"}`)
+	h.expect(h.st.DrugBatch("1"), `{"left":100000000}`)
+	h.view(h.st.DrugBatch("1"), `{"left":100000000}`)
+	h.events()
+}
+
+// Больше миллиона единиц в одной партии — опечатка
+func TestScenario_stock_receive_too_big(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-11-01T07:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001","1002"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	drug := domain.SampleDrug(domain.DrugStatusActive)
+	h.patch(drug, `{"id":"meloxicam","title":"Мелоксикам","unit":"мл","price":12000}`)
+	h.st.PutDrug(drug)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001", "4001")
+	testIDs.Start(nil)
+	var in domain.ReceiveDrugInput
+	h.patch(&in, `{"drugCode":"meloxicam","number":"A-1","expiresOn":"2027-03-31","quantity":100000001}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedClinic(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "4001"}, clinic)
+	})
+	before := h.frozen()
+	err := h.call(domain.Actor{Role: domain.RoleManager, ID: "4001"}, "/clinics/"+clinic.ID+"/receive-drug", `{"drugCode":"meloxicam","number":"A-1","expiresOn":"2027-03-31","quantity":100000001}`, func() error {
+		_, err := h.svc.ReceiveDrug(h.ctx, domain.Actor{Role: domain.RoleManager, ID: "4001"}, clinic.ID, in)
+		return err
+	})
+	h.allowedAgrees("ReceiveDrug", allowed, err, false)
+	h.isErr(err, domain.ErrQuantityTooBig)
+	h.untouched(before)
+	h.journaled("ReceiveDrug", "QuantityTooBig", "4001", "Manager")
+}
+
+// Из партии не взять ноль
+func TestScenario_stock_dispense_zero(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	h.patch(clinic, `{"vetIds":["1001","1002"],"nurseIds":["2001"],"receptionistIds":["3001"],"managerIds":["4001"]}`)
+	h.st.PutClinic(clinic)
+	drug := domain.SampleDrug(domain.DrugStatusActive)
+	h.patch(drug, `{"id":"meloxicam","title":"Мелоксикам","unit":"мл","price":12000}`)
+	h.st.PutDrug(drug)
+	drugStock := domain.SampleDrugStock(domain.DrugStockStatusOpen)
+	h.st.PutDrugStock(drugStock)
+	visit := domain.SampleVisit(domain.VisitStatusInProgress)
+	h.st.PutVisit(visit)
+	drugBatch := domain.SampleDrugBatch(domain.DrugBatchStatusInStock)
+	h.st.PutDrugBatch(drugBatch)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Visit": 1, "DrugBatch": 1})
+	var in domain.DispenseDrugInput
+	h.patch(&in, `{"visitId":"1","quantity":0}`)
+	before := h.frozen()
+	_, err := h.svc.DispenseDrug(h.ctx, domain.ActorSystem, drugBatch.ID, in)
+	h.isErr(err, domain.ErrQuantityInvalid)
+	h.untouched(before)
+	h.journaled("DispenseDrug", "QuantityInvalid", "", "System")
+}

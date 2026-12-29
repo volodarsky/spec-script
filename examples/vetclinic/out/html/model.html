@@ -5345,48 +5345,48 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 <tr>
 <td>self.left &gt;= 0 &amp;&amp; self.left &lt;= self.received</td>
-<td>24: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>25: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>↳ self.left &gt;= 0</td>
-<td>24: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>25: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>↳ self.left &lt;= self.received</td>
-<td>24: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>25: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>self.status != &#39;InStock&#39; || self.left &gt; 0</td>
-<td>24: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>25: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>↳ self.status != &#39;InStock&#39;</td>
 <td>10: <a href="scenarios.html#sc-stock-expire">На следующий день после срока партия просрочена, управляющий получает уведомление</a>; <a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a>; …</td>
-<td>17: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>18: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 </tr>
 <tr>
 <td>↳ self.left &gt; 0</td>
-<td>17: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>18: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>!(self.status in [&#39;Exhausted&#39;, &#39;WrittenOff&#39;]) || self.left == 0</td>
-<td>24: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>25: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>не требуется</td>
 </tr>
 <tr>
 <td>↳ !(self.status in [&#39;Exhausted&#39;, &#39;WrittenOff&#39;]</td>
-<td>19: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>20: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>7: <a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a>; <a href="scenarios.html#sc-stock-give-last-ampoule.1">Последнюю ампулу получает первый приём, второму — отказ, шаг 1</a>; …</td>
 </tr>
 <tr>
 <td>↳ ↳ self.status in [&#39;Exhausted&#39;, &#39;WrittenOff&#39;]</td>
 <td>7: <a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a>; <a href="scenarios.html#sc-stock-give-last-ampoule.1">Последнюю ампулу получает первый приём, второму — отказ, шаг 1</a>; …</td>
-<td>19: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>20: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 </tr>
 <tr>
 <td>↳ self.left == 0</td>
@@ -5395,7 +5395,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 <tr>
 <td>self.status == &#39;WrittenOff&#39;) == (has(self.writeOffReason) &amp;&amp; has(self.writtenOff)</td>
-<td>24: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>25: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>не требуется</td>
 </tr>
 </tbody></table>
@@ -5409,7 +5409,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <div class="fsm" tabindex="0" role="region" aria-label="Все статусы DrugBatch"><svg style="--fsm-width:658.25px" data-direction="TB" width="658.25" height="677" viewBox="0 0 658.25 677" role="group" aria-labelledby="fsm-DrugBatch-title"><title id="fsm-DrugBatch-title">DrugBatch · все переходы</title><defs><marker id="fsm-DrugBatch-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M392.75 58 L392.75 108 L392.75 158" marker-end="url(#fsm-DrugBatch-arrow)"/><path class="fsm-path" d="M348.52830188679246 233 L299 275 L229.32394366197184 326" marker-end="url(#fsm-DrugBatch-arrow)"/><path class="fsm-path" d="M417.9858490566038 233 L446.25 275 L446.25 346 L446.25 417 L357.2218309859155 459" marker-end="url(#fsm-DrugBatch-arrow)"/><path class="fsm-path" d="M461.75 229.67757009345794 L553.25 275 L553.25 346 L553.25 417 L553.25 488 L553.25 559 L418.25 605.9852941176471" marker-end="url(#fsm-DrugBatch-arrow)"/><path class="fsm-path" d="M174.67605633802816 326 L105 275 L323.75 214.56342311033885" marker-end="url(#fsm-DrugBatch-arrow)"/><path class="fsm-path" d="M202 366 L202 417 L257.4577464788732 459" marker-end="url(#fsm-DrugBatch-arrow)"/><path class="fsm-path" d="M295.75 517 L295.75 559 L327.3978873239437 601" marker-end="url(#fsm-DrugBatch-arrow)"/><g transform="translate(392.75 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(392.75 195.5)" class="fsm-node" data-state="InStock" data-keep="DrugBatch.TakeBackDrug"><title>в наличии · Статус не меняют — Вернуть в партию</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">в наличии</text><text class="minor" y="4.5">начальный</text><a href="#fsm-DrugBatch-keep-0"><text class="minor" y="28.5">Без смены · 1</text></a></g><g transform="translate(202 346)" class="fsm-node" data-state="Exhausted"><title>израсходована</title><rect x="-74.5" y="-20" width="149" height="40" rx="10"/><text y="5">израсходована</text></g><g transform="translate(295.75 488)" class="fsm-node" data-state="Expired" data-keep="DrugBatch.TakeBackDrug"><title>просрочена · Статус не меняют — Вернуть в партию</title><rect x="-69" y="-29" width="138" height="58" rx="10"/><text y="-4">просрочена</text><a href="#fsm-DrugBatch-keep-2"><text class="minor" y="20">Без смены · 1</text></a></g><g transform="translate(349.25 630)" class="fsm-node" data-state="WrittenOff" data-keep="DrugBatch.TakeBackDrug"><title>списана · Статус не меняют — Вернуть в партию</title><rect x="-69" y="-29" width="138" height="58" rx="10"/><text y="-4">списана</text><a href="#fsm-DrugBatch-keep-3"><text class="minor" y="20">Без смены · 1</text></a></g><a href="#fsm-DrugBatch-create-0" data-branches="fsm-DrugBatch-create-0" aria-label="Создание → Филиал: Принять партию → в наличии · подтверждено 1 из 1"><title>Создание → Филиал: Принять партию → в наличии · подтверждено 1 из 1</title><rect x="305.75" y="79" width="174" height="58" rx="7"/><text x="392.75" y="96">Филиал: Принять</text><text x="392.75" y="112">партию</text><text class="share" x="392.75" y="128">подтверждено 1 из 1</text></a><a href="#fsm-DrugBatch-edge-0" data-branches="fsm-DrugBatch-edge-0" aria-label="в наличии → Взять из партии → израсходована · подтверждено 1 из 1"><title>в наличии → Взять из партии → израсходована · подтверждено 1 из 1</title><rect x="212" y="254" width="174" height="42" rx="7"/><text x="299" y="271">Взять из партии</text><text class="share" x="299" y="287">подтверждено 1 из 1</text></a><a href="#fsm-DrugBatch-edge-1" data-branches="fsm-DrugBatch-edge-1" aria-label="в наличии → Отметить просрочку партии → просрочена · подтверждено 1 из 1"><title>в наличии → Отметить просрочку партии → просрочена · подтверждено 1 из 1</title><rect x="359.25" y="317" width="174" height="58" rx="7"/><text x="446.25" y="334">Отметить просрочку</text><text x="446.25" y="350">партии</text><text class="share" x="446.25" y="366">подтверждено 1 из 1</text></a><a href="#fsm-DrugBatch-edge-2" data-branches="fsm-DrugBatch-edge-2" aria-label="в наличии → Списать партию → списана · подтверждено 1 из 1"><title>в наличии → Списать партию → списана · подтверждено 1 из 1</title><rect x="466.25" y="396" width="174" height="42" rx="7"/><text x="553.25" y="413">Списать партию</text><text class="share" x="553.25" y="429">подтверждено 1 из 1</text></a><a href="#fsm-DrugBatch-edge-3" data-branches="fsm-DrugBatch-edge-3" aria-label="израсходована → Вернуть в партию → в наличии · подтверждено 1 из 1"><title>израсходована → Вернуть в партию → в наличии · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Вернуть в партию</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a><a href="#fsm-DrugBatch-edge-4" data-branches="fsm-DrugBatch-edge-4" aria-label="израсходована → Вернуть в партию → просрочена · подтверждено 1 из 1"><title>израсходована → Вернуть в партию → просрочена · подтверждено 1 из 1</title><rect x="115" y="396" width="174" height="42" rx="7"/><text x="202" y="413">Вернуть в партию</text><text class="share" x="202" y="429">подтверждено 1 из 1</text></a><a href="#fsm-DrugBatch-edge-5" data-branches="fsm-DrugBatch-edge-5" aria-label="просрочена → Списать партию → списана · подтверждено 1 из 1"><title>просрочена → Списать партию → списана · подтверждено 1 из 1</title><rect x="208.75" y="538" width="174" height="42" rx="7"/><text x="295.75" y="555">Списать партию</text><text class="share" x="295.75" y="571">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
-<figure class="lane" id="fsm-DrugBatch-create-0" data-from="@start" data-to="InStock" data-op="Clinic.ReceiveDrug" data-roles="Receptionist Manager" tabindex="-1"><figcaption><a href="#receivedrug">Новая запись → Филиал: Принять партию → в наличии</a></figcaption><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — управляющий филиалом, администратор регистратуры</p><ul><li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>: управляющий филиалом</li><li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li><li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li><li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li></ul></details></figure>
+<figure class="lane" id="fsm-DrugBatch-create-0" data-from="@start" data-to="InStock" data-op="Clinic.ReceiveDrug" data-roles="Receptionist Manager" tabindex="-1"><figcaption><a href="#receivedrug">Новая запись → Филиал: Принять партию → в наличии</a></figcaption><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><div class="witness"><p>Подтверждено сценариями · 4</p><p>Роли в примерах — управляющий филиалом, администратор регистратуры</p><ul><li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>: управляющий филиалом</li><li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a>: управляющий филиалом</li><li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 4</summary><ul><li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li><li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li><li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li><li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a></li></ul></details></figure>
 </details>
 <details class="from"><summary>Из статуса «в наличии» <span class="note">переходов: 3</span></summary>
 <figure class="lane" id="fsm-DrugBatch-edge-0" data-from="InStock" data-to="Exhausted" data-op="DrugBatch.DispenseDrug" data-roles="System" tabindex="-1"><figcaption><a href="#dispensedrug">в наличии → Взять из партии → израсходована</a></figcaption><p class="note">Если <em>quantity</em> = <code>остаток</code></p><p class="note variant">Ветка 1 из 2</p><p>Кто может выполнить — система</p><div class="witness"><p>Подтверждено сценариями · 4</p><p>Роли в примерах — вложенный вызов (инициатор — врач)</p><ul><li><a href="scenarios.html#sc-stock-give-two-batches">Одной партии не хватило — остальное из следующей</a>: вложенный вызов (инициатор — врач)</li><li><a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a>: вложенный вызов (инициатор — врач)</li><li><a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a>: вложенный вызов (инициатор — врач)</li><li><a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a>: <a href="scenarios.html#sc-stock-give-last-ampoule.1">шаг 1</a> — вложенный вызов (инициатор — врач)</li></ul></div></figure>
@@ -5444,7 +5444,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a href="#receivedrug">Филиал: Принять партию</a> (создаёт другой агрегат)</td>
 <td>—</td>
 <td>в наличии</td>
-<td>сценариев: 3 · <a href="#transition-drugbatch-create-clinic-receivedrug-else">примеры</a></td>
+<td>сценариев: 4 · <a href="#transition-drugbatch-create-clinic-receivedrug-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -5505,7 +5505,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-drugbatch-create-clinic-receivedrug-else"></a><a id="transition-drugbatch-create-0"></a>Создание → <a href="#receivedrug">Филиал: Принять партию</a> → «в наличии»: <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>: управляющий филиалом; <a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a>: администратор регистратуры; <a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a>: управляющий филиалом</li>
+<li><a id="transition-drugbatch-create-clinic-receivedrug-else"></a><a id="transition-drugbatch-create-0"></a>Создание → <a href="#receivedrug">Филиал: Принять партию</a> → «в наличии»: <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>: управляющий филиалом; <a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a>: администратор регистратуры; <a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a>: управляющий филиалом; <a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a>: управляющий филиалом</li>
 <li><a id="transition-drugbatch-instock-dispensedrug-exhausted"></a><a id="transition-drugbatch-0"></a>«в наличии» → <a href="#dispensedrug">Взять из партии</a> (ветка 1) → «израсходована»: <a href="scenarios.html#sc-stock-give-two-batches">Одной партии не хватило — остальное из следующей</a>: вложенный вызов (инициатор — врач); <a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a>: вложенный вызов (инициатор — врач); <a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a>: вложенный вызов (инициатор — врач); <a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a>: <a href="scenarios.html#sc-stock-give-last-ampoule.1">шаг 1</a> — вложенный вызов (инициатор — врач)</li>
 <li><a id="transition-drugbatch-instock-expirebatch-else"></a><a id="transition-drugbatch-1"></a>«в наличии» → <a href="#expirebatch">Отметить просрочку партии</a> → «просрочена»: <a href="scenarios.html#sc-stock-expire">На следующий день после срока партия просрочена, управляющий получает уведомление</a>: система</li>
 <li><a id="transition-drugbatch-instock-writeoffbatch-else"></a><a id="transition-drugbatch-2"></a>«в наличии» → <a href="#writeoffbatch">Списать партию</a> → «списана»: <a href="scenarios.html#sc-stock-write-off-in-stock">Управляющий списывает испорченную партию с причиной</a>: управляющий филиалом</li>
@@ -5592,7 +5592,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <h4 id="dispensedrug"><a id="взять-из-партии-dispensedrug"></a>Взять из партии · <code>DispenseDrug</code></h4>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
-<li><strong>Параметры:</strong> <em>visitId</em> (строка), <em>quantity</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit).</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>visitId</em> (строка)</li>
+<li><em>quantity</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе <a href="#quantityinvalid">QuantityInvalid</a></li>
+</ul>
+</li>
 <li><strong>Когда:</strong> «в наличии».</li>
 <li><strong>Отказ по статусу:</strong> «просрочена» — <a href="#batchalreadyexpired">BatchAlreadyExpired</a>; «списана» — <a href="#batchwrittenoff">BatchWrittenOff</a>; «израсходована» — <a href="#batchexhausted">BatchExhausted</a>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -5609,7 +5613,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>колонки: <a href="schema.html#erc-drug_batch-left"><code>drug_batch.left</code></a>, <a href="schema.html#erc-drug_batch-status"><code>drug_batch.status</code></a></li>
 </ul>
 </li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-stock-dispense-exhausted">Из израсходованной партии не взять</a> (BatchExhausted) · <a href="scenarios.html#sc-stock-dispense-expired">Из просроченной партии не взять</a> (BatchAlreadyExpired) · <a href="scenarios.html#sc-stock-dispense-written-off">Из списанной партии не взять</a> (BatchWrittenOff) · <a href="scenarios.html#sc-stock-dispense-too-much">Из партии не взять больше, чем в ней есть</a> (NotEnoughDrug)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-stock-dispense-exhausted">Из израсходованной партии не взять</a> (BatchExhausted) · <a href="scenarios.html#sc-stock-dispense-expired">Из просроченной партии не взять</a> (BatchAlreadyExpired) · <a href="scenarios.html#sc-stock-dispense-written-off">Из списанной партии не взять</a> (BatchWrittenOff) · <a href="scenarios.html#sc-stock-dispense-too-much">Из партии не взять больше, чем в ней есть</a> (NotEnoughDrug) · <a href="scenarios.html#sc-stock-dispense-zero">Из партии не взять ноль</a> (QuantityInvalid)</li>
 </ul>
 <details class="check-examples op-tables" id="op-tables-drugbatch-dispensedrug"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
 <ul>
@@ -5624,9 +5628,32 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>ссылается: <a href="schema.html#erc-drug_issue-batch_id"><code>batch_id</code></a> → <code>drug_batch</code></li>
 <li><a href="schema.html#t-drug_issue">вся таблица</a></li>
 </ul>
-</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 2</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
-<li><a id="evidence-drugbatch-dispensedrug-guard-notenoughdrug"></a><a id="evidence-drugbatch-dispensedrug-guard-0"></a><strong>input.quantity &lt;= self.left → NotEnoughDrug</strong><ul>
+<li><a id="evidence-drugbatch-dispensedrug-guard-quantity-quantityinvalid"></a><a id="evidence-drugbatch-dispensedrug-guard-0"></a><strong>quantity · atLeast → QuantityInvalid</strong><ul>
+<li><strong>Условие выполнено · 13</strong><ul>
+<li><a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a></li>
+<li><a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a></li>
+<li><a href="scenarios.html#sc-stock-cost-up">0,33 мл по 99,99 ₽ — 33,00 ₽</a></li>
+<li><a href="scenarios.html#sc-stock-dispense-too-much">Из партии не взять больше, чем в ней есть</a></li>
+<li><a href="scenarios.html#sc-stock-give">Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой</a></li>
+<li><a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a></li>
+<li><a href="scenarios.html#sc-stock-give-earliest">Списывается партия, которая истекает раньше</a></li>
+<li><a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.1">шаг 1</a></li>
+<li><a href="scenarios.html#sc-stock-give-last-day">В последний день срока препарат ещё дают</a></li>
+<li><a href="scenarios.html#sc-stock-give-least">Меньше всего можно дать одну сотую</a></li>
+<li><a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a></li>
+<li><a href="scenarios.html#sc-stock-give-skips-old">Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной</a></li>
+<li><a href="scenarios.html#sc-stock-give-two-batches">Одной партии не хватило — остальное из следующей</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-stock-dispense-zero">Из партии не взять ноль</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-drugbatch-dispensedrug-guard-notenoughdrug"></a><a id="evidence-drugbatch-dispensedrug-guard-1"></a><strong>input.quantity &lt;= self.left → NotEnoughDrug</strong><ul>
 <li><strong>Условие выполнено · 12</strong><ul>
 <li><a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a></li>
 <li><a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a></li>
@@ -5649,7 +5676,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 4</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -5659,6 +5686,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </thead>
 <tbody><tr>
+<td>input.quantity &gt;= 1</td>
+<td>13: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>1: <a href="scenarios.html#sc-stock-dispense-zero">Из партии не взять ноль</a></td>
+</tr>
+<tr>
 <td>input.quantity &lt;= self.left</td>
 <td>12: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-dispense-too-much">Из партии не взять больше, чем в ней есть</a></td>
@@ -6111,7 +6143,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <div class="fsm" tabindex="0" role="region" aria-label="Все статусы DrugStock"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="251" viewBox="0 0 210 251" role="group" aria-labelledby="fsm-DrugStock-title"><title id="fsm-DrugStock-title">DrugStock · все переходы</title><defs><marker id="fsm-DrugStock-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 108 L105 158" marker-end="url(#fsm-DrugStock-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 195.5)" class="fsm-node" data-state="Open" data-keep="DrugStock.TakeDrug"><title>ведётся · Статус не меняют — Выдать со склада</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">ведётся</text><text class="minor" y="4.5">начальный</text><a href="#fsm-DrugStock-keep-0"><text class="minor" y="28.5">Без смены · 1</text></a></g><a href="#fsm-DrugStock-create-0" data-branches="fsm-DrugStock-create-0" aria-label="Создание → Филиал: Принять партию → ведётся · подтверждено 1 из 1"><title>Создание → Филиал: Принять партию → ведётся · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="58" rx="7"/><text x="105" y="96">Филиал: Принять</text><text x="105" y="112">партию</text><text class="share" x="105" y="128">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
-<figure class="lane" id="fsm-DrugStock-create-0" data-from="@start" data-to="Open" data-op="Clinic.ReceiveDrug" data-roles="Receptionist Manager" tabindex="-1"><figcaption><a href="#receivedrug">Новая запись → Филиал: Принять партию → ведётся</a></figcaption><p class="note">Если не хотя бы для одного из <code>drugStocks</code>: <code>препарат</code> = <em>препарат</em></p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><div class="witness"><p>Подтверждено сценариями · 2</p><p>Роли в примерах — управляющий филиалом</p><ul><li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>: управляющий филиалом</li><li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li><li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li><li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li></ul></details></figure>
+<figure class="lane" id="fsm-DrugStock-create-0" data-from="@start" data-to="Open" data-op="Clinic.ReceiveDrug" data-roles="Receptionist Manager" tabindex="-1"><figcaption><a href="#receivedrug">Новая запись → Филиал: Принять партию → ведётся</a></figcaption><p class="note">Если не хотя бы для одного из <code>drugStocks</code>: <code>препарат</code> = <em>препарат</em></p><p>Кто может выполнить — администратор регистратуры, управляющий филиалом</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — управляющий филиалом</p><ul><li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>: управляющий филиалом</li><li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a>: управляющий филиалом</li><li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 4</summary><ul><li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li><li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li><li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li><li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a></li></ul></details></figure>
 </details>
 <p class="note">Переходов нет: статус не меняется.</p>
 <details class="from"><summary>Из статуса «ведётся» <span class="note">переходов нет</span></summary>
@@ -6132,13 +6164,13 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a href="#receivedrug">Филиал: Принять партию</a> (создаёт другой агрегат)</td>
 <td>не хотя бы для одного из <code>drugStocks</code>: <code>препарат</code> = <em>препарат</em></td>
 <td>ведётся</td>
-<td>сценариев: 2 · <a href="#transition-drugstock-create-clinic-receivedrug-else">примеры</a></td>
+<td>сценариев: 3 · <a href="#transition-drugstock-create-clinic-receivedrug-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-drugstock-create-clinic-receivedrug-else"></a><a id="transition-drugstock-create-0"></a>Создание → <a href="#receivedrug">Филиал: Принять партию</a> → «ведётся»: <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>: управляющий филиалом; <a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a>: управляющий филиалом</li>
+<li><a id="transition-drugstock-create-clinic-receivedrug-else"></a><a id="transition-drugstock-create-0"></a>Создание → <a href="#receivedrug">Филиал: Принять партию</a> → «ведётся»: <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>: управляющий филиалом; <a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a>: управляющий филиалом; <a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a>: управляющий филиалом</li>
 </ul>
 </details><p><a id="drugstock-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
 <ul>
@@ -6234,9 +6266,10 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="scenarios.html#sc-stock-give-two-batches">Одной партии не хватило — остальное из следующей</a></li>
 </ul>
 </li>
-<li><strong>Отказ на этом условии · 3</strong><ul>
+<li><strong>Отказ на этом условии · 4</strong><ul>
 <li><a href="scenarios.html#sc-stock-give-expired-does-not-count">Партия, срок которой прошёл, нехватку не закрывает</a></li>
 <li><a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.2">шаг 2</a></li>
+<li><a href="scenarios.html#sc-stock-give-most">Миллион единиц — ещё допустимое количество, но на складе столько нет</a></li>
 <li><a href="scenarios.html#sc-stock-give-not-enough">На складе меньше, чем нужно, — отказ, партии не меняются</a></li>
 </ul>
 </li>
@@ -6255,7 +6288,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <tbody><tr>
 <td>sum(batches.filter(b, b.status == &#39;InStock&#39; &amp;&amp; b.expiresOn &gt;= date(now)).map(b, b.left)) &gt;= input.quantity</td>
 <td>12: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
-<td>3: <a href="scenarios.html#sc-stock-give-expired-does-not-count">Партия, срок которой прошёл, нехватку не закрывает</a>; <a href="scenarios.html#sc-stock-give-last-ampoule.2">Последнюю ампулу получает первый приём, второму — отказ, шаг 2</a>; …</td>
+<td>4: <a href="scenarios.html#sc-stock-give-expired-does-not-count">Партия, срок которой прошёл, нехватку не закрывает</a>; <a href="scenarios.html#sc-stock-give-last-ampoule.2">Последнюю ампулу получает первый приём, второму — отказ, шаг 2</a>; …</td>
 </tr>
 </tbody></table>
 </div>
@@ -7484,7 +7517,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Кто:</strong> врач, медсестра.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>препарат на складе</em> (ссылка: препарат на складе)</li>
-<li><em>количество</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе <a href="#quantityinvalid">QuantityInvalid</a></li>
+<li><em>количество</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе <a href="#quantityinvalid">QuantityInvalid</a>; не больше 1 000 000,00 — иначе <a href="#quantitytoobig">QuantityTooBig</a></li>
 </ul>
 </li>
 <li><strong>Когда:</strong> «идёт» → «идёт».</li>
@@ -7501,7 +7534,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-stock-give">Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой</a> · <a href="scenarios.html#sc-stock-give-earliest">Списывается партия, которая истекает раньше</a> · <a href="scenarios.html#sc-stock-give-skips-old">Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной</a> · <a href="scenarios.html#sc-stock-give-last-day">В последний день срока препарат ещё дают</a> · <a href="scenarios.html#sc-stock-give-two-batches">Одной партии не хватило — остальное из следующей</a> · <a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a> · <a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a> · <a href="scenarios.html#sc-stock-cost-up">0,33 мл по 99,99 ₽ — 33,00 ₽</a> · <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a> · <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a> · <a href="scenarios.html#sc-stock-give-least">Меньше всего можно дать одну сотую</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.1">Последнюю ампулу получает первый приём, второму — отказ — шаг 1</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-stock-give-not-enough">На складе меньше, чем нужно, — отказ, партии не меняются</a> (NotEnoughDrug) · <a href="scenarios.html#sc-stock-give-other-clinic">Препарат есть только в другом филиале — отказ</a> (DrugOfOtherClinic) · <a href="scenarios.html#sc-stock-give-twice">Тот же препарат второй строкой не добавить</a> (DrugAlreadyGiven) · <a href="scenarios.html#sc-stock-give-visit-completed">На завершённом приёме препарат не дать</a> (VisitClosed) · <a href="scenarios.html#sc-stock-give-zero">Ноль не дать</a> (QuantityInvalid) · <a href="scenarios.html#sc-stock-give-stranger">Врач другого филиала препарат не даёт</a> (NotClinicStaff) · <a href="scenarios.html#sc-stock-give-expired-does-not-count">Партия, срок которой прошёл, нехватку не закрывает</a> (NotEnoughDrug) · <a href="scenarios.html#sc-stock-give-last-ampoule.2">Последнюю ампулу получает первый приём, второму — отказ — шаг 2</a> (NotEnoughDrug)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-stock-give-not-enough">На складе меньше, чем нужно, — отказ, партии не меняются</a> (NotEnoughDrug) · <a href="scenarios.html#sc-stock-give-other-clinic">Препарат есть только в другом филиале — отказ</a> (DrugOfOtherClinic) · <a href="scenarios.html#sc-stock-give-twice">Тот же препарат второй строкой не добавить</a> (DrugAlreadyGiven) · <a href="scenarios.html#sc-stock-give-visit-completed">На завершённом приёме препарат не дать</a> (VisitClosed) · <a href="scenarios.html#sc-stock-give-zero">Ноль не дать</a> (QuantityInvalid) · <a href="scenarios.html#sc-stock-give-stranger">Врач другого филиала препарат не даёт</a> (NotClinicStaff) · <a href="scenarios.html#sc-stock-give-expired-does-not-count">Партия, срок которой прошёл, нехватку не закрывает</a> (NotEnoughDrug) · <a href="scenarios.html#sc-stock-give-most">Миллион единиц — ещё допустимое количество, но на складе столько нет</a> (NotEnoughDrug) · <a href="scenarios.html#sc-stock-give-too-big">Больше миллиона единиц за раз — опечатка</a> (QuantityTooBig) · <a href="scenarios.html#sc-stock-give-last-ampoule.2">Последнюю ампулу получает первый приём, второму — отказ — шаг 2</a> (NotEnoughDrug)</li>
 </ul>
 <details class="check-examples op-tables" id="op-tables-visit-givedrug"><summary>Транзакция и таблицы · 6</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
 <ul>
@@ -7535,9 +7568,66 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>читает без блокировки: <a href="schema.html#erc-clinic_staff-staff_id"><code>staff_id</code></a></li>
 <li><a href="schema.html#t-clinic_staff">вся таблица</a></li>
 </ul>
-</details></details><details class="check-examples"><summary>Сценарии по проверкам · 4</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 5</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-visit-givedrug-guard-quantity-quantityinvalid"></a><a id="evidence-visit-givedrug-guard-0"></a><strong>quantity · atLeast → QuantityInvalid</strong><ul>
+<li><strong>Условие выполнено · 19</strong><ul>
+<li><a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a></li>
+<li><a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a></li>
+<li><a href="scenarios.html#sc-stock-cost-up">0,33 мл по 99,99 ₽ — 33,00 ₽</a></li>
+<li><a href="scenarios.html#sc-stock-give">Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой</a></li>
+<li><a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a></li>
+<li><a href="scenarios.html#sc-stock-give-earliest">Списывается партия, которая истекает раньше</a></li>
+<li><a href="scenarios.html#sc-stock-give-expired-does-not-count">Партия, срок которой прошёл, нехватку не закрывает</a></li>
+<li><a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.1">шаг 1</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.2">шаг 2</a></li>
+<li><a href="scenarios.html#sc-stock-give-last-day">В последний день срока препарат ещё дают</a></li>
+<li><a href="scenarios.html#sc-stock-give-least">Меньше всего можно дать одну сотую</a></li>
+<li><a href="scenarios.html#sc-stock-give-most">Миллион единиц — ещё допустимое количество, но на складе столько нет</a></li>
+<li><a href="scenarios.html#sc-stock-give-not-enough">На складе меньше, чем нужно, — отказ, партии не меняются</a></li>
+<li><a href="scenarios.html#sc-stock-give-other-clinic">Препарат есть только в другом филиале — отказ</a></li>
+<li><a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a></li>
+<li><a href="scenarios.html#sc-stock-give-skips-old">Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной</a></li>
+<li><a href="scenarios.html#sc-stock-give-stranger">Врач другого филиала препарат не даёт</a></li>
+<li><a href="scenarios.html#sc-stock-give-too-big">Больше миллиона единиц за раз — опечатка</a></li>
+<li><a href="scenarios.html#sc-stock-give-twice">Тот же препарат второй строкой не добавить</a></li>
+<li><a href="scenarios.html#sc-stock-give-two-batches">Одной партии не хватило — остальное из следующей</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-stock-give-zero">Ноль не дать</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-givedrug-guard-quantity-quantitytoobig"></a><a id="evidence-visit-givedrug-guard-1"></a><strong>quantity · atMost → QuantityTooBig</strong><ul>
+<li><strong>Условие выполнено · 18</strong><ul>
+<li><a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a></li>
+<li><a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a></li>
+<li><a href="scenarios.html#sc-stock-cost-up">0,33 мл по 99,99 ₽ — 33,00 ₽</a></li>
+<li><a href="scenarios.html#sc-stock-give">Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой</a></li>
+<li><a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a></li>
+<li><a href="scenarios.html#sc-stock-give-earliest">Списывается партия, которая истекает раньше</a></li>
+<li><a href="scenarios.html#sc-stock-give-expired-does-not-count">Партия, срок которой прошёл, нехватку не закрывает</a></li>
+<li><a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.1">шаг 1</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.2">шаг 2</a></li>
+<li><a href="scenarios.html#sc-stock-give-last-day">В последний день срока препарат ещё дают</a></li>
+<li><a href="scenarios.html#sc-stock-give-least">Меньше всего можно дать одну сотую</a></li>
+<li><a href="scenarios.html#sc-stock-give-most">Миллион единиц — ещё допустимое количество, но на складе столько нет</a></li>
+<li><a href="scenarios.html#sc-stock-give-not-enough">На складе меньше, чем нужно, — отказ, партии не меняются</a></li>
+<li><a href="scenarios.html#sc-stock-give-other-clinic">Препарат есть только в другом филиале — отказ</a></li>
+<li><a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a></li>
+<li><a href="scenarios.html#sc-stock-give-skips-old">Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной</a></li>
+<li><a href="scenarios.html#sc-stock-give-stranger">Врач другого филиала препарат не даёт</a></li>
+<li><a href="scenarios.html#sc-stock-give-twice">Тот же препарат второй строкой не добавить</a></li>
+<li><a href="scenarios.html#sc-stock-give-two-batches">Одной партии не хватило — остальное из следующей</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-stock-give-too-big">Больше миллиона единиц за раз — опечатка</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-visit-givedrug-guard-notclinicstaff"></a><a id="evidence-visit-givedrug-guard-2"></a><strong>clinicMedic → NotClinicStaff</strong><ul>
 <li><strong>Условие выполнено · 17</strong><ul>
 <li><a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a></li>
 <li><a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a></li>
@@ -7549,22 +7639,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.1">шаг 1</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.2">шаг 2</a></li>
 <li><a href="scenarios.html#sc-stock-give-last-day">В последний день срока препарат ещё дают</a></li>
 <li><a href="scenarios.html#sc-stock-give-least">Меньше всего можно дать одну сотую</a></li>
+<li><a href="scenarios.html#sc-stock-give-most">Миллион единиц — ещё допустимое количество, но на складе столько нет</a></li>
 <li><a href="scenarios.html#sc-stock-give-not-enough">На складе меньше, чем нужно, — отказ, партии не меняются</a></li>
 <li><a href="scenarios.html#sc-stock-give-other-clinic">Препарат есть только в другом филиале — отказ</a></li>
 <li><a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a></li>
 <li><a href="scenarios.html#sc-stock-give-skips-old">Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной</a></li>
-<li><a href="scenarios.html#sc-stock-give-stranger">Врач другого филиала препарат не даёт</a></li>
 <li><a href="scenarios.html#sc-stock-give-twice">Тот же препарат второй строкой не добавить</a></li>
 <li><a href="scenarios.html#sc-stock-give-two-batches">Одной партии не хватило — остальное из следующей</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
-<li><a href="scenarios.html#sc-stock-give-zero">Ноль не дать</a></li>
+<li><a href="scenarios.html#sc-stock-give-stranger">Врач другого филиала препарат не даёт</a></li>
 </ul>
 </li>
 </ul>
 </li>
-<li><a id="evidence-visit-givedrug-guard-notclinicstaff"></a><a id="evidence-visit-givedrug-guard-1"></a><strong>clinicMedic → NotClinicStaff</strong><ul>
+<li><a id="evidence-visit-givedrug-guard-drugofotherclinic"></a><a id="evidence-visit-givedrug-guard-3"></a><strong>stock.clinicId == self.clinicId → DrugOfOtherClinic</strong><ul>
 <li><strong>Условие выполнено · 16</strong><ul>
 <li><a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a></li>
 <li><a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a></li>
@@ -7576,8 +7666,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.1">шаг 1</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.2">шаг 2</a></li>
 <li><a href="scenarios.html#sc-stock-give-last-day">В последний день срока препарат ещё дают</a></li>
 <li><a href="scenarios.html#sc-stock-give-least">Меньше всего можно дать одну сотую</a></li>
+<li><a href="scenarios.html#sc-stock-give-most">Миллион единиц — ещё допустимое количество, но на складе столько нет</a></li>
 <li><a href="scenarios.html#sc-stock-give-not-enough">На складе меньше, чем нужно, — отказ, партии не меняются</a></li>
-<li><a href="scenarios.html#sc-stock-give-other-clinic">Препарат есть только в другом филиале — отказ</a></li>
 <li><a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a></li>
 <li><a href="scenarios.html#sc-stock-give-skips-old">Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной</a></li>
 <li><a href="scenarios.html#sc-stock-give-twice">Тот же препарат второй строкой не добавить</a></li>
@@ -7585,12 +7675,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
-<li><a href="scenarios.html#sc-stock-give-stranger">Врач другого филиала препарат не даёт</a></li>
+<li><a href="scenarios.html#sc-stock-give-other-clinic">Препарат есть только в другом филиале — отказ</a></li>
 </ul>
 </li>
 </ul>
 </li>
-<li><a id="evidence-visit-givedrug-guard-drugofotherclinic"></a><a id="evidence-visit-givedrug-guard-2"></a><strong>stock.clinicId == self.clinicId → DrugOfOtherClinic</strong><ul>
+<li><a id="evidence-visit-givedrug-guard-drugalreadygiven"></a><a id="evidence-visit-givedrug-guard-4"></a><strong>!self.drugs.exists(d, d.stockId == input.stockId) → DrugAlreadyGiven</strong><ul>
 <li><strong>Условие выполнено · 15</strong><ul>
 <li><a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a></li>
 <li><a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a></li>
@@ -7602,31 +7692,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.1">шаг 1</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.2">шаг 2</a></li>
 <li><a href="scenarios.html#sc-stock-give-last-day">В последний день срока препарат ещё дают</a></li>
 <li><a href="scenarios.html#sc-stock-give-least">Меньше всего можно дать одну сотую</a></li>
-<li><a href="scenarios.html#sc-stock-give-not-enough">На складе меньше, чем нужно, — отказ, партии не меняются</a></li>
-<li><a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a></li>
-<li><a href="scenarios.html#sc-stock-give-skips-old">Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной</a></li>
-<li><a href="scenarios.html#sc-stock-give-twice">Тот же препарат второй строкой не добавить</a></li>
-<li><a href="scenarios.html#sc-stock-give-two-batches">Одной партии не хватило — остальное из следующей</a></li>
-</ul>
-</li>
-<li><strong>Отказ на этом условии · 1</strong><ul>
-<li><a href="scenarios.html#sc-stock-give-other-clinic">Препарат есть только в другом филиале — отказ</a></li>
-</ul>
-</li>
-</ul>
-</li>
-<li><a id="evidence-visit-givedrug-guard-drugalreadygiven"></a><a id="evidence-visit-givedrug-guard-3"></a><strong>!self.drugs.exists(d, d.stockId == input.stockId) → DrugAlreadyGiven</strong><ul>
-<li><strong>Условие выполнено · 14</strong><ul>
-<li><a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a></li>
-<li><a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a></li>
-<li><a href="scenarios.html#sc-stock-cost-up">0,33 мл по 99,99 ₽ — 33,00 ₽</a></li>
-<li><a href="scenarios.html#sc-stock-give">Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой</a></li>
-<li><a href="scenarios.html#sc-stock-give-all">Взяли всё до сотой — партии израсходованы</a></li>
-<li><a href="scenarios.html#sc-stock-give-earliest">Списывается партия, которая истекает раньше</a></li>
-<li><a href="scenarios.html#sc-stock-give-expired-does-not-count">Партия, срок которой прошёл, нехватку не закрывает</a></li>
-<li><a href="scenarios.html#sc-stock-give-last-ampoule">Последнюю ампулу получает первый приём, второму — отказ</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.1">шаг 1</a> · <a href="scenarios.html#sc-stock-give-last-ampoule.2">шаг 2</a></li>
-<li><a href="scenarios.html#sc-stock-give-last-day">В последний день срока препарат ещё дают</a></li>
-<li><a href="scenarios.html#sc-stock-give-least">Меньше всего можно дать одну сотую</a></li>
+<li><a href="scenarios.html#sc-stock-give-most">Миллион единиц — ещё допустимое количество, но на складе столько нет</a></li>
 <li><a href="scenarios.html#sc-stock-give-not-enough">На складе меньше, чем нужно, — отказ, партии не меняются</a></li>
 <li><a href="scenarios.html#sc-stock-give-same-day-batches">Партии истекают в один день — по очереди берутся обе, по номеру</a></li>
 <li><a href="scenarios.html#sc-stock-give-skips-old">Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной</a></li>
@@ -7640,7 +7706,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 7</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 8</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -7651,17 +7717,22 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>input.quantity &gt;= 1</td>
-<td>18: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>20: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-give-zero">Ноль не дать</a></td>
 </tr>
 <tr>
+<td>input.quantity &lt;= 100000000</td>
+<td>19: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>1: <a href="scenarios.html#sc-stock-give-too-big">Больше миллиона единиц за раз — опечатка</a></td>
+</tr>
+<tr>
 <td>clinicMedic</td>
-<td>17: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>18: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-give-stranger">Врач другого филиала препарат не даёт</a></td>
 </tr>
 <tr>
 <td>↳ actor.id in clinic.vetIds</td>
-<td>16: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>17: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>2: <a href="scenarios.html#sc-stock-give">Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой</a>; <a href="scenarios.html#sc-stock-give-stranger">Врач другого филиала препарат не даёт</a></td>
 </tr>
 <tr>
@@ -7671,18 +7742,18 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 <tr>
 <td>stock.clinicId == self.clinicId</td>
-<td>16: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>17: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-give-other-clinic">Препарат есть только в другом филиале — отказ</a></td>
 </tr>
 <tr>
 <td>!self.drugs.exists(d, d.stockId == input.stockId)</td>
-<td>15: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>16: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-give-twice">Тот же препарат второй строкой не добавить</a></td>
 </tr>
 <tr>
 <td>↳ self.drugs.exists(d, d.stockId == input.stockId)</td>
 <td>1: <a href="scenarios.html#sc-stock-give-twice">Тот же препарат второй строкой не добавить</a></td>
-<td>15: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
+<td>16: <a href="scenarios.html#sc-stock-cost-down">0,49 мл по 0,01 ₽ — вниз</a>; <a href="scenarios.html#sc-stock-cost-half">0,50 мл по 0,01 ₽ — половина копейки вверх</a>; …</td>
 </tr>
 </tbody></table>
 </div>
@@ -12881,7 +12952,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><em>препарат</em> (ссылка: препарат)</li>
 <li><em>номер партии</em> (строка; без пробелов по краям): не пусто — иначе <a href="#batchnumberempty">BatchNumberEmpty</a></li>
 <li><em>годна до</em> (дата)</li>
-<li><em>количество</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе <a href="#quantityinvalid">QuantityInvalid</a></li>
+<li><em>количество</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе <a href="#quantityinvalid">QuantityInvalid</a>; не больше 1 000 000,00 — иначе <a href="#quantitytoobig">QuantityTooBig</a></li>
 </ul>
 </li>
 <li><strong>Когда:</strong> «работает», «временно закрыт» — статус не меняется.</li>
@@ -12892,8 +12963,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ol>
 </li>
 <li><strong>Меняет:</strong> создаёт: препарат на складе в статусе «ведётся» (id — &quot;<code>код филиала</code>:<em>препарат</em>&quot;; <code>филиал</code> ← <code>код филиала</code>, <code>препарат</code> ← <em>препарат</em>) — если не хотя бы для одного из <code>drugStocks</code>: <code>препарат</code> = <em>препарат</em>; создаёт: партия препарата в статусе «в наличии» (<code>препарат на складе</code> ← &quot;<code>код филиала</code>:<em>препарат</em>&quot;, <code>филиал</code> ← <code>код филиала</code>, <code>препарат</code> ← <em>препарат</em>, <code>номер партии</code> ← <em>номер партии</em>, <code>годна до</code> ← <em>годна до</em>, <code>принято</code> ← <em>количество</em>, <code>остаток</code> ← <em>количество</em>, <code>принята</code> ← now).</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a> · <a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a> · <a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a> (BatchAlreadyReceived) · <a href="scenarios.html#sc-stock-receive-too-old">Партию, срок которой прошёл вчера, не принять</a> (BatchTooOld) · <a href="scenarios.html#sc-stock-receive-zero">Количество — больше нуля</a> (QuantityInvalid) · <a href="scenarios.html#sc-stock-receive-no-number">Без номера партию не принять</a> (BatchNumberEmpty) · <a href="scenarios.html#sc-stock-receive-inactive">Недействующий препарат не принять</a> (DrugInactive) · <a href="scenarios.html#sc-stock-receive-other-clinic">Управляющий другого филиала партию не принимает</a> (NotClinicStaff) · <a href="scenarios.html#sc-stock-receive-vet">Врач партию не принимает</a> (ActorNotAllowed)</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a> · <a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a> · <a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a> · <a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a> (BatchAlreadyReceived) · <a href="scenarios.html#sc-stock-receive-too-old">Партию, срок которой прошёл вчера, не принять</a> (BatchTooOld) · <a href="scenarios.html#sc-stock-receive-zero">Количество — больше нуля</a> (QuantityInvalid) · <a href="scenarios.html#sc-stock-receive-no-number">Без номера партию не принять</a> (BatchNumberEmpty) · <a href="scenarios.html#sc-stock-receive-inactive">Недействующий препарат не принять</a> (DrugInactive) · <a href="scenarios.html#sc-stock-receive-other-clinic">Управляющий другого филиала партию не принимает</a> (NotClinicStaff) · <a href="scenarios.html#sc-stock-receive-vet">Врач партию не принимает</a> (ActorNotAllowed) · <a href="scenarios.html#sc-stock-receive-too-big">Больше миллиона единиц в одной партии — опечатка</a> (QuantityTooBig)</li>
 </ul>
 <details class="check-examples op-tables" id="op-tables-clinic-receivedrug"><summary>Транзакция и таблицы · 4</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
 <ul>
@@ -12920,16 +12991,18 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>читает без блокировки: <a href="schema.html#erc-dict_drug-is_active"><code>is_active</code></a></li>
 <li><a href="schema.html#t-dict_drug">вся таблица</a></li>
 </ul>
-</details></details><details class="check-examples"><summary>Сценарии по проверкам · 5</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 6</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-clinic-receivedrug-guard-number-batchnumberempty"></a><a id="evidence-clinic-receivedrug-guard-0"></a><strong>number · nonEmpty → BatchNumberEmpty</strong><ul>
-<li><strong>Условие выполнено · 8</strong><ul>
+<li><strong>Условие выполнено · 10</strong><ul>
 <li><a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a></li>
 <li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li>
 <li><a href="scenarios.html#sc-stock-receive-inactive">Недействующий препарат не принять</a></li>
 <li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li>
+<li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a></li>
 <li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li>
 <li><a href="scenarios.html#sc-stock-receive-other-clinic">Управляющий другого филиала партию не принимает</a></li>
+<li><a href="scenarios.html#sc-stock-receive-too-big">Больше миллиона единиц в одной партии — опечатка</a></li>
 <li><a href="scenarios.html#sc-stock-receive-too-old">Партию, срок которой прошёл вчера, не принять</a></li>
 <li><a href="scenarios.html#sc-stock-receive-zero">Количество — больше нуля</a></li>
 </ul>
@@ -12941,13 +13014,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="evidence-clinic-receivedrug-guard-quantity-quantityinvalid"></a><a id="evidence-clinic-receivedrug-guard-1"></a><strong>quantity · atLeast → QuantityInvalid</strong><ul>
-<li><strong>Условие выполнено · 7</strong><ul>
+<li><strong>Условие выполнено · 9</strong><ul>
 <li><a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a></li>
 <li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li>
 <li><a href="scenarios.html#sc-stock-receive-inactive">Недействующий препарат не принять</a></li>
 <li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li>
+<li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a></li>
 <li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li>
 <li><a href="scenarios.html#sc-stock-receive-other-clinic">Управляющий другого филиала партию не принимает</a></li>
+<li><a href="scenarios.html#sc-stock-receive-too-big">Больше миллиона единиц в одной партии — опечатка</a></li>
 <li><a href="scenarios.html#sc-stock-receive-too-old">Партию, срок которой прошёл вчера, не принять</a></li>
 </ul>
 </li>
@@ -12957,12 +13032,31 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 </ul>
 </li>
-<li><a id="evidence-clinic-receivedrug-guard-notclinicstaff"></a><a id="evidence-clinic-receivedrug-guard-2"></a><strong>actor.id in self.receptionistIds || actor.id in self.managerIds → NotClinicStaff</strong><ul>
-<li><strong>Условие выполнено · 6</strong><ul>
+<li><a id="evidence-clinic-receivedrug-guard-quantity-quantitytoobig"></a><a id="evidence-clinic-receivedrug-guard-2"></a><strong>quantity · atMost → QuantityTooBig</strong><ul>
+<li><strong>Условие выполнено · 8</strong><ul>
 <li><a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a></li>
 <li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li>
 <li><a href="scenarios.html#sc-stock-receive-inactive">Недействующий препарат не принять</a></li>
 <li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li>
+<li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a></li>
+<li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li>
+<li><a href="scenarios.html#sc-stock-receive-other-clinic">Управляющий другого филиала партию не принимает</a></li>
+<li><a href="scenarios.html#sc-stock-receive-too-old">Партию, срок которой прошёл вчера, не принять</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-stock-receive-too-big">Больше миллиона единиц в одной партии — опечатка</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a id="evidence-clinic-receivedrug-guard-notclinicstaff"></a><a id="evidence-clinic-receivedrug-guard-3"></a><strong>actor.id in self.receptionistIds || actor.id in self.managerIds → NotClinicStaff</strong><ul>
+<li><strong>Условие выполнено · 7</strong><ul>
+<li><a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a></li>
+<li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li>
+<li><a href="scenarios.html#sc-stock-receive-inactive">Недействующий препарат не принять</a></li>
+<li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li>
+<li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a></li>
 <li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li>
 <li><a href="scenarios.html#sc-stock-receive-too-old">Партию, срок которой прошёл вчера, не принять</a></li>
 </ul>
@@ -12973,11 +13067,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 </ul>
 </li>
-<li><a id="evidence-clinic-receivedrug-guard-druginactive"></a><a id="evidence-clinic-receivedrug-guard-3"></a><strong>drug.status == &#39;Active&#39; → DrugInactive</strong><ul>
-<li><strong>Условие выполнено · 5</strong><ul>
+<li><a id="evidence-clinic-receivedrug-guard-druginactive"></a><a id="evidence-clinic-receivedrug-guard-4"></a><strong>drug.status == &#39;Active&#39; → DrugInactive</strong><ul>
+<li><strong>Условие выполнено · 6</strong><ul>
 <li><a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a></li>
 <li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li>
 <li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li>
+<li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a></li>
 <li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li>
 <li><a href="scenarios.html#sc-stock-receive-too-old">Партию, срок которой прошёл вчера, не принять</a></li>
 </ul>
@@ -12988,11 +13083,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 </ul>
 </li>
-<li><a id="evidence-clinic-receivedrug-guard-batchtooold"></a><a id="evidence-clinic-receivedrug-guard-4"></a><strong>input.expiresOn &gt;= date(now) → BatchTooOld</strong><ul>
-<li><strong>Условие выполнено · 4</strong><ul>
+<li><a id="evidence-clinic-receivedrug-guard-batchtooold"></a><a id="evidence-clinic-receivedrug-guard-5"></a><strong>input.expiresOn &gt;= date(now) → BatchTooOld</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
 <li><a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a></li>
 <li><a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a></li>
 <li><a href="scenarios.html#sc-stock-receive-last-day">Партию, срок которой сегодня, ещё можно принять</a></li>
+<li><a href="scenarios.html#sc-stock-receive-most">Миллион единиц в одной партии принять можно</a></li>
 <li><a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></li>
 </ul>
 </li>
@@ -13003,7 +13099,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 7</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 8</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -13014,37 +13110,42 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>size(input.number) &gt; 0</td>
-<td>8: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
+<td>10: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-receive-no-number">Без номера партию не принять</a></td>
 </tr>
 <tr>
 <td>input.quantity &gt;= 1</td>
-<td>7: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
+<td>9: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-receive-zero">Количество — больше нуля</a></td>
 </tr>
 <tr>
+<td>input.quantity &lt;= 100000000</td>
+<td>8: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
+<td>1: <a href="scenarios.html#sc-stock-receive-too-big">Больше миллиона единиц в одной партии — опечатка</a></td>
+</tr>
+<tr>
 <td>actor.id in self.receptionistIds || actor.id in self.managerIds</td>
-<td>6: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
+<td>7: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-receive-other-clinic">Управляющий другого филиала партию не принимает</a></td>
 </tr>
 <tr>
 <td>↳ actor.id in self.receptionistIds</td>
 <td>1: <a href="scenarios.html#sc-stock-receive-next">Регистратура принимает следующую партию в закрытом на ремонт филиале</a></td>
-<td>6: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
+<td>7: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
 </tr>
 <tr>
 <td>↳ actor.id in self.managerIds</td>
-<td>5: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
+<td>6: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-receive-other-clinic">Управляющий другого филиала партию не принимает</a></td>
 </tr>
 <tr>
 <td>drug.status == &#39;Active&#39;</td>
-<td>5: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
+<td>6: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-receive-inactive">Недействующий препарат не принять</a></td>
 </tr>
 <tr>
 <td>input.expiresOn &gt;= date(now)</td>
-<td>4: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
+<td>5: <a href="scenarios.html#sc-stock-receive-again">Партию с тем же номером второй раз не принять</a>; <a href="scenarios.html#sc-stock-receive-first">Управляющий принимает первую партию препарата</a>; …</td>
 <td>1: <a href="scenarios.html#sc-stock-receive-too-old">Партию, срок которой прошёл вчера, не принять</a></td>
 </tr>
 </tbody></table>
@@ -15031,6 +15132,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="quantityinvalid"></a>QuantityInvalid</td>
 <td><code>QuantityInvalid</code></td>
 <td>Количество — больше нуля.</td>
+<td><a href="#dispensedrug">Взять из партии</a>, <a href="#givedrug">Дать препарат</a>, <a href="#receivedrug">Принять партию</a></td>
+</tr>
+<tr>
+<td><a id="quantitytoobig"></a>QuantityTooBig</td>
+<td><code>QuantityTooBig</code></td>
+<td>Больше миллиона единиц за раз — опечатка: и стоимость такого количества не посчитать.</td>
 <td><a href="#givedrug">Дать препарат</a>, <a href="#receivedrug">Принять партию</a></td>
 </tr>
 <tr>

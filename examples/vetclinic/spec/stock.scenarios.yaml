@@ -1390,3 +1390,61 @@ scenarios:
         { title: Мелоксикам, sortOrder: 1, unit: мл, price: 13000, validFrom: 2026-01-02, validTo: 2026-01-01 }
       by: Admin
     then: { error: DictionaryPeriodInvalid }
+
+  - section: give
+    given:
+      use: visit
+      DrugBatch: { status: InStock, left: "1,00" }
+    when:
+      GiveDrug: { stockId: "msk_center:meloxicam", quantity: { $: quantity } }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: { $: error } }
+    examples:
+      - {
+          id: stock/give-most,
+          title: "Миллион единиц — ещё допустимое количество, но на складе столько нет",
+          quantity: "1000000,00",
+          error: NotEnoughDrug,
+        }
+      - {
+          id: stock/give-too-big,
+          title: "Больше миллиона единиц за раз — опечатка",
+          quantity: "1000000,01",
+          error: QuantityTooBig,
+        }
+
+  - id: stock/receive-most
+    section: receive
+    title: Миллион единиц в одной партии принять можно
+    given: { use: clinic }
+    when:
+      ReceiveDrug: { drugCode: meloxicam, number: A-1, expiresOn: 2027-03-31, quantity: "1000000,00" }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T10:00:00+03:00
+    then:
+      created: { DrugStock: { drugCode: meloxicam }, DrugBatch: { left: "1000000,00" } }
+
+  - id: stock/receive-too-big
+    section: receive
+    title: Больше миллиона единиц в одной партии — опечатка
+    given: { use: clinic }
+    when:
+      ReceiveDrug: { drugCode: meloxicam, number: A-1, expiresOn: 2027-03-31, quantity: "1000000,01" }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T10:00:00+03:00
+    then: { error: QuantityTooBig }
+
+  - id: stock/dispense-zero
+    section: give
+    title: Из партии не взять ноль
+    given:
+      use: visit
+      DrugBatch: { status: InStock }
+    when:
+      DispenseDrug: { visitId: visit_1, quantity: 0 }
+      by: System
+    then: { error: QuantityInvalid }

@@ -13149,6 +13149,7 @@
                               "NotClinicStaff",
                               "NotEnoughDrug",
                               "QuantityInvalid",
+                              "QuantityTooBig",
                               "VisitClosed"
                             ]
                           }
@@ -17303,7 +17304,8 @@
                               "DrugInactive",
                               "DrugStockExists",
                               "NotClinicStaff",
-                              "QuantityInvalid"
+                              "QuantityInvalid",
+                              "QuantityTooBig"
                             ]
                           }
                         }
@@ -22057,7 +22059,8 @@
               "x-scale": 2,
               "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
               "x-unit": "drugUnit",
-              "minimum": 1
+              "minimum": 1,
+              "maximum": 100000000
             }
           }
         },
@@ -22480,7 +22483,8 @@
               "x-scale": 2,
               "description": "число с фиксированной точкой, 2 знака после запятой: передаётся целым — значение × 100 (6000 — это 60,00)",
               "x-unit": "drugUnit",
-              "minimum": 1
+              "minimum": 1,
+              "maximum": 100000000
             }
           }
         },

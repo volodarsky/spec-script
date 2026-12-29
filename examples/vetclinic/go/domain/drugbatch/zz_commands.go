@@ -80,6 +80,10 @@ func (s *DrugBatchService) DispenseDrugTx(ctx context.Context, st Store, actor A
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
+	// DrugBatch.DispenseDrug.@guard.quantity.QuantityInvalid: input.quantity >= 1
+	if !(in.Quantity >= 1) {
+		return nil, ErrQuantityInvalid
+	}
 	// DrugBatch.DispenseDrug.@guard.NotEnoughDrug: input.quantity <= self.left
 	if !(in.Quantity <= x.Left) {
 		return nil, ErrNotEnoughDrug

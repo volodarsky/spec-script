@@ -171,7 +171,11 @@ interface ClinicCommands {
     number: string,
 
     @label("годна до") expiresOn: plainDate,
-    @label("количество") @atLeast(1, QuantityInvalid) quantity: Quantity,
+
+    @label("количество")
+    @atLeast(1, QuantityInvalid)
+    @atMost(100000000, QuantityTooBig)
+    quantity: Quantity,
   ): void;
 
   /** Временно закрыть: только если на будущее нет записей — их сначала переносят или отменяют. */

@@ -3357,17 +3357,17 @@ stateDiagram-v2
 | ↳ actor.id in clinic.nurseIds | 1: [Медсестра филиала видит партию](scenarios.md#sc-stock-read-batch-nurse) | 3: [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager); [Регистратура филиала видит партию](scenarios.md#sc-stock-read-batch-receptionist); … |
 | ↳ actor.id in clinic.receptionistIds | 1: [Регистратура филиала видит партию](scenarios.md#sc-stock-read-batch-receptionist) | 2: [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager); [Врач другого филиала не видит партию](scenarios.md#sc-stock-read-batch-stranger) |
 | ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала видит партию](scenarios.md#sc-stock-read-batch-manager) | 1: [Врач другого филиала не видит партию](scenarios.md#sc-stock-read-batch-stranger) |
-| self.left &gt;= 0 && self.left &lt;= self.received | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
-| ↳ self.left &gt;= 0 | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
-| ↳ self.left &lt;= self.received | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
-| self.status \!= 'InStock' \|\| self.left &gt; 0 | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
-| ↳ self.status \!= 'InStock' | 10: [На следующий день после срока партия просрочена, управляющий получает уведомление](scenarios.md#sc-stock-expire); [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); … | 17: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
-| ↳ self.left &gt; 0 | 17: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
-| \!(self.status in \['Exhausted', 'WrittenOff'\]) \|\| self.left == 0 | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
-| ↳ \!(self.status in \['Exhausted', 'WrittenOff'\] | 19: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 7: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … |
-| ↳ ↳ self.status in \['Exhausted', 'WrittenOff'\] | 7: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … | 19: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
+| self.left &gt;= 0 && self.left &lt;= self.received | 25: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| ↳ self.left &gt;= 0 | 25: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| ↳ self.left &lt;= self.received | 25: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| self.status \!= 'InStock' \|\| self.left &gt; 0 | 25: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| ↳ self.status \!= 'InStock' | 10: [На следующий день после срока партия просрочена, управляющий получает уведомление](scenarios.md#sc-stock-expire); [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); … | 18: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
+| ↳ self.left &gt; 0 | 18: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| \!(self.status in \['Exhausted', 'WrittenOff'\]) \|\| self.left == 0 | 25: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| ↳ \!(self.status in \['Exhausted', 'WrittenOff'\] | 20: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 7: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … |
+| ↳ ↳ self.status in \['Exhausted', 'WrittenOff'\] | 7: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … | 20: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
 | ↳ self.left == 0 | 7: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … | не требуется |
-| self.status == 'WrittenOff') == (has(self.writeOffReason) && has(self.writtenOff) | 24: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
+| self.status == 'WrittenOff') == (has(self.writeOffReason) && has(self.writtenOff) | 25: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
 
 </details>
 
@@ -3403,7 +3403,7 @@ stateDiagram-v2
 
 | Действие | Условие | В статус | Подтверждено |
 | --- | --- | --- | --- |
-| [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат) | — | в наличии | сценариев: 3 · [примеры](#transition-drugbatch-create-clinic-receivedrug-else) |
+| [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат) | — | в наличии | сценариев: 4 · [примеры](#transition-drugbatch-create-clinic-receivedrug-else) |
 
 **Переходы**
 
@@ -3418,7 +3418,7 @@ stateDiagram-v2
 
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
-- <a id="transition-drugbatch-create-clinic-receivedrug-else"></a><a id="transition-drugbatch-create-0"></a>Создание → [Филиал: Принять партию](#receivedrug) → «в наличии»: [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first): управляющий филиалом; [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next): администратор регистратуры; [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day): управляющий филиалом
+- <a id="transition-drugbatch-create-clinic-receivedrug-else"></a><a id="transition-drugbatch-create-0"></a>Создание → [Филиал: Принять партию](#receivedrug) → «в наличии»: [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first): управляющий филиалом; [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next): администратор регистратуры; [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day): управляющий филиалом; [Миллион единиц в одной партии принять можно](scenarios.md#sc-stock-receive-most): управляющий филиалом
 - <a id="transition-drugbatch-instock-dispensedrug-exhausted"></a><a id="transition-drugbatch-0"></a>«в наличии» → [Взять из партии](#dispensedrug) (ветка 1) → «израсходована»: [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches): вложенный вызов (инициатор — врач); [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches): вложенный вызов (инициатор — врач); [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all): вложенный вызов (инициатор — врач); [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule): [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) — вложенный вызов (инициатор — врач)
 - <a id="transition-drugbatch-instock-expirebatch-else"></a><a id="transition-drugbatch-1"></a>«в наличии» → [Отметить просрочку партии](#expirebatch) → «просрочена»: [На следующий день после срока партия просрочена, управляющий получает уведомление](scenarios.md#sc-stock-expire): система
 - <a id="transition-drugbatch-instock-writeoffbatch-else"></a><a id="transition-drugbatch-2"></a>«в наличии» → [Списать партию](#writeoffbatch) → «списана»: [Управляющий списывает испорченную партию с причиной](scenarios.md#sc-stock-write-off-in-stock): управляющий филиалом
@@ -3469,7 +3469,9 @@ stateDiagram-v2
 #### Взять из партии · `DispenseDrug`
 
 - **Кто:** система (только из других команд).
-- **Параметры:** *visitId* (строка), *quantity* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit).
+- **Параметры:**
+   - *visitId* (строка)
+   - *quantity* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе [QuantityInvalid](#quantityinvalid)
 - **Когда:** «в наличии».
 - **Отказ по статусу:** «просрочена» — [BatchAlreadyExpired](#batchalreadyexpired); «списана» — [BatchWrittenOff](#batchwrittenoff); «израсходована» — [BatchExhausted](#batchexhausted).
 - **Проверки:**
@@ -3480,7 +3482,7 @@ stateDiagram-v2
 - **Где это видно:**
    - переходы: [в наличии → израсходована](#drugbatch-states "fsm-DrugBatch-edge-0")
    - колонки: [`drug_batch.left`](schema.md#t-drug_batch "erc-drug_batch-left"), [`drug_batch.status`](schema.md#t-drug_batch "erc-drug_batch-status")
-- **Отказы:** [Из израсходованной партии не взять](scenarios.md#sc-stock-dispense-exhausted) (BatchExhausted) · [Из просроченной партии не взять](scenarios.md#sc-stock-dispense-expired) (BatchAlreadyExpired) · [Из списанной партии не взять](scenarios.md#sc-stock-dispense-written-off) (BatchWrittenOff) · [Из партии не взять больше, чем в ней есть](scenarios.md#sc-stock-dispense-too-much) (NotEnoughDrug)
+- **Отказы:** [Из израсходованной партии не взять](scenarios.md#sc-stock-dispense-exhausted) (BatchExhausted) · [Из просроченной партии не взять](scenarios.md#sc-stock-dispense-expired) (BatchAlreadyExpired) · [Из списанной партии не взять](scenarios.md#sc-stock-dispense-written-off) (BatchWrittenOff) · [Из партии не взять больше, чем в ней есть](scenarios.md#sc-stock-dispense-too-much) (NotEnoughDrug) · [Из партии не взять ноль](scenarios.md#sc-stock-dispense-zero) (QuantityInvalid)
 
 <details class="check-examples op-tables" id="op-tables-drugbatch-dispensedrug"><summary>Транзакция и таблицы · 2</summary>
 
@@ -3505,11 +3507,28 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
-- <a id="evidence-drugbatch-dispensedrug-guard-notenoughdrug"></a><a id="evidence-drugbatch-dispensedrug-guard-0"></a>**input.quantity &lt;= self.left → NotEnoughDrug**
+- <a id="evidence-drugbatch-dispensedrug-guard-quantity-quantityinvalid"></a><a id="evidence-drugbatch-dispensedrug-guard-0"></a>**quantity · atLeast → QuantityInvalid**
+  - **Условие выполнено · 13**
+    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
+    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
+    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
+    - [Из партии не взять больше, чем в ней есть](scenarios.md#sc-stock-dispense-too-much)
+    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
+    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
+    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1)
+    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
+    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
+    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
+    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
+  - **Отказ на этом условии · 1**
+    - [Из партии не взять ноль](scenarios.md#sc-stock-dispense-zero)
+- <a id="evidence-drugbatch-dispensedrug-guard-notenoughdrug"></a><a id="evidence-drugbatch-dispensedrug-guard-1"></a>**input.quantity &lt;= self.left → NotEnoughDrug**
   - **Условие выполнено · 12**
     - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
     - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
@@ -3528,12 +3547,13 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 3</summary>
+<details class="check-examples"><summary>Исходы условий · 4</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
+| input.quantity &gt;= 1 | 13: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Из партии не взять ноль](scenarios.md#sc-stock-dispense-zero) |
 | input.quantity &lt;= self.left | 12: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Из партии не взять больше, чем в ней есть](scenarios.md#sc-stock-dispense-too-much) |
 | input.quantity == self.left | 4: [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all); [Последнюю ампулу получает первый приём, второму — отказ, шаг 1](scenarios.md#sc-stock-give-last-ampoule.1); … | 10: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
 | иначе | 10: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | не требуется |
@@ -3868,11 +3888,11 @@ stateDiagram-v2
 
 | Действие | Условие | В статус | Подтверждено |
 | --- | --- | --- | --- |
-| [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат) | не хотя бы для одного из `drugStocks`: `препарат` = *препарат* | ведётся | сценариев: 2 · [примеры](#transition-drugstock-create-clinic-receivedrug-else) |
+| [Филиал: Принять партию](#receivedrug) (создаёт другой агрегат) | не хотя бы для одного из `drugStocks`: `препарат` = *препарат* | ведётся | сценариев: 3 · [примеры](#transition-drugstock-create-clinic-receivedrug-else) |
 
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
-- <a id="transition-drugstock-create-clinic-receivedrug-else"></a><a id="transition-drugstock-create-0"></a>Создание → [Филиал: Принять партию](#receivedrug) → «ведётся»: [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first): управляющий филиалом; [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day): управляющий филиалом
+- <a id="transition-drugstock-create-clinic-receivedrug-else"></a><a id="transition-drugstock-create-0"></a>Создание → [Филиал: Принять партию](#receivedrug) → «ведётся»: [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first): управляющий филиалом; [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day): управляющий филиалом; [Миллион единиц в одной партии принять можно](scenarios.md#sc-stock-receive-most): управляющий филиалом
 
 </details>
 
@@ -3973,9 +3993,10 @@ stateDiagram-v2
     - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
     - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
     - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
-  - **Отказ на этом условии · 3**
+  - **Отказ на этом условии · 4**
     - [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count)
     - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
+    - [Миллион единиц — ещё допустимое количество, но на складе столько нет](scenarios.md#sc-stock-give-most)
     - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
 
 </details>
@@ -3986,7 +4007,7 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| sum(batches.filter(b, b.status == 'InStock' && b.expiresOn &gt;= date(now)).map(b, b.left)) &gt;= input.quantity | 12: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 3: [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count); [Последнюю ампулу получает первый приём, второму — отказ, шаг 2](scenarios.md#sc-stock-give-last-ampoule.2); … |
+| sum(batches.filter(b, b.status == 'InStock' && b.expiresOn &gt;= date(now)).map(b, b.left)) &gt;= input.quantity | 12: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 4: [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count); [Последнюю ампулу получает первый приём, второму — отказ, шаг 2](scenarios.md#sc-stock-give-last-ampoule.2); … |
 
 </details>
 
@@ -4774,7 +4795,7 @@ stateDiagram-v2
 - **Кто:** врач, медсестра.
 - **Параметры:**
    - *препарат на складе* (ссылка: препарат на складе)
-   - *количество* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе [QuantityInvalid](#quantityinvalid)
+   - *количество* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе [QuantityInvalid](#quantityinvalid); не больше 1 000 000,00 — иначе [QuantityTooBig](#quantitytoobig)
 - **Когда:** «идёт» → «идёт».
 - **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
 - **Проверки:**
@@ -4785,7 +4806,7 @@ stateDiagram-v2
 - **Где это видно:**
    - колонки: [`visit_drugs.stock_id`](schema.md#t-visit_drugs "erc-visit_drugs-stock_id"), [`visit_drugs.drug_code`](schema.md#t-visit_drugs "erc-visit_drugs-drug_code"), [`visit_drugs.title`](schema.md#t-visit_drugs "erc-visit_drugs-title"), [`visit_drugs.quantity`](schema.md#t-visit_drugs "erc-visit_drugs-quantity"), [`visit_drugs.price`](schema.md#t-visit_drugs "erc-visit_drugs-price"), [`visit_drugs.cost`](schema.md#t-visit_drugs "erc-visit_drugs-cost"), [`visit.status`](schema.md#t-visit "erc-visit-status")
 - **Примеры:** [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give) · [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest) · [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old) · [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day) · [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches) · [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches) · [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all) · [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up) · [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half) · [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down) · [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least) · [Последнюю ампулу получает первый приём, второму — отказ — шаг 1](scenarios.md#sc-stock-give-last-ampoule.1)
-- **Отказы:** [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough) (NotEnoughDrug) · [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic) (DrugOfOtherClinic) · [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice) (DrugAlreadyGiven) · [На завершённом приёме препарат не дать](scenarios.md#sc-stock-give-visit-completed) (VisitClosed) · [Ноль не дать](scenarios.md#sc-stock-give-zero) (QuantityInvalid) · [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) (NotClinicStaff) · [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count) (NotEnoughDrug) · [Последнюю ампулу получает первый приём, второму — отказ — шаг 2](scenarios.md#sc-stock-give-last-ampoule.2) (NotEnoughDrug)
+- **Отказы:** [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough) (NotEnoughDrug) · [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic) (DrugOfOtherClinic) · [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice) (DrugAlreadyGiven) · [На завершённом приёме препарат не дать](scenarios.md#sc-stock-give-visit-completed) (VisitClosed) · [Ноль не дать](scenarios.md#sc-stock-give-zero) (QuantityInvalid) · [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) (NotClinicStaff) · [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count) (NotEnoughDrug) · [Миллион единиц — ещё допустимое количество, но на складе столько нет](scenarios.md#sc-stock-give-most) (NotEnoughDrug) · [Больше миллиона единиц за раз — опечатка](scenarios.md#sc-stock-give-too-big) (QuantityTooBig) · [Последнюю ампулу получает первый приём, второму — отказ — шаг 2](scenarios.md#sc-stock-give-last-ampoule.2) (NotEnoughDrug)
 
 <details class="check-examples op-tables" id="op-tables-visit-givedrug"><summary>Транзакция и таблицы · 6</summary>
 
@@ -4841,11 +4862,56 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+<details class="check-examples"><summary>Сценарии по проверкам · 5</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-visit-givedrug-guard-quantity-quantityinvalid"></a><a id="evidence-visit-givedrug-guard-0"></a>**quantity · atLeast → QuantityInvalid**
+  - **Условие выполнено · 19**
+    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
+    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
+    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
+    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
+    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
+    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
+    - [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
+    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
+    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [Миллион единиц — ещё допустимое количество, но на складе столько нет](scenarios.md#sc-stock-give-most)
+    - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
+    - [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic)
+    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
+    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
+    - [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger)
+    - [Больше миллиона единиц за раз — опечатка](scenarios.md#sc-stock-give-too-big)
+    - [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice)
+    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
+  - **Отказ на этом условии · 1**
+    - [Ноль не дать](scenarios.md#sc-stock-give-zero)
+- <a id="evidence-visit-givedrug-guard-quantity-quantitytoobig"></a><a id="evidence-visit-givedrug-guard-1"></a>**quantity · atMost → QuantityTooBig**
+  - **Условие выполнено · 18**
+    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
+    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
+    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
+    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
+    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
+    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
+    - [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count)
+    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
+    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
+    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [Миллион единиц — ещё допустимое количество, но на складе столько нет](scenarios.md#sc-stock-give-most)
+    - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
+    - [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic)
+    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
+    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
+    - [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger)
+    - [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice)
+    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
+  - **Отказ на этом условии · 1**
+    - [Больше миллиона единиц за раз — опечатка](scenarios.md#sc-stock-give-too-big)
+- <a id="evidence-visit-givedrug-guard-notclinicstaff"></a><a id="evidence-visit-givedrug-guard-2"></a>**clinicMedic → NotClinicStaff**
   - **Условие выполнено · 17**
     - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
     - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
@@ -4857,16 +4923,16 @@ stateDiagram-v2
     - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
     - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
     - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [Миллион единиц — ещё допустимое количество, но на складе столько нет](scenarios.md#sc-stock-give-most)
     - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
     - [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic)
     - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
     - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
-    - [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger)
     - [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice)
     - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
   - **Отказ на этом условии · 1**
-    - [Ноль не дать](scenarios.md#sc-stock-give-zero)
-- <a id="evidence-visit-givedrug-guard-notclinicstaff"></a><a id="evidence-visit-givedrug-guard-1"></a>**clinicMedic → NotClinicStaff**
+    - [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger)
+- <a id="evidence-visit-givedrug-guard-drugofotherclinic"></a><a id="evidence-visit-givedrug-guard-3"></a>**stock.clinicId == self.clinicId → DrugOfOtherClinic**
   - **Условие выполнено · 16**
     - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
     - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
@@ -4878,15 +4944,15 @@ stateDiagram-v2
     - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
     - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
     - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [Миллион единиц — ещё допустимое количество, но на складе столько нет](scenarios.md#sc-stock-give-most)
     - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
-    - [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic)
     - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
     - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
     - [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice)
     - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
   - **Отказ на этом условии · 1**
-    - [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger)
-- <a id="evidence-visit-givedrug-guard-drugofotherclinic"></a><a id="evidence-visit-givedrug-guard-2"></a>**stock.clinicId == self.clinicId → DrugOfOtherClinic**
+    - [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic)
+- <a id="evidence-visit-givedrug-guard-drugalreadygiven"></a><a id="evidence-visit-givedrug-guard-4"></a>**\!self.drugs.exists(d, d.stockId == input.stockId) → DrugAlreadyGiven**
   - **Условие выполнено · 15**
     - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
     - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
@@ -4898,25 +4964,7 @@ stateDiagram-v2
     - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
     - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
     - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
-    - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
-    - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
-    - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
-    - [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice)
-    - [Одной партии не хватило — остальное из следующей](scenarios.md#sc-stock-give-two-batches)
-  - **Отказ на этом условии · 1**
-    - [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic)
-- <a id="evidence-visit-givedrug-guard-drugalreadygiven"></a><a id="evidence-visit-givedrug-guard-3"></a>**\!self.drugs.exists(d, d.stockId == input.stockId) → DrugAlreadyGiven**
-  - **Условие выполнено · 14**
-    - [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down)
-    - [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half)
-    - [0,33 мл по 99,99 ₽ — 33,00 ₽](scenarios.md#sc-stock-cost-up)
-    - [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give)
-    - [Взяли всё до сотой — партии израсходованы](scenarios.md#sc-stock-give-all)
-    - [Списывается партия, которая истекает раньше](scenarios.md#sc-stock-give-earliest)
-    - [Партия, срок которой прошёл, нехватку не закрывает](scenarios.md#sc-stock-give-expired-does-not-count)
-    - [Последнюю ампулу получает первый приём, второму — отказ](scenarios.md#sc-stock-give-last-ampoule) · [шаг 1](scenarios.md#sc-stock-give-last-ampoule.1) · [шаг 2](scenarios.md#sc-stock-give-last-ampoule.2)
-    - [В последний день срока препарат ещё дают](scenarios.md#sc-stock-give-last-day)
-    - [Меньше всего можно дать одну сотую](scenarios.md#sc-stock-give-least)
+    - [Миллион единиц — ещё допустимое количество, но на складе столько нет](scenarios.md#sc-stock-give-most)
     - [На складе меньше, чем нужно, — отказ, партии не меняются](scenarios.md#sc-stock-give-not-enough)
     - [Партии истекают в один день — по очереди берутся обе, по номеру](scenarios.md#sc-stock-give-same-day-batches)
     - [Партия, срок которой прошёл вчера, пропускается, даже если её ещё не отметили просроченной](scenarios.md#sc-stock-give-skips-old)
@@ -4926,19 +4974,20 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 7</summary>
+<details class="check-examples"><summary>Исходы условий · 8</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| input.quantity &gt;= 1 | 18: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Ноль не дать](scenarios.md#sc-stock-give-zero) |
-| clinicMedic | 17: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) |
-| ↳ actor.id in clinic.vetIds | 16: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 2: [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give); [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) |
+| input.quantity &gt;= 1 | 20: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Ноль не дать](scenarios.md#sc-stock-give-zero) |
+| input.quantity &lt;= 100000000 | 19: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Больше миллиона единиц за раз — опечатка](scenarios.md#sc-stock-give-too-big) |
+| clinicMedic | 18: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) |
+| ↳ actor.id in clinic.vetIds | 17: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 2: [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give); [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) |
 | ↳ actor.id in clinic.nurseIds | 1: [Медсестра даёт 2,50 мл — остаток меньше, в приёме строка с ценой](scenarios.md#sc-stock-give) | 1: [Врач другого филиала препарат не даёт](scenarios.md#sc-stock-give-stranger) |
-| stock.clinicId == self.clinicId | 16: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic) |
-| \!self.drugs.exists(d, d.stockId == input.stockId) | 15: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice) |
-| ↳ self.drugs.exists(d, d.stockId == input.stockId) | 1: [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice) | 15: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
+| stock.clinicId == self.clinicId | 17: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Препарат есть только в другом филиале — отказ](scenarios.md#sc-stock-give-other-clinic) |
+| \!self.drugs.exists(d, d.stockId == input.stockId) | 16: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … | 1: [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice) |
+| ↳ self.drugs.exists(d, d.stockId == input.stockId) | 1: [Тот же препарат второй строкой не добавить](scenarios.md#sc-stock-give-twice) | 16: [0,49 мл по 0,01 ₽ — вниз](scenarios.md#sc-stock-cost-down); [0,50 мл по 0,01 ₽ — половина копейки вверх](scenarios.md#sc-stock-cost-half); … |
 
 </details>
 
@@ -8783,15 +8832,15 @@ stateDiagram-v2
    - *препарат* (ссылка: препарат)
    - *номер партии* (строка; без пробелов по краям): не пусто — иначе [BatchNumberEmpty](#batchnumberempty)
    - *годна до* (дата)
-   - *количество* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе [QuantityInvalid](#quantityinvalid)
+   - *количество* (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе [QuantityInvalid](#quantityinvalid); не больше 1 000 000,00 — иначе [QuantityTooBig](#quantitytoobig)
 - **Когда:** «работает», «временно закрыт» — статус не меняется.
 - **Проверки:**
    1. **тот, кто выполняет** ∈ `администраторы регистратуры` **или** **тот, кто выполняет** ∈ `управляющие` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-clinic-receivedrug-guard-notclinicstaff)
    2. `препарат.действует` = «действует» — иначе [DrugInactive](#druginactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-receivedrug-guard-druginactive)
    3. *годна до* ≥ date(now) — иначе [BatchTooOld](#batchtooold) · [Сценарии](#evidence-clinic-receivedrug-guard-batchtooold)
 - **Меняет:** создаёт: препарат на складе в статусе «ведётся» (id — "`код филиала`:*препарат*"; `филиал` ← `код филиала`, `препарат` ← *препарат*) — если не хотя бы для одного из `drugStocks`: `препарат` = *препарат*; создаёт: партия препарата в статусе «в наличии» (`препарат на складе` ← "`код филиала`:*препарат*", `филиал` ← `код филиала`, `препарат` ← *препарат*, `номер партии` ← *номер партии*, `годна до` ← *годна до*, `принято` ← *количество*, `остаток` ← *количество*, `принята` ← now).
-- **Примеры:** [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first) · [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next) · [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
-- **Отказы:** [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again) (BatchAlreadyReceived) · [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old) (BatchTooOld) · [Количество — больше нуля](scenarios.md#sc-stock-receive-zero) (QuantityInvalid) · [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number) (BatchNumberEmpty) · [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive) (DrugInactive) · [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic) (NotClinicStaff) · [Врач партию не принимает](scenarios.md#sc-stock-receive-vet) (ActorNotAllowed)
+- **Примеры:** [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first) · [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next) · [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day) · [Миллион единиц в одной партии принять можно](scenarios.md#sc-stock-receive-most)
+- **Отказы:** [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again) (BatchAlreadyReceived) · [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old) (BatchTooOld) · [Количество — больше нуля](scenarios.md#sc-stock-receive-zero) (QuantityInvalid) · [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number) (BatchNumberEmpty) · [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive) (DrugInactive) · [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic) (NotClinicStaff) · [Врач партию не принимает](scenarios.md#sc-stock-receive-vet) (ActorNotAllowed) · [Больше миллиона единиц в одной партии — опечатка](scenarios.md#sc-stock-receive-too-big) (QuantityTooBig)
 
 <details class="check-examples op-tables" id="op-tables-clinic-receivedrug"><summary>Транзакция и таблицы · 4</summary>
 
@@ -8834,76 +8883,96 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 5</summary>
+<details class="check-examples"><summary>Сценарии по проверкам · 6</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-clinic-receivedrug-guard-number-batchnumberempty"></a><a id="evidence-clinic-receivedrug-guard-0"></a>**number · nonEmpty → BatchNumberEmpty**
-  - **Условие выполнено · 8**
+  - **Условие выполнено · 10**
     - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
     - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
     - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
     - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Миллион единиц в одной партии принять можно](scenarios.md#sc-stock-receive-most)
     - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
     - [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic)
+    - [Больше миллиона единиц в одной партии — опечатка](scenarios.md#sc-stock-receive-too-big)
     - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
     - [Количество — больше нуля](scenarios.md#sc-stock-receive-zero)
   - **Отказ на этом условии · 1**
     - [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number)
 - <a id="evidence-clinic-receivedrug-guard-quantity-quantityinvalid"></a><a id="evidence-clinic-receivedrug-guard-1"></a>**quantity · atLeast → QuantityInvalid**
+  - **Условие выполнено · 9**
+    - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
+    - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
+    - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
+    - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Миллион единиц в одной партии принять можно](scenarios.md#sc-stock-receive-most)
+    - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
+    - [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic)
+    - [Больше миллиона единиц в одной партии — опечатка](scenarios.md#sc-stock-receive-too-big)
+    - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
+  - **Отказ на этом условии · 1**
+    - [Количество — больше нуля](scenarios.md#sc-stock-receive-zero)
+- <a id="evidence-clinic-receivedrug-guard-quantity-quantitytoobig"></a><a id="evidence-clinic-receivedrug-guard-2"></a>**quantity · atMost → QuantityTooBig**
+  - **Условие выполнено · 8**
+    - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
+    - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
+    - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
+    - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Миллион единиц в одной партии принять можно](scenarios.md#sc-stock-receive-most)
+    - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
+    - [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic)
+    - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
+  - **Отказ на этом условии · 1**
+    - [Больше миллиона единиц в одной партии — опечатка](scenarios.md#sc-stock-receive-too-big)
+- <a id="evidence-clinic-receivedrug-guard-notclinicstaff"></a><a id="evidence-clinic-receivedrug-guard-3"></a>**actor.id in self.receptionistIds \|\| actor.id in self.managerIds → NotClinicStaff**
   - **Условие выполнено · 7**
     - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
     - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
     - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
     - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Миллион единиц в одной партии принять можно](scenarios.md#sc-stock-receive-most)
     - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
-    - [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic)
     - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
   - **Отказ на этом условии · 1**
-    - [Количество — больше нуля](scenarios.md#sc-stock-receive-zero)
-- <a id="evidence-clinic-receivedrug-guard-notclinicstaff"></a><a id="evidence-clinic-receivedrug-guard-2"></a>**actor.id in self.receptionistIds \|\| actor.id in self.managerIds → NotClinicStaff**
+    - [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic)
+- <a id="evidence-clinic-receivedrug-guard-druginactive"></a><a id="evidence-clinic-receivedrug-guard-4"></a>**drug.status == 'Active' → DrugInactive**
   - **Условие выполнено · 6**
     - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
     - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
-    - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
     - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Миллион единиц в одной партии принять можно](scenarios.md#sc-stock-receive-most)
     - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
     - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
   - **Отказ на этом условии · 1**
-    - [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic)
-- <a id="evidence-clinic-receivedrug-guard-druginactive"></a><a id="evidence-clinic-receivedrug-guard-3"></a>**drug.status == 'Active' → DrugInactive**
+    - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
+- <a id="evidence-clinic-receivedrug-guard-batchtooold"></a><a id="evidence-clinic-receivedrug-guard-5"></a>**input.expiresOn &gt;= date(now) → BatchTooOld**
   - **Условие выполнено · 5**
     - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
     - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
     - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
-    - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
-    - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
-  - **Отказ на этом условии · 1**
-    - [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive)
-- <a id="evidence-clinic-receivedrug-guard-batchtooold"></a><a id="evidence-clinic-receivedrug-guard-4"></a>**input.expiresOn &gt;= date(now) → BatchTooOld**
-  - **Условие выполнено · 4**
-    - [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again)
-    - [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first)
-    - [Партию, срок которой сегодня, ещё можно принять](scenarios.md#sc-stock-receive-last-day)
+    - [Миллион единиц в одной партии принять можно](scenarios.md#sc-stock-receive-most)
     - [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next)
   - **Отказ на этом условии · 1**
     - [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 7</summary>
+<details class="check-examples"><summary>Исходы условий · 8</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| size(input.number) &gt; 0 | 8: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number) |
-| input.quantity &gt;= 1 | 7: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Количество — больше нуля](scenarios.md#sc-stock-receive-zero) |
-| actor.id in self.receptionistIds \|\| actor.id in self.managerIds | 6: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic) |
-| ↳ actor.id in self.receptionistIds | 1: [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next) | 6: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … |
-| ↳ actor.id in self.managerIds | 5: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic) |
-| drug.status == 'Active' | 5: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive) |
-| input.expiresOn &gt;= date(now) | 4: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old) |
+| size(input.number) &gt; 0 | 10: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number) |
+| input.quantity &gt;= 1 | 9: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Количество — больше нуля](scenarios.md#sc-stock-receive-zero) |
+| input.quantity &lt;= 100000000 | 8: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Больше миллиона единиц в одной партии — опечатка](scenarios.md#sc-stock-receive-too-big) |
+| actor.id in self.receptionistIds \|\| actor.id in self.managerIds | 7: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic) |
+| ↳ actor.id in self.receptionistIds | 1: [Регистратура принимает следующую партию в закрытом на ремонт филиале](scenarios.md#sc-stock-receive-next) | 7: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … |
+| ↳ actor.id in self.managerIds | 6: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Управляющий другого филиала партию не принимает](scenarios.md#sc-stock-receive-other-clinic) |
+| drug.status == 'Active' | 6: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive) |
+| input.expiresOn &gt;= date(now) | 5: [Партию с тем же номером второй раз не принять](scenarios.md#sc-stock-receive-again); [Управляющий принимает первую партию препарата](scenarios.md#sc-stock-receive-first); … | 1: [Партию, срок которой прошёл вчера, не принять](scenarios.md#sc-stock-receive-too-old) |
 
 </details>
 
@@ -10266,7 +10335,8 @@ stateDiagram-v2
 | <a id="clinicsuspended"></a>ClinicSuspended | `ClinicSuspended` | Филиал временно закрыт — записи не принимаются. | [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Временно закрыть](#suspend) |
 | <a id="clinicnotsuspended"></a>ClinicNotSuspended | `ClinicNotSuspended` | *пример:* [Работающий не открыть снова](scenarios.md#sc-clinic-resume-open) | [Открыть снова](#resume) |
 | <a id="batchnumberempty"></a>BatchNumberEmpty | `BatchNumberEmpty` | *пример:* [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number) | [Принять партию](#receivedrug) |
-| <a id="quantityinvalid"></a>QuantityInvalid | `QuantityInvalid` | Количество — больше нуля. | [Дать препарат](#givedrug), [Принять партию](#receivedrug) |
+| <a id="quantityinvalid"></a>QuantityInvalid | `QuantityInvalid` | Количество — больше нуля. | [Взять из партии](#dispensedrug), [Дать препарат](#givedrug), [Принять партию](#receivedrug) |
+| <a id="quantitytoobig"></a>QuantityTooBig | `QuantityTooBig` | Больше миллиона единиц за раз — опечатка: и стоимость такого количества не посчитать. | [Дать препарат](#givedrug), [Принять партию](#receivedrug) |
 | <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Дать препарат](#givedrug), [Убрать препарат](#removedrug), [Сделать прививку](#vaccinate), [Приложить согласие](#attachconsent), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Принять партию](#receivedrug), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday) |
 | <a id="druginactive"></a>DrugInactive | `DrugInactive` | *пример:* [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive) | [Принять партию](#receivedrug) |
 | <a id="batchtooold"></a>BatchTooOld | `BatchTooOld` | Срок годности уже прошёл. | [Принять партию](#receivedrug) |

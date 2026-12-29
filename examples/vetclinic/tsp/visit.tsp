@@ -253,7 +253,11 @@ interface VisitCommands {
   })
   GiveDrug(
     @label("препарат на складе") @ref(DrugStock, "stock") stockId: string,
-    @label("количество") @atLeast(1, QuantityInvalid) quantity: Quantity,
+
+    @label("количество")
+    @atLeast(1, QuantityInvalid)
+    @atMost(100000000, QuantityTooBig)
+    quantity: Quantity,
   ): void;
 
   /** Убрать препарат с приёма: всё взятое возвращается в те же партии. Вернуть часть нельзя — убирают и дают заново. */

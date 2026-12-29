@@ -2729,7 +2729,14 @@
             "quantity": {
               "type": "int",
               "unit": "drugUnit",
-              "scale": 2
+              "scale": 2,
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 1,
+                  "error": "QuantityInvalid"
+                }
+              ]
             }
           },
           "internal": true,
@@ -2739,6 +2746,11 @@
             "Exhausted": "BatchExhausted"
           },
           "guards": [
+            {
+              "expr": "input.quantity >= 1",
+              "error": "QuantityInvalid",
+              "param": "quantity"
+            },
             {
               "expr": "input.quantity <= self.left",
               "error": "NotEnoughDrug"
@@ -3747,6 +3759,11 @@
                   "kind": "atLeast",
                   "value": 1,
                   "error": "QuantityInvalid"
+                },
+                {
+                  "kind": "atMost",
+                  "value": 100000000,
+                  "error": "QuantityTooBig"
                 }
               ]
             }
@@ -3755,6 +3772,11 @@
             {
               "expr": "input.quantity >= 1",
               "error": "QuantityInvalid",
+              "param": "quantity"
+            },
+            {
+              "expr": "input.quantity <= 100000000",
+              "error": "QuantityTooBig",
               "param": "quantity"
             },
             {
@@ -6535,6 +6557,11 @@
                   "kind": "atLeast",
                   "value": 1,
                   "error": "QuantityInvalid"
+                },
+                {
+                  "kind": "atMost",
+                  "value": 100000000,
+                  "error": "QuantityTooBig"
                 }
               ]
             }
@@ -6548,6 +6575,11 @@
             {
               "expr": "input.quantity >= 1",
               "error": "QuantityInvalid",
+              "param": "quantity"
+            },
+            {
+              "expr": "input.quantity <= 100000000",
+              "error": "QuantityTooBig",
               "param": "quantity"
             },
             {
@@ -8296,6 +8328,7 @@
     "ClinicNotSuspended",
     "BatchNumberEmpty",
     "QuantityInvalid",
+    "QuantityTooBig",
     "NotClinicStaff",
     "DrugInactive",
     "BatchTooOld",
@@ -8491,27 +8524,32 @@
     },
     "Clinic.ReceiveDrug.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 174,
-      "column": 26
+      "line": 176,
+      "column": 5
     },
     "Clinic.ReceiveDrug.@guard#2": {
+      "file": "tsp/clinic.tsp",
+      "line": 177,
+      "column": 5
+    },
+    "Clinic.ReceiveDrug.@guard#3": {
       "file": "tsp/clinic.tsp",
       "line": 137,
       "column": 3
     },
-    "Clinic.ReceiveDrug.@guard#3": {
+    "Clinic.ReceiveDrug.@guard#4": {
       "file": "tsp/clinic.tsp",
       "line": 138,
       "column": 3
     },
-    "Clinic.ReceiveDrug.@guard#4": {
+    "Clinic.ReceiveDrug.@guard#5": {
       "file": "tsp/clinic.tsp",
       "line": 139,
       "column": 3
     },
     "Clinic.Suspend.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 182,
+      "line": 186,
       "column": 3
     },
     "Owner.Register.@guard#0": {
@@ -8866,142 +8904,147 @@
     },
     "Visit.GiveDrug.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 256,
-      "column": 26
+      "line": 258,
+      "column": 5
     },
     "Visit.GiveDrug.@guard#1": {
+      "file": "tsp/visit.tsp",
+      "line": 259,
+      "column": 5
+    },
+    "Visit.GiveDrug.@guard#2": {
       "file": "tsp/visit.tsp",
       "line": 243,
       "column": 3
     },
-    "Visit.GiveDrug.@guard#2": {
+    "Visit.GiveDrug.@guard#3": {
       "file": "tsp/visit.tsp",
       "line": 244,
       "column": 3
     },
-    "Visit.GiveDrug.@guard#3": {
+    "Visit.GiveDrug.@guard#4": {
       "file": "tsp/visit.tsp",
       "line": 245,
       "column": 3
     },
     "Visit.RemoveDrug.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 263,
+      "line": 267,
       "column": 3
     },
     "Visit.RemoveDrug.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 264,
+      "line": 268,
       "column": 3
     },
     "Visit.OrderLabTest.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 279,
+      "line": 283,
       "column": 3
     },
     "Visit.OrderLabTest.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 280,
+      "line": 284,
       "column": 3
     },
     "Visit.OrderLabTest.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 281,
+      "line": 285,
       "column": 3
     },
     "Visit.OrderLabTest.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 282,
+      "line": 286,
       "column": 3
     },
     "Visit.Vaccinate.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 319,
+      "line": 323,
       "column": 3
     },
     "Visit.Vaccinate.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 320,
+      "line": 324,
       "column": 3
     },
     "Visit.Vaccinate.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 321,
+      "line": 325,
       "column": 3
     },
     "Visit.AttachFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 347,
+      "line": 351,
       "column": 5
     },
     "Visit.AttachFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 347,
+      "line": 351,
       "column": 5
     },
     "Visit.AttachFile.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 347,
+      "line": 351,
       "column": 5
     },
     "Visit.AttachFile.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 339,
+      "line": 343,
       "column": 3
     },
     "Visit.AttachFile.@guard#4": {
       "file": "tsp/visit.tsp",
-      "line": 340,
+      "line": 344,
       "column": 3
     },
     "Visit.AttachFile.@guard#5": {
       "file": "tsp/visit.tsp",
-      "line": 341,
+      "line": 345,
       "column": 3
     },
     "Visit.RemoveFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 361,
+      "line": 365,
       "column": 3
     },
     "Visit.RemoveFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 362,
+      "line": 366,
       "column": 3
     },
     "Visit.AttachConsent.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 378,
+      "line": 382,
       "column": 5
     },
     "Visit.AttachConsent.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 378,
+      "line": 382,
       "column": 5
     },
     "Visit.AttachConsent.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 378,
+      "line": 382,
       "column": 5
     },
     "Visit.AttachConsent.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 371,
+      "line": 375,
       "column": 3
     },
     "Visit.AttachConsent.@guard#4": {
       "file": "tsp/visit.tsp",
-      "line": 372,
+      "line": 376,
       "column": 3
     },
     "Visit.Complete.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 391,
+      "line": 395,
       "column": 3
     },
     "Visit.Complete.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 392,
+      "line": 396,
       "column": 3
     },
     "LabOrder.ResendLabOrder.@guard#0": {
@@ -9026,27 +9069,32 @@
     },
     "DrugStock.TakeDrug.@guard#0": {
       "file": "tsp/stock.tsp",
-      "line": 196,
+      "line": 199,
       "column": 3
     },
     "DrugBatch.DispenseDrug.@guard#0": {
       "file": "tsp/stock.tsp",
-      "line": 222,
+      "line": 243,
+      "column": 33
+    },
+    "DrugBatch.DispenseDrug.@guard#1": {
+      "file": "tsp/stock.tsp",
+      "line": 225,
       "column": 3
     },
     "DrugBatch.ExpireBatch.@guard#0": {
       "file": "tsp/stock.tsp",
-      "line": 274,
+      "line": 277,
       "column": 3
     },
     "DrugBatch.WriteOffBatch.@guard#0": {
       "file": "tsp/stock.tsp",
-      "line": 294,
+      "line": 297,
       "column": 5
     },
     "DrugBatch.WriteOffBatch.@guard#1": {
       "file": "tsp/stock.tsp",
-      "line": 285,
+      "line": 288,
       "column": 3
     },
     "Vaccination.RemindSoon.@guard#0": {
@@ -9166,7 +9214,7 @@
     },
     "Visit.VisitsOfPet.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 425,
+      "line": 429,
       "column": 3
     },
     "Vaccination.VaccinationsOfPet.@guard#0": {
@@ -9213,9 +9261,10 @@
     "Clinic.UnassignStaff.@guard#0": "onStaff",
     "Clinic.ReceiveDrug.@guard#0": "size(input.number) > 0",
     "Clinic.ReceiveDrug.@guard#1": "input.quantity >= 1",
-    "Clinic.ReceiveDrug.@guard#2": "actor.id in self.receptionistIds || actor.id in self.managerIds",
-    "Clinic.ReceiveDrug.@guard#3": "drug.status == 'Active'",
-    "Clinic.ReceiveDrug.@guard#4": "input.expiresOn >= date(now)",
+    "Clinic.ReceiveDrug.@guard#2": "input.quantity <= 100000000",
+    "Clinic.ReceiveDrug.@guard#3": "actor.id in self.receptionistIds || actor.id in self.managerIds",
+    "Clinic.ReceiveDrug.@guard#4": "drug.status == 'Active'",
+    "Clinic.ReceiveDrug.@guard#5": "input.expiresOn >= date(now)",
     "Clinic.Suspend.@guard#0": "!appointments.exists(a, a.status in ['Requested', 'Confirmed'] && a.startsAt > now)",
     "Owner.Register.@guard#0": "size(input.name) > 0",
     "Owner.Register.@guard#1": "input.phone.matches(\"^\\\\+7[0-9]{10}$\")",
@@ -9288,9 +9337,10 @@
     "Visit.RemoveService.@guard#1": "input.serviceCode in self.serviceCodes",
     "Visit.RemoveService.@guard#2": "!services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest)",
     "Visit.GiveDrug.@guard#0": "input.quantity >= 1",
-    "Visit.GiveDrug.@guard#1": "clinicMedic",
-    "Visit.GiveDrug.@guard#2": "stock.clinicId == self.clinicId",
-    "Visit.GiveDrug.@guard#3": "!self.drugs.exists(d, d.stockId == input.stockId)",
+    "Visit.GiveDrug.@guard#1": "input.quantity <= 100000000",
+    "Visit.GiveDrug.@guard#2": "clinicMedic",
+    "Visit.GiveDrug.@guard#3": "stock.clinicId == self.clinicId",
+    "Visit.GiveDrug.@guard#4": "!self.drugs.exists(d, d.stockId == input.stockId)",
     "Visit.RemoveDrug.@guard#0": "clinicMedic",
     "Visit.RemoveDrug.@guard#1": "self.drugs.exists(d, d.stockId == input.stockId)",
     "Visit.OrderLabTest.@guard#0": "clinicVet",
@@ -9320,7 +9370,8 @@
     "LabOrder.ReceiveLabResult.@guard#0": "!has(self.resultId) || self.resultId == input.resultId",
     "LabOrder.ReviewLabResult.@guard#0": "clinicVet",
     "DrugStock.TakeDrug.@guard#0": "sum(batches.filter(b, b.status == 'InStock' && b.expiresOn >= date(now)).map(b, b.left)) >= input.quantity",
-    "DrugBatch.DispenseDrug.@guard#0": "input.quantity <= self.left",
+    "DrugBatch.DispenseDrug.@guard#0": "input.quantity >= 1",
+    "DrugBatch.DispenseDrug.@guard#1": "input.quantity <= self.left",
     "DrugBatch.ExpireBatch.@guard#0": "!fresh",
     "DrugBatch.WriteOffBatch.@guard#0": "size(input.reason) > 0",
     "DrugBatch.WriteOffBatch.@guard#1": "actor.id in stock.clinic.managerIds",
@@ -9520,7 +9571,7 @@
     "Clinic.Suspend": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 184,
+        "line": 188,
         "column": 3
       },
       "branches": []
@@ -9528,7 +9579,7 @@
     "Clinic.Resume": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 191,
+        "line": 195,
         "column": 3
       },
       "branches": []
@@ -10040,20 +10091,20 @@
     "Visit.RemoveDrug": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 273,
+        "line": 277,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 266,
+          "line": 270,
           "column": 3
         }
       ],
       "effects": {
         "drugs": {
           "file": "tsp/visit.tsp",
-          "line": 265,
+          "line": 269,
           "column": 3
         }
       }
@@ -10061,20 +10112,20 @@
     "Visit.OrderLabTest": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 301,
+        "line": 305,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 284,
+          "line": 288,
           "column": 3
         }
       ],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 283,
+          "line": 287,
           "column": 3
         }
       }
@@ -10082,14 +10133,14 @@
     "Visit.DropLabTest": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 310,
+        "line": 314,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 309,
+          "line": 313,
           "column": 3
         }
       }
@@ -10097,20 +10148,20 @@
     "Visit.Vaccinate": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 332,
+        "line": 336,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 323,
+          "line": 327,
           "column": 3
         }
       ],
       "effects": {
         "vaccineCodes": {
           "file": "tsp/visit.tsp",
-          "line": 322,
+          "line": 326,
           "column": 3
         }
       }
@@ -10118,14 +10169,14 @@
     "Visit.AttachFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 346,
+        "line": 350,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 342,
+          "line": 346,
           "column": 3
         }
       }
@@ -10133,14 +10184,14 @@
     "Visit.RemoveFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 364,
+        "line": 368,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 363,
+          "line": 367,
           "column": 3
         }
       }
@@ -10148,14 +10199,14 @@
     "Visit.AttachConsent": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 377,
+        "line": 381,
         "column": 3
       },
       "branches": [],
       "effects": {
         "consent": {
           "file": "tsp/visit.tsp",
-          "line": 373,
+          "line": 377,
           "column": 3
         }
       }
@@ -10163,20 +10214,20 @@
     "Visit.Complete": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 417,
+        "line": 421,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 394,
+          "line": 398,
           "column": 3
         }
       ],
       "effects": {
         "completedAt": {
           "file": "tsp/visit.tsp",
-          "line": 393,
+          "line": 397,
           "column": 3
         }
       }
@@ -10342,13 +10393,13 @@
     "DrugStock.TakeDrug": {
       "declaration": {
         "file": "tsp/stock.tsp",
-        "line": 210,
+        "line": 213,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/stock.tsp",
-          "line": 200,
+          "line": 203,
           "column": 3
         }
       ]
@@ -10356,32 +10407,32 @@
     "DrugBatch.DispenseDrug": {
       "declaration": {
         "file": "tsp/stock.tsp",
-        "line": 240,
+        "line": 243,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/stock.tsp",
-          "line": 238,
+          "line": 241,
           "column": 3
         },
         {
           "file": "tsp/stock.tsp",
-          "line": 239,
+          "line": 242,
           "column": 3
         }
       ],
       "effects": {
         "left": {
           "file": "tsp/stock.tsp",
-          "line": 223,
+          "line": 226,
           "column": 3
         }
       },
       "creates": [
         {
           "file": "tsp/stock.tsp",
-          "line": 224,
+          "line": 227,
           "column": 3
         }
       ]
@@ -10389,28 +10440,28 @@
     "DrugBatch.TakeBackDrug": {
       "declaration": {
         "file": "tsp/stock.tsp",
-        "line": 264,
+        "line": 267,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/stock.tsp",
-          "line": 247,
+          "line": 250,
           "column": 3
         },
         {
           "file": "tsp/stock.tsp",
-          "line": 252,
+          "line": 255,
           "column": 3
         },
         {
           "file": "tsp/stock.tsp",
-          "line": 258,
+          "line": 261,
           "column": 3
         },
         {
           "file": "tsp/stock.tsp",
-          "line": 263,
+          "line": 266,
           "column": 3
         }
       ]
@@ -10418,37 +10469,37 @@
     "DrugBatch.ExpireBatch": {
       "declaration": {
         "file": "tsp/stock.tsp",
-        "line": 277,
+        "line": 280,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/stock.tsp",
-        "line": 276,
+        "line": 279,
         "column": 3
       }
     },
     "DrugBatch.WriteOffBatch": {
       "declaration": {
         "file": "tsp/stock.tsp",
-        "line": 291,
+        "line": 294,
         "column": 3
       },
       "branches": [],
       "effects": {
         "writtenOff": {
           "file": "tsp/stock.tsp",
-          "line": 288,
+          "line": 291,
           "column": 3
         },
         "left": {
           "file": "tsp/stock.tsp",
-          "line": 289,
+          "line": 292,
           "column": 3
         },
         "writeOffReason": {
           "file": "tsp/stock.tsp",
-          "line": 290,
+          "line": 293,
           "column": 3
         }
       }
@@ -10456,13 +10507,13 @@
     "DrugIssue.ReturnDrug": {
       "declaration": {
         "file": "tsp/stock.tsp",
-        "line": 309,
+        "line": 312,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/stock.tsp",
-          "line": 305,
+          "line": 308,
           "column": 3
         }
       ]
@@ -11169,6 +11220,7 @@
     "PhoneInvalid": "Телефон — в формате +7 и 10 цифр.",
     "ClinicSuspended": "Филиал временно закрыт — записи не принимаются.",
     "QuantityInvalid": "Количество — больше нуля.",
+    "QuantityTooBig": "Больше миллиона единиц за раз — опечатка: и стоимость такого количества не посчитать.",
     "NotClinicStaff": "Сотрудник не в персонале этого филиала.",
     "BatchTooOld": "Срок годности уже прошёл.",
     "EmailInvalid": "Некорректный e-mail.",

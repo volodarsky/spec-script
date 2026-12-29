@@ -156,6 +156,9 @@ model BatchTooOld {}
 /** Количество — больше нуля. */
 @error
 model QuantityInvalid {}
+/** Больше миллиона единиц за раз — опечатка: и стоимость такого количества не посчитать. */
+@error
+model QuantityTooBig {}
 /** Препарат берут со склада своего филиала. */
 @error
 model DrugOfOtherClinic {}
@@ -237,7 +240,7 @@ interface DrugBatchCommands {
   )
   @branch(#{ when: "input.quantity == self.left", to: DrugBatchStatus.Exhausted })
   @branch(#{ name: "rest" })
-  DispenseDrug(visitId: string, quantity: Quantity): void;
+  DispenseDrug(visitId: string, @atLeast(1, QuantityInvalid) quantity: Quantity): void;
 
   /** Препарат убрали с приёма: взятое возвращается в эту же партию. */
   @label("Вернуть в партию")

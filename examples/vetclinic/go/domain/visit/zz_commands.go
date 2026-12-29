@@ -474,6 +474,10 @@ func (s *VisitService) giveDrug(ctx context.Context, st Store, actor Actor, x *V
 	if !(in.Quantity >= 1) {
 		return nil, ErrQuantityInvalid
 	}
+	// Visit.GiveDrug.@guard.quantity.QuantityTooBig: input.quantity <= 100000000
+	if !(in.Quantity <= 100000000) {
+		return nil, ErrQuantityTooBig
+	}
 	// Visit.GiveDrug.@guard.NotClinicStaff: clinicMedic
 	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff

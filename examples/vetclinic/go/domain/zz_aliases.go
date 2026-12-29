@@ -263,6 +263,7 @@ var ErrPhoneInvalid = core.ErrPhoneInvalid
 var ErrPhoneTaken = core.ErrPhoneTaken
 var ErrPolicyEmpty = core.ErrPolicyEmpty
 var ErrQuantityInvalid = core.ErrQuantityInvalid
+var ErrQuantityTooBig = core.ErrQuantityTooBig
 var ErrQueryEmpty = core.ErrQueryEmpty
 var ErrReasonEmpty = core.ErrReasonEmpty
 var ErrResultAlreadyReceived = core.ErrResultAlreadyReceived
