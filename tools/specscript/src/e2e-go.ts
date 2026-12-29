@@ -10,6 +10,7 @@ import { BROKER, INTAKE } from './e2e-go-kafka.ts';
 import { consumers, eventMessages } from './events-contract.ts';
 import { goEnum } from './cel-go.ts';
 import { bq, ir, MOD, q } from './go-ctx.ts';
+import { filePlan } from './files.ts';
 import { goPath, loadProfile, RUNTIME } from './rel.ts';
 import { commandCall, readCall, standSource } from './parity-go.ts';
 import { DEFAULT_AT, ownerOf, viewOwnerOf, type Dict } from './lib.ts';
@@ -23,6 +24,17 @@ const KAFKA = loadProfile().events?.broker === 'kafka';
 const INTAKES = () => consumers(ir as any, loadProfile()).length > 0;
 const TIMERS = Object.entries(ir.aggregates).flatMap(([t, a]) => Object.entries<any>(a.commands).filter(([, c]) => c.timerRun).map(([c]) => [t, c]));
 const AUTH = !!authSchemes(loadProfile(), ir);
+const FILES = filePlan(ir, loadProfile()), WITH = FILES ? 'api.WithFiles(files), ' : '';
+// Файлы сценариев — в памяти сервера, учёт — в базе прогона. Номер файла там — ключ операции: в сценарии он известен заранее, а сервис выдал бы случайный
+// и записи с файлом: команда выполняется дважды — проба с откатом, затем настоящая, и номера проба уже взяла. Перед настоящей (файл кладут между ними) счётчики возвращаются.
+const FILES_GO = !FILES ? '' : `files, restore := &filert.Uploads{DB: db}, func() error { return nil }
+  again := func() error { mu.Lock(); defer mu.Unlock(); return restore() }
+  emptied := func() { ${FILES.resources.length > 1 ? `files.Spaces = map[string]*filert.Space{${FILES.resources.map(r => `${q(r.name)}: {Store: &e2eFiles{before: again}, Keep: ${r.retention ? 'time.Hour' : '0'}}`).join(', ')}}` : `files.Store${FILES.resources[0].retention ? ', files.Keep' : ''} = &e2eFiles{before: again}${FILES.resources[0].retention ? ', time.Hour' : ''}`} }
+  emptied()
+  if err := files.Check(ctx); err != nil { return err }
+  if _, err := db.Exec(ctx, \`CREATE OR REPLACE FUNCTION specscript_e2e_file() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN NEW.id := NEW.op; RETURN NEW; END';
+CREATE OR REPLACE TRIGGER specscript_e2e_file BEFORE INSERT ON file_uploads FOR EACH ROW EXECUTE FUNCTION specscript_e2e_file()\`); err != nil { return fmt.Errorf("учёт файлов: %w", err) }
+  `;
 const open = schema ? 'pg.Open' : 'pgxpool.New';
 
 export const STAND = 'zz_specscript_e2e_test.go', SERVER = 'zz_specscript_e2e';
@@ -391,6 +403,7 @@ import (
   "encoding/json"
   "errors"
   "fmt"
+  ${FILES ? '"io"' : ''}
   "net/http"
   "os"
   "path"
@@ -410,6 +423,7 @@ import (
   "${MOD}/impl"
   "${MOD}/pg"
   ${AUTH ? `"${RUNTIME}/authrt"` : ''}
+  ${FILES ? `"${RUNTIME}/filert"` : ''}
   "${RUNTIME}/specrt"${observe ? `\n  "${MOD}/zzspectrace"` : ''}
 )
 
@@ -474,6 +488,28 @@ func (t *e2eTracer) take() []e2eQuery {
   return out
 }
 
+${FILES ? `// e2eFiles — хранилище в памяти; before — перед каждой записью файла
+type e2eFiles struct { filert.Mem; before func() error }
+
+func (s *e2eFiles) Put(ctx context.Context, key string, r io.Reader, c filert.Content) (filert.Object, error) {
+  if err := s.before(); err != nil { return filert.Object{}, err }
+  return s.Mem.Put(ctx, key, r, c)
+}
+
+// e2eCounters запоминает счётчики базы и тестовых id; вызов результата возвращает к ним
+func e2eCounters(ctx context.Context, db *pgxpool.Pool) (func() error, error) {
+  var names []string
+  var last []int64
+  var called []bool
+  err := db.QueryRow(ctx, "SELECT coalesce(array_agg(format('%I.%I', schemaname, sequencename)), '{}'), coalesce(array_agg(coalesce(last_value, start_value)), '{}'), coalesce(array_agg(last_value IS NOT NULL), '{}') FROM pg_sequences").Scan(&names, &last, &called)
+  ${idsStub().includes('NewScenarioIDs') ? 'ids := testIDs.Mark()' : ''}
+  return func() error {
+    ${idsStub().includes('NewScenarioIDs') ? 'ids()' : ''}
+    _, err := db.Exec(ctx, "SELECT setval(n::regclass, v, c) FROM unnest($1::text[], $2::bigint[], $3::bool[]) x(n, v, c)", names, last, called)
+    return err
+  }, err
+}
+` : ''}
 func main() {
   if err := run(); err != nil {
     fmt.Fprintln(os.Stderr, err)
@@ -497,14 +533,14 @@ func run() error {
   now := time.Now()
   svc.SetClock(func() time.Time { mu.Lock(); defer mu.Unlock(); return now })
   mux := http.NewServeMux()
-  ${AUTH ? `if os.Getenv("SPEC_E2E_AUTH") == "oidc" {
+  ${FILES_GO}${AUTH ? `if os.Getenv("SPEC_E2E_AUTH") == "oidc" {
     a, err := api.Auth(svc, os.Getenv, authrt.PgSessions{DB: db})
     if err != nil { return err }
     a.Routes(mux)
-    api.Routes(mux, svc, api.WithActor(api.AuthActor(a)))
+    api.Routes(mux, svc, ${WITH}api.WithActor(api.AuthActor(a)))
   } else {
-    api.Routes(mux, svc)
-  }` : 'api.Routes(mux, svc)'}
+    api.Routes(mux, svc${FILES ? ', api.WithFiles(files)' : ''})
+  }` : `api.Routes(mux, svc${FILES ? ', api.WithFiles(files)' : ''})`}
   // доставка — тем же Relay, что у сервиса; включает прогон, когда запись в outbox уже проверена
   relay, crash := func(on bool) {}, func() {}
   _ = crash
@@ -557,8 +593,13 @@ func run() error {
       }
       ${INTAKES() ? 'if m.Message != nil { x := m.Message; _ = enc.Encode(intakes.take(x.Name, x.Key, x.ID, x.Type, x.Value)); continue }' : ''}
       if m.Trace { _ = enc.Encode(map[string]any{"queries": tracer.take()${observe ? ', "operations": operations.Take()' : ''}}); continue }
-      if m.At != nil { mu.Lock(); now = *m.At; mu.Unlock() }
+      if m.At != nil {
+        ${FILES ? `back, err := e2eCounters(ctx, db)
+        if err != nil { fmt.Fprintln(os.Stderr, "счётчики базы:", err) }` : ''}
+        mu.Lock(); now = *m.At${FILES ? '; restore = back' : ''}; mu.Unlock()
+      }
       if m.Start {
+        ${FILES ? 'emptied()' : ''}
         ${idsStub().includes('NewScenarioIDs') ? 'testIDs.Start(m.Last)' : ''}
         ${RULES ? 'svc.SetRules(testRules(m.Rules))' : ''}
       }

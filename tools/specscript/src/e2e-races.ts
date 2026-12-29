@@ -45,7 +45,7 @@ export function opaqueOf(ir: IR): Set<string> {
 export function racesOf(ir: IR, catalog: E2EScenario[], profile: Profile, opaque: ReadonlySet<string>): Races {
   const members = unorderedLists(ir, profile);
   const list: E2EScenario[] = [], skipped: Races['skipped'] = [], done = new Set<string>();
-  const good = catalog.filter(x => !x.flow && x.steps[0].sc.when && x.steps[0].net && !('error' in x.steps[0].sc.then));
+  const good = catalog.filter(x => !x.flow && x.steps[0].sc.when && x.steps[0].net && !x.steps[0].file && !('error' in x.steps[0].sc.then));
   const opOf = (sc: CommandScenario) => `${ownerOf(ir, sc.when.command)}.${sc.when.command}`;
   const moveOf = ({ when: w }: CommandScenario, at = w.at): Move => ({ command: w.command, args: w.args, actor: w.actor, as: w.as, at: at ?? DEFAULT_AT, ...(w.on !== undefined && { on: w.on }) } as Move);
   const run = (x: E2EScenario, seq: Move[]) => { try { const s = sequenceSteps(ir, x.steps[0].sc as CommandScenario, x.point, seq); return s.some(y => y.violation || y.ensures) ? undefined : s; } catch { return; } };

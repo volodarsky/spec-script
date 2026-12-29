@@ -19,6 +19,14 @@ func TestScenarioIDs(t *testing.T) {
 	if ids.New("Unit", "") != "unit-new" || ids.New("Unit", "x") != "x-r" {
 		t.Error("строковый id")
 	}
+	back := ids.Mark()
+	if ids.New("Task", "") != "5" {
+		t.Error("следующий")
+	}
+	back()
+	if ids.New("Task", "") != "5" {
+		t.Error("после отката — снова он")
+	}
 	ids.Start(nil)
 	if got := ids.New("Task", ""); got != "1" {
 		t.Errorf("новый тест — с начала: %s", got)

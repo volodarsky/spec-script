@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"strconv"
 	"sync"
 	"time"
@@ -59,6 +60,14 @@ func (s *ScenarioIDs) Start(last map[string]int64) {
 	for k, v := range last {
 		s.last[k] = v
 	}
+}
+
+// Mark запоминает счётчики; вызов результата возвращает к ним: команду с файлом сначала пробуют и откатывают.
+func (s *ScenarioIDs) Mark() (restore func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	was := maps.Clone(s.last)
+	return func() { s.Start(was) }
 }
 
 func (s *ScenarioIDs) New(aggregate, source string) string {

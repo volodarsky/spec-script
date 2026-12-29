@@ -115,7 +115,7 @@ func TestHTTP(t *testing.T) {
 	}{
 		{"другой файл под тем же ключом", "op-1", "file", "a.pdf", pdf + "!", 409, "UploadKeyTaken"},
 		{"HTML под видом PDF", "op-2", "file", "a.pdf", "<html><script>alert(1)</script>", 415, "FileTypeNotAllowed"},
-		{"пустой файл", "op-3", "file", "a.pdf", "", 415, "FileTypeNotAllowed"},
+		{"пустой файл", "op-3", "file", "a.pdf", "", 422, "FileEmpty"},
 		{"больше предела", "op-4", "file", "a.pdf", pdf + strings.Repeat("x", 1000), 413, "FileTooLarge"},
 		{"намного больше предела", "op-5", "file", "a.pdf", pdf + strings.Repeat("x", 3<<20), 413, "FileTooLarge"},
 		{"поле не то", "op-6", "other", "a.pdf", pdf, 400, "FileMissing"},

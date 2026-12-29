@@ -2,6 +2,7 @@
 // Исходный сценарий — положительный контроль: без этой правки команда проходит. Для числа у границы контроль —
 // соседнее значение, которое ещё проходит. Ожидание берётся у модели, поэтому прогон проверяет, что сервис ей следует;
 // верна ли сама модель, здесь не решается (для этого — explore --property). Ни процессов, ни сети.
+import { fileBytes } from './e2e-files.ts';
 import { written } from './explore-confirm.ts';
 import { siteAddresses } from './addresses.ts';
 import { canonInt } from './bigint.ts';
@@ -91,7 +92,10 @@ export function refusalsOf(ir: IR, legends: ReadonlyMap<string, Map<string, Set<
       if (given) cases.push({ kind: 'related', key: `${c.key}-${Array.isArray(c.to) && !c.to.length ? 'empty' : c.to}`, sc: { ...sc, given: given as any }, raw: { ...raw, given: shown ?? given }, changed: v.changed.map(y => change(y.key!, y)) });
     }
 
+    const real = (y: CommandScenario) => !cmd.file || typeof fileBytes(y.when.args) !== 'string';   // файл такого вида и размера бывает
     for (let c of cases) {
+      // номер файлу даёт сервис, имя правил не касается; вид и размер меняются вместе с содержимым
+      if (cmd.file && ['fileId', 'fileName'].includes(c.param!) || !real(c.sc)) continue;
       // то же изменение той же команды уже дало отказ от другого сценария
       const same = [operation, c.kind, c.key].join('|');
       if (tried.has(same)) continue;
@@ -109,8 +113,9 @@ export function refusalsOf(ir: IR, legends: ReadonlyMap<string, Map<string, Set<
         while (far - near > 1n || near - far > 1n) { const mid = near + (far - near) / 2n; if (alike(mid)) far = mid; else near = mid; }
         const v = canonInt(far);
         c = { ...c, key: `${c.param}-${v}`, sc: at(far), raw: rawArg(c.param!, v), changed: [{ ...c.changed[0], to: v }] };
+        if (!real(c.sc)) continue;
         hit = refused(c.sc)!;
-        if (near !== BigInt(sc.when.args[c.param!])) {
+        if (near !== BigInt(sc.when.args[c.param!]) && real(at(near))) {
           const ok = at(near), step = outcome(ok);
           if (!step || step.error || !passes(ok)) continue;   // по соседству — другой отказ: он выйдет своим случаем
           const n = canonInt(near), id = `${x.id}~${c.param}-${n}`;

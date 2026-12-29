@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
 import { buildIR } from './ir.ts';
@@ -113,7 +113,10 @@ export async function compileModel(report: Report, main?: string, out?: string, 
     if (report.summary.errors && (report.command !== 'contexts' || out)) return;
     if (out) {
       mkdirSync('out', { recursive: true });
-      writeFileSync(out, JSON.stringify(ir, null, 2) + '\n');
+      // подменой: другая команда в том же проекте может читать снимок прямо сейчас
+      const tmp = `${out}.${process.pid}.tmp`;
+      writeFileSync(tmp, JSON.stringify(ir, null, 2) + '\n');
+      renameSync(tmp, out);
       report.log(`Записано: ${out}  (агрегатов: ${Object.keys(ir.aggregates).length})`);
     }
     return { ir: ir as IR, program, targets, contexts };

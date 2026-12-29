@@ -1,5 +1,6 @@
 // План и итоги сетевого прогона (e2e): какие сценарии идут через сеть, что в них проверяется, как считать статусы.
 // Сценарии — из общего загрузчика (loadScenarioSet), второго разбора языка нет. Здесь нет ни процессов, ни сети.
+import { fileBytes, takesFile } from './e2e-files.ts';
 import type { Race } from './e2e-races.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { traceFlow, type LoadedScenarios } from './check.ts';
@@ -13,6 +14,7 @@ export class EnvironmentError extends Error {}
 
 export type Status = 'passed' | 'failed' | 'error' | 'partial' | 'skipped' | 'blocked' | 'not_applicable';
 export type E2EStep = { sc: Scenario; operation: string; kind: 'command' | 'query' | 'read'; title?: string; net: boolean; reason?: string;
+  file?: boolean;   // команда с файлом (@file): по сети — формой, в тесте Go — прямым вызовом
   gap?: string;   // что в шаге через сервер проверить нельзя, хотя он выполняется
   message?: Consumer;   // команду вызывает сообщение Kafka (--events)
   timer?: { name: string; settled: boolean } };   // команду выполняет проход таймера; settled — второй проход по модели записи уже не выбирает
@@ -53,7 +55,7 @@ function unreachable(ir: IR, routes: Routes, sc: Scenario): string | undefined {
   if (!ir.actors.includes(role)) return `роль ${role} не принимается по HTTP`;
   if (sc.when) {
     if (routeOf(routes, sc.when.command)) return;
-    if (routes.files.some(r => r.cmd === sc.when!.command)) return `${sc.when.command}: файл приходит вместе с запросом (@file), а в сценарии — только сведения о нём`;
+    if (routes.files.some(r => r.cmd === sc.when!.command)) { const f = fileBytes(sc.when.args); return typeof f === 'string' ? `${sc.when.command}: ${f}` : undefined; }
     return routes.impl.some(r => r.cmd === sc.when!.command) ? `${sc.when.command}: маршрут пишется в impl/ (@httpImpl), тестовый сервер его не знает`
       : `${sc.when.command}: у команды нет маршрута HTTP`;
   }
@@ -98,7 +100,7 @@ export function planE2E(ir: IR, files: LoadedScenarios[], stepsOf: (f: StepsScen
           if (typeof m === 'string') reason = m; else if (m) { message = m; reason = undefined; }
         }
         return { sc, operation: operationOf(sc), kind: sc.when ? 'command' : sc.query ? 'query' : 'read', ...(flow?.steps[n].title && { title: flow.steps[n].title }),
-          net: !reason && !timer && !message, ...(message && { message }), ...(timer && 'error' in sc.then! && { gap: 'код отказа проход таймера не возвращает: видно только, что ничего не изменилось' }), ...(timer && { timer }), ...(reason && { reason }) };
+          net: !reason && !timer && !message, ...(message && { message }), ...(!reason && sc.when && takesFile(ir, sc.when.command) && { file: true }), ...(timer && 'error' in sc.then! && { gap: 'код отказа проход таймера не возвращает: видно только, что ничего не изменилось' }), ...(timer && { timer }), ...(reason && { reason }) };
       });
       const net = steps.some(s => s.net || s.timer || s.message), required = steps.every(s => s.net || s.message || s.timer && !('error' in s.sc.then));
       out.push({ id: head.id, title: head.title, file: file.path, ...(point && { point }), raw, ...(flow && { flow }), steps, applicable: net, required,

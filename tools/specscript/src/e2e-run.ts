@@ -1,5 +1,7 @@
 // Исполнение сценария через сеть и сравнение с ожиданиями. Ожидания — из сценария (then), наблюдения — из ответа сервера,
 // повторного чтения через API, базы и outbox; сверка с моделью целиком ловит и то, чего в then не написали.
+import { fileBytes, fileForm, FILE_STATUS, withoutFile } from './e2e-files.ts';
+import { filePlan } from './files.ts';
 import { rulesWire } from './calc.ts';
 import { parseJsonExact, wireOf } from './bigint.ts';
 import { allowedEnabled, allowedPlan, countPath, httpRoutes, queryString, routeOf, viewRouteOf, type Routes } from './http.ts';
@@ -47,8 +49,8 @@ export async function send(base: string, method: string, path: string, headers: 
   let r: Response;
   try {
     r = await fetch(url, { method, redirect: 'manual', signal: AbortSignal.timeout(ms),
-      headers: { ...headers, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      headers: { ...headers, ...(body === undefined || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: body instanceof FormData ? body : JSON.stringify(body) }) });
   } catch (e) {
     const cause = (e as any).cause?.code ?? (e as any).cause?.message ?? (e as Error).message;
     // соединение не установлено — запрос точно не выполнен; иначе итог неизвестен, и повторять команду нельзя
@@ -75,6 +77,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   };
   const profile = loadProfile(), routes: Routes = httpRoutes(ir), prefix: string = profile.api?.basePath ?? '';
   const unordered: Unordered = unorderedLists(ir, profile);
+  const routeFor = (command: string) => routeOf(routes, command) ?? routes.files.find(r => r.cmd === command);
+  const opens = new Map((filePlan(ir, profile)?.opens ?? []).map(o => [o.agg, o]));   // чьи файлы сервис выдаёт сам
   // команды с кодом агента (impl/) модель целиком не предсказывает: проверяются только ожидания сценария
   const opaque = opaqueOf(ir);
 
@@ -121,6 +125,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   function unsuitable(x: E2EScenario): string | undefined {
     if (Object.keys((x.flow ?? x.steps[0].sc as any).rules ?? {}).length) return 'внешние правила заданы в сценарии, штатный сервер спрашивает настоящие';
     if (!x.steps.every(s => s.net)) return 'часть шагов не вызывается по HTTP';
+    if (x.steps.some(s => s.file)) return 'штатному серверу для файлов нужно своё хранилище';
     const t = Object.keys((x.flow ?? x.steps[0].sc).given).find(g => timed.has(g));
     if (t) return `у ${t} есть команды таймера: фоновый проход может изменить запись`;
     const now = new Date().toISOString().slice(0, 19) + 'Z';
@@ -139,7 +144,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     if ('error' in then) {
       if (answer) {
         add('then.error', 'response', then.error, answer.body?.error);
-        add('код ответа', 'response', got.wantStatus, answer.status);
+        add('код ответа', 'response', (ir.aggregates[target].commands[sc.when.command] as any).file && FILE_STATUS[then.error] || got.wantStatus, answer.status);
       } else add('then.error', 'database', then.error, got.error);
       const changed = (got.changes as Dict[]).map(c => `${c.kind === 'added' ? 'появилась' : c.kind === 'removed' ? 'пропала' : 'изменилась'} запись ${c.type} ${c.id}${c.fields ? `: ${c.fields.join(', ')}` : ''}`);
       add('записи не изменились', 'database', [], changed);
@@ -147,7 +152,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       add('уведомления не изменились', 'database', [], [...got.notified.map((v: Dict) => v.text), ...got.withdrawn]);
     } else {
       if (answer) {
-        const route = routeOf(routes, sc.when.command)!, made = created.find(c => c.type === route.creates);
+        const route = routeFor(sc.when.command)!, made = created.find(c => c.type === route.creates);
         if (answer.status >= 400) { add('команда выполнена', 'response', 'успех', `${answer.status} ${answer.body?.error ?? ''}`.trim()); }
         else {
           add('код ответа', 'response', made ? 201 : route.creates ? 'успех' : 200, answer.status, made ? answer.status === 201 : answer.status === 200 || (!!route.creates && answer.status === 201));
@@ -161,7 +166,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           const now = record(type, String(ids[i])), name = list.length > 1 || (sc.given[type]?.length ?? 0) > 1 ? `${type} ${ids[i]}` : type;
           for (const [k, v] of Object.entries(data)) add(`then.${name}.${k}`, 'database', v, now?.[k]);
           // тот же агрегат — в ответе на команду (созданный командой вернётся он, а не цель)
-          if (answer && answer.status < 400 && type === target && !routeOf(routes, sc.when.command)!.creates && same(answer.body?.id, ids[i]))
+          if (answer && answer.status < 400 && type === target && !routeFor(sc.when.command)!.creates && same(answer.body?.id, ids[i]))
             for (const [k, v] of Object.entries(data)) add(`then.${name}.${k}`, 'response', v, answer.body?.[k]);
         });
       }
@@ -239,9 +244,10 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     const sc: any = s.sc;
     let method = 'GET', path: string, shown: string, body: unknown;
     if (sc.when) {
-      const route = routeOf(routes, sc.when.command)!, cmd = ir.aggregates[route.agg].commands[sc.when.command];
+      const route = routeFor(sc.when.command)!, cmd = ir.aggregates[route.agg].commands[sc.when.command];
       method = 'POST'; shown = route.path; path = route.path.replace('{id}', encodeURIComponent(target ?? ''));
       body = wireOf(cmd.params as any, sc.when.args, ir.types as any);
+      if (s.file) { body = fileForm(sc.when.args, withoutFile(body as Dict)); who = { ...who, 'Idempotency-Key': sc.when.args.fileId }; }   // по ключу база стенда даёт файлу номер из сценария
     } else if (sc.query) {
       const route = viewRouteOf(routes, sc.query.view)!, view: any = ir.aggregates[viewOwnerOf(ir, sc.query.view)!].views![sc.query.view], qs = queryString(view, sc.query);
       if (sc.query.count) { shown = route.path + '/count'; path = countPath(route.path, qs, !!view.page); }
@@ -273,6 +279,29 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         out.push({ expectation: `then.${type}.${k}`, source: 'api', status: ok ? 'passed' : 'failed', ...(ok ? {} : { expected: v, actual: a.status === 200 ? a.body?.[k] ?? null : a.status }) }); }
     }
     return out;
+  }
+
+  // Принятый файл — тем же участником через выдачу: открывается тому, кто видит запись (или её отдаёт представление open), и содержимое то же.
+  async function reopen(s: E2EStep, id: string, requests: Request[], who: Headers): Promise<Observation[]> {
+    const sc = s.sc as CommandScenario, type = ownerOf(ir, sc.when.command)!, open = opens.get(type), base = `${prefix}${routes.bases[type]}`, file = sc.when.args.fileId;
+    if (!open) return [];
+    const add = (status: number | string, expected: string, ok: boolean, actual: unknown = status): Observation[] =>
+      [{ expectation: 'файл через выдачу', source: 'api', status: ok ? 'passed' : 'failed', ...(!ok && { expected, actual }) }];
+    try {
+      let path = `${base}/${encodeURIComponent(id)}`, shown = `${base}/{id}`;
+      if (open.view) {
+        const v: any = ir.aggregates[type].views![open.view], [a, b] = Object.keys(v.params);
+        shown = prefix + viewRouteOf(routes, open.view)!.path; path = `${shown}?${queryString(v, { args: { [a]: id, [b]: file } })}`;
+      }
+      const seen = await send(env.base, 'GET', path, who);
+      requests.push({ method: 'GET', path: shown, status: seen.status });
+      if (seen.status === 401) return [];   // команда сменила самого участника
+      const may = seen.status === 200 && (!open.view || !!seen.body?.items?.some((i: Dict) => same(i.id, id)));
+      const r = await fetch(`${env.base}${base}/${encodeURIComponent(id)}/files/${encodeURIComponent(file)}`, { headers: who, signal: AbortSignal.timeout(15_000) }), body = Buffer.from(await r.arrayBuffer());
+      requests.push({ method: 'GET', path: `${base}/{id}/files/{file}`, status: r.status });
+      if (!may) return add(r.status, 'отказ: запись этому участнику не видна', r.status === 403 || r.status === 404);
+      return add(r.status, 'отправленное содержимое', r.status === 200 && body.equals(fileBytes(sc.when.args) as Buffer), r.status === 200 ? `другое содержимое, ${body.length} Б` : r.status);
+    } catch (e) { return add('нет ответа', 'ответ сервера', false, (e as Error).message); }
   }
 
   // Что сервис предлагает этому участнику по записи (allowed): пусто — поля нет, команда в нём не бывает или запись не прочитать
@@ -383,7 +412,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     const add = (expectation: string, source: Source, expected: unknown, actual: unknown, ok = same(actual, expected)) =>
       out.push({ expectation, source, status: ok ? 'passed' : 'failed', ...(ok ? {} : { expected, actual: actual ?? null }) });
     const head = { step: 1, operation: r.operations[0] === r.operations[1] ? r.operations[0] : r.operations.join(' + '), title: RACES[r.kind], transport: 'network' as const, requests, observations: out };
-    const ops = x.steps.map(s => (s.sc as CommandScenario).when), type = ownerOf(ir, ops[0].command)!, route = routeOf(routes, ops[0].command)!;
+    const ops = x.steps.map(s => (s.sc as CommandScenario).when), type = ownerOf(ir, ops[0].command)!, route = routeFor(ops[0].command)!;
     const table = roots.find(t => t.aggregate === (route.creates ?? type))!.name;
     await prepare(x, index);
     await env.server!.ask({ At: ops[0].at ?? DEFAULT_AT });
@@ -611,7 +640,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       let seen: Dict | undefined;
       if (s.net) {
         if (screen) {
-          const route = routeOf(routes, sc.when.command)!, path = prefix + route.path;
+          const route = routeFor(sc.when.command)!, path = prefix + route.path;
           const may = target ? await allowed(type!, sc.when.command, target, who, requests) : undefined;
           const offered = may === undefined ? undefined : await screen.offered(s);
           if (offered !== undefined) pass.push({ expectation: 'кнопка — как в allowed сервиса', source: 'ui', status: offered === may ? 'passed' : 'failed', ...(offered !== may && { expected: may, actual: offered }) });
@@ -696,6 +725,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         const p = cast?.people.get(`${op.actor}|${op.as ?? ''}`), v = login?.schemes.find(y => y.name === p?.scheme)?.view;
         const renamed = !!v && got.changes.some((c: Dict) => c.type === v.agg && c.id === p!.id && c.fields?.includes(v.param));
         observations.push(...await reread(sc, named, requests, who, renamed));
+        const holder = s.file && (target ?? named.find(c => c.type === type)?.id ?? answer.value.location?.split('/').at(-1));
+        if (holder) observations.push(...await reopen(s, holder, requests, who));
       }
       const reason = refused ? s.gap : s.net || s.timer || s.message ? undefined : `выполнен прямым вызовом — ${s.reason}`;
       // шаг, который стенд выполняет сам (прямой вызов), через тестовый сервер не идёт: его SQL прогон не видит

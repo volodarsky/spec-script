@@ -32,6 +32,7 @@ func (p *problem) HTTPStatus() (int, string) { return p.status, p.code }
 // Ошибки приёма файла.
 var (
 	ErrNoFile error = &problem{"в запросе нет файла", "FileMissing", http.StatusBadRequest}
+	ErrEmpty  error = &problem{"файл пустой", "FileEmpty", http.StatusUnprocessableEntity}
 	ErrType   error = &problem{"содержимое файла не того вида, который принимается", "FileTypeNotAllowed", http.StatusUnsupportedMediaType}
 	// ErrSlow — клиент замолчал или передаёт слишком медленно; ErrCut — передача оборвалась или форма не закончена.
 	ErrSlow error = &problem{"файл передаётся слишком медленно", "UploadTimeout", http.StatusRequestTimeout}
@@ -93,6 +94,9 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 	}
 	_, _ = io.Copy(io.Discard, r.Body) // конец формы: дальше срок передачи не нужен
 	body.done()
+	if c.Size == 0 {
+		return Upload{}, ErrEmpty
+	}
 	if c.Type, err = contentType(tmp, c.Size, a.Types); err != nil {
 		return Upload{}, err
 	}

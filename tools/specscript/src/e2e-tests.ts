@@ -33,16 +33,16 @@ type Head = Omit<ScenarioResult, 'status' | 'steps' | 'reason'>;
 export function scenarioOf(x: E2EScenario, ev: GoEvents, http: boolean, head: Head): ScenarioResult {
   const name = testName(x.id), whole = ev.tests.get(name), parts = new Map<number, Test>();
   for (const [k, t] of ev.tests) { const m = k.startsWith(name + '/') && /^шаг_(\d+):/.exec(k.slice(name.length + 1)); if (m) parts.set(+m[1], t); }
-  const base = { ...head, required: !http || x.steps.every(s => s.net), durationMs: Math.round((whole?.seconds ?? 0) * 1000) };
+  const base = { ...head, required: !http || x.steps.every(s => s.net && !s.file), durationMs: Math.round((whole?.seconds ?? 0) * 1000) };
   // тест начался и не закончился — на нём остановился весь пакет (паника, срок)
   if (!whole) return { ...base, status: 'skipped', reason: 'тест не запускался: в сгенерированных тестах его нет или пакет остановился раньше', steps: [] };
   if (whole.status === 'skip') return { ...base, status: 'skipped', reason: text(whole.output) || 'тест пропущен', steps: [] };
-  if (http && whole.status === 'pass' && !x.steps.some(s => s.net)) return { ...base, status: 'not_applicable', reason: x.steps[0]?.reason ?? 'ни один шаг не вызывается по HTTP', steps: [] };
+  if (http && whole.status === 'pass' && !x.steps.some(s => s.net && !s.file)) return { ...base, status: 'not_applicable', reason: x.steps[0]?.reason ?? 'ни один шаг не вызывается по HTTP', steps: [] };
   const flow = !!x.flow, broken = [...parts].find(([, t]) => t.status !== 'pass')?.[0];
   // сценарий упал не на шаге (подготовка, общая сверка) — расхождение у первого шага, который не дошёл, или у последнего
   const at = whole.status === 'pass' ? undefined : !flow ? 1 : broken ?? Math.min(parts.size + 1, x.steps.length);
   const steps = x.steps.map((s, i): StepResult => {
-    const n = i + 1, t = flow ? parts.get(n) : whole, via = !http ? 'call' as const : s.net ? 'handler' as const : 'direct' as const;
+    const n = i + 1, t = flow ? parts.get(n) : whole, via = !http ? 'call' as const : s.net && !s.file ? 'handler' as const : 'direct' as const;
     const one = { step: n, operation: s.operation, ...(s.title && { title: s.title }), transport: via, requests: [] };
     if (n !== at && !t) return { ...one, status: 'blocked', reason: 'до шага не дошло', observations: [] };
     const failed = n === at, observations: StepResult['observations'] = [{ expectation: 'ожидания сценария в тесте Go', source: 'test', status: failed ? 'failed' : 'passed',
