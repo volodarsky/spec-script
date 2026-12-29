@@ -27,7 +27,7 @@ try {
   const amount = page.getByLabel(/^(Сумма|сумма).*в копейках/).first();
   await amount.fill('99999999');
   await outcome('Overpayment');
-  assert.equal(await page.locator('#result .no').count(), 1);
+  assert.equal(await page.locator('#result .no', { hasText: 'отказ' }).count(), 1);
   assert.equal(await page.getByRole('table').count(), 0);
   await amount.fill('много');
   await outcome('целое число копеек');

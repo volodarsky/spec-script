@@ -158,7 +158,7 @@ async function checkBook() {
   await page.goto(file(vet, 'index'));
   await page.locator('a[href="model.html#model-contexts"]').click();
   const groups = page.locator('#model-contexts + ul');
-  assert.deepEqual(await groups.locator('strong').allTextContents(), ['Booking', 'Visits', 'Billing', 'Registry']);
+  assert.deepEqual(await groups.locator('strong').allTextContents(), ['Booking', 'Stock', 'Visits', 'Billing', 'Registry']);
   await groups.locator('a[href="#invoice"]').click();
   assert.ok(page.url().endsWith('#invoice'));
   const search = page.locator('#model-query');
