@@ -16,3 +16,13 @@ export const shiftDay = (day: string, n: number) => new Date(new Date(`${day}T12
 export const moment = (day: string, hhmm: string) => `${day}T${hhmm}:00+03:00`
 /** копейки -> «1 500,00 ₽» */
 export const rub = (kop: number) => (kop / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽'
+
+/** Сохранить полученный файл под его именем. */
+export function saveFile(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}

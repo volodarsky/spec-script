@@ -20,13 +20,15 @@ test('crossings: крест — одно пересечение; общий уз
   assert.equal(crossings([line(0, 0, 10, 0), line(0, 5, 10, 5)]), 0);
 });
 
+// два статуса, один ниже другого, ведут в одни и те же три статуса под ними: сверху вниз без пересечения это не нарисовать
+const least: Record<string, number> = { LabOrder: 1 };
 for (const project of ['examples/vetclinic', 'tools/lab'])
-  test(`${project}: на схемах автоматов нет пересечений, все переходы на месте, повтор даёт те же байты`, () => {
+  test(`${project}: на схемах автоматов нет лишних пересечений, все переходы на месте, повтор даёт те же байты`, () => {
     const ir = loadIR(join(ROOT, project, 'out/model.ir.json'));
     for (const agg of Object.keys(ir.aggregates)) {
       const g = statusGraph(ir, agg), draw = () => machine(g, 'm', s => s, (_, c) => c, () => true), svg = draw();
       assert.equal(svg, draw(), agg);
-      assert.equal(crossings(polylines(svg)), 0, agg);
+      assert.equal(crossings(polylines(svg)), least[agg] ?? 0, agg);
       const arrows = new Set([...g.creation.map(c => `@>${c.to}`), ...g.edges.map(e => `${e.from}>${e.to}`)]);
       assert.equal(svg.match(/class="fsm-path"/g)?.length ?? 0, arrows.size, agg);
       const targets = [...svg.matchAll(/data-branches="([^"]+)"/g)].flatMap(m => m[1].split(' '));

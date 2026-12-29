@@ -49,7 +49,7 @@ export function filePlan(ir: Ir, profile: any): FilePlan | undefined {
   if (!resources.length) return;
   const { bases } = httpRoutes(ir);
   const opens = aggregates.flatMap(agg => {
-    const a = ir.aggregates[agg], view = Object.values<any>(a.commands).find(c => c.file?.open)?.file.open as string | undefined;
+    const a = ir.aggregates[agg], view = Object.values<any>(a.commands).map(c => c.file?.open ?? c.fileOpen).find(Boolean) as string | undefined;
     return a.read?.none && !view ? [] : [{ agg, path: `${bases[agg]}/{id}/files/{file}`, ...(view ? { view } : {}) }];
   });
   return { resources, aggregates, opens };

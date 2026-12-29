@@ -303,6 +303,10 @@
         "needsConsent": {
           "type": "boolean",
           "optional": true
+        },
+        "labTest": {
+          "type": "boolean",
+          "optional": true
         }
       },
       "stateField": "status",
@@ -369,6 +373,10 @@
             "needsConsent": {
               "type": "boolean",
               "optional": true
+            },
+            "labTest": {
+              "type": "boolean",
+              "optional": true
             }
           },
           "standard": true,
@@ -382,7 +390,8 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "price": "input.price",
-                "needsConsent": "input.needsConsent"
+                "needsConsent": "input.needsConsent",
+                "labTest": "input.labTest"
               },
               "emits": [],
               "creates": [],
@@ -433,6 +442,10 @@
             "needsConsent": {
               "type": "boolean",
               "optional": true
+            },
+            "labTest": {
+              "type": "boolean",
+              "optional": true
             }
           },
           "standard": true,
@@ -445,7 +458,8 @@
                 "validFrom": "input.validFrom",
                 "validTo": "input.validTo",
                 "price": "input.price",
-                "needsConsent": "input.needsConsent"
+                "needsConsent": "input.needsConsent",
+                "labTest": "input.labTest"
               },
               "emits": [],
               "creates": [],
@@ -2661,6 +2675,10 @@
               "error": "ServiceAlreadyAdded"
             },
             {
+              "expr": "!has(service.labTest) || !service.labTest",
+              "error": "LabTestNeedsOrder"
+            },
+            {
               "expr": "!has(service.needsConsent) || !service.needsConsent || has(self.consent)",
               "error": "ConsentMissing"
             }
@@ -2705,8 +2723,104 @@
             {
               "expr": "input.serviceCode in self.serviceCodes",
               "error": "ServiceNotAdded"
+            },
+            {
+              "expr": "!services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest)",
+              "error": "LabTestNeedsOrder"
             }
           ],
+          "branches": [
+            {
+              "set": {
+                "serviceCodes": "self.serviceCodes.filter(c, c != input.serviceCode)"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "OrderLabTest": {
+          "actors": [
+            "Vet"
+          ],
+          "from": [
+            "InProgress"
+          ],
+          "params": {
+            "serviceCode": {
+              "type": "ref:PriceItem"
+            }
+          },
+          "guards": [
+            {
+              "expr": "actor.id in clinic.vetIds",
+              "error": "NotClinicVet"
+            },
+            {
+              "expr": "service.status == 'Active'",
+              "error": "ServiceInactive"
+            },
+            {
+              "expr": "has(service.labTest) && service.labTest",
+              "error": "NotLabTest"
+            },
+            {
+              "expr": "!(input.serviceCode in self.serviceCodes)",
+              "error": "ServiceAlreadyAdded"
+            }
+          ],
+          "relations": {
+            "service": {
+              "aggregate": "PriceItem",
+              "param": "serviceCode"
+            }
+          },
+          "branches": [
+            {
+              "to": "InProgress",
+              "set": {
+                "serviceCodes": "self.serviceCodes + [input.serviceCode]"
+              },
+              "emits": [],
+              "creates": [
+                {
+                  "aggregate": "LabOrder",
+                  "status": "Waiting",
+                  "set": {
+                    "visitId": "self.id",
+                    "clinicId": "self.clinicId",
+                    "petId": "self.petId",
+                    "ownerId": "self.ownerId",
+                    "vetId": "self.vetId",
+                    "serviceCode": "input.serviceCode",
+                    "submittedAt": "now"
+                  },
+                  "emits": [
+                    "LabTestOrdered"
+                  ]
+                }
+              ],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "DropLabTest": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "InProgress"
+          ],
+          "params": {
+            "serviceCode": {
+              "type": "string"
+            }
+          },
+          "keepStatus": true,
+          "internal": true,
           "branches": [
             {
               "set": {
@@ -5377,6 +5491,598 @@
         }
       }
     },
+    "LabOrder": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "LabOrderStatus",
+          "values": [
+            "Waiting",
+            "Unclear",
+            "Accepted",
+            "Receiving",
+            "Ready",
+            "Reviewed",
+            "Rejected",
+            "Cancelled"
+          ]
+        },
+        "visitId": {
+          "type": "ref:Visit"
+        },
+        "clinicId": {
+          "type": "ref:Clinic"
+        },
+        "petId": {
+          "type": "ref:Pet"
+        },
+        "ownerId": {
+          "type": "ref:Owner"
+        },
+        "vetId": {
+          "type": "ref:Staff"
+        },
+        "serviceCode": {
+          "type": "ref:PriceItem"
+        },
+        "submittedAt": {
+          "type": "utcDateTime"
+        },
+        "unclearReason": {
+          "type": "string",
+          "optional": true
+        },
+        "labNumber": {
+          "type": "string",
+          "optional": true
+        },
+        "rejectReason": {
+          "type": "string",
+          "optional": true
+        },
+        "resultId": {
+          "type": "string",
+          "optional": true
+        },
+        "result": {
+          "type": "model",
+          "model": "VisitFile",
+          "optional": true
+        },
+        "reviewedBy": {
+          "type": "ref:Staff",
+          "optional": true
+        },
+        "reviewedAt": {
+          "type": "utcDateTime",
+          "optional": true
+        }
+      },
+      "stateField": "status",
+      "initial": "Waiting",
+      "terminal": [
+        "Rejected",
+        "Cancelled"
+      ],
+      "relations": {
+        "visit": {
+          "aggregate": "Visit",
+          "field": "visitId"
+        },
+        "clinic": {
+          "aggregate": "Clinic",
+          "field": "clinicId"
+        },
+        "pet": {
+          "aggregate": "Pet",
+          "field": "petId"
+        },
+        "owner": {
+          "aggregate": "Owner",
+          "field": "ownerId"
+        },
+        "vet": {
+          "aggregate": "Staff",
+          "field": "vetId"
+        },
+        "service": {
+          "aggregate": "PriceItem",
+          "field": "serviceCode"
+        },
+        "reviewer": {
+          "aggregate": "Staff",
+          "field": "reviewedBy",
+          "optional": true
+        }
+      },
+      "rules": {
+        "clinicVet": {
+          "expr": "actor.id in clinic.vetIds"
+        },
+        "orderVet": {
+          "expr": "actor.id == self.vetId || actor.id in clinic.managerIds"
+        },
+        "canSee": {
+          "expr": "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        },
+        "visitOpen": {
+          "expr": "visit.status == 'InProgress'"
+        }
+      },
+      "examples": {
+        "base": {
+          "id": "1",
+          "visitId": "1",
+          "clinicId": "msk_center",
+          "petId": "1",
+          "ownerId": "1",
+          "vetId": "1001",
+          "serviceCode": "blood",
+          "submittedAt": "2026-11-10T07:15:00Z"
+        },
+        "Unclear": {
+          "unclearReason": "связь оборвалась"
+        },
+        "Accepted": {
+          "labNumber": "L-100"
+        },
+        "Receiving": {
+          "labNumber": "L-100",
+          "resultId": "r-1"
+        },
+        "Ready": {
+          "labNumber": "L-100",
+          "resultId": "r-1",
+          "result": {
+            "fileId": "lab_file_1",
+            "fileName": "blood.pdf",
+            "contentType": "application/pdf",
+            "size": 1000,
+            "addedAt": "2026-11-11T09:00:00Z"
+          }
+        },
+        "Reviewed": {
+          "labNumber": "L-100",
+          "resultId": "r-1",
+          "result": {
+            "fileId": "lab_file_1",
+            "fileName": "blood.pdf",
+            "contentType": "application/pdf",
+            "size": 1000,
+            "addedAt": "2026-11-11T09:00:00Z"
+          },
+          "reviewedBy": "1001",
+          "reviewedAt": "2026-11-11T10:00:00Z"
+        },
+        "Rejected": {
+          "rejectReason": "мало материала"
+        }
+      },
+      "invariants": [
+        {
+          "id": "lab-result",
+          "expr": "(self.status in ['Ready', 'Reviewed']) == has(self.result)"
+        },
+        {
+          "id": "lab-result-id",
+          "expr": "(self.status in ['Receiving', 'Ready', 'Reviewed']) == has(self.resultId)"
+        },
+        {
+          "id": "lab-reviewed",
+          "expr": "(self.status == 'Reviewed') == has(self.reviewedAt)"
+        },
+        {
+          "id": "lab-reject-reason",
+          "expr": "(self.status == 'Rejected') == has(self.rejectReason)"
+        }
+      ],
+      "commands": {
+        "AcceptLabOrder": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Waiting",
+            "Unclear",
+            "Receiving",
+            "Ready",
+            "Reviewed"
+          ],
+          "params": {
+            "labNumber": {
+              "type": "string"
+            }
+          },
+          "internal": true,
+          "forbidden": {
+            "Accepted": "OrderNotWaiting",
+            "Cancelled": "OrderCancelled",
+            "Rejected": "OrderRejected"
+          },
+          "branches": [
+            {
+              "when": "self.status in ['Waiting', 'Unclear']",
+              "to": "Accepted",
+              "set": {
+                "labNumber": "input.labNumber",
+                "unclearReason": "null"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            },
+            {
+              "name": "afterResult",
+              "set": {
+                "labNumber": "input.labNumber"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "RejectLabOrder": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Waiting",
+            "Unclear"
+          ],
+          "params": {
+            "reason": {
+              "type": "string"
+            }
+          },
+          "internal": true,
+          "forbidden": {
+            "Cancelled": "OrderCancelled",
+            "Rejected": "OrderRejected"
+          },
+          "otherwise": "OrderNotWaiting",
+          "branches": [
+            {
+              "to": "Rejected",
+              "set": {
+                "rejectReason": "input.reason",
+                "unclearReason": "null"
+              },
+              "emits": [
+                "LabOrderRejected"
+              ],
+              "creates": [],
+              "invokes": [
+                {
+                  "relation": "visit",
+                  "command": "DropLabTest",
+                  "args": {
+                    "serviceCode": "self.serviceCode"
+                  },
+                  "when": "visit.status == 'InProgress'"
+                }
+              ],
+              "invokesEach": []
+            }
+          ]
+        },
+        "MarkLabOrderUnclear": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Waiting"
+          ],
+          "params": {
+            "reason": {
+              "type": "string"
+            }
+          },
+          "internal": true,
+          "forbidden": {
+            "Cancelled": "OrderCancelled",
+            "Rejected": "OrderRejected"
+          },
+          "otherwise": "OrderNotWaiting",
+          "branches": [
+            {
+              "to": "Unclear",
+              "set": {
+                "unclearReason": "input.reason"
+              },
+              "emits": [
+                "LabOrderUnclear"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "ResendLabOrder": {
+          "actors": [
+            "Vet",
+            "Manager"
+          ],
+          "from": [
+            "Unclear"
+          ],
+          "params": {},
+          "otherwise": "OrderNotUnclear",
+          "guards": [
+            {
+              "expr": "actor.id == self.vetId || actor.id in clinic.managerIds",
+              "error": "NotOrderVet"
+            }
+          ],
+          "branches": [
+            {
+              "to": "Waiting",
+              "set": {
+                "submittedAt": "now",
+                "unclearReason": "null"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "CancelLabOrder": {
+          "actors": [
+            "Vet",
+            "Manager"
+          ],
+          "from": [
+            "Waiting",
+            "Unclear"
+          ],
+          "params": {},
+          "forbidden": {
+            "Cancelled": "OrderCancelled",
+            "Rejected": "OrderRejected"
+          },
+          "otherwise": "OrderAccepted",
+          "guards": [
+            {
+              "expr": "actor.id == self.vetId || actor.id in clinic.managerIds",
+              "error": "NotOrderVet"
+            }
+          ],
+          "branches": [
+            {
+              "to": "Cancelled",
+              "set": {
+                "unclearReason": "null"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [
+                {
+                  "relation": "visit",
+                  "command": "DropLabTest",
+                  "args": {
+                    "serviceCode": "self.serviceCode"
+                  },
+                  "when": "visit.status == 'InProgress'"
+                }
+              ],
+              "invokesEach": []
+            }
+          ]
+        },
+        "ReceiveLabResult": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Waiting",
+            "Unclear",
+            "Accepted",
+            "Receiving",
+            "Ready",
+            "Reviewed"
+          ],
+          "params": {
+            "resultId": {
+              "type": "string"
+            }
+          },
+          "forbidden": {
+            "Cancelled": "OrderCancelled",
+            "Rejected": "OrderRejected"
+          },
+          "guards": [
+            {
+              "expr": "!has(self.resultId) || self.resultId == input.resultId",
+              "error": "ResultAlreadyReceived"
+            }
+          ],
+          "branches": [
+            {
+              "when": "self.status in ['Waiting', 'Unclear', 'Accepted']",
+              "to": "Receiving",
+              "set": {
+                "resultId": "input.resultId",
+                "unclearReason": "null"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            },
+            {
+              "name": "again",
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "SaveLabResult": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Receiving"
+          ],
+          "params": {
+            "fileId": {
+              "type": "string",
+              "file": true
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "contentType": {
+              "type": "string"
+            },
+            "size": {
+              "type": "int"
+            }
+          },
+          "internal": true,
+          "fileOpen": "LabOrderWithResult",
+          "otherwise": "ResultNotExpected",
+          "branches": [
+            {
+              "to": "Ready",
+              "set": {
+                "result": "{'fileId': input.fileId, 'fileName': input.fileName, 'contentType': input.contentType, 'size': input.size, 'addedAt': now}"
+              },
+              "emits": [
+                "LabResultReady"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "ReviewLabResult": {
+          "actors": [
+            "Vet"
+          ],
+          "from": [
+            "Ready"
+          ],
+          "params": {},
+          "forbidden": {
+            "Reviewed": "AlreadyReviewed",
+            "Cancelled": "OrderCancelled",
+            "Rejected": "OrderRejected"
+          },
+          "otherwise": "ResultNotReady",
+          "guards": [
+            {
+              "expr": "actor.id in clinic.vetIds",
+              "error": "NotClinicVet"
+            }
+          ],
+          "branches": [
+            {
+              "to": "Reviewed",
+              "set": {
+                "reviewedBy": "actor.id",
+                "reviewedAt": "now"
+              },
+              "emits": [
+                "LabResultReviewed"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        }
+      },
+      "read": {
+        "actors": [
+          "Owner",
+          "Receptionist",
+          "Vet",
+          "Nurse",
+          "Manager",
+          "Admin"
+        ],
+        "guards": [
+          "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+        ]
+      },
+      "noDelete": true,
+      "views": {
+        "LabOrdersOfVisit": {
+          "actors": [
+            "Owner",
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager"
+          ],
+          "params": {
+            "visitId": {
+              "type": "string"
+            }
+          },
+          "filter": "self.visitId == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)",
+          "order": [
+            {
+              "field": "submittedAt"
+            }
+          ]
+        },
+        "LabOrderWithResult": {
+          "actors": [
+            "Owner",
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager"
+          ],
+          "params": {
+            "labOrderId": {
+              "type": "string"
+            },
+            "fileId": {
+              "type": "string"
+            }
+          },
+          "filter": "self.id == input.labOrderId && has(self.result) && self.result.fileId == input.fileId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && (actor.role != 'Owner' || self.status == 'Reviewed')",
+          "order": []
+        },
+        "LabOrdersToSend": {
+          "actors": [
+            "System"
+          ],
+          "params": {},
+          "filter": "self.status == 'Waiting'",
+          "order": [
+            {
+              "field": "submittedAt"
+            }
+          ]
+        },
+        "LabResultsToFetch": {
+          "actors": [
+            "System"
+          ],
+          "params": {},
+          "filter": "self.status == 'Receiving'",
+          "order": [
+            {
+              "field": "submittedAt"
+            }
+          ]
+        }
+      }
+    },
     "DictSpecies": {
       "fields": {
         "id": {
@@ -5772,6 +6478,16 @@
       "Open",
       "Suspended"
     ],
+    "LabOrderStatus": [
+      "Waiting",
+      "Unclear",
+      "Accepted",
+      "Receiving",
+      "Ready",
+      "Reviewed",
+      "Rejected",
+      "Cancelled"
+    ],
     "DictSpeciesStatus": [
       "Active",
       "Inactive"
@@ -5975,6 +6691,91 @@
         "of": {
           "type": "string"
         }
+      }
+    },
+    "LabOrderUnclear": {
+      "labOrderId": {
+        "type": "string"
+      },
+      "visitId": {
+        "type": "string"
+      },
+      "vetId": {
+        "type": "string"
+      },
+      "petId": {
+        "type": "string"
+      },
+      "serviceCode": {
+        "type": "string"
+      }
+    },
+    "LabResultReady": {
+      "labOrderId": {
+        "type": "string"
+      },
+      "visitId": {
+        "type": "string"
+      },
+      "vetId": {
+        "type": "string"
+      },
+      "petId": {
+        "type": "string"
+      },
+      "serviceCode": {
+        "type": "string"
+      }
+    },
+    "LabResultReviewed": {
+      "labOrderId": {
+        "type": "string"
+      },
+      "visitId": {
+        "type": "string"
+      },
+      "ownerId": {
+        "type": "string"
+      },
+      "petId": {
+        "type": "string"
+      },
+      "serviceCode": {
+        "type": "string"
+      }
+    },
+    "LabTestOrdered": {
+      "labOrderId": {
+        "type": "string"
+      },
+      "visitId": {
+        "type": "string"
+      },
+      "vetId": {
+        "type": "string"
+      },
+      "serviceCode": {
+        "type": "string"
+      }
+    },
+    "LabOrderRejected": {
+      "labOrderId": {
+        "type": "string"
+      },
+      "visitId": {
+        "type": "string"
+      },
+      "vetId": {
+        "type": "string"
+      },
+      "petId": {
+        "type": "string"
+      },
+      "serviceCode": {
+        "type": "string"
+      },
+      "rejectReason": {
+        "type": "string"
       }
     },
     "VaccinationDueSoon": {
@@ -6229,7 +7030,19 @@
     "FileAlreadyAttached",
     "FileNotAttached",
     "ConsentMissing",
+    "NotLabTest",
+    "LabTestNeedsOrder",
     "OperationStarted",
+    "NotOrderVet",
+    "OrderNotUnclear",
+    "OrderNotWaiting",
+    "OrderAccepted",
+    "OrderCancelled",
+    "OrderRejected",
+    "ResultAlreadyReceived",
+    "ResultNotExpected",
+    "ResultNotReady",
+    "AlreadyReviewed",
     "NotDueSoon",
     "NotDueYet",
     "NotOverdueYet",
@@ -6277,6 +7090,11 @@
     "Appointment.@readGuard#0": {
       "file": "tsp/appointment.tsp",
       "line": 48,
+      "column": 1
+    },
+    "LabOrder.@readGuard#0": {
+      "file": "tsp/lab.tsp",
+      "line": 37,
       "column": 1
     },
     "Staff.Hire.@guard#0": {
@@ -6611,157 +7429,207 @@
     },
     "Visit.RecordExam.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 165,
+      "line": 171,
       "column": 5
     },
     "Visit.RecordExam.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 158,
+      "line": 164,
       "column": 3
     },
     "Visit.RecordExam.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 159,
+      "line": 165,
       "column": 3
     },
     "Visit.Prescribe.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 180,
+      "line": 186,
       "column": 5
     },
     "Visit.Prescribe.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 185,
+      "line": 191,
       "column": 5
     },
     "Visit.Prescribe.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 188,
+      "line": 194,
       "column": 20
     },
     "Visit.Prescribe.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 175,
+      "line": 181,
       "column": 3
     },
     "Visit.AddService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 196,
+      "line": 202,
       "column": 3
     },
     "Visit.AddService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 197,
+      "line": 203,
       "column": 3
     },
     "Visit.AddService.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 198,
+      "line": 204,
       "column": 3
     },
     "Visit.AddService.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 199,
+      "line": 205,
+      "column": 3
+    },
+    "Visit.AddService.@guard#4": {
+      "file": "tsp/visit.tsp",
+      "line": 206,
       "column": 3
     },
     "Visit.RemoveService.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 207,
+      "line": 214,
       "column": 3
     },
     "Visit.RemoveService.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 208,
+      "line": 215,
+      "column": 3
+    },
+    "Visit.RemoveService.@guard#2": {
+      "file": "tsp/visit.tsp",
+      "line": 216,
+      "column": 3
+    },
+    "Visit.OrderLabTest.@guard#0": {
+      "file": "tsp/visit.tsp",
+      "line": 224,
+      "column": 3
+    },
+    "Visit.OrderLabTest.@guard#1": {
+      "file": "tsp/visit.tsp",
+      "line": 225,
+      "column": 3
+    },
+    "Visit.OrderLabTest.@guard#2": {
+      "file": "tsp/visit.tsp",
+      "line": 226,
+      "column": 3
+    },
+    "Visit.OrderLabTest.@guard#3": {
+      "file": "tsp/visit.tsp",
+      "line": 227,
       "column": 3
     },
     "Visit.Vaccinate.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 219,
+      "line": 264,
       "column": 3
     },
     "Visit.Vaccinate.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 220,
+      "line": 265,
       "column": 3
     },
     "Visit.Vaccinate.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 221,
+      "line": 266,
       "column": 3
     },
     "Visit.AttachFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 247,
+      "line": 292,
       "column": 5
     },
     "Visit.AttachFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 247,
+      "line": 292,
       "column": 5
     },
     "Visit.AttachFile.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 247,
+      "line": 292,
       "column": 5
     },
     "Visit.AttachFile.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 239,
+      "line": 284,
       "column": 3
     },
     "Visit.AttachFile.@guard#4": {
       "file": "tsp/visit.tsp",
-      "line": 240,
+      "line": 285,
       "column": 3
     },
     "Visit.AttachFile.@guard#5": {
       "file": "tsp/visit.tsp",
-      "line": 241,
+      "line": 286,
       "column": 3
     },
     "Visit.RemoveFile.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 261,
+      "line": 306,
       "column": 3
     },
     "Visit.RemoveFile.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 262,
+      "line": 307,
       "column": 3
     },
     "Visit.AttachConsent.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 278,
+      "line": 323,
       "column": 5
     },
     "Visit.AttachConsent.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 278,
+      "line": 323,
       "column": 5
     },
     "Visit.AttachConsent.@guard#2": {
       "file": "tsp/visit.tsp",
-      "line": 278,
+      "line": 323,
       "column": 5
     },
     "Visit.AttachConsent.@guard#3": {
       "file": "tsp/visit.tsp",
-      "line": 271,
+      "line": 316,
       "column": 3
     },
     "Visit.AttachConsent.@guard#4": {
       "file": "tsp/visit.tsp",
-      "line": 272,
+      "line": 317,
       "column": 3
     },
     "Visit.Complete.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 291,
+      "line": 336,
       "column": 3
     },
     "Visit.Complete.@guard#1": {
       "file": "tsp/visit.tsp",
-      "line": 292,
+      "line": 337,
+      "column": 3
+    },
+    "LabOrder.ResendLabOrder.@guard#0": {
+      "file": "tsp/lab.tsp",
+      "line": 197,
+      "column": 3
+    },
+    "LabOrder.CancelLabOrder.@guard#0": {
+      "file": "tsp/lab.tsp",
+      "line": 210,
+      "column": 3
+    },
+    "LabOrder.ReceiveLabResult.@guard#0": {
+      "file": "tsp/lab.tsp",
+      "line": 231,
+      "column": 3
+    },
+    "LabOrder.ReviewLabResult.@guard#0": {
+      "file": "tsp/lab.tsp",
+      "line": 262,
       "column": 3
     },
     "Vaccination.RemindSoon.@guard#0": {
@@ -6881,7 +7749,7 @@
     },
     "Visit.VisitsOfPet.@guard#0": {
       "file": "tsp/visit.tsp",
-      "line": 325,
+      "line": 370,
       "column": 3
     },
     "Vaccination.VaccinationsOfPet.@guard#0": {
@@ -6912,6 +7780,7 @@
     "Vaccination.@readGuard#0": "canSee",
     "Pet.@readGuard#0": "ownPet",
     "Appointment.@readGuard#0": "canSee",
+    "LabOrder.@readGuard#0": "canSee",
     "Staff.Hire.@guard#0": "input.employeeId.matches(\"^[0-9]{4,8}$\")",
     "Staff.Hire.@guard#1": "size(input.name) > 0",
     "Clinic.OpenClinic.@guard#0": "input.code.matches(\"^[a-z][a-z0-9_]*$\")",
@@ -6988,9 +7857,15 @@
     "Visit.AddService.@guard#0": "clinicMedic",
     "Visit.AddService.@guard#1": "service.status == 'Active'",
     "Visit.AddService.@guard#2": "!(input.serviceCode in self.serviceCodes)",
-    "Visit.AddService.@guard#3": "!has(service.needsConsent) || !service.needsConsent || has(self.consent)",
+    "Visit.AddService.@guard#3": "!has(service.labTest) || !service.labTest",
+    "Visit.AddService.@guard#4": "!has(service.needsConsent) || !service.needsConsent || has(self.consent)",
     "Visit.RemoveService.@guard#0": "clinicMedic",
     "Visit.RemoveService.@guard#1": "input.serviceCode in self.serviceCodes",
+    "Visit.RemoveService.@guard#2": "!services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest)",
+    "Visit.OrderLabTest.@guard#0": "clinicVet",
+    "Visit.OrderLabTest.@guard#1": "service.status == 'Active'",
+    "Visit.OrderLabTest.@guard#2": "has(service.labTest) && service.labTest",
+    "Visit.OrderLabTest.@guard#3": "!(input.serviceCode in self.serviceCodes)",
     "Visit.Vaccinate.@guard#0": "clinicMedic",
     "Visit.Vaccinate.@guard#1": "vaccine.status == 'Active'",
     "Visit.Vaccinate.@guard#2": "!(input.vaccineCode in self.vaccineCodes)",
@@ -7009,6 +7884,10 @@
     "Visit.AttachConsent.@guard#4": "!has(self.consent) || !operationStarted",
     "Visit.Complete.@guard#0": "clinicVet",
     "Visit.Complete.@guard#1": "has(self.examination)",
+    "LabOrder.ResendLabOrder.@guard#0": "orderVet",
+    "LabOrder.CancelLabOrder.@guard#0": "orderVet",
+    "LabOrder.ReceiveLabResult.@guard#0": "!has(self.resultId) || self.resultId == input.resultId",
+    "LabOrder.ReviewLabResult.@guard#0": "clinicVet",
     "Vaccination.RemindSoon.@guard#0": "date(now) >= addDays(self.dueOn, -7)",
     "Vaccination.RemindSoon.@guard#1": "!has(self.remindedSoonAt)",
     "Vaccination.RemindDue.@guard#0": "date(now) >= self.dueOn",
@@ -7625,19 +8504,19 @@
     "Visit.RecordExam": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 162,
+        "line": 168,
         "column": 3
       },
       "branches": [],
       "effects": {
         "examination": {
           "file": "tsp/visit.tsp",
-          "line": 160,
+          "line": 166,
           "column": 3
         },
         "diagnosisCode": {
           "file": "tsp/visit.tsp",
-          "line": 161,
+          "line": 167,
           "column": 3
         }
       }
@@ -7645,14 +8524,14 @@
     "Visit.Prescribe": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 177,
+        "line": 183,
         "column": 3
       },
       "branches": [],
       "effects": {
         "prescriptions": {
           "file": "tsp/visit.tsp",
-          "line": 176,
+          "line": 182,
           "column": 3
         }
       }
@@ -7660,14 +8539,14 @@
     "Visit.AddService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 201,
+        "line": 208,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 200,
+          "line": 207,
           "column": 3
         }
       }
@@ -7675,14 +8554,50 @@
     "Visit.RemoveService": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 210,
+        "line": 218,
         "column": 3
       },
       "branches": [],
       "effects": {
         "serviceCodes": {
           "file": "tsp/visit.tsp",
-          "line": 209,
+          "line": 217,
+          "column": 3
+        }
+      }
+    },
+    "Visit.OrderLabTest": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 246,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/visit.tsp",
+          "line": 229,
+          "column": 3
+        }
+      ],
+      "effects": {
+        "serviceCodes": {
+          "file": "tsp/visit.tsp",
+          "line": 228,
+          "column": 3
+        }
+      }
+    },
+    "Visit.DropLabTest": {
+      "declaration": {
+        "file": "tsp/visit.tsp",
+        "line": 255,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "serviceCodes": {
+          "file": "tsp/visit.tsp",
+          "line": 254,
           "column": 3
         }
       }
@@ -7690,20 +8605,20 @@
     "Visit.Vaccinate": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 232,
+        "line": 277,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 223,
+          "line": 268,
           "column": 3
         }
       ],
       "effects": {
         "vaccineCodes": {
           "file": "tsp/visit.tsp",
-          "line": 222,
+          "line": 267,
           "column": 3
         }
       }
@@ -7711,14 +8626,14 @@
     "Visit.AttachFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 246,
+        "line": 291,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 242,
+          "line": 287,
           "column": 3
         }
       }
@@ -7726,14 +8641,14 @@
     "Visit.RemoveFile": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 264,
+        "line": 309,
         "column": 3
       },
       "branches": [],
       "effects": {
         "files": {
           "file": "tsp/visit.tsp",
-          "line": 263,
+          "line": 308,
           "column": 3
         }
       }
@@ -7741,14 +8656,14 @@
     "Visit.AttachConsent": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 277,
+        "line": 322,
         "column": 3
       },
       "branches": [],
       "effects": {
         "consent": {
           "file": "tsp/visit.tsp",
-          "line": 273,
+          "line": 318,
           "column": 3
         }
       }
@@ -7756,22 +8671,180 @@
     "Visit.Complete": {
       "declaration": {
         "file": "tsp/visit.tsp",
-        "line": 317,
+        "line": 362,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/visit.tsp",
-          "line": 294,
+          "line": 339,
           "column": 3
         }
       ],
       "effects": {
         "completedAt": {
           "file": "tsp/visit.tsp",
-          "line": 293,
+          "line": 338,
           "column": 3
         }
+      }
+    },
+    "LabOrder.AcceptLabOrder": {
+      "declaration": {
+        "file": "tsp/lab.tsp",
+        "line": 162,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/lab.tsp",
+          "line": 156,
+          "column": 3
+        },
+        {
+          "file": "tsp/lab.tsp",
+          "line": 161,
+          "column": 3
+        }
+      ],
+      "effects": {
+        "labNumber": {
+          "file": "tsp/lab.tsp",
+          "line": 155,
+          "column": 3
+        }
+      }
+    },
+    "LabOrder.RejectLabOrder": {
+      "declaration": {
+        "file": "tsp/lab.tsp",
+        "line": 178,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/lab.tsp",
+          "line": 172,
+          "column": 3
+        }
+      ]
+    },
+    "LabOrder.MarkLabOrderUnclear": {
+      "declaration": {
+        "file": "tsp/lab.tsp",
+        "line": 191,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "unclearReason": {
+          "file": "tsp/lab.tsp",
+          "line": 189,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/lab.tsp",
+        "line": 190,
+        "column": 3
+      }
+    },
+    "LabOrder.ResendLabOrder": {
+      "declaration": {
+        "file": "tsp/lab.tsp",
+        "line": 201,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "submittedAt": {
+          "file": "tsp/lab.tsp",
+          "line": 199,
+          "column": 3
+        },
+        "unclearReason": {
+          "file": "tsp/lab.tsp",
+          "line": 200,
+          "column": 3
+        }
+      }
+    },
+    "LabOrder.CancelLabOrder": {
+      "declaration": {
+        "file": "tsp/lab.tsp",
+        "line": 216,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/lab.tsp",
+          "line": 211,
+          "column": 3
+        }
+      ]
+    },
+    "LabOrder.ReceiveLabResult": {
+      "declaration": {
+        "file": "tsp/lab.tsp",
+        "line": 238,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/lab.tsp",
+          "line": 232,
+          "column": 3
+        },
+        {
+          "file": "tsp/lab.tsp",
+          "line": 237,
+          "column": 3
+        }
+      ]
+    },
+    "LabOrder.SaveLabResult": {
+      "declaration": {
+        "file": "tsp/lab.tsp",
+        "line": 252,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "result": {
+          "file": "tsp/lab.tsp",
+          "line": 247,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/lab.tsp",
+        "line": 251,
+        "column": 3
+      }
+    },
+    "LabOrder.ReviewLabResult": {
+      "declaration": {
+        "file": "tsp/lab.tsp",
+        "line": 267,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "reviewedBy": {
+          "file": "tsp/lab.tsp",
+          "line": 264,
+          "column": 3
+        },
+        "reviewedAt": {
+          "file": "tsp/lab.tsp",
+          "line": 265,
+          "column": 3
+        }
+      },
+      "emits": {
+        "file": "tsp/lab.tsp",
+        "line": 266,
+        "column": 3
       }
     },
     "Vaccination.RemindSoon": {
@@ -8018,6 +9091,46 @@
         "field": "clinicId"
       }
     },
+    "LabOrderUnclear": {
+      "pet": {
+        "aggregate": "Pet",
+        "field": "petId"
+      },
+      "service": {
+        "aggregate": "PriceItem",
+        "field": "serviceCode"
+      }
+    },
+    "LabResultReady": {
+      "pet": {
+        "aggregate": "Pet",
+        "field": "petId"
+      },
+      "service": {
+        "aggregate": "PriceItem",
+        "field": "serviceCode"
+      }
+    },
+    "LabResultReviewed": {
+      "pet": {
+        "aggregate": "Pet",
+        "field": "petId"
+      },
+      "service": {
+        "aggregate": "PriceItem",
+        "field": "serviceCode"
+      }
+    },
+    "LabOrderRejected": {
+      "pet": {
+        "aggregate": "Pet",
+        "field": "petId"
+      },
+      "service": {
+        "aggregate": "PriceItem",
+        "field": "serviceCode"
+      }
+    },
     "VaccinationDueSoon": {
       "pet": {
         "aggregate": "Pet",
@@ -8042,6 +9155,16 @@
       "pet": {
         "aggregate": "Pet",
         "field": "petId"
+      }
+    }
+  },
+  "messages": {
+    "LabResultArrived": {
+      "labOrderId": {
+        "type": "string"
+      },
+      "resultId": {
+        "type": "string"
       }
     }
   },
@@ -8070,6 +9193,30 @@
       "event": "AppointmentMissed",
       "to": "event.ownerId",
       "text": "'Вы пропустили приём по записи ' + event.number + ' — запишитесь снова в приложении'"
+    },
+    {
+      "event": "LabOrderUnclear",
+      "to": "event.vetId",
+      "text": "'Неизвестно, дошла ли заявка в лабораторию: ' + service.title + ', ' + pet.name + '. Отправьте снова или отмените'",
+      "link": "'/visits/' + event.visitId"
+    },
+    {
+      "event": "LabResultReady",
+      "to": "event.vetId",
+      "text": "'Готов результат: ' + service.title + ', ' + pet.name",
+      "link": "'/visits/' + event.visitId"
+    },
+    {
+      "event": "LabResultReviewed",
+      "to": "event.ownerId",
+      "text": "'Готов анализ: ' + service.title + ', ' + pet.name",
+      "link": "'/visits/' + event.visitId"
+    },
+    {
+      "event": "LabOrderRejected",
+      "to": "event.vetId",
+      "text": "'Лаборатория отказала: ' + service.title + ', ' + pet.name + '. ' + event.rejectReason",
+      "link": "'/visits/' + event.visitId"
     },
     {
       "event": "VaccinationDueSoon",
@@ -8177,6 +9324,14 @@
     "Clinic": {
       "!(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds)": "!onStaff",
       "input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds": "onStaff"
+    },
+    "LabOrder": {
+      "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "canSee",
+      "visit.status == 'InProgress'": "visitOpen",
+      "actor.id == self.vetId || actor.id in clinic.managerIds": "orderVet",
+      "actor.id in clinic.vetIds": "clinicVet",
+      "self.visitId == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "self.visitId == input.visitId && canSee",
+      "self.id == input.labOrderId && has(self.result) && self.result.fileId == input.fileId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && (actor.role != 'Owner' || self.status == 'Reviewed')": "self.id == input.labOrderId && has(self.result) && self.result.fileId == input.fileId && canSee && (actor.role != 'Owner' || self.status == 'Reviewed')"
     }
   },
   "docs": {
@@ -8185,6 +9340,7 @@
     "Species": "Вид животного. Коды задаёт модель; интервал прививок по виду ведёт администратор сети.",
     "PriceItem": "Позиция прейскуранта — услуга клиники: осмотр, прививка, анализ. Цена — в копейках.",
     "PriceItem.needsConsent": "Операция: без подписанного согласия владельца её в приёме не отметить. Не указано — согласие не нужно.",
+    "PriceItem.labTest": "Анализ, который делает внешняя лаборатория: в приёме его отмечают направлением. Не указано — обычная услуга.",
     "Diagnosis": "Диагноз — значения добавляет администратор сети. Код — латиницей: otitis, dermatitis.",
     "Vaccine": "Вакцина — значения добавляет администратор сети. Код — латиницей: rabies, dhpp.",
     "Staff": "Сотрудник сети. В системе — табельный номер; он же участник, который выполняет команды персонала (actor.id).",
@@ -8219,6 +9375,10 @@
     "AppointmentStatus": "Запись: заявка владельца → подтверждена регистратурой → питомец пришёл → приём завершён; или отменена, или не пришёл.",
     "Clinic": "Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center.",
     "ClinicStatus": "Филиал работает или временно закрыт (ремонт, санитарный день): в закрытый не записывают.",
+    "LabOrder": "Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.",
+    "LabOrder.vetId": "Врач, который ведёт приём: ему сообщают об отказе, неизвестном исходе и результате.",
+    "LabOrder.submittedAt": "Когда заявку решили отправить: направление врача или «отправить снова».",
+    "LabOrderStatus": "Заявку сервис отправляет сам. Оборвалась связь — неизвестно, дошла ли заявка: второй раз её отправляет только человек.",
     "DictSpecies.vaccinationIntervalDays": "Через сколько дней после прививки делается следующая. Значение модели — начальное, дальше его меняет администратор сети.",
     "DictSpecies": "Свойства вида животного.",
     "Staff.Hire": "Принять на работу: табельный номер — из кадровой системы.",
@@ -8246,6 +9406,8 @@
     "Appointment.CancelForDeceased": "Питомец умер — его будущие записи отменяются (вызывает «Отметить смерть»).",
     "Visit.RecordExam": "Записать осмотр и диагноз; повторная запись заменяет прежнюю.",
     "Visit.AddService": "Отметить оказанную услугу прейскуранта — она попадёт в счёт.",
+    "Visit.OrderLabTest": "Направить на анализ во внешнюю лабораторию: анализ — среди услуг приёма, заявку отправляет сервис.",
+    "Visit.DropLabTest": "Направление отменено или лаборатория отказала — анализа в услугах больше нет.",
     "Visit.Vaccinate": "Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.",
     "Visit.AttachFile": "Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.",
     "Visit.AttachFile.size": "В байтах.",
@@ -8253,6 +9415,14 @@
     "Visit.AttachConsent": "Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний.",
     "Visit.AttachConsent.size": "В байтах.",
     "Visit.Complete": "Завершить приём после осмотра: запись на приём завершается, по оказанным услугам выставляется счёт.",
+    "LabOrder.AcceptLabOrder": "Лаборатория приняла заявку. Результат мог прийти раньше этого ответа — тогда записывается только номер.",
+    "LabOrder.RejectLabOrder": "Лаборатория отказала: анализ убирается из услуг, пока приём идёт; выставленный счёт не меняется.",
+    "LabOrder.MarkLabOrderUnclear": "Связь оборвалась после отправки: сама заявка не повторяется, решает человек.",
+    "LabOrder.CancelLabOrder": "Отменить, пока лаборатория не приняла заявку: анализ убирается из услуг. Лаборатории об отмене сервис не сообщает.",
+    "LabOrder.ReceiveLabResult": "Лаборатория сообщила, что результат готов: сервис забирает файл. То же сообщение ещё раз ничего не меняет.",
+    "LabOrder.SaveLabResult": "Файл результата получен и сохранён.",
+    "LabOrder.SaveLabResult.size": "В байтах.",
+    "LabOrder.ReviewLabResult": "Врач посмотрел результат: теперь его видит владелец.",
     "Vaccination.RemindSoon": "Напоминание за 7 дней до срока следующей прививки — один раз. Запускает таймер.",
     "Vaccination.RemindDue": "Напоминание в день срока — один раз. Запускает таймер.",
     "Vaccination.MarkOverdue": "На следующий день после срока прививка просрочена. Запускает таймер.",
@@ -8276,6 +9446,9 @@
     "Appointment.ExpiredRequests": "Заявки, время которых наступило, а их не подтвердили.",
     "Visit.VisitsOfPet": "История приёмов питомца — от последнего: владельцу — вся, персоналу — приёмы своего филиала.",
     "Visit.VisitWithFile": "Приём с этим файлом, если участнику можно его открыть: персоналу филиала и владельцу питомца; согласие — кроме медсестры.",
+    "LabOrder.LabOrderWithResult": "Направление, если участнику можно открыть его результат: персоналу филиала — сразу, владельцу — когда врач посмотрел.",
+    "LabOrder.LabOrdersToSend": "Что отправить в лабораторию.",
+    "LabOrder.LabResultsToFetch": "Чьи результаты надо забрать.",
     "Vaccination.VaccinationsOfPet": "Прививки питомца — ближайший срок первым.",
     "Vaccination.DueSoonVaccinations": "Кому напомнить за неделю.",
     "Vaccination.DueVaccinations": "Кому напомнить в день срока.",
@@ -8306,6 +9479,7 @@
     "DictSpecies.UpdateDictSpecies": "Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.",
     "DictSpecies.SetDictSpeciesActive": "Включить или отключить значение справочника (active: да — действует).",
     "DictSpecies.DictSpeciesList": "Все значения справочника — по порядку, затем по коду.",
+    "LabResultArrived": "Лаборатория сообщает, что анализ готов; файл сервис забирает у неё сам.",
     "StaffIsDismissed": "Уволенного не меняют: если человек вернулся — его принимают заново.",
     "NameEmpty": "Имя не указано.",
     "PhoneTaken": "Владелец с таким телефоном уже зарегистрирован.",
@@ -8337,7 +9511,16 @@
     "FileTooLarge": "Файл — до 20 МБ.",
     "TooManyFiles": "К приёму — не больше 10 файлов.",
     "ConsentMissing": "Операцию отмечают только с подписанным согласием владельца.",
+    "NotLabTest": "Эту услугу делает не лаборатория.",
+    "LabTestNeedsOrder": "Анализ отмечают направлением в лабораторию, а убирают отменой направления.",
     "OperationStarted": "Операция отмечена — согласие, по которому её начали, уже не заменить.",
+    "NotOrderVet": "Снова отправляет и отменяет врач приёма или управляющий филиала.",
+    "OrderNotUnclear": "Снова отправляют, только когда неизвестно, дошла ли заявка.",
+    "OrderNotWaiting": "Лаборатория уже ответила на заявку.",
+    "OrderAccepted": "Лаборатория приняла заявку — отменить направление нельзя.",
+    "OrderRejected": "Лаборатория отказала по этому направлению.",
+    "ResultAlreadyReceived": "Другой результат по тому же направлению: первый он не заменяет.",
+    "ResultNotExpected": "Файл результата не ждут: он уже получен или лаборатория его не присылала.",
     "AmountInvalid": "Сумма оплаты — больше нуля.",
     "Overpayment": "Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.",
     "UseInsurancePayment": "Страховкой платят отдельной командой — с номером полиса.",
@@ -8367,6 +9550,7 @@
     "PriceItem": "Услуга",
     "PriceItem.price": "цена, коп.",
     "PriceItem.needsConsent": "нужно согласие",
+    "PriceItem.labTest": "делает лаборатория",
     "PriceItem.id": "код",
     "PriceItem.status": "действует",
     "PriceItem.title": "название",
@@ -8581,6 +9765,36 @@
     "ClinicStatus.Open": "работает",
     "ClinicStatus.Suspended": "временно закрыт",
     "Clinic.onStaff": "сотрудник в персонале филиала",
+    "LabOrder": "Направление на анализ",
+    "LabOrder.id": "направление",
+    "LabOrder.status": "статус",
+    "LabOrder.visitId": "приём",
+    "LabOrder.clinicId": "филиал",
+    "LabOrder.petId": "питомец",
+    "LabOrder.ownerId": "владелец",
+    "LabOrder.vetId": "врач приёма",
+    "LabOrder.serviceCode": "анализ",
+    "LabOrder.submittedAt": "отправить с",
+    "LabOrder.unclearReason": "почему исход неизвестен",
+    "LabOrder.labNumber": "номер в лаборатории",
+    "LabOrder.rejectReason": "причина отказа",
+    "LabOrder.resultId": "номер результата",
+    "LabOrder.result": "результат",
+    "LabOrder.reviewedBy": "просмотрел",
+    "LabOrder.reviewedAt": "просмотрен",
+    "LabOrderStatus": "Статус направления",
+    "LabOrderStatus.Waiting": "ждёт отправки",
+    "LabOrderStatus.Unclear": "неизвестно, дошла ли заявка",
+    "LabOrderStatus.Accepted": "принято лабораторией",
+    "LabOrderStatus.Receiving": "получаем результат",
+    "LabOrderStatus.Ready": "результат готов",
+    "LabOrderStatus.Reviewed": "просмотрен врачом",
+    "LabOrderStatus.Rejected": "лаборатория отказала",
+    "LabOrderStatus.Cancelled": "отменено",
+    "LabOrder.clinicVet": "врач филиала",
+    "LabOrder.orderVet": "врач приёма или управляющий филиала",
+    "LabOrder.canSee": "свой питомец или персонал филиала",
+    "LabOrder.visitOpen": "приём ещё идёт",
     "DictSpecies.vaccinationIntervalDays": "интервал прививок, дней",
     "DictSpecies": "Вид животного",
     "DictSpecies.id": "код",
@@ -8638,6 +9852,9 @@
     "Visit.AddService.serviceCode": "услуга",
     "Visit.RemoveService": "Убрать услугу",
     "Visit.RemoveService.serviceCode": "услуга",
+    "Visit.OrderLabTest": "Направить на анализ",
+    "Visit.OrderLabTest.serviceCode": "анализ",
+    "Visit.DropLabTest": "Убрать анализ",
     "Visit.Vaccinate": "Сделать прививку",
     "Visit.Vaccinate.vaccineCode": "вакцина",
     "Visit.AttachFile": "Приложить файл",
@@ -8653,6 +9870,18 @@
     "Visit.AttachConsent.contentType": "вид",
     "Visit.AttachConsent.size": "размер",
     "Visit.Complete": "Завершить приём",
+    "LabOrder.AcceptLabOrder": "Заявка принята",
+    "LabOrder.RejectLabOrder": "Лаборатория отказала",
+    "LabOrder.MarkLabOrderUnclear": "Исход неизвестен",
+    "LabOrder.ResendLabOrder": "Отправить снова",
+    "LabOrder.CancelLabOrder": "Отменить направление",
+    "LabOrder.ReceiveLabResult": "Пришёл результат",
+    "LabOrder.SaveLabResult": "Сохранить результат",
+    "LabOrder.SaveLabResult.fileId": "файл",
+    "LabOrder.SaveLabResult.fileName": "имя файла",
+    "LabOrder.SaveLabResult.contentType": "вид",
+    "LabOrder.SaveLabResult.size": "размер",
+    "LabOrder.ReviewLabResult": "Отметить просмотр",
     "Vaccination.RemindSoon": "Напомнить за неделю",
     "Vaccination.RemindDue": "Напомнить в срок",
     "Vaccination.MarkOverdue": "Отметить просрочку",
@@ -8691,6 +9920,11 @@
     "Visit.VisitsOfPet": "Приёмы питомца",
     "Visit.VisitWithFile": "Приём с файлом",
     "Visit.VisitWithFile.fileId": "файл",
+    "LabOrder.LabOrdersOfVisit": "Анализы приёма",
+    "LabOrder.LabOrderWithResult": "Направление с результатом",
+    "LabOrder.LabOrderWithResult.fileId": "файл",
+    "LabOrder.LabOrdersToSend": "Ждут отправки",
+    "LabOrder.LabResultsToFetch": "Ждут файла результата",
     "Vaccination.VaccinationsOfPet": "Прививки питомца",
     "Vaccination.DueSoonVaccinations": "Скоро срок прививки",
     "Vaccination.DueVaccinations": "Срок прививки",
@@ -8730,6 +9964,11 @@
     "AppointmentRequested": "Заявка на приём",
     "VisitStarted": "Приём начат",
     "VisitCompleted": "Приём завершён",
+    "LabOrderUnclear": "Неизвестно, дошла ли заявка",
+    "LabResultReady": "Результат анализа готов",
+    "LabResultReviewed": "Врач посмотрел результат",
+    "LabTestOrdered": "Направили на анализ",
+    "LabOrderRejected": "Лаборатория отказала",
     "VaccinationDueSoon": "Скоро срок прививки",
     "VaccinationDue": "Срок прививки",
     "VaccinationOverdue": "Прививка просрочена",

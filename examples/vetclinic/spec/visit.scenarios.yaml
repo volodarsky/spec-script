@@ -279,6 +279,7 @@ scenarios:
     title: Ошибочно отмеченную услугу убирают
     given:
       Clinic: { status: Open }
+      PriceItem: [{ id: exam, status: Active }, { id: ear_cleaning, status: Active }]
       Visit: { status: InProgress, serviceCodes: [exam, ear_cleaning] }
     when:
       RemoveService: { serviceCode: ear_cleaning }

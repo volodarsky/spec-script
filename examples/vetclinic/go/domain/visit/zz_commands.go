@@ -287,6 +287,10 @@ func (s *VisitService) addService(ctx context.Context, st Store, actor Actor, x 
 	if slices.Contains(x.ServiceCodes, in.ServiceCode) {
 		return nil, ErrServiceAlreadyAdded
 	}
+	// Visit.AddService.@guard.LabTestNeedsOrder: !has(service.labTest) || !service.labTest
+	if !(!(service().LabTest != nil) || !(*service().LabTest)) {
+		return nil, ErrLabTestNeedsOrder
+	}
 	// Visit.AddService.@guard.ConsentMissing: !has(service.needsConsent) || !service.needsConsent || has(self.consent)
 	if !((!(service().NeedsConsent != nil) || !(*service().NeedsConsent)) || (x.Consent != nil)) {
 		return nil, ErrConsentMissing
@@ -367,6 +371,9 @@ func (s *VisitService) removeService(ctx context.Context, st Store, actor Actor,
 	}
 
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
+	services := specrt.Lazy(func() ([]PriceItem, error) {                                        // @refs services
+		return specrt.PeekAll(ctx, st.PriceItems(), x.ServiceCodes, func(r *PriceItem) string { return r.ID })
+	})
 	// Visit.RemoveService.@guard.NotClinicStaff: clinicMedic
 	if !(slices.Contains(clinic().VetIds, actor.ID) || slices.Contains(clinic().NurseIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
@@ -375,6 +382,200 @@ func (s *VisitService) removeService(ctx context.Context, st Store, actor Actor,
 	if !(slices.Contains(x.ServiceCodes, in.ServiceCode)) {
 		return nil, ErrServiceNotAdded
 	}
+	// Visit.RemoveService.@guard.LabTestNeedsOrder: !services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest)
+	if specrt.Exists(services(), func(s PriceItem) bool { return ((s.ID == in.ServiceCode) && (s.LabTest != nil)) && (*s.LabTest) }) {
+		return nil, ErrLabTestNeedsOrder
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setServiceCodes []string = specrt.Filter(x.ServiceCodes, func(c string) bool { return c != in.ServiceCode }) // serviceCodes = self.serviceCodes.filter(c, c != input.serviceCode)
+	x.ServiceCodes = setServiceCodes
+
+	if err := CheckVisit(x); err != nil {
+		return nil, err
+	}
+	if err := st.Visits().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// OrderLabTest: InProgress → InProgress.
+func (s *VisitService) OrderLabTest(ctx context.Context, actor Actor, id string, in OrderLabTestInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "OrderLabTest", "Visit", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Visits().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.orderLabTest(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "OrderLabTest", "Visit", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "OrderLabTest", "Visit", id, err)
+	}
+	return res, err
+}
+
+func (s *VisitService) orderLabTest(ctx context.Context, st Store, actor Actor, x *Visit, in OrderLabTestInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
+	now := s.NowMoment() // время команды
+	if !specrt.OneOf(actor.Role, RoleVet) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	if in.ServiceCode == "" {
+		return nil, specrt.ErrInvalidInput.With("serviceCode: поле обязательно")
+	}
+	switch x.Status {
+	case VisitStatusInProgress:
+	case VisitStatusCompleted:
+		return nil, ErrVisitClosed
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) })            // @ref clinic
+	service := specrt.Lazy(func() (*PriceItem, error) { return st.PriceItems().Peek(ctx, in.ServiceCode) }) // @ref service
+	// Visit.OrderLabTest.@guard.NotClinicVet: clinicVet
+	if !(slices.Contains(clinic().VetIds, actor.ID)) {
+		return nil, ErrNotClinicVet
+	}
+	// Visit.OrderLabTest.@guard.ServiceInactive: service.status == 'Active'
+	if !(service().Status == PriceItemStatusActive) {
+		return nil, ErrServiceInactive
+	}
+	// Visit.OrderLabTest.@guard.NotLabTest: has(service.labTest) && service.labTest
+	if !((service().LabTest != nil) && (*service().LabTest)) {
+		return nil, ErrNotLabTest
+	}
+	// Visit.OrderLabTest.@guard.ServiceAlreadyAdded: !(input.serviceCode in self.serviceCodes)
+	if slices.Contains(x.ServiceCodes, in.ServiceCode) {
+		return nil, ErrServiceAlreadyAdded
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	switch {
+	default:
+		var setServiceCodes []string = specrt.Concat(x.ServiceCodes, []string{in.ServiceCode}) // serviceCodes = self.serviceCodes + [input.serviceCode]
+		n := &LabOrder{Status: LabOrderStatusWaiting}
+		n.ID = specrt.NewID(ctx, st, s.IDs, "LabOrder", x.ID, 1)
+		n.VisitID = x.ID               // self.id
+		n.ClinicID = x.ClinicID        // self.clinicId
+		n.PetID = x.PetID              // self.petId
+		n.OwnerID = x.OwnerID          // self.ownerId
+		n.VetID = x.VetID              // self.vetId
+		n.ServiceCode = in.ServiceCode // input.serviceCode
+		n.SubmittedAt = now            // now
+		if err := CheckLabOrder(n); err != nil {
+			return nil, err
+		}
+		created = append(created, func() error { return st.LabOrders().Create(ctx, n) })
+		out.Created = append(out.Created, specrt.Ref{Aggregate: "LabOrder", ID: n.ID})
+		x.ServiceCodes = setServiceCodes
+		x.Status = VisitStatusInProgress
+		out.Events = append(out.Events, specrt.Event{Name: "LabTestOrdered", Aggregate: "LabOrder", ID: n.ID, Data: LabTestOrdered{LabOrderID: n.ID, VisitID: n.VisitID, VetID: n.VetID, ServiceCode: n.ServiceCode}})
+	}
+
+	if err := CheckVisit(x); err != nil {
+		return nil, err
+	}
+	if err := st.Visits().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// DropLabTest: InProgress → статус не меняется. Внутренняя команда.
+func (s *VisitService) DropLabTest(ctx context.Context, actor Actor, id string, in DropLabTestInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "DropLabTest", "Visit", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Visits().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.DropLabTestTx(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "DropLabTest", "Visit", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "DropLabTest", "Visit", id, err)
+	}
+	return res, err
+}
+
+func (s *VisitService) DropLabTestTx(ctx context.Context, st Store, actor Actor, x *Visit, in DropLabTestInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleSystem) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	switch x.Status {
+	case VisitStatusInProgress:
+	case VisitStatusCompleted:
+		return nil, ErrVisitClosed
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
 	out := &specrt.Outcome{}
 	var created []func() error
 

@@ -18,6 +18,7 @@ export const CODES = {
 
   'profile.invalid': error('profile', '`profile.yaml` не прочитан или не прошёл проверку'),
   'contexts.invalid': error('profile', 'неверный раздел `contexts` в `profile.yaml`'),
+  'handlers.unreached': warning('profile', 'обработчик события записан в `handlers`, а подписки на событие (или вызова представления `view`) в коде нет'),
   'handlers.invalid': error('profile', 'неверный или устаревший раздел `handlers` в `profile.yaml`: нет события, команды, поля или файла'),
 
   'model.compile': error('model', 'сбой сборки модели вне проверок TypeSpec и SpecScript'),

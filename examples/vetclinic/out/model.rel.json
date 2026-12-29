@@ -204,6 +204,15 @@
           "nullable": true,
           "kind": "boolean",
           "comment": "нужно согласие. Операция: без подписанного согласия владельца её в приёме не отметить. Не указано — согласие не нужно."
+        },
+        {
+          "name": "lab_test",
+          "path": [
+            "labTest"
+          ],
+          "nullable": true,
+          "kind": "boolean",
+          "comment": "делает лаборатория. Анализ, который делает внешняя лаборатория: в приёме его отмечают направлением. Не указано — обычная услуга."
         }
       ],
       "indexes": [],
@@ -1809,6 +1818,259 @@
         }
       ],
       "comment": "Филиал: роли членов"
+    },
+    {
+      "name": "lab_order",
+      "comment": "Направление на анализ. Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.",
+      "aggregate": "LabOrder",
+      "role": "root",
+      "id": {
+        "sql": "bigint",
+        "column": "id",
+        "issued": "db"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "idOf": "LabOrder",
+          "comment": "направление"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Waiting",
+            "Unclear",
+            "Accepted",
+            "Receiving",
+            "Ready",
+            "Reviewed",
+            "Rejected",
+            "Cancelled"
+          ],
+          "enum": "LabOrderStatus",
+          "comment": "статус"
+        },
+        {
+          "name": "visit_id",
+          "path": [
+            "visitId"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "references": "visit",
+          "idOf": "Visit",
+          "comment": "приём"
+        },
+        {
+          "name": "clinic_id",
+          "path": [
+            "clinicId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "clinic",
+          "referencesColumn": "code",
+          "comment": "филиал"
+        },
+        {
+          "name": "pet_id",
+          "path": [
+            "petId"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "references": "pet",
+          "idOf": "Pet",
+          "comment": "питомец"
+        },
+        {
+          "name": "owner_id",
+          "path": [
+            "ownerId"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "references": "owner",
+          "idOf": "Owner",
+          "comment": "владелец"
+        },
+        {
+          "name": "vet_id",
+          "path": [
+            "vetId"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "references": "staff",
+          "idOf": "Staff",
+          "comment": "врач приёма. Врач, который ведёт приём: ему сообщают об отказе, неизвестном исходе и результате."
+        },
+        {
+          "name": "service_code",
+          "path": [
+            "serviceCode"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "dict_service",
+          "referencesColumn": "code",
+          "comment": "анализ"
+        },
+        {
+          "name": "submitted_at",
+          "path": [
+            "submittedAt"
+          ],
+          "nullable": false,
+          "kind": "timestamptz",
+          "comment": "отправить с. Когда заявку решили отправить: направление врача или «отправить снова»."
+        },
+        {
+          "name": "unclear_reason",
+          "path": [
+            "unclearReason"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "почему исход неизвестен"
+        },
+        {
+          "name": "lab_number",
+          "path": [
+            "labNumber"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "номер в лаборатории"
+        },
+        {
+          "name": "reject_reason",
+          "path": [
+            "rejectReason"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "причина отказа"
+        },
+        {
+          "name": "result_id",
+          "path": [
+            "resultId"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "номер результата"
+        },
+        {
+          "name": "result_file_id",
+          "path": [
+            "result",
+            "fileId"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "файл",
+          "struct": "result"
+        },
+        {
+          "name": "result_file_name",
+          "path": [
+            "result",
+            "fileName"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "имя файла",
+          "struct": "result"
+        },
+        {
+          "name": "result_content_type",
+          "path": [
+            "result",
+            "contentType"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "вид",
+          "struct": "result"
+        },
+        {
+          "name": "result_size",
+          "path": [
+            "result",
+            "size"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "comment": "размер. В байтах.",
+          "struct": "result"
+        },
+        {
+          "name": "result_added_at",
+          "path": [
+            "result",
+            "addedAt"
+          ],
+          "nullable": true,
+          "kind": "timestamptz",
+          "comment": "приложен",
+          "struct": "result"
+        },
+        {
+          "name": "reviewed_by",
+          "path": [
+            "reviewedBy"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "references": "staff",
+          "idOf": "Staff",
+          "comment": "просмотрел"
+        },
+        {
+          "name": "reviewed_at",
+          "path": [
+            "reviewedAt"
+          ],
+          "nullable": true,
+          "kind": "timestamptz",
+          "comment": "просмотрен"
+        }
+      ],
+      "indexes": [
+        [
+          "visit_id"
+        ],
+        [
+          "clinic_id"
+        ],
+        [
+          "pet_id"
+        ],
+        [
+          "owner_id"
+        ],
+        [
+          "vet_id"
+        ],
+        [
+          "service_code"
+        ],
+        [
+          "reviewed_by"
+        ]
+      ],
+      "noDelete": true
     },
     {
       "name": "dict_species",

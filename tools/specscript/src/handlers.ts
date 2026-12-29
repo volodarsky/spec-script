@@ -8,8 +8,8 @@ import { transitionSources, type IR } from './lib.ts';
 
 /** Обращение к чужому сервису: получатель, команды для ответа, команда «исход неизвестен», решение человека отправить снова, свои повторы — словами. */
 export type External = { to: string; answer: string[]; unclear: string; again: string; repeats?: string };
-export type Handler = { on: string; file: string; changes?: string[]; calls?: string[]; note?: string; external?: External };
-const KEYS = ['on', 'file', 'changes', 'calls', 'note', 'external'], EXTERNAL = ['to', 'answer', 'unclear', 'again', 'repeats'];
+export type Handler = { on: string; file: string; changes?: string[]; calls?: string[]; note?: string; view?: string; by?: string; external?: External };
+const KEYS = ['on', 'file', 'changes', 'calls', 'note', 'view', 'by', 'external'], EXTERNAL = ['to', 'answer', 'unclear', 'again', 'repeats'];
 /** Команды, которые выполняет код обработчика: calls и итоги внешнего обращения. again выполняет человек — его здесь нет. */
 export const handlerCalls = (h: Handler): string[] => [...new Set([...(h.calls ?? []), ...(h.external ? [...h.external.answer, h.external.unclear] : [])])];
 
@@ -31,11 +31,11 @@ const FIELD = /^[A-Z]\w*\.\w+$/;
 
 export function checkHandlers(ir: IR, list: unknown, root = '.'): Handler[] {
   if (list === undefined) return [];
-  if (!Array.isArray(list)) throw new Error('handlers: нужен список записей { on, file, changes, calls, note, external }');
+  if (!Array.isArray(list)) throw new Error('handlers: нужен список записей { on, file, changes, calls, note, view, by, external }');
   const seen = new Set<string>(), problems: string[] = [];
   const bad = (i: number, text: string) => { problems.push(`handlers[${i}]: ${text}`); };
   list.forEach((h: any, i) => {
-    if (h === null || typeof h !== 'object' || Array.isArray(h)) return bad(i, 'нужна запись { on, file, changes, calls, note, external }');
+    if (h === null || typeof h !== 'object' || Array.isArray(h)) return bad(i, 'нужна запись { on, file, changes, calls, note, view, by, external }');
     for (const k of Object.keys(h)) if (!KEYS.includes(k)) bad(i, `нет такой настройки «${k}» (есть: ${KEYS.join(', ')})`);
     const isCommand = (v: string) => { const [t, c, more] = v.split('.'); return more === undefined && Object.hasOwn(ir.aggregates, t) && Object.hasOwn(ir.aggregates[t].commands, c ?? ''); };
     const text = (v: unknown): v is string => typeof v === 'string' && !!v.trim();
@@ -54,6 +54,13 @@ export function checkHandlers(ir: IR, list: unknown, root = '.'): Handler[] {
         const [type, field] = c.split('.');
         if (!Object.hasOwn(ir.aggregates, type) || !Object.hasOwn(ir.aggregates[type].fields, field)) bad(i, `changes: нет поля ${c}`);
       }
+    }
+    // код без подписки: записи он выбирает представлением или событие приходит к нему иначе
+    if (h.view !== undefined || h.by !== undefined) {
+      if (h.view !== undefined && h.by !== undefined) bad(i, 'view и by вместе не задаются: код узнаёт о событии одним способом');
+      if (text(h.on) && h.on.includes('.')) bad(i, 'view и by — у обработчика события');
+      if (h.by !== undefined && !text(h.by)) bad(i, 'by — текст: как событие приходит к коду');
+      if (h.view !== undefined && !(text(h.view) && Object.values<any>(ir.aggregates).some(x => Object.hasOwn(x.views ?? {}, h.view)))) bad(i, `view — представление, которым код выбирает записи${text(h.view) ? `: нет представления ${h.view}` : ''}`);
     }
     // команды, которые код выполняет в ответ: по ним routes строит процесс, а impact находит обработчик
     if (h.calls !== undefined) {

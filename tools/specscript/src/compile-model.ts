@@ -3,9 +3,10 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { compile, formatDiagnostic, getSourceLocation, NodeHost, NoTarget, type Diagnostic, type DiagnosticTarget } from '@typespec/compiler';
 import { buildIR } from './ir.ts';
 import { builtinErrorLabels } from './builtin-errors.ts';
+import { unreached } from './event-process.ts';
 import { checkHandlers } from './handlers.ts';
 import { consumers, eventMessages } from './events-contract.ts';
-import { buildRel, loadProfile, projectOf, retiredKeys, type Profile } from './rel.ts';
+import { buildRel, goPath, loadProfile, projectOf, retiredKeys, type Profile } from './rel.ts';
 import { fileProblems } from './files.ts';
 import { httpEnabled, httpRoutes, queryProblem, requestProblem } from './http.ts';
 import { checkContexts } from './contexts.ts';
@@ -106,7 +107,10 @@ export async function compileModel(report: Report, main?: string, out?: string, 
       ? checkContexts(ir, targets, profile.contexts, report, position) : undefined;
     try { if (profile.events?.broker === 'kafka') eventMessages(ir as IR, profile); consumers(ir as IR, profile); }
     catch (e) { report.error(e, 'profile', 'profile.invalid', 'profile.yaml'); return; }
-    try { checkHandlers(ir as IR, profile.handlers); }
+    try {
+      for (const u of unreached(ir as IR, checkHandlers(ir as IR, profile.handlers), '.', goPath('', profile)))
+        report.add({ code: 'handlers.unreached', source: 'profile', severity: 'warning', message: u.message, location: { file: 'profile.yaml' } }, `⚠ ${u.message}`);
+    }
     catch (e) { report.error(e, 'profile', 'handlers.invalid', 'profile.yaml'); return; }
     // Для обзора сохраняем и разрешённые, и запрещённые рёбра. При ошибке
     // никакой потребитель модели не должен получить новый снимок IR.

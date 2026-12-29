@@ -83,6 +83,8 @@ func View(x any) any {
 		return appointmentView(v)
 	case *domain.Clinic:
 		return clinicView(v)
+	case *domain.LabOrder:
+		return labOrderView(v)
 	case *domain.DictSpecies:
 		return dictSpeciesView(v)
 	case domain.InvoiceLine:

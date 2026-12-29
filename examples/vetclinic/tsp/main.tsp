@@ -6,6 +6,7 @@ import "./owner.tsp";
 import "./pet.tsp";
 import "./appointment.tsp";
 import "./visit.tsp";
+import "./lab.tsp";
 import "./vaccination.tsp";
 import "./invoice.tsp";
 

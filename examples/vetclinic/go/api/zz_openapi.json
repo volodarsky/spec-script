@@ -1357,6 +1357,120 @@
         ]
       }
     },
+    "/lab-orders/{id}": {
+      "get": {
+        "operationId": "getLabOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "description": "Кто видит: Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds.",
+        "x-read": {
+          "roles": [
+            "Owner",
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager",
+            "Admin"
+          ],
+          "guards": [
+            "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds"
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "LabOrder",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrderView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "роль не читает этот агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден или не виден участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "owners": []
+          },
+          {
+            "ownersSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/dict-specieses/{id}": {
       "get": {
         "operationId": "getDictSpecies",
@@ -3766,6 +3880,222 @@
           },
           {
             "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/lab-orders/views/lab-orders-of-visit": {
+      "get": {
+        "operationId": "labOrdersOfVisit",
+        "summary": "LabOrdersOfVisit: self.visitId == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)",
+        "description": "Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: submittedAt, id.",
+        "parameters": [
+          {
+            "name": "visitId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "LabOrder по порядку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrderList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "параметр не соответствует типу или неизвестен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "представление не разрешено участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден связанный агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "owners": []
+          },
+          {
+            "ownersSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/lab-orders/views/lab-order-with-result": {
+      "get": {
+        "operationId": "labOrderWithResult",
+        "summary": "LabOrderWithResult: self.id == input.labOrderId && has(self.result) && self.result.fileId == input.fileId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && (actor.role != 'Owner' || self.status == 'Reviewed')",
+        "description": "Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: id.",
+        "parameters": [
+          {
+            "name": "labOrderId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "LabOrder по порядку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrderList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "параметр не соответствует типу или неизвестен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "представление не разрешено участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден связанный агрегат",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "owners": []
+          },
+          {
+            "ownersSession": []
           },
           {
             "dev": []
@@ -8243,6 +8573,7 @@
                         "error": {
                           "enum": [
                             "ConsentMissing",
+                            "LabTestNeedsOrder",
                             "NotClinicStaff",
                             "ServiceAlreadyAdded",
                             "ServiceInactive",
@@ -8414,8 +8745,204 @@
                       "properties": {
                         "error": {
                           "enum": [
+                            "LabTestNeedsOrder",
                             "NotClinicStaff",
                             "ServiceNotAdded",
+                            "VisitClosed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/visits/{id}/order-lab-test": {
+      "post": {
+        "operationId": "orderLabTest",
+        "summary": "OrderLabTest: InProgress → InProgress",
+        "description": "Кто может: Vet.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderLabTestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Visit после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitView"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "создан LabOrder",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "NotClinicVet",
+                            "NotLabTest",
+                            "ServiceAlreadyAdded",
+                            "ServiceInactive",
                             "VisitClosed"
                           ]
                         }
@@ -12390,6 +12917,519 @@
         ]
       }
     },
+    "/lab-orders/{id}/resend": {
+      "post": {
+        "operationId": "resendLabOrder",
+        "summary": "ResendLabOrder: Unclear → Waiting",
+        "description": "Кто может: Vet, Manager.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendLabOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "LabOrder после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "NotOrderVet",
+                            "OrderNotUnclear"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/lab-orders/{id}/cancel": {
+      "post": {
+        "operationId": "cancelLabOrder",
+        "summary": "CancelLabOrder: Waiting, Unclear → Cancelled",
+        "description": "Кто может: Vet, Manager.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelLabOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "LabOrder после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "NotOrderVet",
+                            "OrderAccepted",
+                            "OrderCancelled",
+                            "OrderRejected",
+                            "VisitClosed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
+    "/lab-orders/{id}/review-lab-result": {
+      "post": {
+        "operationId": "reviewLabResult",
+        "summary": "ReviewLabResult: Ready → Reviewed",
+        "description": "Кто может: Vet.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "ETag из GET: выполнить, только если агрегат не менялся",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewLabResultRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "LabOrder после команды",
+            "headers": {
+              "ETag": {
+                "description": "версия агрегата",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabOrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "запрос не соответствует DTO или значение вне типа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "команда не разрешена участнику",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "изменён одновременно другим запросом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match не совпал с версией",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "отказ по правилу модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "AlreadyReviewed",
+                            "NotClinicVet",
+                            "OrderCancelled",
+                            "OrderRejected",
+                            "ResultNotReady"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/dict-specieses/{id}/update": {
       "post": {
         "operationId": "updateDictSpecies",
@@ -13317,6 +14357,137 @@
         ]
       }
     },
+    "/lab-orders/{id}/files/{file}": {
+      "get": {
+        "operationId": "openLabOrderFile",
+        "summary": "Файл записи LabOrder",
+        "description": "Кто может: Owner, Receptionist, Vet, Nurse, Manager — кому запись показывает представление LabOrderWithResult. Отдаётся как вложение.",
+        "x-file": {
+          "roles": [
+            "Owner",
+            "Receptionist",
+            "Vet",
+            "Nurse",
+            "Manager"
+          ]
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "description": "номер файла (fileId)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Actor-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Admin",
+                "Owner",
+                "Receptionist",
+                "Vet",
+                "Nurse",
+                "Manager"
+              ]
+            },
+            "description": "от какой роли действует участник с несколькими ролями",
+            "x-actor-role": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "содержимое файла",
+            "headers": {
+              "Content-Disposition": {
+                "description": "имя файла",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "нет участника",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "роль не та",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "нет записи, файла или права её видеть",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "хранилище файлов недоступно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "staff": []
+          },
+          {
+            "staffSession": []
+          },
+          {
+            "owners": []
+          },
+          {
+            "ownersSession": []
+          },
+          {
+            "dev": []
+          }
+        ]
+      }
+    },
     "/notifications": {
       "get": {
         "operationId": "listNotifications",
@@ -13704,6 +14875,7 @@
           "validTo",
           "price",
           "needsConsent",
+          "labTest",
           "allowed"
         ],
         "properties": {
@@ -13750,6 +14922,12 @@
             "x-unit": "kopeck"
           },
           "needsConsent": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "labTest": {
             "type": [
               "boolean",
               "null"
@@ -14269,6 +15447,7 @@
                 "Prescribe",
                 "AddService",
                 "RemoveService",
+                "OrderLabTest",
                 "Vaccinate",
                 "AttachFile",
                 "RemoveFile",
@@ -14672,6 +15851,137 @@
           }
         }
       },
+      "LabOrderView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "visitId",
+          "clinicId",
+          "petId",
+          "ownerId",
+          "vetId",
+          "serviceCode",
+          "submittedAt",
+          "unclearReason",
+          "labNumber",
+          "rejectReason",
+          "resultId",
+          "result",
+          "reviewedBy",
+          "reviewedAt",
+          "allowed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Waiting",
+              "Unclear",
+              "Accepted",
+              "Receiving",
+              "Ready",
+              "Reviewed",
+              "Rejected",
+              "Cancelled"
+            ]
+          },
+          "visitId": {
+            "type": "string",
+            "description": "ID: Visit"
+          },
+          "clinicId": {
+            "type": "string",
+            "description": "ID: Clinic"
+          },
+          "petId": {
+            "type": "string",
+            "description": "ID: Pet"
+          },
+          "ownerId": {
+            "type": "string",
+            "description": "ID: Owner"
+          },
+          "vetId": {
+            "type": "string",
+            "description": "ID: Staff"
+          },
+          "serviceCode": {
+            "type": "string",
+            "description": "ID: PriceItem"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unclearReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "labNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rejectReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resultId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/VisitFileView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ID: Staff"
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "allowed": {
+            "type": "array",
+            "readOnly": true,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "ResendLabOrder",
+                "CancelLabOrder",
+                "ReviewLabResult"
+              ]
+            },
+            "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
+          }
+        }
+      },
       "DictSpeciesView": {
         "type": "object",
         "additionalProperties": false,
@@ -14903,6 +16213,12 @@
               "boolean",
               "null"
             ]
+          },
+          "labTest": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       },
@@ -14948,6 +16264,12 @@
             "x-unit": "kopeck"
           },
           "needsConsent": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "labTest": {
             "type": [
               "boolean",
               "null"
@@ -15466,6 +16788,19 @@
           }
         }
       },
+      "OrderLabTestRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "serviceCode"
+        ],
+        "properties": {
+          "serviceCode": {
+            "type": "string",
+            "description": "ID: PriceItem"
+          }
+        }
+      },
       "VaccinateRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -15843,6 +17178,24 @@
         "required": [],
         "properties": {}
       },
+      "ResendLabOrderRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "CancelLabOrderRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "ReviewLabResultRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
       "UpdateDictSpeciesRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -16117,6 +17470,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ClinicView"
+            }
+          }
+        }
+      },
+      "LabOrderList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabOrderView"
             }
           }
         }

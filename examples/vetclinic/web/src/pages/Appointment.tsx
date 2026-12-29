@@ -6,6 +6,7 @@ import { hm, moment, when } from '../format'
 import { href } from '../router'
 import { Card, Field, Loading, Problem, Status } from '../ui'
 import { Consent } from './Consent'
+import { Lab } from './Lab'
 import { useClinicVets } from './vets'
 
 /**
@@ -34,6 +35,7 @@ export function Appointment({ id, clinicId }: { id: string; clinicId: string }) 
         {a.cancelReason && <Field model="Appointment" name="cancelReason">{a.cancelReason}</Field>}
       </dl>
       {a.checkedInAt && <Consent appointmentId={a.id} petId={a.petId} />}
+      {a.checkedInAt && <Lab appointmentId={a.id} petId={a.petId} />}
       <Actions a={a} clinicId={clinicId} />
     </Card>
   )

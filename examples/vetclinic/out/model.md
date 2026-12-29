@@ -15,6 +15,7 @@
 - **Visits**
   - [Приём](#visit)
   - [Прививка](#vaccination)
+  - [Направление на анализ](#laborder)
 - **Billing**
   - [Счёт](#invoice)
 - **Registry**
@@ -49,7 +50,8 @@ flowchart LR
   a9["Pet"]
   a10["Appointment"]
   a11["Clinic"]
-  a12["DictSpecies"]
+  a12["LabOrder"]
+  a13["DictSpecies"]
   a6 -->|"1"| a7
   a6 -->|"1"| a11
   a6 -->|"1"| a9
@@ -68,7 +70,7 @@ flowchart LR
   a8 -->|"1"| a7
   a8 -->|"1"| a3
   a9 -->|"1"| a5
-  a9 -->|"1"| a12
+  a9 -->|"1"| a13
   a9 -->|"0..1"| a0
   a10 -->|"1"| a11
   a10 -->|"1"| a9
@@ -76,6 +78,12 @@ flowchart LR
   a10 -->|"1"| a4
   a10 -->|"0..1"| a7
   a11 -->|"×4"| a4
+  a12 -->|"1"| a7
+  a12 -->|"1"| a11
+  a12 -->|"1"| a9
+  a12 -->|"1"| a5
+  a12 -->|"×2"| a4
+  a12 -->|"1"| a1
 ```
 
 <details class="concept-list"><summary>Поля связей, статусы и хранение</summary>
@@ -124,6 +132,13 @@ flowchart LR
   - [Приём](#visit) — приём · visitId (0..1)
 - <a id="links-clinic"></a>**[Филиал](#clinic)** · [Статусы](#clinic-states) · [`clinic`](schema.md#t-clinic) · [`clinic_staff`](schema.md#t-clinic_staff) (члены) · [`clinic_staff_role`](schema.md#t-clinic_staff_role) (роли членов)
   - [Сотрудник](#staff) — врачи · vetIds (0..\*), медсёстры · nurseIds (0..\*), администраторы регистратуры · receptionistIds (0..\*), управляющие · managerIds (0..\*)
+- <a id="links-laborder"></a>**[Направление на анализ](#laborder)** · [Статусы](#laborder-states) · [`lab_order`](schema.md#t-lab_order)
+  - [Приём](#visit) — приём · visitId (1)
+  - [Филиал](#clinic) — филиал · clinicId (1)
+  - [Питомец](#pet) — питомец · petId (1)
+  - [Владелец](#owner) — владелец · ownerId (1)
+  - [Сотрудник](#staff) — врач приёма · vetId (1), просмотрел · reviewedBy (0..1)
+  - [Услуга](#priceitem) — анализ · serviceCode (1)
 - <a id="links-dictspecies"></a>**[Вид животного](#dictspecies)** · [Статусы](#dictspecies-states) · [`dict_species`](schema.md#t-dict_species)
   - Нет исходящих ссылок
 
@@ -185,7 +200,7 @@ flowchart LR
    - [8.1. Статусы](#visit-states)
    - [8.2. Что можно в каждом статусе](#visit-matrix)
    - [8.3. Правила](#visit-rules)
-   - [8.4. Команды](#visit-commands): [Записать осмотр](#recordexam) · [Назначить лечение](#prescribe) · [Добавить услугу](#addservice) · [Убрать услугу](#removeservice) · [Сделать прививку](#vaccinate) · [Приложить файл](#attachfile) · [Убрать файл](#removefile) · [Приложить согласие](#attachconsent) · [Завершить приём](#complete)
+   - [8.4. Команды](#visit-commands): [Записать осмотр](#recordexam) · [Назначить лечение](#prescribe) · [Добавить услугу](#addservice) · [Убрать услугу](#removeservice) · [Направить на анализ](#orderlabtest) · [Убрать анализ](#droplabtest) · [Сделать прививку](#vaccinate) · [Приложить файл](#attachfile) · [Убрать файл](#removefile) · [Приложить согласие](#attachconsent) · [Завершить приём](#complete)
    - [8.5. Представления](#visit-views): [Приёмы питомца](#visitsofpet) · [Приём с файлом](#visitwithfile)
    - [8.6. Инварианты](#visit-invariants)
    - [8.7. Поля](#visit-fields)
@@ -220,16 +235,24 @@ flowchart LR
    - [12.4. Команды](#clinic-commands): [Открыть филиал](#openclinic) · [Изменить сведения](#updateinfo) · [Включить в персонал](#assignstaff) · [Исключить из персонала](#unassignstaff) · [Временно закрыть](#suspend) · [Открыть снова](#resume)
    - [12.5. Представления](#clinic-views): [Работающие филиалы](#openclinics) · [Филиалы сотрудника](#clinicsofstaff)
    - [12.6. Поля](#clinic-fields)
-- [13. Вид животного](#dictspecies) — Свойства вида животного.
-   - [13.1. Статусы](#dictspecies-states)
-   - [13.2. Что можно в каждом статусе](#dictspecies-matrix)
-   - [13.3. Команды](#dictspecies-commands): [Исправить значение](#updatedictspecies) · [Действует / не действует](#setdictspeciesactive)
-   - [13.4. Представления](#dictspecies-views): [DictSpeciesList](#dictspecieslist)
-   - [13.5. Поля](#dictspecies-fields)
-- [14. События](#события): [Сотрудник уволен](#staffdismissed) · [Сотрудник принят](#staffhired) · [Владелец зарегистрирован](#ownerregistered) · [Питомец заведён](#petregistered) · [Питомец умер](#petdied) · [Запись подтверждена](#appointmentconfirmed) · [Запись отменена](#appointmentcancelled) · [Питомец пришёл](#appointmentcheckedin) · [Напоминание о приёме](#appointmentreminder) · [Питомец не пришёл](#appointmentmissed) · [Заявка на приём](#appointmentrequested) · [Приём начат](#visitstarted) · [Приём завершён](#visitcompleted) · [Скоро срок прививки](#vaccinationduesoon) · [Срок прививки](#vaccinationdue) · [Прививка просрочена](#vaccinationoverdue) · [Прививка заменена новой](#vaccinationreplaced) · [Прививка сделана](#vaccinationgiven) · [Платёж принят](#paymentreceived) · [Оплата страховкой](#insurancepaymentreceived) · [Счёт отменён](#invoicecancelled) · [Оплата возвращена](#invoicerefunded) · [Счёт выставлен](#invoiceissued) · [Счёт оплачен](#invoicepaid)
-- [15. Уведомления](#уведомления)
-- [16. Ошибки](#ошибки)
-- [17. Перечисления](#перечисления): [BreedStatus](#breedstatus) · [Вид животного](#species) · [PriceItemStatus](#priceitemstatus) · [DiagnosisStatus](#diagnosisstatus) · [VaccineStatus](#vaccinestatus) · [Статус сотрудника](#staffstatus) · [Должность](#position) · [Статус владельца](#ownerstatus) · [Статус счёта](#invoicestatus) · [Способ оплаты](#paymentmethod) · [Статус приёма](#visitstatus) · [Статус прививки](#vaccinationstatus) · [Статус питомца](#petstatus) · [Пол](#petsex) · [Статус записи](#appointmentstatus) · [Статус филиала](#clinicstatus) · [DictSpeciesStatus](#dictspeciesstatus)
+- [13. Направление на анализ](#laborder) — Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.
+   - [13.1. Статусы](#laborder-states)
+   - [13.2. Что можно в каждом статусе](#laborder-matrix)
+   - [13.3. Правила](#laborder-rules)
+   - [13.4. Команды](#laborder-commands): [Заявка принята](#acceptlaborder) · [Лаборатория отказала](#rejectlaborder) · [Исход неизвестен](#marklaborderunclear) · [Отправить снова](#resendlaborder) · [Отменить направление](#cancellaborder) · [Пришёл результат](#receivelabresult) · [Сохранить результат](#savelabresult) · [Отметить просмотр](#reviewlabresult)
+   - [13.5. Представления](#laborder-views): [Анализы приёма](#labordersofvisit) · [Направление с результатом](#laborderwithresult) · [Ждут отправки](#laborderstosend) · [Ждут файла результата](#labresultstofetch)
+   - [13.6. Инварианты](#laborder-invariants)
+   - [13.7. Поля](#laborder-fields)
+- [14. Вид животного](#dictspecies) — Свойства вида животного.
+   - [14.1. Статусы](#dictspecies-states)
+   - [14.2. Что можно в каждом статусе](#dictspecies-matrix)
+   - [14.3. Команды](#dictspecies-commands): [Исправить значение](#updatedictspecies) · [Действует / не действует](#setdictspeciesactive)
+   - [14.4. Представления](#dictspecies-views): [DictSpeciesList](#dictspecieslist)
+   - [14.5. Поля](#dictspecies-fields)
+- [15. События](#события): [Сотрудник уволен](#staffdismissed) · [Сотрудник принят](#staffhired) · [Владелец зарегистрирован](#ownerregistered) · [Питомец заведён](#petregistered) · [Питомец умер](#petdied) · [Запись подтверждена](#appointmentconfirmed) · [Запись отменена](#appointmentcancelled) · [Питомец пришёл](#appointmentcheckedin) · [Напоминание о приёме](#appointmentreminder) · [Питомец не пришёл](#appointmentmissed) · [Заявка на приём](#appointmentrequested) · [Приём начат](#visitstarted) · [Приём завершён](#visitcompleted) · [Неизвестно, дошла ли заявка](#laborderunclear) · [Результат анализа готов](#labresultready) · [Врач посмотрел результат](#labresultreviewed) · [Направили на анализ](#labtestordered) · [Лаборатория отказала](#laborderrejected) · [Скоро срок прививки](#vaccinationduesoon) · [Срок прививки](#vaccinationdue) · [Прививка просрочена](#vaccinationoverdue) · [Прививка заменена новой](#vaccinationreplaced) · [Прививка сделана](#vaccinationgiven) · [Платёж принят](#paymentreceived) · [Оплата страховкой](#insurancepaymentreceived) · [Счёт отменён](#invoicecancelled) · [Оплата возвращена](#invoicerefunded) · [Счёт выставлен](#invoiceissued) · [Счёт оплачен](#invoicepaid)
+- [16. Уведомления](#уведомления)
+- [17. Ошибки](#ошибки)
+- [18. Перечисления](#перечисления): [BreedStatus](#breedstatus) · [Вид животного](#species) · [PriceItemStatus](#priceitemstatus) · [DiagnosisStatus](#diagnosisstatus) · [VaccineStatus](#vaccinestatus) · [Статус сотрудника](#staffstatus) · [Должность](#position) · [Статус владельца](#ownerstatus) · [Статус счёта](#invoicestatus) · [Способ оплаты](#paymentmethod) · [Статус приёма](#visitstatus) · [Статус прививки](#vaccinationstatus) · [Статус питомца](#petstatus) · [Пол](#petsex) · [Статус записи](#appointmentstatus) · [Статус филиала](#clinicstatus) · [Статус направления](#laborderstatus) · [DictSpeciesStatus](#dictspeciesstatus)
 
 <a id="breed"></a>
 
@@ -606,14 +629,14 @@ stateDiagram-v2
 Добавить значение справочника: код задаётся один раз и не меняется.
 
 - **Кто:** администратор сети.
-- **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck), *needsConsent* (да/нет, необязательное).
+- **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck), *needsConsent* (да/нет, необязательное), *labTest* (да/нет, необязательное).
 - **Создаёт:** «Услуга» в статусе «действует»; id — *code*.
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-priceitem-createpriceitem-guard-dictionaryperiodinvalid)
-- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*; `нужно согласие` ← *needsConsent*.
+- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*; `нужно согласие` ← *needsConsent*; `делает лаборатория` ← *labTest*.
 - **Где это видно:**
    - переходы: [создание → действует](#priceitem-states "fsm-PriceItem-create-0")
-   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price"), [`dict_service.needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent"), [`dict_service.is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
+   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price"), [`dict_service.needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent"), [`dict_service.lab_test`](schema.md#t-dict_service "erc-dict_service-lab_test"), [`dict_service.is_active`](schema.md#t-dict_service "erc-dict_service-is_active")
 - **Примеры:** [Услуга прейскуранта — с ценой в копейках](scenarios.md#sc-dict-service-price) · [Услуга прейскуранта может действовать ровно один день](scenarios.md#sc-dict-service-price-one-day)
 - **Отказы:** [Услуга прейскуранта — «действует по» не раньше «действует с»](scenarios.md#sc-dict-service-price-period-reversed) (DictionaryPeriodInvalid) · [Код услуги — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-dict-service-price-code-invalid) (DictionaryCodeInvalid)
 
@@ -623,7 +646,7 @@ stateDiagram-v2
 
 <details><summary><code>dict_service</code> — пишет</summary>
 
-- пишет: [`code`](schema.md#t-dict_service "erc-dict_service-code"), [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price"), [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
+- пишет: [`code`](schema.md#t-dict_service "erc-dict_service-code"), [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price"), [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent"), [`lab_test`](schema.md#t-dict_service "erc-dict_service-lab_test")
 - [вся таблица](schema.md#t-dict_service)
 
 </details>
@@ -673,13 +696,13 @@ stateDiagram-v2
 Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.
 
 - **Кто:** администратор сети.
-- **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck), *needsConsent* (да/нет, необязательное).
+- **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *price* (целое, единица kopeck), *needsConsent* (да/нет, необязательное), *labTest* (да/нет, необязательное).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
    1. (*validFrom* не указан **или** *validTo* не указан) **или** *validFrom* ≤ *validTo* — иначе [DictionaryPeriodInvalid](#dictionaryperiodinvalid) · [Сценарии](#evidence-priceitem-updatepriceitem-guard-dictionaryperiodinvalid)
-- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*; `нужно согласие` ← *needsConsent*.
+- **Меняет:** `название` ← *title*; `порядок` ← *sortOrder*; `описание` ← *description*; `действует с` ← *validFrom*; `действует по` ← *validTo*; `цена, коп.` ← *price*; `нужно согласие` ← *needsConsent*; `делает лаборатория` ← *labTest*.
 - **Где это видно:**
-   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price"), [`dict_service.needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
+   - колонки: [`dict_service.title`](schema.md#t-dict_service "erc-dict_service-title"), [`dict_service.sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`dict_service.description`](schema.md#t-dict_service "erc-dict_service-description"), [`dict_service.valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`dict_service.valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`dict_service.price`](schema.md#t-dict_service "erc-dict_service-price"), [`dict_service.needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent"), [`dict_service.lab_test`](schema.md#t-dict_service "erc-dict_service-lab_test")
 - **Примеров нет.**
 
 <details class="check-examples op-tables" id="op-tables-priceitem-updatepriceitem"><summary>Транзакция и таблицы · 1</summary>
@@ -690,7 +713,7 @@ stateDiagram-v2
 
 <details><summary><code>dict_service</code> — запирает, пишет</summary>
 
-- пишет: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price"), [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
+- пишет: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`title`](schema.md#t-dict_service "erc-dict_service-title"), [`sort_order`](schema.md#t-dict_service "erc-dict_service-sort_order"), [`description`](schema.md#t-dict_service "erc-dict_service-description"), [`valid_from`](schema.md#t-dict_service "erc-dict_service-valid_from"), [`valid_to`](schema.md#t-dict_service "erc-dict_service-valid_to"), [`price`](schema.md#t-dict_service "erc-dict_service-price"), [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent"), [`lab_test`](schema.md#t-dict_service "erc-dict_service-lab_test")
 - [вся таблица](schema.md#t-dict_service)
 
 </details>
@@ -797,6 +820,7 @@ stateDiagram-v2
 | действует по | `validTo` | дата, необязательное | Последний день действия; не задан — без ограничения. |
 | цена, коп. | `price` | целое, единица kopeck |  |
 | нужно согласие | `needsConsent` | да/нет, необязательное | Операция: без подписанного согласия владельца её в приёме не отметить. Не указано — согласие не нужно. |
+| делает лаборатория | `labTest` | да/нет, необязательное | Анализ, который делает внешняя лаборатория: в приёме его отмечают направлением. Не указано — обычная услуга. |
 
 [↑ к содержанию](#содержание)
 
@@ -1635,7 +1659,7 @@ stateDiagram-v2
 | ownRecord | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
 | ↳ actor.role \!= 'Owner' | — | 2: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other); [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) |
 | ↳ self.id == actor.id | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
-| self.status == 'Blocked') == has(self.blockReason) | 17: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
+| self.status == 'Blocked') == has(self.blockReason) | 20: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
 
 </details>
 
@@ -2987,10 +3011,10 @@ stateDiagram-v2
 | ↳ ↳ ↳ actor.id in clinic.nurseIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
 | ↳ ↳ actor.id in clinic.receptionistIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
 | ↳ ↳ actor.id in clinic.managerIds | — | 1: [Персонал другого филиала приём не видит](scenarios.md#sc-visit-read-other-clinic) |
-| self.status == 'Completed') == has(self.completedAt) | 25: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | не требуется |
-| self.status \!= 'Completed' \|\| has(self.examination) | 25: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | не требуется |
-| ↳ self.status \!= 'Completed' | 23: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Врач прикладывает анализ к приёму](scenarios.md#sc-visit-attach-file); … | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) |
-| ↳ has(self.examination) | 2: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services) | не требуется |
+| self.status == 'Completed') == has(self.completedAt) | 36: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); … | не требуется |
+| self.status \!= 'Completed' \|\| has(self.examination) | 36: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); … | не требуется |
+| ↳ self.status \!= 'Completed' | 31: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Управляющий филиала отменяет направление](scenarios.md#sc-lab-cancel-manager); … | 5: [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); [Отказ после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-rejected-invoiced); … |
+| ↳ has(self.examination) | 5: [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); [Отказ после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-rejected-invoiced); … | не требуется |
 
 </details>
 
@@ -3008,12 +3032,12 @@ stateDiagram-v2
   state "идёт" as InProgress
   state "завершён" as Completed
   [*] --> InProgress: Запись на приём: Начать приём
-  InProgress --> InProgress: Сделать прививку
+  InProgress --> InProgress: Направить на анализ, Сделать прививку
   InProgress --> Completed: Завершить приём
   Completed --> [*]
 ```
 
-Не меняют статус: [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent).
+Не меняют статус: [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Убрать анализ](#droplabtest), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent).
 
 <details><summary>Переходы списком</summary>
 
@@ -3027,14 +3051,16 @@ stateDiagram-v2
 
 | Из статуса | Действие | Условие ветки | В статус | Подтверждено |
 | --- | --- | --- | --- | --- |
+| идёт | [Направить на анализ](#orderlabtest) | — | идёт (тот же) | сценариев: 3 · [примеры](#transition-visit-inprogress-orderlabtest-else) |
 | идёт | [Сделать прививку](#vaccinate) | — | идёт (тот же) | сценариев: 3 · [примеры](#transition-visit-inprogress-vaccinate-else) |
 | идёт | [Завершить приём](#complete) | — | завершён | сценариев: 2 · [примеры](#transition-visit-inprogress-complete-else) |
 
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
 - <a id="transition-visit-create-appointment-startvisit-else"></a><a id="transition-visit-create-0"></a>Создание → [Запись на приём: Начать приём](#startvisit) → «идёт»: [Врач начинает приём пришедшего питомца](scenarios.md#sc-visit-start): врач
-- <a id="transition-visit-inprogress-vaccinate-else"></a><a id="transition-visit-0"></a>«идёт» → [Сделать прививку](#vaccinate) → «идёт (тот же)»: [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate): врач; [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval): медсестра; [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active): врач
-- <a id="transition-visit-inprogress-complete-else"></a><a id="transition-visit-1"></a>«идёт» → [Завершить приём](#complete) → «завершён»: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): врач; [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services): врач
+- <a id="transition-visit-inprogress-orderlabtest-else"></a><a id="transition-visit-0"></a>«идёт» → [Направить на анализ](#orderlabtest) → «идёт (тот же)»: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order): врач; [Направил другой врач филиала — отвечает врач приёма](scenarios.md#sc-lab-order-colleague): врач; [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again): врач
+- <a id="transition-visit-inprogress-vaccinate-else"></a><a id="transition-visit-1"></a>«идёт» → [Сделать прививку](#vaccinate) → «идёт (тот же)»: [Прививка — срок следующей через год, прежняя заменена](scenarios.md#sc-visit-vaccinate): врач; [Интервал прививок — по виду животного, как его задал администратор](scenarios.md#sc-visit-vaccinate-interval): медсестра; [Прививку сделали до срока — действующая прежняя тоже заменяется](scenarios.md#sc-visit-vaccinate-active): врач
+- <a id="transition-visit-inprogress-complete-else"></a><a id="transition-visit-2"></a>«идёт» → [Завершить приём](#complete) → «завершён»: [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): врач; [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services): врач
 
 </details>
 
@@ -3043,17 +3069,17 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «идёт»; [Запись на приём: Начать приём](#startvisit) (создаёт другой агрегат — если достижим его исходный статус).
 - От создания достижимы все статусы: «идёт», «завершён».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
-- Условия зависят от данных и разобраны не полностью у [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete), [Запись на приём: Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Направить на анализ](#orderlabtest), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete), [Запись на приём: Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="visit-matrix"></a>
 
 ### 8.2. Что можно в каждом статусе
 
-| Статус | [Записать осмотр](#recordexam) | [Назначить лечение](#prescribe) | [Добавить услугу](#addservice) | [Убрать услугу](#removeservice) | [Сделать прививку](#vaccinate) | [Приложить файл](#attachfile) | [Убрать файл](#removefile) | [Приложить согласие](#attachconsent) | [Завершить приём](#complete) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| идёт | ✓ | ✓ | ✓ | ✓ | ↻ идёт | ✓ | ✓ | ✓ | → завершён |
-| завершён | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) |
+| Статус | [Записать осмотр](#recordexam) | [Назначить лечение](#prescribe) | [Добавить услугу](#addservice) | [Убрать услугу](#removeservice) | [Направить на анализ](#orderlabtest) | [Убрать анализ](#droplabtest) | [Сделать прививку](#vaccinate) | [Приложить файл](#attachfile) | [Убрать файл](#removefile) | [Приложить согласие](#attachconsent) | [Завершить приём](#complete) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| идёт | ✓ | ✓ | ✓ | ✓ | ↻ идёт | ✓ | ↻ идёт | ✓ | ✓ | ✓ | → завершён |
+| завершён | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) | ✗ VisitClosed (конечный) |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
@@ -3065,7 +3091,7 @@ stateDiagram-v2
 
 | Правило | В коде | Условие | Где применяется |
 | --- | --- | --- | --- |
-| <a id="rule-visit-clinicvet"></a>врач филиала | `clinicVet` | **тот, кто выполняет** ∈ `филиал.врачи` | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
+| <a id="rule-visit-clinicvet"></a>врач филиала | `clinicVet` | **тот, кто выполняет** ∈ `филиал.врачи` | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Направить на анализ](#orderlabtest), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
 | <a id="rule-visit-clinicmedic"></a>врач или медсестра филиала | `clinicMedic` | **тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры` | [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), правило [свой питомец или персонал филиала](#rule-visit-cansee) |
 | <a id="rule-visit-cansee"></a>свой питомец или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе ((**роль того, кто выполняет** = «администратор сети» **или** [врач или медсестра филиала](#rule-visit-clinicmedic)) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Приёмы питомца](#visitsofpet), [Приём с файлом](#visitwithfile), [кто видит по id](#read-visit) |
 | <a id="rule-visit-operationstarted"></a>в приёме отмечена операция | `operationStarted` | хотя бы для одного из `услуги`: `нужно согласие` указан **и** `нужно согласие` | [Приложить согласие](#attachconsent) |
@@ -3278,12 +3304,13 @@ stateDiagram-v2
    1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-addservice-guard-notclinicstaff)
    2. `услуга.действует` = «действует» — иначе [ServiceInactive](#serviceinactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-serviceinactive)
    3. не (*услуга* ∈ `услуги`) — иначе [ServiceAlreadyAdded](#servicealreadyadded) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-servicealreadyadded)
-   4. (`услуга.нужно согласие` не указан **или** не `услуга.нужно согласие`) **или** `согласие на операцию` указан — иначе [ConsentMissing](#consentmissing) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-consentmissing)
+   4. `услуга.делает лаборатория` не указан **или** не `услуга.делает лаборатория` — иначе [LabTestNeedsOrder](#labtestneedsorder) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-labtestneedsorder)
+   5. (`услуга.нужно согласие` не указан **или** не `услуга.нужно согласие`) **или** `согласие на операцию` указан — иначе [ConsentMissing](#consentmissing) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-addservice-guard-consentmissing)
 - **Меняет:** `услуги` ← `услуги` + {*услуга*}.
 - **Где это видно:**
    - колонки: [`visit_service_codes.value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
 - **Примеры:** [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) · [С согласием операцию отмечают](scenarios.md#sc-visit-operation) · [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent)
-- **Отказы:** [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) (ServiceAlreadyAdded) · [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) (ServiceInactive) · [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) (NotClinicStaff) · [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent) (ConsentMissing) · [Завершённый приём не меняется](scenarios.md#sc-visit-closed) (VisitClosed)
+- **Отказы:** [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service) (LabTestNeedsOrder) · [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) (ServiceAlreadyAdded) · [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) (ServiceInactive) · [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) (NotClinicStaff) · [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent) (ConsentMissing) · [Завершённый приём не меняется](scenarios.md#sc-visit-closed) (VisitClosed)
 
 <details class="check-examples op-tables" id="op-tables-visit-addservice"><summary>Транзакция и таблицы · 4</summary>
 
@@ -3315,19 +3342,20 @@ stateDiagram-v2
 
 <details><summary><code>dict_service</code> — читает без блокировки</summary>
 
-- читает без блокировки: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
+- читает без блокировки: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`lab_test`](schema.md#t-dict_service "erc-dict_service-lab_test"), [`needs_consent`](schema.md#t-dict_service "erc-dict_service-needs_consent")
 - [вся таблица](schema.md#t-dict_service)
 
 </details>
 
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+<details class="check-examples"><summary>Сценарии по проверкам · 5</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-visit-addservice-guard-notclinicstaff"></a><a id="evidence-visit-addservice-guard-0"></a>**clinicMedic → NotClinicStaff**
-  - **Условие выполнено · 6**
+  - **Условие выполнено · 7**
+    - [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service)
     - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
     - [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive)
     - [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice)
@@ -3337,7 +3365,8 @@ stateDiagram-v2
   - **Отказ на этом условии · 1**
     - [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic)
 - <a id="evidence-visit-addservice-guard-serviceinactive"></a><a id="evidence-visit-addservice-guard-1"></a>**service.status == 'Active' → ServiceInactive**
-  - **Условие выполнено · 5**
+  - **Условие выполнено · 6**
+    - [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service)
     - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
     - [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice)
     - [С согласием операцию отмечают](scenarios.md#sc-visit-operation)
@@ -3346,14 +3375,23 @@ stateDiagram-v2
   - **Отказ на этом условии · 1**
     - [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive)
 - <a id="evidence-visit-addservice-guard-servicealreadyadded"></a><a id="evidence-visit-addservice-guard-2"></a>**\!(input.serviceCode in self.serviceCodes) → ServiceAlreadyAdded**
-  - **Условие выполнено · 4**
+  - **Условие выполнено · 5**
+    - [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service)
     - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
     - [С согласием операцию отмечают](scenarios.md#sc-visit-operation)
     - [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent)
     - [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent)
   - **Отказ на этом условии · 1**
     - [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice)
-- <a id="evidence-visit-addservice-guard-consentmissing"></a><a id="evidence-visit-addservice-guard-3"></a>**\!has(service.needsConsent) \|\| \!service.needsConsent \|\| has(self.consent) → ConsentMissing**
+- <a id="evidence-visit-addservice-guard-labtestneedsorder"></a><a id="evidence-visit-addservice-guard-3"></a>**\!has(service.labTest) \|\| \!service.labTest → LabTestNeedsOrder**
+  - **Условие выполнено · 4**
+    - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
+    - [С согласием операцию отмечают](scenarios.md#sc-visit-operation)
+    - [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent)
+    - [Обычной услуге согласие не нужно](scenarios.md#sc-visit-service-no-consent)
+  - **Отказ на этом условии · 1**
+    - [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service)
+- <a id="evidence-visit-addservice-guard-consentmissing"></a><a id="evidence-visit-addservice-guard-4"></a>**\!has(service.needsConsent) \|\| \!service.needsConsent \|\| has(self.consent) → ConsentMissing**
   - **Условие выполнено · 3**
     - [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service)
     - [С согласием операцию отмечают](scenarios.md#sc-visit-operation)
@@ -3363,18 +3401,23 @@ stateDiagram-v2
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 12</summary>
+<details class="check-examples"><summary>Исходы условий · 17, показаны не полностью · 2</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| clinicMedic | 6: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive); … | 1: [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
-| ↳ actor.id in clinic.vetIds | 5: [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive); [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice); … | 2: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
+| clinicMedic | 7: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service); [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); … | 1: [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
+| ↳ actor.id in clinic.vetIds | 6: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service); [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive); … | 2: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
 | ↳ actor.id in clinic.nurseIds | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) | 1: [Медсестра другого филиала услугу не отметит](scenarios.md#sc-visit-add-service-other-clinic) |
-| service.status == 'Active' | 5: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice); … | 1: [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) |
-| \!(input.serviceCode in self.serviceCodes | 4: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [С согласием операцию отмечают](scenarios.md#sc-visit-operation); … | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) |
-| ↳ input.serviceCode in self.serviceCodes | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | 4: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [С согласием операцию отмечают](scenarios.md#sc-visit-operation); … |
+| service.status == 'Active' | 6: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service); [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); … | 1: [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) |
+| \!(input.serviceCode in self.serviceCodes | 5: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service); [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); … | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) |
+| ↳ input.serviceCode in self.serviceCodes | 1: [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | 5: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service); [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); … |
+| \!has(service.labTest) \|\| \!service.labTest | 4: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [С согласием операцию отмечают](scenarios.md#sc-visit-operation); … | 1: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service) |
+| ↳ \!has(service.labTest) | 4: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [С согласием операцию отмечают](scenarios.md#sc-visit-operation); … | 1: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service) |
+| ↳ ↳ has(service.labTest) | 1: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service) | 4: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [С согласием операцию отмечают](scenarios.md#sc-visit-operation); … |
+| ↳ \!service.labTest | — | 1: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service) |
+| ↳ ↳ service.labTest | 1: [Анализ отмечают направлением, а не как услугу](scenarios.md#sc-lab-add-service) | — |
 | \!has(service.needsConsent) \|\| \!service.needsConsent \|\| has(self.consent) | 3: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service); [С согласием операцию отмечают](scenarios.md#sc-visit-operation); … | 1: [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent) |
 | ↳ \!has(service.needsConsent) | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) | 3: [С согласием операцию отмечают](scenarios.md#sc-visit-operation); [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent); … |
 | ↳ ↳ has(service.needsConsent) | 3: [С согласием операцию отмечают](scenarios.md#sc-visit-operation); [Без согласия операцию не отметить](scenarios.md#sc-visit-operation-no-consent); … | 1: [Медсестра отмечает оказанную услугу](scenarios.md#sc-visit-add-service) |
@@ -3395,13 +3438,14 @@ stateDiagram-v2
 - **Проверки:**
    1. [врач или медсестра филиала](#rule-visit-clinicmedic) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-visit-removeservice-guard-notclinicstaff)
    2. *услуга* ∈ `услуги` — иначе [ServiceNotAdded](#servicenotadded) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-removeservice-guard-servicenotadded)
+   3. не хотя бы для одного из `услуги`: `код` = *услуга* **и** `делает лаборатория` указан **и** `делает лаборатория` — иначе [LabTestNeedsOrder](#labtestneedsorder) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-removeservice-guard-labtestneedsorder)
 - **Меняет:** `услуги` ← `услуги` без *услуга*.
 - **Где это видно:**
    - колонки: [`visit_service_codes.value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
 - **Примеры:** [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
-- **Отказы:** [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) (ServiceNotAdded) · [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) (NotClinicStaff)
+- **Отказы:** [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service) (LabTestNeedsOrder) · [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) (ServiceNotAdded) · [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) (NotClinicStaff)
 
-<details class="check-examples op-tables" id="op-tables-visit-removeservice"><summary>Транзакция и таблицы · 3</summary>
+<details class="check-examples op-tables" id="op-tables-visit-removeservice"><summary>Транзакция и таблицы · 4</summary>
 
 Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
 
@@ -3429,36 +3473,217 @@ stateDiagram-v2
 
 </details>
 
+<details><summary><code>dict_service</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`code`](schema.md#t-dict_service "erc-dict_service-code"), [`lab_test`](schema.md#t-dict_service "erc-dict_service-lab_test")
+- [вся таблица](schema.md#t-dict_service)
+
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-visit-removeservice-guard-notclinicstaff"></a><a id="evidence-visit-removeservice-guard-0"></a>**clinicMedic → NotClinicStaff**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 3**
+    - [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service)
     - [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
     - [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent)
   - **Отказ на этом условии · 1**
     - [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic)
 - <a id="evidence-visit-removeservice-guard-servicenotadded"></a><a id="evidence-visit-removeservice-guard-1"></a>**input.serviceCode in self.serviceCodes → ServiceNotAdded**
-  - **Условие выполнено · 1**
+  - **Условие выполнено · 2**
+    - [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service)
     - [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
   - **Отказ на этом условии · 1**
     - [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent)
+- <a id="evidence-visit-removeservice-guard-labtestneedsorder"></a><a id="evidence-visit-removeservice-guard-2"></a>**\!services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest) → LabTestNeedsOrder**
+  - **Условие выполнено · 1**
+    - [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service)
+  - **Отказ на этом условии · 1**
+    - [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 4, показаны не полностью · 1</summary>
+<details class="check-examples"><summary>Исходы условий · 6, показаны не полностью · 1</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| clinicMedic | 2: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service); [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) | 1: [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) |
-| ↳ actor.id in clinic.vetIds | 2: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service); [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) | 1: [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) |
+| clinicMedic | 3: [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service); [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service); … | 1: [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) |
+| ↳ actor.id in clinic.vetIds | 3: [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service); [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service); … | 1: [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) |
 | ↳ actor.id in clinic.nurseIds | — | 1: [Услугу убирает персонал своего филиала](scenarios.md#sc-visit-remove-service-other-clinic) |
-| input.serviceCode in self.serviceCodes | 1: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service) | 1: [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) |
+| input.serviceCode in self.serviceCodes | 2: [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service); [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service) | 1: [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) |
+| \!services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest) | 1: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service) | 1: [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service) |
+| ↳ services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest) | 1: [Анализ убирают отменой направления, а не из услуг](scenarios.md#sc-lab-remove-service) | 1: [Ошибочно отмеченную услугу убирают](scenarios.md#sc-visit-remove-service) |
+
+</details>
+
+<a id="orderlabtest"></a>
+
+#### Направить на анализ · `OrderLabTest`
+
+Направить на анализ во внешнюю лабораторию: анализ — среди услуг приёма, заявку отправляет сервис.
+
+- **Кто:** врач.
+- **Параметры:** *анализ* (ссылка: услуга).
+- **Когда:** «идёт» → «идёт».
+- **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
+- **Проверки:**
+   1. [врач филиала](#rule-visit-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-visit-orderlabtest-guard-notclinicvet)
+   2. `анализ.действует` = «действует» — иначе [ServiceInactive](#serviceinactive) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-orderlabtest-guard-serviceinactive)
+   3. `анализ.делает лаборатория` указан **и** `анализ.делает лаборатория` — иначе [NotLabTest](#notlabtest) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-orderlabtest-guard-notlabtest)
+   4. не (*анализ* ∈ `услуги`) — иначе [ServiceAlreadyAdded](#servicealreadyadded) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-visit-orderlabtest-guard-servicealreadyadded)
+- **Меняет:** `услуги` ← `услуги` + {*анализ*}; создаёт: направление на анализ в статусе «ждёт отправки» (`приём` ← `приём`, `филиал` ← `филиал`, `питомец` ← `питомец`, `владелец` ← `владелец`, `врач приёма` ← `врач`, `анализ` ← *анализ*, `отправить с` ← now).
+- **События:** [Направили на анализ](#labtestordered) (о созданном).
+- **Где это видно:**
+   - колонки: [`visit_service_codes.value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value"), [`visit.status`](schema.md#t-visit "erc-visit-status")
+- **Примеры:** [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order) · [Направил другой врач филиала — отвечает врач приёма](scenarios.md#sc-lab-order-colleague) · [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again)
+- **Отказы:** [Врач другого филиала не направит](scenarios.md#sc-lab-order-other-clinic) (NotClinicVet) · [После завершения приёма не направить](scenarios.md#sc-lab-order-completed) (VisitClosed) · [Обычную услугу в лабораторию не направить](scenarios.md#sc-lab-order-not-lab) (NotLabTest) · [Услуга без отметки — не анализ](scenarios.md#sc-lab-order-unmarked) (NotLabTest) · [Анализа больше нет в прейскуранте](scenarios.md#sc-lab-order-inactive) (ServiceInactive) · [Тот же анализ на приёме второй раз](scenarios.md#sc-lab-order-twice) (ServiceAlreadyAdded)
+
+<details class="check-examples op-tables" id="op-tables-visit-orderlabtest"><summary>Транзакция и таблицы · 5</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>visit_service_codes</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
+- ссылается: [`visit_id`](schema.md#t-visit_service_codes "erc-visit_service_codes-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_service_codes)
+
+</details>
+
+<details><summary><code>lab_order</code> — создаёт запись</summary>
+
+- пишет: [`id`](schema.md#t-lab_order "erc-lab_order-id"), [`status`](schema.md#t-lab_order "erc-lab_order-status"), [`visit_id`](schema.md#t-lab_order "erc-lab_order-visit_id"), [`clinic_id`](schema.md#t-lab_order "erc-lab_order-clinic_id"), [`pet_id`](schema.md#t-lab_order "erc-lab_order-pet_id"), [`owner_id`](schema.md#t-lab_order "erc-lab_order-owner_id"), [`vet_id`](schema.md#t-lab_order "erc-lab_order-vet_id"), [`service_code`](schema.md#t-lab_order "erc-lab_order-service_code"), [`submitted_at`](schema.md#t-lab_order "erc-lab_order-submitted_at")
+- ссылается: [`visit_id`](schema.md#t-lab_order "erc-lab_order-visit_id") → `visit`, [`service_code`](schema.md#t-lab_order "erc-lab_order-service_code") → `dict_service`
+- [вся таблица](schema.md#t-lab_order)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+<details><summary><code>dict_service</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`is_active`](schema.md#t-dict_service "erc-dict_service-is_active"), [`lab_test`](schema.md#t-dict_service "erc-dict_service-lab_test")
+- [вся таблица](schema.md#t-dict_service)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-visit-orderlabtest-guard-notclinicvet"></a><a id="evidence-visit-orderlabtest-guard-0"></a>**clinicVet → NotClinicVet**
+  - **Условие выполнено · 7**
+    - [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order)
+    - [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again)
+    - [Направил другой врач филиала — отвечает врач приёма](scenarios.md#sc-lab-order-colleague)
+    - [Анализа больше нет в прейскуранте](scenarios.md#sc-lab-order-inactive)
+    - [Обычную услугу в лабораторию не направить](scenarios.md#sc-lab-order-not-lab)
+    - [Тот же анализ на приёме второй раз](scenarios.md#sc-lab-order-twice)
+    - [Услуга без отметки — не анализ](scenarios.md#sc-lab-order-unmarked)
+  - **Отказ на этом условии · 1**
+    - [Врач другого филиала не направит](scenarios.md#sc-lab-order-other-clinic)
+- <a id="evidence-visit-orderlabtest-guard-serviceinactive"></a><a id="evidence-visit-orderlabtest-guard-1"></a>**service.status == 'Active' → ServiceInactive**
+  - **Условие выполнено · 6**
+    - [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order)
+    - [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again)
+    - [Направил другой врач филиала — отвечает врач приёма](scenarios.md#sc-lab-order-colleague)
+    - [Обычную услугу в лабораторию не направить](scenarios.md#sc-lab-order-not-lab)
+    - [Тот же анализ на приёме второй раз](scenarios.md#sc-lab-order-twice)
+    - [Услуга без отметки — не анализ](scenarios.md#sc-lab-order-unmarked)
+  - **Отказ на этом условии · 1**
+    - [Анализа больше нет в прейскуранте](scenarios.md#sc-lab-order-inactive)
+- <a id="evidence-visit-orderlabtest-guard-notlabtest"></a><a id="evidence-visit-orderlabtest-guard-2"></a>**has(service.labTest) && service.labTest → NotLabTest**
+  - **Условие выполнено · 4**
+    - [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order)
+    - [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again)
+    - [Направил другой врач филиала — отвечает врач приёма](scenarios.md#sc-lab-order-colleague)
+    - [Тот же анализ на приёме второй раз](scenarios.md#sc-lab-order-twice)
+  - **Отказ на этом условии · 2**
+    - [Обычную услугу в лабораторию не направить](scenarios.md#sc-lab-order-not-lab)
+    - [Услуга без отметки — не анализ](scenarios.md#sc-lab-order-unmarked)
+- <a id="evidence-visit-orderlabtest-guard-servicealreadyadded"></a><a id="evidence-visit-orderlabtest-guard-3"></a>**\!(input.serviceCode in self.serviceCodes) → ServiceAlreadyAdded**
+  - **Условие выполнено · 3**
+    - [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order)
+    - [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again)
+    - [Направил другой врач филиала — отвечает врач приёма](scenarios.md#sc-lab-order-colleague)
+  - **Отказ на этом условии · 1**
+    - [Тот же анализ на приёме второй раз](scenarios.md#sc-lab-order-twice)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 7</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicVet | 7: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order); [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again); … | 1: [Врач другого филиала не направит](scenarios.md#sc-lab-order-other-clinic) |
+| service.status == 'Active' | 6: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order); [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again); … | 1: [Анализа больше нет в прейскуранте](scenarios.md#sc-lab-order-inactive) |
+| has(service.labTest) && service.labTest | 4: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order); [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again); … | 2: [Обычную услугу в лабораторию не направить](scenarios.md#sc-lab-order-not-lab); [Услуга без отметки — не анализ](scenarios.md#sc-lab-order-unmarked) |
+| ↳ has(service.labTest) | 5: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order); [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again); … | 1: [Услуга без отметки — не анализ](scenarios.md#sc-lab-order-unmarked) |
+| ↳ service.labTest | 4: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order); [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again); … | 1: [Обычную услугу в лабораторию не направить](scenarios.md#sc-lab-order-not-lab) |
+| \!(input.serviceCode in self.serviceCodes | 3: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order); [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again); … | 1: [Тот же анализ на приёме второй раз](scenarios.md#sc-lab-order-twice) |
+| ↳ input.serviceCode in self.serviceCodes | 1: [Тот же анализ на приёме второй раз](scenarios.md#sc-lab-order-twice) | 3: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order); [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again); … |
+
+</details>
+
+<a id="droplabtest"></a>
+
+#### Убрать анализ · `DropLabTest`
+
+Направление отменено или лаборатория отказала — анализа в услугах больше нет.
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *serviceCode* (строка).
+- **Когда:** «идёт» — статус не меняется.
+- **Отказ по статусу:** «завершён» — [VisitClosed](#visitclosed) (конечные).
+- **Меняет:** `услуги` ← `услуги` без *serviceCode*.
+- **Где это видно:**
+   - колонки: [`visit_service_codes.value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
+- **Примеров нет.**
+
+<details class="check-examples op-tables" id="op-tables-visit-droplabtest"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Приём
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>visit_service_codes</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
+- ссылается: [`visit_id`](schema.md#t-visit_service_codes "erc-visit_service_codes-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_service_codes)
+
+</details>
 
 </details>
 
@@ -3970,7 +4195,7 @@ stateDiagram-v2
 - **Меняет:** `завершён` ← now; создаёт: счёт в статусе «выставлен» (`приём` ← `приём`, `филиал` ← `филиал`, `питомец` ← `питомец`, `владелец` ← `владелец`, `строки` ← {serviceCode: `код`, title: `название`, price: `цена, коп.`} по `услуги`, `сумма, коп.` ← сумма `цена, коп.` по `услуги`, `оплачено, коп.` ← 0, `платежи` ← пусто, `выставлен` ← now) — если `услуги` не пусто; вызывает: [Завершить: приём окончен](#completevisit).
 - **События:** [Приём завершён](#visitcompleted), [Счёт выставлен](#invoiceissued) (о созданном).
 - **Где это видно:**
-   - переходы: [идёт → завершён](#visit-states "fsm-Visit-edge-1")
+   - переходы: [идёт → завершён](#visit-states "fsm-Visit-edge-2")
    - колонки: [`visit.completed_at`](schema.md#t-visit "erc-visit-completed_at"), [`visit.status`](schema.md#t-visit "erc-visit-status")
 - **Примеры:** [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete) · [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services)
 - **Отказы:** [Без осмотра приём не завершить](scenarios.md#sc-visit-complete-no-exam) (ExamMissing) · [Запись без отметки о приходе приёмом не завершить](scenarios.md#sc-visit-complete-not-checked-in) (NotCheckedIn) · [По заявке приём не завершить](scenarios.md#sc-visit-complete-requested) (NotCheckedIn) · [Приём завершает врач своего филиала](scenarios.md#sc-visit-complete-other-clinic) (NotClinicVet)
@@ -4642,7 +4867,7 @@ stateDiagram-v2
 | ownPet | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
 | ↳ actor.role \!= 'Owner' | — | 2: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other); [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) |
 | ↳ self.ownerId == actor.id | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
-| self.status == 'Deceased') == has(self.diedOn) | 23: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); … | не требуется |
+| self.status == 'Deceased') == has(self.diedOn) | 33: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); … | не требуется |
 
 </details>
 
@@ -7157,9 +7382,712 @@ stateDiagram-v2
 
 [↑ к содержанию](#содержание)
 
+<a id="laborder"></a>
+
+## 13. Направление на анализ · `LabOrder`
+
+Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.
+
+**Хранение** — [`lab_order`](schema.md#t-lab_order)
+
+Статус — `статус`: начальный «ждёт отправки», конечные «лаборатория отказала», «отменено».
+
+<a id="read-laborder"></a>
+
+**Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом, администратор сети; условие: [свой питомец или персонал филиала](#rule-laborder-cansee). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Врач филиала видит направление](scenarios.md#sc-lab-read-vet) · [Медсестра филиала видит направление](scenarios.md#sc-lab-read-nurse) · [Регистратура филиала видит направление](scenarios.md#sc-lab-read-receptionist) · [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager) · [Администратор сети видит направление](scenarios.md#sc-lab-read-admin) · [Владелец чужого направления не видит](scenarios.md#sc-lab-read-other-owner) (NotFound) · [Владелец видит направление своего питомца](scenarios.md#sc-lab-read-owner) · [Врач другого филиала направления не видит](scenarios.md#sc-lab-read-other-clinic) (NotFound)
+
+<details class="check-examples"><summary>Проверки чтения по id · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-laborder-readguard"></a><a id="evidence-laborder-readguard-0"></a>**canSee → NotFound**
+  - **Условие выполнено · 6**
+    - [Администратор сети видит направление](scenarios.md#sc-lab-read-admin)
+    - [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager)
+    - [Медсестра филиала видит направление](scenarios.md#sc-lab-read-nurse)
+    - [Владелец видит направление своего питомца](scenarios.md#sc-lab-read-owner)
+    - [Регистратура филиала видит направление](scenarios.md#sc-lab-read-receptionist)
+    - [Врач филиала видит направление](scenarios.md#sc-lab-read-vet)
+  - **Отказ на этом условии · 2**
+    - [Врач другого филиала направления не видит](scenarios.md#sc-lab-read-other-clinic)
+    - [Владелец чужого направления не видит](scenarios.md#sc-lab-read-other-owner)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 13</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| canSee | 6: [Администратор сети видит направление](scenarios.md#sc-lab-read-admin); [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager); … | 2: [Врач другого филиала направления не видит](scenarios.md#sc-lab-read-other-clinic); [Владелец чужого направления не видит](scenarios.md#sc-lab-read-other-owner) |
+| ↳ actor.role == 'Owner' | 2: [Владелец чужого направления не видит](scenarios.md#sc-lab-read-other-owner); [Владелец видит направление своего питомца](scenarios.md#sc-lab-read-owner) | 6: [Администратор сети видит направление](scenarios.md#sc-lab-read-admin); [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager); … |
+| ↳ self.ownerId == actor.id | 1: [Владелец видит направление своего питомца](scenarios.md#sc-lab-read-owner) | 1: [Владелец чужого направления не видит](scenarios.md#sc-lab-read-other-owner) |
+| ↳ actor.role == 'Admin' \|\| actor.id in clinic.vetIds \|\| actor.id in clinic.nurseIds \|\| actor.id in clinic.receptionistIds \|\| actor.id in clinic.managerIds | 5: [Администратор сети видит направление](scenarios.md#sc-lab-read-admin); [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager); … | 1: [Врач другого филиала направления не видит](scenarios.md#sc-lab-read-other-clinic) |
+| ↳ ↳ actor.role == 'Admin' | 1: [Администратор сети видит направление](scenarios.md#sc-lab-read-admin) | 5: [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager); [Медсестра филиала видит направление](scenarios.md#sc-lab-read-nurse); … |
+| ↳ ↳ actor.id in clinic.vetIds | 1: [Врач филиала видит направление](scenarios.md#sc-lab-read-vet) | 4: [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager); [Медсестра филиала видит направление](scenarios.md#sc-lab-read-nurse); … |
+| ↳ ↳ actor.id in clinic.nurseIds | 1: [Медсестра филиала видит направление](scenarios.md#sc-lab-read-nurse) | 3: [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager); [Врач другого филиала направления не видит](scenarios.md#sc-lab-read-other-clinic); … |
+| ↳ ↳ actor.id in clinic.receptionistIds | 1: [Регистратура филиала видит направление](scenarios.md#sc-lab-read-receptionist) | 2: [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager); [Врач другого филиала направления не видит](scenarios.md#sc-lab-read-other-clinic) |
+| ↳ ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала видит направление](scenarios.md#sc-lab-read-manager) | 1: [Врач другого филиала направления не видит](scenarios.md#sc-lab-read-other-clinic) |
+| self.status in \['Ready', 'Reviewed'\]) == has(self.result) | 27: [Лаборатория приняла заявку и дала номер](scenarios.md#sc-lab-accepted); [Ответ пришёл, когда исход уже считали неизвестным](scenarios.md#sc-lab-accepted-late); … | не требуется |
+| self.status in \['Receiving', 'Ready', 'Reviewed'\]) == has(self.resultId) | 27: [Лаборатория приняла заявку и дала номер](scenarios.md#sc-lab-accepted); [Ответ пришёл, когда исход уже считали неизвестным](scenarios.md#sc-lab-accepted-late); … | не требуется |
+| self.status == 'Reviewed') == has(self.reviewedAt) | 27: [Лаборатория приняла заявку и дала номер](scenarios.md#sc-lab-accepted); [Ответ пришёл, когда исход уже считали неизвестным](scenarios.md#sc-lab-accepted-late); … | не требуется |
+| self.status == 'Rejected') == has(self.rejectReason) | 27: [Лаборатория приняла заявку и дала номер](scenarios.md#sc-lab-accepted); [Ответ пришёл, когда исход уже считали неизвестным](scenarios.md#sc-lab-accepted-late); … | не требуется |
+
+</details>
+
+**Записи не удаляются** (@noDelete): удаление запрещено и в базе.
+
+<a id="laborder-states"></a>
+
+### 13.1. Статусы
+
+**Создание:** [Приём: Направить на анализ](#orderlabtest) (создаёт другой агрегат) → «ждёт отправки». Объявленный начальный статус (`@initial`) — «ждёт отправки».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status LabOrder
+  state "ждёт отправки" as Waiting
+  state "неизвестно, дошла ли заявка" as Unclear
+  state "принято лабораторией" as Accepted
+  state "получаем результат" as Receiving
+  state "результат готов" as Ready
+  state "просмотрен врачом" as Reviewed
+  state "лаборатория отказала" as Rejected
+  state "отменено" as Cancelled
+  [*] --> Waiting: Приём: Направить на анализ
+  Waiting --> Accepted: Заявка принята
+  Waiting --> Rejected: Лаборатория отказала
+  Waiting --> Unclear: Исход неизвестен
+  Waiting --> Cancelled: Отменить направление
+  Waiting --> Receiving: Пришёл результат
+  Unclear --> Accepted: Заявка принята
+  Unclear --> Rejected: Лаборатория отказала
+  Unclear --> Waiting: Отправить снова
+  Unclear --> Cancelled: Отменить направление
+  Unclear --> Receiving: Пришёл результат
+  Accepted --> Receiving: Пришёл результат
+  Receiving --> Ready: Сохранить результат
+  Ready --> Reviewed: Отметить просмотр
+  Rejected --> [*]
+  Cancelled --> [*]
+```
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [Приём: Направить на анализ](#orderlabtest) (создаёт другой агрегат) | — | ждёт отправки | сценариев: 3 · [примеры](#transition-laborder-create-visit-orderlabtest-else) |
+
+**Переходы**
+
+| Из статуса | Действие | Условие ветки | В статус | Подтверждено |
+| --- | --- | --- | --- | --- |
+| ждёт отправки | [Заявка принята](#acceptlaborder) (ветка 1) | `статус` ∈ {«ждёт отправки», «неизвестно, дошла ли заявка»} | принято лабораторией | сценариев: 1 · [примеры](#transition-laborder-waiting-acceptlaborder-accepted) |
+| ждёт отправки | [Лаборатория отказала](#rejectlaborder) | — | лаборатория отказала | сценариев: 2 · [примеры](#transition-laborder-waiting-rejectlaborder-else) |
+| ждёт отправки | [Исход неизвестен](#marklaborderunclear) | — | неизвестно, дошла ли заявка | сценариев: 1 · [примеры](#transition-laborder-waiting-marklaborderunclear-else) |
+| ждёт отправки | [Отменить направление](#cancellaborder) | — | отменено | сценариев: 3 · [примеры](#transition-laborder-waiting-cancellaborder-else) |
+| ждёт отправки | [Пришёл результат](#receivelabresult) (ветка 1) | `статус` ∈ {«ждёт отправки», «неизвестно, дошла ли заявка», «принято лабораторией»} | получаем результат | сценариев: 1 · [примеры](#transition-laborder-waiting-receivelabresult-receiving) |
+| неизвестно, дошла ли заявка | [Заявка принята](#acceptlaborder) (ветка 1) | `статус` ∈ {«ждёт отправки», «неизвестно, дошла ли заявка»} | принято лабораторией | сценариев: 1 · [примеры](#transition-laborder-unclear-acceptlaborder-accepted) |
+| неизвестно, дошла ли заявка | [Лаборатория отказала](#rejectlaborder) | — | лаборатория отказала | сценариев: 1 · [примеры](#transition-laborder-unclear-rejectlaborder-else) |
+| неизвестно, дошла ли заявка | [Отправить снова](#resendlaborder) | — | ждёт отправки | сценариев: 2 · [примеры](#transition-laborder-unclear-resendlaborder-else) |
+| неизвестно, дошла ли заявка | [Отменить направление](#cancellaborder) | — | отменено | сценариев: 1 · [примеры](#transition-laborder-unclear-cancellaborder-else) |
+| неизвестно, дошла ли заявка | [Пришёл результат](#receivelabresult) (ветка 1) | `статус` ∈ {«ждёт отправки», «неизвестно, дошла ли заявка», «принято лабораторией»} | получаем результат | сценариев: 1 · [примеры](#transition-laborder-unclear-receivelabresult-receiving) |
+| принято лабораторией | [Пришёл результат](#receivelabresult) (ветка 1) | `статус` ∈ {«ждёт отправки», «неизвестно, дошла ли заявка», «принято лабораторией»} | получаем результат | сценариев: 1 · [примеры](#transition-laborder-accepted-receivelabresult-receiving) |
+| получаем результат | [Сохранить результат](#savelabresult) | — | результат готов | сценариев: 2 · [примеры](#transition-laborder-receiving-savelabresult-else) |
+| результат готов | [Отметить просмотр](#reviewlabresult) | — | просмотрен врачом | сценариев: 1 · [примеры](#transition-laborder-ready-reviewlabresult-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-laborder-create-visit-orderlabtest-else"></a><a id="transition-laborder-create-0"></a>Создание → [Приём: Направить на анализ](#orderlabtest) → «ждёт отправки»: [Врач направляет на анализ — он среди услуг приёма](scenarios.md#sc-lab-order): врач; [Направил другой врач филиала — отвечает врач приёма](scenarios.md#sc-lab-order-colleague): врач; [После отказа лаборатории можно направить заново](scenarios.md#sc-lab-order-again): врач
+- <a id="transition-laborder-waiting-acceptlaborder-accepted"></a><a id="transition-laborder-0"></a>«ждёт отправки» → [Заявка принята](#acceptlaborder) (ветка 1) → «принято лабораторией»: [Лаборатория приняла заявку и дала номер](scenarios.md#sc-lab-accepted): система
+- <a id="transition-laborder-waiting-rejectlaborder-else"></a><a id="transition-laborder-1"></a>«ждёт отправки» → [Лаборатория отказала](#rejectlaborder) → «лаборатория отказала»: [Лаборатория отказала — анализа в услугах нет, врачу приёма сообщение](scenarios.md#sc-lab-rejected): система; [Отказ после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-rejected-invoiced): система
+- <a id="transition-laborder-waiting-marklaborderunclear-else"></a><a id="transition-laborder-2"></a>«ждёт отправки» → [Исход неизвестен](#marklaborderunclear) → «неизвестно, дошла ли заявка»: [Связь оборвалась — исход неизвестен, решает врач приёма](scenarios.md#sc-lab-unclear): система
+- <a id="transition-laborder-waiting-cancellaborder-else"></a><a id="transition-laborder-3"></a>«ждёт отправки» → [Отменить направление](#cancellaborder) → «отменено»: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel): врач; [Управляющий филиала отменяет направление](scenarios.md#sc-lab-cancel-manager): управляющий филиалом; [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced): врач
+- <a id="transition-laborder-waiting-receivelabresult-receiving"></a><a id="transition-laborder-4"></a>«ждёт отправки» → [Пришёл результат](#receivelabresult) (ветка 1) → «получаем результат»: [Результат раньше ответа на заявку](scenarios.md#sc-lab-result-first): система
+- <a id="transition-laborder-unclear-acceptlaborder-accepted"></a><a id="transition-laborder-5"></a>«неизвестно, дошла ли заявка» → [Заявка принята](#acceptlaborder) (ветка 1) → «принято лабораторией»: [Ответ пришёл, когда исход уже считали неизвестным](scenarios.md#sc-lab-accepted-late): система
+- <a id="transition-laborder-unclear-rejectlaborder-else"></a><a id="transition-laborder-6"></a>«неизвестно, дошла ли заявка» → [Лаборатория отказала](#rejectlaborder) → «лаборатория отказала»: [Отказ пришёл, когда исход считали неизвестным](scenarios.md#sc-lab-rejected-unclear): система
+- <a id="transition-laborder-unclear-resendlaborder-else"></a><a id="transition-laborder-7"></a>«неизвестно, дошла ли заявка» → [Отправить снова](#resendlaborder) → «ждёт отправки»: [Врач приёма отправляет снова](scenarios.md#sc-lab-resend-vet): врач; [Управляющий филиала отправляет снова](scenarios.md#sc-lab-resend-manager): управляющий филиалом
+- <a id="transition-laborder-unclear-cancellaborder-else"></a><a id="transition-laborder-8"></a>«неизвестно, дошла ли заявка» → [Отменить направление](#cancellaborder) → «отменено»: [Отменить можно и при неизвестном исходе](scenarios.md#sc-lab-cancel-unclear): врач
+- <a id="transition-laborder-unclear-receivelabresult-receiving"></a><a id="transition-laborder-9"></a>«неизвестно, дошла ли заявка» → [Пришёл результат](#receivelabresult) (ветка 1) → «получаем результат»: [Результат, когда исход заявки неизвестен](scenarios.md#sc-lab-result-unclear): система
+- <a id="transition-laborder-accepted-receivelabresult-receiving"></a><a id="transition-laborder-10"></a>«принято лабораторией» → [Пришёл результат](#receivelabresult) (ветка 1) → «получаем результат»: [Лаборатория сообщила о результате — сервис забирает файл](scenarios.md#sc-lab-result-arrived): система
+- <a id="transition-laborder-receiving-savelabresult-else"></a><a id="transition-laborder-11"></a>«получаем результат» → [Сохранить результат](#savelabresult) → «результат готов»: [Файл получен — врачу приёма сообщение, владельцу ещё нет](scenarios.md#sc-lab-result): система; [Результат после завершения приёма](scenarios.md#sc-lab-result-completed-visit): система
+- <a id="transition-laborder-ready-reviewlabresult-else"></a><a id="transition-laborder-12"></a>«результат готов» → [Отметить просмотр](#reviewlabresult) → «просмотрен врачом»: [Врач филиала посмотрел результат — владельцу сообщение](scenarios.md#sc-lab-review): врач
+
+</details>
+
+<a id="laborder-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «ждёт отправки»; [Приём: Направить на анализ](#orderlabtest) (создаёт другой агрегат — если достижим его исходный статус).
+- От создания достижимы все статусы: «ждёт отправки», «неизвестно, дошла ли заявка», «принято лабораторией», «получаем результат», «результат готов», «просмотрен врачом», «лаборатория отказала», «отменено».
+- Замкнутая группа «принято лабораторией», «получаем результат», «результат готов», «просмотрен врачом» — из неё нет выхода в конечный статус; путь до неё: «ждёт отправки» → «принято лабораторией».
+- Условия зависят от данных и разобраны не полностью у [Приём: Направить на анализ](#orderlabtest), [Заявка принята](#acceptlaborder), [Отправить снова](#resendlaborder), [Отменить направление](#cancellaborder), [Пришёл результат](#receivelabresult), [Отметить просмотр](#reviewlabresult): их ветки остаются в графе, переход возможен, но не доказан.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="laborder-matrix"></a>
+
+### 13.2. Что можно в каждом статусе
+
+| Статус | [Заявка принята](#acceptlaborder) | [Лаборатория отказала](#rejectlaborder) | [Исход неизвестен](#marklaborderunclear) | [Отправить снова](#resendlaborder) | [Отменить направление](#cancellaborder) | [Пришёл результат](#receivelabresult) | [Сохранить результат](#savelabresult) | [Отметить просмотр](#reviewlabresult) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ждёт отправки | → принято лабораторией | → лаборатория отказала | → неизвестно, дошла ли заявка | ✗ OrderNotUnclear (по умолчанию) | → отменено | → получаем результат | ✗ ResultNotExpected (по умолчанию) | ✗ ResultNotReady (по умолчанию) |
+| неизвестно, дошла ли заявка | → принято лабораторией | → лаборатория отказала | ✗ OrderNotWaiting (по умолчанию) | → ждёт отправки | → отменено | → получаем результат | ✗ ResultNotExpected (по умолчанию) | ✗ ResultNotReady (по умолчанию) |
+| принято лабораторией | ✗ OrderNotWaiting | ✗ OrderNotWaiting (по умолчанию) | ✗ OrderNotWaiting (по умолчанию) | ✗ OrderNotUnclear (по умолчанию) | ✗ OrderAccepted (по умолчанию) | → получаем результат | ✗ ResultNotExpected (по умолчанию) | ✗ ResultNotReady (по умолчанию) |
+| получаем результат | ✓ | ✗ OrderNotWaiting (по умолчанию) | ✗ OrderNotWaiting (по умолчанию) | ✗ OrderNotUnclear (по умолчанию) | ✗ OrderAccepted (по умолчанию) | ✓ | → результат готов | ✗ ResultNotReady (по умолчанию) |
+| результат готов | ✓ | ✗ OrderNotWaiting (по умолчанию) | ✗ OrderNotWaiting (по умолчанию) | ✗ OrderNotUnclear (по умолчанию) | ✗ OrderAccepted (по умолчанию) | ✓ | ✗ ResultNotExpected (по умолчанию) | → просмотрен врачом |
+| просмотрен врачом | ✓ | ✗ OrderNotWaiting (по умолчанию) | ✗ OrderNotWaiting (по умолчанию) | ✗ OrderNotUnclear (по умолчанию) | ✗ OrderAccepted (по умолчанию) | ✓ | ✗ ResultNotExpected (по умолчанию) | ✗ AlreadyReviewed |
+| лаборатория отказала | ✗ OrderRejected | ✗ OrderRejected | ✗ OrderRejected | ✗ OrderNotUnclear (по умолчанию) | ✗ OrderRejected | ✗ OrderRejected | ✗ ResultNotExpected (по умолчанию) | ✗ OrderRejected |
+| отменено | ✗ OrderCancelled | ✗ OrderCancelled | ✗ OrderCancelled | ✗ OrderNotUnclear (по умолчанию) | ✗ OrderCancelled | ✗ OrderCancelled | ✗ ResultNotExpected (по умолчанию) | ✗ OrderCancelled |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="laborder-rules"></a>
+
+### 13.3. Правила
+
+Именованные условия: в проверках и вариантах команд — по названию.
+
+| Правило | В коде | Условие | Где применяется |
+| --- | --- | --- | --- |
+| <a id="rule-laborder-clinicvet"></a>врач филиала | `clinicVet` | **тот, кто выполняет** ∈ `филиал.врачи` | [Отметить просмотр](#reviewlabresult) |
+| <a id="rule-laborder-ordervet"></a>врач приёма или управляющий филиала | `orderVet` | **тот, кто выполняет** = `врач приёма` **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Отправить снова](#resendlaborder), [Отменить направление](#cancellaborder) |
+| <a id="rule-laborder-cansee"></a>свой питомец или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе (((**роль того, кто выполняет** = «администратор сети» **или** **тот, кто выполняет** ∈ `филиал.врачи`) **или** **тот, кто выполняет** ∈ `филиал.медсёстры`) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Анализы приёма](#labordersofvisit), [Направление с результатом](#laborderwithresult), [кто видит по id](#read-laborder) |
+| <a id="rule-laborder-visitopen"></a>приём ещё идёт | `visitOpen` | `приём.статус` = «идёт» | [Лаборатория отказала](#rejectlaborder), [Отменить направление](#cancellaborder) |
+
+<a id="laborder-commands"></a>
+
+### 13.4. Команды
+
+<a id="acceptlaborder"></a>
+
+#### Заявка принята · `AcceptLabOrder`
+
+Лаборатория приняла заявку. Результат мог прийти раньше этого ответа — тогда записывается только номер.
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *labNumber* (строка).
+- **Когда:** «ждёт отправки», «неизвестно, дошла ли заявка», «получаем результат», «результат готов», «просмотрен врачом».
+- **Отказ по статусу:** «принято лабораторией» — [OrderNotWaiting](#ordernotwaiting); «отменено» — [OrderCancelled](#ordercancelled); «лаборатория отказала» — [OrderRejected](#orderrejected).
+- **Варианты** (первый подходящий):
+   1. если `статус` ∈ {«ждёт отправки», «неизвестно, дошла ли заявка»} → «принято лабораторией»: `номер в лаборатории` ← *labNumber*; `почему исход неизвестен` ← нет значения
+   2. иначе → статус не меняется: `номер в лаборатории` ← *labNumber*
+- **Где это видно:**
+   - переходы: [ждёт отправки → принято лабораторией](#laborder-states "fsm-LabOrder-edge-0"), [неизвестно, дошла ли заявка → принято лабораторией](#laborder-states "fsm-LabOrder-edge-5")
+   - колонки: [`lab_order.lab_number`](schema.md#t-lab_order "erc-lab_order-lab_number"), [`lab_order.unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason"), [`lab_order.status`](schema.md#t-lab_order "erc-lab_order-status")
+- **Примеры:** [Лаборатория приняла заявку и дала номер](scenarios.md#sc-lab-accepted) · [Ответ пришёл, когда исход уже считали неизвестным](scenarios.md#sc-lab-accepted-late) · [Ответ на заявку после результата — записан только номер](scenarios.md#sc-lab-result-then-accepted) · [Ответ на заявку после просмотра результата](scenarios.md#sc-lab-result-reviewed-accepted) · [Ответ на заявку, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-accepted)
+- **Отказы:** [Второй ответ о приёме заявки](scenarios.md#sc-lab-accepted-twice) (OrderNotWaiting) · [Лаборатория приняла заявку, а направление уже отменили](scenarios.md#sc-lab-accepted-cancelled) (OrderCancelled) · [Приём заявки после отказа](scenarios.md#sc-lab-accepted-rejected) (OrderRejected)
+
+<details class="check-examples op-tables" id="op-tables-laborder-acceptlaborder"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Направление на анализ
+
+<details><summary><code>lab_order</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lab_order "erc-lab_order-status"), [`lab_number`](schema.md#t-lab_order "erc-lab_order-lab_number"), [`unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason")
+- [вся таблица](schema.md#t-lab_order)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| self.status in \['Waiting', 'Unclear'\] | 2: [Лаборатория приняла заявку и дала номер](scenarios.md#sc-lab-accepted); [Ответ пришёл, когда исход уже считали неизвестным](scenarios.md#sc-lab-accepted-late) | 3: [Ответ на заявку, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-accepted); [Ответ на заявку после просмотра результата](scenarios.md#sc-lab-result-reviewed-accepted); … |
+| иначе | 3: [Ответ на заявку, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-accepted); [Ответ на заявку после просмотра результата](scenarios.md#sc-lab-result-reviewed-accepted); … | не требуется |
+
+</details>
+
+<a id="rejectlaborder"></a>
+
+#### Лаборатория отказала · `RejectLabOrder`
+
+Лаборатория отказала: анализ убирается из услуг, пока приём идёт; выставленный счёт не меняется.
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *reason* (строка).
+- **Когда:** «ждёт отправки», «неизвестно, дошла ли заявка» → «лаборатория отказала».
+- **Отказ по статусу:** «отменено» — [OrderCancelled](#ordercancelled); «лаборатория отказала» — [OrderRejected](#orderrejected); в остальных статусах — [OrderNotWaiting](#ordernotwaiting).
+- **Меняет:** `причина отказа` ← *reason*; `почему исход неизвестен` ← нет значения; вызывает: [Убрать анализ](#droplabtest) — если [приём ещё идёт](#rule-laborder-visitopen).
+- **События:** [Лаборатория отказала](#laborderrejected).
+- **Где это видно:**
+   - переходы: [ждёт отправки → лаборатория отказала](#laborder-states "fsm-LabOrder-edge-1"), [неизвестно, дошла ли заявка → лаборатория отказала](#laborder-states "fsm-LabOrder-edge-6")
+   - колонки: [`lab_order.reject_reason`](schema.md#t-lab_order "erc-lab_order-reject_reason"), [`lab_order.unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason"), [`lab_order.status`](schema.md#t-lab_order "erc-lab_order-status")
+- **Примеры:** [Лаборатория отказала — анализа в услугах нет, врачу приёма сообщение](scenarios.md#sc-lab-rejected) · [Отказ пришёл, когда исход считали неизвестным](scenarios.md#sc-lab-rejected-unclear) · [Отказ после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-rejected-invoiced)
+- **Отказы:** [Отказ после того, как заявку приняли](scenarios.md#sc-lab-rejected-accepted) (OrderNotWaiting) · [Отказ по отменённому направлению](scenarios.md#sc-lab-rejected-cancelled) (OrderCancelled) · [Второй отказ](scenarios.md#sc-lab-rejected-twice) (OrderRejected)
+
+<details class="check-examples op-tables" id="op-tables-laborder-rejectlaborder"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Направление на анализ → Приём (`visit`)
+
+<details><summary><code>lab_order</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lab_order "erc-lab_order-status"), [`reject_reason`](schema.md#t-lab_order "erc-lab_order-reject_reason"), [`unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason")
+- ссылается: [`visit_id`](schema.md#t-lab_order "erc-lab_order-visit_id") → `visit`
+- [вся таблица](schema.md#t-lab_order)
+
+</details>
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>visit_service_codes</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
+- ссылается: [`visit_id`](schema.md#t-visit_service_codes "erc-visit_service_codes-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_service_codes)
+
+</details>
+
+</details>
+
+<a id="marklaborderunclear"></a>
+
+#### Исход неизвестен · `MarkLabOrderUnclear`
+
+Связь оборвалась после отправки: сама заявка не повторяется, решает человек.
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *reason* (строка).
+- **Когда:** «ждёт отправки» → «неизвестно, дошла ли заявка».
+- **Отказ по статусу:** «отменено» — [OrderCancelled](#ordercancelled); «лаборатория отказала» — [OrderRejected](#orderrejected); в остальных статусах — [OrderNotWaiting](#ordernotwaiting).
+- **Меняет:** `почему исход неизвестен` ← *reason*.
+- **События:** [Неизвестно, дошла ли заявка](#laborderunclear).
+- **Где это видно:**
+   - переходы: [ждёт отправки → неизвестно, дошла ли заявка](#laborder-states "fsm-LabOrder-edge-2")
+   - колонки: [`lab_order.unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason"), [`lab_order.status`](schema.md#t-lab_order "erc-lab_order-status")
+- **Примеры:** [Связь оборвалась — исход неизвестен, решает врач приёма](scenarios.md#sc-lab-unclear)
+- **Отказы:** [Исход уже известен](scenarios.md#sc-lab-unclear-answered) (OrderNotWaiting) · [Связь оборвалась, а направление отменили](scenarios.md#sc-lab-unclear-cancelled) (OrderCancelled) · [Связь оборвалась после отказа](scenarios.md#sc-lab-unclear-rejected) (OrderRejected)
+
+<details class="check-examples op-tables" id="op-tables-laborder-marklaborderunclear"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Направление на анализ
+
+<details><summary><code>lab_order</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lab_order "erc-lab_order-status"), [`unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason")
+- [вся таблица](schema.md#t-lab_order)
+
+</details>
+
+</details>
+
+<a id="resendlaborder"></a>
+
+#### Отправить снова · `ResendLabOrder`
+
+- **Кто:** врач, управляющий филиалом.
+- **Когда:** «неизвестно, дошла ли заявка» → «ждёт отправки».
+- **Отказ по статусу:** в остальных статусах — [OrderNotUnclear](#ordernotunclear).
+- **Проверки:**
+   1. [врач приёма или управляющий филиала](#rule-laborder-ordervet) — иначе [NotOrderVet](#notordervet) · [Сценарии](#evidence-laborder-resendlaborder-guard-notordervet)
+- **Меняет:** `отправить с` ← now; `почему исход неизвестен` ← нет значения.
+- **Где это видно:**
+   - переходы: [неизвестно, дошла ли заявка → ждёт отправки](#laborder-states "fsm-LabOrder-edge-7")
+   - колонки: [`lab_order.submitted_at`](schema.md#t-lab_order "erc-lab_order-submitted_at"), [`lab_order.unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason"), [`lab_order.status`](schema.md#t-lab_order "erc-lab_order-status")
+- **Примеры:** [Врач приёма отправляет снова](scenarios.md#sc-lab-resend-vet) · [Управляющий филиала отправляет снова](scenarios.md#sc-lab-resend-manager)
+- **Отказы:** [Другой врач филиала снова не отправит](scenarios.md#sc-lab-resend-other-vet) (NotOrderVet) · [Управляющий другого филиала снова не отправит](scenarios.md#sc-lab-resend-other-manager) (NotOrderVet) · [Принятую заявку снова не отправить](scenarios.md#sc-lab-resend-accepted) (OrderNotUnclear) · [Отменённую заявку снова не отправить](scenarios.md#sc-lab-resend-cancelled) (OrderNotUnclear) · [После отказа направляют заново, а не отправляют снова](scenarios.md#sc-lab-resend-rejected) (OrderNotUnclear)
+
+<details class="check-examples op-tables" id="op-tables-laborder-resendlaborder"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Направление на анализ
+
+<details><summary><code>lab_order</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lab_order "erc-lab_order-status"), [`submitted_at`](schema.md#t-lab_order "erc-lab_order-submitted_at"), [`unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason")
+- [вся таблица](schema.md#t-lab_order)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-laborder-resendlaborder-guard-notordervet"></a><a id="evidence-laborder-resendlaborder-guard-0"></a>**orderVet → NotOrderVet**
+  - **Условие выполнено · 2**
+    - [Управляющий филиала отправляет снова](scenarios.md#sc-lab-resend-manager)
+    - [Врач приёма отправляет снова](scenarios.md#sc-lab-resend-vet)
+  - **Отказ на этом условии · 2**
+    - [Управляющий другого филиала снова не отправит](scenarios.md#sc-lab-resend-other-manager)
+    - [Другой врач филиала снова не отправит](scenarios.md#sc-lab-resend-other-vet)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| orderVet | 2: [Управляющий филиала отправляет снова](scenarios.md#sc-lab-resend-manager); [Врач приёма отправляет снова](scenarios.md#sc-lab-resend-vet) | 2: [Управляющий другого филиала снова не отправит](scenarios.md#sc-lab-resend-other-manager); [Другой врач филиала снова не отправит](scenarios.md#sc-lab-resend-other-vet) |
+| ↳ actor.id == self.vetId | 1: [Врач приёма отправляет снова](scenarios.md#sc-lab-resend-vet) | 3: [Управляющий филиала отправляет снова](scenarios.md#sc-lab-resend-manager); [Управляющий другого филиала снова не отправит](scenarios.md#sc-lab-resend-other-manager); … |
+| ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала отправляет снова](scenarios.md#sc-lab-resend-manager) | 2: [Управляющий другого филиала снова не отправит](scenarios.md#sc-lab-resend-other-manager); [Другой врач филиала снова не отправит](scenarios.md#sc-lab-resend-other-vet) |
+
+</details>
+
+<a id="cancellaborder"></a>
+
+#### Отменить направление · `CancelLabOrder`
+
+Отменить, пока лаборатория не приняла заявку: анализ убирается из услуг. Лаборатории об отмене сервис не сообщает.
+
+- **Кто:** врач, управляющий филиалом.
+- **Когда:** «ждёт отправки», «неизвестно, дошла ли заявка» → «отменено».
+- **Отказ по статусу:** «отменено» — [OrderCancelled](#ordercancelled); «лаборатория отказала» — [OrderRejected](#orderrejected); в остальных статусах — [OrderAccepted](#orderaccepted).
+- **Проверки:**
+   1. [врач приёма или управляющий филиала](#rule-laborder-ordervet) — иначе [NotOrderVet](#notordervet) · [Сценарии](#evidence-laborder-cancellaborder-guard-notordervet)
+- **Меняет:** `почему исход неизвестен` ← нет значения; вызывает: [Убрать анализ](#droplabtest) — если [приём ещё идёт](#rule-laborder-visitopen).
+- **Где это видно:**
+   - переходы: [ждёт отправки → отменено](#laborder-states "fsm-LabOrder-edge-3"), [неизвестно, дошла ли заявка → отменено](#laborder-states "fsm-LabOrder-edge-8")
+   - колонки: [`lab_order.unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason"), [`lab_order.status`](schema.md#t-lab_order "erc-lab_order-status")
+- **Примеры:** [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel) · [Управляющий филиала отменяет направление](scenarios.md#sc-lab-cancel-manager) · [Отменить можно и при неизвестном исходе](scenarios.md#sc-lab-cancel-unclear) · [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced)
+- **Отказы:** [Другой врач филиала направление не отменит](scenarios.md#sc-lab-cancel-other-vet) (NotOrderVet) · [Принятое лабораторией не отменить](scenarios.md#sc-lab-cancel-accepted) (OrderAccepted) · [Направление уже отменено](scenarios.md#sc-lab-cancel-twice) (OrderCancelled) · [После отказа лаборатории отменять нечего](scenarios.md#sc-lab-cancel-rejected) (OrderRejected)
+
+<details class="check-examples op-tables" id="op-tables-laborder-cancellaborder"><summary>Транзакция и таблицы · 4</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Направление на анализ → Приём (`visit`)
+
+<details><summary><code>lab_order</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lab_order "erc-lab_order-status"), [`unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason")
+- ссылается: [`visit_id`](schema.md#t-lab_order "erc-lab_order-visit_id") → `visit`
+- [вся таблица](schema.md#t-lab_order)
+
+</details>
+
+<details><summary><code>visit</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-visit "erc-visit-status")
+- [вся таблица](schema.md#t-visit)
+
+</details>
+
+<details><summary><code>visit_service_codes</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-visit_service_codes "erc-visit_service_codes-value")
+- ссылается: [`visit_id`](schema.md#t-visit_service_codes "erc-visit_service_codes-visit_id") → `visit`
+- [вся таблица](schema.md#t-visit_service_codes)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-laborder-cancellaborder-guard-notordervet"></a><a id="evidence-laborder-cancellaborder-guard-0"></a>**orderVet → NotOrderVet**
+  - **Условие выполнено · 4**
+    - [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel)
+    - [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced)
+    - [Управляющий филиала отменяет направление](scenarios.md#sc-lab-cancel-manager)
+    - [Отменить можно и при неизвестном исходе](scenarios.md#sc-lab-cancel-unclear)
+  - **Отказ на этом условии · 1**
+    - [Другой врач филиала направление не отменит](scenarios.md#sc-lab-cancel-other-vet)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| orderVet | 4: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); … | 1: [Другой врач филиала направление не отменит](scenarios.md#sc-lab-cancel-other-vet) |
+| ↳ actor.id == self.vetId | 3: [До ответа лаборатории направление отменяют — анализа в услугах нет](scenarios.md#sc-lab-cancel); [Отмена после выставления счёта — счёт и услуги прежние](scenarios.md#sc-lab-cancel-invoiced); … | 2: [Управляющий филиала отменяет направление](scenarios.md#sc-lab-cancel-manager); [Другой врач филиала направление не отменит](scenarios.md#sc-lab-cancel-other-vet) |
+| ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала отменяет направление](scenarios.md#sc-lab-cancel-manager) | 1: [Другой врач филиала направление не отменит](scenarios.md#sc-lab-cancel-other-vet) |
+
+</details>
+
+<a id="receivelabresult"></a>
+
+#### Пришёл результат · `ReceiveLabResult`
+
+Лаборатория сообщила, что результат готов: сервис забирает файл. То же сообщение ещё раз ничего не меняет.
+
+- **Кто:** система.
+- **Параметры:** *resultId* (строка).
+- **Когда:** «ждёт отправки», «неизвестно, дошла ли заявка», «принято лабораторией», «получаем результат», «результат готов», «просмотрен врачом».
+- **Отказ по статусу:** «отменено» — [OrderCancelled](#ordercancelled); «лаборатория отказала» — [OrderRejected](#orderrejected).
+- **Проверки:**
+   1. `номер результата` не указан **или** `номер результата` = *resultId* — иначе [ResultAlreadyReceived](#resultalreadyreceived) · [Сценарии](#evidence-laborder-receivelabresult-guard-resultalreadyreceived)
+- **Варианты** (первый подходящий):
+   1. если `статус` ∈ {«ждёт отправки», «неизвестно, дошла ли заявка», «принято лабораторией»} → «получаем результат»: `номер результата` ← *resultId*; `почему исход неизвестен` ← нет значения
+   2. иначе → статус не меняется
+- **Где это видно:**
+   - переходы: [ждёт отправки → получаем результат](#laborder-states "fsm-LabOrder-edge-4"), [неизвестно, дошла ли заявка → получаем результат](#laborder-states "fsm-LabOrder-edge-9"), [принято лабораторией → получаем результат](#laborder-states "fsm-LabOrder-edge-10")
+   - колонки: [`lab_order.result_id`](schema.md#t-lab_order "erc-lab_order-result_id"), [`lab_order.unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason"), [`lab_order.status`](schema.md#t-lab_order "erc-lab_order-status")
+   - вызывается сообщением темы `lab.results` (группа `vetclinic`, сообщение `LabResultArrived`, отказы — в `lab.results.vetclinic-errors`)
+   - код вне модели (указан в `profile.yaml`): `go/impl/lab.go` — забирает PDF у лаборатории; не вышло — повторяет, пока не получит
+- **Примеры:** [Лаборатория сообщила о результате — сервис забирает файл](scenarios.md#sc-lab-result-arrived) · [Результат раньше ответа на заявку](scenarios.md#sc-lab-result-first) · [Результат, когда исход заявки неизвестен](scenarios.md#sc-lab-result-unclear) · [То же сообщение второй раз ничего не меняет](scenarios.md#sc-lab-result-twice) · [То же сообщение после просмотра результата](scenarios.md#sc-lab-result-reviewed-twice) · [То же сообщение, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-twice)
+- **Отказы:** [Другой результат по тому же направлению](scenarios.md#sc-lab-result-other) (ResultAlreadyReceived) · [Результат по отменённому направлению](scenarios.md#sc-lab-result-cancelled) (OrderCancelled) · [Результат после отказа лаборатории](scenarios.md#sc-lab-result-rejected) (OrderRejected)
+
+<details class="check-examples op-tables" id="op-tables-laborder-receivelabresult"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Направление на анализ
+
+<details><summary><code>lab_order</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lab_order "erc-lab_order-status"), [`result_id`](schema.md#t-lab_order "erc-lab_order-result_id"), [`unclear_reason`](schema.md#t-lab_order "erc-lab_order-unclear_reason")
+- [вся таблица](schema.md#t-lab_order)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-laborder-receivelabresult-guard-resultalreadyreceived"></a><a id="evidence-laborder-receivelabresult-guard-0"></a>**\!has(self.resultId) \|\| self.resultId == input.resultId → ResultAlreadyReceived**
+  - **Условие выполнено · 6**
+    - [Лаборатория сообщила о результате — сервис забирает файл](scenarios.md#sc-lab-result-arrived)
+    - [То же сообщение, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-twice)
+    - [Результат раньше ответа на заявку](scenarios.md#sc-lab-result-first)
+    - [То же сообщение после просмотра результата](scenarios.md#sc-lab-result-reviewed-twice)
+    - [То же сообщение второй раз ничего не меняет](scenarios.md#sc-lab-result-twice)
+    - [Результат, когда исход заявки неизвестен](scenarios.md#sc-lab-result-unclear)
+  - **Отказ на этом условии · 1**
+    - [Другой результат по тому же направлению](scenarios.md#sc-lab-result-other)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| \!has(self.resultId) \|\| self.resultId == input.resultId | 6: [Лаборатория сообщила о результате — сервис забирает файл](scenarios.md#sc-lab-result-arrived); [То же сообщение, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-twice); … | 1: [Другой результат по тому же направлению](scenarios.md#sc-lab-result-other) |
+| ↳ \!has(self.resultId) | 3: [Лаборатория сообщила о результате — сервис забирает файл](scenarios.md#sc-lab-result-arrived); [Результат раньше ответа на заявку](scenarios.md#sc-lab-result-first); … | 4: [То же сообщение, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-twice); [Другой результат по тому же направлению](scenarios.md#sc-lab-result-other); … |
+| ↳ ↳ has(self.resultId) | 4: [То же сообщение, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-twice); [Другой результат по тому же направлению](scenarios.md#sc-lab-result-other); … | 3: [Лаборатория сообщила о результате — сервис забирает файл](scenarios.md#sc-lab-result-arrived); [Результат раньше ответа на заявку](scenarios.md#sc-lab-result-first); … |
+| ↳ self.resultId == input.resultId | 3: [То же сообщение, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-twice); [То же сообщение после просмотра результата](scenarios.md#sc-lab-result-reviewed-twice); … | 1: [Другой результат по тому же направлению](scenarios.md#sc-lab-result-other) |
+| self.status in \['Waiting', 'Unclear', 'Accepted'\] | 3: [Лаборатория сообщила о результате — сервис забирает файл](scenarios.md#sc-lab-result-arrived); [Результат раньше ответа на заявку](scenarios.md#sc-lab-result-first); … | 3: [То же сообщение, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-twice); [То же сообщение после просмотра результата](scenarios.md#sc-lab-result-reviewed-twice); … |
+| иначе | 3: [То же сообщение, пока сервис забирает файл](scenarios.md#sc-lab-result-arriving-twice); [То же сообщение после просмотра результата](scenarios.md#sc-lab-result-reviewed-twice); … | не требуется |
+
+</details>
+
+<a id="savelabresult"></a>
+
+#### Сохранить результат · `SaveLabResult`
+
+Файл результата получен и сохранён.
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *файл* (строка), *имя файла* (строка), *вид* (строка), *размер* (целое).
+- **Когда:** «получаем результат» → «результат готов».
+- **Отказ по статусу:** в остальных статусах — [ResultNotExpected](#resultnotexpected).
+- **Меняет:** `результат` ← {fileId: *файл*, fileName: *имя файла*, contentType: *вид*, size: *размер*, addedAt: now}.
+- **События:** [Результат анализа готов](#labresultready).
+- **Где это видно:**
+   - переходы: [получаем результат → результат готов](#laborder-states "fsm-LabOrder-edge-11")
+   - колонки: [`lab_order.result_file_id`](schema.md#t-lab_order "erc-lab_order-result_file_id"), [`lab_order.result_file_name`](schema.md#t-lab_order "erc-lab_order-result_file_name"), [`lab_order.result_content_type`](schema.md#t-lab_order "erc-lab_order-result_content_type"), [`lab_order.result_size`](schema.md#t-lab_order "erc-lab_order-result_size"), [`lab_order.result_added_at`](schema.md#t-lab_order "erc-lab_order-result_added_at"), [`lab_order.status`](schema.md#t-lab_order "erc-lab_order-status")
+- **Примеры:** [Файл получен — врачу приёма сообщение, владельцу ещё нет](scenarios.md#sc-lab-result) · [Результат после завершения приёма](scenarios.md#sc-lab-result-completed-visit)
+- **Отказы:** [Файл результата уже сохранён](scenarios.md#sc-lab-save-twice) (ResultNotExpected) · [Файл по направлению, которому отказали](scenarios.md#sc-lab-save-rejected) (ResultNotExpected) · [Файл по отменённому направлению](scenarios.md#sc-lab-save-cancelled) (ResultNotExpected)
+
+<details class="check-examples op-tables" id="op-tables-laborder-savelabresult"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Направление на анализ
+
+<details><summary><code>lab_order</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lab_order "erc-lab_order-status"), [`result_file_id`](schema.md#t-lab_order "erc-lab_order-result_file_id"), [`result_file_name`](schema.md#t-lab_order "erc-lab_order-result_file_name"), [`result_content_type`](schema.md#t-lab_order "erc-lab_order-result_content_type"), [`result_size`](schema.md#t-lab_order "erc-lab_order-result_size"), [`result_added_at`](schema.md#t-lab_order "erc-lab_order-result_added_at")
+- [вся таблица](schema.md#t-lab_order)
+
+</details>
+
+</details>
+
+<a id="reviewlabresult"></a>
+
+#### Отметить просмотр · `ReviewLabResult`
+
+Врач посмотрел результат: теперь его видит владелец.
+
+- **Кто:** врач.
+- **Когда:** «результат готов» → «просмотрен врачом».
+- **Отказ по статусу:** «просмотрен врачом» — [AlreadyReviewed](#alreadyreviewed); «отменено» — [OrderCancelled](#ordercancelled); «лаборатория отказала» — [OrderRejected](#orderrejected); в остальных статусах — [ResultNotReady](#resultnotready).
+- **Проверки:**
+   1. [врач филиала](#rule-laborder-clinicvet) — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-laborder-reviewlabresult-guard-notclinicvet)
+- **Меняет:** `просмотрел` ← **тот, кто выполняет**; `просмотрен` ← now.
+- **События:** [Врач посмотрел результат](#labresultreviewed).
+- **Где это видно:**
+   - переходы: [результат готов → просмотрен врачом](#laborder-states "fsm-LabOrder-edge-12")
+   - колонки: [`lab_order.reviewed_by`](schema.md#t-lab_order "erc-lab_order-reviewed_by"), [`lab_order.reviewed_at`](schema.md#t-lab_order "erc-lab_order-reviewed_at"), [`lab_order.status`](schema.md#t-lab_order "erc-lab_order-status")
+- **Примеры:** [Врач филиала посмотрел результат — владельцу сообщение](scenarios.md#sc-lab-review)
+- **Отказы:** [Врач другого филиала просмотр не отметит](scenarios.md#sc-lab-review-other-clinic) (NotClinicVet) · [Медсестра просмотр не отмечает](scenarios.md#sc-lab-review-nurse) (ActorNotAllowed) · [Результата ещё нет](scenarios.md#sc-lab-review-early) (ResultNotReady) · [Просмотр уже отмечен](scenarios.md#sc-lab-review-twice) (AlreadyReviewed) · [Направление отменено — смотреть нечего](scenarios.md#sc-lab-review-cancelled) (OrderCancelled) · [Лаборатория отказала — смотреть нечего](scenarios.md#sc-lab-review-rejected) (OrderRejected)
+
+<details class="check-examples op-tables" id="op-tables-laborder-reviewlabresult"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Направление на анализ
+
+<details><summary><code>lab_order</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-lab_order "erc-lab_order-status"), [`reviewed_by`](schema.md#t-lab_order "erc-lab_order-reviewed_by"), [`reviewed_at`](schema.md#t-lab_order "erc-lab_order-reviewed_at")
+- [вся таблица](schema.md#t-lab_order)
+
+</details>
+
+<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
+- [вся таблица](schema.md#t-clinic_staff)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-laborder-reviewlabresult-guard-notclinicvet"></a><a id="evidence-laborder-reviewlabresult-guard-0"></a>**clinicVet → NotClinicVet**
+  - **Условие выполнено · 1**
+    - [Врач филиала посмотрел результат — владельцу сообщение](scenarios.md#sc-lab-review)
+  - **Отказ на этом условии · 1**
+    - [Врач другого филиала просмотр не отметит](scenarios.md#sc-lab-review-other-clinic)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicVet | 1: [Врач филиала посмотрел результат — владельцу сообщение](scenarios.md#sc-lab-review) | 1: [Врач другого филиала просмотр не отметит](scenarios.md#sc-lab-review-other-clinic) |
+
+</details>
+
+<a id="laborder-views"></a>
+
+### 13.5. Представления
+
+Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
+
+<a id="labordersofvisit"></a>
+
+#### Анализы приёма · `LabOrdersOfVisit`
+
+- **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
+- **Параметры:** *visitId* (строка).
+- **Показывает:** направление на анализ, где `приём` = *visitId* **и** [свой питомец или персонал филиала](#rule-laborder-cansee).
+- **Порядок:** `отправить с`, `направление`.
+- **Примеры:** [Владелец видит направления своего питомца](scenarios.md#sc-lab-list-owner) · [Персонал другого филиала направлений не видит](scenarios.md#sc-lab-list-other) · [Врач филиала видит направления приёма](scenarios.md#sc-lab-list-vet) · [Медсестра филиала видит направления приёма](scenarios.md#sc-lab-list-nurse) · [Регистратура филиала видит направления приёма](scenarios.md#sc-lab-list-receptionist) · [Управляющий филиала видит направления приёма](scenarios.md#sc-lab-list-manager)
+
+<a id="laborderwithresult"></a>
+
+#### Направление с результатом · `LabOrderWithResult`
+
+Направление, если участнику можно открыть его результат: персоналу филиала — сразу, владельцу — когда врач посмотрел.
+
+- **Кто:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом.
+- **Параметры:** *labOrderId* (строка), *файл* (строка).
+- **Показывает:** направление на анализ, где `направление` = *labOrderId* **и** `результат` указан **и** `результат`.`fileId` = *файл* **и** [свой питомец или персонал филиала](#rule-laborder-cansee) **и** (**роль того, кто выполняет** ≠ «владелец питомца» **или** `статус` = «просмотрен врачом»).
+- **Порядок:** `направление`.
+- **Примеры:** [Врач филиала открывает результат сразу](scenarios.md#sc-lab-open-vet) · [Медсестра филиала открывает результат сразу](scenarios.md#sc-lab-open-nurse) · [Регистратура филиала открывает результат сразу](scenarios.md#sc-lab-open-receptionist) · [Управляющий филиала открывает результат сразу](scenarios.md#sc-lab-open-manager) · [До просмотра врачом владелец результат не откроет](scenarios.md#sc-lab-open-owner-early) · [После просмотра врачом владелец открывает результат](scenarios.md#sc-lab-open-owner) · [Чужой владелец результат не откроет](scenarios.md#sc-lab-open-other-owner) · [Врач другого филиала результат не откроет](scenarios.md#sc-lab-open-other-clinic) · [Результата ещё нет — открывать нечего](scenarios.md#sc-lab-open-nothing) · [Файл другой записи по этому направлению не открыть](scenarios.md#sc-lab-open-other-file)
+
+<a id="laborderstosend"></a>
+
+#### Ждут отправки · `LabOrdersToSend`
+
+Что отправить в лабораторию.
+
+- **Кто:** система (только изнутри, не по HTTP).
+- **Показывает:** направление на анализ, где `статус` = «ждёт отправки».
+- **Порядок:** `отправить с`, `направление`.
+- **Примеры:** [Отправляют только то, что ждёт отправки](scenarios.md#sc-lab-to-send)
+
+<a id="labresultstofetch"></a>
+
+#### Ждут файла результата · `LabResultsToFetch`
+
+Чьи результаты надо забрать.
+
+- **Кто:** система (только изнутри, не по HTTP).
+- **Показывает:** направление на анализ, где `статус` = «получаем результат».
+- **Порядок:** `отправить с`, `направление`.
+- **Примеры:** [Файл забирают только после сообщения о результате](scenarios.md#sc-lab-to-fetch)
+
+<a id="laborder-invariants"></a>
+
+### 13.6. Инварианты
+
+| Всегда верно | В коде |
+| --- | --- |
+| (`статус` ∈ {«результат готов», «просмотрен врачом»}) ⇔ (`результат` указан) | `lab-result` |
+| (`статус` ∈ {«получаем результат», «результат готов», «просмотрен врачом»}) ⇔ (`номер результата` указан) | `lab-result-id` |
+| (`статус` = «просмотрен врачом») ⇔ (`просмотрен` указан) | `lab-reviewed` |
+| (`статус` = «лаборатория отказала») ⇔ (`причина отказа` указан) | `lab-reject-reason` |
+
+<a id="laborder-fields"></a>
+
+### 13.7. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| направление | `id` | строка |  |
+| приём | `visitId` | ссылка: приём |  |
+| филиал | `clinicId` | ссылка: филиал |  |
+| питомец | `petId` | ссылка: питомец |  |
+| владелец | `ownerId` | ссылка: владелец |  |
+| врач приёма | `vetId` | ссылка: сотрудник | Врач, который ведёт приём: ему сообщают об отказе, неизвестном исходе и результате. |
+| анализ | `serviceCode` | ссылка: услуга |  |
+| отправить с | `submittedAt` | момент (дата и время) | Когда заявку решили отправить: направление врача или «отправить снова». |
+| почему исход неизвестен | `unclearReason` | строка, необязательное |  |
+| номер в лаборатории | `labNumber` | строка, необязательное |  |
+| причина отказа | `rejectReason` | строка, необязательное |  |
+| номер результата | `resultId` | строка, необязательное |  |
+| результат | `result` | Файл, необязательное |  |
+| просмотрел | `reviewedBy` | ссылка: сотрудник, необязательное |  |
+| просмотрен | `reviewedAt` | момент (дата и время), необязательное |  |
+
+[↑ к содержанию](#содержание)
+
 <a id="dictspecies"></a>
 
-## 13. Вид животного · `DictSpecies`
+## 14. Вид животного · `DictSpecies`
 
 Свойства вида животного.
 
@@ -7177,7 +8105,7 @@ stateDiagram-v2
 
 <a id="dictspecies-states"></a>
 
-### 13.1. Статусы
+### 14.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -7220,7 +8148,7 @@ stateDiagram-v2
 
 <a id="dictspecies-matrix"></a>
 
-### 13.2. Что можно в каждом статусе
+### 14.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictspecies) | [Действует / не действует](#setdictspeciesactive) |
 | --- | --- | --- |
@@ -7231,7 +8159,7 @@ stateDiagram-v2
 
 <a id="dictspecies-commands"></a>
 
-### 13.3. Команды
+### 14.3. Команды
 
 <a id="updatedictspecies"></a>
 
@@ -7339,7 +8267,7 @@ stateDiagram-v2
 
 <a id="dictspecies-views"></a>
 
-### 13.4. Представления
+### 14.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -7356,7 +8284,7 @@ stateDiagram-v2
 
 <a id="dictspecies-fields"></a>
 
-### 13.5. Поля
+### 14.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -7372,7 +8300,7 @@ stateDiagram-v2
 
 <a id="события"></a>
 
-## 14. События
+## 15. События
 
 <a id="staffdismissed"></a>
 
@@ -7478,6 +8406,46 @@ stateDiagram-v2
 - **Публикуют:** [Завершить приём](#complete).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
+<a id="laborderunclear"></a>
+
+### Неизвестно, дошла ли заявка · `LabOrderUnclear`
+
+- **Поля:** направление на анализ — `labOrderId` (строка), приём — `visitId` (строка), врач — `vetId` (строка), питомец — `petId` (строка), анализ — `serviceCode` (строка).
+- **Публикуют:** [Исход неизвестен](#marklaborderunclear).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
+<a id="labresultready"></a>
+
+### Результат анализа готов · `LabResultReady`
+
+- **Поля:** направление на анализ — `labOrderId` (строка), приём — `visitId` (строка), врач — `vetId` (строка), питомец — `petId` (строка), анализ — `serviceCode` (строка).
+- **Публикуют:** [Сохранить результат](#savelabresult).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
+<a id="labresultreviewed"></a>
+
+### Врач посмотрел результат · `LabResultReviewed`
+
+- **Поля:** направление на анализ — `labOrderId` (строка), приём — `visitId` (строка), владелец — `ownerId` (строка), питомец — `petId` (строка), анализ — `serviceCode` (строка).
+- **Публикуют:** [Отметить просмотр](#reviewlabresult).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
+<a id="labtestordered"></a>
+
+### Направили на анализ · `LabTestOrdered`
+
+- **Поля:** направление на анализ — `labOrderId` (строка), приём — `visitId` (строка), врач — `vetId` (строка), анализ — `serviceCode` (строка).
+- **Публикуют:** [Направить на анализ](#orderlabtest).
+- **Обрабатывает:** `go/impl/lab.go` — отправляет заявку; отправлять ли её снова, если связь оборвалась, решает человек (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
+<a id="laborderrejected"></a>
+
+### Лаборатория отказала · `LabOrderRejected`
+
+- **Поля:** направление на анализ — `labOrderId` (строка), приём — `visitId` (строка), врач — `vetId` (строка), питомец — `petId` (строка), анализ — `serviceCode` (строка), причина отказа — `rejectReason` (строка).
+- **Публикуют:** [Лаборатория отказала](#rejectlaborder).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
 <a id="vaccinationduesoon"></a>
 
 ### Скоро срок прививки · `VaccinationDueSoon`
@@ -7568,7 +8536,7 @@ stateDiagram-v2
 
 <a id="уведомления"></a>
 
-## 15. Уведомления
+## 16. Уведомления
 
 Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом `GET /notifications?after=<курсор>`.
 
@@ -7578,6 +8546,10 @@ stateDiagram-v2
 | [Запись отменена](#appointmentcancelled) | всегда | `владелец` | «Запись {номер} отменена: {причина отмены}» | «/appointments/{запись}» | — |
 | [Напоминание о приёме](#appointmentreminder) | всегда | `владелец` | «Напоминание: приём по записи {номер} — в течение суток, {Филиал.название}» | «/appointments/{запись}» | «appt:{запись}» |
 | [Питомец не пришёл](#appointmentmissed) | всегда | `владелец` | «Вы пропустили приём по записи {номер} — запишитесь снова в приложении» | — | — |
+| [Неизвестно, дошла ли заявка](#laborderunclear) | всегда | `врач` | «Неизвестно, дошла ли заявка в лабораторию: {Услуга.название}, {Питомец.кличка}. Отправьте снова или отмените» | «/visits/{приём}» | — |
+| [Результат анализа готов](#labresultready) | всегда | `врач` | «Готов результат: {Услуга.название}, {Питомец.кличка}» | «/visits/{приём}» | — |
+| [Врач посмотрел результат](#labresultreviewed) | всегда | `владелец` | «Готов анализ: {Услуга.название}, {Питомец.кличка}» | «/visits/{приём}» | — |
+| [Лаборатория отказала](#laborderrejected) | всегда | `врач` | «Лаборатория отказала: {Услуга.название}, {Питомец.кличка}. {причина отказа}» | «/visits/{приём}» | — |
 | [Скоро срок прививки](#vaccinationduesoon) | всегда | `владелец` | «Через неделю срок прививки «{Вакцина.название}» у питомца {Питомец.кличка}» | «/pets/{питомец}» | «vacc:{прививка}» |
 | [Срок прививки](#vaccinationdue) | всегда | `владелец` | «Сегодня срок прививки «{Вакцина.название}» у питомца {Питомец.кличка} — запишитесь на приём» | «/pets/{питомец}» | «vacc:{прививка}» |
 | [Оплата возвращена](#invoicerefunded) | всегда | `владелец` | «Оплата по счёту {номер} возвращена» | — | — |
@@ -7594,7 +8566,7 @@ stateDiagram-v2
 
 <a id="ошибки"></a>
 
-## 16. Ошибки
+## 17. Ошибки
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
@@ -7607,7 +8579,7 @@ stateDiagram-v2
 | <a id="petdeceased"></a>PetDeceased | `PetDeceased` | Питомец умер — записать на приём нельзя. | [Изменить сведения](#updatepet), [Записать чип](#setchip), [Добавить аллергию](#addallergy), [Убрать аллергию](#removeallergy), [Изменить дополнительные сведения](#updateextra), [Записать прививку](#recordvaccination), [Отметить смерть](#markdeceased), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin) |
 | <a id="invoicenumbertaken"></a>InvoiceNumberTaken | `InvoiceNumberTaken` |  |  |
 | <a id="invoiceclosed"></a>InvoiceClosed | `InvoiceClosed` | Счёт отменён или возвращён — он больше не меняется. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund) |
-| <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
+| <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Направить на анализ](#orderlabtest), [Убрать анализ](#droplabtest), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
 | <a id="vaccinationrenewed"></a>VaccinationRenewed | `VaccinationRenewed` | Прививку заменила новая — она больше не меняется. | [Напомнить за неделю](#remindsoon), [Напомнить в срок](#reminddue), [Отметить просрочку](#markoverdue), [Заменить новой](#renew) |
 | <a id="appointmentclosed"></a>AppointmentClosed | `AppointmentClosed` | Запись завершена, отменена или питомец не пришёл — она больше не меняется. | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit), [Отменить: питомец умер](#cancelfordeceased) |
 | <a id="slottaken"></a>SlotTaken | `SlotTaken` | У врача на это время уже есть запись. |  |
@@ -7631,7 +8603,7 @@ stateDiagram-v2
 | <a id="allergyknown"></a>AllergyKnown | `AllergyKnown` | *пример:* [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) | [Добавить аллергию](#addallergy) |
 | <a id="allergyunknown"></a>AllergyUnknown | `AllergyUnknown` | *пример:* [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) | [Убрать аллергию](#removeallergy) |
 | <a id="startsinpast"></a>StartsInPast | `StartsInPast` | Время приёма уже прошло — выберите будущее время. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
-| <a id="notclinicvet"></a>NotClinicVet | `NotClinicVet` | Врач не работает в этом филиале. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Перенести](#reschedule), [Начать приём](#startvisit) |
+| <a id="notclinicvet"></a>NotClinicVet | `NotClinicVet` | Врач не работает в этом филиале. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Направить на анализ](#orderlabtest), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Перенести](#reschedule), [Начать приём](#startvisit), [Отметить просмотр](#reviewlabresult) |
 | <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Сделать прививку](#vaccinate), [Приложить согласие](#attachconsent), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday) |
 | <a id="notyourappointment"></a>NotYourAppointment | `NotYourAppointment` | *пример:* [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) | [Отменить](#cancel) |
 | <a id="alreadyconfirmed"></a>AlreadyConfirmed | `AlreadyConfirmed` | Запись уже подтверждена. | [Подтвердить](#confirm), [Отменить неподтверждённую](#expirerequest) |
@@ -7650,8 +8622,8 @@ stateDiagram-v2
 | <a id="drugempty"></a>DrugEmpty | `DrugEmpty` | *пример:* [Назначение без препарата не принимают](scenarios.md#sc-visit-prescribe-drug-empty) | [Назначить лечение](#prescribe) |
 | <a id="dosageempty"></a>DosageEmpty | `DosageEmpty` | *пример:* [Назначение без дозировки не принимают](scenarios.md#sc-visit-prescribe-dosage-empty) | [Назначить лечение](#prescribe) |
 | <a id="daysinvalid"></a>DaysInvalid | `DaysInvalid` | *пример:* [Срок лечения — хотя бы день](scenarios.md#sc-visit-prescribe-days) | [Назначить лечение](#prescribe) |
-| <a id="serviceinactive"></a>ServiceInactive | `ServiceInactive` | *пример:* [Недействующую услугу не отметить](scenarios.md#sc-visit-add-service-inactive) | [Добавить услугу](#addservice) |
-| <a id="servicealreadyadded"></a>ServiceAlreadyAdded | `ServiceAlreadyAdded` | *пример:* [Одну услугу — один раз](scenarios.md#sc-visit-add-service-twice) | [Добавить услугу](#addservice) |
+| <a id="serviceinactive"></a>ServiceInactive | `ServiceInactive` | *пример:* [Анализа больше нет в прейскуранте](scenarios.md#sc-lab-order-inactive) | [Добавить услугу](#addservice), [Направить на анализ](#orderlabtest) |
+| <a id="servicealreadyadded"></a>ServiceAlreadyAdded | `ServiceAlreadyAdded` | *пример:* [Тот же анализ на приёме второй раз](scenarios.md#sc-lab-order-twice) | [Добавить услугу](#addservice), [Направить на анализ](#orderlabtest) |
 | <a id="servicenotadded"></a>ServiceNotAdded | `ServiceNotAdded` | *пример:* [Неотмеченную услугу не убрать](scenarios.md#sc-visit-remove-service-absent) | [Убрать услугу](#removeservice) |
 | <a id="vaccineinactive"></a>VaccineInactive | `VaccineInactive` | *пример:* [Недействующей вакциной не привить](scenarios.md#sc-visit-vaccinate-inactive) | [Сделать прививку](#vaccinate) |
 | <a id="alreadyvaccinated"></a>AlreadyVaccinated | `AlreadyVaccinated` | Эту прививку на приёме уже сделали. | [Сделать прививку](#vaccinate) |
@@ -7662,7 +8634,19 @@ stateDiagram-v2
 | <a id="filealreadyattached"></a>FileAlreadyAttached | `FileAlreadyAttached` | *пример:* [Один и тот же файл — один раз](scenarios.md#sc-visit-attach-file-twice) | [Приложить файл](#attachfile) |
 | <a id="filenotattached"></a>FileNotAttached | `FileNotAttached` | *пример:* [Файла нет — убирать нечего](scenarios.md#sc-visit-remove-file-absent) | [Убрать файл](#removefile) |
 | <a id="consentmissing"></a>ConsentMissing | `ConsentMissing` | Операцию отмечают только с подписанным согласием владельца. | [Добавить услугу](#addservice) |
+| <a id="notlabtest"></a>NotLabTest | `NotLabTest` | Эту услугу делает не лаборатория. | [Направить на анализ](#orderlabtest) |
+| <a id="labtestneedsorder"></a>LabTestNeedsOrder | `LabTestNeedsOrder` | Анализ отмечают направлением в лабораторию, а убирают отменой направления. | [Добавить услугу](#addservice), [Убрать услугу](#removeservice) |
 | <a id="operationstarted"></a>OperationStarted | `OperationStarted` | Операция отмечена — согласие, по которому её начали, уже не заменить. | [Приложить согласие](#attachconsent) |
+| <a id="notordervet"></a>NotOrderVet | `NotOrderVet` | Снова отправляет и отменяет врач приёма или управляющий филиала. | [Отправить снова](#resendlaborder), [Отменить направление](#cancellaborder) |
+| <a id="ordernotunclear"></a>OrderNotUnclear | `OrderNotUnclear` | Снова отправляют, только когда неизвестно, дошла ли заявка. | [Отправить снова](#resendlaborder) |
+| <a id="ordernotwaiting"></a>OrderNotWaiting | `OrderNotWaiting` | Лаборатория уже ответила на заявку. | [Заявка принята](#acceptlaborder), [Лаборатория отказала](#rejectlaborder), [Исход неизвестен](#marklaborderunclear) |
+| <a id="orderaccepted"></a>OrderAccepted | `OrderAccepted` | Лаборатория приняла заявку — отменить направление нельзя. | [Отменить направление](#cancellaborder) |
+| <a id="ordercancelled"></a>OrderCancelled | `OrderCancelled` | *пример:* [Лаборатория приняла заявку, а направление уже отменили](scenarios.md#sc-lab-accepted-cancelled) | [Заявка принята](#acceptlaborder), [Лаборатория отказала](#rejectlaborder), [Исход неизвестен](#marklaborderunclear), [Отменить направление](#cancellaborder), [Пришёл результат](#receivelabresult), [Отметить просмотр](#reviewlabresult) |
+| <a id="orderrejected"></a>OrderRejected | `OrderRejected` | Лаборатория отказала по этому направлению. | [Заявка принята](#acceptlaborder), [Лаборатория отказала](#rejectlaborder), [Исход неизвестен](#marklaborderunclear), [Отменить направление](#cancellaborder), [Пришёл результат](#receivelabresult), [Отметить просмотр](#reviewlabresult) |
+| <a id="resultalreadyreceived"></a>ResultAlreadyReceived | `ResultAlreadyReceived` | Другой результат по тому же направлению: первый он не заменяет. | [Пришёл результат](#receivelabresult) |
+| <a id="resultnotexpected"></a>ResultNotExpected | `ResultNotExpected` | Файл результата не ждут: он уже получен или лаборатория его не присылала. | [Сохранить результат](#savelabresult) |
+| <a id="resultnotready"></a>ResultNotReady | `ResultNotReady` | *пример:* [Результата ещё нет](scenarios.md#sc-lab-review-early) | [Отметить просмотр](#reviewlabresult) |
+| <a id="alreadyreviewed"></a>AlreadyReviewed | `AlreadyReviewed` | *пример:* [Просмотр уже отмечен](scenarios.md#sc-lab-review-twice) | [Отметить просмотр](#reviewlabresult) |
 | <a id="notduesoon"></a>NotDueSoon | `NotDueSoon` | *пример:* [Раньше чем за неделю не напоминают](scenarios.md#sc-vacc-remind-soon-early) | [Напомнить за неделю](#remindsoon) |
 | <a id="notdueyet"></a>NotDueYet | `NotDueYet` | *пример:* [До срока «в срок» не напоминают](scenarios.md#sc-vacc-remind-due-early) | [Напомнить в срок](#reminddue) |
 | <a id="notoverdueyet"></a>NotOverdueYet | `NotOverdueYet` | *пример:* [В день срока ещё не просрочена](scenarios.md#sc-vacc-overdue-due-day) | [Отметить просрочку](#markoverdue) |
@@ -7683,7 +8667,7 @@ stateDiagram-v2
 
 <a id="перечисления"></a>
 
-## 17. Перечисления
+## 18. Перечисления
 
 <a id="breedstatus"></a>
 
@@ -7838,6 +8822,21 @@ stateDiagram-v2
 
 - «работает» — `Open`
 - «временно закрыт» — `Suspended`
+
+<a id="laborderstatus"></a>
+
+### Статус направления · `LabOrderStatus`
+
+Заявку сервис отправляет сам. Оборвалась связь — неизвестно, дошла ли заявка: второй раз её отправляет только человек.
+
+- «ждёт отправки» — `Waiting`
+- «неизвестно, дошла ли заявка» — `Unclear`
+- «принято лабораторией» — `Accepted`
+- «получаем результат» — `Receiving`
+- «результат готов» — `Ready`
+- «просмотрен врачом» — `Reviewed`
+- «лаборатория отказала» — `Rejected`
+- «отменено» — `Cancelled`
 
 <a id="dictspeciesstatus"></a>
 

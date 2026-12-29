@@ -67,6 +67,16 @@ test('@file: параметр — четыре значения с провер�
   assert.equal(own.ir.errors.filter((e: string) => e === 'FileTooLarge').length, 1);
 });
 
+test('@file у команды сервиса: только open — кому открыть; приёма по HTTP и пределов нет', () => {
+  const profile = { project: { name: 't' }, resources: { docs: { kind: 'objectStorage', provider: 's3' } }, storage: { kind: 'postgres' }, api: { kind: 'http' } };
+  const own = (params: string, open = params.includes('open')) => ir({ decorators: '@internalCommand', params, commands: `@by(Actor.Clerk) @from(St.Draft) @keepStatus Add(${open ? FILE.replace(' })', ', open: "ByFile" })') : FILE} extra: File): void;` });
+  const got = own('@file(#{ open: "ByFile" }) scan: File'), c = got.ir?.aggregates.Doc.commands.Replace;
+  assert.ok(c, got.out);
+  assert.deepEqual([c.fileOpen, c.file, c.guards?.length ?? 0], ['ByFile', undefined, 0]);
+  assert.deepEqual(filePlan(got.ir, profile)?.opens, [{ agg: 'Doc', path: '/docs/{id}/files/{file}', view: 'ByFile' }]);
+  assert.deepEqual(filePlan(own('scan: File').ir, profile)?.opens, [{ agg: 'Doc', path: '/docs/{id}/files/{file}' }]);
+});
+
 test('@file: ошибка модели называет место и что исправить', () => {
   const at = (x: string) => `@file(#{ resource: "docs", max: "2MB", types: #["application/pdf"]${x} }) scan: File`;
   for (const [parts, want] of [
@@ -86,6 +96,8 @@ test('@file: ошибка модели называет место и что и�
     [{ params: at(', open: "One"'), views: '@by(Actor.Clerk) @filter("self.id == input.id") One(id: string): Doc[];' }, /open «One»: нужно представление/],
     [{ decorators: '@httpImpl' }, /@httpImpl вместе с @file/],
     [{ decorators: '@internalCommand' }, /у команды без HTTP/],
+    [{ decorators: '@internalCommand', params: at(', open: "ByFile"') }, /можно указать только open/],
+    [{ decorators: '@internalCommand', params: '@file(#{ open: "Nope" }) scan: File' }, /представления «Nope» у Doc нет/],
     [{ views: `@by(Actor.Clerk) @filter("true") Bad2(${FILE} scan: File): Doc[];` }, /файл принимает команда/],
   ] as [Parts, RegExp][]) {
     const got = ir(parts);

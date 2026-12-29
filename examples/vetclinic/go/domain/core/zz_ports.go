@@ -238,6 +238,29 @@ type ClinicRepo interface {
 	ClinicsOfStaff(ctx context.Context, q ClinicsOfStaffQuery) ([]*Clinic, bool, error)
 }
 
+type LabOrderRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*LabOrder, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*LabOrder, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*LabOrder, error)
+	Save(ctx context.Context, x *LabOrder) error
+	Create(ctx context.Context, x *LabOrder) error
+	// LabOrdersOfVisit — кандидаты для представления LabOrdersOfVisit: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	LabOrdersOfVisit(ctx context.Context, q LabOrdersOfVisitQuery) ([]*LabOrder, bool, error)
+	// LabOrderWithResult — кандидаты для представления LabOrderWithResult: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	LabOrderWithResult(ctx context.Context, q LabOrderWithResultQuery) ([]*LabOrder, bool, error)
+	// LabOrdersToSend — кандидаты для представления LabOrdersToSend: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	LabOrdersToSend(ctx context.Context, q LabOrdersToSendQuery) ([]*LabOrder, bool, error)
+	// LabResultsToFetch — кандидаты для представления LabResultsToFetch: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	LabResultsToFetch(ctx context.Context, q LabResultsToFetchQuery) ([]*LabOrder, bool, error)
+}
+
 type DictSpeciesRepo interface {
 	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
 	Get(ctx context.Context, id string) (*DictSpecies, error)
@@ -279,6 +302,8 @@ type Journal interface {
 	Before(ctx context.Context, before int64, limit int) ([]specrt.JournalEntry, error)
 	// Done — успешная команда, выполненная по этому ключу запроса (specrt.WithRequestKey, WithFormerKey, WithUnsureKey); нет или ключ пуст — nil.
 	Done(ctx context.Context, requestKey string) (*specrt.JournalEntry, error)
+	// Found — записи с итогом specrt.JournalOK и specrt.JournalRepeat под ключами, по порядку: повтор сообщения (specrt.Repeat).
+	Found(ctx context.Context, keys []string) ([]specrt.JournalEntry, error)
 }
 
 // Numbers — номера из последовательностей (@number): очередной номер поля — в транзакции команды.
@@ -301,6 +326,7 @@ type Store interface {
 	Pets() PetRepo
 	Appointments() AppointmentRepo
 	Clinics() ClinicRepo
+	LabOrders() LabOrderRepo
 	DictSpeciess() DictSpeciesRepo
 	Outbox() Outbox
 	Notifications() Notifications
@@ -552,6 +578,22 @@ func (s *Base) GetClinic(ctx context.Context, id string) (*Clinic, error) {
 		x, err = st.Clinics().Peek(ctx, id)
 		return err
 	})
+	return x, err
+}
+
+// GetLabOrder читает агрегат (для API).
+func (s *Base) GetLabOrder(ctx context.Context, id string) (*LabOrder, error) {
+	var x *LabOrder
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.LabOrders().Peek(ctx, id)
+		return err
+	})
+	if err == nil {
+		if err := CheckLabOrderIntegers(x); err != nil {
+			return nil, err
+		}
+	}
 	return x, err
 }
 

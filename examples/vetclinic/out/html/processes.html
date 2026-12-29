@@ -130,7 +130,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <aside>
 <nav class="docs"><a class="doc" href="index.html">vetclinic: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc cur" href="processes.html">Процессы через события</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#process-staffdismissed">Сотрудник уволен · StaffDismissed</a><li><a href="#process-staffhired">Сотрудник принят · StaffHired</a><li><a href="#process-ownerregistered">Владелец зарегистрирован · OwnerRegistered</a><li><a href="#process-petregistered">Питомец заведён · PetRegistered</a><li><a href="#process-petdied">Питомец умер · PetDied</a><li><a href="#process-appointmentconfirmed">Запись подтверждена · AppointmentConfirmed</a><li><a href="#process-appointmentcancelled">Запись отменена · AppointmentCancelled</a><li><a href="#process-appointmentcheckedin">Питомец пришёл · AppointmentCheckedIn</a><li><a href="#process-appointmentreminder">Напоминание о приёме · AppointmentReminder</a><li><a href="#process-appointmentmissed">Питомец не пришёл · AppointmentMissed</a><li><a href="#process-appointmentrequested">Заявка на приём · AppointmentRequested</a><li><a href="#process-visitstarted">Приём начат · VisitStarted</a><li><a href="#process-visitcompleted">Приём завершён · VisitCompleted</a><li><a href="#process-vaccinationduesoon">Скоро срок прививки · VaccinationDueSoon</a><li><a href="#process-vaccinationdue">Срок прививки · VaccinationDue</a><li><a href="#process-vaccinationoverdue">Прививка просрочена · VaccinationOverdue</a><li><a href="#process-vaccinationreplaced">Прививка заменена новой · VaccinationReplaced</a><li><a href="#process-vaccinationgiven">Прививка сделана · VaccinationGiven</a><li><a href="#process-paymentreceived">Платёж принят · PaymentReceived</a><li><a href="#process-insurancepaymentreceived">Оплата страховкой · InsurancePaymentReceived</a><li><a href="#process-invoicecancelled">Счёт отменён · InvoiceCancelled</a><li><a href="#process-invoicerefunded">Оплата возвращена · InvoiceRefunded</a><li><a href="#process-invoiceissued">Счёт выставлен · InvoiceIssued</a><li><a href="#process-invoicepaid">Счёт оплачен · InvoicePaid</a></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#process-staffdismissed">Сотрудник уволен · StaffDismissed</a><li><a href="#process-staffhired">Сотрудник принят · StaffHired</a><li><a href="#process-ownerregistered">Владелец зарегистрирован · OwnerRegistered</a><li><a href="#process-petregistered">Питомец заведён · PetRegistered</a><li><a href="#process-petdied">Питомец умер · PetDied</a><li><a href="#process-appointmentconfirmed">Запись подтверждена · AppointmentConfirmed</a><li><a href="#process-appointmentcancelled">Запись отменена · AppointmentCancelled</a><li><a href="#process-appointmentcheckedin">Питомец пришёл · AppointmentCheckedIn</a><li><a href="#process-appointmentreminder">Напоминание о приёме · AppointmentReminder</a><li><a href="#process-appointmentmissed">Питомец не пришёл · AppointmentMissed</a><li><a href="#process-appointmentrequested">Заявка на приём · AppointmentRequested</a><li><a href="#process-visitstarted">Приём начат · VisitStarted</a><li><a href="#process-visitcompleted">Приём завершён · VisitCompleted</a><li><a href="#process-laborderunclear">Неизвестно, дошла ли заявка · LabOrderUnclear</a><li><a href="#process-labresultready">Результат анализа готов · LabResultReady</a><li><a href="#process-labresultreviewed">Врач посмотрел результат · LabResultReviewed</a><li><a href="#process-labtestordered">Направили на анализ · LabTestOrdered</a><li><a href="#process-laborderrejected">Лаборатория отказала · LabOrderRejected</a><li><a href="#process-vaccinationduesoon">Скоро срок прививки · VaccinationDueSoon</a><li><a href="#process-vaccinationdue">Срок прививки · VaccinationDue</a><li><a href="#process-vaccinationoverdue">Прививка просрочена · VaccinationOverdue</a><li><a href="#process-vaccinationreplaced">Прививка заменена новой · VaccinationReplaced</a><li><a href="#process-vaccinationgiven">Прививка сделана · VaccinationGiven</a><li><a href="#process-paymentreceived">Платёж принят · PaymentReceived</a><li><a href="#process-insurancepaymentreceived">Оплата страховкой · InsurancePaymentReceived</a><li><a href="#process-invoicecancelled">Счёт отменён · InvoiceCancelled</a><li><a href="#process-invoicerefunded">Оплата возвращена · InvoiceRefunded</a><li><a href="#process-invoiceissued">Счёт выставлен · InvoiceIssued</a><li><a href="#process-invoicepaid">Счёт оплачен · InvoicePaid</a><li><a href="#process-incoming">Сообщения других систем</a></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/), profile.yaml и подписок в go/impl/ командой specscript render / gen. Не редактировать. --><h1 id="процессы-через-события">Процессы через события</h1>
@@ -337,7 +337,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="model.html#complete">Завершить приём · <code>Visit.Complete</code></a><ul>
 <li>роли: врач</li>
 <li>вызывает в той же транзакции: <a href="model.html#completevisit">Завершить: приём окончен · <code>Appointment.CompleteVisit</code></a></li>
-<li>переходы: <a href="model.html?step=process-visitcompleted&amp;show=Visit.Complete#fsm-Visit-edge-1">идёт → завершён</a>, Счёт: <a href="model.html?step=process-visitcompleted&amp;show=Visit.Complete#fsm-Invoice-create-0">создание → выставлен</a> (при условии), Запись на приём: <a href="model.html?step=process-visitcompleted&amp;show=Appointment.CompleteVisit#fsm-Appointment-edge-8">пришёл → завершена</a></li>
+<li>переходы: <a href="model.html?step=process-visitcompleted&amp;show=Visit.Complete#fsm-Visit-edge-2">идёт → завершён</a>, Счёт: <a href="model.html?step=process-visitcompleted&amp;show=Visit.Complete#fsm-Invoice-create-0">создание → выставлен</a> (при условии), Запись на приём: <a href="model.html?step=process-visitcompleted&amp;show=Appointment.CompleteVisit#fsm-Appointment-edge-8">пришёл → завершена</a></li>
 <li>пишет в таблицы: <a href="schema.html?step=process-visitcompleted&amp;show=visit,invoice,invoice_lines,invoice_payments,appointment#er-map"><code>visit</code>, <code>invoice</code>, <code>invoice_lines</code>, <code>invoice_payments</code>, <code>appointment</code></a></li>
 </ul>
 </li>
@@ -345,6 +345,106 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
 <ul>
 <li><strong>Тема Kafka</strong> <code>vetclinic.visit</code> — сообщение <code>VisitCompleted</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-laborderunclear"><a id="неизвестно-дошла-ли-заявка-laborderunclear"></a>Неизвестно, дошла ли заявка · <code>LabOrderUnclear</code></h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#marklaborderunclear">Исход неизвестен · <code>LabOrder.MarkLabOrderUnclear</code></a><ul>
+<li>роли: система</li>
+<li>переходы: <a href="model.html?step=process-laborderunclear&amp;show=LabOrder.MarkLabOrderUnclear#fsm-LabOrder-edge-2">ждёт отправки → неизвестно, дошла ли заявка</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-laborderunclear&amp;show=lab_order#er-map"><code>lab_order</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>vetclinic.lab_order</code> — сообщение <code>LabOrderUnclear</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-labresultready"><a id="результат-анализа-готов-labresultready"></a>Результат анализа готов · <code>LabResultReady</code></h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#savelabresult">Сохранить результат · <code>LabOrder.SaveLabResult</code></a><ul>
+<li>роли: система</li>
+<li>переходы: <a href="model.html?step=process-labresultready&amp;show=LabOrder.SaveLabResult#fsm-LabOrder-edge-11">получаем результат → результат готов</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-labresultready&amp;show=lab_order#er-map"><code>lab_order</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>vetclinic.lab_order</code> — сообщение <code>LabResultReady</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-labresultreviewed"><a id="врач-посмотрел-результат-labresultreviewed"></a>Врач посмотрел результат · <code>LabResultReviewed</code></h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#reviewlabresult">Отметить просмотр · <code>LabOrder.ReviewLabResult</code></a><ul>
+<li>роли: врач</li>
+<li>переходы: <a href="model.html?step=process-labresultreviewed&amp;show=LabOrder.ReviewLabResult#fsm-LabOrder-edge-12">результат готов → просмотрен врачом</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-labresultreviewed&amp;show=lab_order#er-map"><code>lab_order</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>vetclinic.lab_order</code> — сообщение <code>LabResultReviewed</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-labtestordered"><a id="направили-на-анализ-labtestordered"></a>Направили на анализ · <code>LabTestOrdered</code></h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#orderlabtest">Направить на анализ · <code>Visit.OrderLabTest</code></a><ul>
+<li>роли: врач</li>
+<li>переходы: Направление на анализ: <a href="model.html?step=process-labtestordered&amp;show=Visit.OrderLabTest#fsm-LabOrder-create-0">создание → ждёт отправки</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-labtestordered&amp;show=visit,visit_service_codes,lab_order#er-map"><code>visit</code>, <code>visit_service_codes</code>, <code>lab_order</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Код проекта</strong> <code>go/impl/lab.go</code> — отправляет заявку; отправлять ли её снова, если связь оборвалась, решает человек; выбирает записи представлением <code>LabOrdersToSend</code><ul>
+<li><strong>обращается к чужому сервису:</strong> внешняя лаборатория<ul>
+<li>есть ответ: <a href="model.html#acceptlaborder">Заявка принята · <code>LabOrder.AcceptLabOrder</code></a>, <a href="model.html#rejectlaborder">Лаборатория отказала · <code>LabOrder.RejectLabOrder</code></a></li>
+<li>точно не дошло: код повторяет сам — сутки, если заявка точно не дошла</li>
+<li>исход неизвестен: <a href="model.html#marklaborderunclear">Исход неизвестен · <code>LabOrder.MarkLabOrderUnclear</code></a>; сам код запрос не повторяет</li>
+<li>отправить снова: <a href="model.html#resendlaborder">Отправить снова · <code>LabOrder.ResendLabOrder</code></a> — врач, управляющий филиалом</li>
+</ul>
+</li>
+<li>выполняет <a href="model.html#acceptlaborder">Заявка принята · <code>LabOrder.AcceptLabOrder</code></a><ul>
+<li>переходы: <a href="model.html?step=process-labtestordered&amp;show=LabOrder.AcceptLabOrder#fsm-LabOrder-edge-0">ждёт отправки → принято лабораторией</a>, <a href="model.html?step=process-labtestordered&amp;show=LabOrder.AcceptLabOrder#fsm-LabOrder-edge-5">неизвестно, дошла ли заявка → принято лабораторией</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-labtestordered&amp;show=lab_order#er-map"><code>lab_order</code></a></li>
+<li>событий не записывает — путь здесь кончается</li>
+</ul>
+</li>
+<li>выполняет <a href="model.html#rejectlaborder">Лаборатория отказала · <code>LabOrder.RejectLabOrder</code></a><ul>
+<li>вызывает в той же транзакции: <a href="model.html#droplabtest">Убрать анализ · <code>Visit.DropLabTest</code></a></li>
+<li>переходы: <a href="model.html?step=process-labtestordered&amp;show=LabOrder.RejectLabOrder#fsm-LabOrder-edge-1">ждёт отправки → лаборатория отказала</a>, <a href="model.html?step=process-labtestordered&amp;show=LabOrder.RejectLabOrder#fsm-LabOrder-edge-6">неизвестно, дошла ли заявка → лаборатория отказала</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-labtestordered&amp;show=lab_order,visit_service_codes#er-map"><code>lab_order</code>, <code>visit_service_codes</code></a></li>
+<li>события: <a href="#process-laborderrejected">Лаборатория отказала</a></li>
+</ul>
+</li>
+<li>выполняет <a href="model.html#marklaborderunclear">Исход неизвестен · <code>LabOrder.MarkLabOrderUnclear</code></a><ul>
+<li>переходы: <a href="model.html?step=process-labtestordered&amp;show=LabOrder.MarkLabOrderUnclear#fsm-LabOrder-edge-2">ждёт отправки → неизвестно, дошла ли заявка</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-labtestordered&amp;show=lab_order#er-map"><code>lab_order</code></a></li>
+<li>события: <a href="#process-laborderunclear">Неизвестно, дошла ли заявка</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>Тема Kafka</strong> <code>vetclinic.lab_order</code> — сообщение <code>LabTestOrdered</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-laborderrejected"><a id="лаборатория-отказала-laborderrejected"></a>Лаборатория отказала · <code>LabOrderRejected</code></h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#rejectlaborder">Лаборатория отказала · <code>LabOrder.RejectLabOrder</code></a><ul>
+<li>роли: система</li>
+<li>вызывает в той же транзакции: <a href="model.html#droplabtest">Убрать анализ · <code>Visit.DropLabTest</code></a></li>
+<li>переходы: <a href="model.html?step=process-laborderrejected&amp;show=LabOrder.RejectLabOrder#fsm-LabOrder-edge-1">ждёт отправки → лаборатория отказала</a>, <a href="model.html?step=process-laborderrejected&amp;show=LabOrder.RejectLabOrder#fsm-LabOrder-edge-6">неизвестно, дошла ли заявка → лаборатория отказала</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-laborderrejected&amp;show=lab_order,visit_service_codes#er-map"><code>lab_order</code>, <code>visit_service_codes</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>vetclinic.lab_order</code> — сообщение <code>LabOrderRejected</code>. Получателей в других системах показывает <code>specscript routes</code></li>
 </ul>
 <h2 id="process-vaccinationduesoon"><a id="скоро-срок-прививки-vaccinationduesoon"></a>Скоро срок прививки · <code>VaccinationDueSoon</code></h2>
 <p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
@@ -482,7 +582,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="model.html#complete">Завершить приём · <code>Visit.Complete</code></a><ul>
 <li>роли: врач</li>
 <li>вызывает в той же транзакции: <a href="model.html#completevisit">Завершить: приём окончен · <code>Appointment.CompleteVisit</code></a></li>
-<li>переходы: <a href="model.html?step=process-invoiceissued&amp;show=Visit.Complete#fsm-Visit-edge-1">идёт → завершён</a>, Счёт: <a href="model.html?step=process-invoiceissued&amp;show=Visit.Complete#fsm-Invoice-create-0">создание → выставлен</a> (при условии), Запись на приём: <a href="model.html?step=process-invoiceissued&amp;show=Appointment.CompleteVisit#fsm-Appointment-edge-8">пришёл → завершена</a></li>
+<li>переходы: <a href="model.html?step=process-invoiceissued&amp;show=Visit.Complete#fsm-Visit-edge-2">идёт → завершён</a>, Счёт: <a href="model.html?step=process-invoiceissued&amp;show=Visit.Complete#fsm-Invoice-create-0">создание → выставлен</a> (при условии), Запись на приём: <a href="model.html?step=process-invoiceissued&amp;show=Appointment.CompleteVisit#fsm-Appointment-edge-8">пришёл → завершена</a></li>
 <li>пишет в таблицы: <a href="schema.html?step=process-invoiceissued&amp;show=visit,invoice,invoice_lines,invoice_payments,appointment#er-map"><code>visit</code>, <code>invoice</code>, <code>invoice_lines</code>, <code>invoice_payments</code>, <code>appointment</code></a></li>
 </ul>
 </li>
@@ -510,6 +610,18 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
 <ul>
 <li><strong>Тема Kafka</strong> <code>vetclinic.invoice</code> — сообщение <code>InvoicePaid</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-incoming"><a id="сообщения-других-систем"></a>Сообщения других систем</h2>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.results</code> — сообщение <code>LabResultArrived</code>, группа <code>vetclinic</code>, отказы — в <code>lab.results.vetclinic-errors</code><ul>
+<li>выполняет <a href="model.html#receivelabresult">Пришёл результат · <code>LabOrder.ReceiveLabResult</code></a><ul>
+<li>переходы: <a href="model.html?step=process-incoming&amp;show=LabOrder.ReceiveLabResult#fsm-LabOrder-edge-4">ждёт отправки → получаем результат</a>, <a href="model.html?step=process-incoming&amp;show=LabOrder.ReceiveLabResult#fsm-LabOrder-edge-9">неизвестно, дошла ли заявка → получаем результат</a>, <a href="model.html?step=process-incoming&amp;show=LabOrder.ReceiveLabResult#fsm-LabOrder-edge-10">принято лабораторией → получаем результат</a></li>
+<li>пишет в таблицы: <a href="schema.html?step=process-incoming&amp;show=lab_order#er-map"><code>lab_order</code></a></li>
+<li>событий не записывает — путь здесь кончается</li>
+</ul>
+</li>
+</ul>
+</li>
 </ul>
 
 </main>

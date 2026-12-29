@@ -35,6 +35,8 @@ events:
     Invoice:                     # остальные события счёта — в общей теме vetclinic.invoice
       # учётной системе — только оплаты: своя тема, по порядку внутри клиники, без конверта
       PaymentReceived: { topic: vetclinic.payments, key: clinicId, headers: [method], format: data }
+  consume:                       # лаборатория сообщает о готовом результате; файл забирает impl/lab.go
+    lab-results: { topic: lab.results, group: vetclinic, message: LabResultArrived, command: LabOrder.ReceiveLabResult, record: labOrderId, errors: lab.results.vetclinic-errors }
 
 api:
   kind: http
@@ -87,7 +89,7 @@ contexts:
       Visits: [ref, create]
       Registry: [ref, read]
   Visits:
-    aggregates: [Visit, Vaccination]
+    aggregates: [Visit, Vaccination, LabOrder]
     allow:
       Booking: [ref, call]
       Billing: [ref, create]
@@ -108,3 +110,17 @@ handlers:
   - on: Invoice.PayByInsurance
     file: go/impl/effects.go
     note: спрашивает страховую, покрывает ли полис сумму; данные не меняет
+  - on: LabTestOrdered
+    file: go/impl/lab.go
+    view: LabOrdersToSend
+    note: отправляет заявку; отправлять ли её снова, если связь оборвалась, решает человек
+    external:
+      to: внешняя лаборатория
+      answer: [LabOrder.AcceptLabOrder, LabOrder.RejectLabOrder]
+      unclear: LabOrder.MarkLabOrderUnclear
+      again: LabOrder.ResendLabOrder
+      repeats: сутки, если заявка точно не дошла
+  - on: LabOrder.ReceiveLabResult
+    file: go/impl/lab.go
+    calls: [LabOrder.SaveLabResult]
+    note: забирает PDF у лаборатории; не вышло — повторяет, пока не получит

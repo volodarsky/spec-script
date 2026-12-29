@@ -150,11 +150,11 @@ func (r priceItemRepo) Get(ctx context.Context, id string) (*domain.PriceItem, e
 
 func (r priceItemRepo) load(ctx context.Context, id string, lock bool) (*domain.PriceItem, error) {
 	var x PriceItemRow
-	query := "SELECT code, (CASE WHEN is_active THEN 'Active' ELSE 'Inactive' END), title, sort_order, description, valid_from, valid_to, price, needs_consent, version FROM dict_service WHERE code = $1"
+	query := "SELECT code, (CASE WHEN is_active THEN 'Active' ELSE 'Inactive' END), title, sort_order, description, valid_from, valid_to, price, needs_consent, lab_test, version FROM dict_service WHERE code = $1"
 	if lock {
 		query += " FOR UPDATE"
 	}
-	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.Code, &x.IsActive, &x.Title, &x.SortOrder, &x.Description, &x.ValidFrom, &x.ValidTo, &x.Price, &x.NeedsConsent, &x.Version)
+	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.Code, &x.IsActive, &x.Title, &x.SortOrder, &x.Description, &x.ValidFrom, &x.ValidTo, &x.Price, &x.NeedsConsent, &x.LabTest, &x.Version)
 	if errors.Is(err, pgx.ErrNoRows) || badKey(err) {
 		return nil, specrt.ErrNotFound
 	}
@@ -168,7 +168,7 @@ func (r priceItemRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Pr
 	if len(ids) == 0 {
 		return []*domain.PriceItem{}, nil
 	}
-	rows, err := r.t.tx.Query(ctx, "SELECT code, (CASE WHEN is_active THEN 'Active' ELSE 'Inactive' END), title, sort_order, description, valid_from, valid_to, price, needs_consent, version, code FROM dict_service WHERE code = ANY($1::text[])", ids)
+	rows, err := r.t.tx.Query(ctx, "SELECT code, (CASE WHEN is_active THEN 'Active' ELSE 'Inactive' END), title, sort_order, description, valid_from, valid_to, price, needs_consent, lab_test, version, code FROM dict_service WHERE code = ANY($1::text[])", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +176,7 @@ func (r priceItemRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Pr
 	for rows.Next() {
 		var x PriceItemRow
 		var id string
-		if err := rows.Scan(&x.Code, &x.IsActive, &x.Title, &x.SortOrder, &x.Description, &x.ValidFrom, &x.ValidTo, &x.Price, &x.NeedsConsent, &x.Version, &id); err != nil {
+		if err := rows.Scan(&x.Code, &x.IsActive, &x.Title, &x.SortOrder, &x.Description, &x.ValidFrom, &x.ValidTo, &x.Price, &x.NeedsConsent, &x.LabTest, &x.Version, &id); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -225,7 +225,7 @@ func (r priceItemRepo) list(ctx context.Context, query string, args ...any) ([]*
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r priceItemRepo) Save(ctx context.Context, x *domain.PriceItem) error {
 	row := priceItemToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE dict_service SET is_active = ($2 = 'Active'), title = $3, sort_order = $4, description = $5, valid_from = $6, valid_to = $7, price = $8, needs_consent = $9, version = version + 1, updated_at = now() WHERE code = $1 AND version = $10", x.ID, row.IsActive, row.Title, row.SortOrder, row.Description, row.ValidFrom, row.ValidTo, row.Price, row.NeedsConsent, x.Version)
+	tag, err := r.t.tx.Exec(ctx, "UPDATE dict_service SET is_active = ($2 = 'Active'), title = $3, sort_order = $4, description = $5, valid_from = $6, valid_to = $7, price = $8, needs_consent = $9, lab_test = $10, version = version + 1, updated_at = now() WHERE code = $1 AND version = $11", x.ID, row.IsActive, row.Title, row.SortOrder, row.Description, row.ValidFrom, row.ValidTo, row.Price, row.NeedsConsent, row.LabTest, x.Version)
 	if err != nil {
 		return pgErr(err)
 	}
@@ -238,7 +238,7 @@ func (r priceItemRepo) Save(ctx context.Context, x *domain.PriceItem) error {
 
 func (r priceItemRepo) Create(ctx context.Context, x *domain.PriceItem) error {
 	row := priceItemToRows(x)
-	if _, err := r.t.tx.Exec(ctx, "INSERT INTO dict_service (code, is_active, title, sort_order, description, valid_from, valid_to, price, needs_consent, version) VALUES ($1, ($2 = 'Active'), $3, $4, $5, $6, $7, $8, $9, $10)", row.Code, row.IsActive, row.Title, row.SortOrder, row.Description, row.ValidFrom, row.ValidTo, row.Price, row.NeedsConsent, row.Version); err != nil {
+	if _, err := r.t.tx.Exec(ctx, "INSERT INTO dict_service (code, is_active, title, sort_order, description, valid_from, valid_to, price, needs_consent, lab_test, version) VALUES ($1, ($2 = 'Active'), $3, $4, $5, $6, $7, $8, $9, $10, $11)", row.Code, row.IsActive, row.Title, row.SortOrder, row.Description, row.ValidFrom, row.ValidTo, row.Price, row.NeedsConsent, row.LabTest, row.Version); err != nil {
 		return pgErr(err)
 	}
 	return insertPriceItemLists(ctx, r.t.tx)
@@ -626,6 +626,7 @@ type PriceItemRow struct {
 	ValidTo      *time.Time
 	Price        int64
 	NeedsConsent *bool
+	LabTest      *bool
 	Version      int64
 }
 
@@ -693,7 +694,7 @@ func breedFromRows(r BreedRow) *domain.Breed {
 }
 
 func priceItemToRows(x *domain.PriceItem) (r PriceItemRow) {
-	r = PriceItemRow{Code: x.ID, IsActive: string(x.Status), Title: x.Title, SortOrder: int32(x.SortOrder), Description: x.Description, ValidFrom: datePtr(x.ValidFrom), ValidTo: datePtr(x.ValidTo), Price: x.Price, NeedsConsent: x.NeedsConsent, Version: x.Version}
+	r = PriceItemRow{Code: x.ID, IsActive: string(x.Status), Title: x.Title, SortOrder: int32(x.SortOrder), Description: x.Description, ValidFrom: datePtr(x.ValidFrom), ValidTo: datePtr(x.ValidTo), Price: x.Price, NeedsConsent: x.NeedsConsent, LabTest: x.LabTest, Version: x.Version}
 	return
 }
 
@@ -708,6 +709,7 @@ func priceItemFromRows(r PriceItemRow) *domain.PriceItem {
 	x.ValidTo = dateStrPtr(r.ValidTo)
 	x.Price = r.Price
 	x.NeedsConsent = r.NeedsConsent
+	x.LabTest = r.LabTest
 	x.Version = r.Version
 	return x
 }

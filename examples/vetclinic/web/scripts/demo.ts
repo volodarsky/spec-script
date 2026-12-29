@@ -27,7 +27,7 @@ for (const s of staff) {
   await admin.assignStaff(clinic.id, { staffId: s.employeeId })
 }
 for (const [i, p] of [['exam', 'Осмотр', 150000], ['vaccine', 'Вакцинация', 120000], ['xray', 'Рентген', 320000], ['blood', 'Анализ крови', 90000]].entries())
-  await admin.createPriceItem({ code: p[0] as string, title: p[1] as string, sortOrder: i + 1, price: p[2] as number })
+  await admin.createPriceItem({ code: p[0] as string, title: p[1] as string, sortOrder: i + 1, price: p[2] as number, ...(p[0] === 'blood' && { labTest: true }) })
 
 const owners = [
   { name: 'Иванова Мария', phone: '+79160000001', pets: [{ name: 'Рекс', species: 'Dog' as const, sex: 'Male' as const }, { name: 'Мурка', species: 'Cat' as const, sex: 'Female' as const }] },
@@ -76,7 +76,9 @@ await vet.complete(visitId)
 // второй питомец пришёл на операцию: приём идёт, согласие ещё не приложено
 await admin.createPriceItem({ code: 'neutering', title: 'Стерилизация', sortOrder: 5, price: 900000, needsConsent: true })
 const surgery = await desk.walkIn({ clinicId: clinic.id, petId: pets[1].id, ownerId: pets[1].ownerId, vetId: '1002', reason: 'стерилизация' })
-await vet.startVisit(surgery.id)
+const operation = await vet.startVisit(surgery.id)
+// и сдаёт кровь: направление ждёт отправки — лаборатории у демо нет
+await vet.orderLabTest('appointmentId' in operation ? operation.id : operation.visitId ?? '', { serviceCode: 'blood' })
 
 console.log(`расписание: ${today} и ${tomorrow}`)
 console.log(`демо: филиал ${clinic.name}, сотрудников ${staff.length}, владельцев ${owners.length}, питомцев ${pets.length}, записей ${plan.length + 2}; вход — табельный номер 1003`)

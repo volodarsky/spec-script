@@ -213,12 +213,107 @@
 - [Завершить приём · `Visit.Complete`](model.md#complete)
   - роли: врач
   - вызывает в той же транзакции: [Завершить: приём окончен · `Appointment.CompleteVisit`](model.md#completevisit)
-  - переходы: [идёт → завершён](model.md#visit-states "step-process-visitcompleted|Visit.Complete|fsm-Visit-edge-1"), Счёт: [создание → выставлен](model.md#invoice-states "step-process-visitcompleted|Visit.Complete|fsm-Invoice-create-0") (при условии), Запись на приём: [пришёл → завершена](model.md#appointment-states "step-process-visitcompleted|Appointment.CompleteVisit|fsm-Appointment-edge-8")
+  - переходы: [идёт → завершён](model.md#visit-states "step-process-visitcompleted|Visit.Complete|fsm-Visit-edge-2"), Счёт: [создание → выставлен](model.md#invoice-states "step-process-visitcompleted|Visit.Complete|fsm-Invoice-create-0") (при условии), Запись на приём: [пришёл → завершена](model.md#appointment-states "step-process-visitcompleted|Appointment.CompleteVisit|fsm-Appointment-edge-8")
   - пишет в таблицы: [`visit`, `invoice`, `invoice_lines`, `invoice_payments`, `appointment`](schema.md#t-visit "step-process-visitcompleted|visit,invoice,invoice_lines,invoice_payments,appointment|er-map")
 
 **Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
 
 - **Тема Kafka** `vetclinic.visit` — сообщение `VisitCompleted`. Получателей в других системах показывает `specscript routes`
+
+<a id="process-laborderunclear"></a>
+
+## Неизвестно, дошла ли заявка · `LabOrderUnclear`
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [Исход неизвестен · `LabOrder.MarkLabOrderUnclear`](model.md#marklaborderunclear)
+  - роли: система
+  - переходы: [ждёт отправки → неизвестно, дошла ли заявка](model.md#laborder-states "step-process-laborderunclear|LabOrder.MarkLabOrderUnclear|fsm-LabOrder-edge-2")
+  - пишет в таблицы: [`lab_order`](schema.md#t-lab_order "step-process-laborderunclear|lab_order|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `vetclinic.lab_order` — сообщение `LabOrderUnclear`. Получателей в других системах показывает `specscript routes`
+
+<a id="process-labresultready"></a>
+
+## Результат анализа готов · `LabResultReady`
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [Сохранить результат · `LabOrder.SaveLabResult`](model.md#savelabresult)
+  - роли: система
+  - переходы: [получаем результат → результат готов](model.md#laborder-states "step-process-labresultready|LabOrder.SaveLabResult|fsm-LabOrder-edge-11")
+  - пишет в таблицы: [`lab_order`](schema.md#t-lab_order "step-process-labresultready|lab_order|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `vetclinic.lab_order` — сообщение `LabResultReady`. Получателей в других системах показывает `specscript routes`
+
+<a id="process-labresultreviewed"></a>
+
+## Врач посмотрел результат · `LabResultReviewed`
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [Отметить просмотр · `LabOrder.ReviewLabResult`](model.md#reviewlabresult)
+  - роли: врач
+  - переходы: [результат готов → просмотрен врачом](model.md#laborder-states "step-process-labresultreviewed|LabOrder.ReviewLabResult|fsm-LabOrder-edge-12")
+  - пишет в таблицы: [`lab_order`](schema.md#t-lab_order "step-process-labresultreviewed|lab_order|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `vetclinic.lab_order` — сообщение `LabResultReviewed`. Получателей в других системах показывает `specscript routes`
+
+<a id="process-labtestordered"></a>
+
+## Направили на анализ · `LabTestOrdered`
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [Направить на анализ · `Visit.OrderLabTest`](model.md#orderlabtest)
+  - роли: врач
+  - переходы: Направление на анализ: [создание → ждёт отправки](model.md#laborder-states "step-process-labtestordered|Visit.OrderLabTest|fsm-LabOrder-create-0")
+  - пишет в таблицы: [`visit`, `visit_service_codes`, `lab_order`](schema.md#t-visit "step-process-labtestordered|visit,visit_service_codes,lab_order|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Код проекта** `go/impl/lab.go` — отправляет заявку; отправлять ли её снова, если связь оборвалась, решает человек; выбирает записи представлением `LabOrdersToSend`
+  - **обращается к чужому сервису:** внешняя лаборатория
+    - есть ответ: [Заявка принята · `LabOrder.AcceptLabOrder`](model.md#acceptlaborder), [Лаборатория отказала · `LabOrder.RejectLabOrder`](model.md#rejectlaborder)
+    - точно не дошло: код повторяет сам — сутки, если заявка точно не дошла
+    - исход неизвестен: [Исход неизвестен · `LabOrder.MarkLabOrderUnclear`](model.md#marklaborderunclear); сам код запрос не повторяет
+    - отправить снова: [Отправить снова · `LabOrder.ResendLabOrder`](model.md#resendlaborder) — врач, управляющий филиалом
+  - выполняет [Заявка принята · `LabOrder.AcceptLabOrder`](model.md#acceptlaborder)
+    - переходы: [ждёт отправки → принято лабораторией](model.md#laborder-states "step-process-labtestordered|LabOrder.AcceptLabOrder|fsm-LabOrder-edge-0"), [неизвестно, дошла ли заявка → принято лабораторией](model.md#laborder-states "step-process-labtestordered|LabOrder.AcceptLabOrder|fsm-LabOrder-edge-5")
+    - пишет в таблицы: [`lab_order`](schema.md#t-lab_order "step-process-labtestordered|lab_order|er-map")
+    - событий не записывает — путь здесь кончается
+  - выполняет [Лаборатория отказала · `LabOrder.RejectLabOrder`](model.md#rejectlaborder)
+    - вызывает в той же транзакции: [Убрать анализ · `Visit.DropLabTest`](model.md#droplabtest)
+    - переходы: [ждёт отправки → лаборатория отказала](model.md#laborder-states "step-process-labtestordered|LabOrder.RejectLabOrder|fsm-LabOrder-edge-1"), [неизвестно, дошла ли заявка → лаборатория отказала](model.md#laborder-states "step-process-labtestordered|LabOrder.RejectLabOrder|fsm-LabOrder-edge-6")
+    - пишет в таблицы: [`lab_order`, `visit_service_codes`](schema.md#t-lab_order "step-process-labtestordered|lab_order,visit_service_codes|er-map")
+    - события: [Лаборатория отказала](#process-laborderrejected)
+  - выполняет [Исход неизвестен · `LabOrder.MarkLabOrderUnclear`](model.md#marklaborderunclear)
+    - переходы: [ждёт отправки → неизвестно, дошла ли заявка](model.md#laborder-states "step-process-labtestordered|LabOrder.MarkLabOrderUnclear|fsm-LabOrder-edge-2")
+    - пишет в таблицы: [`lab_order`](schema.md#t-lab_order "step-process-labtestordered|lab_order|er-map")
+    - события: [Неизвестно, дошла ли заявка](#process-laborderunclear)
+- **Тема Kafka** `vetclinic.lab_order` — сообщение `LabTestOrdered`. Получателей в других системах показывает `specscript routes`
+
+<a id="process-laborderrejected"></a>
+
+## Лаборатория отказала · `LabOrderRejected`
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [Лаборатория отказала · `LabOrder.RejectLabOrder`](model.md#rejectlaborder)
+  - роли: система
+  - вызывает в той же транзакции: [Убрать анализ · `Visit.DropLabTest`](model.md#droplabtest)
+  - переходы: [ждёт отправки → лаборатория отказала](model.md#laborder-states "step-process-laborderrejected|LabOrder.RejectLabOrder|fsm-LabOrder-edge-1"), [неизвестно, дошла ли заявка → лаборатория отказала](model.md#laborder-states "step-process-laborderrejected|LabOrder.RejectLabOrder|fsm-LabOrder-edge-6")
+  - пишет в таблицы: [`lab_order`, `visit_service_codes`](schema.md#t-lab_order "step-process-laborderrejected|lab_order,visit_service_codes|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `vetclinic.lab_order` — сообщение `LabOrderRejected`. Получателей в других системах показывает `specscript routes`
 
 <a id="process-vaccinationduesoon"></a>
 
@@ -368,7 +463,7 @@
 - [Завершить приём · `Visit.Complete`](model.md#complete)
   - роли: врач
   - вызывает в той же транзакции: [Завершить: приём окончен · `Appointment.CompleteVisit`](model.md#completevisit)
-  - переходы: [идёт → завершён](model.md#visit-states "step-process-invoiceissued|Visit.Complete|fsm-Visit-edge-1"), Счёт: [создание → выставлен](model.md#invoice-states "step-process-invoiceissued|Visit.Complete|fsm-Invoice-create-0") (при условии), Запись на приём: [пришёл → завершена](model.md#appointment-states "step-process-invoiceissued|Appointment.CompleteVisit|fsm-Appointment-edge-8")
+  - переходы: [идёт → завершён](model.md#visit-states "step-process-invoiceissued|Visit.Complete|fsm-Visit-edge-2"), Счёт: [создание → выставлен](model.md#invoice-states "step-process-invoiceissued|Visit.Complete|fsm-Invoice-create-0") (при условии), Запись на приём: [пришёл → завершена](model.md#appointment-states "step-process-invoiceissued|Appointment.CompleteVisit|fsm-Appointment-edge-8")
   - пишет в таблицы: [`visit`, `invoice`, `invoice_lines`, `invoice_payments`, `appointment`](schema.md#t-visit "step-process-invoiceissued|visit,invoice,invoice_lines,invoice_payments,appointment|er-map")
 
 **Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
@@ -393,3 +488,13 @@
 **Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
 
 - **Тема Kafka** `vetclinic.invoice` — сообщение `InvoicePaid`. Получателей в других системах показывает `specscript routes`
+
+<a id="process-incoming"></a>
+
+## Сообщения других систем
+
+- **Тема Kafka** `lab.results` — сообщение `LabResultArrived`, группа `vetclinic`, отказы — в `lab.results.vetclinic-errors`
+  - выполняет [Пришёл результат · `LabOrder.ReceiveLabResult`](model.md#receivelabresult)
+    - переходы: [ждёт отправки → получаем результат](model.md#laborder-states "step-process-incoming|LabOrder.ReceiveLabResult|fsm-LabOrder-edge-4"), [неизвестно, дошла ли заявка → получаем результат](model.md#laborder-states "step-process-incoming|LabOrder.ReceiveLabResult|fsm-LabOrder-edge-9"), [принято лабораторией → получаем результат](model.md#laborder-states "step-process-incoming|LabOrder.ReceiveLabResult|fsm-LabOrder-edge-10")
+    - пишет в таблицы: [`lab_order`](schema.md#t-lab_order "step-process-incoming|lab_order|er-map")
+    - событий не записывает — путь здесь кончается

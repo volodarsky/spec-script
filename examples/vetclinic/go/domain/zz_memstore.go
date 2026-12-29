@@ -25,6 +25,7 @@ type memData struct {
 	Pets         map[string]*Pet
 	Appointments map[string]*Appointment
 	Clinics      map[string]*Clinic
+	LabOrders    map[string]*LabOrder
 	DictSpeciess map[string]*DictSpecies
 	Events_      []specrt.Event
 	Notes_       []specrt.Notification
@@ -38,7 +39,7 @@ type MemStore struct{ d memData }
 
 // NewMemStore создаёт хранилище в памяти для тестов и прототипов.
 func NewMemStore() *MemStore {
-	m := &MemStore{d: memData{Breeds: map[string]*Breed{}, PriceItems: map[string]*PriceItem{}, Diagnosiss: map[string]*Diagnosis{}, Vaccines: map[string]*Vaccine{}, Staffs: map[string]*Staff{}, Owners: map[string]*Owner{}, Invoices: map[string]*Invoice{}, Visits: map[string]*Visit{}, Vaccinations: map[string]*Vaccination{}, Pets: map[string]*Pet{}, Appointments: map[string]*Appointment{}, Clinics: map[string]*Clinic{}, DictSpeciess: map[string]*DictSpecies{}}}
+	m := &MemStore{d: memData{Breeds: map[string]*Breed{}, PriceItems: map[string]*PriceItem{}, Diagnosiss: map[string]*Diagnosis{}, Vaccines: map[string]*Vaccine{}, Staffs: map[string]*Staff{}, Owners: map[string]*Owner{}, Invoices: map[string]*Invoice{}, Visits: map[string]*Visit{}, Vaccinations: map[string]*Vaccination{}, Pets: map[string]*Pet{}, Appointments: map[string]*Appointment{}, Clinics: map[string]*Clinic{}, LabOrders: map[string]*LabOrder{}, DictSpeciess: map[string]*DictSpecies{}}}
 	m.d.DictSpeciess["Dog"] = &DictSpecies{ID: "Dog", Status: DictSpeciesStatusActive, Title: "собака", SortOrder: 1, VaccinationIntervalDays: 365}
 	m.d.DictSpeciess["Cat"] = &DictSpecies{ID: "Cat", Status: DictSpeciesStatusActive, Title: "кошка", SortOrder: 2, VaccinationIntervalDays: 365}
 	m.d.DictSpeciess["Bird"] = &DictSpecies{ID: "Bird", Status: DictSpeciesStatusActive, Title: "птица", SortOrder: 3, VaccinationIntervalDays: 180}
@@ -170,6 +171,16 @@ func (j memJournal) Done(ctx context.Context, key string) (*specrt.JournalEntry,
 		}
 	}
 	return nil, nil
+}
+
+func (j memJournal) Found(_ context.Context, keys []string) ([]specrt.JournalEntry, error) {
+	var out []specrt.JournalEntry
+	for _, e := range j.d.Journal_ {
+		if slices.Contains(keys, e.RequestKey) && (e.Outcome == specrt.JournalOK || e.Outcome == specrt.JournalRepeat) {
+			out = append(out, e)
+		}
+	}
+	return out, nil
 }
 
 func (j memJournal) Of(_ context.Context, refs []specrt.Ref, after int64, limit int) ([]specrt.JournalEntry, error) {
@@ -762,6 +773,43 @@ func (m *MemStore) PutClinic(x *Clinic) { m.d.Clinics[x.ID] = specrt.Clone(x) }
 // Clinic возвращает запись по id для проверки результата в тестах.
 func (m *MemStore) Clinic(id string) *Clinic { return m.d.Clinics[id] }
 
+type memLabOrderRepo struct{ memRows[LabOrder] }
+
+func (t *memTx) LabOrders() LabOrderRepo {
+	return memLabOrderRepo{memRows[LabOrder]{
+		rows:     t.d.LabOrders,
+		seen:     t.seen,
+		prefix:   "LabOrder:",
+		identity: func(x *LabOrder) (string, *int64) { return x.ID, &x.Version },
+	}}
+}
+
+// LabOrdersOfVisit: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memLabOrderRepo) LabOrdersOfVisit(_ context.Context, _ LabOrdersOfVisitQuery) ([]*LabOrder, bool, error) {
+	return r.all(), false, nil
+}
+
+// LabOrderWithResult: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memLabOrderRepo) LabOrderWithResult(_ context.Context, _ LabOrderWithResultQuery) ([]*LabOrder, bool, error) {
+	return r.all(), false, nil
+}
+
+// LabOrdersToSend: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memLabOrderRepo) LabOrdersToSend(_ context.Context, _ LabOrdersToSendQuery) ([]*LabOrder, bool, error) {
+	return r.all(), false, nil
+}
+
+// LabResultsToFetch: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memLabOrderRepo) LabResultsToFetch(_ context.Context, _ LabResultsToFetchQuery) ([]*LabOrder, bool, error) {
+	return r.all(), false, nil
+}
+
+// PutLabOrder кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutLabOrder(x *LabOrder) { m.d.LabOrders[x.ID] = specrt.Clone(x) }
+
+// LabOrder возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) LabOrder(id string) *LabOrder { return m.d.LabOrders[id] }
+
 type memDictSpeciesRepo struct{ memRows[DictSpecies] }
 
 func (t *memTx) DictSpeciess() DictSpeciesRepo {
@@ -811,6 +859,8 @@ func (m *MemStore) IDs(aggregate string) []string {
 		return slices.Sorted(maps.Keys(m.d.Appointments))
 	case "Clinic":
 		return slices.Sorted(maps.Keys(m.d.Clinics))
+	case "LabOrder":
+		return slices.Sorted(maps.Keys(m.d.LabOrders))
 	case "DictSpecies":
 		return slices.Sorted(maps.Keys(m.d.DictSpeciess))
 	}

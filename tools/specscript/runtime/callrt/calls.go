@@ -245,8 +245,8 @@ func (j *Journal) Begin(ctx context.Context, tx pgx.Tx, ref, decision string) (t
 func (j *Journal) decide(r *Record, found bool, decision string, now time.Time) Step {
 	fresh := func() Step { // новое решение: счёт отказов и срок — заново
 		r.Decision, r.Failures, r.Since, r.NextAt, r.Error = decision, 0, now, nil, ""
-		if !r.unclear || !j.Repeatable {
-			r.key, r.unclear = rand.Text(), false
+		if !r.unclear { // прежний запрос мог дойти — ключ тот же и для получателя, который повторов узнавать не обещал
+			r.key = rand.Text()
 		}
 		return Send
 	}

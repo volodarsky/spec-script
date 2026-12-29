@@ -75,6 +75,7 @@ export interface PriceItemView {
   /** Единица: kopeck. */
   price: number
   needsConsent: boolean | null
+  labTest: boolean | null
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
   readonly allowed: ("UpdatePriceItem" | "SetPriceItemActive")[]
 }
@@ -178,7 +179,7 @@ export interface VisitView {
   /** ID: Invoice */
   invoiceId: string | null
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
-  readonly allowed: ("RecordExam" | "Prescribe" | "AddService" | "RemoveService" | "Vaccinate" | "AttachFile" | "RemoveFile" | "AttachConsent" | "Complete")[]
+  readonly allowed: ("RecordExam" | "Prescribe" | "AddService" | "RemoveService" | "OrderLabTest" | "Vaccinate" | "AttachFile" | "RemoveFile" | "AttachConsent" | "Complete")[]
 }
 
 export interface VaccinationView {
@@ -260,6 +261,34 @@ export interface ClinicView {
   readonly allowed: ("UpdateInfo" | "AssignStaff" | "UnassignStaff" | "Suspend" | "Resume")[]
 }
 
+export interface LabOrderView {
+  id: string
+  status: "Waiting" | "Unclear" | "Accepted" | "Receiving" | "Ready" | "Reviewed" | "Rejected" | "Cancelled"
+  /** ID: Visit */
+  visitId: string
+  /** ID: Clinic */
+  clinicId: string
+  /** ID: Pet */
+  petId: string
+  /** ID: Owner */
+  ownerId: string
+  /** ID: Staff */
+  vetId: string
+  /** ID: PriceItem */
+  serviceCode: string
+  submittedAt: string
+  unclearReason: string | null
+  labNumber: string | null
+  rejectReason: string | null
+  resultId: string | null
+  result: VisitFileView | null
+  /** ID: Staff */
+  reviewedBy: string | null
+  reviewedAt: string | null
+  /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
+  readonly allowed: ("ResendLabOrder" | "CancelLabOrder" | "ReviewLabResult")[]
+}
+
 export interface DictSpeciesView {
   id: string
   status: "Active" | "Inactive"
@@ -308,6 +337,7 @@ export interface CreatePriceItemRequest {
   /** Единица: kopeck. */
   price: number
   needsConsent?: boolean | null
+  labTest?: boolean | null
 }
 
 export interface UpdatePriceItemRequest {
@@ -319,6 +349,7 @@ export interface UpdatePriceItemRequest {
   /** Единица: kopeck. */
   price: number
   needsConsent?: boolean | null
+  labTest?: boolean | null
 }
 
 export interface SetPriceItemActiveRequest {
@@ -462,6 +493,11 @@ export interface RemoveServiceRequest {
   serviceCode: string
 }
 
+export interface OrderLabTestRequest {
+  /** ID: PriceItem */
+  serviceCode: string
+}
+
 export interface VaccinateRequest {
   /** ID: Vaccine */
   vaccineCode: string
@@ -591,6 +627,12 @@ export type SuspendRequest = Record<string, never>
 
 export type ResumeRequest = Record<string, never>
 
+export type ResendLabOrderRequest = Record<string, never>
+
+export type CancelLabOrderRequest = Record<string, never>
+
+export type ReviewLabResultRequest = Record<string, never>
+
 export interface UpdateDictSpeciesRequest {
   title: string
   sortOrder: number
@@ -671,6 +713,10 @@ export interface AppointmentSlotList {
 
 export interface ClinicList {
   items: ClinicView[]
+}
+
+export interface LabOrderList {
+  items: LabOrderView[]
 }
 
 export interface DictSpeciesList {
@@ -868,6 +914,9 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /clinics/{id} — Кто видит: Admin, Owner, Receptionist, Vet, Nurse, Manager. */
     getClinic: (id: string, x?: CallOptions): Promise<ClinicView> =>
       call<ClinicView>(o, "GET", `/clinics/${enc(id)}`, undefined, undefined, x),
+    /** GET /lab-orders/{id} — Кто видит: Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds. */
+    getLabOrder: (id: string, x?: CallOptions): Promise<LabOrderView> =>
+      call<LabOrderView>(o, "GET", `/lab-orders/${enc(id)}`, undefined, undefined, x),
     /** GET /dict-specieses/{id} — Кто видит: Admin, Owner, Receptionist, Vet, Nurse, Manager. */
     getDictSpecies: (id: string, x?: CallOptions): Promise<DictSpeciesView> =>
       call<DictSpeciesView>(o, "GET", `/dict-specieses/${enc(id)}`, undefined, undefined, x),
@@ -935,6 +984,12 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /clinics/views/clinics-of-staff — ClinicsOfStaff: input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds. Кто может: Admin, Manager. Порядок: name, id. */
     clinicsOfStaff: (query: { staffId: string }, x?: CallOptions): Promise<ClinicList> =>
       call<ClinicList>(o, "GET", `/clinics/views/clinics-of-staff`, query, undefined, x),
+    /** GET /lab-orders/views/lab-orders-of-visit — LabOrdersOfVisit: self.visitId == input.visitId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds). Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: submittedAt, id. */
+    labOrdersOfVisit: (query: { visitId: string }, x?: CallOptions): Promise<LabOrderList> =>
+      call<LabOrderList>(o, "GET", `/lab-orders/views/lab-orders-of-visit`, query, undefined, x),
+    /** GET /lab-orders/views/lab-order-with-result — LabOrderWithResult: self.id == input.labOrderId && has(self.result) && self.result.fileId == input.fileId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds) && (actor.role != 'Owner' || self.status == 'Reviewed'). Кто может: Owner, Receptionist, Vet, Nurse, Manager. Порядок: id. */
+    labOrderWithResult: (query: { labOrderId: string; fileId: string }, x?: CallOptions): Promise<LabOrderList> =>
+      call<LabOrderList>(o, "GET", `/lab-orders/views/lab-order-with-result`, query, undefined, x),
     /** GET /dict-specieses/views/dict-species-list — DictSpeciesList: true. Кто может: Owner, Receptionist, Vet, Nurse, Manager, Admin. Порядок: sortOrder, id, id. */
     dictSpeciesList: (x?: CallOptions): Promise<DictSpeciesList> =>
       call<DictSpeciesList>(o, "GET", `/dict-specieses/views/dict-species-list`, undefined, undefined, x),
@@ -1022,6 +1077,9 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /visits/{id}/remove-service — RemoveService: InProgress → статус не меняется. Кто может: Vet, Nurse. */
     removeService: (id: string, body: RemoveServiceRequest, x?: CallOptions): Promise<VisitView> =>
       call<VisitView>(o, "POST", `/visits/${enc(id)}/remove-service`, undefined, body, x),
+    /** POST /visits/{id}/order-lab-test — OrderLabTest: InProgress → InProgress. Кто может: Vet. */
+    orderLabTest: (id: string, body: OrderLabTestRequest, x?: CallOptions): Promise<VisitView | LabOrderView> =>
+      call<VisitView | LabOrderView>(o, "POST", `/visits/${enc(id)}/order-lab-test`, undefined, body, x),
     /** POST /visits/{id}/vaccinate — Vaccinate: InProgress → InProgress. Кто может: Vet, Nurse. */
     vaccinate: (id: string, body: VaccinateRequest, x?: CallOptions): Promise<VisitView | VaccinationView> =>
       call<VisitView | VaccinationView>(o, "POST", `/visits/${enc(id)}/vaccinate`, undefined, body, x),
@@ -1091,6 +1149,15 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /clinics/{id}/resume — Resume: Suspended → Open. Кто может: Admin, Manager. */
     resume: (id: string, body?: ResumeRequest, x?: CallOptions): Promise<ClinicView> =>
       call<ClinicView>(o, "POST", `/clinics/${enc(id)}/resume`, undefined, body ?? {}, x),
+    /** POST /lab-orders/{id}/resend — ResendLabOrder: Unclear → Waiting. Кто может: Vet, Manager. */
+    resendLabOrder: (id: string, body?: ResendLabOrderRequest, x?: CallOptions): Promise<LabOrderView> =>
+      call<LabOrderView>(o, "POST", `/lab-orders/${enc(id)}/resend`, undefined, body ?? {}, x),
+    /** POST /lab-orders/{id}/cancel — CancelLabOrder: Waiting, Unclear → Cancelled. Кто может: Vet, Manager. */
+    cancelLabOrder: (id: string, body?: CancelLabOrderRequest, x?: CallOptions): Promise<LabOrderView> =>
+      call<LabOrderView>(o, "POST", `/lab-orders/${enc(id)}/cancel`, undefined, body ?? {}, x),
+    /** POST /lab-orders/{id}/review-lab-result — ReviewLabResult: Ready → Reviewed. Кто может: Vet. */
+    reviewLabResult: (id: string, body?: ReviewLabResultRequest, x?: CallOptions): Promise<LabOrderView> =>
+      call<LabOrderView>(o, "POST", `/lab-orders/${enc(id)}/review-lab-result`, undefined, body ?? {}, x),
     /** POST /dict-specieses/{id}/update — UpdateDictSpecies: Active, Inactive → статус не меняется. Кто может: Admin. */
     updateDictSpecies: (id: string, body: UpdateDictSpeciesRequest, x?: CallOptions): Promise<DictSpeciesView> =>
       call<DictSpeciesView>(o, "POST", `/dict-specieses/${enc(id)}/update`, undefined, body, x),
@@ -1106,6 +1173,9 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /visits/{id}/files/{file} — Файл записи Visit. Кто может: Owner, Receptionist, Vet, Nurse, Manager — кому запись показывает представление VisitWithFile. Отдаётся как вложение. */
     openVisitFile: (id: string, file: string, x?: CallOptions): Promise<Blob> =>
       call<Blob>(o, "GET", `/visits/${enc(id)}/files/${enc(file)}`, undefined, undefined, x, undefined, true),
+    /** GET /lab-orders/{id}/files/{file} — Файл записи LabOrder. Кто может: Owner, Receptionist, Vet, Nurse, Manager — кому запись показывает представление LabOrderWithResult. Отдаётся как вложение. */
+    openLabOrderFile: (id: string, file: string, x?: CallOptions): Promise<Blob> =>
+      call<Blob>(o, "GET", `/lab-orders/${enc(id)}/files/${enc(file)}`, undefined, undefined, x, undefined, true),
     /** GET /notifications — Уведомления участника запроса: по возрастанию курсора или от новых к старым. Кто может: Admin, Owner, Receptionist, Vet, Nurse, Manager — только свои (получатель — участник запроса). Порядок — одним из курсоров: after — по возрастанию, before — от новых к старым (колокольчик, центр уведомлений). Снятое уведомление приходит снова — с withdrawn и новым курсором. */
     listNotifications: (query?: { after?: number; before?: number; limit?: number }, x?: CallOptions): Promise<NotificationList> =>
       call<NotificationList>(o, "GET", `/notifications`, query, undefined, x),

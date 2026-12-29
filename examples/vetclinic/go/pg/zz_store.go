@@ -72,6 +72,8 @@ func (i IDs) take(ctx context.Context, db interface {
 		seq = "pg_get_serial_sequence('pet', 'id')"
 	case "Appointment":
 		seq = "pg_get_serial_sequence('appointment', 'id')"
+	case "LabOrder":
+		seq = "pg_get_serial_sequence('lab_order', 'id')"
 	case "Invoice":
 		ids := make([]string, n)
 		for k := range ids {
@@ -159,6 +161,8 @@ func (t *txStore) Appointments() domain.AppointmentRepo { return appointmentRepo
 
 func (t *txStore) Clinics() domain.ClinicRepo { return clinicRepo{t} }
 
+func (t *txStore) LabOrders() domain.LabOrderRepo { return labOrderRepo{t} }
+
 func (t *txStore) DictSpeciess() domain.DictSpeciesRepo { return dictSpeciesRepo{t} }
 
 // pgErr: нарушение уникального индекса (23505) — доменная ошибка: id занят или @unique.
@@ -209,6 +213,8 @@ func pgErr(err error) error {
 	case "appointment_vet_id_starts_at_key_partial":
 		return domain.ErrSlotTaken
 	case "clinic_pkey":
+		return specrt.ErrAlreadyExists
+	case "lab_order_pkey":
 		return specrt.ErrAlreadyExists
 	case "dict_species_pkey":
 		return specrt.ErrAlreadyExists
@@ -339,6 +345,18 @@ func (j journal) Done(ctx context.Context, key string) (*specrt.JournalEntry, er
 		}
 	}
 	return nil, nil
+}
+
+// Found: ключи блокируются до конца транзакции — параллельная доставка ждёт и видит итог или решение первой.
+func (j journal) Found(ctx context.Context, keys []string) ([]specrt.JournalEntry, error) {
+	if _, err := j.tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('request:' || k)) FROM unnest($1::text[]) WITH ORDINALITY AS x(k, n) ORDER BY n", keys); err != nil {
+		return nil, err
+	}
+	rows, err := j.tx.Query(ctx, "SELECT id, at, actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, COALESCE(request_key, ''), refs FROM journal WHERE request_key = ANY($1) AND outcome IN ('ok', 'ok:repeat') ORDER BY id", keys)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scanJournal)
 }
 
 func (j journal) Of(ctx context.Context, refs []specrt.Ref, after int64, limit int) ([]specrt.JournalEntry, error) {

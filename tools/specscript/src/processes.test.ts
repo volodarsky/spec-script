@@ -1,9 +1,10 @@
 // Страница «Процессы через события» (D4 плана 1.70). node --test src/processes.test.ts
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { processesOf, processesText } from './event-process.ts';
+import { processesOf, processesText, unreached } from './event-process.ts';
 import { checkHandlers } from './handlers.ts';
 import { impact } from './impact.ts';
 import { loadIR } from './lib.ts';
@@ -80,4 +81,27 @@ test('external: исходы обращения в книге и routes; ста�
     [{ ...x, answer: [] }, /external\.answer — непустой список/], [{ ...x, to: '' }, /external\.to/], [{ ...x, retry: 3 }, /нет такой настройки «retry»/], [null, /external — запись/],
   ] as [any, RegExp][]) assert.throws(() => checkHandlers(ir, handler(bad), LAB), want);
   assert.throws(() => checkHandlers(ir, handler(x, { on: 'Ticket.Allocate' }), LAB), /external — у обработчика события/);
+});
+
+test('handlers: запись есть, а событие до кода не доходит — названо; view и by вместо подписки', () => {
+  const own = mkdtempSync(join(tmpdir(), 'unreached-')), put = (f: string, text: string) => { mkdirSync(dirname(join(own, f)), { recursive: true }); writeFileSync(join(own, f), `package impl\n${text}\n`); };
+  try {
+    const view = Object.entries<any>(ir.aggregates).flatMap(([, a]) => Object.keys(a.views ?? {}))[0];
+    const missed = (more = {}) => unreached(ir, checkHandlers(ir, [{ on: 'CaseOpened', file: 'go/impl/react.go', ...more }], own), own, 'go').map(u => u.message);
+    put('go/impl/react.go', '// s.CaseOpened = append(s.CaseOpened, react)');
+    put('go/impl/react_test.go', 'func t(s *S) { s.CaseOpened = append(s.CaseOpened, react) }');
+    put('go/app/zz_app.go', 'var all = &S{ CaseOpened: []func(){} }');
+    assert.match(missed().join(), /^handlers: CaseOpened — go\/impl\/react\.go: подписки на событие в коде нет/, 'комментарий, тест и сгенерированное — не подписка');
+    assert.deepEqual(missed({ by: 'опрос раз в минуту' }), []);
+    assert.match(missed({ view }).join(), new RegExp(`не вызывает представление ${view}`));
+    put('go/impl/react.go', `func run(s *S) { s.${view}(ctx) }`);
+    assert.deepEqual(missed({ view }), []);
+    // подписывает точка запуска, а не файл обработчика
+    put('go/cmd/x/main.go', 'func sub(s *S) {\n\ts.CaseOpened = append(s.CaseOpened, react)\n}');
+    assert.deepEqual(missed(), []);
+    for (const [more, want] of [[{ view: 'Nope' }, /нет представления Nope/], [{ view, by: 'x' }, /view и by вместе/], [{ by: '' }, /by — текст/]] as [any, RegExp][]) assert.throws(() => missed(more), want);
+    assert.throws(() => checkHandlers(ir, [{ on: 'Ticket.Allocate', file: 'go/impl/react.go', by: 'x' }], own), /view и by — у обработчика события/);
+    const text = processesText(processesOf('', ir, checkHandlers(ir, [{ on: 'CaseOpened', file: 'go/impl/react.go', view }], own), [])).join('\n');
+    assert.match(text, new RegExp(`react\\.go; выбирает записи: ${view}`));
+  } finally { rmSync(own, { recursive: true, force: true }); }
 });

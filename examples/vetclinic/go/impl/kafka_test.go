@@ -3,13 +3,17 @@ package impl
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	"github.com/twmb/franz-go/pkg/kmsg"
 
+	"specdev/specscript/kafkart"
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain"
 	"specdev/vetclinic/kafka"
@@ -69,5 +73,82 @@ func TestOwnerRegisteredEndToEnd(t *testing.T) {
 			}
 			return
 		}
+	}
+}
+
+// Сообщения лаборатории: готовый результат, повтор доставки, чужой номер, другой результат и отменённое направление.
+func TestLabResultArrivedEndToEnd(t *testing.T) {
+	brokers := os.Getenv("SPEC_KAFKA_BROKERS")
+	if os.Getenv("SPEC_PG_URL") == "" || brokers == "" {
+		t.Skip("нужны SPEC_PG_URL и SPEC_KAFKA_BROKERS")
+	}
+	lab := newLabClinic(t)
+	lab.once()
+	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
+	defer cancel()
+	c := kafka.Consumers(lab.desk.Svc)[0]
+	c.Topic = "test.vet." + specrt.UUIDv7()
+	c.Group, c.Errors = c.Topic, c.Topic+".errors"
+	seen := make(chan error, 10)
+	c.Done = func(_ *kgo.Record, err error) { seen <- err }
+	cl, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...), kgo.AllowAutoTopicCreation(), kgo.ConsumeTopics(c.Errors),
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cl.Close()
+	drop := kmsg.NewDeleteTopicsRequest()
+	drop.TopicNames = []string{c.Topic, c.Errors}
+	defer func() { _, _ = drop.RequestWith(context.WithoutCancel(ctx), cl) }()
+
+	// одна запись — один раздел: порядок сообщений сохраняется
+	send := func(order, result string) {
+		t.Helper()
+		body, _ := json.Marshal(map[string]string{"labOrderId": order, "resultId": result})
+		if err := cl.ProduceSync(ctx, &kgo.Record{Topic: c.Topic, Key: []byte("lab"), Value: body}).FirstErr(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	send(lab.id, "r-1")
+	send(lab.id, "r-1")
+	send("999999", "r-1")
+	send(lab.id, "r-2")
+	run, stop := context.WithCancel(ctx)
+	done := make(chan error, 1)
+	go func() { done <- kafkart.Consume(run, cl, slog.New(slog.DiscardHandler), c) }()
+	defer func() {
+		stop()
+		if err := <-done; err != nil && !errors.Is(err, context.Canceled) {
+			t.Error("приём:", err)
+		}
+	}()
+	next := func() error {
+		t.Helper()
+		select {
+		case err := <-seen:
+			return err
+		case <-ctx.Done():
+			t.Fatal("сообщение не обработано")
+			return nil
+		}
+	}
+	for _, x := range []struct {
+		what string
+		want error
+	}{{"результат", nil}, {"тот же ещё раз", nil}, {"неизвестное направление", specrt.ErrNotFound}, {"другой результат", domain.ErrResultAlreadyReceived}} {
+		if err := next(); !errors.Is(err, x.want) {
+			t.Fatalf("%s: %v; ждали %v", x.what, err, x.want)
+		}
+	}
+	lab.once()
+	if x := lab.want("файл получен", domain.LabOrderStatusReady, 1); *x.ResultID != "r-1" {
+		t.Error("результат:", *x.ResultID)
+	}
+	for n := 0; n < 2; { // оба отложены: их разберёт человек
+		f := cl.PollFetches(ctx)
+		if ctx.Err() != nil {
+			t.Fatalf("отложено %d из 2", n)
+		}
+		n += f.NumRecords()
 	}
 }

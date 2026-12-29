@@ -7,7 +7,7 @@ contexts:
       Visits: [ref, create]
       Registry: [ref, read]
   Visits:
-    aggregates: [Visit, Vaccination]
+    aggregates: [Visit, Vaccination, LabOrder]
     allow:
       Booking: [ref, call]
       Billing: [ref, create]

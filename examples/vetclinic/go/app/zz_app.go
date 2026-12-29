@@ -214,11 +214,12 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 			relay.Then = opt.Subscribers
 		}
 		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
+		parts = append(parts, func(ctx context.Context) error { return kafkart.Consume(ctx, cl, log, kafka.Consumers(svc)...) })
 	} else if opt.Subscribers != nil {
 		relay := &pg.Relay{DB: db, Pub: opt.Subscribers, Source: "vetclinic", OnErr: undelivered}
 		parts = append(parts, func(ctx context.Context) error { return relay.Run(ctx, time.Second) })
 	} else {
-		log.Warn("VET_KAFKA_BROKERS не задан: события копятся в outbox и уйдут после подключения Kafka")
+		log.Warn("VET_KAFKA_BROKERS не задан: события копятся в outbox и уйдут после подключения Kafka, сообщения не принимаются")
 	}
 	for _, b := range opt.Background {
 		parts = append(parts, func(ctx context.Context) error { return b(ctx, svc) })

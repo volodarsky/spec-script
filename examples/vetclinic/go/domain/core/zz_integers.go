@@ -171,6 +171,16 @@ func CheckVisitIntegers(x *Visit) error {
 	return nil
 }
 
+// CheckLabOrderIntegers проверяет точность целых в LabOrder.
+func CheckLabOrderIntegers(x *LabOrder) error {
+	if x.Result != nil {
+		if err := CheckVisitFileIntegers(*x.Result); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // CheckDictSpeciesIntegers проверяет точность целых в DictSpecies.
 func CheckDictSpeciesIntegers(x *DictSpecies) error {
 	if !specrt.SafeInteger(x.SortOrder) {

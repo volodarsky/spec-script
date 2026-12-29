@@ -144,6 +144,12 @@ model FileNotAttached {}
 /** Операцию отмечают только с подписанным согласием владельца. */
 @error
 model ConsentMissing {}
+/** Эту услугу делает не лаборатория. */
+@error
+model NotLabTest {}
+/** Анализ отмечают направлением в лабораторию, а убирают отменой направления. */
+@error
+model LabTestNeedsOrder {}
 /** Операция отмечена — согласие, по которому её начали, уже не заменить. */
 @error
 model OperationStarted {}
@@ -196,6 +202,7 @@ interface VisitCommands {
   @guard("clinicMedic", NotClinicStaff)
   @guard("service.status == 'Active'", ServiceInactive)
   @guard("!(input.serviceCode in self.serviceCodes)", ServiceAlreadyAdded)
+  @guard("!has(service.labTest) || !service.labTest", LabTestNeedsOrder)
   @guard("!has(service.needsConsent) || !service.needsConsent || has(self.consent)", ConsentMissing)
   @effect("serviceCodes", "self.serviceCodes + [input.serviceCode]")
   AddService(@label("услуга") @ref(PriceItem, "service") serviceCode: string): void;
@@ -206,8 +213,46 @@ interface VisitCommands {
   @keepStatus
   @guard("clinicMedic", NotClinicStaff)
   @guard("input.serviceCode in self.serviceCodes", ServiceNotAdded)
+  @guard("!services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest)", LabTestNeedsOrder)
   @effect("serviceCodes", "self.serviceCodes.filter(c, c != input.serviceCode)")
   RemoveService(@label("услуга") serviceCode: string): void;
+
+  /** Направить на анализ во внешнюю лабораторию: анализ — среди услуг приёма, заявку отправляет сервис. */
+  @label("Направить на анализ")
+  @by(Actor.Vet)
+  @from(VisitStatus.InProgress)
+  @guard("clinicVet", NotClinicVet)
+  @guard("service.status == 'Active'", ServiceInactive)
+  @guard("has(service.labTest) && service.labTest", NotLabTest)
+  @guard("!(input.serviceCode in self.serviceCodes)", ServiceAlreadyAdded)
+  @effect("serviceCodes", "self.serviceCodes + [input.serviceCode]")
+  @branch(#{
+    to: VisitStatus.InProgress,
+    creates: #{
+      aggregate: "LabOrder",
+      status: LabOrderStatus.Waiting,
+      set: #{
+        visitId: "self.id",
+        clinicId: "self.clinicId",
+        petId: "self.petId",
+        ownerId: "self.ownerId",
+        vetId: "self.vetId",
+        serviceCode: "input.serviceCode",
+        submittedAt: "now",
+      },
+      emits: #["LabTestOrdered"],
+    },
+  })
+  OrderLabTest(@label("анализ") @ref(PriceItem, "service") serviceCode: string): void;
+
+  /** Направление отменено или лаборатория отказала — анализа в услугах больше нет. */
+  @label("Убрать анализ")
+  @by(Actor.System)
+  @internalCommand
+  @from(VisitStatus.InProgress)
+  @keepStatus
+  @effect("serviceCodes", "self.serviceCodes.filter(c, c != input.serviceCode)")
+  DropLabTest(serviceCode: string): void;
 
   /**
    * Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного),

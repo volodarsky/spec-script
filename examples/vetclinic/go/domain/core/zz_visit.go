@@ -55,6 +55,14 @@ type RemoveServiceInput struct {
 	ServiceCode string `json:"serviceCode"`
 }
 
+type OrderLabTestInput struct {
+	ServiceCode string `json:"serviceCode"`
+}
+
+type DropLabTestInput struct {
+	ServiceCode string `json:"serviceCode"`
+}
+
 type VaccinateInput struct {
 	VaccineCode string `json:"vaccineCode"`
 }

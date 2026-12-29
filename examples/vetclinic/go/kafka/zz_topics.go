@@ -16,6 +16,7 @@ var Topics = map[string]string{
 	"Vaccination": "vetclinic.vaccination", // VaccinationDueSoon, VaccinationDue, VaccinationOverdue, VaccinationReplaced, VaccinationGiven
 	"Pet":         "vetclinic.pet",         // PetRegistered, PetDied
 	"Appointment": "vetclinic.appointment", // AppointmentRequested, AppointmentConfirmed, AppointmentCheckedIn, AppointmentCancelled, AppointmentReminder, AppointmentMissed
+	"LabOrder":    "vetclinic.lab_order",   // LabTestOrdered, LabOrderRejected, LabOrderUnclear, LabResultReady, LabResultReviewed
 }
 
 // Routes — сообщения отдельных событий (профиль: events.topics.<Агрегат>.<Событие>).

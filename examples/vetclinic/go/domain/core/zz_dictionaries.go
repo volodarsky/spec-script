@@ -114,6 +114,7 @@ type CreatePriceItemInput struct {
 	ValidTo      *string `json:"validTo,omitempty"`
 	Price        int64   `json:"price"`
 	NeedsConsent *bool   `json:"needsConsent,omitempty"`
+	LabTest      *bool   `json:"labTest,omitempty"`
 }
 
 type UpdatePriceItemInput struct {
@@ -124,6 +125,7 @@ type UpdatePriceItemInput struct {
 	ValidTo      *string `json:"validTo,omitempty"`
 	Price        int64   `json:"price"`
 	NeedsConsent *bool   `json:"needsConsent,omitempty"`
+	LabTest      *bool   `json:"labTest,omitempty"`
 }
 
 type SetPriceItemActiveInput struct {

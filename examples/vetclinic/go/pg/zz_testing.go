@@ -55,7 +55,7 @@ func ForTest(t testing.TB, url string) *Fixtures {
 		}
 		pools[url] = db
 	}
-	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_breed; DELETE FROM dict_service; DELETE FROM dict_diagnosis; DELETE FROM dict_vaccine; DELETE FROM staff; DELETE FROM owner; DELETE FROM invoice; DELETE FROM invoice_lines; DELETE FROM invoice_payments; DELETE FROM visit; DELETE FROM visit_prescriptions; DELETE FROM visit_service_codes; DELETE FROM visit_vaccine_codes; DELETE FROM visit_files; DELETE FROM vaccination; DELETE FROM pet; DELETE FROM appointment; DELETE FROM clinic; DELETE FROM clinic_staff; DELETE FROM clinic_staff_role; DELETE FROM dict_species; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; DELETE FROM file_uploads; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_breed', 'dict_service', 'dict_diagnosis', 'dict_vaccine', 'staff', 'owner', 'invoice', 'invoice_lines', 'invoice_payments', 'visit', 'visit_prescriptions', 'visit_service_codes', 'visit_vaccine_codes', 'visit_files', 'vaccination', 'pet', 'appointment', 'clinic', 'clinic_staff', 'clinic_staff_role', 'dict_species', 'outbox', 'notification', 'journal', 'file_uploads'); INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES\n  ('Dog', 'собака', 1, TRUE, 365),\n  ('Cat', 'кошка', 2, TRUE, 365),\n  ('Bird', 'птица', 3, TRUE, 180),\n  ('Rodent', 'грызун', 4, TRUE, 180)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
+	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_breed; DELETE FROM dict_service; DELETE FROM dict_diagnosis; DELETE FROM dict_vaccine; DELETE FROM staff; DELETE FROM owner; DELETE FROM invoice; DELETE FROM invoice_lines; DELETE FROM invoice_payments; DELETE FROM visit; DELETE FROM visit_prescriptions; DELETE FROM visit_service_codes; DELETE FROM visit_vaccine_codes; DELETE FROM visit_files; DELETE FROM vaccination; DELETE FROM pet; DELETE FROM appointment; DELETE FROM clinic; DELETE FROM clinic_staff; DELETE FROM clinic_staff_role; DELETE FROM lab_order; DELETE FROM dict_species; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; DELETE FROM file_uploads; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_breed', 'dict_service', 'dict_diagnosis', 'dict_vaccine', 'staff', 'owner', 'invoice', 'invoice_lines', 'invoice_payments', 'visit', 'visit_prescriptions', 'visit_service_codes', 'visit_vaccine_codes', 'visit_files', 'vaccination', 'pet', 'appointment', 'clinic', 'clinic_staff', 'clinic_staff_role', 'lab_order', 'dict_species', 'outbox', 'notification', 'journal', 'file_uploads'); INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES\n  ('Dog', 'собака', 1, TRUE, 365),\n  ('Cat', 'кошка', 2, TRUE, 365),\n  ('Bird', 'птица', 3, TRUE, 180),\n  ('Rodent', 'грызун', 4, TRUE, 180)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
 		t.Fatal(err)
 	}
 	return &Fixtures{Store: New(db), t: t, stubs: map[string]bool{}}
@@ -603,6 +603,38 @@ func (f *Fixtures) Clinic(id string) *domain.Clinic {
 	return x
 }
 
+func (f *Fixtures) PutLabOrder(x *domain.LabOrder) {
+	f.t.Helper()
+	f.refsLabOrder(x)
+	f.put(func(ctx context.Context, st domain.Store) error { return st.LabOrders().Create(ctx, x) })
+}
+
+// refsLabOrder: заготовки для ссылок на агрегаты с внешним UUID и на значения справочников, которых ещё нет.
+func (f *Fixtures) refsLabOrder(x *domain.LabOrder) {
+	f.stubStaff(x.VetID)
+	f.stubPriceItem(x.ServiceCode)
+	if x.ReviewedBy != nil {
+		f.stubStaff(*x.ReviewedBy)
+	}
+}
+
+// LabOrder читает агрегат; nil, если его нет.
+func (f *Fixtures) LabOrder(id string) *domain.LabOrder {
+	f.t.Helper()
+	var x *domain.LabOrder
+	err := f.Do(context.Background(), func(st domain.Store) (err error) {
+		x, err = st.LabOrders().Get(context.Background(), id)
+		return err
+	})
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return x
+}
+
 func (f *Fixtures) PutDictSpecies(x *domain.DictSpecies) {
 	f.t.Helper()
 	f.put(func(ctx context.Context, st domain.Store) error {
@@ -680,6 +712,8 @@ func (f *Fixtures) IDs(aggregate string) []string {
 		sql = "SELECT id::text FROM appointment ORDER BY 1"
 	case "Clinic":
 		sql = "SELECT code FROM clinic ORDER BY 1"
+	case "LabOrder":
+		sql = "SELECT id::text FROM lab_order ORDER BY 1"
 	case "DictSpecies":
 		sql = "SELECT code FROM dict_species ORDER BY 1"
 	default:
@@ -733,6 +767,7 @@ UNION ALL SELECT 'Appointment', id::text, to_jsonb(row_)::text FROM appointment 
 UNION ALL SELECT 'Clinic', code, to_jsonb(row_)::text FROM clinic AS row_
 UNION ALL SELECT 'clinic_staff', to_jsonb(row_)::text, to_jsonb(row_)::text FROM clinic_staff AS row_
 UNION ALL SELECT 'clinic_staff_role', to_jsonb(row_)::text, to_jsonb(row_)::text FROM clinic_staff_role AS row_
+UNION ALL SELECT 'LabOrder', id::text, to_jsonb(row_)::text FROM lab_order AS row_
 UNION ALL SELECT 'DictSpecies', code, to_jsonb(row_)::text FROM dict_species AS row_`
 
 // Journal — журнал действий в порядке записи.

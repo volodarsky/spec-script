@@ -56,8 +56,13 @@ func (s *VisitService) ReadVisit(ctx context.Context, actor Actor, id string) (*
 //	RecordExam: !has(input.diagnosisCode) || diagnosis.status == 'Active' (DiagnosisInactive)
 //	AddService: service.status == 'Active' (ServiceInactive)
 //	AddService: !(input.serviceCode in self.serviceCodes) (ServiceAlreadyAdded)
+//	AddService: !has(service.labTest) || !service.labTest (LabTestNeedsOrder)
 //	AddService: !has(service.needsConsent) || !service.needsConsent || has(self.consent) (ConsentMissing)
 //	RemoveService: input.serviceCode in self.serviceCodes (ServiceNotAdded)
+//	RemoveService: !services.exists(s, s.id == input.serviceCode && has(s.labTest) && s.labTest) (LabTestNeedsOrder)
+//	OrderLabTest: service.status == 'Active' (ServiceInactive)
+//	OrderLabTest: has(service.labTest) && service.labTest (NotLabTest)
+//	OrderLabTest: !(input.serviceCode in self.serviceCodes) (ServiceAlreadyAdded)
 //	Vaccinate: vaccine.status == 'Active' (VaccineInactive)
 //	Vaccinate: !(input.vaccineCode in self.vaccineCodes) (AlreadyVaccinated)
 //	AttachFile: !self.files.exists(f, f.fileId == input.fileId) (FileAlreadyAttached)
@@ -113,6 +118,12 @@ func (s *VisitService) AllowedVisit(ctx context.Context, actor Actor, xs ...*Vis
 			// RemoveService: clinicMedic
 			if specrt.OneOf(actor.Role, RoleVet, RoleNurse) && specrt.OneOf(x.Status, VisitStatusInProgress) {
 				if ok, err = specrt.Allow(ok, ruleClinicMedic, "RemoveService"); err != nil {
+					return err
+				}
+			}
+			// OrderLabTest: clinicVet
+			if specrt.OneOf(actor.Role, RoleVet) && specrt.OneOf(x.Status, VisitStatusInProgress) {
+				if ok, err = specrt.Allow(ok, ruleClinicVet, "OrderLabTest"); err != nil {
 					return err
 				}
 			}

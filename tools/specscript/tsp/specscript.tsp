@@ -503,7 +503,8 @@ model File {
  *   open     — представление (id записи, fileId), которое решает, кому файл открыть; нет — тому, кто может прочитать запись.
  * В CEL команды и в сценариях файл — четыре параметра: input.fileId, input.fileName, input.contentType, input.size.
  * Отказы — FileTypeNotAllowed, FileEmpty, FileTooLarge: стандартные; своя подпись — @error с тем же именем.
- * У @internalCommand параметр File пишут без @file: такой файл создаёт и привязывает сам сервис (impl/).
+ * У @internalCommand параметр File пишут без @file: такой файл создаёт и привязывает сам сервис (impl/). Открывает его тот, кто может
+ * прочитать запись; решает представление — @file(#{ open: "DocWithFile" }), остальное в нём не указывают.
  */
 extern dec file(target: ModelProperty, opts: valueof unknown);
 

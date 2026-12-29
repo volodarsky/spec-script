@@ -206,6 +206,29 @@ func (v ClinicStatus) Label() string {
 	return string(v)
 }
 
+// Label — подпись значения LabOrderStatus из модели (@label); нет — само значение.
+func (v LabOrderStatus) Label() string {
+	switch v {
+	case LabOrderStatusWaiting:
+		return "ждёт отправки"
+	case LabOrderStatusUnclear:
+		return "неизвестно, дошла ли заявка"
+	case LabOrderStatusAccepted:
+		return "принято лабораторией"
+	case LabOrderStatusReceiving:
+		return "получаем результат"
+	case LabOrderStatusReady:
+		return "результат готов"
+	case LabOrderStatusReviewed:
+		return "просмотрен врачом"
+	case LabOrderStatusRejected:
+		return "лаборатория отказала"
+	case LabOrderStatusCancelled:
+		return "отменено"
+	}
+	return string(v)
+}
+
 // Label — подпись значения DictSpeciesStatus из модели (@label); нет — само значение.
 func (v DictSpeciesStatus) Label() string {
 	switch v {
@@ -252,6 +275,7 @@ var aggregateLabels = map[string]string{
 	"Pet":         "Питомец",
 	"Appointment": "Запись на приём",
 	"Clinic":      "Филиал",
+	"LabOrder":    "Направление на анализ",
 	"DictSpecies": "Вид животного",
 }
 
@@ -285,6 +309,8 @@ var commandLabels = map[string]string{
 	"Prescribe":            "Назначить лечение",
 	"AddService":           "Добавить услугу",
 	"RemoveService":        "Убрать услугу",
+	"OrderLabTest":         "Направить на анализ",
+	"DropLabTest":          "Убрать анализ",
 	"Vaccinate":            "Сделать прививку",
 	"AttachFile":           "Приложить файл",
 	"RemoveFile":           "Убрать файл",
@@ -320,6 +346,14 @@ var commandLabels = map[string]string{
 	"UnassignStaff":        "Исключить из персонала",
 	"Suspend":              "Временно закрыть",
 	"Resume":               "Открыть снова",
+	"AcceptLabOrder":       "Заявка принята",
+	"RejectLabOrder":       "Лаборатория отказала",
+	"MarkLabOrderUnclear":  "Исход неизвестен",
+	"ResendLabOrder":       "Отправить снова",
+	"CancelLabOrder":       "Отменить направление",
+	"ReceiveLabResult":     "Пришёл результат",
+	"SaveLabResult":        "Сохранить результат",
+	"ReviewLabResult":      "Отметить просмотр",
 	"UpdateDictSpecies":    "Исправить значение",
 	"SetDictSpeciesActive": "Действует / не действует",
 }
@@ -351,6 +385,10 @@ var viewLabels = map[string]string{
 	"ExpiredRequests":     "Просроченные заявки",
 	"OpenClinics":         "Работающие филиалы",
 	"ClinicsOfStaff":      "Филиалы сотрудника",
+	"LabOrdersOfVisit":    "Анализы приёма",
+	"LabOrderWithResult":  "Направление с результатом",
+	"LabOrdersToSend":     "Ждут отправки",
+	"LabResultsToFetch":   "Ждут файла результата",
 	"DictSpeciesList":     "DictSpeciesList",
 }
 
@@ -420,7 +458,19 @@ var errorLabels = map[string]string{
 	"FileAlreadyAttached":     "FileAlreadyAttached",
 	"FileNotAttached":         "FileNotAttached",
 	"ConsentMissing":          "ConsentMissing",
+	"NotLabTest":              "NotLabTest",
+	"LabTestNeedsOrder":       "LabTestNeedsOrder",
 	"OperationStarted":        "OperationStarted",
+	"NotOrderVet":             "NotOrderVet",
+	"OrderNotUnclear":         "OrderNotUnclear",
+	"OrderNotWaiting":         "OrderNotWaiting",
+	"OrderAccepted":           "OrderAccepted",
+	"OrderCancelled":          "OrderCancelled",
+	"OrderRejected":           "OrderRejected",
+	"ResultAlreadyReceived":   "ResultAlreadyReceived",
+	"ResultNotExpected":       "ResultNotExpected",
+	"ResultNotReady":          "ResultNotReady",
+	"AlreadyReviewed":         "AlreadyReviewed",
 	"NotDueSoon":              "NotDueSoon",
 	"NotDueYet":               "NotDueYet",
 	"NotOverdueYet":           "NotOverdueYet",
@@ -473,7 +523,16 @@ var errorDocs = map[string]string{
 	"FileTooLarge":            "Файл — до 20 МБ.",
 	"TooManyFiles":            "К приёму — не больше 10 файлов.",
 	"ConsentMissing":          "Операцию отмечают только с подписанным согласием владельца.",
+	"NotLabTest":              "Эту услугу делает не лаборатория.",
+	"LabTestNeedsOrder":       "Анализ отмечают направлением в лабораторию, а убирают отменой направления.",
 	"OperationStarted":        "Операция отмечена — согласие, по которому её начали, уже не заменить.",
+	"NotOrderVet":             "Снова отправляет и отменяет врач приёма или управляющий филиала.",
+	"OrderNotUnclear":         "Снова отправляют, только когда неизвестно, дошла ли заявка.",
+	"OrderNotWaiting":         "Лаборатория уже ответила на заявку.",
+	"OrderAccepted":           "Лаборатория приняла заявку — отменить направление нельзя.",
+	"OrderRejected":           "Лаборатория отказала по этому направлению.",
+	"ResultAlreadyReceived":   "Другой результат по тому же направлению: первый он не заменяет.",
+	"ResultNotExpected":       "Файл результата не ждут: он уже получен или лаборатория его не присылала.",
 	"AmountInvalid":           "Сумма оплаты — больше нуля.",
 	"Overpayment":             "Сумма больше остатка по счёту: наличными и картой допустима переплата до 100 ₽ (сдача), страховкой — не больше остатка.",
 	"UseInsurancePayment":     "Страховкой платят отдельной командой — с номером полиса.",
@@ -544,6 +603,8 @@ func EnumLabel(enum, value string) string {
 		return AppointmentStatus(value).Label()
 	case "ClinicStatus":
 		return ClinicStatus(value).Label()
+	case "LabOrderStatus":
+		return LabOrderStatus(value).Label()
 	case "DictSpeciesStatus":
 		return DictSpeciesStatus(value).Label()
 	case "Actor":
@@ -581,6 +642,7 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "validTo", Label: "действует по", Optional: true},
 		{Name: "price", Label: "цена, коп."},
 		{Name: "needsConsent", Label: "нужно согласие", Optional: true},
+		{Name: "labTest", Label: "делает лаборатория", Optional: true},
 	},
 	"Diagnosis": {
 		{Name: "id", Label: "код"},
@@ -705,6 +767,24 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "nurseIds", Label: "медсёстры"},
 		{Name: "receptionistIds", Label: "администраторы регистратуры"},
 		{Name: "managerIds", Label: "управляющие"},
+	},
+	"LabOrder": {
+		{Name: "id", Label: "направление"},
+		{Name: "status", Label: "статус"},
+		{Name: "visitId", Label: "приём"},
+		{Name: "clinicId", Label: "филиал"},
+		{Name: "petId", Label: "питомец"},
+		{Name: "ownerId", Label: "владелец"},
+		{Name: "vetId", Label: "врач приёма"},
+		{Name: "serviceCode", Label: "анализ"},
+		{Name: "submittedAt", Label: "отправить с"},
+		{Name: "unclearReason", Label: "почему исход неизвестен", Optional: true},
+		{Name: "labNumber", Label: "номер в лаборатории", Optional: true},
+		{Name: "rejectReason", Label: "причина отказа", Optional: true},
+		{Name: "resultId", Label: "номер результата", Optional: true},
+		{Name: "result", Label: "результат", Optional: true},
+		{Name: "reviewedBy", Label: "просмотрел", Optional: true},
+		{Name: "reviewedAt", Label: "просмотрен", Optional: true},
 	},
 	"DictSpecies": {
 		{Name: "id", Label: "код"},

@@ -260,6 +260,28 @@ func TestRetries(t *testing.T) {
 	})
 }
 
+// Человек решил отправить снова, а получатель узнавать повторы не обещал: ключ всё равно прежний — вдруг узнаёт.
+func TestKeyAfterAsk(t *testing.T) {
+	both(t, func(t *testing.T, setup func() *bench) {
+		b := setup()
+		k := b.begin("d1")
+		asked, err := b.run(k, "", lost)
+		b.must(err)
+		b.step("ответ потерян", asked, Ask)
+		b.must(b.tx(func(tx pgx.Tx) error { return b.j.Asked(b.ctx, tx, asked, "d1") }))
+		again := b.step("отправить снова", b.begin("d2"), Send)
+		if k.Key == "" || again.Key != k.Key {
+			t.Fatalf("первый запрос мог дойти, а ключ сменился: %q, %q", k.Key, again.Key)
+		}
+		answered, err := b.run(again, "117", nil)
+		b.must(err)
+		b.must(b.tx(func(tx pgx.Tx) error { return b.j.Done(b.ctx, tx, answered) }))
+		if next := b.step("решение после ответа", b.begin("d3"), Send); next.Key == k.Key {
+			t.Fatal("новому запросу нужен новый ключ")
+		}
+	})
+}
+
 // Получатель узнаёт повтор по ключу: потерянный ответ и гибель обработчика — обычный повтор с тем же ключом.
 func TestRepeatable(t *testing.T) {
 	both(t, func(t *testing.T, setup func() *bench) {

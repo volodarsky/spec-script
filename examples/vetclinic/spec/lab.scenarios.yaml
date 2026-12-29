@@ -1,0 +1,1223 @@
+title: "Анализы во внешней лаборатории"
+intro: >
+  Врач на приёме направляет на анализ, который делает внешняя лаборатория. Заявку отправляет сервис; позже лаборатория
+  присылает результат — PDF. Врач его смотрит, после этого результат видит владелец.
+
+sections:
+  order:
+    title: Направление
+    text: >
+      Направляет врач филиала, пока приём идёт. Анализ — услуга прейскуранта с отметкой «делает лаборатория»: он сразу
+      среди услуг приёма и попадает в счёт. Как обычную услугу его не добавляют и не убирают.
+  answer:
+    title: Ответ лаборатории
+    text: >
+      Лаборатория принимает заявку и даёт номер или отказывает. При отказе анализ убирается из услуг, если приём ещё
+      идёт; выставленный счёт не меняется. Если связь оборвалась и неизвестно, дошла ли заявка, сервис сам её не
+      повторяет. Об отказе и неизвестном исходе врач приёма получает сообщение.
+  resend:
+    title: Отправить снова
+    text: >
+      Снова отправляют, только когда неизвестно, дошла ли заявка. Решает врач приёма или управляющий филиала.
+  cancel:
+    title: Отмена
+    text: >
+      Пока лаборатория не приняла заявку, врач приёма или управляющий филиала отменяет направление, и анализ убирается
+      из услуг. Отменить можно и когда исход неизвестен. Лаборатории об отмене сервис не сообщает. Выставленный счёт не
+      меняется.
+  result:
+    title: Результат
+    text: >
+      Лаборатория сообщает, что результат готов, и сервис забирает файл. Приём к этому времени может быть завершён.
+      Результат может прийти раньше ответа на заявку. Другой результат по тому же направлению первый не заменяет;
+      такое сообщение, как и результат отменённого или неизвестного направления, откладывается для разбора.
+  review:
+    title: Просмотр
+    text: >
+      Просмотр отмечает врач филиала. После этого владелец получает сообщение и может открыть результат.
+  open:
+    title: Кто что видит
+    text: >
+      Персонал филиала видит направления и открывает результат сразу. Владелец видит направления своих питомцев, а
+      результат открывает после просмотра врачом.
+
+scenarios:
+  - id: lab/order
+    section: order
+    title: Врач направляет на анализ — он среди услуг приёма
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Visit: { id: visit_1, status: InProgress }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Owner: { id: owner_1, status: Active }
+    when:
+      OrderLabTest: { serviceCode: blood }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        Visit: { serviceCodes: [blood] },
+        created:
+          {
+            LabOrder:
+              {
+                visitId: visit_1,
+                clinicId: msk_center,
+                petId: pet_1,
+                ownerId: owner_1,
+                vetId: "1001",
+                serviceCode: blood,
+                submittedAt: 2026-11-10T07:20:00Z,
+                status: Waiting,
+              },
+          },
+        events: [LabTestOrdered],
+      }
+
+  - id: lab/order-colleague
+    section: order
+    title: Направил другой врач филиала — отвечает врач приёма
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Visit: { id: visit_1, status: InProgress }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Owner: { id: owner_1, status: Active }
+    when:
+      OrderLabTest: { serviceCode: blood }
+      by: Vet
+      as: "1002"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        Visit: { serviceCodes: [blood] },
+        created: { LabOrder: { vetId: "1001", status: Waiting } },
+        events: [LabTestOrdered],
+      }
+
+  - id: lab/order-other-clinic
+    section: order
+    title: Врач другого филиала не направит
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Visit: { id: visit_1, status: InProgress }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Owner: { id: owner_1, status: Active }
+    when:
+      OrderLabTest: { serviceCode: blood }
+      by: Vet
+      as: "1009"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotClinicVet }
+
+  - id: lab/order-completed
+    section: order
+    title: После завершения приёма не направить
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Visit: { id: visit_1, status: Completed }
+    when:
+      OrderLabTest: { serviceCode: blood }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: VisitClosed }
+
+  - id: lab/order-not-lab
+    section: order
+    title: Обычную услугу в лабораторию не направить
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: exam, status: Active, labTest: false }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      OrderLabTest: { serviceCode: exam }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotLabTest }
+
+  - id: lab/order-unmarked
+    section: order
+    title: Услуга без отметки — не анализ
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: exam, status: Active }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      OrderLabTest: { serviceCode: exam }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotLabTest }
+
+  - id: lab/order-inactive
+    section: order
+    title: Анализа больше нет в прейскуранте
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Inactive, labTest: true }
+      Visit: { id: visit_1, status: InProgress }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Owner: { id: owner_1, status: Active }
+    when:
+      OrderLabTest: { serviceCode: blood }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: ServiceInactive }
+
+  - id: lab/order-twice
+    section: order
+    title: Тот же анализ на приёме второй раз
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+    when:
+      OrderLabTest: { serviceCode: blood }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: ServiceAlreadyAdded }
+
+  - id: lab/order-again
+    section: order
+    title: После отказа лаборатории можно направить заново
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Visit: { id: visit_1, status: InProgress }
+      LabOrder: { id: lab_order_1, status: Rejected }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Owner: { id: owner_1, status: Active }
+    when:
+      OrderLabTest: { serviceCode: blood }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { Visit: { serviceCodes: [blood] }, created: { LabOrder: { status: Waiting } }, events: [LabTestOrdered] }
+
+  - id: lab/add-service
+    section: order
+    title: Анализ отмечают направлением, а не как услугу
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Visit: { id: visit_1, status: InProgress }
+    when:
+      AddService: { serviceCode: blood }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: LabTestNeedsOrder }
+
+  - id: lab/remove-service
+    section: order
+    title: Анализ убирают отменой направления, а не из услуг
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+    when:
+      RemoveService: { serviceCode: blood }
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: LabTestNeedsOrder }
+
+  - id: lab/accepted
+    section: answer
+    title: Лаборатория приняла заявку и дала номер
+    given:
+      LabOrder: { id: lab_order_1, status: Waiting }
+    when:
+      AcceptLabOrder: { labNumber: L-100 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Accepted, labNumber: L-100 } }
+
+  - id: lab/accepted-late
+    section: answer
+    title: Ответ пришёл, когда исход уже считали неизвестным
+    given:
+      LabOrder: { id: lab_order_1, status: Unclear }
+    when:
+      AcceptLabOrder: { labNumber: L-100 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Accepted, labNumber: L-100, unclearReason: null } }
+
+  - id: lab/accepted-twice
+    section: answer
+    title: Второй ответ о приёме заявки
+    given:
+      LabOrder: { id: lab_order_1, status: Accepted }
+    when:
+      AcceptLabOrder: { labNumber: L-100 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderNotWaiting }
+
+  - id: lab/accepted-cancelled
+    section: answer
+    title: Лаборатория приняла заявку, а направление уже отменили
+    why: заявка могла уйти до отмены; лаборатории об отмене сообщают вручную
+    given:
+      LabOrder: { id: lab_order_1, status: Cancelled }
+    when:
+      AcceptLabOrder: { labNumber: L-100 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderCancelled }
+
+  - id: lab/accepted-rejected
+    section: answer
+    title: Приём заявки после отказа
+    given:
+      LabOrder: { id: lab_order_1, status: Rejected }
+    when:
+      AcceptLabOrder: { labNumber: L-100 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderRejected }
+
+  - id: lab/rejected
+    section: answer
+    title: Лаборатория отказала — анализа в услугах нет, врачу приёма сообщение
+    given:
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+      LabOrder: { id: lab_order_1, status: Waiting }
+    when:
+      RejectLabOrder: { reason: мало материала }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        LabOrder: { status: Rejected, rejectReason: мало материала },
+        Visit: { serviceCodes: [] },
+        events: [LabOrderRejected],
+        notified:
+          [{ to: "1001", text: "Лаборатория отказала: Анализ крови, Барсик. мало материала", link: /visits/visit_1 }],
+      }
+
+  - id: lab/rejected-unclear
+    section: answer
+    title: Отказ пришёл, когда исход считали неизвестным
+    given:
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+      LabOrder: { id: lab_order_1, status: Unclear }
+    when:
+      RejectLabOrder: { reason: мало материала }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        LabOrder: { status: Rejected, rejectReason: мало материала, unclearReason: null },
+        Visit: { serviceCodes: [] },
+        events: [LabOrderRejected],
+      }
+
+  - id: lab/rejected-invoiced
+    section: answer
+    title: Отказ после выставления счёта — счёт и услуги прежние
+    why: со счётом регистратура разбирается сама
+    given:
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Visit: { id: visit_1, status: Completed, serviceCodes: [blood], invoiceId: invoice_1 }
+      LabOrder: { id: lab_order_1, status: Waiting }
+    when:
+      RejectLabOrder: { reason: мало материала }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Rejected }, Visit: { serviceCodes: [blood] }, events: [LabOrderRejected] }
+
+  - id: lab/rejected-accepted
+    section: answer
+    title: Отказ после того, как заявку приняли
+    given:
+      LabOrder: { id: lab_order_1, status: Accepted }
+    when:
+      RejectLabOrder: { reason: мало материала }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderNotWaiting }
+
+  - id: lab/rejected-cancelled
+    section: answer
+    title: Отказ по отменённому направлению
+    given:
+      LabOrder: { id: lab_order_1, status: Cancelled }
+    when:
+      RejectLabOrder: { reason: мало материала }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderCancelled }
+
+  - id: lab/rejected-twice
+    section: answer
+    title: Второй отказ
+    given:
+      LabOrder: { id: lab_order_1, status: Rejected }
+    when:
+      RejectLabOrder: { reason: мало материала }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderRejected }
+
+  - id: lab/unclear
+    section: answer
+    title: Связь оборвалась — исход неизвестен, решает врач приёма
+    given:
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      LabOrder: { id: lab_order_1, status: Waiting }
+    when:
+      MarkLabOrderUnclear: { reason: связь оборвалась }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        LabOrder: { status: Unclear, unclearReason: связь оборвалась },
+        events: [LabOrderUnclear],
+        notified:
+          [
+            {
+              to: "1001",
+              text: "Неизвестно, дошла ли заявка в лабораторию: Анализ крови, Барсик. Отправьте снова или отмените",
+              link: /visits/visit_1,
+            },
+          ],
+      }
+
+  - id: lab/unclear-answered
+    section: answer
+    title: Исход уже известен
+    given:
+      LabOrder: { id: lab_order_1, status: Accepted }
+    when:
+      MarkLabOrderUnclear: { reason: связь оборвалась }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderNotWaiting }
+
+  - id: lab/unclear-cancelled
+    section: answer
+    title: Связь оборвалась, а направление отменили
+    given:
+      LabOrder: { id: lab_order_1, status: Cancelled }
+    when:
+      MarkLabOrderUnclear: { reason: связь оборвалась }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderCancelled }
+
+  - id: lab/unclear-rejected
+    section: answer
+    title: Связь оборвалась после отказа
+    given:
+      LabOrder: { id: lab_order_1, status: Rejected }
+    when:
+      MarkLabOrderUnclear: { reason: связь оборвалась }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderRejected }
+
+  - id: lab/resend-vet
+    section: resend
+    title: Врач приёма отправляет снова
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Unclear }
+    when:
+      ResendLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Waiting, submittedAt: 2026-11-10T07:20:00Z, unclearReason: null } }
+
+  - id: lab/resend-manager
+    section: resend
+    title: Управляющий филиала отправляет снова
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Unclear }
+    when:
+      ResendLabOrder: {}
+      by: Manager
+      as: "4001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Waiting } }
+
+  - id: lab/resend-other-vet
+    section: resend
+    title: Другой врач филиала снова не отправит
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Unclear }
+    when:
+      ResendLabOrder: {}
+      by: Vet
+      as: "1002"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotOrderVet }
+
+  - id: lab/resend-other-manager
+    section: resend
+    title: Управляющий другого филиала снова не отправит
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Unclear }
+    when:
+      ResendLabOrder: {}
+      by: Manager
+      as: "4009"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotOrderVet }
+
+  - id: lab/resend-accepted
+    section: resend
+    title: Принятую заявку снова не отправить
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Accepted }
+    when:
+      ResendLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderNotUnclear }
+
+  - id: lab/resend-cancelled
+    section: resend
+    title: Отменённую заявку снова не отправить
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Cancelled }
+    when:
+      ResendLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderNotUnclear }
+
+  - id: lab/resend-rejected
+    section: resend
+    title: После отказа направляют заново, а не отправляют снова
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Rejected }
+    when:
+      ResendLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderNotUnclear }
+
+  - id: lab/cancel
+    section: cancel
+    title: До ответа лаборатории направление отменяют — анализа в услугах нет
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+      LabOrder: { id: lab_order_1, status: Waiting }
+    when:
+      CancelLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Cancelled }, Visit: { serviceCodes: [] } }
+
+  - id: lab/cancel-manager
+    section: cancel
+    title: Управляющий филиала отменяет направление
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+      LabOrder: { id: lab_order_1, status: Waiting }
+    when:
+      CancelLabOrder: {}
+      by: Manager
+      as: "4001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Cancelled }, Visit: { serviceCodes: [] } }
+
+  - id: lab/cancel-unclear
+    section: cancel
+    title: Отменить можно и при неизвестном исходе
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+      LabOrder: { id: lab_order_1, status: Unclear }
+    when:
+      CancelLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Cancelled, unclearReason: null }, Visit: { serviceCodes: [] } }
+
+  - id: lab/cancel-other-vet
+    section: cancel
+    title: Другой врач филиала направление не отменит
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+      LabOrder: { id: lab_order_1, status: Waiting }
+    when:
+      CancelLabOrder: {}
+      by: Vet
+      as: "1002"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotOrderVet }
+
+  - id: lab/cancel-accepted
+    section: cancel
+    title: Принятое лабораторией не отменить
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+      LabOrder: { id: lab_order_1, status: Accepted }
+    when:
+      CancelLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderAccepted }
+
+  - id: lab/cancel-twice
+    section: cancel
+    title: Направление уже отменено
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+      LabOrder: { id: lab_order_1, status: Cancelled }
+    when:
+      CancelLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderCancelled }
+
+  - id: lab/cancel-rejected
+    section: cancel
+    title: После отказа лаборатории отменять нечего
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: InProgress, serviceCodes: [blood] }
+      LabOrder: { id: lab_order_1, status: Rejected }
+    when:
+      CancelLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderRejected }
+
+  - id: lab/cancel-invoiced
+    section: cancel
+    title: Отмена после выставления счёта — счёт и услуги прежние
+    why: со счётом регистратура разбирается сама
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Visit: { id: visit_1, status: Completed, serviceCodes: [blood], invoiceId: invoice_1 }
+      LabOrder: { id: lab_order_1, status: Waiting }
+    when:
+      CancelLabOrder: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Cancelled }, Visit: { serviceCodes: [blood] } }
+
+  - id: lab/result-arrived
+    section: result
+    title: Лаборатория сообщила о результате — сервис забирает файл
+    given:
+      LabOrder: { id: lab_order_1, status: Accepted }
+    when:
+      ReceiveLabResult: { resultId: r-1 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Receiving, resultId: r-1 }, events: [], notified: [] }
+
+  - id: lab/result
+    section: result
+    title: Файл получен — врачу приёма сообщение, владельцу ещё нет
+    given:
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      LabOrder: { id: lab_order_1, status: Receiving }
+    when:
+      SaveLabResult: { fileId: r1, fileName: blood.pdf, contentType: application/pdf, size: 1000 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        LabOrder:
+          {
+            status: Ready,
+            result:
+              {
+                fileId: r1,
+                fileName: blood.pdf,
+                contentType: application/pdf,
+                size: 1000,
+                addedAt: 2026-11-10T07:20:00Z,
+              },
+          },
+        events: [LabResultReady],
+        notified: [{ to: "1001", text: "Готов результат: Анализ крови, Барсик", link: /visits/visit_1 }],
+      }
+
+  - id: lab/result-completed-visit
+    section: result
+    title: Результат после завершения приёма
+    given:
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      Visit: { id: visit_1, status: Completed, serviceCodes: [blood], invoiceId: invoice_1 }
+      LabOrder: { id: lab_order_1, status: Receiving }
+    when:
+      SaveLabResult: { fileId: r1, fileName: blood.pdf, contentType: application/pdf, size: 1000 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Ready }, Visit: { status: Completed }, events: [LabResultReady] }
+
+  - id: lab/result-first
+    section: result
+    title: Результат раньше ответа на заявку
+    given:
+      LabOrder: { id: lab_order_1, status: Waiting }
+    when:
+      ReceiveLabResult: { resultId: r-1 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Receiving, resultId: r-1 } }
+
+  - id: lab/result-unclear
+    section: result
+    title: Результат, когда исход заявки неизвестен
+    given:
+      LabOrder: { id: lab_order_1, status: Unclear }
+    when:
+      ReceiveLabResult: { resultId: r-1 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Receiving, resultId: r-1, unclearReason: null } }
+
+  - id: lab/result-then-accepted
+    section: result
+    title: Ответ на заявку после результата — записан только номер
+    given:
+      LabOrder: { id: lab_order_1, status: Ready, labNumber: null }
+    when:
+      AcceptLabOrder: { labNumber: L-100 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Ready, labNumber: L-100 } }
+
+  - id: lab/result-reviewed-accepted
+    section: result
+    title: Ответ на заявку после просмотра результата
+    given:
+      LabOrder: { id: lab_order_1, status: Reviewed, labNumber: null }
+    when:
+      AcceptLabOrder: { labNumber: L-100 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Reviewed, labNumber: L-100 } }
+
+  - id: lab/result-arriving-accepted
+    section: result
+    title: Ответ на заявку, пока сервис забирает файл
+    given:
+      LabOrder: { id: lab_order_1, status: Receiving, labNumber: null }
+    when:
+      AcceptLabOrder: { labNumber: L-100 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Receiving, labNumber: L-100 } }
+
+  - id: lab/result-twice
+    section: result
+    title: То же сообщение второй раз ничего не меняет
+    given:
+      LabOrder: { id: lab_order_1, status: Ready }
+    when:
+      ReceiveLabResult: { resultId: r-1 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Ready, resultId: r-1 }, events: [], notified: [] }
+
+  - id: lab/result-reviewed-twice
+    section: result
+    title: То же сообщение после просмотра результата
+    given:
+      LabOrder: { id: lab_order_1, status: Reviewed }
+    when:
+      ReceiveLabResult: { resultId: r-1 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Reviewed, resultId: r-1 }, events: [], notified: [] }
+
+  - id: lab/result-arriving-twice
+    section: result
+    title: То же сообщение, пока сервис забирает файл
+    given:
+      LabOrder: { id: lab_order_1, status: Receiving }
+    when:
+      ReceiveLabResult: { resultId: r-1 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { LabOrder: { status: Receiving, resultId: r-1 }, events: [], notified: [] }
+
+  - id: lab/result-other
+    section: result
+    title: Другой результат по тому же направлению
+    why: первый результат не заменяется; сообщение откладывается для разбора
+    given:
+      LabOrder: { id: lab_order_1, status: Ready }
+    when:
+      ReceiveLabResult: { resultId: r-2 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: ResultAlreadyReceived }
+
+  - id: lab/result-cancelled
+    section: result
+    title: Результат по отменённому направлению
+    given:
+      LabOrder: { id: lab_order_1, status: Cancelled }
+    when:
+      ReceiveLabResult: { resultId: r-1 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderCancelled }
+
+  - id: lab/result-rejected
+    section: result
+    title: Результат после отказа лаборатории
+    given:
+      LabOrder: { id: lab_order_1, status: Rejected }
+    when:
+      ReceiveLabResult: { resultId: r-1 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderRejected }
+
+  - id: lab/save-twice
+    section: result
+    title: Файл результата уже сохранён
+    given:
+      LabOrder: { id: lab_order_1, status: Ready }
+    when:
+      SaveLabResult: { fileId: r1, fileName: blood.pdf, contentType: application/pdf, size: 1000 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: ResultNotExpected }
+
+  - id: lab/save-rejected
+    section: result
+    title: Файл по направлению, которому отказали
+    given:
+      LabOrder: { id: lab_order_1, status: Rejected }
+    when:
+      SaveLabResult: { fileId: r1, fileName: blood.pdf, contentType: application/pdf, size: 1000 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: ResultNotExpected }
+
+  - id: lab/save-cancelled
+    section: result
+    title: Файл по отменённому направлению
+    given:
+      LabOrder: { id: lab_order_1, status: Cancelled }
+    when:
+      SaveLabResult: { fileId: r1, fileName: blood.pdf, contentType: application/pdf, size: 1000 }
+      by: System
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: ResultNotExpected }
+
+  - id: lab/review
+    section: review
+    title: Врач филиала посмотрел результат — владельцу сообщение
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      PriceItem: { id: blood, status: Active, title: Анализ крови, price: 120000, labTest: true }
+      Pet: { id: pet_1, status: Alive, name: Барсик }
+      LabOrder: { id: lab_order_1, status: Ready }
+    when:
+      ReviewLabResult: {}
+      by: Vet
+      as: "1002"
+      at: 2026-11-10T10:20:00+03:00
+    then:
+      {
+        LabOrder: { status: Reviewed, reviewedBy: "1002", reviewedAt: 2026-11-10T07:20:00Z },
+        events: [LabResultReviewed],
+        notified: [{ to: owner_1, text: "Готов анализ: Анализ крови, Барсик", link: /visits/visit_1 }],
+      }
+
+  - id: lab/review-other-clinic
+    section: review
+    title: Врач другого филиала просмотр не отметит
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    when:
+      ReviewLabResult: {}
+      by: Vet
+      as: "1009"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: NotClinicVet }
+
+  - id: lab/review-nurse
+    section: review
+    title: Медсестра просмотр не отмечает
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    when:
+      ReviewLabResult: {}
+      by: Nurse
+      as: "2001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: ActorNotAllowed }
+
+  - id: lab/review-early
+    section: review
+    title: Результата ещё нет
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Accepted }
+    when:
+      ReviewLabResult: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: ResultNotReady }
+
+  - id: lab/review-twice
+    section: review
+    title: Просмотр уже отмечен
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Reviewed }
+    when:
+      ReviewLabResult: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: AlreadyReviewed }
+
+  - id: lab/review-cancelled
+    section: review
+    title: Направление отменено — смотреть нечего
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Cancelled }
+    when:
+      ReviewLabResult: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderCancelled }
+
+  - id: lab/review-rejected
+    section: review
+    title: Лаборатория отказала — смотреть нечего
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Rejected }
+    when:
+      ReviewLabResult: {}
+      by: Vet
+      as: "1001"
+      at: 2026-11-10T10:20:00+03:00
+    then: { error: OrderRejected }
+
+  - id: lab/open-vet
+    section: open
+    title: Врач филиала открывает результат сразу
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_1 }
+      by: Vet
+      as: "1002"
+    then: { ids: [lab_order_1] }
+
+  - id: lab/open-nurse
+    section: open
+    title: Медсестра филиала открывает результат сразу
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_1 }
+      by: Nurse
+      as: "2001"
+    then: { ids: [lab_order_1] }
+
+  - id: lab/open-receptionist
+    section: open
+    title: Регистратура филиала открывает результат сразу
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_1 }
+      by: Receptionist
+      as: "3001"
+    then: { ids: [lab_order_1] }
+
+  - id: lab/open-manager
+    section: open
+    title: Управляющий филиала открывает результат сразу
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_1 }
+      by: Manager
+      as: "4001"
+    then: { ids: [lab_order_1] }
+
+  - id: lab/open-owner-early
+    section: open
+    title: До просмотра врачом владелец результат не откроет
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_1 }
+      by: Owner
+      as: "owner_1"
+    then: { ids: [] }
+
+  - id: lab/open-owner
+    section: open
+    title: После просмотра врачом владелец открывает результат
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Reviewed }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_1 }
+      by: Owner
+      as: "owner_1"
+    then: { ids: [lab_order_1] }
+
+  - id: lab/open-other-owner
+    section: open
+    title: Чужой владелец результат не откроет
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Reviewed }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_1 }
+      by: Owner
+      as: "owner_2"
+    then: { ids: [] }
+
+  - id: lab/open-other-clinic
+    section: open
+    title: Врач другого филиала результат не откроет
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_1 }
+      by: Vet
+      as: "1009"
+    then: { ids: [] }
+
+  - id: lab/open-nothing
+    section: open
+    title: Результата ещё нет — открывать нечего
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Accepted }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_1 }
+      by: Vet
+      as: "1001"
+    then: { ids: [] }
+
+  - id: lab/open-other-file
+    section: open
+    title: Файл другой записи по этому направлению не открыть
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrderWithResult: { labOrderId: lab_order_1, fileId: lab_file_2 }
+      by: Vet
+      as: "1001"
+    then: { ids: [] }
+
+  - id: lab/list-owner
+    section: open
+    title: Владелец видит направления своего питомца
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrdersOfVisit: { visitId: visit_1 }
+      by: Owner
+      as: "owner_1"
+    then: { ids: [lab_order_1] }
+
+  - id: lab/list-other
+    section: open
+    title: Персонал другого филиала направлений не видит
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrdersOfVisit: { visitId: visit_1 }
+      by: Vet
+      as: "1009"
+    then: { ids: [] }
+
+  - section: open
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    query:
+      LabOrdersOfVisit: { visitId: visit_1 }
+      by: { $: role }
+      as: { $: person }
+    then: { ids: [lab_order_1] }
+    examples:
+      - { id: lab/list-vet, title: "Врач филиала видит направления приёма", role: Vet, person: "1002" }
+      - { id: lab/list-nurse, title: "Медсестра филиала видит направления приёма", role: Nurse, person: "2001" }
+      - {
+          id: lab/list-receptionist,
+          title: "Регистратура филиала видит направления приёма",
+          role: Receptionist,
+          person: "3001",
+        }
+      - { id: lab/list-manager, title: "Управляющий филиала видит направления приёма", role: Manager, person: "4001" }
+
+  - section: open
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    read: { LabOrder: lab_order_1, by: { $: role }, as: { $: person } }
+    then:
+      LabOrder: { id: lab_order_1, status: Ready }
+    examples:
+      - { id: lab/read-vet, title: "Врач филиала видит направление", role: Vet, person: "1002" }
+      - { id: lab/read-nurse, title: "Медсестра филиала видит направление", role: Nurse, person: "2001" }
+      - {
+          id: lab/read-receptionist,
+          title: "Регистратура филиала видит направление",
+          role: Receptionist,
+          person: "3001",
+        }
+      - { id: lab/read-manager, title: "Управляющий филиала видит направление", role: Manager, person: "4001" }
+      - { id: lab/read-admin, title: "Администратор сети видит направление", role: Admin, person: "9001" }
+
+  - id: lab/read-other-owner
+    section: open
+    title: Владелец чужого направления не видит
+    given:
+      Clinic:
+        { status: Open, vetIds: ["1001", "1002"], nurseIds: ["2001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      LabOrder: { id: lab_order_1, status: Ready }
+    read: { LabOrder: lab_order_1, by: Owner, as: owner_2 }
+    then: { error: NotFound }
+
+  - id: lab/to-send
+    section: answer
+    title: Отправляют только то, что ждёт отправки
+    given:
+      LabOrder: [{ id: lab_order_1, status: Waiting }, { id: lab_order_2, status: Unclear }]
+    query:
+      LabOrdersToSend: {}
+      by: System
+    then: { ids: [lab_order_1] }
+
+  - id: lab/to-fetch
+    section: result
+    title: Файл забирают только после сообщения о результате
+    given:
+      LabOrder: [{ id: lab_order_1, status: Receiving }, { id: lab_order_2, status: Accepted }]
+    query:
+      LabResultsToFetch: {}
+      by: System
+    then: { ids: [lab_order_1] }
+
+  - id: lab/read-owner
+    section: open
+    title: Владелец видит направление своего питомца
+    given:
+      Clinic: { status: Open }
+      LabOrder: { id: lab_order_1, status: Accepted }
+    read: { LabOrder: lab_order_1, by: Owner, as: owner_1 }
+    then:
+      LabOrder: { status: Accepted, serviceCode: blood }
+
+  - id: lab/read-other-clinic
+    section: open
+    title: Врач другого филиала направления не видит
+    given:
+      Clinic: { status: Open, vetIds: ["1001"] }
+      LabOrder: { id: lab_order_1, status: Accepted }
+    read: { LabOrder: lab_order_1, by: Vet, as: "1009" }
+    then: { error: NotFound }

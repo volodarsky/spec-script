@@ -38,6 +38,7 @@ CREATE TABLE dict_service (
   valid_to date,
   price bigint NOT NULL,
   needs_consent boolean,
+  lab_test boolean,
   version bigint NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -52,6 +53,7 @@ COMMENT ON COLUMN dict_service.valid_from IS 'действует с';
 COMMENT ON COLUMN dict_service.valid_to IS 'действует по';
 COMMENT ON COLUMN dict_service.price IS 'цена, коп.';
 COMMENT ON COLUMN dict_service.needs_consent IS 'нужно согласие. Операция: без подписанного согласия владельца её в приёме не отметить. Не указано — согласие не нужно.';
+COMMENT ON COLUMN dict_service.lab_test IS 'делает лаборатория. Анализ, который делает внешняя лаборатория: в приёме его отмечают направлением. Не указано — обычная услуга.';
 COMMENT ON COLUMN dict_service.version IS 'номер изменения строки (оптимистичная блокировка)';
 COMMENT ON COLUMN dict_service.created_at IS 'когда строка создана';
 COMMENT ON COLUMN dict_service.updated_at IS 'когда строка изменена';
@@ -539,6 +541,63 @@ COMMENT ON COLUMN clinic_staff_role.clinic_staff_id IS 'член';
 COMMENT ON COLUMN clinic_staff_role.created_at IS 'когда строка создана';
 COMMENT ON COLUMN clinic_staff_role.updated_at IS 'когда строка изменена';
 
+CREATE TABLE lab_order (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  status text NOT NULL CONSTRAINT lab_order_status_check CHECK (status IN ('Waiting', 'Unclear', 'Accepted', 'Receiving', 'Ready', 'Reviewed', 'Rejected', 'Cancelled')),
+  visit_id bigint NOT NULL,
+  clinic_id text NOT NULL,
+  pet_id bigint NOT NULL,
+  owner_id bigint NOT NULL,
+  vet_id bigint NOT NULL,
+  service_code text NOT NULL,
+  submitted_at timestamptz NOT NULL,
+  unclear_reason text,
+  lab_number text,
+  reject_reason text,
+  result_id text,
+  result_file_id text,
+  result_file_name text,
+  result_content_type text,
+  result_size bigint,
+  result_added_at timestamptz,
+  reviewed_by bigint,
+  reviewed_at timestamptz,
+  version bigint NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE lab_order IS 'Направление на анализ. Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.';
+COMMENT ON COLUMN lab_order.id IS 'направление';
+COMMENT ON COLUMN lab_order.status IS 'статус';
+COMMENT ON COLUMN lab_order.visit_id IS 'приём';
+COMMENT ON COLUMN lab_order.clinic_id IS 'филиал';
+COMMENT ON COLUMN lab_order.pet_id IS 'питомец';
+COMMENT ON COLUMN lab_order.owner_id IS 'владелец';
+COMMENT ON COLUMN lab_order.vet_id IS 'врач приёма. Врач, который ведёт приём: ему сообщают об отказе, неизвестном исходе и результате.';
+COMMENT ON COLUMN lab_order.service_code IS 'анализ';
+COMMENT ON COLUMN lab_order.submitted_at IS 'отправить с. Когда заявку решили отправить: направление врача или «отправить снова».';
+COMMENT ON COLUMN lab_order.unclear_reason IS 'почему исход неизвестен';
+COMMENT ON COLUMN lab_order.lab_number IS 'номер в лаборатории';
+COMMENT ON COLUMN lab_order.reject_reason IS 'причина отказа';
+COMMENT ON COLUMN lab_order.result_id IS 'номер результата';
+COMMENT ON COLUMN lab_order.result_file_id IS 'файл';
+COMMENT ON COLUMN lab_order.result_file_name IS 'имя файла';
+COMMENT ON COLUMN lab_order.result_content_type IS 'вид';
+COMMENT ON COLUMN lab_order.result_size IS 'размер. В байтах.';
+COMMENT ON COLUMN lab_order.result_added_at IS 'приложен';
+COMMENT ON COLUMN lab_order.reviewed_by IS 'просмотрел';
+COMMENT ON COLUMN lab_order.reviewed_at IS 'просмотрен';
+COMMENT ON COLUMN lab_order.version IS 'номер изменения строки (оптимистичная блокировка)';
+COMMENT ON COLUMN lab_order.created_at IS 'когда строка создана';
+COMMENT ON COLUMN lab_order.updated_at IS 'когда строка изменена';
+CREATE INDEX lab_order_visit_id_idx ON lab_order (visit_id);
+CREATE INDEX lab_order_clinic_id_idx ON lab_order (clinic_id);
+CREATE INDEX lab_order_pet_id_idx ON lab_order (pet_id);
+CREATE INDEX lab_order_owner_id_idx ON lab_order (owner_id);
+CREATE INDEX lab_order_vet_id_idx ON lab_order (vet_id);
+CREATE INDEX lab_order_service_code_idx ON lab_order (service_code);
+CREATE INDEX lab_order_reviewed_by_idx ON lab_order (reviewed_by);
+
 CREATE TABLE dict_species (
   code text PRIMARY KEY,
   is_active boolean NOT NULL DEFAULT TRUE,
@@ -598,6 +657,13 @@ ALTER TABLE appointment ADD CONSTRAINT appointment_owner_id_fk FOREIGN KEY (owne
 ALTER TABLE appointment ADD CONSTRAINT appointment_vet_id_fk FOREIGN KEY (vet_id) REFERENCES staff(id) DEFERRABLE INITIALLY DEFERRED;
 ALTER TABLE appointment ADD CONSTRAINT appointment_visit_id_fk FOREIGN KEY (visit_id) REFERENCES visit(id) DEFERRABLE INITIALLY DEFERRED;
 ALTER TABLE clinic_staff ADD CONSTRAINT clinic_staff_staff_id_fk FOREIGN KEY (staff_id) REFERENCES staff(id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE lab_order ADD CONSTRAINT lab_order_visit_id_fk FOREIGN KEY (visit_id) REFERENCES visit(id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE lab_order ADD CONSTRAINT lab_order_clinic_id_fk FOREIGN KEY (clinic_id) REFERENCES clinic(code) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE lab_order ADD CONSTRAINT lab_order_pet_id_fk FOREIGN KEY (pet_id) REFERENCES pet(id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE lab_order ADD CONSTRAINT lab_order_owner_id_fk FOREIGN KEY (owner_id) REFERENCES owner(id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE lab_order ADD CONSTRAINT lab_order_vet_id_fk FOREIGN KEY (vet_id) REFERENCES staff(id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE lab_order ADD CONSTRAINT lab_order_service_code_fk FOREIGN KEY (service_code) REFERENCES dict_service(code) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE lab_order ADD CONSTRAINT lab_order_reviewed_by_fk FOREIGN KEY (reviewed_by) REFERENCES staff(id) DEFERRABLE INITIALLY DEFERRED;
 
 -- @noDelete: записи не удаляются
 CREATE OR REPLACE FUNCTION specscript_no_delete() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -629,6 +695,8 @@ CREATE TRIGGER specscript_no_delete BEFORE DELETE ON appointment FOR EACH ROW EX
 CREATE TRIGGER specscript_no_truncate BEFORE TRUNCATE ON appointment FOR EACH STATEMENT EXECUTE FUNCTION specscript_no_delete();
 CREATE TRIGGER specscript_no_delete BEFORE DELETE ON clinic FOR EACH ROW EXECUTE FUNCTION specscript_no_delete();
 CREATE TRIGGER specscript_no_truncate BEFORE TRUNCATE ON clinic FOR EACH STATEMENT EXECUTE FUNCTION specscript_no_delete();
+CREATE TRIGGER specscript_no_delete BEFORE DELETE ON lab_order FOR EACH ROW EXECUTE FUNCTION specscript_no_delete();
+CREATE TRIGGER specscript_no_truncate BEFORE TRUNCATE ON lab_order FOR EACH STATEMENT EXECUTE FUNCTION specscript_no_delete();
 CREATE TRIGGER specscript_no_delete BEFORE DELETE ON dict_species FOR EACH ROW EXECUTE FUNCTION specscript_no_delete();
 CREATE TRIGGER specscript_no_truncate BEFORE TRUNCATE ON dict_species FOR EACH STATEMENT EXECUTE FUNCTION specscript_no_delete();
 

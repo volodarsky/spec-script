@@ -5757,6 +5757,55 @@ interface LoanViews {
     assert.match(specscript(project(model(bad), scenarios), 'ir').out, message, bad);
 });
 
+test('уведомления (@notify): у одного события нет связанной записи — пропущены только его, остальные этой команды доходят (1.101)', { skip: !HAS_GO }, () => {
+  const dir = project(COMMON + `
+@notify(#{ to: "'boss'", text: "'Папка: ' + note.folder.title" })
+@event model Moved { @ref(Note, "note") noteId: string; }
+@notify(#{ to: "'boss'", text: "'Готово'" })
+@event model Done { noteId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "f-1", title: "Входящие" })
+model Folder { id: string; @status status: S; title: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "n-1", folderId: "f-1" })
+model Note { id: string; @status status: S; @ref(Folder, "folder") folderId: string; }
+@commands(Note) interface Notes {
+  @by(Actor.Clerk) @from(S.Active) @keepStatus @emits(Done, Moved, Done) Move(): void;
+}
+`, 'title: t\nintro: t\nsections: { a: { title: a, text: a } }\nscenarios: []\n');
+  const gen = specscript(dir, 'gen');
+  assert.ok(gen.ok, gen.out);
+  writeFileSync(join(dir, 'go/impl/notify_test.go'), `package impl
+
+import (
+	"context"
+	"testing"
+
+	"specdev/specscript/specrt"
+	"specdev/t/domain"
+)
+
+func TestNotify(t *testing.T) {
+	st := domain.NewMemStore()
+	n := domain.SampleNote(domain.SActive) // папки нет
+	st.PutNote(n)
+	svc := domain.NewService(st, specrt.NewScenarioIDs(nil), Effects())
+	events := []specrt.Event{{Data: domain.Done{NoteID: n.ID}}, {Data: domain.Moved{NoteID: n.ID}}, {Data: domain.Done{NoteID: n.ID}}}
+	if err := svc.UOW.Do(context.Background(), func(tx domain.Store) error { return svc.Notify(context.Background(), tx, events) }); err != nil {
+		t.Fatal(err)
+	}
+	got, err := svc.Notifications(context.Background(), domain.Actor{Role: domain.RoleClerk, ID: "boss"}, 0, 0)
+	if err != nil || len(got) != 2 {
+		t.Fatal(got, err)
+	}
+}
+`);
+  const tidy = sh(join(dir, 'go'), 'go', ['mod', 'tidy']);
+  assert.ok(tidy.ok, tidy.out);
+  const r = sh(join(dir, 'go'), 'go', ['test', './impl', '-run', 'TestNotify', '-count=1']);
+  assert.ok(r.ok, r.out);
+});
+
 test('имена агрегатов против служебных имён хранилища: Note и Event собираются, Number при @number — ошибка check (R15)', () => {
   const model = (counter: string) => COMMON + `
 @notify(#{ to: "event.noteId", text: "'x'" })
@@ -9970,7 +10019,7 @@ function vetCopy(): string {
   for (const d of ['tsp', 'spec']) cpSync(join(vet, d), join(dir, d), { recursive: true });
   cpSync(join(vet, 'profile.yaml'), join(dir, 'profile.yaml'));
   for (const f of ['web/book.css', 'web/src/styles.css']) cpSync(join(vet, f), join(dir, f));   // стили книги (render)
-  cpSync(join(vet, 'go/impl/effects.go'), join(dir, 'go/impl/effects.go'));   // на него ссылается раздел handlers профиля
+  for (const f of ['effects.go', 'lab.go']) cpSync(join(vet, 'go/impl', f), join(dir, 'go/impl', f));   // на них ссылается раздел handlers профиля
   mkdirSync(join(dir, 'node_modules/@specdev'), { recursive: true });
   symlinkSync(TOOLS, join(dir, 'node_modules/@specdev/specscript'), 'dir');
   return dir;

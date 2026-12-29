@@ -4,61 +4,64 @@ import { ir, RT, plural, q, cg, boolExpr, scopeAt, files, RET, LOAD, guarded, NO
 import { pascal, goName, notifyRules } from './cel-go.ts';
 
 export function emitNotify(): void {
+  const list = Object.keys(ir.events).filter(e => { const R = notifyRules(ir, e); return R.notes.length || R.withdraws.length; });
+  const now = NOTIFY_NOW ? ', now' : '';
   let s = `package core\n\n`;
-  s += `// notify — уведомления по событиям команды (@notify, @unnotify): в той же транзакции, по состоянию после команды.\n` +
+  s += `// Notify — уведомления по событиям команды (@notify, @unnotify): в той же транзакции, по состоянию после команды.\n` +
     `// Связанного агрегата нет (NotFound) — уведомления об этом событии пропускаются: уведомление не отменяет команду.\n` +
-    `func (s *Base) Notify(ctx context.Context, st Store, events []${RT}.Event) ${RET} {\n${LOAD}` +
+    `func (s *Base) Notify(ctx context.Context, st Store, events []${RT}.Event) error {\n` +
     (NOTIFY_NOW ? `\tnow := s.NowMoment() // время команды: «действующий сегодня» в правилах уведомлений\n` : '') +
     // одной вставкой на команду: уведомление на каждую из тысячи записей не должно стоить двух запросов
     `\tvar batch []${RT}.Notification\n` +
-    `\tfor _, e := range events {\n\t\tswitch ev := e.Data.(type) {\n`;
-  cg.takeNeeds();
-  for (const e of Object.keys(ir.events)) {
-    const R = notifyRules(ir, e);
-    if (!R.notes.length && !R.withdraws.length) continue;
-    s += `\t\tcase ${e}:\n\t\t\t_ = ev\n`;
+    `\tfor _, e := range events {\n\t\tvar err error\n\t\tswitch ev := e.Data.(type) {\n` +
+    list.map(e => `\t\tcase ${e}:\n\t\t\terr = s.notify${e}(ctx, st, ev, &batch${now})\n`).join('') +
+    `\t\t}\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\treturn st.Notifications().Add(ctx, batch)\n}\n\n`;
+  for (const e of list) {
+    const R = notifyRules(ir, e), head = s;
+    cg.takeNeeds();
+    s = `func (s *Base) notify${e}(ctx context.Context, st Store, ev ${e}, batch *[]${RT}.Notification${NOTIFY_NOW ? ', now string' : ''}) ${RET} {\n${LOAD}`;
     for (const rn of R.rels) {
       const r = ir.eventRelations![e][rn], src = `ev.${pascal(r.field)}`;
       s += r.optional
-        ? `\t\t\tvar ${goName(rn)} *${r.aggregate}\n` +
-          `\t\t\tif ${src} != nil {\n` +
-          `\t\t\t\tr, err := st.${plural(r.aggregate)}().Peek(ctx, *${src})\n` +
-          `\t\t\t\tif errors.Is(err, ${RT}.ErrNotFound) {\n` +
-          `\t\t\t\t\tcontinue\n` +
-          `\t\t\t\t}\n` +
-          `\t\t\t\tif err != nil {\n` +
-          `\t\t\t\t\treturn err\n` +
-          `\t\t\t\t}\n` +
-          `\t\t\t\t${goName(rn)} = r\n` +
-          `\t\t\t}\n`
-        : `\t\t\t${goName(rn)}, err := st.${plural(r.aggregate)}().Peek(ctx, ${src})\n` +
-          `\t\t\tif errors.Is(err, ${RT}.ErrNotFound) {\n` +
-          `\t\t\t\tcontinue\n` +
-          `\t\t\t}\n` +
-          `\t\t\tif err != nil {\n` +
-          `\t\t\t\treturn err\n` +
-          `\t\t\t}\n`;
+        ? `\tvar ${goName(rn)} *${r.aggregate}\n` +
+          `\tif ${src} != nil {\n` +
+          `\t\tr, err := st.${plural(r.aggregate)}().Peek(ctx, *${src})\n` +
+          `\t\tif errors.Is(err, ${RT}.ErrNotFound) {\n` +
+          `\t\t\treturn nil\n` +
+          `\t\t}\n` +
+          `\t\tif err != nil {\n` +
+          `\t\t\treturn err\n` +
+          `\t\t}\n` +
+          `\t\t${goName(rn)} = r\n` +
+          `\t}\n`
+        : `\t${goName(rn)}, err := st.${plural(r.aggregate)}().Peek(ctx, ${src})\n` +
+          `\tif errors.Is(err, ${RT}.ErrNotFound) {\n` +
+          `\t\treturn nil\n` +
+          `\t}\n` +
+          `\tif err != nil {\n` +
+          `\t\treturn err\n` +
+          `\t}\n`;
     }
     // область — места правила (expr-scope.ts): event, связи события, now — время команды
     const at = (kind: 'notify' | 'unnotify', n: any, f: string) => scopeAt(`@${kind}#${(ir[kind] ?? []).indexOf(n)}(${e}).${f}`, n[f]);
     for (const w of R.withdraws) {
       const str = (f: string) => (w[f] ? cg.translate(w[f], at('unnotify', w, f), undefined, w.when).code : '""');
-      s += `\t\t\t// снять: ${w.key}${w.when ? `, если ${w.when}` : ''}\n`;
-      const call = `if err := st.Notifications().Add(ctx, batch); err != nil { // снять можно и уведомление этой же команды\n\treturn err\n}\nbatch = nil\nif err := st.Notifications().Withdraw(ctx, []string{${str('key')}}); err != nil {\n\treturn err\n}\n`;
-      s += (w.when ? `if ${boolExpr(w.when, at('unnotify', w, 'when'))} {\n${call.replace(/^/gm, '\t').trimEnd()}\n}\n` : call).split('\n').filter(Boolean).map(l => '\t\t\t' + l).join('\n') + '\n';
+      s += `\t// снять: ${w.key}${w.when ? `, если ${w.when}` : ''}\n`;
+      const call = `if err := st.Notifications().Add(ctx, *batch); err != nil { // снять можно и уведомление этой же команды\n\treturn err\n}\n*batch = nil\nif err := st.Notifications().Withdraw(ctx, []string{${str('key')}}); err != nil {\n\treturn err\n}\n`;
+      s += (w.when ? `if ${boolExpr(w.when, at('unnotify', w, 'when'))} {\n${call.replace(/^/gm, '\t').trimEnd()}\n}\n` : call).split('\n').filter(Boolean).map(l => '\t' + l).join('\n') + '\n';
     }
     for (const n of R.notes) {
-      s += `\t\t\t// кому: ${n.to}; текст: ${n.text}${n.when ? `; если ${n.when}` : ''}\n`;
+      s += `\t// кому: ${n.to}; текст: ${n.text}${n.when ? `; если ${n.when}` : ''}\n`;
       const str = (f: string) => (n[f] ? cg.translate(n[f], at('notify', n, f), undefined, n.when).code : '""');
       const to = str('to');
       const notes = `${RT}.Notes(${q(e)}, ${n.optMany ? `${RT}.Present(${to})` : n.many ? to : n.opt ? `${RT}.Opt(${to})` : `[]string{${to}}`}, ${str('text')}, ${str('link')}, ${str('key')})`;
-      const call = `batch = append(batch, ${n.class ? `${RT}.WithClass(${notes}, ${q(n.class)})` : notes}...)\n`;
-      s += (n.when ? `if ${boolExpr(n.when, at('notify', n, 'when'))} {\n${call.replace(/^/gm, '\t').trimEnd()}\n}\n` : call).split('\n').filter(Boolean).map(l => '\t\t\t' + l).join('\n') + '\n';
+      const call = `*batch = append(*batch, ${n.class ? `${RT}.WithClass(${notes}, ${q(n.class)})` : notes}...)\n`;
+      s += (n.when ? `if ${boolExpr(n.when, at('notify', n, 'when'))} {\n${call.replace(/^/gm, '\t').trimEnd()}\n}\n` : call).split('\n').filter(Boolean).map(l => '\t' + l).join('\n') + '\n';
     }
+    s += `\treturn nil\n}\n\n`;
+    // связи, прочитанные как поля (kase.subTasks): связанного нет — уведомления этого события пропускаются
+    s = head + guarded(s, { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', recover: 'RecoverSkipNotFound', aggregate: '@notify' });
   }
-  s += `\t\t}\n\t}\n\treturn st.Notifications().Add(ctx, batch)\n}\n\n`;
-  // связи, прочитанные как поля (kase.subTasks): связанного нет — уведомления пропускаются, команда не отменяется
-  s = guarded(s, { t: '\t', named: '(err_ error)', plain: 'error', err: 'err_', recover: 'RecoverSkipNotFound', aggregate: '@notify' });
   s += `// Notifications — уведомления участника (только свои: получатель — actor.ID) с курсором больше after, по возрастанию курсора.\n` +
     `// limit — не больше ${RT}.NotificationsMax (0 — ${RT}.NotificationsDefault). Снятые (@unnotify) приходят снова — с Withdrawn и новым курсором.\n` +
     `func (s *Base) Notifications(ctx context.Context, actor Actor, after int64, limit int) ([]${RT}.Notification, error) {\n` +

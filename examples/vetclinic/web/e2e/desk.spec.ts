@@ -140,3 +140,32 @@ test('согласие на операцию: обрыв, повтор с тем
   await expect(scan).toBeVisible()
   await expect(box.locator('input[type=file]')).toHaveCount(0)
 })
+
+// Обмен с лабораторией проверяет go/impl/lab_test.go; здесь — что видит регистратура.
+test('анализы приёма: статус направления, отказ с причиной, готовый результат', async ({ page }) => {
+  await login(page)
+  let patch: object = {}
+  await page.route(/\/lab-orders-of-visit\b/, async route => {
+    const r = await route.fetch(), v = await r.json()
+    await route.fulfill({ response: r, json: { ...v, items: v.items.map((o: object) => ({ ...o, ...patch })) } })
+  })
+  await page.route('**/files/r1', route => route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.7 анализ' }))
+  await page.goto('/#/owners?q=иванова мария')
+  await page.getByRole('link', { name: /Иванова Мария/ }).click()
+  await page.locator('.list a', { hasText: 'стерилизация' }).click()
+  const box = page.getByRole('region', { name: 'Анализы приёма' })
+  await expect(box).toContainText('Анализ крови')
+  await expect(box).toContainText('ждёт отправки')
+  await expect(box.getByRole('button')).toHaveCount(0)
+  patch = { status: 'Rejected', rejectReason: 'мало материала' }
+  await page.reload()
+  await expect(box).toContainText('лаборатория отказала')
+  await expect(box).toContainText('мало материала')
+  patch = { status: 'Ready', result: { fileId: 'r1', fileName: 'кровь.pdf', contentType: 'application/pdf', size: 10, addedAt: new Date().toISOString() } }
+  await page.reload()
+  await expect(box).toContainText('результат готов')
+  await page.screenshot({ path: 'e2e/screens/lab.png', fullPage: true })
+  const saved = page.waitForEvent('download')
+  await box.getByRole('button', { name: 'кровь.pdf' }).click()
+  expect((await saved).suggestedFilename()).toBe('кровь.pdf')
+})

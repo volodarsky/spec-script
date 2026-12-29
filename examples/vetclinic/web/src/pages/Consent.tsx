@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from 'react'
 import { api, hooks } from '../api'
 import { etagOf } from '../api/zz_api'
 import { commandLabel, fieldLabel } from '../api/zz_labels'
-import { hm } from '../format'
+import { hm, saveFile } from '../format'
 import { Loading, Problem } from '../ui'
 
 /**
@@ -36,12 +36,7 @@ export function Consent({ appointmentId, petId }: { appointmentId: string; petId
   const open = async (fileId: string, name: string) => {
     setOpenError(undefined)
     try {
-      const url = URL.createObjectURL(await api.openVisitFile(id, fileId))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = name
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      saveFile(await api.openVisitFile(id, fileId), name)
     } catch (e) {
       setOpenError(e)
     }

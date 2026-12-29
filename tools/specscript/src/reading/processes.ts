@@ -90,7 +90,7 @@ export function processesMarkdown(ir: IR, profile: Profile, list: Process[], rel
         `исход неизвестен: ${commandName(x.unclear)}; сам код запрос не повторяет`, `отправить снова: ${commandName(x.again)}${who ? ` — ${who}` : ''}`,
         ...(x.late.length ? [`**опоздавший ответ модель не примет:** после ${commandName(x.unclear)} не выполняется ${x.late.map(commandName).join(', ')}`] : [])], '    ')}`;
     };
-    for (const h of p.handlers) after.push(`- **Код проекта** ${code(h.file)}${h.note ? ` — ${mdText(h.note)}` : ''}` + (h.changes ? `; меняет: ${h.changes.map(mdText).join(', ')}` : '') +
+    for (const h of p.handlers) after.push(`- **Код проекта** ${code(h.file)}${h.note ? ` — ${mdText(h.note)}` : ''}` + (h.view ? `; выбирает записи представлением ${code(h.view)}` : '') + (h.by ? `; узнаёт о событии: ${mdText(h.by)}` : '') + (h.changes ? `; меняет: ${h.changes.map(mdText).join(', ')}` : '') +
       (h.external ? external(h.external) : '') + (h.runs.length ? '\n' + h.runs.map(s => runs(s.command, at)).join('\n') : '\n  - команд не названо: что дальше, известно только коду'));
     const silent = [...new Set(p.code.filter(s => !p.handlers.some(h => h.file === s.file)).map(s => s.file))];
     for (const f of silent) after.push(`- **Неизвестное звено** — на событие подписан ${code(f)}, а в ${code('profile.yaml: handlers')} его нет: что он делает, модель не знает`);

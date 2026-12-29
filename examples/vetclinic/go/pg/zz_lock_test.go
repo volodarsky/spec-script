@@ -71,6 +71,12 @@ func TestGetLocks(t *testing.T) {
 			return x.ID
 		}, func(st domain.Store, id string) error { _, err := st.Appointments().Get(ctx, id); return err }},
 		{"Clinic", "clinic", func() string { x := domain.SampleClinic(domain.ClinicStatusOpen); f.PutClinic(x); return x.ID }, func(st domain.Store, id string) error { _, err := st.Clinics().Get(ctx, id); return err }},
+		{"LabOrder", "lab_order", func() string {
+			x := domain.SampleLabOrder(domain.LabOrderStatusWaiting)
+			x.ID = "903"
+			f.PutLabOrder(x)
+			return x.ID
+		}, func(st domain.Store, id string) error { _, err := st.LabOrders().Get(ctx, id); return err }},
 		{"DictSpecies", "dict_species", func() string {
 			x := domain.SampleDictSpecies(domain.DictSpeciesStatusActive)
 			f.PutDictSpecies(x)

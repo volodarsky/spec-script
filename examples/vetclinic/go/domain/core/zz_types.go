@@ -162,6 +162,19 @@ const (
 	ClinicStatusSuspended ClinicStatus = "Suspended"
 )
 
+type LabOrderStatus string
+
+const (
+	LabOrderStatusWaiting   LabOrderStatus = "Waiting"
+	LabOrderStatusUnclear   LabOrderStatus = "Unclear"
+	LabOrderStatusAccepted  LabOrderStatus = "Accepted"
+	LabOrderStatusReceiving LabOrderStatus = "Receiving"
+	LabOrderStatusReady     LabOrderStatus = "Ready"
+	LabOrderStatusReviewed  LabOrderStatus = "Reviewed"
+	LabOrderStatusRejected  LabOrderStatus = "Rejected"
+	LabOrderStatusCancelled LabOrderStatus = "Cancelled"
+)
+
 type DictSpeciesStatus string
 
 const (
@@ -242,6 +255,7 @@ type PriceItem struct {
 	ValidTo      *string         `json:"validTo,omitempty"`
 	Price        int64           `json:"price"`
 	NeedsConsent *bool           `json:"needsConsent,omitempty"`
+	LabTest      *bool           `json:"labTest,omitempty"`
 	Version      int64           `json:"version"`
 }
 
@@ -545,6 +559,60 @@ func (x *Clinic) JournalRefs() []specrt.Ref {
 	}
 	for _, id := range x.ManagerIds {
 		out = append(out, specrt.Ref{Aggregate: "Staff", ID: id})
+	}
+	return out
+}
+
+// LabOrder — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type LabOrder struct {
+	ID            string         `json:"id"`
+	Status        LabOrderStatus `json:"status"`
+	VisitID       string         `json:"visitId"`
+	ClinicID      string         `json:"clinicId"`
+	PetID         string         `json:"petId"`
+	OwnerID       string         `json:"ownerId"`
+	VetID         string         `json:"vetId"`
+	ServiceCode   string         `json:"serviceCode"`
+	SubmittedAt   string         `json:"submittedAt"`
+	UnclearReason *string        `json:"unclearReason,omitempty"`
+	LabNumber     *string        `json:"labNumber,omitempty"`
+	RejectReason  *string        `json:"rejectReason,omitempty"`
+	ResultID      *string        `json:"resultId,omitempty"`
+	Result        *VisitFile     `json:"result,omitempty"`
+	ReviewedBy    *string        `json:"reviewedBy,omitempty"`
+	ReviewedAt    *string        `json:"reviewedAt,omitempty"`
+	Version       int64          `json:"version"`
+}
+
+// FileIDs — номера файлов записи (File): по ним сервис выдаёт файл и убирает его из хранилища вслед за записью.
+func (x *LabOrder) FileIDs() []string {
+	var ids []string
+	if x.Result != nil {
+		ids = append(ids, x.Result.FileID)
+	}
+	return ids
+}
+
+// JournalRefs — ссылки LabOrder на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *LabOrder) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.VisitID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Visit", ID: x.VisitID})
+	}
+	if x.ClinicID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Clinic", ID: x.ClinicID})
+	}
+	if x.PetID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Pet", ID: x.PetID})
+	}
+	if x.OwnerID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Owner", ID: x.OwnerID})
+	}
+	if x.VetID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Staff", ID: x.VetID})
+	}
+	if x.ReviewedBy != nil {
+		out = append(out, specrt.Ref{Aggregate: "Staff", ID: *x.ReviewedBy})
 	}
 	return out
 }

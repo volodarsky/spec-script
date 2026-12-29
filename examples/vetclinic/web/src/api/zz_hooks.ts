@@ -50,6 +50,9 @@ export function apiHooks(api: Api) {
     /** GET /clinics/{id} */
     useGetClinic: (id: string, options?: QOpts<A.ClinicView>) =>
       useQuery({ queryKey: ['api', "getClinic", id], queryFn: ({ signal }) => api.getClinic(id, { signal }), structuralSharing: false, ...options }),
+    /** GET /lab-orders/{id} */
+    useGetLabOrder: (id: string, options?: QOpts<A.LabOrderView>) =>
+      useQuery({ queryKey: ['api', "getLabOrder", id], queryFn: ({ signal }) => api.getLabOrder(id, { signal }), structuralSharing: false, ...options }),
     /** GET /dict-specieses/{id} */
     useGetDictSpecies: (id: string, options?: QOpts<A.DictSpeciesView>) =>
       useQuery({ queryKey: ['api', "getDictSpecies", id], queryFn: ({ signal }) => api.getDictSpecies(id, { signal }), structuralSharing: false, ...options }),
@@ -125,6 +128,12 @@ export function apiHooks(api: Api) {
     /** GET /clinics/views/clinics-of-staff */
     useClinicsOfStaff: (query: { staffId: string }, options?: QOpts<A.ClinicList>) =>
       useQuery({ queryKey: ['api', "clinicsOfStaff", query], queryFn: ({ signal }) => api.clinicsOfStaff(query, { signal }), structuralSharing: false, ...options }),
+    /** GET /lab-orders/views/lab-orders-of-visit */
+    useLabOrdersOfVisit: (query: { visitId: string }, options?: QOpts<A.LabOrderList>) =>
+      useQuery({ queryKey: ['api', "labOrdersOfVisit", query], queryFn: ({ signal }) => api.labOrdersOfVisit(query, { signal }), structuralSharing: false, ...options }),
+    /** GET /lab-orders/views/lab-order-with-result */
+    useLabOrderWithResult: (query: { labOrderId: string; fileId: string }, options?: QOpts<A.LabOrderList>) =>
+      useQuery({ queryKey: ['api', "labOrderWithResult", query], queryFn: ({ signal }) => api.labOrderWithResult(query, { signal }), structuralSharing: false, ...options }),
     /** GET /dict-specieses/views/dict-species-list */
     useDictSpeciesList: (options?: QOpts<A.DictSpeciesList>) =>
       useQuery({ queryKey: ['api', "dictSpeciesList", ], queryFn: ({ signal }) => api.dictSpeciesList({ signal }), structuralSharing: false, ...options }),
@@ -296,6 +305,12 @@ export function apiHooks(api: Api) {
       return useMutation({ ...options, mutationFn: (v: { id: string; body: A.RemoveServiceRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.removeService(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
+    /** POST /visits/{id}/order-lab-test */
+    useOrderLabTest: (options?: MOpts<A.VisitView | A.LabOrderView, { id: string; body: A.OrderLabTestRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.OrderLabTestRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.orderLabTest(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
     /** POST /visits/{id}/vaccinate */
     useVaccinate: (options?: MOpts<A.VisitView | A.VaccinationView, { id: string; body: A.VaccinateRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
@@ -434,6 +449,24 @@ export function apiHooks(api: Api) {
       return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.ResumeRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.resume(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
+    /** POST /lab-orders/{id}/resend */
+    useResendLabOrder: (options?: MOpts<A.LabOrderView, { id: string; body?: A.ResendLabOrderRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.ResendLabOrderRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.resendLabOrder(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /lab-orders/{id}/cancel */
+    useCancelLabOrder: (options?: MOpts<A.LabOrderView, { id: string; body?: A.CancelLabOrderRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.CancelLabOrderRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.cancelLabOrder(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /lab-orders/{id}/review-lab-result */
+    useReviewLabResult: (options?: MOpts<A.LabOrderView, { id: string; body?: A.ReviewLabResultRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.ReviewLabResultRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.reviewLabResult(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
     /** POST /dict-specieses/{id}/update */
     useUpdateDictSpecies: (options?: MOpts<A.DictSpeciesView, { id: string; body: A.UpdateDictSpeciesRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
@@ -461,6 +494,9 @@ export function apiHooks(api: Api) {
     /** GET /visits/{id}/files/{file} */
     useOpenVisitFile: (id: string, file: string, options?: QOpts<Blob>) =>
       useQuery({ queryKey: ['api', "openVisitFile", id, file], queryFn: ({ signal }) => api.openVisitFile(id, file, { signal }), structuralSharing: false, ...options }),
+    /** GET /lab-orders/{id}/files/{file} */
+    useOpenLabOrderFile: (id: string, file: string, options?: QOpts<Blob>) =>
+      useQuery({ queryKey: ['api', "openLabOrderFile", id, file], queryFn: ({ signal }) => api.openLabOrderFile(id, file, { signal }), structuralSharing: false, ...options }),
     /** GET /notifications */
     useListNotifications: (query?: { after?: number; before?: number; limit?: number }, options?: QOpts<A.NotificationList>) =>
       useQuery({ queryKey: ['api', "listNotifications", query], queryFn: ({ signal }) => api.listNotifications(query, { signal }), structuralSharing: false, ...options }),

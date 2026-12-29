@@ -48,7 +48,7 @@
     "domain/core/zz_link.go": "b614d26801adb632f365a51f5093ca1726975d64e7fe3724e882f0ea00912618",
     "domain/core/zz_lot.go": "c0397c146272a0944f934bfb15acf88ad38355e5966162cc257ab28a34bd0972",
     "domain/core/zz_meter.go": "6de5e275c693681035167f53b4c73540bfedc05bb9b04da38af630f8c6f57a7d",
-    "domain/core/zz_notify.go": "34133e3c48657b1687d59db54f25f18935541dae5fa473e321656d3efabcbead",
+    "domain/core/zz_notify.go": "ac30bf7154ebfe021e64c72774049743bb28d8a97596f472c4276e6a4865d89a",
     "domain/core/zz_paper.go": "cd710de732d035eb84db49db6605188e53f22e1dd01134236d564f06cf542443",
     "domain/core/zz_payment.go": "202f399750ded0af211dc8c37a178fa699eae4ef233ea7d4ddadd64bb0beed5b",
     "domain/core/zz_period.go": "cafffd54b22e5eb334ef7d7a4049e08370476812561981f56866178a6c5f798d",

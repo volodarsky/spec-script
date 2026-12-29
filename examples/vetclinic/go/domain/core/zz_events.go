@@ -112,6 +112,51 @@ type VisitCompleted struct {
 	ServiceCodes  []string `json:"serviceCodes"`
 }
 
+// LabOrderUnclear — данные события (поле Data у Event).
+type LabOrderUnclear struct {
+	LabOrderID  string `json:"labOrderId"`
+	VisitID     string `json:"visitId"`
+	VetID       string `json:"vetId"`
+	PetID       string `json:"petId"`
+	ServiceCode string `json:"serviceCode"`
+}
+
+// LabResultReady — данные события (поле Data у Event).
+type LabResultReady struct {
+	LabOrderID  string `json:"labOrderId"`
+	VisitID     string `json:"visitId"`
+	VetID       string `json:"vetId"`
+	PetID       string `json:"petId"`
+	ServiceCode string `json:"serviceCode"`
+}
+
+// LabResultReviewed — данные события (поле Data у Event).
+type LabResultReviewed struct {
+	LabOrderID  string `json:"labOrderId"`
+	VisitID     string `json:"visitId"`
+	OwnerID     string `json:"ownerId"`
+	PetID       string `json:"petId"`
+	ServiceCode string `json:"serviceCode"`
+}
+
+// LabTestOrdered — данные события (поле Data у Event).
+type LabTestOrdered struct {
+	LabOrderID  string `json:"labOrderId"`
+	VisitID     string `json:"visitId"`
+	VetID       string `json:"vetId"`
+	ServiceCode string `json:"serviceCode"`
+}
+
+// LabOrderRejected — данные события (поле Data у Event).
+type LabOrderRejected struct {
+	LabOrderID   string `json:"labOrderId"`
+	VisitID      string `json:"visitId"`
+	VetID        string `json:"vetId"`
+	PetID        string `json:"petId"`
+	ServiceCode  string `json:"serviceCode"`
+	RejectReason string `json:"rejectReason"`
+}
+
 // VaccinationDueSoon — данные события (поле Data у Event).
 type VaccinationDueSoon struct {
 	VaccinationID string `json:"vaccinationId"`
@@ -224,6 +269,11 @@ type Subscribers struct {
 	AppointmentRequested     []func(context.Context, AppointmentRequested) error
 	VisitStarted             []func(context.Context, VisitStarted) error
 	VisitCompleted           []func(context.Context, VisitCompleted) error
+	LabOrderUnclear          []func(context.Context, LabOrderUnclear) error
+	LabResultReady           []func(context.Context, LabResultReady) error
+	LabResultReviewed        []func(context.Context, LabResultReviewed) error
+	LabTestOrdered           []func(context.Context, LabTestOrdered) error
+	LabOrderRejected         []func(context.Context, LabOrderRejected) error
 	VaccinationDueSoon       []func(context.Context, VaccinationDueSoon) error
 	VaccinationDue           []func(context.Context, VaccinationDue) error
 	VaccinationOverdue       []func(context.Context, VaccinationOverdue) error
@@ -270,6 +320,16 @@ func (s *Subscribers) Publish(ctx context.Context, events []specrt.Envelope) err
 			err = specrt.Deliver(ctx, e, s.VisitStarted, s.Bad)
 		case "VisitCompleted":
 			err = specrt.Deliver(ctx, e, s.VisitCompleted, s.Bad)
+		case "LabOrderUnclear":
+			err = specrt.Deliver(ctx, e, s.LabOrderUnclear, s.Bad)
+		case "LabResultReady":
+			err = specrt.Deliver(ctx, e, s.LabResultReady, s.Bad)
+		case "LabResultReviewed":
+			err = specrt.Deliver(ctx, e, s.LabResultReviewed, s.Bad)
+		case "LabTestOrdered":
+			err = specrt.Deliver(ctx, e, s.LabTestOrdered, s.Bad)
+		case "LabOrderRejected":
+			err = specrt.Deliver(ctx, e, s.LabOrderRejected, s.Bad)
 		case "VaccinationDueSoon":
 			err = specrt.Deliver(ctx, e, s.VaccinationDueSoon, s.Bad)
 		case "VaccinationDue":

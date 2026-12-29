@@ -109,6 +109,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /pets/{id}
 //	GET  /appointments/{id}
 //	GET  /clinics/{id}
+//	GET  /lab-orders/{id}
 //	GET  /dict-specieses/{id}
 //	GET  /breeds/views/breed-list
 //	GET  /price-items/views/price-item-list
@@ -130,6 +131,8 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /appointments/views/clinic-day
 //	GET  /clinics/views/open-clinics
 //	GET  /clinics/views/clinics-of-staff
+//	GET  /lab-orders/views/lab-orders-of-visit
+//	GET  /lab-orders/views/lab-order-with-result
 //	GET  /dict-specieses/views/dict-species-list
 //	POST /breeds
 //	POST /breeds/{id}/update
@@ -159,6 +162,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /visits/{id}/prescribe
 //	POST /visits/{id}/add-service
 //	POST /visits/{id}/remove-service
+//	POST /visits/{id}/order-lab-test
 //	POST /visits/{id}/vaccinate
 //	POST /visits/{id}/remove-file
 //	POST /visits/{id}/complete
@@ -182,11 +186,15 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /clinics/{id}/unassign-staff
 //	POST /clinics/{id}/suspend
 //	POST /clinics/{id}/resume
+//	POST /lab-orders/{id}/resend
+//	POST /lab-orders/{id}/cancel
+//	POST /lab-orders/{id}/review-lab-result
 //	POST /dict-specieses/{id}/update
 //	POST /dict-specieses/{id}/set-dict-species-active
 //	POST /visits/{id}/attach-file
 //	POST /visits/{id}/attach-consent
 //	GET  /visits/{id}/files/{file}
+//	GET  /lab-orders/{id}/files/{file}
 //	GET  /notifications
 func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	c := config{actor: HeaderActor}
@@ -209,6 +217,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /api/v1/pets/{id}", c.limited(getPet(svc, c)))
 	mux.HandleFunc("GET /api/v1/appointments/{id}", c.limited(getAppointment(svc, c)))
 	mux.HandleFunc("GET /api/v1/clinics/{id}", c.limited(getClinic(svc, c)))
+	mux.HandleFunc("GET /api/v1/lab-orders/{id}", c.limited(getLabOrder(svc, c)))
 	mux.HandleFunc("GET /api/v1/dict-specieses/{id}", c.limited(getDictSpecies(svc, c)))
 	mux.HandleFunc("GET /api/v1/breeds/views/breed-list", c.limited(viewBreedList(svc, c)))
 	mux.HandleFunc("GET /api/v1/price-items/views/price-item-list", c.limited(viewPriceItemList(svc, c)))
@@ -229,6 +238,8 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /api/v1/appointments/views/clinic-day", c.limited(viewClinicDay(svc, c)))
 	mux.HandleFunc("GET /api/v1/clinics/views/open-clinics", c.limited(viewOpenClinics(svc, c)))
 	mux.HandleFunc("GET /api/v1/clinics/views/clinics-of-staff", c.limited(viewClinicsOfStaff(svc, c)))
+	mux.HandleFunc("GET /api/v1/lab-orders/views/lab-orders-of-visit", c.limited(viewLabOrdersOfVisit(svc, c)))
+	mux.HandleFunc("GET /api/v1/lab-orders/views/lab-order-with-result", c.limited(viewLabOrderWithResult(svc, c)))
 	mux.HandleFunc("GET /api/v1/dict-specieses/views/dict-species-list", c.limited(viewDictSpeciesList(svc, c)))
 	mux.HandleFunc("GET /api/v1/invoices/views/unpaid-invoices/count", c.limited(viewUnpaidInvoicesCount(svc, c)))
 	mux.HandleFunc("POST /api/v1/breeds", c.limited(cmdCreateBreed(svc, c)))
@@ -259,6 +270,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/visits/{id}/prescribe", c.limited(cmdPrescribe(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/add-service", c.limited(cmdAddService(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/remove-service", c.limited(cmdRemoveService(svc, c)))
+	mux.HandleFunc("POST /api/v1/visits/{id}/order-lab-test", c.limited(cmdOrderLabTest(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/vaccinate", c.limited(cmdVaccinate(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/remove-file", c.limited(cmdRemoveFile(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/complete", c.limited(cmdComplete(svc, c)))
@@ -282,11 +294,15 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/clinics/{id}/unassign-staff", c.limited(cmdUnassignStaff(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/suspend", c.limited(cmdSuspend(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/resume", c.limited(cmdResume(svc, c)))
+	mux.HandleFunc("POST /api/v1/lab-orders/{id}/resend", c.limited(cmdResendLabOrder(svc, c)))
+	mux.HandleFunc("POST /api/v1/lab-orders/{id}/cancel", c.limited(cmdCancelLabOrder(svc, c)))
+	mux.HandleFunc("POST /api/v1/lab-orders/{id}/review-lab-result", c.limited(cmdReviewLabResult(svc, c)))
 	mux.HandleFunc("POST /api/v1/dict-specieses/{id}/update", c.limited(cmdUpdateDictSpecies(svc, c)))
 	mux.HandleFunc("POST /api/v1/dict-specieses/{id}/set-dict-species-active", c.limited(cmdSetDictSpeciesActive(svc, c)))
 	mux.HandleFunc("POST /api/v1/visits/{id}/attach-file", cmdAttachFile(svc, c))
 	mux.HandleFunc("POST /api/v1/visits/{id}/attach-consent", cmdAttachConsent(svc, c))
 	mux.HandleFunc("GET /api/v1/visits/{id}/files/{file}", fileVisit(svc, c))
+	mux.HandleFunc("GET /api/v1/lab-orders/{id}/files/{file}", fileLabOrder(svc, c))
 	mux.HandleFunc("GET /api/v1/notifications", c.limited(listNotifications(svc, c)))
 }
 

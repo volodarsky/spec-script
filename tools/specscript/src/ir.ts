@@ -205,7 +205,7 @@ export function buildIR(program: Program, source = 'tsp') {
     if (own.length > 1) return report(`${where}: файл у команды один — ${own.map(x => x.name).join(', ')}`, own[1]);
     if (p.optional) return say('файл обязателен: команда без файла — отдельная команда', p);
     for (const d of ['ref', 'refs', 'normalize', 'paramCheck', 'scale']) if (has(d, p)) return say('у файла ограничения задаёт только @file', p);
-    if (o && !outside) return say('@file — у команды без HTTP (@internalCommand, @timer, участник System) не нужен: файл создаёт сам сервис');
+    if (o && !outside && (typeof o.open !== 'string' || Object.keys(o).length > 1)) return say('@file — у команды без HTTP (@internalCommand, @timer, участник System) файл создаёт сам сервис: в @file можно указать только open — кому его открыть');
     if (!o && outside) return say('нужен @file(#{ resource, max, types }): откуда файл, предел и принимаемые виды', p);
     if (o && cmd.httpImpl) return report(`${where}: @httpImpl вместе с @file — маршрут с файлом генерируется`, decNode(op, 'httpImpl'));
     const taken = [...op.parameters.properties.keys()].filter(n => n !== p.name && (FILE_PARAMS as readonly string[]).includes(n));
@@ -214,6 +214,7 @@ export function buildIR(program: Program, source = 'tsp') {
     for (const [f, y] of (p.type as Model).properties) doc(`${where}.${f}`, y);
     if (get('label', p)) labels[`${where}.fileId`] = get('label', p);
     if (!o) return;
+    if (!outside) { cmd.fileOpen = o.open; files.push({ where, agg, op, param: p, at, resource: '', open: o.open }); return; }
     const max = fileSize(o.max), types: string[] = Array.isArray(o.types) ? o.types : [];
     if (typeof o.resource !== 'string' || !o.resource) return say('@file — resource: имя хранилища из resources профиля');
     if (max === undefined) return say('@file — max: предел размера, например "500KB", "20MB", "1GB"');

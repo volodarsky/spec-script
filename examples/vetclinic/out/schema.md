@@ -28,10 +28,11 @@
 - [18. clinic](#t-clinic) — Филиал — `Clinic`
 - [19. clinic_staff](#t-clinic_staff) — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
 - [20. clinic_staff_role](#t-clinic_staff_role) — Филиал: роли членов
-- [21. dict_species](#t-dict_species) — Вид животного — `DictSpecies`
-- [22. outbox](#t-outbox) — служебная: события до отправки
+- [21. lab_order](#t-lab_order) — Направление на анализ — `LabOrder`
+- [22. dict_species](#t-dict_species) — Вид животного — `DictSpecies`
+- [23. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
-- [23. notifications](#t-notifications) — служебная: уведомления участникам
+- [24. notifications](#t-notifications) — служебная: уведомления участникам
 - [auth_session](#t-auth_session) — служебная таблица сессий
 
 **Связи:**
@@ -73,6 +74,13 @@ erDiagram
   clinic ||--o{ clinic_staff : "члены"
   staff ||--o{ clinic_staff : "staff_id"
   clinic_staff ||--o{ clinic_staff_role : "роли"
+  visit ||--o{ lab_order : "visit_id"
+  clinic ||--o{ lab_order : "clinic_id"
+  pet ||--o{ lab_order : "pet_id"
+  owner ||--o{ lab_order : "owner_id"
+  staff ||--o{ lab_order : "vet_id"
+  dict_service ||--o{ lab_order : "service_code"
+  staff |o--o{ lab_order : "reviewed_by"
   dict_breed {
     text code PK
     boolean is_active
@@ -96,6 +104,7 @@ erDiagram
     date valid_to
     bigint price
     boolean needs_consent
+    boolean lab_test
     bigint version
     timestamptz created_at
     timestamptz updated_at
@@ -313,6 +322,31 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  lab_order {
+    bigint id PK
+    text status
+    bigint visit_id FK
+    text clinic_id FK
+    bigint pet_id FK
+    bigint owner_id FK
+    bigint vet_id FK
+    text service_code FK
+    timestamptz submitted_at
+    text unclear_reason
+    text lab_number
+    text reject_reason
+    text result_id
+    text result_file_id
+    text result_file_name
+    text result_content_type
+    bigint result_size
+    timestamptz result_added_at
+    bigint reviewed_by FK
+    timestamptz reviewed_at
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
+  }
   dict_species {
     text code PK
     boolean is_active
@@ -413,6 +447,7 @@ erDiagram
 | `valid_to` | date | да | действует по `validTo` |  |
 | `price` | bigint | нет | цена, коп. `price` |  |
 | `needs_consent` | boolean | да | нужно согласие `needsConsent` |  |
+| `lab_test` | boolean | да | делает лаборатория `labTest` |  |
 | `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
 
 **Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
@@ -853,9 +888,54 @@ erDiagram
 | `clinic_staff_id` | bigint | нет | — | **первичный ключ**, ссылка → [clinic_staff](#t-clinic_staff), удаление каскадом |
 | `role_code` | text | нет | какой список | **первичный ключ** |
 
+<a id="t-lab_order"></a>
+
+## 21. `lab_order` — Направление на анализ — `LabOrder`
+
+Агрегат — [Направление на анализ · `LabOrder`](model.md#laborder)
+
+`version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | направление `id` | **первичный ключ** |
+| `status` | text | нет | статус `status` | одно из: «ждёт отправки» `Waiting`, «неизвестно, дошла ли заявка» `Unclear`, «принято лабораторией» `Accepted`, «получаем результат» `Receiving`, «результат готов» `Ready`, «просмотрен врачом» `Reviewed`, «лаборатория отказала» `Rejected`, «отменено» `Cancelled` — `lab_order_status_check` |
+| `visit_id` | bigint | нет | приём `visitId` | ссылка → [visit](#t-visit) — `lab_order_visit_id_fk` |
+| `clinic_id` | text | нет | филиал `clinicId` | ссылка → [clinic](#t-clinic) — `lab_order_clinic_id_fk` |
+| `pet_id` | bigint | нет | питомец `petId` | ссылка → [pet](#t-pet) — `lab_order_pet_id_fk` |
+| `owner_id` | bigint | нет | владелец `ownerId` | ссылка → [owner](#t-owner) — `lab_order_owner_id_fk` |
+| `vet_id` | bigint | нет | врач приёма `vetId` | ссылка → [staff](#t-staff) — `lab_order_vet_id_fk` |
+| `service_code` | text | нет | анализ `serviceCode` | ссылка → [dict_service](#t-dict_service) — `lab_order_service_code_fk` |
+| `submitted_at` | timestamptz | нет | отправить с `submittedAt` |  |
+| `unclear_reason` | text | да | почему исход неизвестен `unclearReason` |  |
+| `lab_number` | text | да | номер в лаборатории `labNumber` |  |
+| `reject_reason` | text | да | причина отказа `rejectReason` |  |
+| `result_id` | text | да | номер результата `resultId` |  |
+| `result_file_id` | text | да | результат `result.fileId` |  |
+| `result_file_name` | text | да | результат `result.fileName` |  |
+| `result_content_type` | text | да | результат `result.contentType` |  |
+| `result_size` | bigint | да | результат `result.size` |  |
+| `result_added_at` | timestamptz | да | результат `result.addedAt` |  |
+| `reviewed_by` | bigint | да | просмотрел `reviewedBy` | ссылка → [staff](#t-staff) — `lab_order_reviewed_by_fk` |
+| `reviewed_at` | timestamptz | да | просмотрен `reviewedAt` |  |
+| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Индексы:**
+- `lab_order_visit_id_idx` — поиск по `visit_id`
+- `lab_order_clinic_id_idx` — поиск по `clinic_id`
+- `lab_order_pet_id_idx` — поиск по `pet_id`
+- `lab_order_owner_id_idx` — поиск по `owner_id`
+- `lab_order_vet_id_idx` — поиск по `vet_id`
+- `lab_order_service_code_idx` — поиск по `service_code`
+- `lab_order_reviewed_by_idx` — поиск по `reviewed_by`
+
+**Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
+
+[↑ к содержанию](#содержание)
+
 <a id="t-dict_species"></a>
 
-## 21. `dict_species` — Вид животного — `DictSpecies`
+## 22. `dict_species` — Вид животного — `DictSpecies`
 
 Агрегат — [Вид животного · `DictSpecies`](model.md#dictspecies)
 
@@ -887,7 +967,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-outbox"></a>
 
-## 22. `outbox` — служебная
+## 23. `outbox` — служебная
 
 События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: `id` bigserial, `name` — имя события, `aggregate`, `aggregate_id`, `data` jsonb, `created_at`. Ещё одна служебная — `schema_migrations` (применённые миграции). Таблицы `impl/` — в миграциях с `-- impl:`, модель их не описывает.
 
@@ -903,7 +983,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 23. `notification` — служебная
+## 24. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

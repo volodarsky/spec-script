@@ -42,6 +42,8 @@ type store interface {
 	Appointment(id string) *domain.Appointment
 	PutClinic(*domain.Clinic)
 	Clinic(id string) *domain.Clinic
+	PutLabOrder(*domain.LabOrder)
+	LabOrder(id string) *domain.LabOrder
 	PutDictSpecies(*domain.DictSpecies)
 	DictSpecies(id string) *domain.DictSpecies
 	SeedNumber(key string, n int64)
@@ -91,6 +93,9 @@ func (h *harness) snapshot() snapshot {
 	for _, id := range h.st.IDs("Clinic") {
 		w.put("Clinic", id, h.st.Clinic(id))
 	}
+	for _, id := range h.st.IDs("LabOrder") {
+		w.put("LabOrder", id, h.st.LabOrder(id))
+	}
 	for _, id := range h.st.IDs("DictSpecies") {
 		w.put("DictSpecies", id, h.st.DictSpecies(id))
 	}
@@ -126,7 +131,7 @@ func (h *harness) journaled(command, outcome, actorID, role string) {
 	}
 }
 
-var testIDs = specrt.NewScenarioIDs(map[string]string{"Owner": specrt.IDNumber, "Invoice": specrt.IDUUID, "Visit": specrt.IDNumber, "Vaccination": specrt.IDNumber, "Pet": specrt.IDNumber, "Appointment": specrt.IDNumber})
+var testIDs = specrt.NewScenarioIDs(map[string]string{"Owner": specrt.IDNumber, "Invoice": specrt.IDUUID, "Visit": specrt.IDNumber, "Vaccination": specrt.IDNumber, "Pet": specrt.IDNumber, "Appointment": specrt.IDNumber, "LabOrder": specrt.IDNumber})
 
 // testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.
 type testRules map[string]bool

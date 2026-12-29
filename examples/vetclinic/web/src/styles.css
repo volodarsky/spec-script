@@ -76,11 +76,11 @@ label:not(.button) { display: flex; flex-direction: column; gap: 4px; font-size:
 
 /* статусы */
 .status { font-size: 12px; padding: 2px 9px; border-radius: 10px; background: var(--bg); color: var(--muted); font-weight: 500; }
-.status-Requested { background: #fff4d6; color: #8a6100; }
-.status-Confirmed, .status-Issued { background: #e2edfb; color: #1f5aa6; }
+.status-Requested, .status-Waiting, .status-Unclear { background: #fff4d6; color: #8a6100; }
+.status-Confirmed, .status-Accepted, .status-Receiving, .status-Issued { background: #e2edfb; color: #1f5aa6; }
 .status-CheckedIn, .status-PartiallyPaid { background: var(--accent-soft); color: var(--accent); }
-.status-Completed, .status-Paid, .status-Active, .status-Alive { background: #e6f4e6; color: #2f7a2f; }
-.status-Cancelled, .status-NoShow, .status-Blocked, .status-Refunded, .status-Deceased { background: var(--danger-soft); color: var(--danger); }
+.status-Completed, .status-Ready, .status-Reviewed, .status-Paid, .status-Active, .status-Alive { background: #e6f4e6; color: #2f7a2f; }
+.status-Rejected, .status-Cancelled, .status-NoShow, .status-Blocked, .status-Refunded, .status-Deceased { background: var(--danger-soft); color: var(--danger); }
 
 /* расписание */
 .vets { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }

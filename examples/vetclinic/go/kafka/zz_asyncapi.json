@@ -118,12 +118,55 @@
         }
       }
     },
+    "lab_order": {
+      "address": "vetclinic.lab_order",
+      "description": "события LabOrder; ключ — ID агрегата",
+      "messages": {
+        "LabTestOrdered": {
+          "$ref": "#/components/messages/LabTestOrdered"
+        },
+        "LabOrderRejected": {
+          "$ref": "#/components/messages/LabOrderRejected"
+        },
+        "LabOrderUnclear": {
+          "$ref": "#/components/messages/LabOrderUnclear"
+        },
+        "LabResultReady": {
+          "$ref": "#/components/messages/LabResultReady"
+        },
+        "LabResultReviewed": {
+          "$ref": "#/components/messages/LabResultReviewed"
+        }
+      }
+    },
     "vetclinic_payments": {
       "address": "vetclinic.payments",
       "description": "события Invoice; ключ — PaymentReceived: clinicId",
       "messages": {
         "PaymentReceived": {
           "$ref": "#/components/messages/PaymentReceived"
+        }
+      }
+    },
+    "consume_lab_results": {
+      "address": "lab.results",
+      "description": "приём: LabResultArrived вызывает LabOrder.ReceiveLabResult",
+      "messages": {
+        "LabResultArrived": {
+          "name": "LabResultArrived",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "номер сообщения: повтор с тем же номером не выполняется второй раз"
+              }
+            }
+          },
+          "payload": {
+            "$ref": "#/components/schemas/LabResultArrived"
+          }
         }
       }
     }
@@ -254,6 +297,29 @@
         }
       ]
     },
+    "sendLabOrderEvents": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/lab_order"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/lab_order/messages/LabTestOrdered"
+        },
+        {
+          "$ref": "#/channels/lab_order/messages/LabOrderRejected"
+        },
+        {
+          "$ref": "#/channels/lab_order/messages/LabOrderUnclear"
+        },
+        {
+          "$ref": "#/channels/lab_order/messages/LabResultReady"
+        },
+        {
+          "$ref": "#/channels/lab_order/messages/LabResultReviewed"
+        }
+      ]
+    },
     "sendTo_vetclinic_payments": {
       "action": "send",
       "channel": {
@@ -264,6 +330,29 @@
           "$ref": "#/channels/vetclinic_payments/messages/PaymentReceived"
         }
       ]
+    },
+    "receive_lab_results": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/consume_lab_results"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/consume_lab_results/messages/LabResultArrived"
+        }
+      ],
+      "bindings": {
+        "kafka": {
+          "groupId": {
+            "type": "string",
+            "const": "vetclinic"
+          },
+          "bindingVersion": "0.5.0"
+        }
+      },
+      "x-command": "LabOrder.ReceiveLabResult",
+      "x-record": "labOrderId",
+      "x-errors-topic": "lab.results.vetclinic-errors"
     }
   },
   "components": {
@@ -652,6 +741,156 @@
                 },
                 "data": {
                   "$ref": "#/components/schemas/VisitCompleted"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "LabOrderUnclear": {
+        "name": "LabOrderUnclear",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "LabOrderUnclear"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "LabOrderUnclear"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/LabOrderUnclear"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "LabResultReady": {
+        "name": "LabResultReady",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "LabResultReady"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "LabResultReady"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/LabResultReady"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "LabResultReviewed": {
+        "name": "LabResultReviewed",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "LabResultReviewed"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "LabResultReviewed"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/LabResultReviewed"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "LabTestOrdered": {
+        "name": "LabTestOrdered",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "LabTestOrdered"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "LabTestOrdered"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/LabTestOrdered"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "LabOrderRejected": {
+        "name": "LabOrderRejected",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "LabOrderRejected"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "LabOrderRejected"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/LabOrderRejected"
                 }
               }
             }
@@ -1368,6 +1607,146 @@
           }
         }
       },
+      "LabOrderUnclear": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labOrderId",
+          "visitId",
+          "vetId",
+          "petId",
+          "serviceCode"
+        ],
+        "properties": {
+          "labOrderId": {
+            "type": "string"
+          },
+          "visitId": {
+            "type": "string"
+          },
+          "vetId": {
+            "type": "string"
+          },
+          "petId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          }
+        }
+      },
+      "LabResultReady": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labOrderId",
+          "visitId",
+          "vetId",
+          "petId",
+          "serviceCode"
+        ],
+        "properties": {
+          "labOrderId": {
+            "type": "string"
+          },
+          "visitId": {
+            "type": "string"
+          },
+          "vetId": {
+            "type": "string"
+          },
+          "petId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          }
+        }
+      },
+      "LabResultReviewed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labOrderId",
+          "visitId",
+          "ownerId",
+          "petId",
+          "serviceCode"
+        ],
+        "properties": {
+          "labOrderId": {
+            "type": "string"
+          },
+          "visitId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "petId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          }
+        }
+      },
+      "LabTestOrdered": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labOrderId",
+          "visitId",
+          "vetId",
+          "serviceCode"
+        ],
+        "properties": {
+          "labOrderId": {
+            "type": "string"
+          },
+          "visitId": {
+            "type": "string"
+          },
+          "vetId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          }
+        }
+      },
+      "LabOrderRejected": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labOrderId",
+          "visitId",
+          "vetId",
+          "petId",
+          "serviceCode",
+          "rejectReason"
+        ],
+        "properties": {
+          "labOrderId": {
+            "type": "string"
+          },
+          "visitId": {
+            "type": "string"
+          },
+          "vetId": {
+            "type": "string"
+          },
+          "petId": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string"
+          },
+          "rejectReason": {
+            "type": "string"
+          }
+        }
+      },
       "VaccinationDueSoon": {
         "type": "object",
         "additionalProperties": false,
@@ -1675,6 +2054,22 @@
             "type": "integer",
             "format": "int64",
             "x-unit": "kopeck"
+          }
+        }
+      },
+      "LabResultArrived": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "labOrderId",
+          "resultId"
+        ],
+        "properties": {
+          "labOrderId": {
+            "type": "string"
+          },
+          "resultId": {
+            "type": "string"
           }
         }
       }

@@ -12,9 +12,9 @@ test('seed: строки справочника — INSERT … ON CONFLICT (ко
   assert.deepEqual(r.problems, []);
   const s = r.sql.join('\n');
   assert.match(s, /^-- PriceItem: 2 строк\(и\)/);
-  assert.ok(s.includes('INSERT INTO dict_service (code, is_active, title, sort_order, description, valid_from, valid_to, price, needs_consent) VALUES'), s);
-  assert.ok(s.includes("  ('exam', TRUE, 'Осмотр', 1, NULL, NULL, NULL, 150000, NULL)"), s);
-  assert.ok(s.includes("  ('xray', FALSE, 'Рентген', 2, 'снимок ''в двух проекциях''', NULL, NULL, 320000, NULL)"), s);
+  assert.ok(s.includes('INSERT INTO dict_service (code, is_active, title, sort_order, description, valid_from, valid_to, price, needs_consent, lab_test) VALUES'), s);
+  assert.ok(s.includes("  ('exam', TRUE, 'Осмотр', 1, NULL, NULL, NULL, 150000, NULL, NULL)"), s);
+  assert.ok(s.includes("  ('xray', FALSE, 'Рентген', 2, 'снимок ''в двух проекциях''', NULL, NULL, 320000, NULL, NULL)"), s);
   assert.ok(s.endsWith('ON CONFLICT (code) DO NOTHING;'), s);
 });
 

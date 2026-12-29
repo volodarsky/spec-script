@@ -48,6 +48,7 @@ type PriceItemView struct {
 	ValidTo      *string `json:"validTo"`
 	Price        int64   `json:"price"`
 	NeedsConsent *bool   `json:"needsConsent"`
+	LabTest      *bool   `json:"labTest"`
 
 	Allowed []string `json:"allowed"` // команды, которые участник может вызвать сейчас (Service.AllowedPriceItem); заполняет обработчик
 }
@@ -63,6 +64,7 @@ func priceItemView(x *domain.PriceItem) PriceItemView {
 		ValidTo:      x.ValidTo,
 		Price:        x.Price,
 		NeedsConsent: x.NeedsConsent,
+		LabTest:      x.LabTest,
 	}
 }
 
@@ -239,6 +241,7 @@ type CreatePriceItemRequest struct {
 	ValidTo      *string `json:"validTo"`
 	Price        *int64  `json:"price"`
 	NeedsConsent *bool   `json:"needsConsent"`
+	LabTest      *bool   `json:"labTest"`
 }
 
 func (r CreatePriceItemRequest) input() (in domain.CreatePriceItemInput, err error) {
@@ -268,6 +271,7 @@ func (r CreatePriceItemRequest) input() (in domain.CreatePriceItemInput, err err
 		return in, err
 	}
 	in.NeedsConsent = r.NeedsConsent
+	in.LabTest = r.LabTest
 	return in, nil
 }
 
@@ -280,6 +284,7 @@ type UpdatePriceItemRequest struct {
 	ValidTo      *string `json:"validTo"`
 	Price        *int64  `json:"price"`
 	NeedsConsent *bool   `json:"needsConsent"`
+	LabTest      *bool   `json:"labTest"`
 }
 
 func (r UpdatePriceItemRequest) input() (in domain.UpdatePriceItemInput, err error) {
@@ -306,6 +311,7 @@ func (r UpdatePriceItemRequest) input() (in domain.UpdatePriceItemInput, err err
 		return in, err
 	}
 	in.NeedsConsent = r.NeedsConsent
+	in.LabTest = r.LabTest
 	return in, nil
 }
 

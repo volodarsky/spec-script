@@ -126,12 +126,13 @@ class Stand {
     } finally { await this.helper.ask({ Op: 'unhold', Key: name }); }
     for (const g of this.groups(name).keys()) await this.helper.ask({ Op: 'forget', Group: g });
     await this.observe();
-    const offsets = Object.values(await this.offsets(name)).flat();
+    const offsets = Object.values(await this.offsets(name)).flat(), saw: string[] = [];
     for (const m of this.x.messages) for (const c of this.project(name).consumers) if (c.topic === m.topic) {
       const row = rowsOf(this.x, name, c.name, m).find(r => r.n > before && r.row.outcome === 'ok'), at = offsets.find(o => o.topic === m.topic && o.partition === m.partition);
+      saw.push(`${m.topic}/${m.partition}/${m.offset}: ${row ? `запись ${row.n}` : 'записи нет'}, закреплено ${at ? at.committed : 'неизвестно'}`);
       if (row && at && at.committed <= m.offset) return { crash: { topic: m.topic, partition: m.partition, offset: m.offset, journal: String(row.row.id), committed: at.committed } };
     }
-    return { problem: `${name}: остановлен, но записанной команды с незакреплённым местом нет` };
+    return { problem: `${name}: остановлен, но записанной команды с незакреплённым местом нет (${saw.join('; ') || 'сообщений для него в темах нет'}; строк журнала после запуска: ${this.x.logs[name].filter(r => r.n > before).length})` };
   }
   async upgrade(name: string) {
     const on = this.peers.has(name), next = this.spec(name).next!;

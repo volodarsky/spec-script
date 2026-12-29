@@ -141,6 +141,18 @@ func (r RemoveServiceRequest) input() (in domain.RemoveServiceInput, err error) 
 	return in, nil
 }
 
+// OrderLabTestRequest — тело POST /visits/{id}/order-lab-test.
+type OrderLabTestRequest struct {
+	ServiceCode *string `json:"serviceCode"`
+}
+
+func (r OrderLabTestRequest) input() (in domain.OrderLabTestInput, err error) {
+	if in.ServiceCode, err = specrt.Required("serviceCode", r.ServiceCode); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
 // VaccinateRequest — тело POST /visits/{id}/vaccinate.
 type VaccinateRequest struct {
 	VaccineCode *string `json:"vaccineCode"`
@@ -425,6 +437,45 @@ func cmdRemoveService(svc *domain.Service, c config) http.HandlerFunc {
 		_, err = svc.RemoveService(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
+			return
+		}
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+	}
+}
+
+// cmdOrderLabTest: POST /visits/{id}/order-lab-test -> OrderLabTest.
+func cmdOrderLabTest(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleVet)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req OrderLabTestRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		out, err := svc.OrderLabTest(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		// создан агрегат — 201, Location и его представление; иначе — VisitView после команды
+		if cid, ok := out.CreatedOf("LabOrder"); ok {
+			w.Header().Set("Location", "/api/v1/lab-orders/"+cid)
+			writeLabOrder(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.LabOrder, error) { return svc.GetLabOrder(ctx, cid) })
 			return
 		}
 		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
