@@ -122,6 +122,10 @@ func cmdCreateLabel(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Label.CreateLabel", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CreateLabelRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -138,6 +142,9 @@ func cmdCreateLabel(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/labels/"+id)
 		writeLabel(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Label, error) { return svc.GetLabel(ctx, id) })
 	}

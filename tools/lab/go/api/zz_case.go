@@ -1071,6 +1071,10 @@ func cmdOpen(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.Open", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req OpenRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1087,8 +1091,16 @@ func cmdOpen(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/cases/"+id)
-		writeCase(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		writeCase(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1102,6 +1114,10 @@ func cmdAddTask(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		opts, err := specrt.IfMatch(r)
 		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.AddTask", r.PathValue("id")); err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
@@ -1121,13 +1137,26 @@ func cmdAddTask(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		// создан агрегат — 201, Location и его представление; иначе — CaseView после команды
 		if cid, ok := out.CreatedOf("Task"); ok {
 			w.Header().Set("Location", "/tasks/"+cid)
-			writeTask(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Task, error) { return svc.GetTask(ctx, cid) })
+			writeTask(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Task, error) {
+				if out.Repeat {
+					return svc.ReadTask(ctx, actor, cid)
+				}
+				return svc.GetTask(ctx, cid)
+			})
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1141,6 +1170,10 @@ func cmdAddTaskTaken(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		opts, err := specrt.IfMatch(r)
 		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.AddTaskTaken", r.PathValue("id")); err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
@@ -1160,13 +1193,26 @@ func cmdAddTaskTaken(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		// создан агрегат — 201, Location и его представление; иначе — CaseView после команды
 		if cid, ok := out.CreatedOf("Task"); ok {
 			w.Header().Set("Location", "/tasks/"+cid)
-			writeTask(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Task, error) { return svc.GetTask(ctx, cid) })
+			writeTask(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Task, error) {
+				if out.Repeat {
+					return svc.ReadTask(ctx, actor, cid)
+				}
+				return svc.GetTask(ctx, cid)
+			})
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1180,6 +1226,10 @@ func cmdRemark(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		opts, err := specrt.IfMatch(r)
 		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.Remark", r.PathValue("id")); err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
@@ -1199,13 +1249,26 @@ func cmdRemark(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		// создан агрегат — 201, Location и его представление; иначе — CaseView после команды
 		if cid, ok := out.CreatedOf("Task"); ok {
 			w.Header().Set("Location", "/tasks/"+cid)
-			writeTask(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Task, error) { return svc.GetTask(ctx, cid) })
+			writeTask(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Task, error) {
+				if out.Repeat {
+					return svc.ReadTask(ctx, actor, cid)
+				}
+				return svc.GetTask(ctx, cid)
+			})
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1222,6 +1285,10 @@ func cmdClose(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.Close", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CloseRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1233,12 +1300,20 @@ func cmdClose(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Close(r.Context(), actor, id, in, opts...)
+		out, err := svc.Close(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1255,6 +1330,10 @@ func cmdPlan(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.Plan", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req PlanRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1266,12 +1345,20 @@ func cmdPlan(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Plan(r.Context(), actor, id, in, opts...)
+		out, err := svc.Plan(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1288,6 +1375,10 @@ func cmdFork(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.Fork", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req ForkRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1299,12 +1390,20 @@ func cmdFork(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Fork(r.Context(), actor, id, in, opts...)
+		out, err := svc.Fork(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1318,6 +1417,10 @@ func cmdStartReview(svc *domain.Service, c config) http.HandlerFunc {
 		}
 		opts, err := specrt.IfMatch(r)
 		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.StartReview", r.PathValue("id")); err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
@@ -1337,13 +1440,26 @@ func cmdStartReview(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		// создан агрегат — 201, Location и его представление; иначе — CaseView после команды
 		if cid, ok := out.CreatedOf("Review"); ok {
 			w.Header().Set("Location", "/reviews/"+cid)
-			writeReview(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Review, error) { return svc.GetReview(ctx, cid) })
+			writeReview(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Review, error) {
+				if out.Repeat {
+					return svc.ReadReview(ctx, actor, cid)
+				}
+				return svc.GetReview(ctx, cid)
+			})
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1360,6 +1476,10 @@ func cmdRequestExtension(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.RequestExtension", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req RequestExtensionRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1371,12 +1491,20 @@ func cmdRequestExtension(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.RequestExtension(r.Context(), actor, id, in, opts...)
+		out, err := svc.RequestExtension(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1393,6 +1521,10 @@ func cmdSetKind(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.SetKind", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SetKindRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1404,12 +1536,20 @@ func cmdSetKind(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.SetKind(r.Context(), actor, id, in, opts...)
+		out, err := svc.SetKind(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1426,6 +1566,10 @@ func cmdSetChannels(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.SetChannels", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SetChannelsRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1437,12 +1581,20 @@ func cmdSetChannels(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.SetChannels(r.Context(), actor, id, in, opts...)
+		out, err := svc.SetChannels(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1459,6 +1611,10 @@ func cmdEscalate(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.Escalate", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req EscalateRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1470,12 +1626,20 @@ func cmdEscalate(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Escalate(r.Context(), actor, id, in, opts...)
+		out, err := svc.Escalate(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1492,6 +1656,10 @@ func cmdSplit(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.Split", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SplitRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1503,12 +1671,20 @@ func cmdSplit(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Split(r.Context(), actor, id, in, opts...)
+		out, err := svc.Split(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1525,6 +1701,10 @@ func cmdArchive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.Archive", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req ArchiveRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1536,12 +1716,20 @@ func cmdArchive(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Archive(r.Context(), actor, id, in, opts...)
+		out, err := svc.Archive(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1558,6 +1746,10 @@ func cmdSetDeadline(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.SetDeadline", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SetDeadlineRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1569,12 +1761,20 @@ func cmdSetDeadline(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.SetDeadline(r.Context(), actor, id, in, opts...)
+		out, err := svc.SetDeadline(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1591,6 +1791,10 @@ func cmdUpdateExtra(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.UpdateExtra", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req UpdateExtraRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1602,12 +1806,20 @@ func cmdUpdateExtra(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.UpdateExtra(r.Context(), actor, id, in, opts...)
+		out, err := svc.UpdateExtra(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1624,6 +1836,10 @@ func cmdRetitle(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.Retitle", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req RetitleRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1635,12 +1851,20 @@ func cmdRetitle(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Retitle(r.Context(), actor, id, in, opts...)
+		out, err := svc.Retitle(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1657,6 +1881,10 @@ func cmdTakeCase(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.TakeCase", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req TakeCaseRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1668,12 +1896,20 @@ func cmdTakeCase(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.TakeCase(r.Context(), actor, id, in, opts...)
+		out, err := svc.TakeCase(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1690,6 +1926,10 @@ func cmdPlanTasks(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.PlanTasks", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req PlanTasksRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1701,12 +1941,20 @@ func cmdPlanTasks(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.PlanTasks(r.Context(), actor, id, in, opts...)
+		out, err := svc.PlanTasks(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1723,6 +1971,10 @@ func cmdRepeatTasks(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.RepeatTasks", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req RepeatTasksRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1734,12 +1986,20 @@ func cmdRepeatTasks(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.RepeatTasks(r.Context(), actor, id, in, opts...)
+		out, err := svc.RepeatTasks(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1756,6 +2016,10 @@ func cmdReleaseCase(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.ReleaseCase", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req ReleaseCaseRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1767,12 +2031,20 @@ func cmdReleaseCase(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.ReleaseCase(r.Context(), actor, id, in, opts...)
+		out, err := svc.ReleaseCase(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }
 
@@ -1789,6 +2061,10 @@ func cmdGiveCase(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Case.GiveCase", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req GiveCaseRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -1800,11 +2076,19 @@ func cmdGiveCase(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.GiveCase(r.Context(), actor, id, in, opts...)
+		out, err := svc.GiveCase(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) { return svc.GetCase(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCase(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Case, error) {
+			if out.Repeat {
+				return svc.ReadCase(ctx, actor, id)
+			}
+			return svc.GetCase(ctx, id)
+		})
 	}
 }

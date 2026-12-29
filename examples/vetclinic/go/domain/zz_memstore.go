@@ -158,6 +158,7 @@ func (j memJournal) Add(ctx context.Context, e specrt.JournalEntry) error {
 	if e.RequestKey == "" {
 		e.RequestKey = specrt.RequestKey(ctx) // ключ запроса (WithRequestKey)
 	}
+	e.RequestPrint = specrt.RequestPrint(ctx)
 	j.d.Journal_ = append(j.d.Journal_, e)
 	return nil
 }

@@ -2185,5 +2185,6 @@
   "journalReplay": true,
   "journalCreated": true,
   "journalRefs": true,
+  "journalPrint": true,
   "authSessions": true
 }

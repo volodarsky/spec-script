@@ -49,6 +49,7 @@ events:
 api:
   kind: http
   allowed: true
+  idempotency: true             # повтор запроса: заголовок Idempotency-Key у всех команд
   routes:                       # маршруты, которые делает impl/: какую команду выполняют; путь полный
     PUT /labels/{id}/color: Label.Recolor
     GET /healthz: { note: проверка готовности }

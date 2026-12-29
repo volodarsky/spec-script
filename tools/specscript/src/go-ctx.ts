@@ -8,6 +8,7 @@ import { loadProfile, projectOf } from './rel.ts';
 import { withinEnabled } from './resources.ts';
 import { sitesAt, expressionIndex } from './expr-scope.ts';
 import { httpRoutes, allowedEnabled } from './http.ts';
+import { idempotentCommands } from './idempotency.ts';
 import { usesNow } from './go-names.ts';
 import { bigList, bigOne } from './bigint.ts';
 
@@ -27,6 +28,7 @@ export const ROUTES = httpRoutes(ir);
 export const NUMBERS: [string, string, string][] = Object.entries<any>(ir.aggregates).flatMap(([a, x]) =>
   Object.entries<any>(x.fields).filter(([, f]) => f.number).map(([f, fd]) => [a, f, fd.number] as [string, string, string]));
 export const JOURNAL = loadProfile().journal === true;
+export const KEYED = idempotentCommands(ir as any, loadProfile()).size > 0;   // api.idempotency
 // Base.WithinCommand — своя таблица impl/ в транзакции команды: файлы (resources), журнал внешних обращений (storage.withinCommand)
 export const WITHIN = withinEnabled(loadProfile());
 // что читают выражения модели — по общим областям имён (expr-scope.ts): загрузки связей, now, календарь — как в симуляторе

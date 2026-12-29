@@ -2544,6 +2544,7 @@
   "journalReplay": true,
   "journalCreated": true,
   "journalRefs": true,
+  "journalPrint": true,
   "serverLogic": "none",
   "appRole": "lab_app"
 }

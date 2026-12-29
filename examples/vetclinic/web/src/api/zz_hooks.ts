@@ -258,15 +258,15 @@ export function apiHooks(api: Api) {
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** POST /invoices/{id}/pay */
-    usePay: (options?: MOpts<A.InvoiceView, { id: string; body: A.PayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+    usePay: (options?: MOpts<A.InvoiceView, { id: string; body: A.PayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }>) => {
       const qc = useQueryClient()
-      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.PayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.pay(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.PayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }) => api.pay(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole, idempotencyKey: v.idempotencyKey }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** POST /invoices/{id}/pay-by-insurance */
-    usePayByInsurance: (options?: MOpts<A.InvoiceView, { id: string; body: A.PayByInsuranceRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+    usePayByInsurance: (options?: MOpts<A.InvoiceView, { id: string; body: A.PayByInsuranceRequest; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }>) => {
       const qc = useQueryClient()
-      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.PayByInsuranceRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.payByInsurance(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.PayByInsuranceRequest; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }) => api.payByInsurance(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole, idempotencyKey: v.idempotencyKey }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** POST /invoices/{id}/cancel */
@@ -276,9 +276,9 @@ export function apiHooks(api: Api) {
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** POST /invoices/{id}/refund */
-    useRefund: (options?: MOpts<A.InvoiceView, { id: string; body: A.RefundRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+    useRefund: (options?: MOpts<A.InvoiceView, { id: string; body: A.RefundRequest; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }>) => {
       const qc = useQueryClient()
-      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.RefundRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.refund(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.RefundRequest; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }) => api.refund(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole, idempotencyKey: v.idempotencyKey }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** POST /visits/{id}/record-exam */

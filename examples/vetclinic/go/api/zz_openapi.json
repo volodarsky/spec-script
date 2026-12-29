@@ -7431,6 +7431,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -7541,7 +7551,8 @@
                             "InvoiceNumberTaken",
                             "NotClinicStaff",
                             "Overpayment",
-                            "UseInsurancePayment"
+                            "UseInsurancePayment",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -7604,6 +7615,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -7717,7 +7738,8 @@
                             "InvoiceNumberTaken",
                             "NotClinicStaff",
                             "Overpayment",
-                            "PolicyEmpty"
+                            "PolicyEmpty",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -7953,6 +7975,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
           }
         ],
         "requestBody": {
@@ -8061,7 +8093,8 @@
                             "InvoiceNumberTaken",
                             "NotClinicStaff",
                             "NothingToRefund",
-                            "ReasonEmpty"
+                            "ReasonEmpty",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }

@@ -741,6 +741,7 @@ CREATE TABLE journal (
   events jsonb NOT NULL,
   created jsonb NOT NULL,
   request_key text,
+  request_print text,
   refs jsonb NOT NULL DEFAULT '[]'
 );
 CREATE INDEX journal_aggregate_aggregate_id_idx ON journal (aggregate, aggregate_id);

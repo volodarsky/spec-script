@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
 import { parseYamlExact } from './exact.ts';
 import { loadProfile, migrationsOf, sqlDirOf, upgradeRel, keyOf, pkColumn, type Column, type Rel, type Table, goPath } from './rel.ts';
-import { JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
+import { JOURNAL_PRINT_COLUMN, JOURNAL_PRINT_OFF, JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
 import { shortInputErrors } from './diagnostics.ts';
 import { localEvents } from './events-contract.ts';
 import { RERUN_MARK, colExists, doIf, formatSQL, goose, groupByTable, rerunnable, splitSQL, tableExists } from './migration-sql.ts';
@@ -195,6 +195,9 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
   if (cur.journal && old.journal && !old.journalCreated) B.add2.push(JOURNAL_CREATED_INDEX);   // хронология объекта (0.18.3)
   if (cur.journal && old.journal && !old.journalRefs) { B.add.push(JOURNAL_REFS_COLUMN); B.add2.push(JOURNAL_REFS_INDEX); }   // ссылки агрегата (0.18.4)
   if (cur.journal && old.journal && !old.journalRequestKey) { B.add.push('ALTER TABLE journal ADD COLUMN request_key text;'); B.add2.push(JOURNAL_REQUEST_KEY_INDEX); }
+  // отпечаток запроса (api.idempotency, 1.103): включили — колонка; выключили — сравнивать нечего, сами записи остаются
+  if (cur.journal && old.journal && cur.journalPrint && !old.journalPrint) B.add.push(JOURNAL_PRINT_COLUMN);
+  if (cur.journal && old.journal && !cur.journalPrint && old.journalPrint) B.removeCols.push(JOURNAL_PRINT_OFF);
   if (old.journal && !cur.journal) {
     if (allowDrop('journal')) B.removeTables.push('DROP TABLE journal;\nDROP FUNCTION IF EXISTS specscript_journal_immutable();');
     else problems.push('журнал действий выключен (profile: journal): таблица journal с историей будет удалена → drop: [journal]');

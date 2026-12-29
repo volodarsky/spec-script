@@ -503,6 +503,10 @@ func cmdCreateCaseType(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "CaseType.CreateCaseType", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CreateCaseTypeRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -519,8 +523,16 @@ func cmdCreateCaseType(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/case-types/"+id)
-		writeCaseType(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.CaseType, error) { return svc.GetCaseType(ctx, id) })
+		writeCaseType(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.CaseType, error) {
+			if out.Repeat {
+				return svc.ReadCaseType(ctx, actor, id)
+			}
+			return svc.GetCaseType(ctx, id)
+		})
 	}
 }
 
@@ -537,6 +549,10 @@ func cmdUpdateCaseType(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "CaseType.UpdateCaseType", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req UpdateCaseTypeRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -548,12 +564,20 @@ func cmdUpdateCaseType(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.UpdateCaseType(r.Context(), actor, id, in, opts...)
+		out, err := svc.UpdateCaseType(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCaseType(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.CaseType, error) { return svc.GetCaseType(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCaseType(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.CaseType, error) {
+			if out.Repeat {
+				return svc.ReadCaseType(ctx, actor, id)
+			}
+			return svc.GetCaseType(ctx, id)
+		})
 	}
 }
 
@@ -570,6 +594,10 @@ func cmdSetCaseTypeActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "CaseType.SetCaseTypeActive", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SetCaseTypeActiveRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -581,12 +609,20 @@ func cmdSetCaseTypeActive(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.SetCaseTypeActive(r.Context(), actor, id, in, opts...)
+		out, err := svc.SetCaseTypeActive(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeCaseType(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.CaseType, error) { return svc.GetCaseType(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeCaseType(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.CaseType, error) {
+			if out.Repeat {
+				return svc.ReadCaseType(ctx, actor, id)
+			}
+			return svc.GetCaseType(ctx, id)
+		})
 	}
 }
 
@@ -603,6 +639,10 @@ func cmdUpdateDictCaseKind(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "DictCaseKind.UpdateDictCaseKind", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req UpdateDictCaseKindRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -614,12 +654,20 @@ func cmdUpdateDictCaseKind(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.UpdateDictCaseKind(r.Context(), actor, id, in, opts...)
+		out, err := svc.UpdateDictCaseKind(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeDictCaseKind(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictCaseKind, error) { return svc.GetDictCaseKind(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeDictCaseKind(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictCaseKind, error) {
+			if out.Repeat {
+				return svc.ReadDictCaseKind(ctx, actor, id)
+			}
+			return svc.GetDictCaseKind(ctx, id)
+		})
 	}
 }
 
@@ -636,6 +684,10 @@ func cmdSetDictCaseKindActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "DictCaseKind.SetDictCaseKindActive", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SetDictCaseKindActiveRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -647,12 +699,20 @@ func cmdSetDictCaseKindActive(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.SetDictCaseKindActive(r.Context(), actor, id, in, opts...)
+		out, err := svc.SetDictCaseKindActive(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeDictCaseKind(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictCaseKind, error) { return svc.GetDictCaseKind(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeDictCaseKind(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictCaseKind, error) {
+			if out.Repeat {
+				return svc.ReadDictCaseKind(ctx, actor, id)
+			}
+			return svc.GetDictCaseKind(ctx, id)
+		})
 	}
 }
 
@@ -669,6 +729,10 @@ func cmdUpdateDictChannel(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "DictChannel.UpdateDictChannel", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req UpdateDictChannelRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -680,12 +744,20 @@ func cmdUpdateDictChannel(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.UpdateDictChannel(r.Context(), actor, id, in, opts...)
+		out, err := svc.UpdateDictChannel(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeDictChannel(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictChannel, error) { return svc.GetDictChannel(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeDictChannel(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictChannel, error) {
+			if out.Repeat {
+				return svc.ReadDictChannel(ctx, actor, id)
+			}
+			return svc.GetDictChannel(ctx, id)
+		})
 	}
 }
 
@@ -702,6 +774,10 @@ func cmdSetDictChannelActive(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "DictChannel.SetDictChannelActive", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SetDictChannelActiveRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -713,11 +789,19 @@ func cmdSetDictChannelActive(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.SetDictChannelActive(r.Context(), actor, id, in, opts...)
+		out, err := svc.SetDictChannelActive(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeDictChannel(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictChannel, error) { return svc.GetDictChannel(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeDictChannel(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.DictChannel, error) {
+			if out.Repeat {
+				return svc.ReadDictChannel(ctx, actor, id)
+			}
+			return svc.GetDictChannel(ctx, id)
+		})
 	}
 }

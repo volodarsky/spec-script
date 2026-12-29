@@ -85,6 +85,10 @@ func cmdCreateRegion(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Region.CreateRegion", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CreateRegionRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -101,7 +105,15 @@ func cmdCreateRegion(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/regions/"+id)
-		writeRegion(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Region, error) { return svc.GetRegion(ctx, id) })
+		writeRegion(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Region, error) {
+			if out.Repeat {
+				return svc.ReadRegion(ctx, actor, id)
+			}
+			return svc.GetRegion(ctx, id)
+		})
 	}
 }

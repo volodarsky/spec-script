@@ -111,6 +111,7 @@ type Ref struct{ Aggregate, ID string }
 type Outcome struct {
 	Events  []Event
 	Created []Ref
+	Repeat  bool `json:"-"` // команда по этому ключу запроса выполнена раньше, сейчас — нет (Replayed)
 }
 
 func (o *Outcome) Add(other *Outcome) {

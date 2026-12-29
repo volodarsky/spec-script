@@ -8264,7 +8264,8 @@
                         "error": {
                           "enum": [
                             "DictionaryCodeInvalid",
-                            "DictionaryPeriodInvalid"
+                            "DictionaryPeriodInvalid",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -8318,6 +8319,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -8423,7 +8434,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "DictionaryPeriodInvalid"
+                            "DictionaryPeriodInvalid",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -8477,6 +8489,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -8565,6 +8587,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -8698,7 +8743,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "UnitNotActive"
+                            "UnitNotActive",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -8821,6 +8867,29 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -8935,6 +9004,29 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -8980,6 +9072,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -9071,6 +9173,29 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -9116,6 +9241,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -9222,7 +9357,8 @@
                         "error": {
                           "enum": [
                             "RecordClosed",
-                            "ReviewExists"
+                            "ReviewExists",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -9276,6 +9412,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -9382,7 +9528,8 @@
                         "error": {
                           "enum": [
                             "RecordClosed",
-                            "ReviewExists"
+                            "ReviewExists",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -9436,6 +9583,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -9542,7 +9699,8 @@
                         "error": {
                           "enum": [
                             "CaseNotOpen",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -9682,7 +9840,8 @@
                             "CaseNotOpen",
                             "DuplicateCase",
                             "LinkExists",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -9736,6 +9895,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -9866,7 +10035,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -9920,6 +10090,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -10050,7 +10230,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -10104,6 +10285,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -10234,7 +10425,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -10288,6 +10480,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -10395,7 +10597,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -10449,6 +10652,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -10556,7 +10769,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -10610,6 +10824,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -10718,7 +10942,8 @@
                             "CaseNotOpen",
                             "DuplicateCase",
                             "LinkExists",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -10772,6 +10997,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -10903,7 +11138,8 @@
                             "CaseNotOpen",
                             "DuplicateCase",
                             "RecordClosed",
-                            "ReviewExists"
+                            "ReviewExists",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -10957,6 +11193,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -11065,7 +11311,8 @@
                             "CaseNotOpen",
                             "DuplicateCase",
                             "ExtensionTooLate",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -11119,6 +11366,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -11227,7 +11484,8 @@
                             "CaseNotOpen",
                             "DuplicateCase",
                             "KindLevelDown",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -11281,6 +11539,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -11389,7 +11657,8 @@
                             "CaseNotOpen",
                             "DuplicateCase",
                             "FieldsMissing",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -11443,6 +11712,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -11551,7 +11830,8 @@
                             "CaseNotOpen",
                             "DuplicateCase",
                             "LinkExists",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -11605,6 +11885,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -11713,7 +12003,8 @@
                             "CaseNotOpen",
                             "DuplicateCase",
                             "LinkExists",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -11767,6 +12058,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -11875,7 +12176,8 @@
                             "CaseNotClosed",
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "TooEarlyToArchive"
+                            "TooEarlyToArchive",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -11929,6 +12231,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -12036,7 +12348,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -12090,6 +12403,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -12198,7 +12521,8 @@
                             "CaseNotOpen",
                             "DuplicateCase",
                             "ExtraInvalid",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -12252,6 +12576,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -12359,7 +12693,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -12413,6 +12748,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -12520,7 +12865,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -12574,6 +12920,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -12680,7 +13036,8 @@
                         "error": {
                           "enum": [
                             "CaseNotOpen",
-                            "DuplicateCase"
+                            "DuplicateCase",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -12734,6 +13091,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -12840,7 +13207,8 @@
                         "error": {
                           "enum": [
                             "CaseNotOpen",
-                            "DuplicateCase"
+                            "DuplicateCase",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -12894,6 +13262,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -13001,7 +13379,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "NotYourCase"
+                            "NotYourCase",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -13055,6 +13434,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -13162,7 +13551,8 @@
                           "enum": [
                             "CaseNotOpen",
                             "DuplicateCase",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -13285,6 +13675,29 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13396,6 +13809,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -13513,6 +13949,29 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -13558,6 +14017,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -13663,7 +14132,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "CaseNotOpen"
+                            "CaseNotOpen",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -13801,7 +14271,8 @@
                         "error": {
                           "enum": [
                             "LabelColorInvalid",
-                            "LabelNameTooLong"
+                            "LabelNameTooLong",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -13855,6 +14326,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -13943,6 +14424,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -14075,7 +14579,8 @@
                         "error": {
                           "enum": [
                             "NotEnough",
-                            "NothingFree"
+                            "NothingFree",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -14129,6 +14634,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -14217,6 +14732,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -14348,7 +14886,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -14402,6 +14941,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -14508,7 +15057,8 @@
                         "error": {
                           "enum": [
                             "AlreadyAllocated",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -14562,6 +15112,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -14670,7 +15230,8 @@
                             "DelayInvalid",
                             "NotAllocated",
                             "QuietHours",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -14724,6 +15285,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -14829,7 +15400,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -14883,6 +15455,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -14989,7 +15571,8 @@
                         "error": {
                           "enum": [
                             "NotAllocated",
-                            "RecordClosed"
+                            "RecordClosed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -15127,7 +15710,8 @@
                         "error": {
                           "enum": [
                             "LotIsShipped",
-                            "TooLight"
+                            "TooLight",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -15181,6 +15765,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -15286,7 +15880,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "LotIsShipped"
+                            "LotIsShipped",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -15340,6 +15935,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -15446,7 +16051,8 @@
                         "error": {
                           "enum": [
                             "LotIsShipped",
-                            "TooLight"
+                            "TooLight",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -15584,7 +16190,8 @@
                         "error": {
                           "enum": [
                             "MeterIsSealed",
-                            "TooMuch"
+                            "TooMuch",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -15638,6 +16245,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -15744,7 +16361,8 @@
                         "error": {
                           "enum": [
                             "MeterIsSealed",
-                            "TooMuch"
+                            "TooMuch",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -15798,6 +16416,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -15903,7 +16531,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "MeterIsSealed"
+                            "MeterIsSealed",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -16040,7 +16669,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "PaymentDone"
+                            "PaymentDone",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -16094,6 +16724,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -16201,7 +16841,8 @@
                           "enum": [
                             "AmountNotPositive",
                             "AttemptExists",
-                            "PaymentDone"
+                            "PaymentDone",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -16255,6 +16896,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -16361,7 +17012,8 @@
                         "error": {
                           "enum": [
                             "NoAttempt",
-                            "PaymentDone"
+                            "PaymentDone",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -16415,6 +17067,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -16521,7 +17183,8 @@
                         "error": {
                           "enum": [
                             "NoAttempt",
-                            "PaymentDone"
+                            "PaymentDone",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -16575,6 +17238,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -16680,7 +17353,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "PaperSigned"
+                            "PaperSigned",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -16734,6 +17408,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -16839,7 +17523,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "DictionaryPeriodInvalid"
+                            "DictionaryPeriodInvalid",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -16893,6 +17578,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -16984,6 +17679,29 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -17029,6 +17747,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -17134,7 +17862,8 @@
                       "properties": {
                         "error": {
                           "enum": [
-                            "DictionaryPeriodInvalid"
+                            "DictionaryPeriodInvalid",
+                            "IdempotencyKeyReused"
                           ]
                         }
                       }
@@ -17188,6 +17917,16 @@
             "description": "ETag из GET: выполнить, только если агрегат не менялся",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
             }
           }
         ],
@@ -17276,6 +18015,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ключ запроса уже использован с другими данными",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "enum": [
+                            "IdempotencyKeyReused"
+                          ]
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }

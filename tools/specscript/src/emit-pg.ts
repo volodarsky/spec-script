@@ -903,12 +903,13 @@ if (rel.notifications) {
       `}\n\n`;
 }
 if (rel.journal) {
-  const JC = "id, at, actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, COALESCE(request_key, ''), refs";
+  const PRINT = !!rel.journalPrint;
+  const JC = "id, at, actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, COALESCE(request_key, ''), refs" + (PRINT ? ", COALESCE(request_print, '')" : '');
   st += `func (t *txStore) Journal() domain.Journal { return journal{t.tx} }\n\ntype journal struct{ tx pgx.Tx }\n\n`;
   st += `// Add: запись журнала действий — в транзакции команды (откат команды откатывает и запись).\nfunc (j journal) Add(ctx context.Context, e specrt.JournalEntry) error {\n` +
     `\tif e.RequestKey == "" {\n\t\te.RequestKey = specrt.RequestKey(ctx) // ключ запроса (WithRequestKey)\n\t}\n` +
-    `\t_, err := j.tx.Exec(ctx, "INSERT INTO journal (actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, request_key, refs) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, ''), $11)",\n` +
-    `\t\te.ActorID, e.ActorRole, e.Command, e.Aggregate, e.AggregateID, e.Outcome, toJSON(orEmpty(e.Changes)), toJSON(orEmptyList(e.Events)), toJSON(orEmptyList(e.Created)), e.RequestKey, toJSON(orEmptyList(e.Refs)))\n` +
+    `\t_, err := j.tx.Exec(ctx, "INSERT INTO journal (actor_id, actor_role, command, aggregate, aggregate_id, outcome, changes, events, created, request_key, refs${PRINT ? ', request_print' : ''}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, ''), $11${PRINT ? ", NULLIF($12, '')" : ''})",\n` +
+    `\t\te.ActorID, e.ActorRole, e.Command, e.Aggregate, e.AggregateID, e.Outcome, toJSON(orEmpty(e.Changes)), toJSON(orEmptyList(e.Events)), toJSON(orEmptyList(e.Created)), e.RequestKey, toJSON(orEmptyList(e.Refs))${PRINT ? ', specrt.RequestPrint(ctx)' : ''})\n` +
     `\t// тот же ключ успешно выполнила параллельная транзакция — повтор транзакции вернёт её итог\n` +
     `\tif pe := (*pgconn.PgError)(nil); errors.As(err, &pe) && pe.Code == "23505" && pe.ConstraintName == "journal_request_key_ok" {\n\t\treturn specrt.ErrRequestKeyRace\n\t}\n` +
     `\treturn err\n}\n\n` +
@@ -945,7 +946,7 @@ if (rel.journal) {
       `\treturn pgx.CollectRows(rows, scanJournal)\n` +
       `}\n\n`;
   st += `func scanJournal(row pgx.CollectableRow) (e specrt.JournalEntry, err error) {\n\tvar changes, events, created, refs []byte\n` +
-    `\tif err = row.Scan(&e.ID, &e.At, &e.ActorID, &e.ActorRole, &e.Command, &e.Aggregate, &e.AggregateID, &e.Outcome, &changes, &events, &created, &e.RequestKey, &refs); err != nil {\n\t\treturn\n\t}\n` +
+    `\tif err = row.Scan(&e.ID, &e.At, &e.ActorID, &e.ActorRole, &e.Command, &e.Aggregate, &e.AggregateID, &e.Outcome, &changes, &events, &created, &e.RequestKey, &refs${PRINT ? ', &e.RequestPrint' : ''}); err != nil {\n\t\treturn\n\t}\n` +
     `\tfromJSON(changes, &e.Changes)\n\tfromJSON(events, &e.Events)\n\tfromJSON(created, &e.Created)\n\tfromJSON(refs, &e.Refs)\n\treturn\n}\n\n` +
     `func orEmpty[K comparable, V any](m map[K]V) map[K]V {\n` +
       `\tif m == nil {\n` +

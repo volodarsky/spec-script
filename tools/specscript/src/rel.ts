@@ -8,6 +8,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { parse as parseYaml } from 'yaml';
 import { snake, type SqlKind, type StorageTable } from './storage-ir.ts';
 import { hasNotify } from './cel-go.ts';
+import { idempotentCommands } from './idempotency.ts';
 import { isReserved, useRel, uniqueName, checkName, indexName, qid, partialUniqueName, partialIndexName, sqlName } from './ddl.ts';
 import { sqlCondition } from './sql-filter.ts';
 
@@ -131,6 +132,7 @@ export type Rel = { tables: Table[]; notificationsTable?: string; notifications?
   journalRequestKey?: true;     // у журнала есть request_key (0.7.3): у снимка прежних версий её нет — evolve добавит
   journalReplay?: true;         // уникальный ключ успешной команды (0.7.8): повтор запроса возвращает её итог
   journalCreated?: true;        // GIN по created (0.18.3): хронология объекта — JournalOf
+  journalPrint?: true;          // колонка request_print: отпечаток данных запроса (api.idempotency, 1.103)
   journalRefs?: true;           // колонка refs и GIN (0.18.4): ссылки агрегата команды — хронология родителя
   serverLogic?: 'none';         // без функций и триггеров генератора (storage.serverLogic)
   appRole?: string;             // учётная запись тестового стенда (storage.appRole); на стендах права выдаёт администратор (pg/zz_grants.sql)
@@ -784,7 +786,8 @@ export function buildRel(ir: any, profile: Profile): Rel {
     ...(notifications && notesT !== 'notifications' ? { notificationsTable: notesT } : {}),
     ...(notifications ? { notifications: true as const } : {}),
     ...(notifications && cls ? { notificationClass: true as const } : {}),
-    ...(profile.journal ? { journal: true as const, journalRequestKey: true as const, journalReplay: true as const, journalCreated: true as const, journalRefs: true as const } : {}),
+    ...(profile.journal ? { journal: true as const, journalRequestKey: true as const, journalReplay: true as const, journalCreated: true as const, journalRefs: true as const,
+      ...(idempotentCommands(ir, profile).size ? { journalPrint: true as const } : {}) } : {}),
     // вход через сервис (api.auth.<схема>.login): сессии — в таблице auth_session (pgrt.Sessions)
     ...(Object.values<any>((profile.api as any)?.auth ?? {}).some(x => x?.login) ? { authSessions: true as const } : {}),
     ...(st.serverLogic === 'none' ? { serverLogic: 'none' as const } : {}),

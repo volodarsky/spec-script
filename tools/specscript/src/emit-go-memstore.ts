@@ -1,6 +1,6 @@
 // go/domain/zz_memstore.go — хранилище в памяти с транзакциями (тесты и прототип).
 
-import { ir, RT, NOTIFY, JOURNAL, NUMBERS, plural, files, aggs, backFields, cg, q } from './go-ctx.ts';
+import { ir, RT, NOTIFY, JOURNAL, KEYED, NUMBERS, plural, files, aggs, backFields, cg, q } from './go-ctx.ts';
 import { pascal } from './cel-go.ts';
 import { heldAggregates } from './lib.ts';
 import { consumers } from './events-contract.ts';
@@ -90,7 +90,7 @@ export function emitMemstore(): void {
   if (JOURNAL) s += `func (t *memTx) Journal() Journal { return memJournal{t.d} }\n\ntype memJournal struct{ d *memData }\n\n` +
     `func (j memJournal) Add(ctx context.Context, e ${RT}.JournalEntry) error {\n` +
       `\te.ID, e.At = int64(len(j.d.Journal_)+1), time.Now().UTC()\n` +
-      `\tif e.RequestKey == "" {\n\t\te.RequestKey = ${RT}.RequestKey(ctx) // ключ запроса (WithRequestKey)\n\t}\n` +
+      `\tif e.RequestKey == "" {\n\t\te.RequestKey = ${RT}.RequestKey(ctx) // ключ запроса (WithRequestKey)\n\t}\n${KEYED ? `\te.RequestPrint = ${RT}.RequestPrint(ctx)\n` : ''}` +
       `\tj.d.Journal_ = append(j.d.Journal_, e)\n` +
       `\treturn nil\n` +
       `}\n\n` +

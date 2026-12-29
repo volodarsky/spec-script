@@ -283,6 +283,10 @@ func cmdFinish(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Task.Finish", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req FinishRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -294,11 +298,19 @@ func cmdFinish(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Finish(r.Context(), actor, id, in, opts...)
+		out, err := svc.Finish(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeTask(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Task, error) { return svc.GetTask(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeTask(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Task, error) {
+			if out.Repeat {
+				return svc.ReadTask(ctx, actor, id)
+			}
+			return svc.GetTask(ctx, id)
+		})
 	}
 }

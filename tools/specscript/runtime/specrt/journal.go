@@ -15,19 +15,20 @@ import (
 // объектом, с каким итогом, что было и что стало. Успешная команда пишет запись в своей транзакции — без записи
 // команда не выполняется; отказ по правилу — отдельной записью после отката. Записи не меняются и не удаляются.
 type JournalEntry struct {
-	ID          int64             `json:"id"`
-	At          time.Time         `json:"at"`
-	ActorID     string            `json:"actorId"`
-	ActorRole   string            `json:"actorRole"`
-	Command     string            `json:"command"`
-	Aggregate   string            `json:"aggregate"`
-	AggregateID string            `json:"aggregateId"`
-	Outcome     string            `json:"outcome"` // "ok", "ok:repeat" (JournalRepeat) или код ошибки (отказ)
-	Changes     map[string]Change `json:"changes,omitempty"`
-	Events      []string          `json:"events,omitempty"`     // имена событий команды (и вызванных ею), по порядку
-	Created     []Ref             `json:"created,omitempty"`    // созданные агрегаты
-	Refs        []Ref             `json:"refs,omitempty"`       // ссылки агрегата команды (@ref, @refs) после неё: хронология родителя (JournalOf)
-	RequestKey  string            `json:"requestKey,omitempty"` // ключ запроса (WithRequestKey): квитанция запроса ↔ запись журнала
+	ID           int64             `json:"id"`
+	At           time.Time         `json:"at"`
+	ActorID      string            `json:"actorId"`
+	ActorRole    string            `json:"actorRole"`
+	Command      string            `json:"command"`
+	Aggregate    string            `json:"aggregate"`
+	AggregateID  string            `json:"aggregateId"`
+	Outcome      string            `json:"outcome"` // "ok", "ok:repeat" (JournalRepeat) или код ошибки (отказ)
+	Changes      map[string]Change `json:"changes,omitempty"`
+	Events       []string          `json:"events,omitempty"`       // имена событий команды (и вызванных ею), по порядку
+	Created      []Ref             `json:"created,omitempty"`      // созданные агрегаты
+	Refs         []Ref             `json:"refs,omitempty"`         // ссылки агрегата команды (@ref, @refs) после неё: хронология родителя (JournalOf)
+	RequestKey   string            `json:"requestKey,omitempty"`   // ключ запроса (WithRequestKey): квитанция запроса ↔ запись журнала
+	RequestPrint string            `json:"requestPrint,omitempty"` // отпечаток данных запроса (Idempotent)
 }
 
 // Change — значение поля до и после команды (нет значения — nil).
@@ -97,6 +98,7 @@ type requestKeyCtx struct{}
 
 type requestKey struct {
 	key     string
+	print   string // отпечаток данных запроса (Idempotent); пусто — не сверять
 	known   []KnownKey
 	message bool  // ключ сообщения брокера (WithMessageKey)
 	entry   int64 // запись журнала, которую назвал человек (WithRepeatOf); 0 — не называл
@@ -211,6 +213,9 @@ func Repeated(ctx context.Context, done *JournalEntry, command, aggregate string
 		return false, ErrRepeatUnclear.With("тот же номер уже выполнен под ключом " + done.RequestKey + ": " + done.Command + " " + done.AggregateID)
 	}
 	if same {
+		if err := k.samePrint(*done); err != nil {
+			return false, err
+		}
 		return true, nil
 	}
 	return false, conflictOf(*done)
@@ -266,6 +271,9 @@ func Repeat(ctx context.Context, j RepeatJournal, actorID, role, command, aggreg
 			if !same {
 				return nil, conflictOf(e)
 			}
+			if err := k.samePrint(e); err != nil {
+				return nil, err
+			}
 			return &e, nil
 		}
 		at := slices.IndexFunc(known, func(x KnownKey) bool { return x.Key == e.RequestKey })
@@ -292,7 +300,7 @@ func Repeat(ctx context.Context, j RepeatJournal, actorID, role, command, aggreg
 }
 
 // Replayed — итог команды, уже выполненной по этому ключу запроса: созданные агрегаты (события повторно не публикуются).
-func Replayed(e JournalEntry) Outcome { return Outcome{Created: e.Created} }
+func Replayed(e JournalEntry) Outcome { return Outcome{Created: e.Created, Repeat: true} }
 
 // JournalAbout — запись журнала об одном из объектов: команда над ним (агрегат и id), создала его (Created)
 // или выполнялась над агрегатом, который на него ссылается (Refs: расход сделки — в хронологии сделки).

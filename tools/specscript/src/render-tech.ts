@@ -240,7 +240,7 @@ if (httpEnabled(profile) && existsSync(OPENAPI)) {
       for (const [c, r] of bad) common.set(c, new Set([...(common.get(c) ?? []), r.description ?? '']));
       const rules = bad.flatMap(([, r]) => enumOf(r));
       if (bad.length) li.push(`**Ошибки:** ${bad.map(([c]) => `[${c}](#codes)`).join(' · ')}.`);
-      if (rules.length) li.push('**Отказы по правилам (422):** ' + rules.map(e => `[${L(e, e)}](model.md#${e.toLowerCase()}) ${code(e)}`).join(', ') + '.');
+      if (rules.length) li.push('**Отказы по правилам (422):** ' + rules.map(e => ir.errors.includes(e) ? `[${L(e, e)}](model.md#${e.toLowerCase()}) ${code(e)}` : e === 'IdempotencyKeyReused' ? `${ir.builtinErrorLabels?.[e] ?? 'ключ запроса уже использован с другими данными'} ${code(e)}` : code(e)).join(', ') + '.');
       body.push(li.map(l => `- ${l}`).join('\n'));
     });
     body.push(toTop);

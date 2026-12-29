@@ -134,6 +134,10 @@ func cmdPublishYear(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "WorkCalendar.PublishYear", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req PublishYearRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -150,7 +154,15 @@ func cmdPublishYear(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/work-calendars/"+id)
-		writeWorkCalendar(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.WorkCalendar, error) { return svc.GetWorkCalendar(ctx, id) })
+		writeWorkCalendar(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.WorkCalendar, error) {
+			if out.Repeat {
+				return svc.ReadWorkCalendar(ctx, actor, id)
+			}
+			return svc.GetWorkCalendar(ctx, id)
+		})
 	}
 }

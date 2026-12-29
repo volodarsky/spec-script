@@ -29,6 +29,7 @@ function Row({ i }: { i: InvoiceView }) {
   const [open, setOpen] = useState(false)
   const [method, setMethod] = useState<'Cash' | 'Card'>('Card')
   const [amount, setAmount] = useState(String(i.remaining / 100))
+  const [key, setKey] = useState('')   // одна открытая форма — одна оплата, сколько бы раз её ни отправили
   return (
     <>
       <tr>
@@ -39,14 +40,14 @@ function Row({ i }: { i: InvoiceView }) {
         <td className="num">{rub(i.paid)}</td>
         <td className="num strong">{rub(i.remaining)}</td>
         <td><Status type="InvoiceStatus" value={i.status} /></td>
-        <td>{i.allowed.includes('Pay') && <button onClick={() => { setAmount(String(i.remaining / 100)); setOpen(!open) }}>{commandLabel('Pay')}</button>}</td>
+        <td>{i.allowed.includes('Pay') && <button onClick={() => { setAmount(String(i.remaining / 100)); setKey(crypto.randomUUID()); setOpen(!open) }}>{commandLabel('Pay')}</button>}</td>
       </tr>
       {open && (
         <tr className="sub">
           <td colSpan={8}>
             <form className="inline" onSubmit={e => {
               e.preventDefault()
-              pay.mutate({ id: i.id, body: { method, amount: Math.round(Number(amount.replace(',', '.')) * 100) }, ifMatch: etagOf(i) }, { onSuccess: () => setOpen(false) })
+              pay.mutate({ id: i.id, body: { method, amount: Math.round(Number(amount.replace(',', '.')) * 100) }, ifMatch: etagOf(i), idempotencyKey: key }, { onSuccess: () => setOpen(false) })
             }}>
               <select value={method} onChange={e => setMethod(e.target.value as 'Cash' | 'Card')}>
                 {(['Card', 'Cash'] as const).map(m => <option key={m} value={m}>{enumLabels[`PaymentMethod.${m}`] ?? m}</option>)}

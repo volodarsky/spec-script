@@ -220,6 +220,10 @@ func cmdCreateLot(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Lot.CreateLot", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CreateLotRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -236,8 +240,16 @@ func cmdCreateLot(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/lots/"+id)
-		writeLot(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Lot, error) { return svc.GetLot(ctx, id) })
+		writeLot(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Lot, error) {
+			if out.Repeat {
+				return svc.ReadLot(ctx, actor, id)
+			}
+			return svc.GetLot(ctx, id)
+		})
 	}
 }
 
@@ -254,6 +266,10 @@ func cmdSetMoisture(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Lot.SetMoisture", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SetMoistureRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -265,12 +281,20 @@ func cmdSetMoisture(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.SetMoisture(r.Context(), actor, id, in, opts...)
+		out, err := svc.SetMoisture(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeLot(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Lot, error) { return svc.GetLot(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeLot(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Lot, error) {
+			if out.Repeat {
+				return svc.ReadLot(ctx, actor, id)
+			}
+			return svc.GetLot(ctx, id)
+		})
 	}
 }
 
@@ -287,6 +311,10 @@ func cmdShip(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Lot.Ship", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req ShipRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -298,11 +326,19 @@ func cmdShip(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Ship(r.Context(), actor, id, in, opts...)
+		out, err := svc.Ship(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeLot(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Lot, error) { return svc.GetLot(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeLot(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Lot, error) {
+			if out.Repeat {
+				return svc.ReadLot(ctx, actor, id)
+			}
+			return svc.GetLot(ctx, id)
+		})
 	}
 }

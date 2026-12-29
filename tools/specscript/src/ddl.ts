@@ -189,13 +189,16 @@ export const JOURNAL = `CREATE TABLE journal (\n  id bigserial PRIMARY KEY,\n  a
   `  command text NOT NULL,\n  aggregate text NOT NULL,\n  aggregate_id text NOT NULL,\n  outcome text NOT NULL,\n  changes jsonb NOT NULL,\n  events jsonb NOT NULL,\n  created jsonb NOT NULL,\n  request_key text,\n  refs jsonb NOT NULL DEFAULT '[]'\n);\n` +
   `CREATE INDEX journal_aggregate_aggregate_id_idx ON journal (aggregate, aggregate_id);\nCREATE INDEX journal_actor_id_idx ON journal (actor_id);\n` +
   `${JOURNAL_REQUEST_KEY_INDEX}\n${JOURNAL_REQUEST_KEY_OK}\n${JOURNAL_CREATED_INDEX}\n${JOURNAL_REFS_INDEX}`;
+// отпечаток данных запроса (api.idempotency): тот же ключ с другими данными — отказ
+export const JOURNAL_PRINT_COLUMN = 'ALTER TABLE journal ADD COLUMN request_print text;';
+export const JOURNAL_PRINT_OFF = 'ALTER TABLE journal DROP COLUMN request_print;';
 // неизменяемость журнала триггерами (по умолчанию); с serverLogic: none — правами (grantsSQL)
 export const JOURNAL_GUARD = `CREATE OR REPLACE FUNCTION specscript_journal_immutable() RETURNS trigger LANGUAGE plpgsql AS $$\n` +
   `BEGIN\n  RAISE EXCEPTION 'журнал действий не меняется и не удаляется' USING ERRCODE = 'restrict_violation';\nEND\n$$;\n` +
   `CREATE TRIGGER specscript_journal_rows BEFORE UPDATE OR DELETE ON journal FOR EACH ROW EXECUTE FUNCTION specscript_journal_immutable();\n` +
   `CREATE TRIGGER specscript_journal_truncate BEFORE TRUNCATE ON journal FOR EACH STATEMENT EXECUTE FUNCTION specscript_journal_immutable();`;
 export const JOURNAL_GUARD_OFF = 'DROP TRIGGER IF EXISTS specscript_journal_rows ON journal;\nDROP TRIGGER IF EXISTS specscript_journal_truncate ON journal;\nDROP FUNCTION IF EXISTS specscript_journal_immutable();';
-export const journalDDL = (rel: Rel) => JOURNAL + (rel.serverLogic === 'none' ? '' : '\n' + JOURNAL_GUARD);
+export const journalDDL = (rel: Rel) => (rel.journalPrint ? JOURNAL.replace('\n  request_key text,', '$&\n  request_print text,') : JOURNAL) + (rel.serverLogic === 'none' ? '' : '\n' + JOURNAL_GUARD);
 
 // @noDelete: строки таблицы агрегата не удаляются — ни DELETE, ни TRUNCATE (имена триггеров не зависят от имени таблицы)
 export const NO_DELETE_FN = `CREATE OR REPLACE FUNCTION specscript_no_delete() RETURNS trigger LANGUAGE plpgsql AS $$\n` +

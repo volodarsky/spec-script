@@ -85,6 +85,10 @@ func cmdCreateStaff(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Staff.CreateStaff", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CreateStaffRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -101,7 +105,15 @@ func cmdCreateStaff(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/staffs/"+id)
-		writeStaff(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Staff, error) { return svc.GetStaff(ctx, id) })
+		writeStaff(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Staff, error) {
+			if out.Repeat {
+				return svc.ReadStaff(ctx, actor, id)
+			}
+			return svc.GetStaff(ctx, id)
+		})
 	}
 }

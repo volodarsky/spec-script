@@ -17,7 +17,7 @@
 | 412 | If-Match не совпал с версией |
 | 413 | файл больше допустимого |
 | 415 | содержимое не того вида |
-| 422 | отказ по правилу модели |
+| 422 | отказ по правилу модели; ключ запроса уже использован с другими данными |
 | 503 | хранилище файлов недоступно |
 | default | ответ задаёт impl/ |
 
@@ -94,7 +94,7 @@
 - **Тело:** [CreateCaseTypeRequest](#s-createcasetyperequest).
 - **Ответ 201:** создан CaseType — [CaseTypeView](#s-casetypeview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [DictionaryCodeInvalid](model.md#dictionarycodeinvalid) `DictionaryCodeInvalid`, [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
+- **Отказы по правилам (422):** [DictionaryCodeInvalid](model.md#dictionarycodeinvalid) `DictionaryCodeInvalid`, [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-updatecasetype"></a>
 
@@ -103,11 +103,11 @@
 - **В модели:** [Исправить значение](model.md#updatecasetype) — `UpdateCaseType: Active, Inactive → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [UpdateCaseTypeRequest](#s-updatecasetyperequest).
 - **Ответ 200:** CaseType после команды — [CaseTypeView](#s-casetypeview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
+- **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-setcasetypeactive"></a>
 
@@ -116,10 +116,11 @@
 - **В модели:** [Действует / не действует](model.md#setcasetypeactive) — `SetCaseTypeActive: Active, Inactive → Active | Inactive`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SetCaseTypeActiveRequest](#s-setcasetypeactiverequest) (можно пустое).
 - **Ответ 200:** CaseType после команды — [CaseTypeView](#s-casetypeview); заголовки `ETag`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -153,7 +154,7 @@
 - **Тело:** [CreateUnitRequest](#s-createunitrequest).
 - **Ответ 201:** создан Unit — [UnitView](#s-unitview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [UnitNotActive](model.md#unitnotactive) `UnitNotActive`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [UnitNotActive](model.md#unitnotactive) `UnitNotActive`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -186,7 +187,8 @@
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
 - **Тело:** [CreateStaffRequest](#s-createstaffrequest).
 - **Ответ 201:** создан Staff — [StaffView](#s-staffview); заголовки `ETag`, `Location`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -232,7 +234,8 @@
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
 - **Тело:** [CreateBoardRequest](#s-createboardrequest).
 - **Ответ 201:** создан Board — [BoardView](#s-boardview); заголовки `ETag`, `Location`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-addexpert"></a>
 
@@ -241,10 +244,11 @@
 - **В модели:** [AddExpert](model.md#addexpert) — `AddExpert: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [AddExpertRequest](#s-addexpertrequest).
 - **Ответ 200:** Board после команды — [BoardView](#s-boardview); заголовки `ETag`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -298,11 +302,11 @@
 - **В модели:** [FinishReview](model.md#finishreview) — `FinishReview: Open → Done`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [FinishReviewRequest](#s-finishreviewrequest).
 - **Ответ 200:** Review после команды — [ReviewView](#s-reviewview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`, [ReviewExists](model.md#reviewexists) `ReviewExists`.
+- **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`, [ReviewExists](model.md#reviewexists) `ReviewExists`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-rescore"></a>
 
@@ -311,11 +315,11 @@
 - **В модели:** [Rescore](model.md#rescore) — `Rescore: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [RescoreRequest](#s-rescorerequest).
 - **Ответ 200:** Review после команды — [ReviewView](#s-reviewview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`, [ReviewExists](model.md#reviewexists) `ReviewExists`.
+- **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`, [ReviewExists](model.md#reviewexists) `ReviewExists`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -394,11 +398,11 @@
 - **В модели:** [Finish](model.md#finish) — `Finish: New → Done`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [FinishRequest](#s-finishrequest) (можно пустое).
 - **Ответ 200:** Task после команды — [TaskView](#s-taskview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -641,7 +645,7 @@
 - **Тело:** [OpenRequest](#s-openrequest).
 - **Ответ 201:** создан Case — [CaseView](#s-caseview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [LinkExists](model.md#linkexists) `LinkExists`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [LinkExists](model.md#linkexists) `LinkExists`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-addtask"></a>
 
@@ -650,12 +654,12 @@
 - **В модели:** [AddTask](model.md#addtask) — `AddTask: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [AddTaskRequest](#s-addtaskrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ответ 201:** создан Task — [TaskView](#s-taskview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-addtasktaken"></a>
 
@@ -664,12 +668,12 @@
 - **В модели:** [AddTaskTaken](model.md#addtasktaken) — `AddTaskTaken: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [AddTaskTakenRequest](#s-addtasktakenrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ответ 201:** создан Task — [TaskView](#s-taskview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-remark"></a>
 
@@ -678,12 +682,12 @@
 - **В модели:** [Remark](model.md#remark) — `Remark: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [RemarkRequest](#s-remarkrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ответ 201:** создан Task — [TaskView](#s-taskview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-close"></a>
 
@@ -692,11 +696,11 @@
 - **В модели:** [Close](model.md#close) — `Close: Open → Closed`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [CloseRequest](#s-closerequest) (можно пустое).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-plan"></a>
 
@@ -705,11 +709,11 @@
 - **В модели:** [Plan](model.md#plan) — `Plan: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [PlanRequest](#s-planrequest) (можно пустое).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-fork"></a>
 
@@ -718,11 +722,11 @@
 - **В модели:** [Fork](model.md#fork) — `Fork: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [ForkRequest](#s-forkrequest) (можно пустое).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [LinkExists](model.md#linkexists) `LinkExists`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [LinkExists](model.md#linkexists) `LinkExists`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-startreview"></a>
 
@@ -731,12 +735,12 @@
 - **В модели:** [StartReview](model.md#startreview) — `StartReview: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [StartReviewRequest](#s-startreviewrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ответ 201:** создан Review — [ReviewView](#s-reviewview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, [ReviewExists](model.md#reviewexists) `ReviewExists`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, [ReviewExists](model.md#reviewexists) `ReviewExists`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-requestextension"></a>
 
@@ -745,11 +749,11 @@
 - **В модели:** [RequestExtension](model.md#requestextension) — `RequestExtension: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [RequestExtensionRequest](#s-requestextensionrequest) (можно пустое).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [ExtensionTooLate](model.md#extensiontoolate) `ExtensionTooLate`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [ExtensionTooLate](model.md#extensiontoolate) `ExtensionTooLate`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-setkind"></a>
 
@@ -758,11 +762,11 @@
 - **В модели:** [SetKind](model.md#setkind) — `SetKind: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SetKindRequest](#s-setkindrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [KindLevelDown](model.md#kindleveldown) `KindLevelDown`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [KindLevelDown](model.md#kindleveldown) `KindLevelDown`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-setchannels"></a>
 
@@ -771,11 +775,11 @@
 - **В модели:** [SetChannels](model.md#setchannels) — `SetChannels: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SetChannelsRequest](#s-setchannelsrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [FieldsMissing](model.md#fieldsmissing) `FieldsMissing`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [FieldsMissing](model.md#fieldsmissing) `FieldsMissing`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-escalate"></a>
 
@@ -784,11 +788,11 @@
 - **В модели:** [Escalate](model.md#escalate) — `Escalate: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [EscalateRequest](#s-escalaterequest) (можно пустое).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [LinkExists](model.md#linkexists) `LinkExists`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [LinkExists](model.md#linkexists) `LinkExists`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-split"></a>
 
@@ -797,11 +801,11 @@
 - **В модели:** [Split](model.md#split) — `Split: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SplitRequest](#s-splitrequest) (можно пустое).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [LinkExists](model.md#linkexists) `LinkExists`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [LinkExists](model.md#linkexists) `LinkExists`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-archive"></a>
 
@@ -810,11 +814,11 @@
 - **В модели:** [Archive](model.md#archive) — `Archive: Closed → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [ArchiveRequest](#s-archiverequest) (можно пустое).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotClosed](model.md#casenotclosed) `CaseNotClosed`, [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [TooEarlyToArchive](model.md#tooearlytoarchive) `TooEarlyToArchive`.
+- **Отказы по правилам (422):** [CaseNotClosed](model.md#casenotclosed) `CaseNotClosed`, [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [TooEarlyToArchive](model.md#tooearlytoarchive) `TooEarlyToArchive`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-setdeadline"></a>
 
@@ -823,11 +827,11 @@
 - **В модели:** [SetDeadline](model.md#setdeadline) — `SetDeadline: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SetDeadlineRequest](#s-setdeadlinerequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-updateextra"></a>
 
@@ -836,11 +840,11 @@
 - **В модели:** [UpdateExtra](model.md#updateextra) — `UpdateExtra: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [UpdateExtraRequest](#s-updateextrarequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [ExtraInvalid](model.md#extrainvalid) `ExtraInvalid`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [ExtraInvalid](model.md#extrainvalid) `ExtraInvalid`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-retitle"></a>
 
@@ -849,11 +853,11 @@
 - **В модели:** [Retitle](model.md#retitle) — `Retitle: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [RetitleRequest](#s-retitlerequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-takecase"></a>
 
@@ -862,11 +866,11 @@
 - **В модели:** [TakeCase](model.md#takecase) — `TakeCase: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [TakeCaseRequest](#s-takecaserequest) (можно пустое).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-plantasks"></a>
 
@@ -875,11 +879,11 @@
 - **В модели:** [PlanTasks](model.md#plantasks) — `PlanTasks: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [PlanTasksRequest](#s-plantasksrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-repeattasks"></a>
 
@@ -888,11 +892,11 @@
 - **В модели:** [RepeatTasks](model.md#repeattasks) — `RepeatTasks: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [RepeatTasksRequest](#s-repeattasksrequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-releasecase"></a>
 
@@ -901,11 +905,11 @@
 - **В модели:** [ReleaseCase](model.md#releasecase) — `ReleaseCase: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [ReleaseCaseRequest](#s-releasecaserequest) (можно пустое).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [NotYourCase](model.md#notyourcase) `NotYourCase`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [NotYourCase](model.md#notyourcase) `NotYourCase`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-givecase"></a>
 
@@ -914,11 +918,11 @@
 - **В модели:** [GiveCase](model.md#givecase) — `GiveCase: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [GiveCaseRequest](#s-givecaserequest).
 - **Ответ 200:** Case после команды — [CaseView](#s-caseview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, [DuplicateCase](model.md#duplicatecase) `DuplicateCase`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -951,7 +955,8 @@
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
 - **Тело:** [PublishYearRequest](#s-publishyearrequest).
 - **Ответ 201:** создан WorkCalendar — [WorkCalendarView](#s-workcalendarview); заголовки `ETag`, `Location`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -1005,7 +1010,8 @@
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
 - **Тело:** [CreateRegionRequest](#s-createregionrequest).
 - **Ответ 201:** создан Region — [RegionView](#s-regionview); заголовки `ETag`, `Location`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -1051,7 +1057,8 @@
 - **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели).
 - **Тело:** [OpenPeriodRequest](#s-openperiodrequest).
 - **Ответ 201:** создан Period — [PeriodView](#s-periodview); заголовки `ETag`, `Location`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-renameperiod"></a>
 
@@ -1060,11 +1067,11 @@
 - **В модели:** [RenamePeriod](model.md#renameperiod) — `RenamePeriod: Active → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [RenamePeriodRequest](#s-renameperiodrequest).
 - **Ответ 200:** Period после команды — [PeriodView](#s-periodview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`.
+- **Отказы по правилам (422):** [CaseNotOpen](model.md#casenotopen) `CaseNotOpen`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -1444,7 +1451,7 @@
 - **Тело:** [CreateLabelRequest](#s-createlabelrequest).
 - **Ответ 201:** создан Label — [LabelView](#s-labelview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [LabelColorInvalid](model.md#labelcolorinvalid) `LabelColorInvalid`, [LabelNameTooLong](model.md#labelnametoolong) `LabelNameTooLong`.
+- **Отказы по правилам (422):** [LabelColorInvalid](model.md#labelcolorinvalid) `LabelColorInvalid`, [LabelNameTooLong](model.md#labelnametoolong) `LabelNameTooLong`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-recolor"></a>
 
@@ -1486,10 +1493,11 @@
 - **В модели:** [Load](model.md#load) — `Load: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [LoadRequest](#s-loadrequest).
 - **Ответ 200:** Pool после команды — [PoolView](#s-poolview); заголовки `ETag`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -1569,7 +1577,7 @@
 - **Тело:** [CreateDealRequest](#s-createdealrequest).
 - **Ответ 201:** создан Deal — [DealView](#s-dealview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [NotEnough](model.md#notenough) `NotEnough`, [NothingFree](model.md#nothingfree) `NothingFree`.
+- **Отказы по правилам (422):** [NotEnough](model.md#notenough) `NotEnough`, [NothingFree](model.md#nothingfree) `NothingFree`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-touch"></a>
 
@@ -1578,10 +1586,11 @@
 - **В модели:** [Touch](model.md#touch) — `Touch: Open → Open`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [TouchRequest](#s-touchrequest) (можно пустое).
 - **Ответ 200:** Deal после команды — [DealView](#s-dealview); заголовки `ETag`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -1654,7 +1663,7 @@
 - **Тело:** [OpenTicketRequest](#s-openticketrequest).
 - **Ответ 201:** создан Ticket — [TicketView](#s-ticketview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-allocate"></a>
 
@@ -1663,11 +1672,11 @@
 - **В модели:** [Allocate](model.md#allocate) — `Allocate: New → Allocated`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [AllocateRequest](#s-allocaterequest) (можно пустое).
 - **Ответ 200:** Ticket после команды — [TicketView](#s-ticketview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [AlreadyAllocated](model.md#alreadyallocated) `AlreadyAllocated`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [AlreadyAllocated](model.md#alreadyallocated) `AlreadyAllocated`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-remindlater"></a>
 
@@ -1676,11 +1685,11 @@
 - **В модели:** [RemindLater](model.md#remindlater) — `RemindLater: Allocated → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [RemindLaterRequest](#s-remindlaterrequest).
 - **Ответ 200:** Ticket после команды — [TicketView](#s-ticketview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [DelayInvalid](model.md#delayinvalid) `DelayInvalid`, [NotAllocated](model.md#notallocated) `NotAllocated`, [QuietHours](model.md#quiethours) `QuietHours`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [DelayInvalid](model.md#delayinvalid) `DelayInvalid`, [NotAllocated](model.md#notallocated) `NotAllocated`, [QuietHours](model.md#quiethours) `QuietHours`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-shiftdeadline"></a>
 
@@ -1689,11 +1698,11 @@
 - **В модели:** [ShiftDeadline](model.md#shiftdeadline) — `ShiftDeadline: New, Allocated → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [ShiftDeadlineRequest](#s-shiftdeadlinerequest).
 - **Ответ 200:** Ticket после команды — [TicketView](#s-ticketview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-closeticket"></a>
 
@@ -1702,11 +1711,11 @@
 - **В модели:** [CloseTicket](model.md#closeticket) — `CloseTicket: Allocated → Closed`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [CloseTicketRequest](#s-closeticketrequest) (можно пустое).
 - **Ответ 200:** Ticket после команды — [TicketView](#s-ticketview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [NotAllocated](model.md#notallocated) `NotAllocated`, [RecordClosed](model.md#recordclosed) `RecordClosed`.
+- **Отказы по правилам (422):** [NotAllocated](model.md#notallocated) `NotAllocated`, [RecordClosed](model.md#recordclosed) `RecordClosed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -1765,7 +1774,7 @@
 - **Тело:** [CreateLotRequest](#s-createlotrequest).
 - **Ответ 201:** создан Lot — [LotView](#s-lotview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [LotIsShipped](model.md#lotisshipped) `LotIsShipped`, [TooLight](model.md#toolight) `TooLight`.
+- **Отказы по правилам (422):** [LotIsShipped](model.md#lotisshipped) `LotIsShipped`, [TooLight](model.md#toolight) `TooLight`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-setmoisture"></a>
 
@@ -1774,11 +1783,11 @@
 - **В модели:** [SetMoisture](model.md#setmoisture) — `SetMoisture: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SetMoistureRequest](#s-setmoisturerequest).
 - **Ответ 200:** Lot после команды — [LotView](#s-lotview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [LotIsShipped](model.md#lotisshipped) `LotIsShipped`.
+- **Отказы по правилам (422):** [LotIsShipped](model.md#lotisshipped) `LotIsShipped`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-ship"></a>
 
@@ -1787,11 +1796,11 @@
 - **В модели:** [Ship](model.md#ship) — `Ship: Open → Shipped`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [ShipRequest](#s-shiprequest).
 - **Ответ 200:** Lot после команды — [LotView](#s-lotview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [LotIsShipped](model.md#lotisshipped) `LotIsShipped`, [TooLight](model.md#toolight) `TooLight`.
+- **Отказы по правилам (422):** [LotIsShipped](model.md#lotisshipped) `LotIsShipped`, [TooLight](model.md#toolight) `TooLight`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -1839,7 +1848,7 @@
 - **Тело:** [InstallMeterRequest](#s-installmeterrequest).
 - **Ответ 201:** создан Meter — [MeterView](#s-meterview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [MeterIsSealed](model.md#meterissealed) `MeterIsSealed`, [TooMuch](model.md#toomuch) `TooMuch`.
+- **Отказы по правилам (422):** [MeterIsSealed](model.md#meterissealed) `MeterIsSealed`, [TooMuch](model.md#toomuch) `TooMuch`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-read"></a>
 
@@ -1848,11 +1857,11 @@
 - **В модели:** [Read](model.md#read) — `Read: Active → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [ReadRequest](#s-readrequest).
 - **Ответ 200:** Meter после команды — [MeterView](#s-meterview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [MeterIsSealed](model.md#meterissealed) `MeterIsSealed`, [TooMuch](model.md#toomuch) `TooMuch`.
+- **Отказы по правилам (422):** [MeterIsSealed](model.md#meterissealed) `MeterIsSealed`, [TooMuch](model.md#toomuch) `TooMuch`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-seal"></a>
 
@@ -1861,11 +1870,11 @@
 - **В модели:** [Seal](model.md#seal) — `Seal: Active → Sealed`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SealRequest](#s-sealrequest) (можно пустое).
 - **Ответ 200:** Meter после команды — [MeterView](#s-meterview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [MeterIsSealed](model.md#meterissealed) `MeterIsSealed`.
+- **Отказы по правилам (422):** [MeterIsSealed](model.md#meterissealed) `MeterIsSealed`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -1940,7 +1949,7 @@
 - **Тело:** [OpenPaymentRequest](#s-openpaymentrequest) (можно пустое).
 - **Ответ 201:** создан Payment — [PaymentView](#s-paymentview); заголовки `ETag`, `Location`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [PaymentDone](model.md#paymentdone) `PaymentDone`.
+- **Отказы по правилам (422):** [PaymentDone](model.md#paymentdone) `PaymentDone`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-try"></a>
 
@@ -1949,11 +1958,11 @@
 - **В модели:** [Try](model.md#try) — `Try: Open → `.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [TryRequest](#s-tryrequest).
 - **Ответ 200:** Payment после команды — [PaymentView](#s-paymentview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [AmountNotPositive](model.md#amountnotpositive) `AmountNotPositive`, [AttemptExists](model.md#attemptexists) `AttemptExists`, [PaymentDone](model.md#paymentdone) `PaymentDone`.
+- **Отказы по правилам (422):** [AmountNotPositive](model.md#amountnotpositive) `AmountNotPositive`, [AttemptExists](model.md#attemptexists) `AttemptExists`, [PaymentDone](model.md#paymentdone) `PaymentDone`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-reject"></a>
 
@@ -1962,11 +1971,11 @@
 - **В модели:** [Reject](model.md#reject) — `Reject: Open → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [RejectRequest](#s-rejectrequest).
 - **Ответ 200:** Payment после команды — [PaymentView](#s-paymentview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [NoAttempt](model.md#noattempt) `NoAttempt`, [PaymentDone](model.md#paymentdone) `PaymentDone`.
+- **Отказы по правилам (422):** [NoAttempt](model.md#noattempt) `NoAttempt`, [PaymentDone](model.md#paymentdone) `PaymentDone`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-settle"></a>
 
@@ -1975,11 +1984,11 @@
 - **В модели:** [Settle](model.md#settle) — `Settle: Open → Done`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SettleRequest](#s-settlerequest) (можно пустое).
 - **Ответ 200:** Payment после команды — [PaymentView](#s-paymentview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [NoAttempt](model.md#noattempt) `NoAttempt`, [PaymentDone](model.md#paymentdone) `PaymentDone`.
+- **Отказы по правилам (422):** [NoAttempt](model.md#noattempt) `NoAttempt`, [PaymentDone](model.md#paymentdone) `PaymentDone`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -2014,11 +2023,11 @@
 - **В модели:** [SignPaper](model.md#signpaper) — `SignPaper: Draft → Signed`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SignPaperRequest](#s-signpaperrequest) (можно пустое).
 - **Ответ 200:** Paper после команды — [PaperView](#s-paperview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [PaperSigned](model.md#papersigned) `PaperSigned`.
+- **Отказы по правилам (422):** [PaperSigned](model.md#papersigned) `PaperSigned`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-addpaper"></a>
 
@@ -2110,11 +2119,11 @@
 - **В модели:** [Исправить значение](model.md#updatedictcasekind) — `UpdateDictCaseKind: Active, Inactive → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [UpdateDictCaseKindRequest](#s-updatedictcasekindrequest).
 - **Ответ 200:** DictCaseKind после команды — [DictCaseKindView](#s-dictcasekindview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
+- **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-setdictcasekindactive"></a>
 
@@ -2123,10 +2132,11 @@
 - **В модели:** [Действует / не действует](model.md#setdictcasekindactive) — `SetDictCaseKindActive: Active, Inactive → Active | Inactive`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SetDictCaseKindActiveRequest](#s-setdictcasekindactiverequest) (можно пустое).
 - **Ответ 200:** DictCaseKind после команды — [DictCaseKindView](#s-dictcasekindview); заголовки `ETag`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 
@@ -2169,11 +2179,11 @@
 - **В модели:** [Исправить значение](model.md#updatedictchannel) — `UpdateDictChannel: Active, Inactive → статус не меняется`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [UpdateDictChannelRequest](#s-updatedictchannelrequest).
 - **Ответ 200:** DictChannel после команды — [DictChannelView](#s-dictchannelview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`.
+- **Отказы по правилам (422):** [DictionaryPeriodInvalid](model.md#dictionaryperiodinvalid) `DictionaryPeriodInvalid`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-setdictchannelactive"></a>
 
@@ -2182,10 +2192,11 @@
 - **В модели:** [Используется / не используется](model.md#setdictchannelactive) — `SetDictChannelActive: Active, Inactive → Active | Inactive`.
 - **Кто:** Clerk.
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor`; `X-Actor-Id` (необязательный) — кто именно выполняет команду (actor.id в модели); `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [SetDictChannelActiveRequest](#s-setdictchannelactiverequest) (можно пустое).
 - **Ответ 200:** DictChannel после команды — [DictChannelView](#s-dictchannelview); заголовки `ETag`.
-- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes).
+- **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
+- **Отказы по правилам (422):** ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 

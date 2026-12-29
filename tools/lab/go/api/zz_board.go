@@ -144,6 +144,10 @@ func cmdCreateBoard(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Board.CreateBoard", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CreateBoardRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -160,8 +164,16 @@ func cmdCreateBoard(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/boards/"+id)
-		writeBoard(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Board, error) { return svc.GetBoard(ctx, id) })
+		writeBoard(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Board, error) {
+			if out.Repeat {
+				return svc.ReadBoard(ctx, actor, id)
+			}
+			return svc.GetBoard(ctx, id)
+		})
 	}
 }
 
@@ -178,6 +190,10 @@ func cmdAddExpert(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Board.AddExpert", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req AddExpertRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -189,11 +205,19 @@ func cmdAddExpert(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.AddExpert(r.Context(), actor, id, in, opts...)
+		out, err := svc.AddExpert(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeBoard(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Board, error) { return svc.GetBoard(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeBoard(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Board, error) {
+			if out.Repeat {
+				return svc.ReadBoard(ctx, actor, id)
+			}
+			return svc.GetBoard(ctx, id)
+		})
 	}
 }

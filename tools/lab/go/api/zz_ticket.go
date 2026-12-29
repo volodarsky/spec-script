@@ -266,6 +266,10 @@ func cmdOpenTicket(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Ticket.OpenTicket", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req OpenTicketRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -282,8 +286,16 @@ func cmdOpenTicket(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/tickets/"+id)
-		writeTicket(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
+		writeTicket(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Ticket, error) {
+			if out.Repeat {
+				return svc.ReadTicket(ctx, actor, id)
+			}
+			return svc.GetTicket(ctx, id)
+		})
 	}
 }
 
@@ -300,6 +312,10 @@ func cmdAllocate(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Ticket.Allocate", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req AllocateRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -311,12 +327,20 @@ func cmdAllocate(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Allocate(r.Context(), actor, id, in, opts...)
+		out, err := svc.Allocate(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) {
+			if out.Repeat {
+				return svc.ReadTicket(ctx, actor, id)
+			}
+			return svc.GetTicket(ctx, id)
+		})
 	}
 }
 
@@ -333,6 +357,10 @@ func cmdRemindLater(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Ticket.RemindLater", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req RemindLaterRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -344,12 +372,20 @@ func cmdRemindLater(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.RemindLater(r.Context(), actor, id, in, opts...)
+		out, err := svc.RemindLater(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) {
+			if out.Repeat {
+				return svc.ReadTicket(ctx, actor, id)
+			}
+			return svc.GetTicket(ctx, id)
+		})
 	}
 }
 
@@ -366,6 +402,10 @@ func cmdShiftDeadline(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Ticket.ShiftDeadline", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req ShiftDeadlineRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -377,12 +417,20 @@ func cmdShiftDeadline(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.ShiftDeadline(r.Context(), actor, id, in, opts...)
+		out, err := svc.ShiftDeadline(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) {
+			if out.Repeat {
+				return svc.ReadTicket(ctx, actor, id)
+			}
+			return svc.GetTicket(ctx, id)
+		})
 	}
 }
 
@@ -399,6 +447,10 @@ func cmdCloseTicket(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Ticket.CloseTicket", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CloseTicketRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -410,11 +462,19 @@ func cmdCloseTicket(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.CloseTicket(r.Context(), actor, id, in, opts...)
+		out, err := svc.CloseTicket(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) { return svc.GetTicket(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeTicket(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Ticket, error) {
+			if out.Repeat {
+				return svc.ReadTicket(ctx, actor, id)
+			}
+			return svc.GetTicket(ctx, id)
+		})
 	}
 }

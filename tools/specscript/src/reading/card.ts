@@ -76,7 +76,7 @@ export function actionSentence(actor: string, action: string, failed: boolean, l
 
 const BUILTIN_TEXT: Record<string, string> = {
   NotFound: 'запись не найдена', InvalidInput: 'ошибка ввода', AlreadyExists: 'запись уже существует', ActorNotAllowed: 'действие недоступно для этой роли',
-  Conflict: 'запись изменилась', PreconditionFailed: 'версия записи не совпала', Unauthenticated: 'нет входа', NoWorkCalendar: 'нет рабочего календаря',
+  Conflict: 'запись изменилась', PreconditionFailed: 'версия записи не совпала', Unauthenticated: 'нет входа', IdempotencyKeyReused: 'ключ запроса уже использован с другими данными', NoWorkCalendar: 'нет рабочего календаря',
 };
 // название отказа: @label, иначе описание (/** */), словарь встроенных ошибок, в крайнем случае код
 export function errorText(ir: any, code: string): { label: string; doc?: string; named: boolean } {

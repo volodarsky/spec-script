@@ -196,7 +196,7 @@ const enc = encodeURIComponent
 `;
 
   // операции
-  type Op = { name: string; method: string; path: string; pathParams: string[]; query: any[]; body?: { type: string; required: boolean }; result: string; big?: string; form?: boolean; blob?: boolean; doc: string; tag: string; paged: boolean; isGet: boolean };
+  type Op = { name: string; method: string; path: string; pathParams: string[]; query: any[]; body?: { type: string; required: boolean }; result: string; big?: string; key?: boolean; form?: boolean; blob?: boolean; doc: string; tag: string; paged: boolean; isGet: boolean };
   // @bigint в ответах: схема -> поля, которые разбираются из строки (bigint) или ведут к таким (вложенная схема)
   const bigSpec: Record<string, Record<string, string | [string]>> = {};
   const bigOf = (s: any, seen = new Set<string>()): string | undefined => {
@@ -232,7 +232,7 @@ const enc = encodeURIComponent
     const big = [o.responses?.['200'], o.responses?.['201']].filter(Boolean).map((r: any) => r.content?.['application/json']?.schema).map((s: any) => bigOf(s)).find(Boolean);
     const seg = path.split('/')[1] ?? '';
     ops.push({ name: o.operationId, method: m.toUpperCase(), path, pathParams, query, body: form ? { type: `{ ${form.properties.input ? `input${form.required.includes('input') ? '' : '?'}: ${ty({ $ref: form.properties.input.$ref })}; ` : ''}file: Blob; fileName?: string }`, required: true } : rb ? { type: ty(rb), required: !!o.requestBody.required || !!(rb.$ref && schemas[rb.$ref.split('/').pop()]?.required?.length) } : undefined,
-      result, big, ...(form ? { form: true } : {}), ...(blob ? { blob: true } : {}), doc: [o.summary, o.description].filter(Boolean).join('. '), tag: seg, isGet: m === 'get',
+      result, big, ...(form ? { form: true } : {}), ...((o.parameters ?? []).some((p: any) => p.name === 'Idempotency-Key') ? { key: true } : {}), ...(blob ? { blob: true } : {}), doc: [o.summary, o.description].filter(Boolean).join('. '), tag: seg, isGet: m === 'get',
       paged: query.some(p => p.name === 'after') && /List$/.test(result) });
   }
   const queryType = (op: Op) => `{ ${op.query.map(p => `${ident(p.name)}${p.required ? '' : '?'}: ${ty(p.schema)}`).join('; ')} }`;
@@ -252,12 +252,12 @@ const enc = encodeURIComponent
       `      call<${op.result}>(o, ${q(op.method)}, ${pathExpr(op)}, ${op.query.length ? 'query' : 'undefined'}, ${op.form ? 'fileForm(body)' : op.body ? 'body' + (op.body.required ? '' : ' ?? {}') : 'undefined'}, x${op.big ? `, ${q(op.big)}` : op.blob ? ', undefined' : ''}${op.blob ? ', true' : ''}),\n`;
   api += `  }\n}\n\nexport type Api = ReturnType<typeof createApi>\n`;
   // куски клиента, которые нужны только с файлами: без них клиент прежний
-  const forms = ops.some(x => x.form), blobs = ops.some(x => x.blob);
+  const forms = ops.some(x => x.form), keys = ops.some(x => x.key && !x.form), blobs = ops.some(x => x.blob);
   for (const [mark, on, text] of [
     ['FORM', forms, `/** Форма с файлом: остальные параметры — раньше файла, сервер читает её по порядку. */\nfunction fileForm(b: { input?: unknown; file: Blob; fileName?: string }): FormData {\n  const f = new FormData()\n  if (b.input !== undefined) f.append('input', new Blob([JSON.stringify(b.input, toWire)], { type: 'application/json' }))\n  f.append('file', b.file, b.fileName ?? (b.file as { name?: string }).name ?? 'file')\n  return f\n}\n\n`],
     ['BLOB_ARG', blobs, ', blob = false'], ['NOT_FORM', forms, ' && !(body instanceof FormData)'], ['FORM_BODY', forms, 'body instanceof FormData ? body : '],
-    ['KEY', forms, `  if (x.idempotencyKey) headers['Idempotency-Key'] = x.idempotencyKey\n`], ['BLOB', blobs, '  if (blob) return (await res.blob()) as T\n'],
-    ['KEY_OPT', forms, '  /** ключ операции с файлом: повтор с тем же файлом и параметрами второй раз её не выполнит, с другими — 409 */\n  idempotencyKey?: string\n'],
+    ['KEY', forms || keys, `  if (x.idempotencyKey) headers['Idempotency-Key'] = x.idempotencyKey\n`], ['BLOB', blobs, '  if (blob) return (await res.blob()) as T\n'],
+    ['KEY_OPT', forms || keys, `  /** ${keys ? `ключ запроса, свой на каждое действие человека: повтор с ним команду второй раз не выполнит, с другими данными — отказ${forms ? ' (422, у команд с файлом 409)' : ' 422'}` : 'ключ операции с файлом: повтор с тем же файлом и параметрами второй раз её не выполнит, с другими — 409'} */\n  idempotencyKey?: string\n`],
   ] as const) api = api.replace(`@@${mark}@@`, () => (on ? text : ''));
   api = api.replace('@@BIG@@', JSON.stringify(Object.fromEntries(Object.entries(bigSpec).sort(([a], [b]) => (a < b ? -1 : 1)))));
 
@@ -319,11 +319,11 @@ const enc = encodeURIComponent
             `        getNextPageParam: (last: ${T(op.result)}) => last.cursor || undefined, ...options }),\n`;
         }
       } else {
-        const V = `{ ${[...args.map(a => a.replace(/^(\w+)(\??):/, '$1$2:')), 'ifMatch?: string', 'actorRole?: CallOptions[\'actorRole\']', ...(op.form ? ['idempotencyKey?: string'] : [])].join('; ')} }`;
+        const V = `{ ${[...args.map(a => a.replace(/^(\w+)(\??):/, '$1$2:')), 'ifMatch?: string', 'actorRole?: CallOptions[\'actorRole\']', ...(op.key ? ['idempotencyKey?: string'] : [])].join('; ')} }`;
         h += doc(`${op.method} ${op.path}`, '    ') +
           `    use${H}: (options?: MOpts<${T(op.result)}, ${V}>) => {\n` +
           `      const qc = useQueryClient()\n` +
-          `      return useMutation({ ...options, mutationFn: (v: ${V}) => api.${op.name}(${[...names.map(n => `v.${n}`), `{ ifMatch: v.ifMatch, actorRole: v.actorRole${op.form ? ', idempotencyKey: v.idempotencyKey' : ''} }`].join(', ')}),\n` +
+          `      return useMutation({ ...options, mutationFn: (v: ${V}) => api.${op.name}(${[...names.map(n => `v.${n}`), `{ ifMatch: v.ifMatch, actorRole: v.actorRole${op.key ? ', idempotencyKey: v.idempotencyKey' : ''} }`].join(', ')}),\n` +
           `        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })\n    },\n`;
       }
     }

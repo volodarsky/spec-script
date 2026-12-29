@@ -315,6 +315,10 @@ func cmdInstallMeter(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Meter.InstallMeter", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req InstallMeterRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -331,8 +335,16 @@ func cmdInstallMeter(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/meters/"+id)
-		writeMeter(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Meter, error) { return svc.GetMeter(ctx, id) })
+		writeMeter(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Meter, error) {
+			if out.Repeat {
+				return svc.ReadMeter(ctx, actor, id)
+			}
+			return svc.GetMeter(ctx, id)
+		})
 	}
 }
 
@@ -349,6 +361,10 @@ func cmdRead(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Meter.Read", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req ReadRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -360,12 +376,20 @@ func cmdRead(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Read(r.Context(), actor, id, in, opts...)
+		out, err := svc.Read(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeMeter(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Meter, error) { return svc.GetMeter(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeMeter(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Meter, error) {
+			if out.Repeat {
+				return svc.ReadMeter(ctx, actor, id)
+			}
+			return svc.GetMeter(ctx, id)
+		})
 	}
 }
 
@@ -382,6 +406,10 @@ func cmdSeal(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Meter.Seal", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SealRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -393,11 +421,19 @@ func cmdSeal(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Seal(r.Context(), actor, id, in, opts...)
+		out, err := svc.Seal(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeMeter(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Meter, error) { return svc.GetMeter(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeMeter(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Meter, error) {
+			if out.Repeat {
+				return svc.ReadMeter(ctx, actor, id)
+			}
+			return svc.GetMeter(ctx, id)
+		})
 	}
 }

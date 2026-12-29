@@ -96,6 +96,10 @@ func cmdLoad(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Pool.Load", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req LoadRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -107,11 +111,19 @@ func cmdLoad(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Load(r.Context(), actor, id, in, opts...)
+		out, err := svc.Load(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writePool(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pool, error) { return svc.GetPool(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writePool(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pool, error) {
+			if out.Repeat {
+				return svc.ReadPool(ctx, actor, id)
+			}
+			return svc.GetPool(ctx, id)
+		})
 	}
 }

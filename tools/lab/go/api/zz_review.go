@@ -202,6 +202,10 @@ func cmdFinishReview(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Review.FinishReview", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req FinishReviewRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -213,12 +217,20 @@ func cmdFinishReview(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.FinishReview(r.Context(), actor, id, in, opts...)
+		out, err := svc.FinishReview(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeReview(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Review, error) { return svc.GetReview(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeReview(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Review, error) {
+			if out.Repeat {
+				return svc.ReadReview(ctx, actor, id)
+			}
+			return svc.GetReview(ctx, id)
+		})
 	}
 }
 
@@ -235,6 +247,10 @@ func cmdRescore(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Review.Rescore", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req RescoreRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -246,11 +262,19 @@ func cmdRescore(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Rescore(r.Context(), actor, id, in, opts...)
+		out, err := svc.Rescore(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeReview(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Review, error) { return svc.GetReview(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeReview(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Review, error) {
+			if out.Repeat {
+				return svc.ReadReview(ctx, actor, id)
+			}
+			return svc.GetReview(ctx, id)
+		})
 	}
 }

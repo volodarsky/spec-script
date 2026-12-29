@@ -83,6 +83,10 @@ func cmdCreateUnit(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Unit.CreateUnit", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CreateUnitRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -99,7 +103,15 @@ func cmdCreateUnit(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/units/"+id)
-		writeUnit(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Unit, error) { return svc.GetUnit(ctx, id) })
+		writeUnit(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Unit, error) {
+			if out.Repeat {
+				return svc.ReadUnit(ctx, actor, id)
+			}
+			return svc.GetUnit(ctx, id)
+		})
 	}
 }

@@ -15,6 +15,7 @@ import { bigList, bigOne } from './bigint.ts';
 import { FILE_PARAMS, fileExact, filePlan } from './files.ts';
 import { consumers } from './events-contract.ts';
 import { catalogOf, projectRoutes } from './operations.ts';
+import { idempotentCommands } from './idempotency.ts';
 import { intRange, branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
 const PROJECT = projectOf();
@@ -34,7 +35,7 @@ if (!httpEnabled(loadProfile())) {
 
 const cg = createCelGo(withInputs(ir), pascal);
 const routes = httpRoutes(ir);
-const ALLOWED = allowedEnabled(loadProfile());
+const ALLOWED = allowedEnabled(loadProfile()), KEYED = idempotentCommands(ir as any, loadProfile());
 const FILES = filePlan(ir, loadProfile());   // файлы (File, @file): приём с командой и выдача
 // параметры команды, которые клиент передаёт рядом с файлом (поле формы input)
 const inputOf = (r: { agg: string; cmd: string }): Record<string, any> => { const c = ir.aggregates[r.agg].commands[r.cmd];
@@ -423,7 +424,14 @@ if (NOTIFY) h += `// listNotifications: GET ${NOTES_PATH}?after=<курсор>&l
 const W = ALLOWED ? 'r, svc, actor, ' : '';
 // с allowed запись читает write<Агрегат>: вместе с доступными командами, одной транзакцией
 const loadBy = (agg: string, id: string) => `func(ctx context.Context) (*domain.${agg}, error) { return svc.Get${agg}(ctx, ${id}) }`;
-const reply = (agg: string, id: string, x: string, t: string) => ALLOWED ? { read: '', arg: loadBy(agg, id) }
+// api.idempotency: повтор читает запись по правилу чтения модели — право могли отнять; первый ответ — как прежде
+const isKeyed = (r: { agg: string; cmd: string }) => KEYED.has(`${r.agg}.${r.cmd}`);
+const keyed = (r: { agg: string; cmd: string; factory?: boolean }) => isKeyed(r)
+  ? `\t\tif r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), ${q(`${r.agg}.${r.cmd}`)}, ${r.factory ? '""' : 'r.PathValue("id")'}); err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t\treturn\n\t\t}\n` : '';
+const replayed = (r: { agg: string; cmd: string }) => isKeyed(r) ? `\t\tif out.Repeat {\n\t\t\tw.Header().Set(specrt.ReplayedHeader, "true")\n\t\t}\n` : '';
+const loadAgain = (agg: string, id: string) => `func(ctx context.Context) (*domain.${agg}, error) {\n\t\t\tif out.Repeat {\n\t\t\t\treturn svc.Read${agg}(ctx, actor, ${id})\n\t\t\t}\n\t\t\treturn svc.Get${agg}(ctx, ${id})\n\t\t}`;
+const reply = (agg: string, id: string, x: string, t: string, key = false) => ALLOWED ? { read: '', arg: key && readable(agg) ? loadAgain(agg, id) : loadBy(agg, id) }
+  : key && readable(agg) ? { read: `${t}${x}, err := ${loadAgain(agg, id)}(r.Context())\n${t}${fail.replace(/\n\t\t/g, `\n${t}`)}`, arg: x }
   : { read: `${t}${x}, err := svc.Get${agg}(r.Context(), ${id})\n${t}${fail.replace(/\n\t\t/g, `\n${t}`)}`, arg: x };
 // @httpImpl(Тело): обработчик impl/ отвечает тем же представлением, что сгенерированные маршруты (ETag, allowed)
 for (const agg of new Set(routes.impl.filter((r: any) => ir.aggregates[r.agg].commands[r.cmd].httpBody).map((r: any) => r.agg as string)))
@@ -482,30 +490,30 @@ for (const r of routes.views) {
 for (const r of routes.commands.filter(r => r.factory))
   h += `// cmd${r.cmd}: POST ${r.path} -> ${r.cmd} (создаёт ${r.agg}): 201, Location и представление созданного.\n` +
     `func cmd${r.cmd}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +
-    `\t\tactor, err := c.who(r, ${roleList(ir.aggregates[r.agg].commands[r.cmd].actors)})\n\t\t${fail}` +
+    `\t\tactor, err := c.who(r, ${roleList(ir.aggregates[r.agg].commands[r.cmd].actors)})\n\t\t${fail}` + keyed(r) +
     `\t\tvar req ${r.cmd}Request\n\t\tif err := specrt.DecodeJSON(r, &req); err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t\treturn\n\t\t}\n` +
     `\t\tin, err := req.input()\n\t\t${fail}` +
     `\t\tout, err := svc.${r.cmd}(r.Context(), actor, in)\n\t\t${fail}` +
-    `\t\tid := out.Created[0].ID\n${reply(r.agg, 'id', 'x', '\t\t').read}` +
-    `\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.agg] + '/')}+id)\n\t\twrite${r.agg}(w, ${W}http.StatusCreated, ${reply(r.agg, 'id', 'x', '\t\t').arg})\n\t}\n}\n\n`;
+    `\t\tid := out.Created[0].ID\n${replayed(r)}${reply(r.agg, 'id', 'x', '\t\t', isKeyed(r)).read}` +
+    `\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.agg] + '/')}+id)\n\t\twrite${r.agg}(w, ${W}http.StatusCreated, ${reply(r.agg, 'id', 'x', '\t\t', isKeyed(r)).arg})\n\t}\n}\n\n`;
 
 for (const r of routes.commands.filter(r => !r.factory)) {
   const answer = r.creates
     ? `\t\t// создан агрегат — 201, Location и его представление; иначе — ${view(r.agg)} после команды\n` +
-      `\t\tif cid, ok := out.CreatedOf(${q(r.creates)}); ok {\n${reply(r.creates, 'cid', 'n', '\t\t\t').read}` +
-      `\t\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.creates] + '/')}+cid)\n\t\t\twrite${r.creates}(w, ${W}http.StatusCreated, ${reply(r.creates, 'cid', 'n', '\t\t\t').arg})\n\t\t\treturn\n\t\t}\n`
+      `\t\tif cid, ok := out.CreatedOf(${q(r.creates)}); ok {\n${reply(r.creates, 'cid', 'n', '\t\t\t', isKeyed(r)).read}` +
+      `\t\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.creates] + '/')}+cid)\n\t\t\twrite${r.creates}(w, ${W}http.StatusCreated, ${reply(r.creates, 'cid', 'n', '\t\t\t', isKeyed(r)).arg})\n\t\t\treturn\n\t\t}\n`
     : '';
   h += `// cmd${r.cmd}: POST ${r.path} -> ${r.cmd}.\n` +
     `func cmd${r.cmd}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +
     `\t\tactor, err := c.who(r, ${roleList(ir.aggregates[r.agg].commands[r.cmd].actors)})\n\t\t${fail}` +
-    `\t\topts, err := specrt.IfMatch(r)\n\t\t${fail}` +
+    `\t\topts, err := specrt.IfMatch(r)\n\t\t${fail}` + keyed(r) +
     `\t\tvar req ${r.cmd}Request\n\t\tif err := specrt.DecodeJSON(r, &req); err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t\treturn\n\t\t}\n` +
     `\t\tin, err := req.input()\n\t\t${fail}` +
     `\t\tid := r.PathValue("id")\n` +
-    `\t\t${r.creates ? 'out' : '_'}, err ${r.creates ? ':=' : '='} svc.${r.cmd}(r.Context(), actor, id, in, opts...)\n\t\t${fail}` +
-    answer +
-    reply(r.agg, 'id', 'x', '\t\t').read +
-    `\t\twrite${r.agg}(w, ${W}http.StatusOK, ${reply(r.agg, 'id', 'x', '\t\t').arg})\n\t}\n}\n\n`;
+    `\t\t${r.creates || isKeyed(r) ? 'out' : '_'}, err ${r.creates || isKeyed(r) ? ':=' : '='} svc.${r.cmd}(r.Context(), actor, id, in, opts...)\n\t\t${fail}` +
+    replayed(r) + answer +
+    reply(r.agg, 'id', 'x', '\t\t', isKeyed(r)).read +
+    `\t\twrite${r.agg}(w, ${W}http.StatusOK, ${reply(r.agg, 'id', 'x', '\t\t', isKeyed(r)).arg})\n\t}\n}\n\n`;
 }
 
 for (const r of routes.files) h += fileCommand(r);
@@ -642,6 +650,10 @@ for (const r of routes.views) {
     },
   } };
 }
+const keyParam = (r: { agg: string; cmd: string }) => isKeyed(r) ? [{ name: 'Idempotency-Key', in: 'header', required: false,
+  description: 'ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused', schema: { type: 'string', maxLength: 255 } }] : [];
+const refusal = (r: { agg: string; cmd: string }, model: string[]) => { const all = [...model, ...(isKeyed(r) ? ['IdempotencyKeyReused'] : [])];
+  return all.length ? { 422: err(model.length ? 'отказ по правилу модели' : 'ключ запроса уже использован с другими данными', all) } : {}; };
 for (const r of routes.commands) {
   const c = ir.aggregates[r.agg].commands[r.cmd];
   const to = c.keepStatus ? 'статус не меняется' : [...new Set(branchesOf(c).map((b: any) => b.to))].join(' | ');
@@ -656,7 +668,7 @@ for (const r of routes.commands) {
         201: { ...ok(r.agg, `создан ${r.agg}`), headers: { ...etag, Location: { schema: { type: 'string' } } } },
         400: err('запрос не соответствует DTO или значение вне типа'), 401: err('нет участника'), 403: err('команда не разрешена участнику'),
         404: err('не найден связанный агрегат'), 409: err('агрегат с таким id уже есть'),
-        ...(model.length ? { 422: err('отказ по правилу модели', model) } : {}),
+        ...refusal(r, model),
       },
     } };
     continue;
@@ -665,14 +677,14 @@ for (const r of routes.commands) {
     operationId: lower(r.cmd), summary: `${r.cmd}: ${c.from.join(', ')} → ${to}`,
     description: `Кто может: ${c.actors.filter((x: string) => x !== SYSTEM).join(', ')}.`,
     parameters: [idParam, ...actorParams,
-      { name: 'If-Match', in: 'header', required: false, description: 'ETag из GET: выполнить, только если агрегат не менялся', schema: { type: 'string' } }],
+      { name: 'If-Match', in: 'header', required: false, description: 'ETag из GET: выполнить, только если агрегат не менялся', schema: { type: 'string' } }, ...keyParam(r)],
     requestBody: { required: bodyNeeded(r), content: { 'application/json': { schema: ref(`${r.cmd}Request`) } } },
     responses: {
       200: ok(r.agg, `${r.agg} после команды`),
       ...(r.creates ? { 201: { ...ok(r.creates, `создан ${r.creates}`), headers: { ...etag, Location: { schema: { type: 'string' } } } } } : {}),
       400: err('запрос не соответствует DTO или значение вне типа'), 401: err('нет участника'), 403: err('команда не разрешена участнику'),
       404: err('не найден'), 409: err('изменён одновременно другим запросом'), 412: err('If-Match не совпал с версией'),
-      ...(model.length ? { 422: err('отказ по правилу модели', model) } : {}),
+      ...refusal(r, model),
     },
   } };
 }

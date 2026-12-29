@@ -286,6 +286,10 @@ func cmdPay(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Invoice.Pay", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req PayRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -297,12 +301,20 @@ func cmdPay(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Pay(r.Context(), actor, id, in, opts...)
+		out, err := svc.Pay(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) { return svc.GetInvoice(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) {
+			if out.Repeat {
+				return svc.ReadInvoice(ctx, actor, id)
+			}
+			return svc.GetInvoice(ctx, id)
+		})
 	}
 }
 
@@ -319,6 +331,10 @@ func cmdPayByInsurance(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Invoice.PayByInsurance", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req PayByInsuranceRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -330,12 +346,20 @@ func cmdPayByInsurance(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.PayByInsurance(r.Context(), actor, id, in, opts...)
+		out, err := svc.PayByInsurance(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) { return svc.GetInvoice(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) {
+			if out.Repeat {
+				return svc.ReadInvoice(ctx, actor, id)
+			}
+			return svc.GetInvoice(ctx, id)
+		})
 	}
 }
 
@@ -385,6 +409,10 @@ func cmdRefund(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Invoice.Refund", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req RefundRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -396,11 +424,19 @@ func cmdRefund(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Refund(r.Context(), actor, id, in, opts...)
+		out, err := svc.Refund(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) { return svc.GetInvoice(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeInvoice(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Invoice, error) {
+			if out.Repeat {
+				return svc.ReadInvoice(ctx, actor, id)
+			}
+			return svc.GetInvoice(ctx, id)
+		})
 	}
 }

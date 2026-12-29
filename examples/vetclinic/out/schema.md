@@ -373,6 +373,7 @@ erDiagram
     jsonb events
     jsonb created
     text request_key
+    text request_print
     jsonb refs
   }
   outbox {

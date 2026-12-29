@@ -232,6 +232,10 @@ func cmdCreateDeal(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Deal.CreateDeal", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req CreateDealRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -248,8 +252,16 @@ func cmdCreateDeal(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/deals/"+id)
-		writeDeal(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Deal, error) { return svc.GetDeal(ctx, id) })
+		writeDeal(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Deal, error) {
+			if out.Repeat {
+				return svc.ReadDeal(ctx, actor, id)
+			}
+			return svc.GetDeal(ctx, id)
+		})
 	}
 }
 
@@ -266,6 +278,10 @@ func cmdTouch(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Deal.Touch", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req TouchRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -277,11 +293,19 @@ func cmdTouch(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.Touch(r.Context(), actor, id, in, opts...)
+		out, err := svc.Touch(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeDeal(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Deal, error) { return svc.GetDeal(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeDeal(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Deal, error) {
+			if out.Repeat {
+				return svc.ReadDeal(ctx, actor, id)
+			}
+			return svc.GetDeal(ctx, id)
+		})
 	}
 }

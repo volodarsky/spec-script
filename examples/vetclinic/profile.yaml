@@ -42,6 +42,7 @@ api:
   kind: http
   basePath: /api/v1              # API и вход — под /api/v1; «/» — экраны (app.Options.Root)
   ts: { dir: web/src/api, reactQuery: true }   # клиент TypeScript веб-кабинета (web/): типы, функции операций, подписи, хуки TanStack Query
+  idempotency: [Invoice.Pay, Invoice.PayByInsurance, Invoice.Refund]   # повтор запроса (Idempotency-Key): оплату второй раз не проведёт
   allowed: true                  # кнопки экранов — поле allowed
   # вход — Keycloak: сотрудники и владельцы в разных realm; токен (Bearer) или вход через сервис (сессия в cookie)
   auth:

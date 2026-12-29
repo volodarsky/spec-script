@@ -152,6 +152,10 @@ func cmdOpenPeriod(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Period.OpenPeriod", ""); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req OpenPeriodRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -168,8 +172,16 @@ func cmdOpenPeriod(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := out.Created[0].ID
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
 		w.Header().Set("Location", "/periods/"+id)
-		writePeriod(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Period, error) { return svc.GetPeriod(ctx, id) })
+		writePeriod(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Period, error) {
+			if out.Repeat {
+				return svc.ReadPeriod(ctx, actor, id)
+			}
+			return svc.GetPeriod(ctx, id)
+		})
 	}
 }
 
@@ -186,6 +198,10 @@ func cmdRenamePeriod(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Period.RenamePeriod", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req RenamePeriodRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -197,11 +213,19 @@ func cmdRenamePeriod(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.RenamePeriod(r.Context(), actor, id, in, opts...)
+		out, err := svc.RenamePeriod(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writePeriod(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Period, error) { return svc.GetPeriod(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writePeriod(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Period, error) {
+			if out.Repeat {
+				return svc.ReadPeriod(ctx, actor, id)
+			}
+			return svc.GetPeriod(ctx, id)
+		})
 	}
 }

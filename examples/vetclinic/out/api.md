@@ -650,11 +650,11 @@
 - **Кто:** администратор регистратуры, управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [PayRequest](#s-payrequest).
 - **Ответ 200:** Invoice после команды — [InvoiceView](#s-invoiceview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [AlreadyPaid](model.md#alreadypaid) `AlreadyPaid`, [AmountInvalid](model.md#amountinvalid) `AmountInvalid`, [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [Overpayment](model.md#overpayment) `Overpayment`, [UseInsurancePayment](model.md#useinsurancepayment) `UseInsurancePayment`.
+- **Отказы по правилам (422):** [AlreadyPaid](model.md#alreadypaid) `AlreadyPaid`, [AmountInvalid](model.md#amountinvalid) `AmountInvalid`, [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [Overpayment](model.md#overpayment) `Overpayment`, [UseInsurancePayment](model.md#useinsurancepayment) `UseInsurancePayment`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-paybyinsurance"></a>
 
@@ -664,11 +664,11 @@
 - **Кто:** администратор регистратуры, управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [PayByInsuranceRequest](#s-paybyinsurancerequest).
 - **Ответ 200:** Invoice после команды — [InvoiceView](#s-invoiceview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [AlreadyPaid](model.md#alreadypaid) `AlreadyPaid`, [AmountInvalid](model.md#amountinvalid) `AmountInvalid`, [InsuranceAlreadyUsed](model.md#insurancealreadyused) `InsuranceAlreadyUsed`, [InsuranceDenied](model.md#insurancedenied) `InsuranceDenied`, [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [Overpayment](model.md#overpayment) `Overpayment`, [PolicyEmpty](model.md#policyempty) `PolicyEmpty`.
+- **Отказы по правилам (422):** [AlreadyPaid](model.md#alreadypaid) `AlreadyPaid`, [AmountInvalid](model.md#amountinvalid) `AmountInvalid`, [InsuranceAlreadyUsed](model.md#insurancealreadyused) `InsuranceAlreadyUsed`, [InsuranceDenied](model.md#insurancedenied) `InsuranceDenied`, [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [Overpayment](model.md#overpayment) `Overpayment`, [PolicyEmpty](model.md#policyempty) `PolicyEmpty`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 <a id="op-cancelinvoice"></a>
 
@@ -692,11 +692,11 @@
 - **Кто:** управляющий филиалом.
 - **Вход:** [`staff`](#auth), [`staffSession`](#auth), [`dev`](#auth).
 - **Параметры:** `id` (в пути, строка).
-- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся.
+- **Заголовки:** `X-Actor-Role` (необязательный) — от какой роли действует участник с несколькими ролями; `If-Match` (необязательный) — ETag из GET: выполнить, только если агрегат не менялся; `Idempotency-Key` (необязательный) — ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused.
 - **Тело:** [RefundRequest](#s-refundrequest).
 - **Ответ 200:** Invoice после команды — [InvoiceView](#s-invoiceview); заголовки `ETag`.
 - **Ошибки:** [400](#codes) · [401](#codes) · [403](#codes) · [404](#codes) · [409](#codes) · [412](#codes) · [422](#codes).
-- **Отказы по правилам (422):** [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [NothingToRefund](model.md#nothingtorefund) `NothingToRefund`, [ReasonEmpty](model.md#reasonempty) `ReasonEmpty`.
+- **Отказы по правилам (422):** [InvoiceClosed](model.md#invoiceclosed) `InvoiceClosed`, [InvoiceNumberTaken](model.md#invoicenumbertaken) `InvoiceNumberTaken`, [NotClinicStaff](model.md#notclinicstaff) `NotClinicStaff`, [NothingToRefund](model.md#nothingtorefund) `NothingToRefund`, [ReasonEmpty](model.md#reasonempty) `ReasonEmpty`, ключ запроса уже использован с другими данными `IdempotencyKeyReused`.
 
 [↑ к содержанию](#содержание)
 

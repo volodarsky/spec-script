@@ -130,6 +130,10 @@ func cmdSignPaper(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Paper.SignPaper", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
 		var req SignPaperRequest
 		if err := specrt.DecodeJSON(r, &req); err != nil {
 			specrt.WriteError(w, err)
@@ -141,12 +145,20 @@ func cmdSignPaper(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		id := r.PathValue("id")
-		_, err = svc.SignPaper(r.Context(), actor, id, in, opts...)
+		out, err := svc.SignPaper(r.Context(), actor, id, in, opts...)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writePaper(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Paper, error) { return svc.GetPaper(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writePaper(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Paper, error) {
+			if out.Repeat {
+				return svc.ReadPaper(ctx, actor, id)
+			}
+			return svc.GetPaper(ctx, id)
+		})
 	}
 }
 
