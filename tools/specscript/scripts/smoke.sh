@@ -129,7 +129,8 @@ node -e '
       // Проверка clinicDesk вне подмножества: условия Invoice.Pay разобраны частично.
       assert.ok(result.result.limited.some(c => c.command === "Invoice.Pay" && c.partial &&
         !c.expressions.includes("self.paid + input.amount <= self.total + 10000")));
-      assert.equal(result.diagnostics.length, 0);
+      // Просмотренное направление принимает запоздалые сообщения лаборатории, поэтому не конечное: одно замечание и ждём.
+      assert.deepEqual(result.diagnostics.map(d => [d.code, d.aggregate]), [["analysis.closed-cycle", "LabOrder"]]);
     }
     if (result.command === "check") {
       assert.ok(result.summary.total > 0);
