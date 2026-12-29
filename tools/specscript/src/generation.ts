@@ -22,7 +22,7 @@ import { goPath, loadProfile } from './rel.ts';
 export const MARK = 'zz_generation.json';
 // разделы профиля, которые на сгенерированный Go не влияют: карта контекстов (проверка contexts), читаемый вид (out/),
 // ручные обработчики (impact)
-const NOT_GENERATION = ['contexts', 'render', 'handlers'];
+const NOT_GENERATION = ['e2e', 'contexts', 'render', 'handlers'];
 
 // JSON с упорядоченными ключами: отпечаток не зависит от порядка записи объекта
 export const stable = (v: unknown): string => Array.isArray(v) ? `[${v.map(stable).join(',')}]`

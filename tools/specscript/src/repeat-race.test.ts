@@ -42,6 +42,7 @@ func TestRepeatRace(t *testing.T) {
 	}
 	defer db.Close()
 	svc := domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	count := func(sql string, a ...any) (n int) {
 		t.Helper()
 		if err := db.QueryRow(ctx, sql, a...).Scan(&n); err != nil {

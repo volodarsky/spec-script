@@ -71,6 +71,7 @@ Go-код — в каталоге `go/`; другой — `project.goDir: vet-se
 | `api.auth` | схемы входа: OIDC (токен и вход через сервис), OAuth2 (introspection), заголовки для разработки | [вход](docs/service.md#вход-apiauth-oidc-oauth2) |
 | `api.allowed` | поле `allowed` в представлениях | [allowed](docs/reading.md#какие-команды-доступны-allowed) |
 | `api.basePath` | `/api/v1` — префикс всех маршрутов API и входа; в OpenAPI — `servers[0].url` | [префикс](docs/service.md#префикс-api-экраны-и-обёртка) |
+| `policy` | `true` — приложение может отключать команды; прав это не добавляет | [запрет настройкой](docs/policy.md) |
 | `api.idempotency` | `true` или список команд — заголовок `Idempotency-Key`: повтор запроса команду второй раз не выполнит | [повтор запроса](docs/idempotency.md) |
 | `api.routes` | `PUT /cases/{id}/plan: Case.Plan` — маршруты, которые регистрирует проект, и их команды; не про команду — `{ note: … }`. Путь полный | [каталог операций](docs/operations.md) |
 | `api.ts` | `{ dir: web/src/api, reactQuery: true }` — клиент TypeScript по OpenAPI: типы, функции операций, ошибки с подписью, подписи модели; хуки TanStack Query | [клиент](docs/service.md#клиент-typescript-apits) |
@@ -92,7 +93,7 @@ specscript parity [--include-reads] [--postgres] [--trace | --trace-page <фай
     [--scenario <id>] [--cases <0–100>] [--seed <n>]   #   один сценарий; дополнительные граничные входы и их seed
     [--save <файл>] [--replay <файл>]          #   сохранить первое расхождение; повторить сохранённое
 specscript parity --all [--layers memory,postgres,http,kafka] [--strict] [--json]   # одни сценарии на всех исполнителях
-specscript e2e [--list] [--scenario <id>]… [--main <пакет>] [--auth oidc] [--events] [--ui <адаптер>] [--tests <режим>] [--refusals] [--races] [--trace] [--merge <отчёт>]… [--replay <отчёт>] [--affected --base <ревизия>] [--strict] [--report-dir <каталог>] [--json]  # сценарии через запущенный сервер и Postgres (docs/e2e.md)
+specscript e2e [--list] [--scenario <id>]… [--main <пакет> [--routes <файл>] [--clock system] [--no-background]] [--auth oidc] [--events] [--ui <адаптер>] [--tests <режим>] [--refusals] [--races] [--trace] [--merge <отчёт>]… [--replay <отчёт>] [--affected --base <ревизия>] [--strict] [--report-dir <каталог>] [--json]  # сценарии через запущенный сервер и Postgres (docs/e2e.md)
 specscript e2e --services <файл> [--scenario <id>]… [--list] [--report-dir <каталог>]   # события между несколькими сервисами (docs/e2e.md)
 specscript lsp                          # языковой сервер для редактора (docs/editor.md)
 specscript play [--port N] [--no-open]   # исследование в браузере: изменить вход и увидеть проверки, ветку, итог

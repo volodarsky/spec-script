@@ -214,7 +214,7 @@ test('e2e: оплата и отказ через сеть — полностью
       start([bin, 'e2e', '--http', '--strict', '--json', '--scenario', 'inv/pay-part', '--scenario', 'inv/pay-zero', '--values', 'Invoice.paid,Invoice.total', '--report-dir', report]),
       start([bin, 'e2e', '--strict', '--json', '--scenario', 'inv/pay-zero', '--scenario', 'inv/pay-flow', '--scenario', 'inv/pay-part']),
       start([join(TOOLS, 'src/testdata/e2e-faults.ts'), 'out/model.ir.json']),
-      start([bin, 'e2e', '--main', './cmd/vetclinic', '--strict', '--json', '--values', 'Owner.status', ...['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].flatMap(x => ['--scenario', x])]),
+      start([bin, 'e2e', '--main', './cmd/vetclinic', '--clock', 'system', '--strict', '--json', '--values', 'Owner.status', ...['inv/pay-zero', 'owner/register', 'owner/register-phone-taken', 'inv/pay-part'].flatMap(x => ['--scenario', x])]),
       start([bin, 'e2e', '--strict', '--json', ...['appt/remind', 'appt/remind-early', 'vacc/overdue'].flatMap(x => ['--scenario', x])]),
     ]);
     for (const x of [a, b]) {
@@ -238,7 +238,7 @@ test('e2e: оплата и отказ через сеть — полностью
     const zero = r.scenarios.find((s: any) => s.id === 'inv/pay-zero').steps[0].data;
     assert.deepEqual([zero.changes, zero.refused, zero.sql.filter((q: any) => q.op !== 'SELECT' && q.table === 'invoice')], [[], [], []]);
 
-    // штатный main: то, что зависит от часов, пропущено с причиной и не роняет --strict
+    // штатный main на своих часах (под управлением прогона — e2e-main.test.ts): то, что зависит от часов, пропущено с причиной и не роняет --strict
     assert.equal(m.code, 0, m.out + m.err);
     const own = JSON.parse(m.out).result, by = Object.fromEntries(own.scenarios.map((x: any) => [x.id, x]));
     assert.deepEqual([own.environment.server, own.environment.clock, own.environment.ids], ['project', 'system', 'database']);
@@ -246,7 +246,7 @@ test('e2e: оплата и отказ через сеть — полностью
     assert.ok(by['owner/register'].steps[0].data.changes.length && !by['owner/register'].steps[0].data.sql);   // свой сервер — без трассы SQL
     assert.deepEqual(by['owner/register'].steps[0].data.changes.find((c: any) => c.aggregate === 'Owner').values, { status: { after: 'Active' } });
     assert.match(by['inv/pay-part'].reason, /зависит от времени/);
-    assert.match(by['inv/pay-zero'].repeat, /--main \.\/cmd\/vetclinic/);
+    assert.match(by['inv/pay-zero'].repeat, /--main \.\/cmd\/vetclinic --clock system/);
 
     // таймер: проход сервера на часах сценария, после перезапуска — ещё раз; раньше срока запись не тронута
     assert.equal(t.code, 0, t.out + t.err);

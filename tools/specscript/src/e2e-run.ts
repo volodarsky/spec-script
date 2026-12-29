@@ -19,9 +19,10 @@ import { countersOf } from './e2e-go.ts';
 import { opaqueOf, raceInfo, RACES, told, type Order, type Race } from './e2e-races.ts';
 import type { Env } from './e2e-env.ts';
 import { stepSQL } from './e2e-sql.ts';
+import { actionOf, momentOf, requestRoute } from './e2e-routes.ts';
 import type { Session as UiSession, Ui } from './e2e-ui.ts';
 import { castOf, unique, type Cast, type Extra, type Login, type Person } from './e2e-auth.ts';
-import { partial, same, scenarioStatus, stepStatus, WAY, type E2EScenario, type E2EStep, type Observation, type Request, type ScenarioResult, type Source, type StepResult } from './e2e-plan.ts';
+import { EnvironmentError, partial, same, scenarioStatus, stepStatus, WAY, type E2EScenario, type E2EStep, type Observation, type Request, type ScenarioResult, type Source, type StepResult } from './e2e-plan.ts';
 
 export class TransportError extends Error { readonly sent: boolean; constructor(message: string, sent: boolean) { super(message); this.sent = sent; } }
 
@@ -119,12 +120,27 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     return `участник ${roles.join(', ')} без id (as), и с id итог другой: токен всегда чей-то`;
   }
 
-  // Штатный сервер: часы системные, id — из базы, таймеры идут. Годится сценарий, который от этого не зависит:
-  // модель даёт тот же итог сейчас и в момент сценария, не создаёт записей с UUID и не трогает виды с таймерами.
+  // часы сервера: тестового и штатного под управлением; у штатного с --clock system они свои
+  const clock = (at?: string) => (env.server ?? env.control)?.ask({ At: at ?? DEFAULT_AT });
+
+  // Штатный сервер. Под управлением прогона не годятся только сценарии с внешними правилами и шагами не по HTTP. С системными
+  // часами — ещё те, чей итог зависит от времени, кто создаёт записи с UUID и трогает виды с таймерами.
   const timed = new Set(Object.entries(ir.aggregates).filter(([, a]) => Object.values<any>(a.commands).some(c => c.timer || c.timerRun)).map(([t]) => t));
+  const RANDOM_IDS = 'создаёт записи с UUID: штатный сервер выдаёт случайные id';
+  const created = (x: E2EScenario, was: any = view(x)): Dict[] => x.flow ? was.flatMap((o: Dict) => o.step?.created ?? []) : x.steps[0].sc.when ? was[0].created : [];
+  // правило, о котором сценарий молчит, в модели выполнено: с отказом итог другой — значит, сервис его спросит
+  const yesNo = Object.entries<any>((ir as any).rules ?? {}).filter(([, r]) => !r.result).map(([n]) => n);
+  const asks = (x: E2EScenario): boolean => yesNo.some(n => {
+    const rules = { [n]: false }, sc = x.steps[0].sc;
+    const denied: E2EScenario = { ...x, ...(x.flow && { flow: { ...x.flow, rules } }), steps: [{ ...x.steps[0], sc: { ...sc, rules } as typeof sc }, ...x.steps.slice(1)] };
+    try { return !!difference(view(x), view(denied)); } catch { return true; }
+  });
   function unsuitable(x: E2EScenario): string | undefined {
     if (Object.keys((x.flow ?? x.steps[0].sc as any).rules ?? {}).length) return 'внешние правила заданы в сценарии, штатный сервер спрашивает настоящие';
-    if (!x.steps.every(s => s.net)) return 'часть шагов не вызывается по HTTP';
+    if (asks(x)) return 'итог зависит от ответа внешнего правила, штатный сервер спрашивает настоящее';
+    const by = env.control;
+    if (!x.steps.every(s => s.net || by && s.timer)) return 'часть шагов не вызывается по HTTP';
+    if (by) { const uuid = !by.ids && created(x).some(c => idKind(ir, c.type, profile) !== 'number'); return uuid ? RANDOM_IDS : undefined; }
     if (x.steps.some(s => s.file)) return 'штатному серверу для файлов нужно своё хранилище';
     const t = Object.keys((x.flow ?? x.steps[0].sc).given).find(g => timed.has(g));
     if (t) return `у ${t} есть команды таймера: фоновый проход может изменить запись`;
@@ -132,8 +148,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     let was: any, is: any;
     try { was = view(x); is = view(changed(x, () => ({ at: now }))); } catch { return 'модель не даёт итог на текущее время'; }
     if (difference(was, is)) return 'итог зависит от времени, а часы штатного сервера не управляются';
-    const made: Dict[] = x.flow ? was.flatMap((o: Dict) => o.step?.created ?? []) : x.steps[0].sc.when ? was[0].created : [];
-    return made.some(c => idKind(ir, c.type, profile) !== 'number') ? 'создаёт записи с UUID: штатный сервер выдаёт случайные id' : undefined;
+    return created(x, was).some(c => idKind(ir, c.type, profile) !== 'number') ? RANDOM_IDS : undefined;
   }
 
   function commandObservations(x: E2EScenario, n: number, sc: CommandScenario, got: Dict, answer: Answer | undefined, want: Dict | undefined, created: { type: string; id: string; data: Dict }[]): Observation[] {
@@ -151,7 +166,10 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       add('событий нет', 'outbox', [], got.events.map((e: Dict) => e.name));
       add('уведомления не изменились', 'database', [], [...got.notified.map((v: Dict) => v.text), ...got.withdrawn]);
     } else {
-      if (answer) {
+      if (answer && x.route) {
+        const want = x.route.call!.status;
+        add('код ответа', 'response', want ?? 'успех', answer.status, want ? answer.status === want : answer.status < 400);
+      } else if (answer) {
         const route = routeFor(sc.when.command)!, made = created.find(c => c.type === route.creates);
         if (answer.status >= 400) { add('команда выполнена', 'response', 'успех', `${answer.status} ${answer.body?.error ?? ''}`.trim()); }
         else {
@@ -166,7 +184,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           const now = record(type, String(ids[i])), name = list.length > 1 || (sc.given[type]?.length ?? 0) > 1 ? `${type} ${ids[i]}` : type;
           for (const [k, v] of Object.entries(data)) add(`then.${name}.${k}`, 'database', v, now?.[k]);
           // тот же агрегат — в ответе на команду (созданный командой вернётся он, а не цель)
-          if (answer && answer.status < 400 && type === target && !routeFor(sc.when.command)!.creates && same(answer.body?.id, ids[i]))
+          if (answer && !x.route && answer.status < 400 && type === target && !routeFor(sc.when.command)!.creates && same(answer.body?.id, ids[i]))
             for (const [k, v] of Object.entries(data)) add(`then.${name}.${k}`, 'response', v, answer.body?.[k]);
         });
       }
@@ -245,9 +263,59 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     return out;
   }
 
+  async function viaRoute<T>(route: string, go: () => Promise<T>): Promise<T> {
+    try { return await go(); } catch (e) {
+      if (e instanceof EnvironmentError) throw e;
+      const cause = (e as any).cause?.code ?? (e as any).cause?.message ?? (e as Error).message;
+      throw new TransportError(`${route}: ${cause}`, cause !== 'ECONNREFUSED');
+    }
+  }
+
+  // Своя проверка маршрута (--routes): код адаптера на исходных данных сценария. Чтение (GET, HEAD) не должно ничего менять.
+  async function probe(x: E2EScenario, index: number, cast?: Cast): Promise<StepResult> {
+    const { route, method, path, probe: own } = x.route!, s = x.steps[0], a = actionOf(ir, x, s), requests: Request[] = [], observations: Observation[] = [];
+    const head = { step: 1, operation: route, transport: 'network' as const, requests, observations }, still = method === 'GET' || method === 'HEAD';
+    const person = async (role: string, id?: string): Promise<Headers> => {
+      if (!login) return actorHeaders(role, id);
+      const p = cast?.people.get(`${role}|${id ?? ''}`);
+      if (!p) throw new EnvironmentError(`--routes, ${route}: участника ${role} ${id ?? ''} в сценарии нет, токен взять не для кого`);
+      return bearer(await login.token(p), role);
+    };
+    await clock(momentOf(s));
+    if (still) await env.stand.ask({ Op: 'step', Step: `${index}.0`, Read: true, Direct: false, All: true, Error: '', Withdraw: [] });
+    try {
+      await own!.check({ ...a,
+        request: async ({ as, ...r } = {}) => {
+          const seen: Request = { method, path }, who = as === null ? {} : as ? await person(as.role, as.actor) : await person(a.role, a.actor);
+          requests.push(seen);
+          const got = await viaRoute(route, () => requestRoute(env.base, x.route!, r, who, a.target));
+          seen.status = got.status;
+          return got;
+        },
+        expect: (what, actual, expected) => { const ok = same(actual, expected); observations.push({ expectation: what, source: 'response', status: ok ? 'passed' : 'failed', ...(!ok && { expected, actual: actual ?? null }) }); } });
+    } catch (e) {
+      if (e instanceof EnvironmentError) throw e;
+      if (e instanceof TransportError) return { ...head, observations: [], status: 'error', reason: e.message };
+      observations.push({ expectation: 'проверка выполнена до конца', source: 'response', status: 'failed', expected: 'без ошибок', actual: (e as Error).message });
+    }
+    if (still) {
+      const got = await env.stand.ask({ Op: 'done', Error: '', Created: [] }), moved = [...(got.changes as Dict[]).map(c => `${c.type} ${c.id}`), ...got.events.map((e: Dict) => e.name)];
+      if (observations.length) observations.push({ expectation: 'чтение ничего не меняет', source: 'database', status: moved.length ? 'failed' : 'passed', ...(moved.length && { expected: [], actual: moved }) });
+    }
+    return { ...head, status: stepStatus(head), ...(!observations.length && { reason: 'проверка ничего не сравнила: вызовите expect' }) };
+  }
+
   // Одно действие по сети. Команду с неизвестным итогом не повторяем: итог показывает база.
-  async function act(s: E2EStep, cursor: string | undefined, target: string | undefined, requests: Request[], who: Headers): Promise<Answer> {
+  async function act(s: E2EStep, cursor: string | undefined, target: string | undefined, requests: Request[], who: Headers, manual?: E2EScenario): Promise<Answer> {
     const sc: any = s.sc;
+    if (manual) {
+      const { route, call } = { ...manual.route!, call: manual.route!.call! }, r: Request = { method: manual.route!.method, path: manual.route!.path };
+      requests.push(r);
+      const a = await viaRoute(route, () => requestRoute(env.base, manual.route!, call.request(actionOf(ir, manual, s)), who, target));
+      r.status = a.status;
+      const error = call.error ? call.error(a) : (a.json as Dict | undefined)?.error;
+      return { status: a.status, body: a.status < 400 ? undefined : { error } };
+    }
     let method = 'GET', path: string, shown: string, body: unknown;
     if (sc.when) {
       const route = routeFor(sc.when.command)!, cmd = ir.aggregates[route.agg].commands[sc.when.command];
@@ -319,13 +387,29 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
   }
 
   const bearer = (token: string, role?: string): Headers => ({ Authorization: `Bearer ${token}`, ...(role && { 'X-Actor-Role': role }) });
+  // свежему серверу — счётчики id и ответы внешних правил сценария; штатному правила не подменяются
+  const begin = (x: E2EScenario, at?: string) => env.server ? env.server.ask({ ...(at && { At: at }), Start: true, Last: countersOf(x), Rules: rulesWire(ir, (x.flow ?? x.steps[0].sc as any).rules) })
+    : env.control?.ask({ At: at ?? DEFAULT_AT, Start: true, Last: countersOf(x) });
+  // Исходные данные до действия: запись из базы против given поверх образца. Имена полей — без значений: в них могут быть личные данные.
+  const misplaced = (x: E2EScenario, records: Dict): string[] => Object.entries<Dict[]>((x.flow ?? x.steps[0].sc).given).flatMap(([type, list]) => {
+    // номер (@number) двух записей с одним образцом стенд делает разным; о чём given и образец молчат: обязательному полю база и Go дают нулевое значение, списку — пустой
+    const agg = ir.aggregates[type], silent = (d: Dict, f: string, got: unknown, want: unknown) => !!(agg.fields[f] as any).number && d[f] === undefined || want === undefined && (!agg.fields[f].optional || Array.isArray(got) && !got.length);
+    const ids = givenIds(ir, (x.flow ?? x.steps[0].sc).given, type);
+    return list.flatMap((d, i) => {
+      const want = instantiate(agg, d[agg.stateField], d), got = records?.[type]?.[ids[i]]?.fields;
+      if (!got) return [`${type} ${ids[i]}: записи нет`];
+      const bad = [...new Set([...Object.keys(want), ...Object.keys(got)])].filter(f => Object.hasOwn(agg.fields, f) && !same(got[f], want[f]) && !silent(d, f, got[f], want[f]));
+      return bad.length ? [`${type} ${ids[i]}: ${bad.join(', ')}`] : [];
+    });
+  });
   async function prepare(x: E2EScenario, index: number, extras: Extra[] = []) {
     // штатный сервер прошлого сценария мешал бы подготовке: он держит outbox и проходит таймеры. Брокер пока недоступен:
     // запись в outbox и доставка — два разных наблюдения
     if (!env.server) { await env.halt(); await env.gate?.close(); }
-    await env.stand.ask({ Op: 'given', Index: index, Sequences: sequences(x), Extras: extras });
+    const { records } = await env.stand.ask({ Op: 'given', Index: index, Sequences: sequences(x), Extras: extras }), wrong = misplaced(x, records);
+    if (wrong.length) throw new EnvironmentError(`стенд: подготовка — в базе не то, что в given: ${wrong.join('; ')}`);
     if (!env.server) await env.restart();   // после исходных данных: фоновые проходы штатного сервера стартуют вместе с ним
-    await env.server?.ask({ Start: true, Last: countersOf(x), Rules: rulesWire(ir, (x.flow ?? x.steps[0].sc as any).rules) });
+    await begin(x);
   }
 
   // Штатный сервер со входом по заголовкам может завести запись участника при первом запросе. Пусть она уже есть, как у
@@ -493,7 +577,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       }
       const type = ownerOf(ir, sc.when.command)!, target = ir.aggregates[type].commands[sc.when.command].factory ? undefined : String(sc.when.on ?? thenIds(ir, sc.given, type, [{}])[0]);
       await prepare(x, index, extras);
-      await env.server?.ask({ At: sc.when.at ?? DEFAULT_AT });
+      await clock(sc.when.at);
       const a = await act(x.steps[0], undefined, target, [], who), events = await outbox();
       const once = `доставлено событий: ${events.length}, повторов нет`;
       const state = async (ms?: number) => {
@@ -540,7 +624,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       const { x, index, cast, person } = found, s = x.steps[0], sc: any = s.sc, type = ownerOf(ir, sc.when.command)!;
       const target = ir.aggregates[type].commands[sc.when.command].factory ? undefined : String(sc.when.on ?? thenIds(ir, sc.given, type, [{}])[0]);
       const attempt = async (who: Headers) => {
-        await env.server?.ask({ At: sc.when.at ?? DEFAULT_AT });
+        await clock(sc.when.at);
         await env.stand.ask({ Op: 'step', Step: `${index}.0`, Read: false, Direct: false, All: false, Error: '', Withdraw: [] });
         let a: Answer | undefined, failure: TransportError | undefined;
         try { a = await act(s, undefined, target, [], who); } catch (e) { if (!(e instanceof TransportError)) throw e; failure = e; }
@@ -591,19 +675,21 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     const result = (extra: Partial<ScenarioResult> = {}): ScenarioResult => ({ id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) },
       status: scenarioStatus(steps), required: x.required, repeat: repeat(x.id), durationMs: Math.round(performance.now() - began), steps, ...extra });
     if (!x.applicable) return result({ status: 'not_applicable', reason: x.reason, repeat: '' });
+    if (x.route?.missing) return result({ status: 'skipped', reason: x.route.missing });
     if (x.race) { steps.push(await race(x, index, x.race)); return result({}); }
     const unfit = ui?.unfit(x);
     if (unfit) return result({ status: 'not_applicable', reason: unfit, repeat: '', required: false });
     let expected: Model;
     try { expected = model(x); } catch (e) { return result({ status: 'error', reason: `модель: ${(e as Error).message}` }); }
-    if (!env.server) { const why = unsuitable(x); if (why) return result({ status: 'skipped', reason: why, required: false }); }
+    // свою проверку маршрута действие сценария не касается: нужны только его данные и участник
+    if (!env.server && !x.route?.probe) { const why = unsuitable(x); if (why) return result({ status: 'skipped', reason: why, required: !!x.route }); }
     let cast: Cast | undefined;
     if (login) {
       const named = withIds(x);
-      if (typeof named === 'string') return result({ status: 'skipped', reason: named, required: false });
+      if (typeof named === 'string') return result({ status: 'skipped', reason: named, required: !!x.route });
       x = named;
       const c = castOf(ir, login.schemes, x);
-      if (typeof c === 'string') return result({ status: 'skipped', reason: c, required: false });
+      if (typeof c === 'string') return result({ status: 'skipped', reason: c, required: !!x.route });
       cast = c;
     }
     // одну и ту же запись участника могут просить и вход, и экраны
@@ -613,6 +699,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       if (i < 0) extras.push(e); else extras[i] = { ...e, Patch: { ...extras[i].Patch, ...e.Patch } };
     }
     await prepare(x, index, extras);
+    if (x.route?.probe) { steps.push(await probe(x, index, cast)); return result(); }
     const screen: UiSession | undefined = await ui?.open(x, env.base, login && (page => login.fill([...cast!.people.values()][0], page, env.base)));
     try {
     const worlds = x.flow ? stepWorlds(ir, x.flow) : undefined;
@@ -628,7 +715,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       const named: { type: string; id: string; data: Dict }[] = sc.when && !('error' in sc.then) ? sc.then.created.map((c: Dict) =>
         ({ type: c.type, id: String(c.data.id ?? createdIdOf(ir, sc, type, c.type, c.nth, worlds?.[n])), data: c.data })) : [];
       const target = sc.when && !ir.aggregates[type].commands[sc.when.command].factory ? String(sc.when.on ?? thenIds(ir, sc.given, type, [{}])[0]) : undefined;
-      await env.server?.ask({ At: op.at ?? DEFAULT_AT });
+      await clock(op.at);
       await env.server?.ask({ Trace: true });   // прежние запросы — не этого шага
       // курсор «после записи» знает только сервис: стенд отдаёт его до начала шага
       const cursor: string | undefined = s.net && sc.query?.after !== undefined && !sc.query.count ? (await env.stand.ask({ Op: 'cursor', Step: key })).cursor : undefined;
@@ -661,7 +748,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           if (may === false && (answer.value?.status ?? shown.status ?? 400) < 400) pass.push({ expectation: 'действия нет в allowed — сервер отказывает', source: 'response', status: 'failed', expected: 'отказ', actual: 'команда выполнена' });
           if (shown.status !== undefined) { answer.value = { status: shown.status, body: shown.body, ...(shown.location && { location: shown.location }) }; requests.push({ method: 'POST', path, status: shown.status }); }
         } else
-        try { answer.value = await act(s, cursor, target, requests, who); }
+        try { answer.value = await act(s, cursor, target, requests, who, x.route && x); }
         catch (e) { if (!(e instanceof TransportError)) throw e; answer.error = e; }
         const ok = answer.value && answer.value.status < 400;
         got = await env.stand.ask({ Op: 'done', Error: ok ? '' : answer.value?.body?.error ?? (answer.value ? `HTTP ${answer.value.status}` : 'нет ответа'),
@@ -669,7 +756,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
       }
       if (s.timer) {
         const denied = 'error' in sc.then, go = async (name: string) => {
-          const { problems } = await env.server!.ask({ Timer: s.timer!.name });
+          const { problems } = await (env.server ?? env.control)!.ask({ Timer: s.timer!.name });
           pass.push({ expectation: name, source: 'timer', status: problems ? 'failed' : 'passed', ...(problems && { expected: 'без ошибок', actual: problems }) });
         };
         await go('проход таймера');
@@ -682,7 +769,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
           // сервер перезапущен, час тот же: всё, что пора было сделать, уже сделано
           await env.stand.ask({ ...message, Read: true, All: false });
           await env.restart();
-          await env.server!.ask({ At: op.at ?? DEFAULT_AT, Start: true, Last: countersOf(x), Rules: rulesWire(ir, (x.flow ?? x.steps[0].sc as any).rules) });
+          await begin(x, op.at ?? DEFAULT_AT);
           await go('проход после перезапуска');
           const next = await env.stand.ask({ Op: 'done', Error: '', Created: [] });
           const moved = [...next.changes.map((c: Dict) => `${c.type} ${c.id}`), ...next.events];

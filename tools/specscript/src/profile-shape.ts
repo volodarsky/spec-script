@@ -19,6 +19,7 @@ const PROFILE: Shape = obj({
   events: obj({ topics: map(either(text, map(either(text, obj({ topic: text, key: text, headers: list(text), format: text }))))) }),
   api: obj({ session: obj({}), routes: obj({}), ts: obj({}), auth: map(obj({})) }),
   resources: map(obj({})),
+  e2e: obj({ required: map(any) }),
 });
 
 const nameOf = (s: Shape): string => (s.is === 'одно из' ? s.of.map(nameOf).join(' или ') : s.is);

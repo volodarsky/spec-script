@@ -19,6 +19,10 @@ type PeriodService struct {
 // OpenPeriod: создаёт Period → Active. Созданный — первый в Outcome.Created.
 func (s *PeriodService) OpenPeriod(ctx context.Context, actor Actor, in OpenPeriodInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Period", "OpenPeriod", ""); err != nil {
+		s.Refused(ctx, actor, "OpenPeriod", "Period", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -101,6 +105,10 @@ func (s *PeriodService) openPeriod(ctx context.Context, st Store, actor Actor, i
 // RenamePeriod: Active → .
 func (s *PeriodService) RenamePeriod(ctx context.Context, actor Actor, id string, in RenamePeriodInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Period", "RenamePeriod", id); err != nil {
+		s.Refused(ctx, actor, "RenamePeriod", "Period", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

@@ -165,6 +165,17 @@ func (h *harness) frozen() snapshot {
 	return w
 }
 
+// disabled: запрещённая настройкой команда отказывает и ничего не меняет — на данных каждого успешного сценария.
+func (h *harness) disabled(operation string, run func() error) {
+	h.t.Helper()
+	before := h.frozen()
+	h.svc.SetPolicy(specrt.Disabled(operation))
+	err := run()
+	h.svc.SetPolicy(specrt.AllowAll)
+	h.isErr(err, specrt.ErrOperationDisabled)
+	h.untouched(before)
+}
+
 // journaled: последняя запись журнала — эта команда этого участника с этим итогом ("ok" или код отказа).
 func (h *harness) journaled(command, outcome, actorID, role string) {
 	h.t.Helper()

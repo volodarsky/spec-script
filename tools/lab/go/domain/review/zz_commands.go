@@ -18,6 +18,10 @@ type ReviewService struct {
 // FinishReview: Open → Done.
 func (s *ReviewService) FinishReview(ctx context.Context, actor Actor, id string, in FinishReviewInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Review", "FinishReview", id); err != nil {
+		s.Refused(ctx, actor, "FinishReview", "Review", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -93,6 +97,10 @@ func (s *ReviewService) finishReview(ctx context.Context, st Store, actor Actor,
 // Rescore: Open → статус не меняется.
 func (s *ReviewService) Rescore(ctx context.Context, actor Actor, id string, in RescoreInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Review", "Rescore", id); err != nil {
+		s.Refused(ctx, actor, "Rescore", "Review", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

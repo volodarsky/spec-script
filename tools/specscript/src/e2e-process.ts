@@ -24,6 +24,7 @@ export class Peer {
   private tail = '';
   private readonly done: Promise<void>;
   exited = false;
+  code: number | null = null;   // с чем завершился сам; сигнал — null
   constructor(name: string, cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv) {
     this.name = name;
     // своя группа: Ctrl-C в терминале получает только прогон, он и останавливает процессы по порядку
@@ -38,7 +39,7 @@ export class Peer {
         res();
       };
       this.child.on('error', e => end(e.message));
-      this.child.on('close', (code, signal) => end(`процесс завершился (${signal ?? code})`));
+      this.child.on('close', (code, signal) => { this.code = code; end(`процесс завершился (${signal ?? code})`); });
     });
     createInterface({ input: this.child.stdio[3] as Duplex }).on('line', line => {
       const w = this.waiting.shift();

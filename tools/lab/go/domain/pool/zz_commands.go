@@ -18,6 +18,10 @@ type PoolService struct {
 // Load: Open → статус не меняется.
 func (s *PoolService) Load(ctx context.Context, actor Actor, id string, in LoadInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Pool", "Load", id); err != nil {
+		s.Refused(ctx, actor, "Load", "Pool", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

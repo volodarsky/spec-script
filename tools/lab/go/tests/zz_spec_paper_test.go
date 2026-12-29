@@ -19,6 +19,10 @@ func TestScenario_paper_add(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.AddPaperInput
 	h.patch(&in, `{"title":" договор ","fileId":"f7","fileName":"договор.pdf","contentType":"application/pdf","size":65536}`)
+	h.disabled("Paper.AddPaper", func() error {
+		_, err := h.svc.AddPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, in)
+		return err
+	})
 	_, err := h.svc.AddPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, in)
 	h.ok(err)
 	h.journaled("AddPaper", "ok", "7", "Clerk")
@@ -71,6 +75,10 @@ func TestScenario_paper_add_draft(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.AddPaperInput
 	h.patch(&in, `{"title":"черновик","fileId":"f7","fileName":"a.pdf","contentType":"application/pdf","size":1024}`)
+	h.disabled("Paper.AddPaper", func() error {
+		_, err := h.svc.AddPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, in)
+		return err
+	})
 	_, err := h.svc.AddPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, in)
 	h.ok(err)
 	h.journaled("AddPaper", "ok", "7", "Clerk")
@@ -140,6 +148,10 @@ func TestScenario_paper_add_least(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.AddPaperInput
 	h.patch(&in, `{"title":"договор","fileId":"f7","fileName":"a.pdf","contentType":"application/pdf","size":1}`)
+	h.disabled("Paper.AddPaper", func() error {
+		_, err := h.svc.AddPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, in)
+		return err
+	})
 	_, err := h.svc.AddPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, in)
 	h.ok(err)
 	h.journaled("AddPaper", "ok", "7", "Clerk")
@@ -162,6 +174,10 @@ func TestScenario_paper_replace(t *testing.T) {
 	h.patch(&in, `{"fileId":"f8","fileName":"новый.pdf","contentType":"application/pdf","size":65536}`)
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	h.disabled("Paper.ReplaceOriginal", func() error {
+		_, err := h.svc.ReplaceOriginal(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+		return err
 	})
 	_, err := h.svc.ReplaceOriginal(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
 	h.allowedAgrees("ReplaceOriginal", allowed, err, false)
@@ -232,6 +248,10 @@ func TestScenario_paper_replace_least(t *testing.T) {
 	h.patch(&in, `{"fileId":"f8","fileName":"новый.pdf","contentType":"application/pdf","size":1}`)
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	h.disabled("Paper.ReplaceOriginal", func() error {
+		_, err := h.svc.ReplaceOriginal(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+		return err
 	})
 	_, err := h.svc.ReplaceOriginal(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
 	h.allowedAgrees("ReplaceOriginal", allowed, err, false)
@@ -342,6 +362,12 @@ func TestScenario_paper_sign(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
 	})
+	h.disabled("Paper.SignPaper", func() error {
+		return h.call(domain.Actor{Role: domain.RoleClerk, ID: "7"}, "/papers/"+paper.ID+"/sign", `{}`, func() error {
+			_, err := h.svc.SignPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.Actor{Role: domain.RoleClerk, ID: "7"}, "/papers/"+paper.ID+"/sign", `{}`, func() error {
 		_, err := h.svc.SignPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
 		return err
@@ -427,6 +453,10 @@ func TestScenario_paper_preview(t *testing.T) {
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
 	})
+	h.disabled("Paper.SetPreview", func() error {
+		_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+		return err
+	})
 	_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
 	h.allowedAgrees("SetPreview", allowed, err, false)
 	h.ok(err)
@@ -496,6 +526,10 @@ func TestScenario_paper_preview_least(t *testing.T) {
 	h.patch(&in, `{"fileId":"f8","fileName":"лист.png","contentType":"image/png","size":1}`)
 	allowed := h.allowedOf(func() ([][]string, error) {
 		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	h.disabled("Paper.SetPreview", func() error {
+		_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+		return err
 	})
 	_, err := h.svc.SetPreview(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
 	h.allowedAgrees("SetPreview", allowed, err, false)

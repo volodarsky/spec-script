@@ -3,9 +3,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { askControl, controlled, type Controlled } from './e2e-control.ts';
 import { DATABASE, databaseFile, SERVER, writeSources } from './e2e-go.ts';
 import { EnvironmentError, GUARD, type E2EScenario } from './e2e-plan.ts';
 import { addresses, freePort, goBuild, migrations, Peer, ready, type Cleanup } from './e2e-process.ts';
+import type { Dict } from './lib.ts';
 import { goPath } from './rel.ts';
 
 export { newRunId, type Cleanup } from './e2e-process.ts';
@@ -73,22 +75,29 @@ export type Env = { base: string; stand: Peer; server?: Peer; schema: string; re
   halt: (crash?: boolean) => Promise<void>;   // остановить; crash — как при аварии
   crashed: () => Promise<void>;   // дождаться, пока сервер умрёт сам
   log: () => string;
+  // штатный сервер под управлением прогона: часы, проходы таймеров; ids — и номера записей. Нет — всё идёт само
+  control?: { ask: (m: Dict) => Promise<Dict>; ids: boolean };
+  unclean: string[];   // штатный сервер завершился не сам или с ошибкой
   events: boolean; gate?: Gate;   // проверяется доставка в брокер; дверь к нему — у штатного сервера
    close: () => Promise<Cleanup> };
 
 // вход через провайдера: его адреса — в окружении сервера, клиент с адресом возврата — когда адрес сервера известен
 export type AuthEnv = { env: (addr: string) => Record<string, string>; ready: (addr: string) => Promise<void>; close: () => Promise<void> };
 // main — пакет Go с точкой запуска проекта (./cmd/vetclinic) и его переменные; нет — тестовый сервер
-export type Main = { pkg: string; env: (url: string, addr: string, brokers: string) => Record<string, string> };
+// clock — чьи часы: scenario — прогона, system — сервера (тогда и таймеры идут по расписанию); background — фоновые задачи проекта
+export type Main = { pkg: string; clock: 'scenario' | 'system'; background: boolean; env: (url: string, addr: string, brokers: string) => Record<string, string> };
 export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) => void, started: (close: () => Promise<Cleanup>) => void, main?: Main, auth?: AuthEnv, brokers?: string, web?: { dist: string; env: Record<string, string> }, observe = false): Promise<Env> {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-e2e-'));
   const peers: Peer[] = [];
   const gate = main && brokers ? new Gate(brokers) : undefined;
+  const unclean: string[] = [];
+  // SIGTERM — обычная остановка в развёртывании: сервис обязан завершиться сам и без ошибки
+  const ended = (p: Peer, forced: boolean) => { if (main && (forced || p.code)) unclean.push(forced ? 'не завершился сам после SIGTERM' : p.code === 143 ? 'SIGTERM не обработан: запросы и фоновые задачи обрываются (signal.NotifyContext в main)' : `завершился с кодом ${p.code}`); };
   let closing: Promise<Cleanup> | undefined, stand: Peer | undefined, created = false;
   // уборка один раз, в обратном порядке: сервер (держит соединения), стенд (удаляет базу), временные файлы
   const close = () => closing ??= (async () => {
     const problems: string[] = [];
-    for (const p of [...peers].reverse()) if (p !== stand && await p.stop()) problems.push(`${p.name} не остановился сам`);
+    for (const p of [...peers].reverse()) if (p !== stand) { const forced = await p.stop(); ended(p, forced); if (forced) problems.push(`${p.name} не остановился сам`); }
     if (stand) {
       if (stand.exited) { if (created) problems.push('стенд завершился раньше: база прогона могла остаться'); }
       else try { await stand.ask({ Op: 'stop' }); } catch (e) { problems.push((e as Error).message); }
@@ -101,28 +110,31 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
   })();
   started(close);   // прервать можно и во время запуска
   try {
-    const { admin, own, name } = addresses(id);
+    const { admin, own: url, name } = addresses(id);
     log('Сборка стенда и сервера');
-    const { cwd, overlay } = writeSources(dir, xs, observe);
+    const own: Controlled | undefined = main && (main.clock === 'scenario' || !main.background) ? controlled(resolve(goPath()), dir, main) : undefined;
+    const { cwd, overlay } = writeSources(dir, xs, observe, own?.replace);
     const bin = { stand: join(dir, 'stand'), server: join(dir, 'server') };
     await goBuild(['test', ...(observe ? ['-vet=off'] : []), '-overlay', overlay, '-c', '-o', bin.stand, './tests'], cwd);
-    await goBuild(main ? ['build', '-o', bin.server, main.pkg] : ['build', '-overlay', overlay, '-o', bin.server, `./cmd/${SERVER}`], cwd);
+    await goBuild(main ? ['build', ...(own ? ['-overlay', overlay] : []), '-o', bin.server, main.pkg] : ['build', '-overlay', overlay, '-o', bin.server, `./cmd/${SERVER}`], cwd);
     const env = { ...process.env, SPEC_VIA: '' };
     stand = new Peer('стенд', bin.stand, ['-test.run=^TestSpecScriptE2E$', '-test.timeout=0', '-test.v'], join(cwd, 'tests'),
-      { ...env, SPEC_PG_URL: own, SPEC_E2E_ADMIN: admin, SPEC_E2E_DB: name, SPEC_E2E_DIR: dir });
+      { ...env, SPEC_PG_URL: url, SPEC_E2E_ADMIN: admin, SPEC_E2E_DB: name, SPEC_E2E_DIR: dir });
     peers.push(stand);
     const chain = migrations();
     await stand.ask({ Op: 'init', Migrations: chain }, 60_000);
     created = true;
     await gate?.reserve();
     if (brokers) await stand.ask({ Op: 'watch', Brokers: brokers }, 45_000);
-    const result = { base: '', stand, schema: chain.length ? `миграции: ${chain.length}` : 'схема модели, миграций нет', close } as Env;
-    let running: Peer | undefined;
+    const result = { base: '', stand, schema: chain.length ? `миграции: ${chain.length}` : 'схема модели, миграций нет', close, unclean } as Env;
+    let running: Peer | undefined, socket = '', starts = 0;
+    if (own && main?.clock === 'scenario') result.control = { ids: own.ids, ask: m => askControl(socket, m, () => running?.log() ?? '') };
     result.gate = gate; result.events = !!brokers;
     result.log = () => running?.log() ?? '';
     result.halt = async crash => {
       if (!running) return;
-      if (crash) await running.kill(); else await running.stop(12_000);
+      if (crash) await running.kill();
+      else ended(running, await running.stop(12_000));
       peers.splice(peers.indexOf(running), 1); running = undefined;
     };
     result.crashed = async () => { if (running && !await running.gone(20_000)) throw new EnvironmentError(`сервер не остановился на сбое${running.log()}`); if (running) peers.splice(peers.indexOf(running), 1); running = undefined; };
@@ -132,8 +144,9 @@ export async function startEnv(id: string, xs: E2EScenario[], log: (s: string) =
       for (let attempt = 1; ; attempt++) {
         const addr = `127.0.0.1:${await freePort()}`;
         const login = auth?.env(addr) ?? {};
-        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(own, addr, gate?.addr ?? ''), ...login, ...web?.env })
-          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: own, SPEC_E2E_ADDR: addr, SPEC_E2E_BROKERS: brokers ?? '', SPEC_E2E_RUN: name, SPEC_E2E_WEB: web?.dist ?? '', ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
+        socket = join(dir, `s${starts++}`);   // адрес сокета короткий: в macOS у него предел 104 байта
+        const server = main ? new Peer('сервер', '/bin/sh', ['-c', GUARD, bin.server], cwd, { ...env, ...main.env(url, addr, gate?.addr ?? ''), SPEC_E2E_CONTROL: socket, ...login, ...web?.env })
+          : new Peer('сервер', bin.server, [], cwd, { ...env, SPEC_E2E_URL: url, SPEC_E2E_ADDR: addr, SPEC_E2E_BROKERS: brokers ?? '', SPEC_E2E_RUN: name, SPEC_E2E_WEB: web?.dist ?? '', ...(auth ? { SPEC_E2E_AUTH: 'oidc' } : {}), ...login });
         peers.push(server);
         try { await ready(server, `http://${addr}`); } catch (e) {
           await server.stop();

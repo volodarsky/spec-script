@@ -1,6 +1,6 @@
 // Встроенные ошибки (specrt.Err…) и их HTTP-статус: у них нет @error в модели, подпись проекта — errors.builtinLabels.
 export const BUILTIN_ERROR_STATUS: Record<string, number> = { NoWorkCalendar: 422, NotFound: 404, AlreadyExists: 409, ActorNotAllowed: 403, InvalidInput: 400,
-  Conflict: 409, PreconditionFailed: 412, Unauthenticated: 401, IdempotencyKeyReused: 422 };
+  Conflict: 409, PreconditionFailed: 412, Unauthenticated: 401, IdempotencyKeyReused: 422, OperationDisabled: 403 };
 export function builtinErrorLabels(p: { errors?: unknown }): Record<string, string> | undefined {
   const e: any = p.errors;
   if (e === undefined || e === null) return;

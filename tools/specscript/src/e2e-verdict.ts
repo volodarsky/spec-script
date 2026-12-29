@@ -4,22 +4,25 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { RaceInfo } from './e2e-races.ts';
 import type { Refusal } from './e2e-refusals.ts';
+import { checkOf, unmet, type Need } from './e2e-required.ts';
+import type { RouteInfo } from './e2e-routes.ts';
 import { sourceProblem, type Source } from './e2e-source.ts';
 import { scenarioStatus, stepStatus, STATUSES, summarize, type LayerSummary, type ScenarioResult, type StepResult } from './e2e-plan.ts';
 
-export type Phase = 'prepare' | 'selection' | 'scenario' | 'access' | 'delivery' | 'tests' | 'run' | 'cleanup';
-export type Reason = { code: 'e2e.failed' | 'e2e.environment' | 'e2e.incomplete' | 'e2e.emptySelection'; phase: Phase; message: string; scenario?: string; check?: string };   // check — какая общая проверка (с 1.50); message — только для людей
+export type Phase = 'prepare' | 'selection' | 'scenario' | 'access' | 'delivery' | 'tests' | 'run' | 'cleanup' | 'required';   // required — список обязательных проверок профиля (с 1.104)
+export type Reason = { code: 'e2e.failed' | 'e2e.environment' | 'e2e.incomplete' | 'e2e.emptySelection' | 'e2e.required'; phase: Phase; message: string; scenario?: string; check?: string };   // check — какая общая проверка (с 1.50); message — только для людей
 export type Outcome = { status: 'passed' | 'failed' | 'incomplete'; strict?: boolean; reasons: Reason[] };
 export type Stopped = { phase: Phase; message: string };
 type Checked = { check: string; status: string; reason?: string; scheme?: string };
 type CleanupResult = { status: string; reason?: string };
-export type RunFacts = { full: boolean; scenarios: ScenarioResult[]; access?: Checked[]; delivery?: Checked[]; tests?: Checked[]; stopped?: Stopped; interrupted: boolean; cleanup: CleanupResult };
+// required — обязательные операции на слое этого прогона: только у полного, выборка их и не обещала
+export type RunFacts = { required?: Need[]; full: boolean; scenarios: ScenarioResult[]; access?: Checked[]; delivery?: Checked[]; tests?: Checked[]; stopped?: Stopped; interrupted: boolean; cleanup: CleanupResult };
 
 export type RunReport = { schemaVersion: number; model: string; scenariosHash: string; tools: string; environment: Record<string, any>;
   run: { id: string; startedAt: string; durationMs: number; interrupted: boolean; revision?: string; dirty?: boolean; args?: string[];
     cleanup?: CleanupResult; stopped?: Stopped; code?: string; replayOf?: string; source?: Source };   // source — с 1.50
   selection?: { full: boolean; ids?: string[] }; outcome?: Outcome;   // с формата 2
-  layers: Record<string, LayerSummary | Record<string, number>>; scenarios: ScenarioResult[]; access?: any[]; delivery?: any[]; tests?: any[]; refusals?: Refusal[]; races?: RaceInfo[] };
+  layers: Record<string, LayerSummary | Record<string, number>>; scenarios: ScenarioResult[]; access?: any[]; delivery?: any[]; tests?: any[]; refusals?: Refusal[]; races?: RaceInfo[]; routes?: RouteInfo[]; required?: Need[] };
 export const layerOf = (r: RunReport) => (r.layers.ui ?? r.layers.http ?? r.layers.tests ?? r.layers.model) as LayerSummary;
 
 export const OUTCOMES = { passed: 'пройден', failed: 'не пройден', incomplete: 'проверено не полностью' };
@@ -52,6 +55,7 @@ export function verdict(x: RunFacts): Outcome {
     if (c.status === 'skipped' && x.full && phase !== 'tests') gaps.push({ code: 'e2e.incomplete', phase, check: checkId(c), message: `${checkName(phase, c)} — ${c.reason ?? 'не проверено'}` });
   }
   if (x.cleanup.status === 'failed') bad.push({ code: 'e2e.environment', phase: 'cleanup', message: `уборка: ${x.cleanup.reason ?? 'не удалась'}` });
+  if (x.full) for (const u of unmet(x.required ?? [], () => x.scenarios)) bad.push({ code: 'e2e.required', phase: 'required', check: checkOf(u.need), message: u.message });
   const runnable = x.scenarios.filter(r => r.status !== 'not_applicable');
   if (!runnable.length && !x.full) bad.push({ code: 'e2e.emptySelection', phase: 'selection', message: `в этих условиях выполнить нечего: ${x.scenarios.map(r => `${r.id} — ${r.reason ?? 'не применим'}`).join('; ')}` });
   else if (!bad.length && !gaps.length && !runnable.some(r => r.steps.some(s => s.observations.some(o => o.status !== 'skipped'))))
@@ -61,7 +65,7 @@ export function verdict(x: RunFacts): Outcome {
 
 // Отчёт формата 1 (1.34 и раньше) выборку и причину остановки не хранит: они выводятся из сценариев и условий
 export function factsOf(r: RunReport): RunFacts {
-  const { interrupted, cleanup = { status: 'done' } } = r.run, common = { scenarios: r.scenarios, access: r.access, delivery: r.delivery, tests: r.tests, interrupted, cleanup };
+  const { interrupted, cleanup = { status: 'done' } } = r.run, common = { required: r.required, scenarios: r.scenarios, access: r.access, delivery: r.delivery, tests: r.tests, interrupted, cleanup };
   if (r.schemaVersion >= 2) return { ...common, full: r.selection!.full, stopped: r.run.stopped };
   const at = r.scenarios.find(s => !interrupted && halted(s)), lost = layerOf(r).applicable > 0 && !interrupted && !at;
   const stopped: Stopped | undefined = at ? { phase: at.reason!.startsWith(HALTED.stopped) ? 'scenario' : 'prepare', message: at.reason! }
@@ -77,7 +81,7 @@ function reasonsProblem(told: any[], real: Reason[]): string | undefined {
   const odd = told.findIndex(x => !x || typeof x !== 'object' || typeof x.code !== 'string' || typeof x.phase !== 'string');
   if (odd >= 0) return `outcome.reasons[${odd}]: причина записана неверно`;
   // до 1.50 общая проверка в причине не названа — сверяется число
-  const common = (x: any) => ['access', 'delivery', 'tests'].includes(x.phase), old = told.some(common) && !told.some(x => common(x) && x.check !== undefined);
+  const common = (x: any) => ['required', 'access', 'delivery', 'tests'].includes(x.phase), old = told.some(common) && !told.some(x => common(x) && x.check !== undefined);
   const key = (x: any) => [x.code, x.phase, x.scenario ?? (old ? '' : x.check) ?? ''].join(' · ').replace(/( · )+$/, '');
   const left = new Map<string, number>();
   for (const x of real) left.set(key(x), (left.get(key(x)) ?? 0) + 1);
@@ -96,7 +100,7 @@ function missingFacts(r: any, applicable: number): string | undefined {
   if (r.environment.events === 'kafka' && !r.delivery) return 'delivery: проверки доставки не записаны, а прогон не остановлен';
   if (r.selection.full && r.layers.tests && !r.tests) return 'tests: другие тесты пакета не записаны, а прогон не остановлен';
 }
-const PHASES = new Set<string>(['prepare', 'selection', 'scenario', 'access', 'delivery', 'tests', 'run', 'cleanup'] satisfies Phase[]);
+const PHASES = new Set<string>(['prepare', 'selection', 'scenario', 'access', 'delivery', 'tests', 'run', 'cleanup', 'required'] satisfies Phase[]);
 
 const SOURCES = new Set(['response', 'api', 'database', 'outbox', 'broker', 'timer', 'model', 'ui', 'simulator', 'test']), RESULTS = new Set(['passed', 'failed', 'skipped']);
 const TRANSPORTS = new Set(['network', 'browser', 'timer', 'direct', 'broker', 'call', 'handler', 'model']);
@@ -141,6 +145,7 @@ export function reportProblem(r: any): string | undefined {
   if (other) return `выборка и результаты расходятся: ${other}`;
   for (const k of ['access', 'delivery', 'tests']) if (r[k] !== undefined && !(Array.isArray(r[k])
     && r[k].every((c: any) => isObject(c) && typeof c.check === 'string' && ['passed', 'failed', 'skipped'].includes(c.status)))) return `проверки ${k} записаны неверно`;
+  if (r.required !== undefined && !(Array.isArray(r.required) && r.required.every((n: any) => isObject(n) && typeof n.operation === 'string' && typeof n.layer === 'string' && ['all', 'any'].includes(n.want)))) return 'обязательные проверки required записаны неверно';
   const real = summarize(layer.catalog, r.scenarios);
   for (const [k, v] of Object.entries(real)) if (!isDeepStrictEqual(layer[k], v)) return `сводка не сходится со сценариями: ${k}`;
   if (real.selected > real.catalog) return 'сводка не сходится со сценариями: в прогоне их больше, чем в каталоге';

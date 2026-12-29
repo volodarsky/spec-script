@@ -3,7 +3,7 @@
 import { unknownExpectationKeys } from './expectations.ts';
 import { idWalker, plain, paramField } from './scenario-ids.ts';
 import { scenarioNames, testName } from './scenario-names.ts';
-import { ir, RT, ALLOWED, ROUTES, NOTIFY, NUMBERS, USES_NOW, lower, q, bq, enumConst, files, aggs, JOURNAL, goType } from './go-ctx.ts';
+import { ir, RT, ALLOWED, ROUTES, NOTIFY, NUMBERS, POLICY, USES_NOW, lower, q, bq, enumConst, files, aggs, JOURNAL, goType } from './go-ctx.ts';
 import { rulesGo, zeroAnswer } from './calc.ts';
 import { loadScenarios, ownerOf, viewOwnerOf, errGo, createdIdOf, idKinds, idNumber, resolveScenarioIds, givenNumberSeq, DEFAULT_AT, idNotation, resolveIdText, branchesOf, createsOf, givenProblems, givenIds, instantiate, stepWorlds, type StepsScenario, type Scenario, type Dict } from './lib.ts';
 import { goName, pascal } from './cel-go.ts';
@@ -321,6 +321,9 @@ export function emitTests(): void {
         s += `\t${v} := ${get}\n`;
       }
       // через HTTP (SPEC_VIA=http) — если команда доступна снаружи; иначе напрямую
+      const callGo = (): string => `h.call(${actorLit}, ${F ? q(route!.path) : pathExpr(route!.path, tid)}, ${bq(JSON.stringify(wireOf(cmdIR.params, sc.when!.args, ir.types)))}, func() error {\n\t\t_, err := ${direct}\n\t\treturn err\n\t})`;
+      if (POLICY && !('error' in sc.then) && sc.when.actor !== SYSTEM)
+        s += `\th.disabled(${q(`${type}.${sc.when.command}`)}, func() error {\n${route ? `\t\treturn ${callGo()}\n` : `\t\t_, err := ${direct}\n\t\treturn err\n`}\t})\n`;
       if (route) s += `\terr := h.call(${actorLit}, ${F ? q(route.path) : pathExpr(route.path, tid)}, ${bq(JSON.stringify(wireOf(cmdIR.params, sc.when.args, ir.types)))}, func() error {\n` +
         `\t\t_, err := ${direct}\n` +
         `\t\treturn err\n` +
@@ -424,6 +427,18 @@ export function emitTests(): void {
     (pg ? `\tf, ok := h.st.(*pg.Fixtures)\n\tif !ok {\n\t\treturn h.snapshot()\n\t}\n\tw := snapshot{recs: map[string]map[string]map[string]any{}}\n` +
       `\tfor _, r := range f.Rows() {\n\t\tw.putJSON(r.Kind, r.ID, r.Data)\n\t}\n${NOTIFY ? `\tw.notes = jsonText(f.Notifications())\n` : ''}\treturn w\n}\n\n`
       : `\treturn h.snapshot()\n}\n\n`);
+  if (POLICY) st += `// disabled: запрещённая настройкой команда отказывает и ничего не меняет — на данных каждого успешного сценария.
+func (h *harness) disabled(operation string, run func() error) {
+	h.t.Helper()
+	before := h.frozen()
+	h.svc.SetPolicy(specrt.Disabled(operation))
+	err := run()
+	h.svc.SetPolicy(specrt.AllowAll)
+	h.isErr(err, specrt.ErrOperationDisabled)
+	h.untouched(before)
+}
+
+`;
   if (JOURNAL) st += `// journaled: последняя запись журнала — эта команда этого участника с этим итогом ("ok" или код отказа).
 func (h *harness) journaled(command, outcome, actorID, role string) {
 	h.t.Helper()

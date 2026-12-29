@@ -18,6 +18,10 @@ type PaymentService struct {
 // OpenPayment: создаёт Payment → Open. Созданный — первый в Outcome.Created.
 func (s *PaymentService) OpenPayment(ctx context.Context, actor Actor, in OpenPaymentInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Payment", "OpenPayment", ""); err != nil {
+		s.Refused(ctx, actor, "OpenPayment", "Payment", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -88,6 +92,10 @@ func (s *PaymentService) openPayment(ctx context.Context, st Store, actor Actor,
 // Try: Open →  | .
 func (s *PaymentService) Try(ctx context.Context, actor Actor, id string, in TryInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Payment", "Try", id); err != nil {
+		s.Refused(ctx, actor, "Try", "Payment", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -206,6 +214,10 @@ func (s *PaymentService) try(ctx context.Context, st Store, actor Actor, x *Paym
 // Reject: Open → статус не меняется.
 func (s *PaymentService) Reject(ctx context.Context, actor Actor, id string, in RejectInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Payment", "Reject", id); err != nil {
+		s.Refused(ctx, actor, "Reject", "Payment", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -300,6 +312,10 @@ func (s *PaymentService) reject(ctx context.Context, st Store, actor Actor, x *P
 // Settle: Open → Done.
 func (s *PaymentService) Settle(ctx context.Context, actor Actor, id string, in SettleInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Payment", "Settle", id); err != nil {
+		s.Refused(ctx, actor, "Settle", "Payment", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

@@ -19,6 +19,12 @@ func TestScenario_label_create(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.CreateLabelInput
 	h.patch(&in, `{"name":"  СРОЧНО ","color":"red"}`)
+	h.disabled("Label.CreateLabel", func() error {
+		return h.call(domain.ActorClerk, "/labels", `{"name":"  СРОЧНО ","color":"red"}`, func() error {
+			_, err := h.svc.CreateLabel(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/labels", `{"name":"  СРОЧНО ","color":"red"}`, func() error {
 		_, err := h.svc.CreateLabel(h.ctx, domain.ActorClerk, in)
 		return err
@@ -89,6 +95,10 @@ func TestScenario_label_recolor(t *testing.T) {
 	var in domain.RecolorInput
 	h.patch(&in, `{"color":"green"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedLabel(h.ctx, domain.ActorClerk, label) })
+	h.disabled("Label.Recolor", func() error {
+		_, err := h.svc.Recolor(h.ctx, domain.ActorClerk, label.ID, in)
+		return err
+	})
 	_, err := h.svc.Recolor(h.ctx, domain.ActorClerk, label.ID, in)
 	h.allowedAgrees("Recolor", allowed, err, false)
 	h.ok(err)

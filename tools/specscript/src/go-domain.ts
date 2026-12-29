@@ -62,13 +62,13 @@ export function domainFiles(plan: DomainPlan, mod: string) {
   return { add, define, render };
 }
 
-export const baseStruct = `// Base — общая часть сервиса: транзакции, id, внешние эффекты, часы. In — команды агрегатов для вызова из другого агрегата.
+export const baseStruct = (policy: boolean) => `// Base — общая часть сервиса: транзакции, id, внешние эффекты, часы. In — команды агрегатов для вызова из другого агрегата.
 type Base struct {
 	UOW   UnitOfWork
 	IDs   specrt.IDs
 	Fx    Effects
 	Clock func() time.Time // часы сервиса: время команды и запроса (now); nil — системные
 	In    Internal
-}
+${policy ? '	Policy specrt.Policy // запрет команд настройкой (SetPolicy); nil — команды участников не выполняются\n' : ''}}
 
 `;

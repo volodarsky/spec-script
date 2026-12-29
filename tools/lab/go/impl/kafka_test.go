@@ -29,6 +29,7 @@ func TestMeterReadingEndToEnd(t *testing.T) {
 	defer cancel()
 	st := pg.ForTest(t, url)
 	svc := domain.NewService(st, specrt.NewScenarioIDs(map[string]string{"Meter": specrt.IDNumber}), Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	out, err := svc.InstallMeter(ctx, domain.Actor{Role: domain.RoleClerk, ID: "1"}, domain.InstallMeterInput{Serial: 7, Reading: 10})
 	if err != nil {
 		t.Fatal(err)

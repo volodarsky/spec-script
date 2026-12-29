@@ -18,6 +18,10 @@ type RegionService struct {
 // CreateRegion: создаёт Region → Active. Созданный — первый в Outcome.Created.
 func (s *RegionService) CreateRegion(ctx context.Context, actor Actor, in CreateRegionInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Region", "CreateRegion", ""); err != nil {
+		s.Refused(ctx, actor, "CreateRegion", "Region", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

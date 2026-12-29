@@ -122,6 +122,7 @@ var ErrUnavailable = errors.New("внешний ресурс недоступе�
 //	400 InvalidInput      — запрос не соответствует DTO или типу параметра
 //	401 Unauthenticated   — нет участника
 //	403 ActorNotAllowed   — участнику команда не разрешена
+//	403 OperationDisabled — команду запретила настройка (Policy)
 //	404 NotFound
 //	409 Conflict          — агрегат изменён одновременно другим запросом
 //	412 PreconditionFailed — If-Match не совпал с версией: клиент видел устаревшие данные
@@ -156,7 +157,7 @@ func Status(err error) (int, string) {
 		return http.StatusBadRequest, de.Code
 	case ErrUnauthenticated.Code:
 		return http.StatusUnauthorized, de.Code
-	case ErrActorNotAllowed.Code:
+	case ErrActorNotAllowed.Code, ErrOperationDisabled.Code:
 		return http.StatusForbidden, de.Code
 	case ErrNotFound.Code:
 		return http.StatusNotFound, de.Code

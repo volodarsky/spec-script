@@ -100,5 +100,8 @@ func (s *CaseService) AllowedCase(ctx context.Context, actor Actor, xs ...*Case)
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Case", specrt.Map(xs, func(x *Case) string { return x.ID }), res)
 }

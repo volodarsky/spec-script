@@ -21,6 +21,10 @@ type DictService struct {
 // CreateCaseType: создаёт CaseType → Active. Созданный — первый в Outcome.Created.
 func (s *DictService) CreateCaseType(ctx context.Context, actor Actor, in CreateCaseTypeInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "CaseType", "CreateCaseType", ""); err != nil {
+		s.Refused(ctx, actor, "CreateCaseType", "CaseType", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -112,6 +116,10 @@ func (s *DictService) createCaseType(ctx context.Context, st Store, actor Actor,
 // UpdateCaseType: Active, Inactive → статус не меняется.
 func (s *DictService) UpdateCaseType(ctx context.Context, actor Actor, id string, in UpdateCaseTypeInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "CaseType", "UpdateCaseType", id); err != nil {
+		s.Refused(ctx, actor, "UpdateCaseType", "CaseType", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -204,6 +212,10 @@ func (s *DictService) updateCaseType(ctx context.Context, st Store, actor Actor,
 // SetCaseTypeActive: Active, Inactive → Active | Inactive.
 func (s *DictService) SetCaseTypeActive(ctx context.Context, actor Actor, id string, in SetCaseTypeActiveInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "CaseType", "SetCaseTypeActive", id); err != nil {
+		s.Refused(ctx, actor, "SetCaseTypeActive", "CaseType", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -314,7 +326,10 @@ func (s *DictService) AllowedCaseType(ctx context.Context, actor Actor, xs ...*C
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "CaseType", specrt.Map(xs, func(x *CaseType) string { return x.ID }), res)
 }
 
 // CaseTypeList — представление: true; порядок: sortOrder, id.

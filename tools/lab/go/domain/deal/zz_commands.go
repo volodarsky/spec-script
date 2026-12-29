@@ -19,6 +19,10 @@ type DealService struct {
 // CreateDeal: создаёт Deal → Open. Созданный — первый в Outcome.Created.
 func (s *DealService) CreateDeal(ctx context.Context, actor Actor, in CreateDealInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Deal", "CreateDeal", ""); err != nil {
+		s.Refused(ctx, actor, "CreateDeal", "Deal", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -169,6 +173,10 @@ func (s *DealService) createDeal(ctx context.Context, st Store, actor Actor, in 
 // Touch: Open → Open.
 func (s *DealService) Touch(ctx context.Context, actor Actor, id string, in TouchInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Deal", "Touch", id); err != nil {
+		s.Refused(ctx, actor, "Touch", "Deal", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

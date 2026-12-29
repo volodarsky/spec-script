@@ -92,6 +92,10 @@ func (s *TaskService) AnnotateTx(ctx context.Context, st Store, actor Actor, x *
 // Finish: New → Done.
 func (s *TaskService) Finish(ctx context.Context, actor Actor, id string, in FinishInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Task", "Finish", id); err != nil {
+		s.Refused(ctx, actor, "Finish", "Task", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

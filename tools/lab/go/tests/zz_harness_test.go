@@ -50,6 +50,7 @@ func (h *harness) stepEvents() []specrt.Event {
 func newHarness(t *testing.T) *harness {
 	st := newStore(t)
 	svc := domain.NewService(st, testIDs, impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	return &harness{t: t, ctx: context.Background(), st: st, svc: svc, api: newAPI(svc)}
 }
 

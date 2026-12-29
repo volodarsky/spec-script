@@ -20,6 +20,10 @@ type LabelService struct {
 // CreateLabel: создаёт Label → Active. Созданный — первый в Outcome.Created.
 func (s *LabelService) CreateLabel(ctx context.Context, actor Actor, in CreateLabelInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Label", "CreateLabel", ""); err != nil {
+		s.Refused(ctx, actor, "CreateLabel", "Label", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -100,6 +104,10 @@ func (s *LabelService) createLabel(ctx context.Context, st Store, actor Actor, i
 // Recolor: Active → статус не меняется.
 func (s *LabelService) Recolor(ctx context.Context, actor Actor, id string, in RecolorInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Label", "Recolor", id); err != nil {
+		s.Refused(ctx, actor, "Recolor", "Label", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

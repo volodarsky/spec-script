@@ -23,6 +23,7 @@ func TestThinDBMissingRefPostgres(t *testing.T) {
 	}
 	f := pg.ForTest(t, url)
 	svc := domain.NewService(f.Store, specrt.NewScenarioIDs(map[string]string{"Case": specrt.IDUUID}), impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	ctx := context.Background()
 	opened, err := svc.Open(ctx, domain.ActorClerk, domain.OpenInput{Title: "Тонкая база", UnitIds: []string{}, Tags: []string{},
 		Kind: domain.CaseKindRequest, InChannel: domain.InChannelMail})

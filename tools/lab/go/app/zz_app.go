@@ -96,6 +96,8 @@ type Options struct {
 	Background  []func(ctx context.Context, svc *domain.Service) error // свои фоновые задачи (внешние системы, specrt.Loop)
 	// Setup — до маршрутов и фоновых задач: пул базы для своего хранения impl/ (сессии входа, хеши паролей) — в той же базе.
 	Setup func(ctx context.Context, db *pgxpool.Pool, svc *domain.Service) error
+	// Policy — источник запретов (profile: policy); без него сервис не запускается. Нужен пул базы — вместо поля вызовите svc.SetPolicy в Setup.
+	Policy specrt.Policy
 	// Actor — кто выполняет запрос (свой вход: api.actor: session, сессия в cookie); без него — заголовки X-Actor (только за шлюзом).
 	Actor api.ActorFunc
 	// Resources — свои хранилища вместо подключения по настройкам: тесты (filert.Mem), свой источник ключей. Закрывает их вызывающий.
@@ -127,6 +129,9 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 		return fmt.Errorf("база: %w", err)
 	}
 	svc := domain.NewService(pg.New(db), pg.NewIDs(db), fx)
+	if opt.Policy != nil {
+		svc.SetPolicy(opt.Policy)
+	}
 	if opt.Setup != nil {
 		if err := opt.Setup(ctx, db, svc); err != nil {
 			return err
@@ -141,6 +146,9 @@ func Run(ctx context.Context, log *slog.Logger, cfg Config, fx domain.Effects, o
 		if err := opt.SetupResources(ctx, db, svc, r); err != nil {
 			return err
 		}
+	}
+	if svc.Policy == nil {
+		return errors.New("в профиле policy: true, а источник запретов не задан: Options.Policy или svc.SetPolicy в Setup")
 	}
 	files := &filert.Uploads{DB: db, Spaces: map[string]*filert.Space{
 		"documents": {Store: r.Documents},

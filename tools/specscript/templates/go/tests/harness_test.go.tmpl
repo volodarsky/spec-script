@@ -48,7 +48,7 @@ func (h *harness) stepEvents() []specrt.Event {
 func newHarness(t *testing.T) *harness {
 	st := newStore(t)
 	svc := domain.NewService(st, testIDs, impl.Effects())
-	return &harness{t: t, ctx: context.Background(), st: st, svc: svc, api: newAPI(svc)}
+{{setup}}	return &harness{t: t, ctx: context.Background(), st: st, svc: svc, api: newAPI(svc)}
 }
 
 // call выполняет команду через HTTP (если включено) или напрямую.

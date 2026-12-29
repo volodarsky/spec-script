@@ -15,6 +15,10 @@ import . "specdev/lab/domain/core"
 // UpdateDictChannel: Active, Inactive → статус не меняется.
 func (s *DictService) UpdateDictChannel(ctx context.Context, actor Actor, id string, in UpdateDictChannelInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "DictChannel", "UpdateDictChannel", id); err != nil {
+		s.Refused(ctx, actor, "UpdateDictChannel", "DictChannel", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -105,6 +109,10 @@ func (s *DictService) updateDictChannel(ctx context.Context, st Store, actor Act
 // SetDictChannelActive: Active, Inactive → Active | Inactive.
 func (s *DictService) SetDictChannelActive(ctx context.Context, actor Actor, id string, in SetDictChannelActiveInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "DictChannel", "SetDictChannelActive", id); err != nil {
+		s.Refused(ctx, actor, "SetDictChannelActive", "DictChannel", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -215,7 +223,10 @@ func (s *DictService) AllowedDictChannel(ctx context.Context, actor Actor, xs ..
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "DictChannel", specrt.Map(xs, func(x *DictChannel) string { return x.ID }), res)
 }
 
 // DictChannelList — представление: true; порядок: sortOrder, id.

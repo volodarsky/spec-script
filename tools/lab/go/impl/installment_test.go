@@ -35,6 +35,7 @@ func (r installments) Installment(_ context.Context, p *domain.Payment, amount, 
 
 func TestInstallmentCalculatedByImpl(t *testing.T) {
 	svc := domain.NewService(domain.NewMemStore(), specrt.DerivedIDs{}, impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	svc.SetClock(specrt.FixedClock("2026-11-01T10:00:00Z"))
 	ctx := context.Background()
 	opened, err := svc.OpenPayment(ctx, domain.ActorClerk, domain.OpenPaymentInput{})

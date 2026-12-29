@@ -11,13 +11,14 @@ export type Column = { report: RunReport; dir: string; stale?: string };
 
 export function e2ePage(title: string, columns: Column[], matrix: Matrix, links: { book?: string; source: string }, total: Outcome, absent: string[] = []): string {
   const data = {
-    names: NAMES, statuses: STATUSES, outcomes: OUTCOMES, links, layers: matrix.layers, rows: matrix.scenarios, refusals: refusalRows(matrix), races: caseRows(matrix, (matrix.races ?? []).map(r => ({ ...r, name: RACES[r.kind] }))),
+    names: NAMES, statuses: STATUSES, outcomes: OUTCOMES, links, layers: matrix.layers, rows: matrix.scenarios, refusals: refusalRows(matrix), routes: matrix.routes ?? [], races: caseRows(matrix, (matrix.races ?? []).map(r => ({ ...r, name: RACES[r.kind] }))),
     columns: columns.map(c => ({ name: columnName(c.report), layer_: layerId(c.report), dir: c.dir, stale: c.stale, environment: c.report.environment, run: c.report.run, tools: c.report.tools,
       format: c.report.schemaVersion, outcome: outcomeOf(c.report), layer: layerOf(c.report), checks: [...(c.report.access ?? []).map(x => ({ ...x, check: checkName('access', x) })), ...(c.report.delivery ?? []).map(x => ({ ...x, check: checkName('delivery', x) })), ...(c.report.tests ?? []).map(x => ({ ...x, check: checkName('tests', x) }))],
       scenarios: c.report.scenarios })),
   };
   const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const must = total.reasons.filter(r => r.code === 'e2e.required');
   return `<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(`${title} — итог: ${OUTCOMES[total.status]}`)}</title>
@@ -35,6 +36,7 @@ form{display:flex;flex-wrap:wrap;gap:8px 12px;margin:12px 0}label{display:grid;f
 </style></head><body><main>
 <h1>${esc(title)}. Итог: <span class="${total.status === 'incomplete' ? 'partial' : total.status}">${OUTCOMES[total.status]}</span></h1>
 ${absent.length ? `<ul class="failed">${absent.map(x => `<li>Нет отчёта: ${esc(x)}</li>`).join('')}</ul>` : ''}
+${must.length ? `<section id="required"><h2>Обязательные проверки: не хватает ${must.length}</h2><ul class="failed">${must.map(r => `<li><a href="#operation=${encodeURIComponent(r.check!.split(' ')[0])}">${esc(r.message)}</a></li>`).join('')}</ul></section>` : ''}
 <div class="wrap"><table><thead><tr><th>Прогон</th><th>Условия</th><th class="n">Прошли</th><th class="n">Применимо</th><th class="n">Выбрано</th><th>Остальные</th><th class="n">Ожиданий</th></tr></thead><tbody id="runs"></tbody></table></div>
 <div id="checks"></div>
 <h2>Сценарии</h2>
@@ -48,6 +50,8 @@ ${absent.length ? `<ul class="failed">${absent.map(x => `<li>Нет отчёта
 <details><summary>Показать отказы</summary><div class="wrap"><table><thead><tr><th>Операция</th><th>Одно изменение</th><th>Ожидаемый отказ</th><th>Правило</th><th>Из сценария</th><th>Через сервер</th></tr></thead><tbody></tbody></table></div></details></section>
 <section id="races" hidden><h2>Одновременные запросы</h2><p class="mut" id="raced"></p>
 <details><summary>Показать проверки</summary><div class="wrap"><table><thead><tr><th>Операции</th><th>Что проверено</th><th>Допустимые исходы</th><th>Из сценария</th><th>Через сервер</th></tr></thead><tbody></tbody></table></div></details></section>
+<section id="routes" hidden><h2>Маршруты проекта</h2><p class="mut" id="routed"></p>
+<details><summary>Показать маршруты</summary><div class="wrap"><table><thead><tr><th>Маршрут</th><th>Операции</th><th>Из сценария</th><th>Через сервер</th><th>Причина и повтор</th></tr></thead><tbody></tbody></table></div></details></section>
 <script type="application/json" id="data">${json}</script>
 <script>
 'use strict';
@@ -124,6 +128,11 @@ function draw() {
   $('raced').textContent = 'Два запроса доходят до записи в базу одновременно. К сценариям слоёв не прибавляются. Прошли: ' + both.filter(x => x.status === 'passed').length + ' из ' + both.length + '.';
   $('races').querySelector('details').open = both.length > 0 && (both.length <= 20 || both.some(x => /failed|error|blocked/.test(x.status)));
   $('races').querySelector('tbody').replaceChildren(...both.map(x => el('tr', {}, el('td', {}, [...new Set(x.operations)].join(' и ')), el('td', {}, x.name), el('td', {}, x.expected), el('td', {}, x.from), el('td', {}, ...x.runs.map(r => el('div', { class: r.status }, D.names[r.status]))))));
+  const ways = D.routes.filter(x => (!v.operation || x.operations.includes(v.operation)) && (!v.aggregate || x.operations.some(o => o.startsWith(v.aggregate + '.'))) && (!x.from || shown.has(x.from) || v.operation && !q));
+  $('routed').textContent = 'Маршруты, которые пишет проект, через штатный сервер. К сценариям слоёв не прибавляются. Прошли: ' + ways.filter(x => x.status === 'passed').length + ' из ' + ways.length + '.';
+  $('routes').querySelector('details').open = ways.length > 0 && (ways.length <= 20 || ways.some(x => x.status !== 'passed'));
+  $('routes').querySelector('tbody').replaceChildren(...ways.map(x => el('tr', {}, el('td', {}, el('code', {}, x.route)), el('td', {}, x.operations.join(', ')), el('td', {}, x.from || ''), el('td', { class: x.status }, D.names[x.status]),
+    el('td', {}, x.status === 'passed' ? '' : x.reason || '', x.status !== 'passed' && x.repeat ? el('div', {}, el('code', {}, x.repeat)) : ''))));
   $('rows').replaceChildren(...found.map(r => {
     const tr = el('tr', { 'data-id': r.id }, el('td', {}, el('div', {}, r.title), el('span', { class: 'mut' }, r.id)), live.map(c => {
       const s = r.cells[c.i];
@@ -138,7 +147,7 @@ function draw() {
   }));
 }
 $('filter').addEventListener('input', draw); $('filter').addEventListener('submit', e => e.preventDefault());
-$('layers').hidden = D.layers.length < 2; $('refusals').hidden = !D.refusals.length; $('races').hidden = !D.races.length;
+$('layers').hidden = D.layers.length < 2; $('refusals').hidden = !D.refusals.length; $('races').hidden = !D.races.length; $('routes').hidden = !D.routes.length;
 // из сводки diff: операция — фильтром, сценарий — раскрытой ячейкой (прогон не назван — первой, что не прошла)
 function go() {
   const p = new URLSearchParams(location.hash.slice(1)), id = p.get('scenario');

@@ -18,6 +18,10 @@ type MeterService struct {
 // InstallMeter: создаёт Meter → Active. Созданный — первый в Outcome.Created.
 func (s *MeterService) InstallMeter(ctx context.Context, actor Actor, in InstallMeterInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Meter", "InstallMeter", ""); err != nil {
+		s.Refused(ctx, actor, "InstallMeter", "Meter", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -100,6 +104,10 @@ func (s *MeterService) installMeter(ctx context.Context, st Store, actor Actor, 
 // Read: Active → .
 func (s *MeterService) Read(ctx context.Context, actor Actor, id string, in ReadInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Meter", "Read", id); err != nil {
+		s.Refused(ctx, actor, "Read", "Meter", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -389,6 +397,10 @@ func (s *MeterService) importMeter(ctx context.Context, st Store, actor Actor, i
 // Seal: Active → Sealed.
 func (s *MeterService) Seal(ctx context.Context, actor Actor, id string, in SealInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Meter", "Seal", id); err != nil {
+		s.Refused(ctx, actor, "Seal", "Meter", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

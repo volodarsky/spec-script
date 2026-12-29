@@ -18,6 +18,10 @@ type StaffService struct {
 // CreateStaff: создаёт Staff → Active. Созданный — первый в Outcome.Created.
 func (s *StaffService) CreateStaff(ctx context.Context, actor Actor, in CreateStaffInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Staff", "CreateStaff", ""); err != nil {
+		s.Refused(ctx, actor, "CreateStaff", "Staff", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

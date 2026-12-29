@@ -45,5 +45,8 @@ func (s *DealService) AllowedDeal(ctx context.Context, actor Actor, xs ...*Deal)
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Deal", specrt.Map(xs, func(x *Deal) string { return x.ID }), res)
 }

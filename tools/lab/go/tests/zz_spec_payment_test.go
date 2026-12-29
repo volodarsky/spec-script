@@ -18,6 +18,12 @@ func TestScenario_payment_open(t *testing.T) {
 	h.ensure("Staff", "exp-1")
 	testIDs.Start(nil)
 	var in domain.OpenPaymentInput
+	h.disabled("Payment.OpenPayment", func() error {
+		return h.call(domain.ActorClerk, "/payments", `{}`, func() error {
+			_, err := h.svc.OpenPayment(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/payments", `{}`, func() error {
 		_, err := h.svc.OpenPayment(h.ctx, domain.ActorClerk, in)
 		return err
@@ -48,6 +54,12 @@ func TestScenario_payment_try_full(t *testing.T) {
 	var in domain.TryInput
 	h.patch(&in, `{"attemptId":"a-1","amount":100000,"method":"Card","rate":150,"retries":2,"code":5,"note":"лимит"}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPayment(h.ctx, domain.ActorClerk, payment) })
+	h.disabled("Payment.Try", func() error {
+		return h.call(domain.ActorClerk, "/payments/"+payment.ID+"/try", `{"attemptId":"a-1","amount":100000,"method":"Card","rate":150,"retries":2,"code":5,"note":"лимит"}`, func() error {
+			_, err := h.svc.Try(h.ctx, domain.ActorClerk, payment.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/payments/"+payment.ID+"/try", `{"attemptId":"a-1","amount":100000,"method":"Card","rate":150,"retries":2,"code":5,"note":"лимит"}`, func() error {
 		_, err := h.svc.Try(h.ctx, domain.ActorClerk, payment.ID, in)
 		return err
@@ -79,6 +91,12 @@ func TestScenario_payment_try(t *testing.T) {
 	var in domain.TryInput
 	h.patch(&in, `{"attemptId":"a-1","amount":1,"method":"Cash","rate":0,"retries":0,"note":""}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPayment(h.ctx, domain.ActorClerk, payment) })
+	h.disabled("Payment.Try", func() error {
+		return h.call(domain.ActorClerk, "/payments/"+payment.ID+"/try", `{"attemptId":"a-1","amount":1,"method":"Cash","rate":0,"retries":0,"note":""}`, func() error {
+			_, err := h.svc.Try(h.ctx, domain.ActorClerk, payment.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/payments/"+payment.ID+"/try", `{"attemptId":"a-1","amount":1,"method":"Cash","rate":0,"retries":0,"note":""}`, func() error {
 		_, err := h.svc.Try(h.ctx, domain.ActorClerk, payment.ID, in)
 		return err
@@ -159,6 +177,12 @@ func TestScenario_payment_reject(t *testing.T) {
 	var in domain.RejectInput
 	h.patch(&in, `{"attemptId":"a-2","rate":150,"code":51}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPayment(h.ctx, domain.ActorClerk, payment) })
+	h.disabled("Payment.Reject", func() error {
+		return h.call(domain.ActorClerk, "/payments/"+payment.ID+"/reject", `{"attemptId":"a-2","rate":150,"code":51}`, func() error {
+			_, err := h.svc.Reject(h.ctx, domain.ActorClerk, payment.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/payments/"+payment.ID+"/reject", `{"attemptId":"a-2","rate":150,"code":51}`, func() error {
 		_, err := h.svc.Reject(h.ctx, domain.ActorClerk, payment.ID, in)
 		return err
@@ -213,6 +237,12 @@ func TestScenario_payment_finish(t *testing.T) {
 	testIDs.Start(map[string]int64{"Payment": 1})
 	var in domain.SettleInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPayment(h.ctx, domain.ActorClerk, payment) })
+	h.disabled("Payment.Settle", func() error {
+		return h.call(domain.ActorClerk, "/payments/"+payment.ID+"/settle", `{}`, func() error {
+			_, err := h.svc.Settle(h.ctx, domain.ActorClerk, payment.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/payments/"+payment.ID+"/settle", `{}`, func() error {
 		_, err := h.svc.Settle(h.ctx, domain.ActorClerk, payment.ID, in)
 		return err
@@ -420,6 +450,12 @@ func TestScenario_payment_installment_steps(t *testing.T) {
 			return h.svc.AllowedPayment(h.ctx, domain.ActorClerk, h.st.Payment(payment.ID))
 		})
 		statusBefore := string(h.st.Payment(payment.ID).Status)
+		h.disabled("Payment.Try", func() error {
+			return h.call(domain.ActorClerk, "/payments/"+payment.ID+"/try", `{"attemptId":"a-1","amount":1,"method":"Cash","rate":0,"retries":0,"note":""}`, func() error {
+				_, err := h.svc.Try(h.ctx, domain.ActorClerk, payment.ID, in)
+				return err
+			})
+		})
 		err := h.call(domain.ActorClerk, "/payments/"+payment.ID+"/try", `{"attemptId":"a-1","amount":1,"method":"Cash","rate":0,"retries":0,"note":""}`, func() error {
 			_, err := h.svc.Try(h.ctx, domain.ActorClerk, payment.ID, in)
 			return err

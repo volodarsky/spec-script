@@ -22,6 +22,12 @@ func TestScenario_hours_open(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.OpenTicketInput
 	h.patch(&in, `{"name":"ООО «Ромашка»","hours":36}`)
+	h.disabled("Ticket.OpenTicket", func() error {
+		return h.call(domain.ActorClerk, "/tickets", `{"name":"ООО «Ромашка»","hours":36}`, func() error {
+			_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets", `{"name":"ООО «Ромашка»","hours":36}`, func() error {
 		_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
 		return err
@@ -51,6 +57,12 @@ func TestScenario_hours_open_end_of_day(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.OpenTicketInput
 	h.patch(&in, `{"name":"ПАО \"Север\" ","hours":9}`)
+	h.disabled("Ticket.OpenTicket", func() error {
+		return h.call(domain.ActorClerk, "/tickets", `{"name":"ПАО \"Север\" ","hours":9}`, func() error {
+			_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets", `{"name":"ПАО \"Север\" ","hours":9}`, func() error {
 		_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
 		return err
@@ -80,6 +92,12 @@ func TestScenario_hours_open_weekend(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.OpenTicketInput
 	h.patch(&in, `{"name":"АО Звезда","hours":1}`)
+	h.disabled("Ticket.OpenTicket", func() error {
+		return h.call(domain.ActorClerk, "/tickets", `{"name":"АО Звезда","hours":1}`, func() error {
+			_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets", `{"name":"АО Звезда","hours":1}`, func() error {
 		_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
 		return err
@@ -109,6 +127,12 @@ func TestScenario_hours_open_holiday(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.OpenTicketInput
 	h.patch(&in, `{"name":"Ромашка","hours":12}`)
+	h.disabled("Ticket.OpenTicket", func() error {
+		return h.call(domain.ActorClerk, "/tickets", `{"name":"Ромашка","hours":12}`, func() error {
+			_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets", `{"name":"Ромашка","hours":12}`, func() error {
 		_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
 		return err
@@ -138,6 +162,12 @@ func TestScenario_hours_open_workday_saturday(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.OpenTicketInput
 	h.patch(&in, `{"name":"Ромашка","hours":24}`)
+	h.disabled("Ticket.OpenTicket", func() error {
+		return h.call(domain.ActorClerk, "/tickets", `{"name":"Ромашка","hours":24}`, func() error {
+			_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets", `{"name":"Ромашка","hours":24}`, func() error {
 		_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
 		return err
@@ -170,6 +200,12 @@ func TestScenario_hours_open_new_year(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.OpenTicketInput
 	h.patch(&in, `{"name":"Ромашка","hours":12}`)
+	h.disabled("Ticket.OpenTicket", func() error {
+		return h.call(domain.ActorClerk, "/tickets", `{"name":"Ромашка","hours":12}`, func() error {
+			_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets", `{"name":"Ромашка","hours":12}`, func() error {
 		_, err := h.svc.OpenTicket(h.ctx, domain.ActorClerk, in)
 		return err
@@ -225,6 +261,12 @@ func TestScenario_hours_shift_back(t *testing.T) {
 	var in domain.ShiftDeadlineInput
 	h.patch(&in, `{"hours":-36}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	h.disabled("Ticket.ShiftDeadline", func() error {
+		return h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/shift-deadline", `{"hours":-36}`, func() error {
+			_, err := h.svc.ShiftDeadline(h.ctx, domain.ActorClerk, ticket.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/shift-deadline", `{"hours":-36}`, func() error {
 		_, err := h.svc.ShiftDeadline(h.ctx, domain.ActorClerk, ticket.ID, in)
 		return err
@@ -254,6 +296,12 @@ func TestScenario_hours_shift_none(t *testing.T) {
 	var in domain.ShiftDeadlineInput
 	h.patch(&in, `{"hours":5}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	h.disabled("Ticket.ShiftDeadline", func() error {
+		return h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/shift-deadline", `{"hours":5}`, func() error {
+			_, err := h.svc.ShiftDeadline(h.ctx, domain.ActorClerk, ticket.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/shift-deadline", `{"hours":5}`, func() error {
 		_, err := h.svc.ShiftDeadline(h.ctx, domain.ActorClerk, ticket.ID, in)
 		return err
@@ -282,6 +330,12 @@ func TestScenario_hours_allocate(t *testing.T) {
 	testIDs.Start(map[string]int64{"Ticket": 1})
 	var in domain.AllocateInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	h.disabled("Ticket.Allocate", func() error {
+		return h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/allocate", `{}`, func() error {
+			_, err := h.svc.Allocate(h.ctx, domain.ActorClerk, ticket.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/allocate", `{}`, func() error {
 		_, err := h.svc.Allocate(h.ctx, domain.ActorClerk, ticket.ID, in)
 		return err
@@ -357,6 +411,12 @@ func TestScenario_hours_remind_later(t *testing.T) {
 	var in domain.RemindLaterInput
 	h.patch(&in, `{"minutes":90}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	h.disabled("Ticket.RemindLater", func() error {
+		return h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":90}`, func() error {
+			_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":90}`, func() error {
 		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
 		return err
@@ -410,6 +470,12 @@ func TestScenario_hours_remind_later_minute(t *testing.T) {
 	var in domain.RemindLaterInput
 	h.patch(&in, `{"minutes":1}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	h.disabled("Ticket.RemindLater", func() error {
+		return h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":1}`, func() error {
+			_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":1}`, func() error {
 		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
 		return err
@@ -439,6 +505,12 @@ func TestScenario_hours_remind_later_day(t *testing.T) {
 	var in domain.RemindLaterInput
 	h.patch(&in, `{"minutes":1440}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	h.disabled("Ticket.RemindLater", func() error {
+		return h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":1440}`, func() error {
+			_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/remind-later", `{"minutes":1440}`, func() error {
 		_, err := h.svc.RemindLater(h.ctx, domain.ActorClerk, ticket.ID, in)
 		return err
@@ -570,6 +642,12 @@ func TestScenario_hours_close(t *testing.T) {
 	testIDs.Start(map[string]int64{"Ticket": 1})
 	var in domain.CloseTicketInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedTicket(h.ctx, domain.ActorClerk, ticket) })
+	h.disabled("Ticket.CloseTicket", func() error {
+		return h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/close", `{}`, func() error {
+			_, err := h.svc.CloseTicket(h.ctx, domain.ActorClerk, ticket.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/tickets/"+ticket.ID+"/close", `{}`, func() error {
 		_, err := h.svc.CloseTicket(h.ctx, domain.ActorClerk, ticket.ID, in)
 		return err

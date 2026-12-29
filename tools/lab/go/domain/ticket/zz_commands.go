@@ -19,6 +19,10 @@ type TicketService struct {
 // OpenTicket: создаёт Ticket → New. Созданный — первый в Outcome.Created.
 func (s *TicketService) OpenTicket(ctx context.Context, actor Actor, in OpenTicketInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Ticket", "OpenTicket", ""); err != nil {
+		s.Refused(ctx, actor, "OpenTicket", "Ticket", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -104,6 +108,10 @@ func (s *TicketService) openTicket(ctx context.Context, st Store, actor Actor, i
 // Allocate: New → Allocated.
 func (s *TicketService) Allocate(ctx context.Context, actor Actor, id string, in AllocateInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Ticket", "Allocate", id); err != nil {
+		s.Refused(ctx, actor, "Allocate", "Ticket", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -273,6 +281,10 @@ func (s *TicketService) remind(ctx context.Context, st Store, actor Actor, x *Ti
 // RemindLater: Allocated → статус не меняется.
 func (s *TicketService) RemindLater(ctx context.Context, actor Actor, id string, in RemindLaterInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Ticket", "RemindLater", id); err != nil {
+		s.Refused(ctx, actor, "RemindLater", "Ticket", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -366,6 +378,10 @@ func (s *TicketService) remindLater(ctx context.Context, st Store, actor Actor, 
 // ShiftDeadline: New, Allocated →  | .
 func (s *TicketService) ShiftDeadline(ctx context.Context, actor Actor, id string, in ShiftDeadlineInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Ticket", "ShiftDeadline", id); err != nil {
+		s.Refused(ctx, actor, "ShiftDeadline", "Ticket", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -455,6 +471,10 @@ func (s *TicketService) shiftDeadline(ctx context.Context, st Store, actor Actor
 // CloseTicket: Allocated → Closed.
 func (s *TicketService) CloseTicket(ctx context.Context, actor Actor, id string, in CloseTicketInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Ticket", "CloseTicket", id); err != nil {
+		s.Refused(ctx, actor, "CloseTicket", "Ticket", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

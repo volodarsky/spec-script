@@ -57,5 +57,8 @@ func (s *PeriodService) AllowedPeriod(ctx context.Context, actor Actor, xs ...*P
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Period", specrt.Map(xs, func(x *Period) string { return x.ID }), res)
 }

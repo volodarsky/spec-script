@@ -18,6 +18,10 @@ type LotService struct {
 // CreateLot: создаёт Lot → Open. Созданный — первый в Outcome.Created.
 func (s *LotService) CreateLot(ctx context.Context, actor Actor, in CreateLotInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Lot", "CreateLot", ""); err != nil {
+		s.Refused(ctx, actor, "CreateLot", "Lot", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -113,6 +117,10 @@ func (s *LotService) createLot(ctx context.Context, st Store, actor Actor, in Cr
 // SetMoisture: Open → статус не меняется.
 func (s *LotService) SetMoisture(ctx context.Context, actor Actor, id string, in SetMoistureInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Lot", "SetMoisture", id); err != nil {
+		s.Refused(ctx, actor, "SetMoisture", "Lot", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -190,6 +198,10 @@ func (s *LotService) setMoisture(ctx context.Context, st Store, actor Actor, x *
 // Ship: Open → Shipped.
 func (s *LotService) Ship(ctx context.Context, actor Actor, id string, in ShipInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Lot", "Ship", id); err != nil {
+		s.Refused(ctx, actor, "Ship", "Lot", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

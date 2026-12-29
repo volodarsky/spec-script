@@ -38,6 +38,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"specdev/specscript/specrt"
 	"specdev/lab/domain"
 	"specdev/lab/impl"
 	"specdev/lab/pg"
@@ -94,7 +95,9 @@ func TestScale(t *testing.T) {
 				}
 				// служба — как в рабочей сборке (zz_app.go): id выдаёт база, а не тестовый генератор
 				db := h.st.(interface{ DB() *pgxpool.Pool }).DB()
-				h.api = newAPI(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects()))
+				svc := domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects())
+				svc.SetPolicy(specrt.AllowAll)
+				h.api = newAPI(svc)
 				req.Header.Set("Content-Type", "application/json")
 				req.Header.Set("X-Actor", "Clerk")
 				req.Header.Set("X-Actor-Id", "e-1")

@@ -54,6 +54,7 @@ api:
     PUT /labels/{id}/color: Label.Recolor
     GET /healthz: { note: проверка готовности }
 journal: true
+policy: true                     # запрет команд настройкой: источник — app.Options.Policy
 render: { html: true }   # читаемый вид ещё и в HTML (out/html/)
 handlers:
   - { on: Case.Remark, file: go/impl/effects.go, note: "порт вызывается, данные не меняются" }

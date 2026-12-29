@@ -596,16 +596,29 @@ type Effects struct {
 	Rules Rules // внешние правила (@externalRule)
 }
 
+// SetPolicy — источник запретов (profile: policy): до первого запроса. Модель он не расширяет: запрещённое ею остаётся запрещённым.
+func (s *Base) SetPolicy(p specrt.Policy) { s.Policy = p }
+
+// Permit — не запретила ли команду настройка: ErrOperationDisabled или ErrUnavailable. Каждая команда проверяет это сама, до транзакции;
+// своему обработчику — чтобы отказать раньше дорогой работы. Система (таймеры, сообщения, вызовы других команд) запретам не подчиняется.
+func (s *Base) Permit(ctx context.Context, actor Actor, aggregate, command, id string) error {
+	if actor.Role == RoleSystem {
+		return nil
+	}
+	return s.Policy.Check(ctx, specrt.Question{ActorID: actor.ID, Role: string(actor.Role), Operation: aggregate + "." + command, Aggregate: aggregate, ID: id})
+}
+
 // SetRules — внешние правила (тесты из сценариев: заглушка given.rules).
 func (s *Base) SetRules(r Rules) { s.Fx.Rules = r }
 
 // Base — общая часть сервиса: транзакции, id, внешние эффекты, часы. In — команды агрегатов для вызова из другого агрегата.
 type Base struct {
-	UOW   UnitOfWork
-	IDs   specrt.IDs
-	Fx    Effects
-	Clock func() time.Time // часы сервиса: время команды и запроса (now); nil — системные
-	In    Internal
+	UOW    UnitOfWork
+	IDs    specrt.IDs
+	Fx     Effects
+	Clock  func() time.Time // часы сервиса: время команды и запроса (now); nil — системные
+	In     Internal
+	Policy specrt.Policy // запрет команд настройкой (SetPolicy); nil — команды участников не выполняются
 }
 
 // TimeZone — пояс проекта (profile.yaml: project.timezone): date(момент), endOfDay(дата).
@@ -651,7 +664,35 @@ type together struct{}
 // Together — чтения внутри fn идут в одной транзакции: ответ API складывается из записи и доступных участнику команд.
 // Только для чтений: команда внутри fn откроет свою. Чтениям передаётся ctx, который получила fn.
 func (s *Base) Together(ctx context.Context, fn func(context.Context) error) error {
-	return s.UOW.Do(ctx, func(st Store) error { return fn(context.WithValue(ctx, together{}, st)) })
+	var later []func(context.Context) error
+	err := s.UOW.Do(ctx, func(st Store) error {
+		later = nil
+		return fn(context.WithValue(context.WithValue(ctx, together{}, st), keepLater{}, &later))
+	})
+	for _, f := range later {
+		if err == nil {
+			err = f(ctx)
+		}
+	}
+	return err
+}
+
+type keepLater struct{}
+
+// KeepAllowed убирает из списков команд запрещённые настройкой. Внутри Together — когда транзакция уже закрыта: источник запретов может
+// ходить в базу или сеть. Поэтому списки читают после Together, а не внутри.
+func (s *Base) KeepAllowed(ctx context.Context, actor Actor, aggregate string, ids []string, lists [][]string) error {
+	if actor.Role == RoleSystem {
+		return nil
+	}
+	keep := func(ctx context.Context) error {
+		return s.Policy.Keep(ctx, actor.ID, string(actor.Role), aggregate, ids, lists)
+	}
+	if later, ok := ctx.Value(keepLater{}).(*[]func(context.Context) error); ok {
+		*later = append(*later, keep)
+		return nil
+	}
+	return keep(ctx)
 }
 
 // ReadTx — транзакция одного чтения; внутри Together — общая.

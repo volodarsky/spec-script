@@ -32,6 +32,8 @@ import (
 	"specdev/specscript/specrt"
 )
 
+func free(s *domain.Service) *domain.Service { s.SetPolicy(specrt.AllowAll); return s }
+
 func TestPool(t *testing.T) {
 	h := newHarness(t)
 	var ids []string
@@ -51,7 +53,7 @@ func TestPool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h1 := newAPI(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects()))
+	h1 := newAPI(free(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects())))
 	codes := make(chan string, 60)
 	for r := range 20 {
 		for _, id := range ids {
@@ -96,7 +98,7 @@ func TestPool(t *testing.T) {
 		t.Fatal(seen)
 	}
 	// все соединения заняты: со сроком запрос получает ответ, а не ждёт (1.81.0); освободились — снова выполняется
-	limited := api.New(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects()), api.WithTimeout(300*time.Millisecond))
+	limited := api.New(free(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects())), api.WithTimeout(300*time.Millisecond))
 	get := func() int {
 		req := httptest.NewRequest(http.MethodGet, "/cases/"+ids[0], nil)
 		req.Header.Set("X-Actor", "Clerk")

@@ -282,6 +282,7 @@ func TestPaperServiceCopy(t *testing.T) {
 	p.sweep()
 	ctx, st := t.Context(), pg.New(p.up.DB)
 	svc := domain.NewService(st, pg.NewIDs(p.up.DB), impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 
 	body := contract + " копия"
 	c, err := filert.Describe(strings.NewReader(body), 1<<20, "application/pdf")
@@ -387,7 +388,7 @@ func TestPaperRace(t *testing.T) {
 
 // У хранилища срок хранения, а сервису его не задали: иначе файлы остались бы без защиты молча.
 func TestPaperKeepRequired(t *testing.T) {
-	err := app.Run(t.Context(), slog.New(slog.DiscardHandler), config(t, nil), impl.Effects(), app.Options{Resources: app.Resources{Documents: &filert.Mem{}}})
+	err := app.Run(t.Context(), slog.New(slog.DiscardHandler), config(t, nil), impl.Effects(), app.Options{Policy: specrt.AllowAll, Resources: app.Resources{Documents: &filert.Mem{}}})
 	if err == nil || !strings.Contains(err.Error(), "Keep") || errors.Is(err, context.Canceled) {
 		t.Error("ждали отказ при запуске:", err)
 	}

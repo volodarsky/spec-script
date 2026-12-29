@@ -39,6 +39,7 @@ func TestCallAnswerWithCommand(t *testing.T) {
 
 	st.PutWorkCalendar(domain.SampleWorkCalendar(domain.CalendarStatusActive))
 	svc := domain.NewService(st, pg.NewIDs(st.DB()), impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	opened, err := svc.OpenTicket(ctx, domain.ActorClerk, domain.OpenTicketInput{Name: "АО «Лён»", Hours: 8})
 	if err != nil {
 		t.Fatal(err)

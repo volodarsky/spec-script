@@ -77,6 +77,9 @@ func start(t *testing.T, cfg app.Config, opt app.Options) service {
 		mux.HandleFunc("GET /documents", show(res.Documents))
 		mux.HandleFunc("GET /previews", show(res.Previews))
 	}
+	if opt.Policy == nil {
+		opt.Policy = specrt.AllowAll
+	}
 	if opt.ActorRoutes == nil {
 		opt.ActorRoutes = impl.Routes
 	}
@@ -118,7 +121,7 @@ func refused(t *testing.T, cfg app.Config, want ...string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	err := app.Run(ctx, slog.New(slog.DiscardHandler), cfg, impl.Effects(), app.Options{
+	err := app.Run(ctx, slog.New(slog.DiscardHandler), cfg, impl.Effects(), app.Options{Policy: specrt.AllowAll,
 		Routes: func(*http.ServeMux, *domain.Service) {
 			t.Error("маршруты не должны появиться")
 		}})

@@ -15,6 +15,7 @@ import { bigList, bigOne } from './bigint.ts';
 import { FILE_PARAMS, fileExact, filePlan } from './files.ts';
 import { consumers } from './events-contract.ts';
 import { catalogOf, projectRoutes } from './operations.ts';
+import { policyEnabled } from './policy.ts';
 import { idempotentCommands } from './idempotency.ts';
 import { intRange, branchesOf, loadIR } from './lib.ts';
 import { loadProfile, projectOf, RUNTIME, goPath } from './rel.ts';
@@ -35,6 +36,7 @@ if (!httpEnabled(loadProfile())) {
 
 const cg = createCelGo(withInputs(ir), pascal);
 const routes = httpRoutes(ir);
+const FORBIDDEN = `команда не разрешена участнику${policyEnabled(loadProfile()) ? ' или отключена настройкой (OperationDisabled)' : ''}`;
 const ALLOWED = allowedEnabled(loadProfile()), KEYED = idempotentCommands(ir as any, loadProfile());
 const FILES = filePlan(ir, loadProfile());   // файлы (File, @file): приём с командой и выдача
 // параметры команды, которые клиент передаёт рядом с файлом (поле формы input)
@@ -666,7 +668,7 @@ for (const r of routes.commands) {
       requestBody: { required: bodyNeeded(r), content: { 'application/json': { schema: ref(`${r.cmd}Request`) } } },
       responses: {
         201: { ...ok(r.agg, `создан ${r.agg}`), headers: { ...etag, Location: { schema: { type: 'string' } } } },
-        400: err('запрос не соответствует DTO или значение вне типа'), 401: err('нет участника'), 403: err('команда не разрешена участнику'),
+        400: err('запрос не соответствует DTO или значение вне типа'), 401: err('нет участника'), 403: err(FORBIDDEN),
         404: err('не найден связанный агрегат'), 409: err('агрегат с таким id уже есть'),
         ...refusal(r, model),
       },
@@ -682,7 +684,7 @@ for (const r of routes.commands) {
     responses: {
       200: ok(r.agg, `${r.agg} после команды`),
       ...(r.creates ? { 201: { ...ok(r.creates, `создан ${r.creates}`), headers: { ...etag, Location: { schema: { type: 'string' } } } } } : {}),
-      400: err('запрос не соответствует DTO или значение вне типа'), 401: err('нет участника'), 403: err('команда не разрешена участнику'),
+      400: err('запрос не соответствует DTO или значение вне типа'), 401: err('нет участника'), 403: err(FORBIDDEN),
       404: err('не найден'), 409: err('изменён одновременно другим запросом'), 412: err('If-Match не совпал с версией'),
       ...refusal(r, model),
     },
@@ -703,7 +705,7 @@ for (const r of routes.impl) {
     ...(c.httpBody ? { requestBody: { required: true, content: { 'application/json': { schema: ref(`${r.cmd}Request`) } } } } : {}),
     responses: {
       ...(c.httpBody ? { 200: ok(r.agg, `${r.agg} после команды`), 400: err('запрос не соответствует телу') } : { default: { description: 'ответ задаёт impl/' } }),
-      401: err('нет участника'), 403: err('команда не разрешена участнику'), 404: err('не найден'),
+      401: err('нет участника'), 403: err(FORBIDDEN), 404: err('не найден'),
       ...(model.length ? { 422: err('отказ по правилу модели', model) } : {}),
     },
   } };
@@ -726,7 +728,7 @@ for (const r of routes.files) {
       ...(input ? { encoding: { input: { contentType: 'application/json' } } } : {}) } } },
     responses: {
       ...(r.factory ? { 201: { ...ok(r.agg, `создан ${r.agg}`), headers: { ...etag, Location: { schema: { type: 'string' } } } } } : { 200: ok(r.agg, `${r.agg} после команды`) }),
-      400: err('в форме нет файла или параметры неверны'), 401: err('нет участника'), 403: err('команда не разрешена участнику'),
+      400: err('в форме нет файла или параметры неверны'), 401: err('нет участника'), 403: err(FORBIDDEN),
       404: err('не найден'), 409: err('изменён одновременно другим запросом или ключ операции занят другим файлом'), ...(r.factory ? {} : { 412: err('If-Match не совпал с версией') }),
       408: err('файл передаётся слишком медленно'), 413: err('файл больше допустимого'), 415: err('содержимое не того вида'), 422: err('отказ по правилу модели', model), 503: err('хранилище файлов недоступно'),
     },

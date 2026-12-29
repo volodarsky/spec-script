@@ -46,6 +46,7 @@ for (const f of ['verify.sh', 'pg.sh', 'kafka.sh', 'keycloak.sh', 'minio.sh']) {
   chmodSync(join(DIST, 'scripts', f), 0o755);
 }
 cpSync(join(ROOT, 'e2e-ui.d.ts'), join(DIST, 'e2e-ui.d.ts'));   // типы адаптера экранов (e2e --ui)
+cpSync(join(ROOT, 'e2e-routes.d.ts'), join(DIST, 'e2e-routes.d.ts'));   // типы адаптера маршрутов (e2e --routes)
 cpSync(join(ROOT, 'README.md'), join(DIST, 'README.md'));
 cpSync(join(ROOT, 'CHANGELOG.md'), join(DIST, 'CHANGELOG.md'));
 cpSync(join(ROOT, 'docs'), join(DIST, 'docs'), { recursive: true });   // docs/storage.md — хранение в Postgres

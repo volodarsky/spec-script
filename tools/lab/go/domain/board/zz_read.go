@@ -45,5 +45,8 @@ func (s *BoardService) AllowedBoard(ctx context.Context, actor Actor, xs ...*Boa
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Board", specrt.Map(xs, func(x *Board) string { return x.ID }), res)
 }

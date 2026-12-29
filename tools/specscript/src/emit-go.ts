@@ -7,7 +7,7 @@
 // Запуск: node src/emit-go.ts   (после npm run ir)
 
 import { siteAddresses } from './addresses.ts';
-import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, WITHIN, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
+import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, POLICY, WITHIN, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { fileAggregates, goFileIDs } from './files.ts';
 import { branchesOf, createsOf, eachesOf, heldAggregates, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
@@ -258,8 +258,21 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
     RULES.map(([rn, r]) => `\t${pascal(rn)}(ctx context.Context${Object.entries<any>(r.params).map(([pn, pd]) => `, ${goName(pn)} ${ruleParamGo(pd)}`).join('')}) ${r.result ? `(${r.result}, error)` : '(ok bool, why string, err error)'}`).join('\n') + `\n` +
       `}\n\n`;
   s += `type ${define('type', 'Effects')} struct {\n${fxAggs.map(n => `\t${n} ${n}Effects`).join('\n')}${RULES.length ? '\n\tRules Rules // внешние правила (@externalRule)' : ''}\n}\n\n`;
+  if (POLICY) s += `// SetPolicy — источник запретов (profile: policy): до первого запроса. Модель он не расширяет: запрещённое ею остаётся запрещённым.
+func (s *Base) SetPolicy(p ${RT}.Policy) { s.Policy = p }
+
+// Permit — не запретила ли команду настройка: ErrOperationDisabled или ErrUnavailable. Каждая команда проверяет это сама, до транзакции;
+// своему обработчику — чтобы отказать раньше дорогой работы. Система (таймеры, сообщения, вызовы других команд) запретам не подчиняется.
+func (s *Base) Permit(ctx context.Context, actor Actor, aggregate, command, id string) error {
+\tif actor.Role == RoleSystem {
+\t\treturn nil
+\t}
+\treturn s.Policy.Check(ctx, ${RT}.Question{ActorID: actor.ID, Role: string(actor.Role), Operation: aggregate + "." + command, Aggregate: aggregate, ID: id})
+}
+
+`;
   if (RULES.length) s += `// SetRules — внешние правила (тесты из сценариев: заглушка given.rules).\nfunc (s *Base) SetRules(r Rules) { s.Fx.Rules = r }\n\n`;
-  s += baseStruct;
+  s += baseStruct(POLICY);
   if (USES_TIME) s += `// TimeZone — пояс проекта (profile.yaml: project.timezone): date(момент), endOfDay(дата).\nconst ${define('const', 'TimeZone')} = ${q(projectOf().timezone)}\n\n`;
   s += `// SetClock — часы сервиса (тесты из сценариев: when.at; демо-стенд).\nfunc (s *Base) SetClock(f func() time.Time) { s.Clock = f }\n\n` +
     `// Now — время сервиса: те же часы, что у now в модели. Для impl/ (отметки времени в эффектах).\n` +
@@ -283,8 +296,35 @@ type together struct{}
 // Together — чтения внутри fn идут в одной транзакции: ответ API складывается из записи и доступных участнику команд.
 // Только для чтений: команда внутри fn откроет свою. Чтениям передаётся ctx, который получила fn.
 func (s *Base) Together(ctx context.Context, fn func(context.Context) error) error {
-	return s.UOW.Do(ctx, func(st Store) error { return fn(context.WithValue(ctx, together{}, st)) })
+${POLICY ? `	var later []func(context.Context) error
+	err := s.UOW.Do(ctx, func(st Store) error {
+		later = nil
+		return fn(context.WithValue(context.WithValue(ctx, together{}, st), keepLater{}, &later))
+	})
+	for _, f := range later {
+		if err == nil {
+			err = f(ctx)
+		}
+	}
+	return err` : `	return s.UOW.Do(ctx, func(st Store) error { return fn(context.WithValue(ctx, together{}, st)) })`}
 }
+${POLICY ? `
+type keepLater struct{}
+
+// KeepAllowed убирает из списков команд запрещённые настройкой. Внутри Together — когда транзакция уже закрыта: источник запретов может
+// ходить в базу или сеть. Поэтому списки читают после Together, а не внутри.
+func (s *Base) KeepAllowed(ctx context.Context, actor Actor, aggregate string, ids []string, lists [][]string) error {
+	if actor.Role == RoleSystem {
+		return nil
+	}
+	keep := func(ctx context.Context) error { return s.Policy.Keep(ctx, actor.ID, string(actor.Role), aggregate, ids, lists) }
+	if later, ok := ctx.Value(keepLater{}).(*[]func(context.Context) error); ok {
+		*later = append(*later, keep)
+		return nil
+	}
+	return keep(ctx)
+}
+` : ''}
 
 // ReadTx — транзакция одного чтения; внутри Together — общая.
 func (s *Base) ReadTx(ctx context.Context, fn func(Store) error) error {
@@ -462,13 +502,16 @@ for (const [name, a] of aggs) {
       `\t\t} else if again {\n` +
       `\t\t\tres = ${RT}.Replayed(*done)\n\t\t\treturn nil\n\t\t}\n`;
     const jRefused = (id: string) => JOURNAL ? `\tif err != nil {\n\t\ts.Refused(ctx, actor, ${q(cn)}, ${q(name)}, ${id}, err)\n\t}\n` : '';
+    // запрет настройкой — до транзакции и до ключа запроса: повтор запрещённой команды тоже отказ
+    const permit = (id: string) => !POLICY || !c.actors.some((x: string) => x !== SYSTEM) ? '' : `\tif err := s.Permit(ctx, actor, ${q(name)}, ${q(cn)}, ${id}); err != nil {\n` +
+      `${JOURNAL ? `\t\ts.Refused(ctx, actor, ${q(cn)}, ${q(name)}, ${id}, err)\n` : ''}\t\treturn res, err\n\t}\n`;
     if (F) s += `func (s *${place.receiver}) ${cn}(ctx context.Context, actor Actor, in ${cn}Input) (${RT}.Outcome, error) {\n` +
-      `\tvar res ${RT}.Outcome\n\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay('') +
+      `\tvar res ${RT}.Outcome\n${permit('""')}\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay('') +
       `\t\tout, err := s.${tx.method}(ctx, st, actor, in)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
       (JOURNAL ? `\t\tx, err := ${repo(name)}.Peek(ctx, out.Created[0].ID)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` + jAdd('nil') : '') +
       `\t\tres = *out\n${NOTIFY_CALL}${WITHIN_CALL}\t\treturn st.Outbox().Add(ctx, out.Events)\n\t})\n${jRefused('""')}\treturn res, err\n}\n\n`;
     else s += `func (s *${place.receiver}) ${cn}(ctx context.Context, actor Actor, id string, in ${cn}Input, opts ...${RT}.CallOpt) (${RT}.Outcome, error) {\n` +
-      `\tvar res ${RT}.Outcome\n` +
+      `\tvar res ${RT}.Outcome\n${permit('id')}` +
       `\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay(', id') +
       `\t\tx, err := ${repo(name)}.Get(ctx, id)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
       `\t\tif err := ${RT}.CheckVersion(x.Version, opts); err != nil {\n\t\t\treturn err\n\t\t}\n` +
@@ -1088,7 +1131,8 @@ for (const [name, a] of aggs) {
       }).join('');
       const text = cg.takeNames(groups, '\t\t\t').replace(/func\(\) bool \{ return (rule\w+)\(\) \}, /g, '$1, ');
       s += (text.includes(`${RT}.Allow(`) ? '\t\t\tvar err error\n' : '') + Object.values(L.lazy).filter(([go]) => new RegExp(`\\b${go.slice(0, -2)}\\(\\)`).test(text)).map(([, decl]) => decl).join('') + text;
-      s += `\t\t\tres[i] = ok\n\t\t}\n\t\treturn nil\n\t})\n\treturn res, err\n}\n\n`;
+      s += `\t\t\tres[i] = ok\n\t\t}\n\t\treturn nil\n\t})\n` + (!POLICY ? `\treturn res, err\n}\n\n`
+        : `\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn res, s.KeepAllowed(ctx, actor, ${q(name)}, ${RT}.Map(xs, func(x *${name}) string { return x.ID }), res)\n}\n\n`);
       s = s.slice(0, allowedStart) + s.slice(allowedStart).replace(LOAD, (calA ? calendarDecl('\t\t') : '') + loadersGo('\t\t', [...new Set(allNeeds)].sort()));
     }
   }
@@ -1205,6 +1249,6 @@ const KNOWN: Record<string, string> = {
   context: 'context', time: 'time', strconv: 'strconv', errors: 'errors', json: 'encoding/json', cmp: 'cmp', maps: 'maps', url: 'net/url', strings: 'strings', utf8: 'unicode/utf8', http: 'net/http', api: `${MOD}/api`, slices: 'slices', testing: 'testing', os: 'os', pg: `${MOD}/pg`,
   [RT]: `${RUNTIME}/${RT}`, domain: `${MOD}/domain`, slog: 'log/slog',
 };
-const tmpl = writeTemplates('tests', HEADER);
+const tmpl = writeTemplates('tests', HEADER, { setup: POLICY ? '\tsvc.SetPolicy(specrt.AllowAll)\n' : '' });
 const written = writeGo(Object.fromEntries(Object.entries(files).map(([p, b]) => [goPath(p), b])), HEADER, { known: KNOWN, own: [MOD, RUNTIME], extra: tmpl });
 console.log(`Записано файлов: ${written.length}\n` + written.map(p => `  ${p}`).join('\n'));

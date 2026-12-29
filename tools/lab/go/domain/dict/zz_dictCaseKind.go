@@ -15,6 +15,10 @@ import . "specdev/lab/domain/core"
 // UpdateDictCaseKind: Active, Inactive → статус не меняется.
 func (s *DictService) UpdateDictCaseKind(ctx context.Context, actor Actor, id string, in UpdateDictCaseKindInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "DictCaseKind", "UpdateDictCaseKind", id); err != nil {
+		s.Refused(ctx, actor, "UpdateDictCaseKind", "DictCaseKind", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -110,6 +114,10 @@ func (s *DictService) updateDictCaseKind(ctx context.Context, st Store, actor Ac
 // SetDictCaseKindActive: Active, Inactive → Active | Inactive.
 func (s *DictService) SetDictCaseKindActive(ctx context.Context, actor Actor, id string, in SetDictCaseKindActiveInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "DictCaseKind", "SetDictCaseKindActive", id); err != nil {
+		s.Refused(ctx, actor, "SetDictCaseKindActive", "DictCaseKind", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -220,7 +228,10 @@ func (s *DictService) AllowedDictCaseKind(ctx context.Context, actor Actor, xs .
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "DictCaseKind", specrt.Map(xs, func(x *DictCaseKind) string { return x.ID }), res)
 }
 
 // DictCaseKindList — представление: true; порядок: sortOrder, id.

@@ -209,6 +209,7 @@ AssignStaff(@ref(Staff, "staff") staffId: string): void;
 | `AlreadyExists`, `Conflict` | 409 | такой уже есть; параллельное изменение |
 | `RepeatUnclear` | — | только приём Kafka: повтор это или новое сообщение, журнал прежней версии не говорит ([events.md](events.md), «Журнал прежней версии») |
 | `PreconditionFailed` | 412 | версия в `If-Match` устарела |
+| `OperationDisabled` | 403 | команду отключила настройка приложения ([запрет настройкой](policy.md)) |
 | `IdempotencyKeyReused` | 422 | тот же `Idempotency-Key` с другими данными ([повтор запроса](idempotency.md)) |
 | `NoWorkCalendar` | 422 | нет производственного календаря на нужный год (`@workCalendar`) |
 

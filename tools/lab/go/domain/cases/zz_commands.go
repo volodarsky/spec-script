@@ -18,6 +18,10 @@ type CaseService struct {
 // Open: создаёт Case → Open. Созданный — первый в Outcome.Created.
 func (s *CaseService) Open(ctx context.Context, actor Actor, in OpenInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "Open", ""); err != nil {
+		s.Refused(ctx, actor, "Open", "Case", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -140,6 +144,10 @@ func (s *CaseService) open(ctx context.Context, st Store, actor Actor, in OpenIn
 // AddTask: Open → статус не меняется.
 func (s *CaseService) AddTask(ctx context.Context, actor Actor, id string, in AddTaskInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "AddTask", id); err != nil {
+		s.Refused(ctx, actor, "AddTask", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -224,6 +232,10 @@ func (s *CaseService) addTask(ctx context.Context, st Store, actor Actor, x *Cas
 // AddTaskTaken: Open → статус не меняется.
 func (s *CaseService) AddTaskTaken(ctx context.Context, actor Actor, id string, in AddTaskTakenInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "AddTaskTaken", id); err != nil {
+		s.Refused(ctx, actor, "AddTaskTaken", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -308,6 +320,10 @@ func (s *CaseService) addTaskTaken(ctx context.Context, st Store, actor Actor, x
 // Remark: Open →  | .
 func (s *CaseService) Remark(ctx context.Context, actor Actor, id string, in RemarkInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "Remark", id); err != nil {
+		s.Refused(ctx, actor, "Remark", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -401,6 +417,10 @@ func (s *CaseService) remark(ctx context.Context, st Store, actor Actor, x *Case
 // Close: Open → Closed.
 func (s *CaseService) Close(ctx context.Context, actor Actor, id string, in CloseInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "Close", id); err != nil {
+		s.Refused(ctx, actor, "Close", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -512,6 +532,10 @@ func (s *CaseService) close_(ctx context.Context, st Store, actor Actor, x *Case
 // Plan: Open → .
 func (s *CaseService) Plan(ctx context.Context, actor Actor, id string, in PlanInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "Plan", id); err != nil {
+		s.Refused(ctx, actor, "Plan", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -610,6 +634,10 @@ func (s *CaseService) plan(ctx context.Context, st Store, actor Actor, x *Case, 
 // Fork: Open → статус не меняется.
 func (s *CaseService) Fork(ctx context.Context, actor Actor, id string, in ForkInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "Fork", id); err != nil {
+		s.Refused(ctx, actor, "Fork", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -705,6 +733,10 @@ func (s *CaseService) fork(ctx context.Context, st Store, actor Actor, x *Case, 
 // StartReview: Open → статус не меняется.
 func (s *CaseService) StartReview(ctx context.Context, actor Actor, id string, in StartReviewInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "StartReview", id); err != nil {
+		s.Refused(ctx, actor, "StartReview", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -791,6 +823,10 @@ func (s *CaseService) startReview(ctx context.Context, st Store, actor Actor, x 
 // RequestExtension: Open → .
 func (s *CaseService) RequestExtension(ctx context.Context, actor Actor, id string, in RequestExtensionInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "RequestExtension", id); err != nil {
+		s.Refused(ctx, actor, "RequestExtension", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -883,6 +919,10 @@ func (s *CaseService) requestExtension(ctx context.Context, st Store, actor Acto
 // SetKind: Open → статус не меняется.
 func (s *CaseService) SetKind(ctx context.Context, actor Actor, id string, in SetKindInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "SetKind", id); err != nil {
+		s.Refused(ctx, actor, "SetKind", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -967,6 +1007,10 @@ func (s *CaseService) setKind(ctx context.Context, st Store, actor Actor, x *Cas
 // SetChannels: Open → статус не меняется.
 func (s *CaseService) SetChannels(ctx context.Context, actor Actor, id string, in SetChannelsInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "SetChannels", id); err != nil {
+		s.Refused(ctx, actor, "SetChannels", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1060,6 +1104,10 @@ func (s *CaseService) setChannels(ctx context.Context, st Store, actor Actor, x 
 // Escalate: Open →  | .
 func (s *CaseService) Escalate(ctx context.Context, actor Actor, id string, in EscalateInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "Escalate", id); err != nil {
+		s.Refused(ctx, actor, "Escalate", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1168,6 +1216,10 @@ func (s *CaseService) escalate(ctx context.Context, st Store, actor Actor, x *Ca
 // Split: Open → .
 func (s *CaseService) Split(ctx context.Context, actor Actor, id string, in SplitInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "Split", id); err != nil {
+		s.Refused(ctx, actor, "Split", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1267,6 +1319,10 @@ func (s *CaseService) split(ctx context.Context, st Store, actor Actor, x *Case,
 // Archive: Closed → статус не меняется.
 func (s *CaseService) Archive(ctx context.Context, actor Actor, id string, in ArchiveInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "Archive", id); err != nil {
+		s.Refused(ctx, actor, "Archive", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1353,6 +1409,10 @@ func (s *CaseService) archive(ctx context.Context, st Store, actor Actor, x *Cas
 // SetDeadline: Open → статус не меняется.
 func (s *CaseService) SetDeadline(ctx context.Context, actor Actor, id string, in SetDeadlineInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "SetDeadline", id); err != nil {
+		s.Refused(ctx, actor, "SetDeadline", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1431,6 +1491,10 @@ func (s *CaseService) setDeadline(ctx context.Context, st Store, actor Actor, x 
 // UpdateExtra: Open → статус не меняется.
 func (s *CaseService) UpdateExtra(ctx context.Context, actor Actor, id string, in UpdateExtraInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "UpdateExtra", id); err != nil {
+		s.Refused(ctx, actor, "UpdateExtra", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1519,6 +1583,10 @@ func (s *CaseService) updateExtra(ctx context.Context, st Store, actor Actor, x 
 // Retitle: Open → .
 func (s *CaseService) Retitle(ctx context.Context, actor Actor, id string, in RetitleInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "Retitle", id); err != nil {
+		s.Refused(ctx, actor, "Retitle", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1617,6 +1685,10 @@ func (s *CaseService) retitle(ctx context.Context, st Store, actor Actor, x *Cas
 // TakeCase: Open → статус не меняется.
 func (s *CaseService) TakeCase(ctx context.Context, actor Actor, id string, in TakeCaseInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "TakeCase", id); err != nil {
+		s.Refused(ctx, actor, "TakeCase", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1800,6 +1872,10 @@ func (s *CaseService) openWithTasks(ctx context.Context, st Store, actor Actor, 
 // PlanTasks: Open → .
 func (s *CaseService) PlanTasks(ctx context.Context, actor Actor, id string, in PlanTasksInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "PlanTasks", id); err != nil {
+		s.Refused(ctx, actor, "PlanTasks", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1893,6 +1969,10 @@ func (s *CaseService) planTasks(ctx context.Context, st Store, actor Actor, x *C
 // RepeatTasks: Open → .
 func (s *CaseService) RepeatTasks(ctx context.Context, actor Actor, id string, in RepeatTasksInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "RepeatTasks", id); err != nil {
+		s.Refused(ctx, actor, "RepeatTasks", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -1993,6 +2073,10 @@ func (s *CaseService) repeatTasks(ctx context.Context, st Store, actor Actor, x 
 // ReleaseCase: Open → статус не меняется.
 func (s *CaseService) ReleaseCase(ctx context.Context, actor Actor, id string, in ReleaseCaseInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "ReleaseCase", id); err != nil {
+		s.Refused(ctx, actor, "ReleaseCase", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -2158,6 +2242,10 @@ func (s *CaseService) AttachUnitTx(ctx context.Context, st Store, actor Actor, x
 // GiveCase: Open → статус не меняется.
 func (s *CaseService) GiveCase(ctx context.Context, actor Actor, id string, in GiveCaseInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Case", "GiveCase", id); err != nil {
+		s.Refused(ctx, actor, "GiveCase", "Case", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

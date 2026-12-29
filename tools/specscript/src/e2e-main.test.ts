@@ -23,6 +23,7 @@ import (
 	"specdev/lab/domain"
 	"specdev/lab/impl"
 	"specdev/specscript/filert"
+	"specdev/specscript/specrt"
 )
 
 func main() {
@@ -31,7 +32,7 @@ func main() {
 	var pool *pgxpool.Pool
 	opt := app.Options{
 		Resources: app.Resources{Documents: &filert.Mem{}}, // обязательное хранилище — в памяти
-		ActorRoutes: impl.Routes,
+		ActorRoutes: impl.Routes, Policy: specrt.AllowAll,
 		Files: func(up *filert.Uploads) { up.Spaces["documents"].Keep = time.Hour },
 		Setup: func(_ context.Context, db *pgxpool.Pool, _ *domain.Service) error { pool = db; return nil },
 		Wrap: func(next http.Handler) http.Handler {
@@ -46,8 +47,15 @@ func main() {
 	if err := app.Run(context.Background(), slog.Default(), cfg, impl.Effects(), opt); err != nil { panic(err) }
 }
 `;
+// как вызвать маршруты, которые пишет проект; ожидания — из сценариев команды
+const ROUTES = `const color = { status: 204, request: a => ({ body: new URLSearchParams({ color: a.args.color }) }) };
+export default { routes: {
+  'POST /labels/{id}/recolor': color, 'PUT /labels/{id}/color': color,
+  'GET /healthz': { scenario: 'label/recolor', check: async c => { const r = await c.request({ as: null }); c.expect('готов без участника', r.status, 200); c.expect('тела нет', r.bytes.length, 0); } },
+} };
+`;
 
-test('e2e --main: календарь в given; участник, которого заводит вход', { skip: !docker && 'нет Docker и SPEC_PG_URL' }, async () => {
+test('e2e --main: календарь в given; участник, которого заводит вход; управляемые часы; маршруты проекта', { skip: !docker && 'нет Docker и SPEC_PG_URL' }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'specscript-main-')), root = join(dir, 'tools/lab');
   try {
     cpSync(LAB, root, { recursive: true, filter: p => !/\/(node_modules|html)(\/|$)/.test(p.slice(LAB.length)) });
@@ -70,12 +78,55 @@ test('e2e --main: календарь в given; участник, которог�
     then: { ids: [task_11] }
 
   - id: tasks/of-case\n`));
-    const run = (...ids: string[]) => new Promise<{ d: any; err: string }>(res => {
-      const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--main', './cmd/lab', '--json', ...ids.flatMap(x => ['--scenario', x])], { cwd: root, env: { ...process.env, SPEC_TOOLS: TOOLS } }); let out = '', err = '';
+    const run = (...ids: string[]) => cli(['--main', './cmd/lab', ...ids.flatMap(x => ['--scenario', x])]);
+    const cli = (args: string[]) => new Promise<{ d: any; err: string }>(res => {
+      const p = spawn(process.execPath, [join(TOOLS, 'bin/specscript.ts'), 'e2e', '--json', ...args], { cwd: root, env: { ...process.env, SPEC_TOOLS: TOOLS } }); let out = '', err = '';
       p.stdout.setEncoding('utf8').on('data', d => { out += d; }); p.stderr.setEncoding('utf8').on('data', d => { err += d; }); p.on('close', () => res({ d: JSON.parse(out), err }));
     });
+    writeFileSync(join(root, 'routes.ts'), ROUTES);
+    const profile = join(root, 'profile.yaml'), own = readFileSync(profile, 'utf8');
+    writeFileSync(profile, `${own}\ne2e:\n  required:\n    Label.Recolor: { http-main-routes: all }\n`);
     const a = await run('main/year', 'main/seen');
+    assert.ok(a.d.result, JSON.stringify(a.d.diagnostics) + a.err.slice(-3000));
     assert.deepEqual(a.d.result.scenarios.map((s: any) => [s.id, s.status]), [['main/seen', 'passed'], ['main/year', 'passed']], JSON.stringify(a.d.diagnostics) + a.err.slice(-3000));
+
+    // часы, проходы таймеров и файлы — у прогона: сценарии идут на штатном сервере так же, как на тестовом
+    const b = await run('time/close-at', 'paper/add-draft', 'label/recolor');
+    assert.deepEqual(b.d.result.environment.clock, 'controlled');
+    assert.deepEqual(b.d.result.scenarios.filter((x: any) => x.status !== 'passed' && x.status !== 'not_applicable').map((x: any) => [x.id, x.status, x.reason]), [], b.err.slice(-3000));
+
+    // маршруты проекта: команда — её сценариями, остальное — своей проверкой; обязательная проверка пройдена
+    const c = await cli(['--main', './cmd/lab', '--routes', 'routes.ts', '--report-dir', 'out/e2e-routes']), of = (x: any) => Object.fromEntries(x.d.result.scenarios.map((r: any) => [r.id, r.status]));
+    assert.equal(c.d.result.outcome.status, 'passed', JSON.stringify(c.d.diagnostics) + c.err.slice(-3000));
+    assert.deepEqual(c.d.result.scenarios.filter((x: any) => x.status !== 'passed').map((x: any) => [x.id, x.status, x.reason]), []);
+    assert.equal(of(c)['label/recolor~put-labels-id-color'], 'passed');
+    assert.equal(of(c)['label/recolor-color~put-labels-id-color'], 'passed');
+    assert.equal(of(c)['label/recolor~get-healthz'], 'passed');
+
+    // сломан один ручной маршрут: сценарии по сгенерированным идут, а прикладная проверка красная — с причиной, операцией и командой повтора
+    const impl = join(root, 'go/impl/routes.go');
+    writeFileSync(impl, readFileSync(impl, 'utf8').replace('Color: r.FormValue("color")', 'Color: r.PathValue("color")'));
+    const d = await cli(['--main', './cmd/lab', '--routes', 'routes.ts', '--report-dir', 'out/e2e-routes']), must = d.d.result.outcome.reasons.find((r: any) => r.code === 'e2e.required');
+    assert.equal(d.d.result.outcome.status, 'failed');
+    assert.equal(must.check, 'Label.Recolor на слое http-main-routes');
+    assert.match(must.message, /label\/recolor~put-labels-id-color — не совпал.*повторить: npx specscript e2e --http --main \.\/cmd\/lab --routes routes\.ts --scenario label\/recolor~/);
+    assert.match(readFileSync(join(root, 'out/e2e-routes/e2e.html'), 'utf8'), /href="#operation=Label\.Recolor"/);
+
+    // маршрут объявлен, а проверки нет — «проверено не полностью», обязательная операция — ошибка
+    writeFileSync(join(root, 'routes.ts'), 'export default { routes: {} };\n');
+    const e = await cli(['--main', './cmd/lab', '--routes', 'routes.ts']);
+    assert.ok(Object.values(of(e)).every(x => x === 'skipped'));
+    assert.match(e.d.result.outcome.reasons.find((r: any) => r.code === 'e2e.required').message, /нет проверки в routes\.ts/);
+    // main без signal.NotifyContext: SIGTERM обрывает запросы — прогон об этом говорит
+    assert.ok(a.d.diagnostics.some((x: any) => /SIGTERM не обработан/.test(x.message)));
+
+    // база изменила исходные данные: сбой назван до запуска команды — запись и поле, без значений
+    writeFileSync(join(root, 'migrations/9998_spoil.sql'), `CREATE FUNCTION lab.spoil() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.name := 'секрет'; RETURN NEW; END $$;
+CREATE TRIGGER spoil BEFORE INSERT ON lab.label FOR EACH ROW EXECUTE FUNCTION lab.spoil(); ALTER TABLE lab.label ENABLE ALWAYS TRIGGER spoil;\n`);
+    const f = await cli(['--http', '--scenario', 'label/by-name']), text = JSON.stringify(f.d);
+    assert.equal(f.d.result.scenarios[0].status, 'error');
+    assert.match(f.d.result.scenarios[0].reason, /в базе не то, что в given: Label \S+: name; Label \S+: name/);
+    assert.ok(!text.includes('секрет'));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

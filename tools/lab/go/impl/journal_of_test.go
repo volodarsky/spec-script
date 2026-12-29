@@ -18,6 +18,7 @@ func checkJournalOf(t *testing.T, uow domain.UnitOfWork, ids specrt.IDs) {
 	t.Helper()
 	ctx := context.Background()
 	svc := domain.NewService(uow, ids, impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	created := func(o specrt.Outcome, agg string) string {
 		for _, r := range o.Created {
 			if r.Aggregate == agg {

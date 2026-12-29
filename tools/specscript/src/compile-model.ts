@@ -5,6 +5,7 @@ import { buildIR } from './ir.ts';
 import { builtinErrorLabels } from './builtin-errors.ts';
 import { unreached } from './event-process.ts';
 import { checkHandlers } from './handlers.ts';
+import { requiredOf } from './e2e-required.ts';
 import { manualRoutes, routeProblems } from './operations.ts';
 import { consumers, eventMessages } from './events-contract.ts';
 import { buildRel, goPath, loadProfile, projectOf, retiredKeys, type Profile } from './rel.ts';
@@ -115,6 +116,7 @@ export async function compileModel(report: Report, main?: string, out?: string, 
     catch (e) { report.error(e, 'profile', 'handlers.invalid', 'profile.yaml'); return; }
     try {
       manualRoutes(ir as IR, profile);
+      requiredOf(ir as IR, profile);
       // вопрос к проекту, а не к запросу: повторять его в каждой команде незачем
       const found = ['ir', 'check'].includes(report.command) ? routeProblems(ir as IR, profile, goPath('', profile)) : [], wrong = found.filter(p => p.strict).length;
       for (const p of found) report.add({ code: p.code, source: 'profile', severity: 'warning', message: p.message, location: { file: 'profile.yaml' } }, `⚠ ${p.message}`);

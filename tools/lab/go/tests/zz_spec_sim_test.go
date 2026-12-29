@@ -23,6 +23,12 @@ func TestScenario_sim_param_read(t *testing.T) {
 	var in domain.LoadInput
 	h.patch(&in, `{"wagons":3}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPool(h.ctx, domain.ActorClerk, pool) })
+	h.disabled("Pool.Load", func() error {
+		return h.call(domain.ActorClerk, "/pools/"+pool.ID+"/load", `{"wagons":3}`, func() error {
+			_, err := h.svc.Load(h.ctx, domain.ActorClerk, pool.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/pools/"+pool.ID+"/load", `{"wagons":3}`, func() error {
 		_, err := h.svc.Load(h.ctx, domain.ActorClerk, pool.ID, in)
 		return err
@@ -55,6 +61,12 @@ func TestScenario_sim_factory_two_invokes(t *testing.T) {
 	testIDs.Start(map[string]int64{"Pool": 2})
 	var in domain.CreateDealInput
 	h.patch(&in, `{"aId":"1","bId":"2","tag":"срочно"}`)
+	h.disabled("Deal.CreateDeal", func() error {
+		return h.call(domain.ActorClerk, "/deals", `{"aId":"1","bId":"2","tag":"срочно"}`, func() error {
+			_, err := h.svc.CreateDeal(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/deals", `{"aId":"1","bId":"2","tag":"срочно"}`, func() error {
 		_, err := h.svc.CreateDeal(h.ctx, domain.ActorClerk, in)
 		return err
@@ -120,6 +132,12 @@ func TestScenario_sim_invoke_optional_param(t *testing.T) {
 	testIDs.Start(map[string]int64{"Deal": 1, "Pool": 2})
 	var in domain.TouchInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedDeal(h.ctx, domain.ActorClerk, deal) })
+	h.disabled("Deal.Touch", func() error {
+		return h.call(domain.ActorClerk, "/deals/"+deal.ID+"/touch", `{}`, func() error {
+			_, err := h.svc.Touch(h.ctx, domain.ActorClerk, deal.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/deals/"+deal.ID+"/touch", `{}`, func() error {
 		_, err := h.svc.Touch(h.ctx, domain.ActorClerk, deal.ID, in)
 		return err

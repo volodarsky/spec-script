@@ -54,5 +54,8 @@ func (s *PaymentService) AllowedPayment(ctx context.Context, actor Actor, xs ...
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Payment", specrt.Map(xs, func(x *Payment) string { return x.ID }), res)
 }

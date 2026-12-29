@@ -47,5 +47,8 @@ func (s *LotService) AllowedLot(ctx context.Context, actor Actor, xs ...*Lot) ([
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Lot", specrt.Map(xs, func(x *Lot) string { return x.ID }), res)
 }

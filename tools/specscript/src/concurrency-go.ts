@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseJsonExact } from './bigint.ts';
-import { ir, JOURNAL, MOD, NOTIFY, q } from './go-ctx.ts';
+import { ir, POLICY, JOURNAL, MOD, NOTIFY, q } from './go-ctx.ts';
 import { rulesGo } from './calc.ts';
 import { idKinds, type Dict } from './lib.ts';
 import { exploreSource, standSource, type Fixture } from './parity-go.ts';
@@ -202,7 +202,7 @@ func TestSpecScriptRace(t *testing.T) {
 			${kinds.length ? `ids := specrt.NewScenarioIDs(map[string]string{${kinds.map(([a, k]) => `${q(a)}: specrt.${k === 'number' ? 'IDNumber' : 'IDUUID'}`).join(', ')}})
 			// созданное каждой командой — в своём диапазоне: по id видно, чьё оно, и от порядка он не зависит
 			ids.Start(map[string]int64{${kinds.map(([a]) => `${q(a)}: int64(i+1) * 100000`).join(', ')}})` : 'ids := specrt.DerivedIDs{}'}
-			svc := domain.NewService(pg.New(db), ids, impl.Effects())
+			svc := domain.NewService(pg.New(db), ids, impl.Effects())${POLICY ? '\n\t\t\tsvc.SetPolicy(specrt.AllowAll)' : ''}
 			svc.SetClock(specrt.FixedClock(steps[i].At))
 			raceRules(svc, fixture)
 			own := *h

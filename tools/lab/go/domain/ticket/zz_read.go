@@ -56,5 +56,8 @@ func (s *TicketService) AllowedTicket(ctx context.Context, actor Actor, xs ...*T
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Ticket", specrt.Map(xs, func(x *Ticket) string { return x.ID }), res)
 }

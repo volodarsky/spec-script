@@ -45,5 +45,8 @@ func (s *PoolService) AllowedPool(ctx context.Context, actor Actor, xs ...*Pool)
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Pool", specrt.Map(xs, func(x *Pool) string { return x.ID }), res)
 }

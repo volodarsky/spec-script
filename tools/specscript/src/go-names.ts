@@ -7,6 +7,7 @@ import type { IR } from './lib.ts';
 import { hasNotify, goPlural } from './cel-go.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { allowedEnabled } from './http.ts';
+import { policyEnabled } from './policy.ts';
 import { domainPlan } from './go-plan.ts';
 import { branchEmissions } from './events.ts';
 import type { Profile } from './rel.ts';
@@ -57,6 +58,7 @@ export function serviceMembers(ir: IR, profile: Profile): Map<string, string> {
   const taken = new Map<string, string>();
   const base = (...names: string[]) => { for (const n of names) taken.set(n, 'поле или метод сервиса'); };
   base('Base', 'UOW', 'IDs', 'Fx', 'Clock', 'In', 'SetClock', 'Now');
+  if (policyEnabled(profile)) base('Policy', 'SetPolicy', 'Permit', 'KeepAllowed');
   if (Object.keys((ir as any).rules ?? {}).length) base('SetRules');
   if (usesNow(ir)) base('NowMoment');
   if (allowedEnabled(profile)) base('Together', 'ReadTx');

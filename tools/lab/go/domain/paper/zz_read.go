@@ -49,5 +49,8 @@ func (s *PaperService) AllowedPaper(ctx context.Context, actor Actor, xs ...*Pap
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Paper", specrt.Map(xs, func(x *Paper) string { return x.ID }), res)
 }

@@ -209,6 +209,8 @@ export type Profile = {
     topics?: Record<string, string | ({ topic?: string } & Record<string, string | EventRoute>)>;
   };
   resources?: Record<string, { kind: 'objectStorage'; provider: 's3'; required?: boolean; retention?: boolean; envPrefix?: string }>;   // внешние хранилища (resources.ts)
+  policy?: boolean;                     // запрет команд настройкой приложения (policy.ts)
+  e2e?: { required?: Record<string, string | string[] | Record<string, 'all' | 'any'>> };   // обязательные проверки: операция → слои (e2e-required.ts)
   journal?: boolean;                    // журнал действий: каждая команда пишет запись (кто, чем, над чем, было → стало) в своей транзакции
   clients?: string[];                   // клиенты API: web, android, ios… Устанавливаемые (не web) обновляются не сразу — evolve отмечает это у несовместимых изменений
   api?: {

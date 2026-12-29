@@ -52,5 +52,8 @@ func (s *TaskService) AllowedTask(ctx context.Context, actor Actor, xs ...*Task)
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Task", specrt.Map(xs, func(x *Task) string { return x.ID }), res)
 }

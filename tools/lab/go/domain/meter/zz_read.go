@@ -47,5 +47,8 @@ func (s *MeterService) AllowedMeter(ctx context.Context, actor Actor, xs ...*Met
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Meter", specrt.Map(xs, func(x *Meter) string { return x.ID }), res)
 }

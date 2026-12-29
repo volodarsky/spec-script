@@ -19,6 +19,10 @@ type UnitService struct {
 // CreateUnit: создаёт Unit → Active. Созданный — первый в Outcome.Created.
 func (s *UnitService) CreateUnit(ctx context.Context, actor Actor, in CreateUnitInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Unit", "CreateUnit", ""); err != nil {
+		s.Refused(ctx, actor, "CreateUnit", "Unit", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

@@ -19,6 +19,12 @@ func TestScenario_meter_install(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.InstallMeterInput
 	h.patch(&in, `{"serial":9223372036854775807,"reading":9007199254740993,"tariff":9223372036854775807}`)
+	h.disabled("Meter.InstallMeter", func() error {
+		return h.call(domain.ActorClerk, "/meters", `{"serial":"9223372036854775807","reading":"9007199254740993","tariff":"9223372036854775807"}`, func() error {
+			_, err := h.svc.InstallMeter(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/meters", `{"serial":"9223372036854775807","reading":"9007199254740993","tariff":"9223372036854775807"}`, func() error {
 		_, err := h.svc.InstallMeter(h.ctx, domain.ActorClerk, in)
 		return err
@@ -45,6 +51,12 @@ func TestScenario_meter_install_min(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.InstallMeterInput
 	h.patch(&in, `{"serial":-9223372036854775808,"reading":0,"tariff":-9223372036854775808}`)
+	h.disabled("Meter.InstallMeter", func() error {
+		return h.call(domain.ActorClerk, "/meters", `{"serial":"-9223372036854775808","reading":"0","tariff":"-9223372036854775808"}`, func() error {
+			_, err := h.svc.InstallMeter(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/meters", `{"serial":"-9223372036854775808","reading":"0","tariff":"-9223372036854775808"}`, func() error {
 		_, err := h.svc.InstallMeter(h.ctx, domain.ActorClerk, in)
 		return err
@@ -95,6 +107,12 @@ func TestScenario_meter_read(t *testing.T) {
 	var in domain.ReadInput
 	h.patch(&in, `{"delta":1}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedMeter(h.ctx, domain.ActorClerk, meter) })
+	h.disabled("Meter.Read", func() error {
+		return h.call(domain.ActorClerk, "/meters/"+meter.ID+"/read", `{"delta":"1"}`, func() error {
+			_, err := h.svc.Read(h.ctx, domain.ActorClerk, meter.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/meters/"+meter.ID+"/read", `{"delta":"1"}`, func() error {
 		_, err := h.svc.Read(h.ctx, domain.ActorClerk, meter.ID, in)
 		return err
@@ -126,6 +144,12 @@ func TestScenario_meter_read_zero(t *testing.T) {
 	var in domain.ReadInput
 	h.patch(&in, `{"delta":0}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedMeter(h.ctx, domain.ActorClerk, meter) })
+	h.disabled("Meter.Read", func() error {
+		return h.call(domain.ActorClerk, "/meters/"+meter.ID+"/read", `{"delta":"0"}`, func() error {
+			_, err := h.svc.Read(h.ctx, domain.ActorClerk, meter.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/meters/"+meter.ID+"/read", `{"delta":"0"}`, func() error {
 		_, err := h.svc.Read(h.ctx, domain.ActorClerk, meter.ID, in)
 		return err
@@ -156,6 +180,12 @@ func TestScenario_meter_read_to_limit(t *testing.T) {
 	var in domain.ReadInput
 	h.patch(&in, `{"delta":1}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedMeter(h.ctx, domain.ActorClerk, meter) })
+	h.disabled("Meter.Read", func() error {
+		return h.call(domain.ActorClerk, "/meters/"+meter.ID+"/read", `{"delta":"1"}`, func() error {
+			_, err := h.svc.Read(h.ctx, domain.ActorClerk, meter.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/meters/"+meter.ID+"/read", `{"delta":"1"}`, func() error {
 		_, err := h.svc.Read(h.ctx, domain.ActorClerk, meter.ID, in)
 		return err
@@ -235,6 +265,12 @@ func TestScenario_meter_seal(t *testing.T) {
 	testIDs.Start(map[string]int64{"Meter": 1})
 	var in domain.SealInput
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedMeter(h.ctx, domain.ActorClerk, meter) })
+	h.disabled("Meter.Seal", func() error {
+		return h.call(domain.ActorClerk, "/meters/"+meter.ID+"/seal", `{}`, func() error {
+			_, err := h.svc.Seal(h.ctx, domain.ActorClerk, meter.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/meters/"+meter.ID+"/seal", `{}`, func() error {
 		_, err := h.svc.Seal(h.ctx, domain.ActorClerk, meter.ID, in)
 		return err

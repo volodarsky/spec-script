@@ -54,6 +54,7 @@ import (
 	"specdev/lab/domain"
 	"specdev/lab/impl"
 	"specdev/lab/pg"
+	"specdev/specscript/specrt"
 )
 
 func main() {
@@ -73,7 +74,9 @@ func main() {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	check(err)
 	fmt.Println(l.Addr().(*net.TCPAddr).Port)
-	check(http.Serve(l, api.New(domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects()))))
+	svc := domain.NewService(pg.New(db), pg.NewIDs(db), impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
+	check(http.Serve(l, api.New(svc)))
 }
 
 func check(err error) {

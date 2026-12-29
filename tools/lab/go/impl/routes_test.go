@@ -14,6 +14,7 @@ import (
 	"specdev/lab/domain"
 	"specdev/lab/impl"
 	"specdev/specscript/filert"
+	"specdev/specscript/specrt"
 )
 
 var memory = app.Resources{Documents: &filert.Mem{}}
@@ -24,7 +25,7 @@ func TestLostRoute(t *testing.T) {
 	only := func(mux *http.ServeMux, _ *domain.Service, _ api.ActorFunc) {
 		mux.HandleFunc("GET /healthz", func(http.ResponseWriter, *http.Request) {})
 	}
-	err := app.Run(t.Context(), slog.New(slog.DiscardHandler), config(t, nil), impl.Effects(), app.Options{Resources: memory, Files: keep, ActorRoutes: only})
+	err := app.Run(t.Context(), slog.New(slog.DiscardHandler), config(t, nil), impl.Effects(), app.Options{Resources: memory, Files: keep, ActorRoutes: only, Policy: specrt.AllowAll})
 	if err == nil || !strings.Contains(err.Error(), "PUT /labels/{id}/color (Label.Recolor)") || strings.Contains(err.Error(), "healthz") {
 		t.Fatal("нужен отказ при запуске с названием команды:", err)
 	}

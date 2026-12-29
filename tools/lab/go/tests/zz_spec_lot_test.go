@@ -19,6 +19,12 @@ func TestScenario_lot_create(t *testing.T) {
 	testIDs.Start(nil)
 	var in domain.CreateLotInput
 	h.patch(&in, `{"wagons":3,"norm":6050,"price":150000}`)
+	h.disabled("Lot.CreateLot", func() error {
+		return h.call(domain.ActorClerk, "/lots", `{"wagons":3,"norm":6050,"price":150000}`, func() error {
+			_, err := h.svc.CreateLot(h.ctx, domain.ActorClerk, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/lots", `{"wagons":3,"norm":6050,"price":150000}`, func() error {
 		_, err := h.svc.CreateLot(h.ctx, domain.ActorClerk, in)
 		return err
@@ -69,6 +75,12 @@ func TestScenario_lot_moisture(t *testing.T) {
 	var in domain.SetMoistureInput
 	h.patch(&in, `{"moisture":125}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedLot(h.ctx, domain.ActorClerk, lot) })
+	h.disabled("Lot.SetMoisture", func() error {
+		return h.call(domain.ActorClerk, "/lots/"+lot.ID+"/set-moisture", `{"moisture":125}`, func() error {
+			_, err := h.svc.SetMoisture(h.ctx, domain.ActorClerk, lot.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/lots/"+lot.ID+"/set-moisture", `{"moisture":125}`, func() error {
 		_, err := h.svc.SetMoisture(h.ctx, domain.ActorClerk, lot.ID, in)
 		return err
@@ -99,6 +111,12 @@ func TestScenario_lot_ship(t *testing.T) {
 	var in domain.ShipInput
 	h.patch(&in, `{"minTons":120050}`)
 	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedLot(h.ctx, domain.ActorClerk, lot) })
+	h.disabled("Lot.Ship", func() error {
+		return h.call(domain.ActorClerk, "/lots/"+lot.ID+"/ship", `{"minTons":120050}`, func() error {
+			_, err := h.svc.Ship(h.ctx, domain.ActorClerk, lot.ID, in)
+			return err
+		})
+	})
 	err := h.call(domain.ActorClerk, "/lots/"+lot.ID+"/ship", `{"minTons":120050}`, func() error {
 		_, err := h.svc.Ship(h.ctx, domain.ActorClerk, lot.ID, in)
 		return err

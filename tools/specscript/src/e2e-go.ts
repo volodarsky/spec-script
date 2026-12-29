@@ -9,7 +9,7 @@ import { commandSetup, ensureGo, flowSetup, givenGo, idsStub, lastIds, rulesStub
 import { BROKER, INTAKE } from './e2e-go-kafka.ts';
 import { consumers, eventMessages } from './events-contract.ts';
 import { goEnum } from './cel-go.ts';
-import { bq, ir, MOD, q } from './go-ctx.ts';
+import { bq, ir, MOD, POLICY, q } from './go-ctx.ts';
 import { filePlan } from './files.ts';
 import { goPath, loadProfile, RUNTIME } from './rel.ts';
 import { commandCall, readCall, standSource } from './parity-go.ts';
@@ -22,19 +22,35 @@ const RULES = Object.keys((ir as any).rules ?? {}).length > 0, CALC = Object.key
 const schema = !!loadProfile().storage?.schema;
 const KAFKA = loadProfile().events?.broker === 'kafka';
 const INTAKES = () => consumers(ir as any, loadProfile()).length > 0;
-const TIMERS = Object.entries(ir.aggregates).flatMap(([t, a]) => Object.entries<any>(a.commands).filter(([, c]) => c.timerRun).map(([c]) => [t, c]));
+export const TIMERS = Object.entries(ir.aggregates).flatMap(([t, a]) => Object.entries<any>(a.commands).filter(([, c]) => c.timerRun).map(([c]) => [t, c]));
 const AUTH = !!authSchemes(loadProfile(), ir);
 const FILES = filePlan(ir, loadProfile()), WITH = FILES ? 'api.WithFiles(files), ' : '';
 // Файлы сценариев — в памяти сервера, учёт — в базе прогона. Номер файла там — ключ операции: в сценарии он известен заранее, а сервис выдал бы случайный
 // и записи с файлом: команда выполняется дважды — проба с откатом, затем настоящая, и номера проба уже взяла. Перед настоящей (файл кладут между ними) счётчики возвращаются.
+export const FILE_NUMBERS = `if _, err := db.Exec(ctx, \`CREATE OR REPLACE FUNCTION specscript_e2e_file() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN NEW.id := NEW.op; RETURN NEW; END';
+CREATE OR REPLACE TRIGGER specscript_e2e_file BEFORE INSERT ON file_uploads FOR EACH ROW EXECUTE FUNCTION specscript_e2e_file()\`); err != nil { return fmt.Errorf("учёт файлов: %w", err) }`;
 const FILES_GO = !FILES ? '' : `files, restore := &filert.Uploads{DB: db}, func() error { return nil }
   again := func() error { mu.Lock(); defer mu.Unlock(); return restore() }
   emptied := func() { ${FILES.resources.length > 1 ? `files.Spaces = map[string]*filert.Space{${FILES.resources.map(r => `${q(r.name)}: {Store: &e2eFiles{before: again}, Keep: ${r.retention ? 'time.Hour' : '0'}}`).join(', ')}}` : `files.Store${FILES.resources[0].retention ? ', files.Keep' : ''} = &e2eFiles{before: again}${FILES.resources[0].retention ? ', time.Hour' : ''}`} }
   emptied()
   if err := files.Check(ctx); err != nil { return err }
-  if _, err := db.Exec(ctx, \`CREATE OR REPLACE FUNCTION specscript_e2e_file() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN NEW.id := NEW.op; RETURN NEW; END';
-CREATE OR REPLACE TRIGGER specscript_e2e_file BEFORE INSERT ON file_uploads FOR EACH ROW EXECUTE FUNCTION specscript_e2e_file()\`); err != nil { return fmt.Errorf("учёт файлов: %w", err) }
+  ${FILE_NUMBERS}
   `;
+// ids — id записей выдаёт прогон: их счётчики возвращаются вместе со счётчиками базы
+export const COUNTERS = (ids: boolean) => `// e2eCounters запоминает счётчики базы и тестовых id; вызов результата возвращает к ним
+func e2eCounters(ctx context.Context, db *pgxpool.Pool) (func() error, error) {
+  var names []string
+  var last []int64
+  var called []bool
+  err := db.QueryRow(ctx, "SELECT coalesce(array_agg(format('%I.%I', schemaname, sequencename)), '{}'), coalesce(array_agg(coalesce(last_value, start_value)), '{}'), coalesce(array_agg(last_value IS NOT NULL), '{}') FROM pg_sequences").Scan(&names, &last, &called)
+  ${ids ? 'ids := testIDs.Mark()' : ''}
+  return func() error {
+    ${ids ? 'ids()' : ''}
+    _, err := db.Exec(ctx, "SELECT setval(n::regclass, v, c) FROM unnest($1::text[], $2::bigint[], $3::bool[]) x(n, v, c)", names, last, called)
+    return err
+  }, err
+}
+`;
 const open = schema ? 'pg.Open' : 'pgxpool.New';
 
 export const STAND = 'zz_specscript_e2e_test.go', SERVER = 'zz_specscript_e2e';
@@ -307,7 +323,12 @@ func TestSpecScriptE2E(t *testing.T) {
         for _, s := range m.Sequences {
           if _, err := seqs.Exec(ctx, "SELECT setval(coalesce(nullif($2, '')::regclass, pg_get_serial_sequence($1, 'id')::regclass), $3, true)", s.Table, s.Name, s.Last); err != nil { t.Fatal(err) }
         }
-        emit(map[string]any{"ok": true})
+        put := map[string]map[string]any{}
+        for _, ref := range refs {
+          if put[ref.Aggregate] == nil { put[ref.Aggregate] = map[string]any{} }
+          put[ref.Aggregate][ref.ID] = parityRead(h, ref)
+        }
+        emit(map[string]any{"ok": true, "records": put})
         for {
           m, _ := recv()
           switch m.Op {
@@ -496,19 +517,7 @@ func (s *e2eFiles) Put(ctx context.Context, key string, r io.Reader, c filert.Co
   return s.Mem.Put(ctx, key, r, c)
 }
 
-// e2eCounters запоминает счётчики базы и тестовых id; вызов результата возвращает к ним
-func e2eCounters(ctx context.Context, db *pgxpool.Pool) (func() error, error) {
-  var names []string
-  var last []int64
-  var called []bool
-  err := db.QueryRow(ctx, "SELECT coalesce(array_agg(format('%I.%I', schemaname, sequencename)), '{}'), coalesce(array_agg(coalesce(last_value, start_value)), '{}'), coalesce(array_agg(last_value IS NOT NULL), '{}') FROM pg_sequences").Scan(&names, &last, &called)
-  ${idsStub().includes('NewScenarioIDs') ? 'ids := testIDs.Mark()' : ''}
-  return func() error {
-    ${idsStub().includes('NewScenarioIDs') ? 'ids()' : ''}
-    _, err := db.Exec(ctx, "SELECT setval(n::regclass, v, c) FROM unnest($1::text[], $2::bigint[], $3::bool[]) x(n, v, c)", names, last, called)
-    return err
-  }, err
-}
+${COUNTERS(idsStub().includes('NewScenarioIDs'))}
 ` : ''}
 func main() {
   if err := run(); err != nil {
@@ -529,6 +538,7 @@ func run() error {
   defer db.Close()
   if err := db.Ping(ctx); err != nil { return fmt.Errorf("база: %w", err) }
   svc := domain.NewService(pg.New(db), testIDs, impl.Effects())
+  ${POLICY ? 'svc.SetPolicy(specrt.AllowAll)' : ''}
   var mu sync.Mutex
   now := time.Now()
   svc.SetClock(func() time.Time { mu.Lock(); defer mu.Unlock(); return now })
@@ -705,11 +715,11 @@ func main() {
 }
 `;
 
-export function writeSources(dir: string, xs: E2EScenario[], observe = false): Dict {
+export function writeSources(dir: string, xs: E2EScenario[], observe = false, own: Record<string, string> = {}): Dict {
   const cwd = resolve(goPath()), overlay = join(dir, 'overlay.json');
   const stand = join(dir, 'stand_test.go'), server = join(dir, 'server.go');
   writeFileSync(stand, standFile(xs));
   writeFileSync(server, serverFile(observe));
-  writeFileSync(overlay, JSON.stringify({ Replace: { [join(cwd, 'tests', STAND)]: stand, [join(cwd, 'cmd', SERVER, 'main.go')]: server, ...(observe ? observeGo(ir, MOD, cwd, dir) : {}) } }));
+  writeFileSync(overlay, JSON.stringify({ Replace: { [join(cwd, 'tests', STAND)]: stand, [join(cwd, 'cmd', SERVER, 'main.go')]: server, ...(observe ? observeGo(ir, MOD, cwd, dir) : {}), ...own } }));
   return { cwd, overlay };
 }

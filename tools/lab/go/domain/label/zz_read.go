@@ -31,5 +31,8 @@ func (s *LabelService) AllowedLabel(ctx context.Context, actor Actor, xs ...*Lab
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Label", specrt.Map(xs, func(x *Label) string { return x.ID }), res)
 }

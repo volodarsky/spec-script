@@ -2,6 +2,7 @@
 // Сценарии — из общего загрузчика (loadScenarioSet), второго разбора языка нет. Здесь нет ни процессов, ни сети.
 import { fileBytes, takesFile } from './e2e-files.ts';
 import type { Race } from './e2e-races.ts';
+import type { RouteCase } from './e2e-routes.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { traceFlow, type LoadedScenarios } from './check.ts';
 import { ownerOf, thenIds, type Dict, type IR, type Scenario, type StepsScenario } from './lib.ts';
@@ -20,6 +21,7 @@ export type E2EStep = { sc: Scenario; operation: string; kind: 'command' | 'quer
   timer?: { name: string; settled: boolean } };   // команду выполняет проход таймера; settled — второй проход по модели записи уже не выбирает
 export type E2EScenario = { id: string; title: string; file: string; point?: SourcePoint; raw: any; flow?: StepsScenario; steps: E2EStep[];
   applicable: boolean; reason?: string;
+  route?: RouteCase;   // команда или проверка через маршрут проекта (e2e --routes)
   race?: Race;   // два запроса сразу (e2e --races): шаги — запросы, а не очередь
   required: boolean };   // каждый шаг можно полностью проверить через сервер: --strict требует успеха
 

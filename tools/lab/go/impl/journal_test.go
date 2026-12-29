@@ -19,6 +19,7 @@ import (
 func checkRequestKeys(t *testing.T, uow domain.UnitOfWork, journal func() []specrt.JournalEntry) {
 	t.Helper()
 	svc := domain.NewService(uow, specrt.DerivedIDs{}, impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	in := domain.CreateCaseTypeInput{Code: "tax", Title: "Налоги", SortOrder: 1}
 	if _, err := svc.CreateCaseType(specrt.WithRequestKey(context.Background(), "req-1"), domain.ActorClerk, in); err != nil {
 		t.Fatal(err)
@@ -70,6 +71,7 @@ func TestJournalRequestKeyPostgres(t *testing.T) {
 func checkReplay(t *testing.T, uow domain.UnitOfWork, journal func() []specrt.JournalEntry) {
 	t.Helper()
 	svc := domain.NewService(uow, specrt.DerivedIDs{}, impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	ctx := specrt.WithRequestKey(context.Background(), "req-9")
 	in := domain.CreateCaseTypeInput{Code: "vat", Title: "НДС", SortOrder: 3}
 	first, err := svc.CreateCaseType(ctx, domain.ActorClerk, in)
@@ -115,6 +117,7 @@ func TestRequestReplayPostgres(t *testing.T) {
 
 	// два одновременных запроса с одним ключом: выполняется один, второй получает его итог (несколько экземпляров сервиса)
 	svc := domain.NewService(f.Store, specrt.DerivedIDs{}, impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	ctx := specrt.WithRequestKey(context.Background(), "req-race")
 	var wg sync.WaitGroup
 	errs := make([]error, 8)

@@ -20,6 +20,10 @@ type PaperService struct {
 // AddPaper: создаёт Paper → Draft. Созданный — первый в Outcome.Created.
 func (s *PaperService) AddPaper(ctx context.Context, actor Actor, in AddPaperInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Paper", "AddPaper", ""); err != nil {
+		s.Refused(ctx, actor, "AddPaper", "Paper", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -120,6 +124,10 @@ func (s *PaperService) addPaper(ctx context.Context, st Store, actor Actor, in A
 // ReplaceOriginal: Draft → статус не меняется.
 func (s *PaperService) ReplaceOriginal(ctx context.Context, actor Actor, id string, in ReplaceOriginalInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Paper", "ReplaceOriginal", id); err != nil {
+		s.Refused(ctx, actor, "ReplaceOriginal", "Paper", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -209,6 +217,10 @@ func (s *PaperService) replaceOriginal(ctx context.Context, st Store, actor Acto
 // SetPreview: Draft → статус не меняется.
 func (s *PaperService) SetPreview(ctx context.Context, actor Actor, id string, in SetPreviewInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Paper", "SetPreview", id); err != nil {
+		s.Refused(ctx, actor, "SetPreview", "Paper", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -376,6 +388,10 @@ func (s *PaperService) addCopy(ctx context.Context, st Store, actor Actor, x *Pa
 // SignPaper: Draft → Signed.
 func (s *PaperService) SignPaper(ctx context.Context, actor Actor, id string, in SignPaperInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Paper", "SignPaper", id); err != nil {
+		s.Refused(ctx, actor, "SignPaper", "Paper", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

@@ -50,6 +50,7 @@ func TestLoadDealYear(t *testing.T) {
 	t.Logf("данные: %d сделок, 1000 складов — %v", n, time.Since(t0).Round(time.Millisecond))
 
 	svc := domain.NewService(f.Store, specrt.UUIDs{}, impl.Effects())
+	svc.SetPolicy(specrt.AllowAll)
 	year := func(y string) ([]domain.DealYearRow, time.Duration) {
 		t1 := time.Now()
 		rows, err := svc.DealYear(ctx, domain.ActorSystem, domain.DealYearInput{From: y + "-01-01", To: y + "-12-31"})

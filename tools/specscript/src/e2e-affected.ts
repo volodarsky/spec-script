@@ -62,7 +62,7 @@ function testChange(f: string, path: string): FileChange | undefined {
 const text = (v: unknown) => JSON.stringify(v, (_, x) => typeof x === 'bigint' ? String(x) : x) ?? '';
 const plain = (v: unknown) => JSON.parse(text(v ?? null));
 export function profileChange(was: Profile, now: Profile): string[] {
-  const skip = ['contexts', 'render', 'handlers'];   // на работу сервера не влияют
+  const skip = ['contexts', 'render', 'handlers', 'e2e'];   // на работу сервера не влияют
   return [...new Set([...Object.keys(was), ...Object.keys(now)])].filter(k => !skip.includes(k) && !isDeepStrictEqual((was as any)[k], (now as any)[k])).sort();
 }
 

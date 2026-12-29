@@ -18,6 +18,10 @@ type BoardService struct {
 // CreateBoard: создаёт Board → Open. Созданный — первый в Outcome.Created.
 func (s *BoardService) CreateBoard(ctx context.Context, actor Actor, in CreateBoardInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Board", "CreateBoard", ""); err != nil {
+		s.Refused(ctx, actor, "CreateBoard", "Board", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
@@ -93,6 +97,10 @@ func (s *BoardService) createBoard(ctx context.Context, st Store, actor Actor, i
 // AddExpert: Open → .
 func (s *BoardService) AddExpert(ctx context.Context, actor Actor, id string, in AddExpertInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Board", "AddExpert", id); err != nil {
+		s.Refused(ctx, actor, "AddExpert", "Board", id, err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err

@@ -45,5 +45,8 @@ func (s *ReviewService) AllowedReview(ctx context.Context, actor Actor, xs ...*R
 		}
 		return nil
 	})
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	return res, s.KeepAllowed(ctx, actor, "Review", specrt.Map(xs, func(x *Review) string { return x.ID }), res)
 }

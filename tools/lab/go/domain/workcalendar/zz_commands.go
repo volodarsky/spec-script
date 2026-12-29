@@ -18,6 +18,10 @@ type WorkCalendarService struct {
 // PublishYear: создаёт WorkCalendar → Active. Созданный — первый в Outcome.Created.
 func (s *WorkCalendarService) PublishYear(ctx context.Context, actor Actor, in PublishYearInput) (specrt.Outcome, error) {
 	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "WorkCalendar", "PublishYear", ""); err != nil {
+		s.Refused(ctx, actor, "PublishYear", "WorkCalendar", "", err)
+		return res, err
+	}
 	err := s.UOW.Do(ctx, func(st Store) error {
 		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
 			return err
