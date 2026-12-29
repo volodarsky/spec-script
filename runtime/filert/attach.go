@@ -1,0 +1,128 @@
+package filert
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"specdev/specscript/specrt"
+)
+
+// Attach — команда, которая принимает файл (@file): что принять и как её выполнить. Собирает сгенерированный маршрут.
+type Attach struct {
+	Owner, Purpose string
+	Resource       string // хранилище из Uploads.Spaces; хранилище одно — пусто
+	Max            int64
+	Types          map[string]string
+	Exact          bool          // правила команды смотрят на вид или размер: проба — когда файл уже принят
+	Timeout        time.Duration // срок каждого выполнения команды; передача файла в него не входит; 0 — без срока
+	// Input разбирает остальные параметры команды (поле формы input; нет — пусто).
+	Input func(data []byte) error
+	// Verify — своя проверка содержимого до записи в хранилище; nil — не нужна.
+	Verify func(f io.ReadSeeker) error
+	// Run выполняет команду с файлом u; within обязана вызвать её транзакция, передав id записи. Вызывается дважды: сначала проба — within
+	// вернёт ошибку, и транзакция откатится, — затем по-настоящему. Обращаться наружу внутри команды поэтому нельзя.
+	Run func(ctx context.Context, u Upload, within func(ctx context.Context, tx pgx.Tx, id string) error) error
+}
+
+var errTrial = errors.New("проба: команда откатывается")
+
+// Attach принимает файл запроса и выполняет с ним команду; ответ — id записи. Права, состояние и правила проверяет проба: отказ не доводит
+// файл до хранилища. Ключ операции — заголовок Idempotency-Key, нет его — ключ запроса (specrt.WithRequestKey): повтор с тем же файлом и
+// параметрами команду не выполняет и возвращает прежний id, с другими — ErrOpTaken. Вправе ли участник увидеть запись, проверяет вызывающий.
+func (s *Uploads) Attach(w http.ResponseWriter, r *http.Request, a Attach) (string, error) {
+	if s == nil {
+		return "", ErrUnavailable
+	}
+	op := or(or(r.Header.Get("Idempotency-Key"), specrt.RequestKey(r.Context())), token())
+	was, err := s.ByOp(r.Context(), a.Owner, op)
+	if err != nil && !errors.Is(err, ErrNoUpload) {
+		return "", err
+	}
+	run := func(u Upload, within func(ctx context.Context, tx pgx.Tx, id string) error) (called bool, err error) {
+		ctx, cancel := r.Context(), context.CancelFunc(func() {})
+		if a.Timeout > 0 {
+			ctx, cancel = context.WithTimeout(ctx, a.Timeout)
+		}
+		defer cancel()
+		err = a.Run(ctx, u, func(ctx context.Context, tx pgx.Tx, id string) error { called = true; return within(ctx, tx, id) })
+		return called, err
+	}
+	try := func(u Upload) error {
+		u.ID = "?"
+		called, err := run(u, func(context.Context, pgx.Tx, string) error { return errTrial })
+		switch {
+		case errors.Is(err, errTrial):
+			return nil
+		case err == nil && !called: // по этому ключу запроса команда уже выполнена, а загрузки с ним нет: с чем — неизвестно
+			return ErrOpTaken
+		case err == nil:
+			return errTrial
+		}
+		return err
+	}
+	in := Accept{Resource: a.Resource, Op: op, Owner: a.Owner, Purpose: a.Purpose, Max: a.Max, Types: a.Types, Writer: w}
+	repeat := was.Ref != "" // операция выполнена: осталось сверить файл и параметры, правила она уже прошла
+	in.Begin = func(input []byte, name string) error {
+		if err := a.Input(input); err != nil || a.Exact || repeat {
+			return err
+		}
+		for kind, keep := range a.Types {
+			return try(Upload{Name: name, Object: Object{Content: Content{Type: or(keep, kind), Size: 1}}})
+		}
+		return nil
+	}
+	if !repeat {
+		in.Verify = a.Verify
+		if a.Exact {
+			in.Ready = try
+		}
+	}
+	u, err := s.Receive(r, in)
+	if err != nil || u.Ref != "" {
+		return u.Ref, err
+	}
+	id := ""
+	_, err = run(u, func(ctx context.Context, tx pgx.Tx, ref string) error {
+		id = ref
+		return s.Bind(ctx, tx, u.ID, u.Owner, u.Purpose, ref)
+	})
+	if err == nil && id != "" {
+		return id, nil
+	}
+	// такой же запрос выполнился одновременно с этим, либо ответ базы на фиксацию потерялся
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+	defer cancel()
+	if x, e := s.Get(ctx, u.ID); e == nil && x.Ref != "" {
+		return x.Ref, nil
+	}
+	if err == nil {
+		err = ErrOpTaken
+	}
+	return "", err
+}
+
+// ServeFile отдаёт файл записи ref: только тот, что в ней есть (has — номера её файлов) и к ней привязан; иначе — 404. Права на запись
+// проверяет вызывающий.
+func (s *Uploads) ServeFile(w http.ResponseWriter, r *http.Request, ref, id string, has []string) error {
+	if !slices.Contains(has, id) {
+		return ErrNoUpload
+	}
+	if s == nil {
+		return ErrUnavailable
+	}
+	u, err := s.Of(r.Context(), ref, id)
+	if err != nil {
+		return err
+	}
+	store, err := s.StoreOf(u)
+	if err != nil {
+		return err
+	}
+	return Serve(w, r, store, u)
+}
