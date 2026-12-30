@@ -83,6 +83,7 @@ COMMENT ON COLUMN shelf.deleted_at IS 'когда запись удалена; �
 COMMENT ON COLUMN shelf.created_at IS 'когда строка создана';
 COMMENT ON COLUMN shelf.updated_at IS 'когда строка изменена';
 
+CREATE UNIQUE INDEX IF NOT EXISTS uidx_shelf_name ON shelf (name) WHERE deleted_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS unique_partial_index_of_the_table_shelf_on_room_place ON shelf (room, place) WHERE (place <> '') AND deleted_at IS NULL;
 
 DO $m$ BEGIN
@@ -110,4 +111,3 @@ CREATE INDEX IF NOT EXISTS idx_box_shelf_id ON box (shelf_id);
 CREATE INDEX IF NOT EXISTS idx_box_spare_id ON box (spare_id);
 CREATE INDEX IF NOT EXISTS idx_box_outer_id ON box (outer_id);
 CREATE INDEX IF NOT EXISTS idx_box_near_ids_value ON box_near_ids (value);
-CREATE UNIQUE INDEX IF NOT EXISTS uidx_shelf_name ON shelf (name) WHERE deleted_at IS NULL;

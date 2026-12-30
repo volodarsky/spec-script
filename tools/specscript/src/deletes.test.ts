@@ -189,3 +189,12 @@ test('Postgres: сценарии, симулятор против Go и одно
   assert.ok(p.ok, p.out);
   assert.match(p.out, /расхождений: 0/);
 });
+
+test('evolve: индекс @unique создаётся раньше @uniqueBy — отказ при двух нарушениях тот же, что в модели', async () => {
+  const dir = make(MODEL.replace('@aggregate @hasMany', '@aggregate @uniqueBy(#["name"], OwnerInUse, "self.name != \'\'") @hasMany'), SCENARIOS, 'kind: postgres');
+  const r = await cli(dir, 'ir');
+  assert.ok(r.ok, r.out);
+  const rel = buildRel(loadIR(join(dir, 'out/model.ir.json')), { project: { name: 't', module: 'specdev/t' }, storage: { kind: 'postgres' } } as any);
+  const made = planSchema({ ...rel, tables: [] }, rel, {}).sql.filter(x => /CREATE UNIQUE INDEX.* ON owners /.test(x)).map(x => /\((\w+)\)/.exec(x)![1]);
+  assert.deepEqual(made, ['phone', 'name']);
+});

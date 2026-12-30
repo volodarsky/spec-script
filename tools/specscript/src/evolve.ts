@@ -170,7 +170,7 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
   const curBy = new Map(cur.tables.map(t => [tableKey(t), t]));
   const skipped = new Set<string>();   // колонки, которые не добавлены из-за нерешённого вопроса
   const B = { drop: [] as string[], rename: [] as string[], create: [] as string[], add: [] as string[], data: [] as string[],
-    alter: [] as string[], add2: [] as string[], removeCols: [] as string[], removeTables: [] as string[] };
+    alter: [] as string[], uniques: [] as string[], add2: [] as string[], removeCols: [] as string[], removeTables: [] as string[] };
   // служебная таблица уведомлений: появились @notify — создать; исчезли — удалить (только по решению: в ней данные)
   // журнал действий: включили — таблица с запретом правки; выключили — только по решению (в нём история)
   if (cur.journal && !old.journal) B.create.push(journalDDL(cur));
@@ -570,14 +570,14 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
     // гость перешёл в колонки хозяина: его id уникален (был первичным ключом) — сразу после колонок, раньше ссылок на него
     if (t.hosted && cols.length === 1 && cols[0] === keyOf(t).column && !oldBy.get(tableKey(t))?.hosted) { B.add.push(createUnique(t.name, cols)); continue; }
     // гость перешёл в свою таблицу: строки — по одной на хозяина, повторов нет
-    if (!t.hosted && oldBy.get(tableKey(t))?.hosted) { B.add2.push(createUnique(t.name, cols)); continue; }
+    if (!t.hosted && oldBy.get(tableKey(t))?.hosted) { B.uniques.push(createUnique(t.name, cols)); continue; }
     const existed = [...oc.uniques.values()].some(o => (o.def === v.def || o.def === list) && renamedTable(o.table) === v.table);   // таблицу переименовали
     if (oldBy.has(tableKey(t)) && !existed) {
       const key = `${tableKey(t)}.${cols.map(c => colKey(t.columns.find(x => x.name === c)!)).join(',')}`;
       if (!(d.unique ?? []).includes(key)) { problems.push(`${key} стало уникальным: в существующих записях могут быть повторы — проверьте (и уберите их в sql) → unique: [${key}]`); continue; }
       used.add(`unique:${key}`);
     }
-    B.add2.push(createUnique(t.name, cols, where));
+    B.uniques.push(createUnique(t.name, cols, where));
   }
   for (const k of d.unique ?? []) if (!used.has(`unique:${k}`)) problems.push(`next.yaml: unique ${k} — такого изменения нет`);
 
@@ -593,7 +593,8 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
 
   // последовательность гостя (hostedIn) создаёт переход — раньше переноса данных; повтор среди объектов базы не нужен
   B.add2 = B.add2.filter(x => !B.add.includes(x));
-  const sql = [...B.drop, ...B.rename, ...B.create, ...B.add, ...(d.sql ?? []), ...B.data, ...B.alter, ...B.add2, ...B.removeCols, ...B.removeTables];
+  // @unique — раньше @uniqueBy, как в схеме и в симуляторе: нарушены обе — база называет ту, чей индекс создан раньше
+  const sql = [...B.drop, ...B.rename, ...B.create, ...B.add, ...(d.sql ?? []), ...B.data, ...B.alter, ...B.uniques, ...B.add2, ...B.removeCols, ...B.removeTables];
   return { sql, problems };
 }
 
