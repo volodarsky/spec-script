@@ -36,7 +36,7 @@
 ## Каталог в коде
 
 **Go** (`go/api`): имена — константы `api.Op<Команда>` типа `api.Operation`, все сразу — `api.Operations()`. Роли, входы и параметры —
-`api.FindOperation` (с 1.115.0); ответ — копия, её можно менять. Разбирать `zz_http.go` или читать JSON самим не нужно.
+`api.FindOperation` (с 1.114.0); ответ — копия, её можно менять. Разбирать `zz_http.go` или читать JSON самим не нужно.
 
 ```go
 op, ok := api.FindOperation(api.OpPay)   // op.Actors, op.Public, op.Inputs, op.Params["amount"].Source
