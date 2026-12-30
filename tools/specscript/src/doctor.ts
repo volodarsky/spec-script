@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportFor } from './diagnostics.ts';
 import { mismatch, type RunReport } from './e2e-verdict.ts';
+import { opencode } from './doctor-opencode.ts';
 import { candidateOf } from './e2e-candidate.ts';
 import { MARK, markProblem, scenarioPaths, scenariosHash, testsProblem } from './generation.ts';
 import { loadIR, type IR } from './lib.ts';
@@ -151,7 +152,7 @@ export function examine(paths: string[] = []): Item[] {
   const goDir = goPath(), m = model(), gen = generated(goDir, m);
   return [...first, ...languages(goDir), runtime(goDir),
     { id: 'model', title: 'Модель', ...(m.ir ? { status: 'ok' as const, found: 'собирается' } : { status: 'problem' as const, found: m.why!, fix: 'npx specscript ir' }) },
-    ...gen, migrations(gen[0].status === 'ok'), ...reports(paths, m.ir), ...plugin(running)];
+    ...gen, migrations(gen[0].status === 'ok'), ...reports(paths, m.ir), ...plugin(running), ...opencode(running)];
 }
 
 const SIGN: Record<Status, string> = { ok: '✔', problem: '✖', unknown: '?', none: '·' };

@@ -2,12 +2,18 @@
 // Скиллы — те же, что у плагина Claude Code (skills/), поправки для OpenCode — opencode/skills.ts.
 
 import type { Plugin } from '@opencode/plugin';
+import { LOADED } from '../src/doctor-opencode.ts';
 import { loadSkills } from './skills.ts';
+import { installed } from './update.ts';
 
 const plugin: Plugin.Plugin = {
   id: 'specscript',
   setup(ctx) {
-    const skills = loadSkills();
+    const skills = loadSkills(), version = installed();
+
+    // Версия именно загруженного плагина: на диске к моменту вопроса может лежать уже другая. Её читает specscript doctor.
+    // У OpenCode прежних версий такого места нет — тогда doctor ответит «неизвестно».
+    void ctx.shell?.hook('create.before', input => { input.env[LOADED] = version; });
 
     ctx.skill.transform(editor => {
       for (const s of skills) {

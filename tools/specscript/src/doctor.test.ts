@@ -5,12 +5,13 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, stat
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { LOADED, jsonc, opencode } from './doctor-opencode.ts';
 import { atLeast, lockedVersion, plugin, taggedVersion } from './doctor.ts';
 
 const TOOLS = join(import.meta.dirname, '..'), VERSION = JSON.parse(readFileSync(join(TOOLS, 'package.json'), 'utf8')).version;
 const dir = mkdtempSync(join(tmpdir(), 'specscript-doctor-')), none = join(dir, 'no-claude');
 after(() => rmSync(dir, { recursive: true, force: true }));
-const cli = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), ...args], { cwd, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, CLAUDE_CONFIG_DIR: none, CLAUDE_PLUGIN_ROOT: '' } });
+const cli = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [join(TOOLS, 'bin/specscript.ts'), ...args], { cwd, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, CLAUDE_CONFIG_DIR: none, CLAUDE_PLUGIN_ROOT: '', XDG_CONFIG_HOME: none, [LOADED]: '' } });
 const doctor = (cwd: string, ...args: string[]) => {
   const d = JSON.parse(cli(cwd, 'doctor', '--json', ...args).stdout);
   return { ...d, of: Object.fromEntries((d.result?.items ?? []).map((x: any) => [x.id, x])) };
@@ -36,7 +37,7 @@ test('исправный проект — без ошибок, расхожде�
   const mod = join(root, 'go/go.mod'); writeFileSync(mod, readFileSync(mod, 'utf8').replace(/(replace specdev\/specscript\S* => )\S*?runtime/g, '$1../node_modules/@specdev/specscript/runtime'));
   const was = print(root), d = doctor(root);
   assert.equal(d.ok, true, JSON.stringify(d.diagnostics));
-  assert.deepEqual(['lock', 'installed', 'running', 'runtime', 'model', 'generated', 'tests', 'migrations', 'plugin'].map(x => d.of[x].status), ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'none']);
+  assert.deepEqual(['lock', 'installed', 'running', 'runtime', 'model', 'generated', 'tests', 'migrations', 'plugin', 'plugin-opencode'].map(x => d.of[x].status), ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'none', 'none']);
   assert.deepEqual([d.of.package.status, d.diagnostics.map((x: any) => [x.code, x.field])], ['unknown', [['doctor.unknown', 'package']]]);
   assert.deepEqual(print(root), was);
 
@@ -76,6 +77,33 @@ test('плагин: установленная и загруженная вер�
   loaded('other', '1.4.0'); assert.deepEqual(see(root), ['problem', 'unknown']);   // процесс загрузил чужой плагин
   installed(); assert.equal(see()[0], 'unknown');
   assert.deepEqual(plugin('1.5.0', none, '').map(x => x.status), ['none']);
+});
+
+test('плагин OpenCode: адрес с тегом, папка, ветка; загруженную версию сообщает сам плагин', async () => {
+  const home = join(dir, 'opencode'), local = join(home, 'tools'), path = join(home, 'opencode.jsonc');
+  mkdirSync(local, { recursive: true });
+  const set = (...plugins: unknown[]) => writeFileSync(path, `// мои настройки\n{ "$schema": "https://x/y", /* , } */ "plugins": ${JSON.stringify(plugins).replace(/]$/, ',]')}, }`);
+  const see = (loaded = '') => opencode('1.5.0', [home], loaded).map(x => [x.id.replace('plugin-opencode', '') || 'connected', x.status]);
+  const tag = (v: string) => `github:volodarsky/spec-script#npm-${v}`;
+  set('github:a/other#npm-v1.0.0', tag('v1.5.0'));
+  assert.deepEqual([see(), see('1.5.0'), see('1.4.0')], [[['connected', 'ok'], ['-loaded', 'unknown']], [['connected', 'ok'], ['-loaded', 'ok']], [['connected', 'ok'], ['-loaded', 'problem']]]);
+  set([tag('v1.4.0'), { updates: false }]); assert.deepEqual(see('1.4.0'), [['connected', 'problem'], ['-loaded', 'ok']]);
+  // ветка: номера в адресе нет
+  set(tag('latest')); assert.deepEqual([see(), see('1.5.0'), see('1.4.0')], [[['connected', 'unknown']], [['-loaded', 'ok']], [['-loaded', 'problem']]]);
+  writeFileSync(join(local, 'package.json'), JSON.stringify({ name: '@specdev/specscript', version: '1.5.0' }));
+  set('./tools'); assert.deepEqual(see('1.5.0'), [['connected', 'ok'], ['-loaded', 'ok']]);
+  writeFileSync(join(local, 'package.json'), JSON.stringify({ name: 'other', version: '1.5.0' })); assert.deepEqual(see(), [['connected', 'none']]);
+  set(); assert.deepEqual(see(), [['connected', 'none']]);
+  writeFileSync(path, '{'); assert.deepEqual(see(), [['connected', 'unknown']]);
+  assert.deepEqual(opencode('1.5.0', [none], '').map(x => x.status), ['none']);
+  assert.deepEqual(jsonc('{"a":"// ,] \\" /*",}'), { a: '// ,] " /*' });
+
+  // плагин добавляет в окружение команд свою версию; у прежнего OpenCode места для этого нет
+  const { default: plugin } = await import('../opencode/plugin.ts');
+  const env: Record<string, string> = {}, ctx = (shell?: unknown) => ({ skill: { transform() {} }, command: { transform() {} }, shell }) as any;
+  await plugin.setup(ctx({ hook: async (name: string, f: (x: any) => void) => { assert.equal(name, 'create.before'); f({ env }); } }));
+  assert.deepEqual(env, { [LOADED]: VERSION });
+  await plugin.setup(ctx());
 });
 
 test('вне проекта и с неверным ключом — отказ', () => {
