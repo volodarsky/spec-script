@@ -239,13 +239,26 @@ func cmdAddPaper(svc *domain.Service, c config) http.HandlerFunc {
 			}), actor, in)
 			return err
 		}
-		id, err := c.files.Attach(w, r, a)
+		out, err := c.files.Accept(w, r, a, nil)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
+		if out.Repeat {
+			if err := svc.Permit(r.Context(), actor, "Paper", "AddPaper", ""); err != nil {
+				specrt.WriteError(w, err)
+				return
+			}
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		id := out.ID
 		w.Header().Set("Location", "/papers/"+id)
-		writePaper(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Paper, error) { return svc.GetPaper(ctx, id) })
+		writePaper(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Paper, error) {
+			if out.Repeat {
+				return svc.ReadPaper(ctx, actor, id)
+			}
+			return svc.GetPaper(ctx, id)
+		})
 	}
 }
 
@@ -281,12 +294,24 @@ func cmdReplaceOriginal(svc *domain.Service, c config) http.HandlerFunc {
 			}), actor, id, in, opts...)
 			return err
 		}
-		_, err = c.files.Attach(w, r, a)
+		out, err := c.files.Accept(w, r, a, nil)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writePaper(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Paper, error) { return svc.GetPaper(ctx, id) })
+		if out.Repeat {
+			if err := svc.Permit(r.Context(), actor, "Paper", "ReplaceOriginal", id); err != nil {
+				specrt.WriteError(w, err)
+				return
+			}
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writePaper(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Paper, error) {
+			if out.Repeat {
+				return svc.ReadPaper(ctx, actor, id)
+			}
+			return svc.GetPaper(ctx, id)
+		})
 	}
 }
 
@@ -313,17 +338,29 @@ func cmdSetPreview(svc *domain.Service, c config) http.HandlerFunc {
 			specrt.WriteError(w, err)
 			return
 		}
-		_, wait, err := c.files.AttachLater(w, r, a, filert.Held{Command: "Paper.SetPreview", Record: id, Actor: who})
+		out, err := c.files.Accept(w, r, a, &filert.Held{Command: "Paper.SetPreview", Record: id, Actor: who})
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		if wait != nil {
-			w.Header().Set("Location", "/uploads/"+wait.ID)
-			specrt.WriteJSON(w, http.StatusAccepted, *wait)
+		if out.Pending != nil {
+			w.Header().Set("Location", "/uploads/"+out.Pending.ID)
+			specrt.WriteJSON(w, http.StatusAccepted, *out.Pending)
 			return
 		}
-		writePaper(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Paper, error) { return svc.GetPaper(ctx, id) })
+		if out.Repeat {
+			if err := svc.Permit(r.Context(), actor, "Paper", "SetPreview", id); err != nil {
+				specrt.WriteError(w, err)
+				return
+			}
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writePaper(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Paper, error) {
+			if out.Repeat {
+				return svc.ReadPaper(ctx, actor, id)
+			}
+			return svc.GetPaper(ctx, id)
+		})
 	}
 }
 

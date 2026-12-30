@@ -19,7 +19,7 @@
     "api/zz_pet.go": "ee53caf30c9f22e55ca907463dd385881a3af28948fa69b50059527e986ac043",
     "api/zz_staff.go": "083cbb0b21e6e292abc97d6a5ec31bd95fe0b0edb680c11c8040d599211d037b",
     "api/zz_vaccination.go": "8d18e5347c4bf658727037026c3899b37fd15f7205860242ed366fa9317fb072",
-    "api/zz_visit.go": "345679f429a62b1995221e9721d46ff0cd458ed6691dcd2dd5e10bf926114c3e",
+    "api/zz_visit.go": "042a735115c50a12dc2d7aa4f509f84119a765ac4b63fbee0b781b73cc8e2c17",
     "app/zz_app.go": "dd0d56115a2ad536959296cca40efa8e42418a775146e705bd55d15a863158d9",
     "domain/appointment/zz_commands.go": "604be815432d0341ba61011e16bc56881eab9bf5393be44aeffcf6e5b9a50f8a",
     "domain/appointment/zz_read.go": "03a401dc64feb9b797db328586cd8dd1e4f4f2db032998edc32177af22b19805",

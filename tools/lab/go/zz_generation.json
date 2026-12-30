@@ -16,7 +16,7 @@
     "api/zz_lot.go": "a4dd730695292434db6a085fd0a64c5b85724f30e6d639ab61a577f4e8a483dd",
     "api/zz_meter.go": "29d8c3f90ccc496c8d45258423b52fd8ec277258cd2c40a3b8afdf1b5482336d",
     "api/zz_note.go": "0c7e0af665a22d6645f0d4ae74ca24fe57c430d7a2589c2ecfd2bd076f1e106b",
-    "api/zz_paper.go": "da78f3af4db5af631c2b24d149add5a3b65d24365271e47aac71cde2d7712256",
+    "api/zz_paper.go": "0a9f0f508a5d6010c18b3677364e8588ee60b785b38931c86a572c870b60af3a",
     "api/zz_payment.go": "9c16f4f28499c2ff8637e6c0807d5da68f37684d4b0944712804ce8423a67483",
     "api/zz_period.go": "b5aefac1bb5b8c144677ff6956f1d0ca116bd7a64ade707bc47e83c6d7baefba",
     "api/zz_pool.go": "a9f357b9e00f358a6bad9bc98eca2553c5966841450a97214e4ff2860b267924",

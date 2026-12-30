@@ -388,23 +388,21 @@ func (s *Uploads) checkSchema(ctx context.Context) error {
 // AttachLater — как Attach, но если у хранилища есть Scan, команда только проверяется пробой, а выполнится после проверки файла: тогда
 // ответ — Pending, а id пуст. Повтор того же запроса возвращает нынешнее состояние; команда выполнена — id записи.
 func (s *Uploads) AttachLater(w http.ResponseWriter, r *http.Request, a Attach, h Held) (string, *Pending, error) {
-	if s == nil {
-		return "", nil, ErrUnavailable
-	}
-	if f, _ := s.scan(a.Resource); f == nil {
-		id, err := s.Attach(w, r, a)
-		return id, nil, err
-	}
+	out, err := s.Accept(w, r, a, &h)
+	return out.ID, out.Pending, err
+}
+
+func (s *Uploads) acceptLater(w http.ResponseWriter, r *http.Request, a Attach, h Held) (Accepted, error) {
 	h.IfMatch, h.RequestKey = strings.TrimSpace(r.Header.Get("If-Match")), specrt.RequestKey(r.Context())
 	take := a.Input
 	a.Input = func(data []byte) error { h.Input = data; return take(data) }
 	a.held = &h
-	id, err := s.Attach(w, r, a)
+	out, err := s.attach(w, r, a)
 	if !errors.Is(err, errHeld) {
-		return id, nil, err
+		return out, err
 	}
 	p, err := s.Pending(r.Context(), a.Owner, h.upload)
-	return "", &p, err
+	return Accepted{Pending: &p}, err
 }
 
 var errHeld = errors.New("команда ждёт проверки файла")

@@ -47,9 +47,10 @@ type reply struct {
 	Copies                   []struct{ FileID string }
 }
 
-func newPapers(t *testing.T) *papers {
+func newPapers(t *testing.T, policy ...specrt.Policy) *papers {
 	p := &papers{t: t, store: &filert.Mem{}, pics: &filert.Mem{}}
 	p.service = start(t, config(t, nil), app.Options{
+		Policy:    append(policy, specrt.AllowAll)[0],
 		Resources: app.Resources{Documents: p.store, Previews: p.pics},
 		Files: func(up *filert.Uploads) {
 			keep(up)
@@ -508,6 +509,63 @@ func TestPaperRepeat(t *testing.T) {
 	p.count("замен", done, 2, "ReplaceOriginal")
 }
 
+// Повтор показывает запись, только если участник вправе прочитать её сейчас, а команду не запретили: право и настройка могли смениться.
+func TestPaperRepeatAccess(t *testing.T) {
+	rules := &setting{}
+	p := newPapers(t, rules.ask)
+	defer func() { _ = p.stop() }()
+	const png = "\x89PNG\r\n\x1a\nкартинка"
+	a := p.send("/papers", "7", "k1", `{"title":"договор"}`, "1.pdf", contract)
+	at := "/papers/" + a.ID
+	if b := p.send(at+"/replace-original", "7", "k2", "", "2.pdf", contract+" 2"); b.code != 200 || b.Get(specrt.ReplayedHeader) != "" {
+		t.Fatal(b.code, b.body, b.Header)
+	}
+	if b := p.checked(at+"/set-preview", "k3", png); b.State != filert.Applied {
+		t.Fatal(b.body)
+	}
+	const facts = "SELECT (SELECT count(*) FROM journal WHERE outcome = 'ok') + (SELECT count(*) FROM file_uploads) + (SELECT count(*) FROM outbox)"
+	var was int
+	if err := p.up.DB.QueryRow(t.Context(), facts).Scan(&was); err != nil {
+		t.Fatal(err)
+	}
+	repeats := map[string]func() reply{
+		"создание": func() reply { return p.send("/papers", "7", "k1", `{"title":"договор"}`, "1.pdf", contract) },
+		"замена":   func() reply { return p.send(at+"/replace-original", "7", "k2", "", "2.pdf", contract+" 2") },
+		"картинка": func() reply { return p.send(at+"/set-preview", "7", "k3", "", "1.png", png) },
+	}
+	each := func(what string, code int, e string) {
+		t.Helper()
+		for name, send := range repeats {
+			b := send()
+			want := code
+			if code == 200 && name == "создание" {
+				want = 201
+			}
+			if b.code != want || b.Error != e {
+				t.Errorf("%s, %s: %d %s, ждали %d %s", what, name, b.code, b.body, want, e)
+			}
+			if code == 200 && (b.ID != a.ID || b.Get(specrt.ReplayedHeader) != "true") {
+				t.Errorf("%s, %s: %s %v", what, name, b.body, b.Header)
+			}
+			if code != 200 && (b.ID != "" || strings.Contains(b.body, "изменён") || b.Get("Location") != "" || b.Get("ETag") != "") {
+				t.Errorf("%s, %s: отказ раскрыл запись: %s %v", what, name, b.body, b.Header)
+			}
+		}
+	}
+	each("право есть", 200, "")
+	rules.set(nil, "Paper.AddPaper", "Paper.ReplaceOriginal", "Paper.SetPreview")
+	each("запрещено настройкой", 403, "OperationDisabled")
+	rules.set(errors.New("настройки не отвечают"))
+	each("источник запретов недоступен", 503, "Unavailable")
+	rules.set(nil)
+	if _, err := p.up.DB.Exec(t.Context(), "UPDATE paper SET author_id = '8', title = 'изменён' WHERE id = $1::bigint", a.ID); err != nil {
+		t.Fatal(err)
+	}
+	each("автор сменился", 404, "NotFound")
+	p.count("повторы ничего не добавили", facts, was)
+	p.stored("файлы прежние", 2)
+}
+
 // Клиент отправил запрос дважды разом: запись и файл — одни, ответ у обоих тот же.
 func TestPaperRace(t *testing.T) {
 	p := newPapers(t)
@@ -518,10 +576,17 @@ func TestPaperRace(t *testing.T) {
 		wg.Go(func() { got[i] = p.send("/papers", "7", "k1", `{"title":"договор"}`, "1.pdf", contract) })
 	}
 	wg.Wait()
+	first := 0
 	for _, a := range got {
 		if a.code != 201 || a.ID != got[0].ID {
 			t.Error(a.code, a.body)
 		}
+		if a.Get(specrt.ReplayedHeader) == "" {
+			first++
+		}
+	}
+	if first != 1 {
+		t.Errorf("команду выполнил один запрос, а повтором себя не назвали %d", first)
 	}
 	p.count("записей", "SELECT count(*) FROM paper", 1)
 	p.stored("одновременно", 1)

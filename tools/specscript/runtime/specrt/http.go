@@ -200,6 +200,7 @@ func WriteError(w http.ResponseWriter, err error) {
 	case StatusClientClosedRequest:
 		slog.Info("запрос оборван клиентом (499)", "ошибка", err) // ушёл со страницы: не сбой сервиса
 	}
+	w.Header().Del("Location") // запись прочитать не дали: её адрес — тоже ответ
 	WriteJSON(w, code, body)
 }
 

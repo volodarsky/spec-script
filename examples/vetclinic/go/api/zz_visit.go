@@ -747,12 +747,20 @@ func cmdAttachFile(svc *domain.Service, c config) http.HandlerFunc {
 			}), actor, id, in, opts...)
 			return err
 		}
-		_, err = c.files.Attach(w, r, a)
+		out, err := c.files.Accept(w, r, a, nil)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) {
+			if out.Repeat {
+				return svc.ReadVisit(ctx, actor, id)
+			}
+			return svc.GetVisit(ctx, id)
+		})
 	}
 }
 
@@ -788,12 +796,20 @@ func cmdAttachConsent(svc *domain.Service, c config) http.HandlerFunc {
 			}), actor, id, in, opts...)
 			return err
 		}
-		_, err = c.files.Attach(w, r, a)
+		out, err := c.files.Accept(w, r, a, nil)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return
 		}
-		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) { return svc.GetVisit(ctx, id) })
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		writeVisit(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Visit, error) {
+			if out.Repeat {
+				return svc.ReadVisit(ctx, actor, id)
+			}
+			return svc.GetVisit(ctx, id)
+		})
 	}
 }
 

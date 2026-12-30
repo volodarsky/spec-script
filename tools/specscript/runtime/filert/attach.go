@@ -36,15 +36,42 @@ var errTrial = errors.New("проба: команда откатывается")
 
 // Attach принимает файл запроса и выполняет с ним команду; ответ — id записи. Права, состояние и правила проверяет проба: отказ не доводит
 // файл до хранилища. Ключ операции — заголовок Idempotency-Key, нет его — ключ запроса (specrt.WithRequestKey): повтор с тем же файлом и
-// параметрами команду не выполняет и возвращает прежний id, с другими — ErrOpTaken. Вправе ли участник увидеть запись, проверяет вызывающий.
+// параметрами команду не выполняет и возвращает прежний id, с другими — ErrOpTaken. Повтор ли это, говорит Accept: от него зависит, можно ли
+// показать запись.
 func (s *Uploads) Attach(w http.ResponseWriter, r *http.Request, a Attach) (string, error) {
+	out, err := s.Accept(w, r, a, nil)
+	return out.ID, err
+}
+
+// Accepted — чем кончился приём файла с командой.
+type Accepted struct {
+	ID string // запись команды; пусто — команда ждёт проверки файла (Pending)
+	// Repeat — команду выполнил прежний запрос, этот её не выполнял: права с тех пор могли отнять. Проверьте запрет (svc.Permit) и отдавайте
+	// запись через svc.Read<Агрегат>, а не svc.Get<Агрегат>. Истина и тогда, когда ответ базы на фиксацию потерялся.
+	Repeat  bool
+	Pending *Pending
+}
+
+// Accept — как Attach, а с later — как AttachLater, но говорит и о том, повтор ли это.
+func (s *Uploads) Accept(w http.ResponseWriter, r *http.Request, a Attach, later *Held) (Accepted, error) {
 	if s == nil {
-		return "", ErrUnavailable
+		return Accepted{}, ErrUnavailable
 	}
+	if later != nil {
+		if f, _ := s.scan(a.Resource); f != nil {
+			return s.acceptLater(w, r, a, *later)
+		}
+	}
+	return s.attach(w, r, a)
+}
+
+func (s *Uploads) attach(w http.ResponseWriter, r *http.Request, a Attach) (Accepted, error) {
+	fail := func(err error) (Accepted, error) { return Accepted{}, err }
+	before := func(ref string) (Accepted, error) { return Accepted{ID: ref, Repeat: true}, nil }
 	op := or(or(r.Header.Get("Idempotency-Key"), specrt.RequestKey(r.Context())), token())
 	was, err := s.ByOp(r.Context(), a.Owner, op)
 	if err != nil && !errors.Is(err, ErrNoUpload) {
-		return "", err
+		return fail(err)
 	}
 	run := func(u Upload, within func(ctx context.Context, tx pgx.Tx, id string) error) (called bool, err error) {
 		ctx, cancel := r.Context(), context.CancelFunc(func() {})
@@ -74,7 +101,7 @@ func (s *Uploads) Attach(w http.ResponseWriter, r *http.Request, a Attach) (stri
 	if a.held != nil && was.ID != "" {
 		_, err := s.Pending(r.Context(), a.Owner, was.ID)
 		if err != nil && !errors.Is(err, ErrNoUpload) {
-			return "", err
+			return fail(err)
 		}
 		known = err == nil
 		repeat = repeat || known
@@ -98,22 +125,25 @@ func (s *Uploads) Attach(w http.ResponseWriter, r *http.Request, a Attach) (stri
 	if known && errors.Is(err, ErrExpired) { // файл отклонён, и его уже убирают: ответ — чем кончилось
 		err = nil
 	}
-	if err != nil || u.Ref != "" {
-		return u.Ref, err
+	if err != nil {
+		return fail(err)
+	}
+	if u.Ref != "" {
+		return before(u.Ref)
 	}
 	if a.held != nil {
 		if a.held.upload = u.ID; !known {
 			if err := s.hold(r.Context(), u, *a.held); err != nil {
 				// такой же запрос пришёл одновременно, и по нему уже решено
 				if x, e := s.Get(r.Context(), u.ID); e == nil && x.Ref != "" {
-					return x.Ref, nil
+					return before(x.Ref)
 				}
 				if _, e := s.Pending(r.Context(), a.Owner, u.ID); e != nil {
-					return "", err
+					return fail(err)
 				}
 			}
 		}
-		return "", errHeld
+		return fail(errHeld)
 	}
 	id := ""
 	_, err = run(u, func(ctx context.Context, tx pgx.Tx, ref string) error {
@@ -121,18 +151,18 @@ func (s *Uploads) Attach(w http.ResponseWriter, r *http.Request, a Attach) (stri
 		return s.Bind(ctx, tx, u.ID, u.Owner, u.Purpose, ref)
 	})
 	if err == nil && id != "" {
-		return id, nil
+		return Accepted{ID: id}, nil
 	}
 	// такой же запрос выполнился одновременно с этим, либо ответ базы на фиксацию потерялся
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
 	defer cancel()
 	if x, e := s.Get(ctx, u.ID); e == nil && x.Ref != "" {
-		return x.Ref, nil
+		return before(x.Ref)
 	}
 	if err == nil {
 		err = ErrOpTaken
 	}
-	return "", err
+	return fail(err)
 }
 
 // ServeFile отдаёт файл записи ref: только тот, что в ней есть (has — номера её файлов) и к ней привязан; иначе — 404. Права на запись

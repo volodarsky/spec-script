@@ -37,7 +37,7 @@ if (!httpEnabled(loadProfile())) {
 const cg = createCelGo(withInputs(ir), pascal);
 const routes = httpRoutes(ir);
 const FORBIDDEN = `команда не разрешена участнику${policyEnabled(loadProfile()) ? ' или отключена настройкой (OperationDisabled)' : ''}`;
-const ALLOWED = allowedEnabled(loadProfile()), KEYED = idempotentCommands(ir as any, loadProfile());
+const ALLOWED = allowedEnabled(loadProfile()), KEYED = idempotentCommands(ir as any, loadProfile()), POLICY = policyEnabled(loadProfile());
 const FILES = filePlan(ir, loadProfile());   // файлы (File, @file): приём с командой и выдача
 const later = (r: { agg: string; cmd: string }): boolean => deferredFile(loadProfile(), ir.aggregates[r.agg].commands[r.cmd].file?.resource ?? '');
 const LATER = FILES ? routes.files.filter(later) : [];   // команды, которые ждут проверки файла
@@ -728,7 +728,7 @@ for (const r of routes.files) {
     'x-file': { maxSize: take.max, types: take.types, resource: take.resource, ...(later(r) ? { deferred: true } : {}) },
     parameters: [...(r.factory ? [] : [idParam]), ...actorParams,
       ...(r.factory ? [] : [{ name: 'If-Match', in: 'header', required: false, description: 'ETag из GET: выполнить, только если агрегат не менялся', schema: { type: 'string' } }]),
-      { name: 'Idempotency-Key', in: 'header', required: false, description: 'ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит, с другими — 409', schema: { type: 'string' } }],
+      { name: 'Idempotency-Key', in: 'header', required: false, description: 'ключ операции: повтор с тем же файлом и параметрами второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), если её ещё можно прочитать; с другими — 409', schema: { type: 'string' } }],
     requestBody: { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required: [...(needed ? ['input'] : []), 'file'], properties: {
       ...(input ? { input: { ...ref(`${r.cmd}Request`), description: 'остальные параметры команды (JSON) — поле формы раньше файла' } } : {}),
       file: { type: 'string', format: 'binary', description: `файл с именем, до ${megabytes(take.max)}: ${types}` } } },
@@ -737,7 +737,7 @@ for (const r of routes.files) {
       ...(r.factory ? { 201: { ...ok(r.agg, `создан ${r.agg}`), headers: { ...etag, Location: { schema: { type: 'string' } } } } } : { 200: ok(r.agg, `${r.agg} после команды`) }),
       ...(later(r) ? { 202: { description: 'файл принят и проверяется; команда выполнится, когда его признают годным', headers: { Location: { schema: { type: 'string' } } }, content: { 'application/json': { schema: ref('UploadView') } } } } : {}),
       400: err('в форме нет файла или параметры неверны'), 401: err('нет участника'), 403: err(FORBIDDEN),
-      404: err('не найден'), 409: err('изменён одновременно другим запросом или ключ операции занят другим файлом'), ...(r.factory ? {} : { 412: err('If-Match не совпал с версией') }),
+      404: err(r.factory ? 'повтор: созданную запись участнику уже не видно' : 'не найден'), 409: err('изменён одновременно другим запросом или ключ операции занят другим файлом'), ...(r.factory ? {} : { 412: err('If-Match не совпал с версией') }),
       408: err('файл передаётся слишком медленно'), 413: err('файл больше допустимого'), 415: err('содержимое не того вида'), 422: err('отказ по правилу модели', model), 503: err('хранилище файлов недоступно'),
     },
   } };
@@ -931,12 +931,15 @@ function fileCommand(r: CmdRoute): string {
     (r.factory ? '' : `\t\topts, err := specrt.IfMatch(r)\n\t\t${fail}\t\tid := r.PathValue("id")\n`) +
     (wait ? `\t\ta := attach${r.cmd}(svc, c, actor${r.factory ? '' : ', id, opts'})\n${verify}` +
         `\t\twho, err := json.Marshal(actor)\n\t\t${fail}` +
-        `\t\t${r.factory ? 'id' : '_'}, wait, err := c.files.AttachLater(w, r, a, filert.Held{Command: ${q(`${r.agg}.${r.cmd}`)}, Record: ${r.factory ? '""' : 'id'}, Actor: who})\n\t\t${fail}` +
-        `\t\tif wait != nil {\n\t\t\tw.Header().Set("Location", ${q(`${BASE}${UPLOADS_PATH}/`)}+wait.ID)\n\t\t\tspecrt.WriteJSON(w, http.StatusAccepted, *wait)\n\t\t\treturn\n\t\t}\n`
-      : `\t\tvar in domain.${r.cmd}Input\n\t\ta := ${attach}${verify}${run}\t\t${r.factory ? 'id, err := ' : '_, err = '}c.files.Attach(w, r, a)\n\t\t${fail}`) +
-    reply(r.agg, 'id', 'x', '\t\t').read +
+        `\t\tout, err := c.files.Accept(w, r, a, &filert.Held{Command: ${q(`${r.agg}.${r.cmd}`)}, Record: ${r.factory ? '""' : 'id'}, Actor: who})\n\t\t${fail}` +
+        `\t\tif out.Pending != nil {\n\t\t\tw.Header().Set("Location", ${q(`${BASE}${UPLOADS_PATH}/`)}+out.Pending.ID)\n\t\t\tspecrt.WriteJSON(w, http.StatusAccepted, *out.Pending)\n\t\t\treturn\n\t\t}\n`
+      : `\t\tvar in domain.${r.cmd}Input\n\t\ta := ${attach}${verify}${run}\t\tout, err := c.files.Accept(w, r, a, nil)\n\t\t${fail}`) +
+    // повтор команду не выполнял: запрет настройки и право прочитать запись проверяются здесь, как у повтора обычной команды
+    `\t\tif out.Repeat {\n` + (POLICY ? `\t\t\tif err := svc.Permit(r.Context(), actor, ${q(r.agg)}, ${q(r.cmd)}, ${r.factory ? '""' : 'id'}); err != nil {\n\t\t\t\tspecrt.WriteError(w, err)\n\t\t\t\treturn\n\t\t\t}\n` : '') +
+    `\t\t\tw.Header().Set(specrt.ReplayedHeader, "true")\n\t\t}\n` + (r.factory ? `\t\tid := out.ID\n` : '') +
+    reply(r.agg, 'id', 'x', '\t\t', true).read +
     (r.factory ? `\t\tw.Header().Set("Location", ${q(BASE + routes.bases[r.agg] + '/')}+id)\n` : '') +
-    `\t\twrite${r.agg}(w, ${W}http.Status${r.factory ? 'Created' : 'OK'}, ${reply(r.agg, 'id', 'x', '\t\t').arg})\n\t}\n}\n\n` +
+    `\t\twrite${r.agg}(w, ${W}http.Status${r.factory ? 'Created' : 'OK'}, ${reply(r.agg, 'id', 'x', '\t\t', true).arg})\n\t}\n}\n\n` +
     (wait ? `// attach${r.cmd} — что принять и как выполнить: сразу для пробы и после проверки файла.\n` +
       `func attach${r.cmd}(svc *domain.Service, c config, actor domain.Actor${args}) filert.Attach {\n\tvar in domain.${r.cmd}Input\n\ta := ${attach}${run.replace(/^\t/gm, '')}\treturn a\n}\n\n` : '');
 }
