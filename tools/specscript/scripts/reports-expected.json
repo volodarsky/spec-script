@@ -72,5 +72,11 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.bytes$",
     "why": "1.105.0: выбор «значение или пусто» в сгенерированном Go — сначала выход"
+  },
+  {
+    "base": "1.109.0",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.(generated\\.(lines|bytes|functions|complexityMax)|generatedTests\\.bytes)$",
+    "why": "1.110.0: api.View — таблицей видов вместо switch; тесты принимают ответ 204 (@delete)"
   }
 ]
