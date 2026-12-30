@@ -155,13 +155,13 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <aside>
 <nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="processes.html">Процессы через события</a><a class="doc cur" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#ch-case">1. Заявки с числовыми ключами</a><ol><li><a href="#ch-case-main">1.1. Основное</a></li></ol></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a><ol><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a></li></ol></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a><ol><li><a href="#ch-label-label">3.1. Метки</a></li></ol></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a><ol><li><a href="#ch-lot-lot">4.1. Партия груза</a></li></ol></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a><ol><li><a href="#ch-meter-meter">5.1. Счётчик</a></li></ol></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a><ol><li><a href="#ch-paper-paper">6.1. Документы</a></li></ol></li><li><a href="#ch-payment">7. Необязательная структура</a><ol><li><a href="#ch-payment-payment">7.1. Платёж</a></li></ol></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a><ol><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a></li></ol></li><li><a href="#ch-shelf">9. Удаление записей (@delete)</a><ol><li><a href="#ch-shelf-shelf">9.1. Полка</a></li><li><a href="#ch-shelf-box">9.2. Коробка</a></li></ol></li><li><a href="#ch-sim">10. Сверка симулятора и Go — вызовы и параметры</a><ol><li><a href="#ch-sim-sim">10.1. Параметры, которые читает модель, и вызовы фабрики</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#ch-case">1. Заявки с числовыми ключами</a><ol><li><a href="#ch-case-main">1.1. Основное</a></li></ol></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a><ol><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a></li></ol></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a><ol><li><a href="#ch-label-label">3.1. Метки</a></li></ol></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a><ol><li><a href="#ch-lot-lot">4.1. Партия груза</a></li></ol></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a><ol><li><a href="#ch-meter-meter">5.1. Счётчик</a></li></ol></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a><ol><li><a href="#ch-paper-paper">6.1. Документы</a></li></ol></li><li><a href="#ch-payment">7. Необязательная структура</a><ol><li><a href="#ch-payment-payment">7.1. Платёж</a></li></ol></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a><ol><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a></li></ol></li><li><a href="#ch-shelf">9. Удаление записей (@delete)</a><ol><li><a href="#ch-shelf-shelf">9.1. Полка</a></li><li><a href="#ch-shelf-box">9.2. Коробка</a></li></ol></li><li><a href="#ch-sim">10. Сверка симулятора и Go — вызовы и параметры</a><ol><li><a href="#ch-sim-sim">10.1. Параметры, которые читает модель, и вызовы фабрики</a></li></ol></li><li><a href="#ch-tag">11. Физическое удаление (@delete(&quot;hard&quot;))</a><ol><li><a href="#ch-tag-tag">11.1. Метка</a></li><li><a href="#ch-tag-note">11.2. Заметка</a></li></ol></li></ol></details>
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 292, из них отказов 85. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 307, из них отказов 92. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (126, из них отказов 24)<ul><li><a href="#ch-case-main">1.1. Основное</a> (126, из них отказов 24)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a> (26, из них отказов 16)<ul><li><a href="#ch-paper-paper">6.1. Документы</a> (26, из них отказов 16)</li></ul></li><li><a href="#ch-payment">7. Необязательная структура</a> (18, из них отказов 9)<ul><li><a href="#ch-payment-payment">7.1. Платёж</a> (18, из них отказов 9)</li></ul></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-shelf">9. Удаление записей (@delete)</a> (19, из них отказов 9)<ul><li><a href="#ch-shelf-shelf">9.1. Полка</a> (15, из них отказов 9)</li><li><a href="#ch-shelf-box">9.2. Коробка</a> (4)</li></ul></li><li><a href="#ch-sim">10. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">10.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (126, из них отказов 24)<ul><li><a href="#ch-case-main">1.1. Основное</a> (126, из них отказов 24)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a> (28, из них отказов 17)<ul><li><a href="#ch-paper-paper">6.1. Документы</a> (28, из них отказов 17)</li></ul></li><li><a href="#ch-payment">7. Необязательная структура</a> (18, из них отказов 9)<ul><li><a href="#ch-payment-payment">7.1. Платёж</a> (18, из них отказов 9)</li></ul></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-shelf">9. Удаление записей (@delete)</a> (19, из них отказов 9)<ul><li><a href="#ch-shelf-shelf">9.1. Полка</a> (15, из них отказов 9)</li><li><a href="#ch-shelf-box">9.2. Коробка</a> (4)</li></ul></li><li><a href="#ch-sim">10. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">10.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li><li><a href="#ch-tag">11. Физическое удаление (@delete(&quot;hard&quot;))</a> (13, из них отказов 6)<ul><li><a href="#ch-tag-tag">11.1. Метка</a> (10, из них отказов 6)</li><li><a href="#ch-tag-note">11.2. Заметка</a> (3)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -10135,8 +10135,88 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-sign"><i class="yes" aria-hidden="true"></i>Подписание убирает копии</a></nav>
 </article>
+<article class="card" id="sc-paper-erase" data-search="paper/erase черновик стирается вместе с файлами erasepaper erasepaper документ">
+<h4><span class="num">6.1.19.</span> Черновик стирается вместе с файлами</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Документ · <a href="model.html#erasepaper">ErasePaper</a> · <code>paper/erase</code></p>
+<p class="lead">Документ paper_1: Draft. Clerk 7 выбирает действие «ErasePaper». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-erase-t"><title id="flow-sc-paper-erase-t">До действия: Draft → Действие: ErasePaper → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">ErasePaper</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Draft → Действие: ErasePaper → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Участник: 7</li><li>Цель: paper_1</li></ul></details>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Документ paper_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>paper_1</b></dd></div><div><dt>Status</dt><dd><b>Draft</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Документ paper_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>paper_2</b></dd></div><div><dt>Status</dt><dd><b>Draft</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Документ</dt><dd><b>paper_1</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События</h6><p>Событий нет (в сценарии — events: []; проверяется, что их не было).</p></section><section class="part"><h6>Не меняется</h6><dl class="kv"><div><dt>Остальные записи</dt><dd><b>не меняются (кроме записей, перечисленных выше)</b></dd></div></dl><p>Проверяется, что значения остались такими, как до действия.</p></section></section>
+<details class="exact"><summary>Точные данные · paper/erase</summary><p class="note">spec/paper.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;paper/erase&quot;,
+  &quot;title&quot;: &quot;Черновик стирается вместе с файлами&quot;,
+  &quot;section&quot;: &quot;paper&quot;,
+  &quot;given&quot;: {
+    &quot;Paper&quot;: [
+      {
+        &quot;id&quot;: &quot;paper_1&quot;,
+        &quot;status&quot;: &quot;Draft&quot;
+      },
+      {
+        &quot;id&quot;: &quot;paper_2&quot;,
+        &quot;status&quot;: &quot;Draft&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;as&quot;: &quot;7&quot;,
+    &quot;command&quot;: &quot;ErasePaper&quot;,
+    &quot;on&quot;: &quot;paper_1&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;deleted&quot;: [
+      {
+        &quot;id&quot;: &quot;paper_1&quot;,
+        &quot;type&quot;: &quot;Paper&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {},
+    &quot;unchanged&quot;: {
+      &quot;others&quot;: true,
+      &quot;records&quot;: []
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-erase-signed"><i class="no" aria-hidden="true"></i>Подписанный документ не стереть <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-paper-erase-signed" data-search="paper/erase-signed подписанный документ не стереть erasepaper erasepaper документ">
+<h4><span class="num">6.1.20.</span> Подписанный документ не стереть</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#erasepaper">ErasePaper</a> · <code>paper/erase-signed</code></p>
+<p class="lead">Документ paper_1: Signed. Clerk 7 пытается выполнить действие «ErasePaper». Ожидается отказ: PaperSigned.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-erase-signed-t"><title id="flow-sc-paper-erase-signed-t">До действия: Signed → Действие: ErasePaper → Ожидается отказ: PaperSigned</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Signed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">ErasePaper</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">PaperSigned</text></svg><figcaption>До действия: Signed → Действие: ErasePaper → Ожидается отказ: PaperSigned</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Участник: 7</li><li>Id записи «Документ» в сценарии не задан: paper_1 — из образца модели</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> PaperSigned <code>PaperSigned</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>конечный статус (Signed)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Документ paper_1 — цель действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Signed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · paper/erase-signed</summary><p class="note">spec/paper.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;paper/erase-signed&quot;,
+  &quot;title&quot;: &quot;Подписанный документ не стереть&quot;,
+  &quot;section&quot;: &quot;paper&quot;,
+  &quot;given&quot;: {
+    &quot;Paper&quot;: [
+      {
+        &quot;status&quot;: &quot;Signed&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;as&quot;: &quot;7&quot;,
+    &quot;command&quot;: &quot;ErasePaper&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;PaperSigned&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-erase"><i class="yes" aria-hidden="true"></i>Черновик стирается вместе с файлами</a></nav>
+</article>
 <article class="card" id="sc-paper-read" data-search="paper/read автор читает документ — и может открыть файл открыть по id read документ">
-<h4><span class="num">6.1.19.</span> Автор читает документ — и может открыть файл</h4>
+<h4><span class="num">6.1.21.</span> Автор читает документ — и может открыть файл</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Документ · <a href="model.html#read-paper">Открыть по id</a> · <code>paper/read</code></p>
 <p class="lead">Документ paper_1: Draft. Clerk 7 открывает запись «Документ» paper_1. Ожидается, что запись доступна.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-read-t"><title id="flow-sc-paper-read-t">Кто: Clerk 7 → Запись: Документ paper_1 → Доступно: поля: title</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk 7</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Запись</text><text x="306" y="42" text-anchor="middle" class="on-act">Документ paper_1</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Доступно</text><text x="522" y="42" text-anchor="middle">поля: title</text></svg><figcaption>Кто: Clerk 7 → Запись: Документ paper_1 → Доступно: поля: title</figcaption></figure>
@@ -10170,7 +10250,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-read-other"><i class="no" aria-hidden="true"></i>Чужой документ не прочитать — и файл не открыть <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-paper-read-other" data-search="paper/read-other чужой документ не прочитать — и файл не открыть открыть по id read документ">
-<h4><span class="num">6.1.20.</span> Чужой документ не прочитать — и файл не открыть</h4>
+<h4><span class="num">6.1.22.</span> Чужой документ не прочитать — и файл не открыть</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#read-paper">Открыть по id</a> · <code>paper/read-other</code></p>
 <p class="lead">Документ paper_1: Draft. Clerk 8 пытается открыть запись «Документ» paper_1. Ожидается отказ: Запись не найдена.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-read-other-t"><title id="flow-sc-paper-read-other-t">Кто: Clerk 8 → Запись: Документ paper_1 → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk 8</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Запись</text><text x="306" y="42" text-anchor="middle" class="on-act">Документ paper_1</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk 8 → Запись: Документ paper_1 → Ожидается отказ: запись не найдена</figcaption></figure>
@@ -10202,7 +10282,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-read"><i class="yes" aria-hidden="true"></i>Автор читает документ — и может открыть файл</a></nav>
 </article>
 <article class="card" id="sc-paper-preview" data-search="paper/preview картинка первой страницы — в другом хранилище setpreview setpreview документ">
-<h4><span class="num">6.1.21.</span> Картинка первой страницы — в другом хранилище</h4>
+<h4><span class="num">6.1.23.</span> Картинка первой страницы — в другом хранилище</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview</code></p>
 <p class="lead">Документ paper_1: Draft. Clerk 7 выбирает действие «SetPreview». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-preview-t"><title id="flow-sc-paper-preview-t">До действия: Draft → Действие: SetPreview → Ожидается: Draft</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Draft</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается: Draft</figcaption></figure>
@@ -10254,7 +10334,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview-large"><i class="no" aria-hidden="true"></i>Картинка больше своего предела <span class="note">отказ</span></a><a href="#sc-paper-preview-empty"><i class="no" aria-hidden="true"></i>Пустая картинка <span class="note">отказ</span></a><a href="#sc-paper-preview-least"><i class="yes" aria-hidden="true"></i>Картинка в один байт</a><a href="#sc-paper-preview-type"><i class="no" aria-hidden="true"></i>Документ вместо картинки <span class="note">отказ</span></a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-paper-preview-large" data-search="paper/preview-large картинка больше своего предела setpreview setpreview документ">
-<h4><span class="num">6.1.22.</span> Картинка больше своего предела</h4>
+<h4><span class="num">6.1.24.</span> Картинка больше своего предела</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-large</code></p>
 <p class="lead">Документ paper_1: Draft. Clerk 7 пытается выполнить действие «SetPreview». Ожидается отказ: Файл больше допустимого.</p>
 <figure class="flow"><svg viewBox="0 0 612 72" role="img" aria-labelledby="flow-sc-paper-preview-large-t"><title id="flow-sc-paper-preview-large-t">До действия: Draft → Действие: SetPreview → Ожидается отказ: Файл больше допустимого</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="bad" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Файл больше</text><text x="522" y="59" text-anchor="middle">допустимого</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается отказ: Файл больше допустимого</figcaption></figure>
@@ -10292,7 +10372,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview"><i class="yes" aria-hidden="true"></i>Картинка первой страницы — в другом хранилище</a><a href="#sc-paper-preview-empty"><i class="no" aria-hidden="true"></i>Пустая картинка <span class="note">отказ</span></a><a href="#sc-paper-preview-least"><i class="yes" aria-hidden="true"></i>Картинка в один байт</a><a href="#sc-paper-preview-type"><i class="no" aria-hidden="true"></i>Документ вместо картинки <span class="note">отказ</span></a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-paper-preview-empty" data-search="paper/preview-empty пустая картинка setpreview setpreview документ">
-<h4><span class="num">6.1.23.</span> Пустая картинка</h4>
+<h4><span class="num">6.1.25.</span> Пустая картинка</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-empty</code></p>
 <p class="lead">Документ paper_1: Draft. Clerk 7 пытается выполнить действие «SetPreview». Ожидается отказ: Файл пустой.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-preview-empty-t"><title id="flow-sc-paper-preview-empty-t">До действия: Draft → Действие: SetPreview → Ожидается отказ: Файл пустой</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Файл пустой</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается отказ: Файл пустой</figcaption></figure>
@@ -10330,7 +10410,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview"><i class="yes" aria-hidden="true"></i>Картинка первой страницы — в другом хранилище</a><a href="#sc-paper-preview-large"><i class="no" aria-hidden="true"></i>Картинка больше своего предела <span class="note">отказ</span></a><a href="#sc-paper-preview-least"><i class="yes" aria-hidden="true"></i>Картинка в один байт</a><a href="#sc-paper-preview-type"><i class="no" aria-hidden="true"></i>Документ вместо картинки <span class="note">отказ</span></a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-paper-preview-least" data-search="paper/preview-least картинка в один байт setpreview setpreview документ">
-<h4><span class="num">6.1.24.</span> Картинка в один байт</h4>
+<h4><span class="num">6.1.26.</span> Картинка в один байт</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-least</code></p>
 <p class="lead">Документ paper_1: Draft. Clerk 7 выбирает действие «SetPreview». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-preview-least-t"><title id="flow-sc-paper-preview-least-t">До действия: Draft → Действие: SetPreview → Ожидается: Draft</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Draft</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается: Draft</figcaption></figure>
@@ -10376,7 +10456,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview"><i class="yes" aria-hidden="true"></i>Картинка первой страницы — в другом хранилище</a><a href="#sc-paper-preview-large"><i class="no" aria-hidden="true"></i>Картинка больше своего предела <span class="note">отказ</span></a><a href="#sc-paper-preview-empty"><i class="no" aria-hidden="true"></i>Пустая картинка <span class="note">отказ</span></a><a href="#sc-paper-preview-type"><i class="no" aria-hidden="true"></i>Документ вместо картинки <span class="note">отказ</span></a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-paper-preview-type" data-search="paper/preview-type документ вместо картинки setpreview setpreview документ">
-<h4><span class="num">6.1.25.</span> Документ вместо картинки</h4>
+<h4><span class="num">6.1.27.</span> Документ вместо картинки</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-type</code></p>
 <p class="lead">Документ paper_1: Draft. Clerk 7 пытается выполнить действие «SetPreview». Ожидается отказ: Файлы такого вида не принимаются.</p>
 <figure class="flow"><svg viewBox="0 0 612 72" role="img" aria-labelledby="flow-sc-paper-preview-type-t"><title id="flow-sc-paper-preview-type-t">До действия: Draft → Действие: SetPreview → Ожидается отказ: Файлы такого вида не принимаются</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Draft</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="bad" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Файлы такого вида не</text><text x="522" y="59" text-anchor="middle">принимаются</text></svg><figcaption>До действия: Draft → Действие: SetPreview → Ожидается отказ: Файлы такого вида не принимаются</figcaption></figure>
@@ -10413,7 +10493,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-paper-preview"><i class="yes" aria-hidden="true"></i>Картинка первой страницы — в другом хранилище</a><a href="#sc-paper-preview-large"><i class="no" aria-hidden="true"></i>Картинка больше своего предела <span class="note">отказ</span></a><a href="#sc-paper-preview-empty"><i class="no" aria-hidden="true"></i>Пустая картинка <span class="note">отказ</span></a><a href="#sc-paper-preview-least"><i class="yes" aria-hidden="true"></i>Картинка в один байт</a><a href="#sc-paper-preview-signed"><i class="no" aria-hidden="true"></i>Подписанному картинку не поставить <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-paper-preview-signed" data-search="paper/preview-signed подписанному картинку не поставить setpreview setpreview документ">
-<h4><span class="num">6.1.26.</span> Подписанному картинку не поставить</h4>
+<h4><span class="num">6.1.28.</span> Подписанному картинку не поставить</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Документ · <a href="model.html#setpreview">SetPreview</a> · <code>paper/preview-signed</code></p>
 <p class="lead">Документ paper_1: Signed. Clerk 7 пытается выполнить действие «SetPreview». Ожидается отказ: PaperSigned.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-paper-preview-signed-t"><title id="flow-sc-paper-preview-signed-t">До действия: Signed → Действие: SetPreview → Ожидается отказ: PaperSigned</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Signed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">SetPreview</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">PaperSigned</text></svg><figcaption>До действия: Signed → Действие: SetPreview → Ожидается отказ: PaperSigned</figcaption></figure>
@@ -16806,6 +16886,918 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
         &quot;spareTotal&quot;: 9
       }
     ]
+  }
+}</pre></details>
+</article>
+<p><a href="#содержание">↑ к содержанию</a></p></section>
+</section>
+<section class="chapter"><h2 id="ch-tag">11. Физическое удаление (@delete(&quot;hard&quot;))</h2><p class="note">Источник: <code>spec/tag.scenarios.yaml</code></p>
+<div class="intro"><p>Строка стирается из базы. Для модели всё так же, как при мягком удалении: записи нет, сослаться на неё нельзя, а пока на неё ссылаются другие, удаление отклоняется. Разница видна там, где код записи задаёт сотрудник: он снова свободен.</p>
+</div>
+<section class="sec"><h3 id="ch-tag-tag">11.1. Метка</h3>
+<article class="card" id="sc-tag-add" data-search="tag/add завести метку — без другой метки она входит сама в себя addtag addtag tag">
+<h4><span class="num">11.1.1.</span> Завести метку — без другой метки она входит сама в себя</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Tag · <a href="model.html#addtag">AddTag</a> · <code>tag/add</code></p>
+<p class="lead">Clerk выбирает действие «AddTag». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-add-t"><title id="flow-sc-tag-add-t">Кто: Clerk → Создание: AddTag → Новая запись: Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">AddTag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption>Кто: Clerk → Создание: AddTag → Новая запись: Active</figcaption></figure>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Code</dt><dd><b>blue</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Слова</dt><dd><b>завтра; позже</b></dd></div><div><dt>Цвет</dt><dd><b>#00f</b></dd></div></dl></section>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Tag»</h6><dl class="kv"><div><dt>Id</dt><dd><b>blue</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Слова</dt><dd><b>завтра; позже</b></dd></div><div><dt>Цвет</dt><dd><b>#00f</b></dd></div><div><dt>Входит в</dt><dd><b>blue</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · tag/add</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/add&quot;,
+  &quot;title&quot;: &quot;Завести метку — без другой метки она входит сама в себя&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;code&quot;: &quot;blue&quot;,
+      &quot;color&quot;: &quot;#00f&quot;,
+      &quot;title&quot;: &quot;Потом&quot;,
+      &quot;words&quot;: [
+        &quot;завтра&quot;,
+        &quot;позже&quot;
+      ]
+    },
+    &quot;command&quot;: &quot;AddTag&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;id&quot;: &quot;blue&quot;,
+          &quot;color&quot;: &quot;#00f&quot;,
+          &quot;parentId&quot;: &quot;blue&quot;,
+          &quot;status&quot;: &quot;Active&quot;,
+          &quot;title&quot;: &quot;Потом&quot;,
+          &quot;words&quot;: [
+            &quot;завтра&quot;,
+            &quot;позже&quot;
+          ]
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Tag&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-add-taken"><i class="no" aria-hidden="true"></i>Код занят — отказ <span class="note">отказ</span></a><a href="#sc-tag-add-title-taken"><i class="no" aria-hidden="true"></i>Название занято — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.7"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 7 <span class="note">отказ</span></a><a href="#sc-tag-after.8"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 8</a></nav>
+</article>
+<article class="card" id="sc-tag-add-taken" data-search="tag/add-taken код занят — отказ addtag addtag tag">
+<h4><span class="num">11.1.2.</span> Код занят — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#addtag">AddTag</a> · <code>tag/add-taken</code></p>
+<p class="lead">Clerk пытается выполнить действие «AddTag». Ожидается отказ: Запись уже существует.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-add-taken-t"><title id="flow-sc-tag-add-taken-t">Кто: Clerk → Создание: AddTag → Ожидается отказ: запись уже существует</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">AddTag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись уже существует</text></svg><figcaption>Кто: Clerk → Создание: AddTag → Ожидается отказ: запись уже существует</figcaption></figure>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Code</dt><dd><b>red</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Слова</dt><dd><b>пустой список</b></dd></div><div><dt>Цвет</dt><dd><b>пустая строка («»)</b></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> запись уже существует <code>AlreadyExists</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · tag/add-taken</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/add-taken&quot;,
+  &quot;title&quot;: &quot;Код занят — отказ&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;code&quot;: &quot;red&quot;,
+      &quot;color&quot;: &quot;&quot;,
+      &quot;title&quot;: &quot;Потом&quot;,
+      &quot;words&quot;: []
+    },
+    &quot;command&quot;: &quot;AddTag&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;AlreadyExists&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-add"><i class="yes" aria-hidden="true"></i>Завести метку — без другой метки она входит сама в себя</a><a href="#sc-tag-add-title-taken"><i class="no" aria-hidden="true"></i>Название занято — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.7"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 7 <span class="note">отказ</span></a><a href="#sc-tag-after.8"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 8</a></nav>
+</article>
+<article class="card" id="sc-tag-add-title-taken" data-search="tag/add-title-taken название занято — отказ addtag addtag tag">
+<h4><span class="num">11.1.3.</span> Название занято — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#addtag">AddTag</a> · <code>tag/add-title-taken</code></p>
+<p class="lead">Clerk пытается выполнить действие «AddTag». Ожидается отказ: TagTitleTaken.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-add-title-taken-t"><title id="flow-sc-tag-add-title-taken-t">Кто: Clerk → Создание: AddTag → Ожидается отказ: TagTitleTaken</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">AddTag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">TagTitleTaken</text></svg><figcaption>Кто: Clerk → Создание: AddTag → Ожидается отказ: TagTitleTaken</figcaption></figure>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Code</dt><dd><b>blue</b></dd></div><div><dt>Название</dt><dd><b>Срочно</b></dd></div><div><dt>Слова</dt><dd><b>пустой список</b></dd></div><div><dt>Цвет</dt><dd><b>пустая строка («»)</b></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> TagTitleTaken <code>TagTitleTaken</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · tag/add-title-taken</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/add-title-taken&quot;,
+  &quot;title&quot;: &quot;Название занято — отказ&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;code&quot;: &quot;blue&quot;,
+      &quot;color&quot;: &quot;&quot;,
+      &quot;title&quot;: &quot;Срочно&quot;,
+      &quot;words&quot;: []
+    },
+    &quot;command&quot;: &quot;AddTag&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;TagTitleTaken&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-add"><i class="yes" aria-hidden="true"></i>Завести метку — без другой метки она входит сама в себя</a><a href="#sc-tag-add-taken"><i class="no" aria-hidden="true"></i>Код занят — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.7"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 7 <span class="note">отказ</span></a><a href="#sc-tag-after.8"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 8</a></nav>
+</article>
+<article class="card" id="sc-tag-erase" data-search="tag/erase стереть метку — соседняя остаётся; сама на себя метка не мешает erasetag erasetag tag">
+<h4><span class="num">11.1.4.</span> Стереть метку — соседняя остаётся; сама на себя метка не мешает</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Tag · <a href="model.html#erasetag">EraseTag</a> · <code>tag/erase</code></p>
+<p class="lead">Tag red: Active. Clerk выбирает действие «EraseTag». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-erase-t"><title id="flow-sc-tag-erase-t">До действия: Active → Действие: EraseTag → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Active → Действие: EraseTag → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: red</li></ul></details>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Входит в</dt><dd><b>red</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Tag blue</h6><dl class="kv"><div><dt>Id</dt><dd><b>blue</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Tag</dt><dd><b>red</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>TagErased</dt><dd><b>Tag: red · название: Срочно</b> <span class="note">TagErased</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section><section class="part"><h6>Не меняется</h6><dl class="kv"><div><dt>Остальные записи</dt><dd><b>не меняются (кроме записей, перечисленных выше)</b></dd></div></dl><p>Проверяется, что значения остались такими, как до действия.</p></section></section>
+<details class="exact"><summary>Точные данные · tag/erase</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/erase&quot;,
+  &quot;title&quot;: &quot;Стереть метку — соседняя остаётся; сама на себя метка не мешает&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;parentId&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;blue&quot;,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;title&quot;: &quot;Потом&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;EraseTag&quot;,
+    &quot;on&quot;: &quot;red&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;deleted&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;type&quot;: &quot;Tag&quot;
+      }
+    ],
+    &quot;events&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;tagId&quot;: &quot;red&quot;,
+          &quot;title&quot;: &quot;Срочно&quot;
+        },
+        &quot;name&quot;: &quot;TagErased&quot;
+      }
+    ],
+    &quot;states&quot;: {},
+    &quot;unchanged&quot;: {
+      &quot;others&quot;: true,
+      &quot;records&quot;: []
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase-parent"><i class="no" aria-hidden="true"></i>В метку входит другая — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-noted"><i class="no" aria-hidden="true"></i>Метка стоит на заметке — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-also"><i class="no" aria-hidden="true"></i>Метка — в списке дополнительных у чужой заметки — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.1"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 1</a><a href="#sc-tag-after.2"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 2 <span class="note">отказ</span></a><a href="#sc-tag-after.10"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 10 <span class="note">отказ</span></a><a href="#sc-note-retag.2"><i class="yes" aria-hidden="true"></i>Сменить метку — прежнюю можно стереть — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-tag-erase-parent" data-search="tag/erase-parent в метку входит другая — отказ erasetag erasetag tag">
+<h4><span class="num">11.1.5.</span> В метку входит другая — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#erasetag">EraseTag</a> · <code>tag/erase-parent</code></p>
+<p class="lead">Tag red: Active. Clerk пытается выполнить действие «EraseTag». Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</p>
+<figure class="flow"><svg viewBox="0 0 612 89" role="img" aria-labelledby="flow-sc-tag-erase-parent-t"><title id="flow-sc-tag-erase-parent-t">До действия: Active → Действие: EraseTag → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</title><rect class="node" x="0" y="1" width="180" height="87" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 44.5H210M204 39.5L210 44.5L204 49.5"/><rect class="act" x="216" y="1" width="180" height="87" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTag</text><path class="arrow" d="M400 44.5H426M420 39.5L426 44.5L420 49.5"/><rect class="bad" x="432" y="1" width="180" height="87" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Метка стоит на</text><text x="522" y="59" text-anchor="middle">заметке, или в неё</text><text x="522" y="76" text-anchor="middle">входят другие метки.</text></svg><figcaption>До действия: Active → Действие: EraseTag → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: red</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> Метка стоит на заметке, или в неё входят другие метки. <code>TagInUse</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Tag blue</h6><dl class="kv"><div><dt>Id</dt><dd><b>blue</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Входит в</dt><dd><b>red</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · tag/erase-parent</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/erase-parent&quot;,
+  &quot;title&quot;: &quot;В метку входит другая — отказ&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;blue&quot;,
+        &quot;parentId&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;title&quot;: &quot;Потом&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;EraseTag&quot;,
+    &quot;on&quot;: &quot;red&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;TagInUse&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase"><i class="yes" aria-hidden="true"></i>Стереть метку — соседняя остаётся; сама на себя метка не мешает</a><a href="#sc-tag-erase-noted"><i class="no" aria-hidden="true"></i>Метка стоит на заметке — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-also"><i class="no" aria-hidden="true"></i>Метка — в списке дополнительных у чужой заметки — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.1"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 1</a><a href="#sc-tag-after.2"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 2 <span class="note">отказ</span></a><a href="#sc-tag-after.10"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 10 <span class="note">отказ</span></a><a href="#sc-note-retag.2"><i class="yes" aria-hidden="true"></i>Сменить метку — прежнюю можно стереть — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-tag-erase-noted" data-search="tag/erase-noted метка стоит на заметке — отказ erasetag erasetag tag">
+<h4><span class="num">11.1.6.</span> Метка стоит на заметке — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#erasetag">EraseTag</a> · <code>tag/erase-noted</code></p>
+<p class="lead">Tag red: Active. Clerk пытается выполнить действие «EraseTag». Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</p>
+<figure class="flow"><svg viewBox="0 0 612 89" role="img" aria-labelledby="flow-sc-tag-erase-noted-t"><title id="flow-sc-tag-erase-noted-t">До действия: Active → Действие: EraseTag → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</title><rect class="node" x="0" y="1" width="180" height="87" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 44.5H210M204 39.5L210 44.5L204 49.5"/><rect class="act" x="216" y="1" width="180" height="87" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTag</text><path class="arrow" d="M400 44.5H426M420 39.5L426 44.5L420 49.5"/><rect class="bad" x="432" y="1" width="180" height="87" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Метка стоит на</text><text x="522" y="59" text-anchor="middle">заметке, или в неё</text><text x="522" y="76" text-anchor="middle">входят другие метки.</text></svg><figcaption>До действия: Active → Действие: EraseTag → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> Метка стоит на заметке, или в неё входят другие метки. <code>TagInUse</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · tag/erase-noted</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/erase-noted&quot;,
+  &quot;title&quot;: &quot;Метка стоит на заметке — отказ&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {
+    &quot;Note&quot;: [
+      {
+        &quot;id&quot;: &quot;note_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ],
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;EraseTag&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;TagInUse&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase"><i class="yes" aria-hidden="true"></i>Стереть метку — соседняя остаётся; сама на себя метка не мешает</a><a href="#sc-tag-erase-parent"><i class="no" aria-hidden="true"></i>В метку входит другая — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-also"><i class="no" aria-hidden="true"></i>Метка — в списке дополнительных у чужой заметки — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.1"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 1</a><a href="#sc-tag-after.2"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 2 <span class="note">отказ</span></a><a href="#sc-tag-after.10"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 10 <span class="note">отказ</span></a><a href="#sc-note-retag.2"><i class="yes" aria-hidden="true"></i>Сменить метку — прежнюю можно стереть — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-tag-erase-also" data-search="tag/erase-also метка — в списке дополнительных у чужой заметки — отказ erasetag erasetag tag">
+<h4><span class="num">11.1.7.</span> Метка — в списке дополнительных у чужой заметки — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#erasetag">EraseTag</a> · <code>tag/erase-also</code></p>
+<p class="lead">Tag red: Active. Clerk пытается выполнить действие «EraseTag». Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</p>
+<figure class="flow"><svg viewBox="0 0 612 89" role="img" aria-labelledby="flow-sc-tag-erase-also-t"><title id="flow-sc-tag-erase-also-t">До действия: Active → Действие: EraseTag → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</title><rect class="node" x="0" y="1" width="180" height="87" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 44.5H210M204 39.5L210 44.5L204 49.5"/><rect class="act" x="216" y="1" width="180" height="87" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTag</text><path class="arrow" d="M400 44.5H426M420 39.5L426 44.5L420 49.5"/><rect class="bad" x="432" y="1" width="180" height="87" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Метка стоит на</text><text x="522" y="59" text-anchor="middle">заметке, или в неё</text><text x="522" y="76" text-anchor="middle">входят другие метки.</text></svg><figcaption>До действия: Active → Действие: EraseTag → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: red</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> Метка стоит на заметке, или в неё входят другие метки. <code>TagInUse</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Tag blue</h6><dl class="kv"><div><dt>Id</dt><dd><b>blue</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_1</b></dd></div><div><dt>Метка</dt><dd><b>blue</b></dd></div><div><dt>Ещё метки</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · tag/erase-also</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/erase-also&quot;,
+  &quot;title&quot;: &quot;Метка — в списке дополнительных у чужой заметки — отказ&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {
+    &quot;Note&quot;: [
+      {
+        &quot;id&quot;: &quot;note_1&quot;,
+        &quot;alsoIds&quot;: [
+          &quot;red&quot;
+        ],
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;tagId&quot;: &quot;blue&quot;
+      }
+    ],
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;blue&quot;,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;title&quot;: &quot;Потом&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;EraseTag&quot;,
+    &quot;on&quot;: &quot;red&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;TagInUse&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase"><i class="yes" aria-hidden="true"></i>Стереть метку — соседняя остаётся; сама на себя метка не мешает</a><a href="#sc-tag-erase-parent"><i class="no" aria-hidden="true"></i>В метку входит другая — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-noted"><i class="no" aria-hidden="true"></i>Метка стоит на заметке — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.1"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 1</a><a href="#sc-tag-after.2"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 2 <span class="note">отказ</span></a><a href="#sc-tag-after.10"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 10 <span class="note">отказ</span></a><a href="#sc-note-retag.2"><i class="yes" aria-hidden="true"></i>Сменить метку — прежнюю можно стереть — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-tag-erase-with-notes" data-search="tag/erase-with-notes стереть метку вместе с заметками erasetagwithnotes erasetagwithnotes tag">
+<h4><span class="num">11.1.8.</span> Стереть метку вместе с заметками</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Tag · <a href="model.html#erasetagwithnotes">EraseTagWithNotes</a> · <code>tag/erase-with-notes</code></p>
+<p class="lead">Tag red: Active. Clerk выбирает действие «EraseTagWithNotes». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-erase-with-notes-t"><title id="flow-sc-tag-erase-with-notes-t">До действия: Active → Действие: EraseTagWithNotes → Ожидается: удалено записей: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTagWithNotes</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">удалено записей: 3</text></svg><figcaption>До действия: Active → Действие: EraseTagWithNotes → Ожидается: удалено записей: 3</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_2</b></dd></div><div><dt>Текст</dt><dd><b>написать</b></dd></div><div><dt>Ещё метки</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Tag</dt><dd><b>red</b></dd></div><div><dt>Note</dt><dd><b>note_1, note_2</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>TagErased</dt><dd><b>поля не проверяются</b> <span class="note">TagErased</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · tag/erase-with-notes</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/erase-with-notes&quot;,
+  &quot;title&quot;: &quot;Стереть метку вместе с заметками&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {
+    &quot;Note&quot;: [
+      {
+        &quot;id&quot;: &quot;note_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;note_2&quot;,
+        &quot;alsoIds&quot;: [
+          &quot;red&quot;
+        ],
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;text&quot;: &quot;написать&quot;
+      }
+    ],
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;EraseTagWithNotes&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;deleted&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;type&quot;: &quot;Tag&quot;
+      },
+      {
+        &quot;id&quot;: &quot;note_1&quot;,
+        &quot;type&quot;: &quot;Note&quot;
+      },
+      {
+        &quot;id&quot;: &quot;note_2&quot;,
+        &quot;type&quot;: &quot;Note&quot;
+      }
+    ],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;TagErased&quot;
+      }
+    ],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase-with-notes-also"><i class="no" aria-hidden="true"></i>Свои заметки стёрты, но метка — ещё и у чужой — отказ целиком <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-tag-erase-with-notes-also" data-search="tag/erase-with-notes-also свои заметки стёрты, но метка — ещё и у чужой — отказ целиком erasetagwithnotes erasetagwithnotes tag">
+<h4><span class="num">11.1.9.</span> Свои заметки стёрты, но метка — ещё и у чужой — отказ целиком</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#erasetagwithnotes">EraseTagWithNotes</a> · <code>tag/erase-with-notes-also</code></p>
+<p class="lead">Tag red: Active. Clerk пытается выполнить действие «EraseTagWithNotes». Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</p>
+<figure class="flow"><svg viewBox="0 0 612 89" role="img" aria-labelledby="flow-sc-tag-erase-with-notes-also-t"><title id="flow-sc-tag-erase-with-notes-also-t">До действия: Active → Действие: EraseTagWithNotes → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</title><rect class="node" x="0" y="1" width="180" height="87" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 44.5H210M204 39.5L210 44.5L204 49.5"/><rect class="act" x="216" y="1" width="180" height="87" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTagWithNotes</text><path class="arrow" d="M400 44.5H426M420 39.5L426 44.5L420 49.5"/><rect class="bad" x="432" y="1" width="180" height="87" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Метка стоит на</text><text x="522" y="59" text-anchor="middle">заметке, или в неё</text><text x="522" y="76" text-anchor="middle">входят другие метки.</text></svg><figcaption>До действия: Active → Действие: EraseTagWithNotes → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: red</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> Метка стоит на заметке, или в неё входят другие метки. <code>TagInUse</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Tag blue</h6><dl class="kv"><div><dt>Id</dt><dd><b>blue</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_2</b></dd></div><div><dt>Метка</dt><dd><b>blue</b></dd></div><div><dt>Ещё метки</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · tag/erase-with-notes-also</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/erase-with-notes-also&quot;,
+  &quot;title&quot;: &quot;Свои заметки стёрты, но метка — ещё и у чужой — отказ целиком&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {
+    &quot;Note&quot;: [
+      {
+        &quot;id&quot;: &quot;note_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;note_2&quot;,
+        &quot;alsoIds&quot;: [
+          &quot;red&quot;
+        ],
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;tagId&quot;: &quot;blue&quot;
+      }
+    ],
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;blue&quot;,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;title&quot;: &quot;Потом&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;EraseTagWithNotes&quot;,
+    &quot;on&quot;: &quot;red&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;TagInUse&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase-with-notes"><i class="yes" aria-hidden="true"></i>Стереть метку вместе с заметками</a></nav>
+</article>
+<article class="card flow" id="sc-tag-after" data-search="tag/after стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются erasetag erasetag read tags retagnote addnote addtag addtag retagnote erasetag">
+<h4><span class="num">11.1.10.</span> Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются</h4>
+<p class="meta"><span class="tag ok">Шагов: 10</span> <span class="tag warn">ожидаемых отказов: 6</span> <code>tag/after</code></p>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.1"><b>1</b>Подробности шага</a><a class="operation" href="model.html#erasetag">Tag · EraseTag</a></div><div class="outcome ok">Ожидается: запись удалена</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#erasetag">Tag · EraseTag</a></div><div class="outcome warn">отказ «запись не найдена»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.3"><b>3</b>Подробности шага</a><a class="operation" href="model.html#read-tag">Tag · Открыть по id</a></div><div class="outcome warn">отказ «запись не найдена»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.4"><b>4</b>Подробности шага</a><a class="operation" href="model.html#tags">Tag · Tags</a></div><div class="outcome ok">Ожидается: строк: 1</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.5"><b>5</b>Подробности шага</a><a class="operation" href="model.html#retagnote">Note · RetagNote</a></div><div class="outcome warn">отказ «запись не найдена»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.6"><b>6</b>Подробности шага</a><a class="operation" href="model.html#addnote">Note · AddNote</a></div><div class="outcome warn">отказ «запись не найдена»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.7"><b>7</b>Подробности шага</a><a class="operation" href="model.html#addtag">Tag · AddTag</a></div><div class="outcome warn">отказ «запись не найдена»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.8"><b>8</b>Подробности шага</a><a class="operation" href="model.html#addtag">Tag · AddTag</a></div><div class="outcome ok">Новая запись: создана</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.9"><b>9</b>Подробности шага</a><a class="operation" href="model.html#retagnote">Note · RetagNote</a></div><div class="outcome ok">Ожидается: изменено: метка</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-tag-after.10"><b>10</b>Подробности шага</a><a class="operation" href="model.html#erasetag">Tag · EraseTag</a></div><div class="outcome warn">отказ «Метка стоит на заметке, или в неё входят другие метки.»</div></li></ol>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Tag blue</h6><dl class="kv"><div><dt>Id</dt><dd><b>blue</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_1</b></dd></div><div><dt>Метка</dt><dd><b>blue</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<ol class="steps"><li><article class="card step" id="sc-tag-after.1">
+<h5>Шаг 1</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Tag · <a href="model.html#erasetag">EraseTag</a></p>
+<p class="lead">Tag red: Active. Clerk выбирает действие «EraseTag». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-after-1-t"><title id="flow-sc-tag-after-1-t">До действия: Active → Действие: EraseTag → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Active → Действие: EraseTag → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: red</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Tag</dt><dd><b>red</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>TagErased</dt><dd><b>поля не проверяются</b> <span class="note">TagErased</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase"><i class="yes" aria-hidden="true"></i>Стереть метку — соседняя остаётся; сама на себя метка не мешает</a><a href="#sc-tag-erase-parent"><i class="no" aria-hidden="true"></i>В метку входит другая — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-noted"><i class="no" aria-hidden="true"></i>Метка стоит на заметке — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-also"><i class="no" aria-hidden="true"></i>Метка — в списке дополнительных у чужой заметки — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.2"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 2 <span class="note">отказ</span></a><a href="#sc-tag-after.10"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 10 <span class="note">отказ</span></a><a href="#sc-note-retag.2"><i class="yes" aria-hidden="true"></i>Сменить метку — прежнюю можно стереть — шаг 2</a></nav>
+</article></li>
+<li><article class="card step" id="sc-tag-after.2">
+<h5>Шаг 2</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#erasetag">EraseTag</a></p>
+<p class="lead">Clerk пытается выполнить действие «EraseTag». Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-after-2-t"><title id="flow-sc-tag-after-2-t">Кто: Clerk → Действие: EraseTag → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Действие: EraseTag → Ожидается отказ: запись не найдена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: red</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code> Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase"><i class="yes" aria-hidden="true"></i>Стереть метку — соседняя остаётся; сама на себя метка не мешает</a><a href="#sc-tag-erase-parent"><i class="no" aria-hidden="true"></i>В метку входит другая — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-noted"><i class="no" aria-hidden="true"></i>Метка стоит на заметке — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-also"><i class="no" aria-hidden="true"></i>Метка — в списке дополнительных у чужой заметки — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.1"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 1</a><a href="#sc-tag-after.10"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 10 <span class="note">отказ</span></a><a href="#sc-note-retag.2"><i class="yes" aria-hidden="true"></i>Сменить метку — прежнюю можно стереть — шаг 2</a></nav>
+</article></li>
+<li><article class="card step" id="sc-tag-after.3">
+<h5>Шаг 3</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#read-tag">Открыть по id</a></p>
+<p class="lead">Clerk пытается открыть запись «Tag» red. Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-after-3-t"><title id="flow-sc-tag-after-3-t">Кто: Clerk → Запись: Tag red → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Запись</text><text x="306" y="42" text-anchor="middle" class="on-act">Tag red</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Запись: Tag red → Ожидается отказ: запись не найдена</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code> Запись не раскрывается: для участника её как будто нет. Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+</article></li>
+<li><article class="card step" id="sc-tag-after.4">
+<h5>Шаг 4</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Tag · <a href="model.html#tags">Tags</a></p>
+<p class="lead">Clerk запрашивает список «Tags». Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-after-4-t"><title id="flow-sc-tag-after-4-t">Кто: Clerk → Выборка: Tags → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Tags</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: Tags → Ожидается: строк: 1</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Записи по порядку</h6><p>blue</p></section></section>
+</article></li>
+<li><article class="card step" id="sc-tag-after.5">
+<h5>Шаг 5</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Note · <a href="model.html#retagnote">RetagNote</a></p>
+<p class="lead">Note note_1: Active. Clerk пытается выполнить действие «RetagNote». Tag: red. Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-after-5-t"><title id="flow-sc-tag-after-5-t">До действия: Active → Действие: RetagNote → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RetagNote</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>До действия: Active → Действие: RetagNote → Ожидается отказ: запись не найдена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: note_1</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code> Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-after.9"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 9</a><a href="#sc-note-retag.1"><i class="yes" aria-hidden="true"></i>Сменить метку — прежнюю можно стереть — шаг 1</a></nav>
+</article></li>
+<li><article class="card step" id="sc-tag-after.6">
+<h5>Шаг 6</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Note · <a href="model.html#addnote">AddNote</a></p>
+<p class="lead">Clerk пытается выполнить действие «AddNote». Текст: х; tag: blue; tag: red. Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-after-6-t"><title id="flow-sc-tag-after-6-t">Кто: Clerk → Создание: AddNote → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">AddNote</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Создание: AddNote → Ожидается отказ: запись не найдена</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code> Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-note-add"><i class="yes" aria-hidden="true"></i>Заметка с двумя метками</a></nav>
+</article></li>
+<li><article class="card step" id="sc-tag-after.7">
+<h5>Шаг 7</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#addtag">AddTag</a></p>
+<p class="lead">Clerk пытается выполнить действие «AddTag». Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-after-7-t"><title id="flow-sc-tag-after-7-t">Кто: Clerk → Создание: AddTag → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">AddTag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Создание: AddTag → Ожидается отказ: запись не найдена</figcaption></figure>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Code</dt><dd><b>green</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Слова</dt><dd><b>пустой список</b></dd></div><div><dt>Цвет</dt><dd><b>пустая строка («»)</b></dd></div><div><dt>Tag</dt><dd><b>red</b></dd></div></dl></section>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code> Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-add"><i class="yes" aria-hidden="true"></i>Завести метку — без другой метки она входит сама в себя</a><a href="#sc-tag-add-taken"><i class="no" aria-hidden="true"></i>Код занят — отказ <span class="note">отказ</span></a><a href="#sc-tag-add-title-taken"><i class="no" aria-hidden="true"></i>Название занято — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.8"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 8</a></nav>
+</article></li>
+<li><article class="card step" id="sc-tag-after.8">
+<h5>Шаг 8</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Tag · <a href="model.html#addtag">AddTag</a></p>
+<p class="lead">Clerk выбирает действие «AddTag». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-after-8-t"><title id="flow-sc-tag-after-8-t">Кто: Clerk → Создание: AddTag → Новая запись: создана</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">AddTag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">создана</text></svg><figcaption>Кто: Clerk → Создание: AddTag → Новая запись: создана</figcaption></figure>
+<section class="part"><h5>Данные действия</h5><dl class="kv"><div><dt>Code</dt><dd><b>red</b></dd></div><div><dt>Название</dt><dd><b>Срочно</b></dd></div><div><dt>Слова</dt><dd><b>снова</b></dd></div><div><dt>Цвет</dt><dd><b>пустая строка («»)</b></dd></div></dl></section>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Tag»</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Название</dt><dd><b>Срочно</b></dd></div><div><dt>Слова</dt><dd><b>снова</b></dd></div></dl></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-add"><i class="yes" aria-hidden="true"></i>Завести метку — без другой метки она входит сама в себя</a><a href="#sc-tag-add-taken"><i class="no" aria-hidden="true"></i>Код занят — отказ <span class="note">отказ</span></a><a href="#sc-tag-add-title-taken"><i class="no" aria-hidden="true"></i>Название занято — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.7"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 7 <span class="note">отказ</span></a></nav>
+</article></li>
+<li><article class="card step" id="sc-tag-after.9">
+<h5>Шаг 9</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Note · <a href="model.html#retagnote">RetagNote</a></p>
+<p class="lead">Note note_1: Active. Clerk выбирает действие «RetagNote». Tag: red. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-tag-after-9-t"><title id="flow-sc-tag-after-9-t">До действия: Active → Действие: RetagNote → Ожидается: изменено: метка</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RetagNote</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">изменено: метка</text></svg><figcaption>До действия: Active → Действие: RetagNote → Ожидается: изменено: метка</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: note_1</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Note note_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_1</b></dd></div><div><dt>Метка</dt><dd><b>red</b></dd></div></dl></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-after.5"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 5 <span class="note">отказ</span></a><a href="#sc-note-retag.1"><i class="yes" aria-hidden="true"></i>Сменить метку — прежнюю можно стереть — шаг 1</a></nav>
+</article></li>
+<li><article class="card step" id="sc-tag-after.10">
+<h5>Шаг 10</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Tag · <a href="model.html#erasetag">EraseTag</a></p>
+<p class="lead">Tag red: . Clerk пытается выполнить действие «EraseTag». Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</p>
+<figure class="flow"><svg viewBox="0 0 612 89" role="img" aria-labelledby="flow-sc-tag-after-10-t"><title id="flow-sc-tag-after-10-t">До действия:  → Действие: EraseTag → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</title><rect class="node" x="0" y="1" width="180" height="87" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle"></text><path class="arrow" d="M184 44.5H210M204 39.5L210 44.5L204 49.5"/><rect class="act" x="216" y="1" width="180" height="87" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTag</text><path class="arrow" d="M400 44.5H426M420 39.5L426 44.5L420 49.5"/><rect class="bad" x="432" y="1" width="180" height="87" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">Метка стоит на</text><text x="522" y="59" text-anchor="middle">заметке, или в неё</text><text x="522" y="76" text-anchor="middle">входят другие метки.</text></svg><figcaption>До действия:  → Действие: EraseTag → Ожидается отказ: Метка стоит на заметке, или в неё входят другие метки.</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: red</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> Метка стоит на заметке, или в неё входят другие метки. <code>TagInUse</code> Данные не меняются: следующий шаг — с прежними.</p></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase"><i class="yes" aria-hidden="true"></i>Стереть метку — соседняя остаётся; сама на себя метка не мешает</a><a href="#sc-tag-erase-parent"><i class="no" aria-hidden="true"></i>В метку входит другая — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-noted"><i class="no" aria-hidden="true"></i>Метка стоит на заметке — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-also"><i class="no" aria-hidden="true"></i>Метка — в списке дополнительных у чужой заметки — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.1"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 1</a><a href="#sc-tag-after.2"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 2 <span class="note">отказ</span></a><a href="#sc-note-retag.2"><i class="yes" aria-hidden="true"></i>Сменить метку — прежнюю можно стереть — шаг 2</a></nav>
+</article></li></ol>
+<details class="exact"><summary>Точные данные · tag/after</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;tag/after&quot;,
+  &quot;title&quot;: &quot;Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются&quot;,
+  &quot;section&quot;: &quot;tag&quot;,
+  &quot;given&quot;: {
+    &quot;Note&quot;: [
+      {
+        &quot;id&quot;: &quot;note_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;tagId&quot;: &quot;blue&quot;
+      }
+    ],
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;blue&quot;,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;title&quot;: &quot;Потом&quot;
+      }
+    ]
+  },
+  &quot;index&quot;: 9,
+  &quot;steps&quot;: [
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;deleted&quot;: [
+          {
+            &quot;id&quot;: &quot;red&quot;,
+            &quot;type&quot;: &quot;Tag&quot;
+          }
+        ],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;TagErased&quot;
+          }
+        ],
+        &quot;states&quot;: {}
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;EraseTag&quot;,
+        &quot;on&quot;: &quot;red&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;NotFound&quot;
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;EraseTag&quot;,
+        &quot;on&quot;: &quot;red&quot;
+      }
+    },
+    {
+      &quot;read&quot;: {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;type&quot;: &quot;Tag&quot;
+      },
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;NotFound&quot;
+      }
+    },
+    {
+      &quot;query&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;view&quot;: &quot;Tags&quot;
+      },
+      &quot;then&quot;: {
+        &quot;ids&quot;: [
+          &quot;blue&quot;
+        ]
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;NotFound&quot;
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;tagId&quot;: &quot;red&quot;
+        },
+        &quot;command&quot;: &quot;RetagNote&quot;,
+        &quot;on&quot;: &quot;note_1&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;NotFound&quot;
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;alsoIds&quot;: [
+            &quot;red&quot;
+          ],
+          &quot;tagId&quot;: &quot;blue&quot;,
+          &quot;text&quot;: &quot;х&quot;
+        },
+        &quot;command&quot;: &quot;AddNote&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;NotFound&quot;
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;code&quot;: &quot;green&quot;,
+          &quot;color&quot;: &quot;&quot;,
+          &quot;parentId&quot;: &quot;red&quot;,
+          &quot;title&quot;: &quot;Потом&quot;,
+          &quot;words&quot;: []
+        },
+        &quot;command&quot;: &quot;AddTag&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [
+          {
+            &quot;data&quot;: {
+              &quot;id&quot;: &quot;red&quot;,
+              &quot;title&quot;: &quot;Срочно&quot;,
+              &quot;words&quot;: [
+                &quot;снова&quot;
+              ]
+            },
+            &quot;nth&quot;: 0,
+            &quot;type&quot;: &quot;Tag&quot;
+          }
+        ],
+        &quot;events&quot;: [],
+        &quot;states&quot;: {}
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;code&quot;: &quot;red&quot;,
+          &quot;color&quot;: &quot;&quot;,
+          &quot;title&quot;: &quot;Срочно&quot;,
+          &quot;words&quot;: [
+            &quot;снова&quot;
+          ]
+        },
+        &quot;command&quot;: &quot;AddTag&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;events&quot;: [],
+        &quot;states&quot;: {
+          &quot;Note&quot;: [
+            {
+              &quot;id&quot;: &quot;note_1&quot;,
+              &quot;tagId&quot;: &quot;red&quot;
+            }
+          ]
+        }
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;tagId&quot;: &quot;red&quot;
+        },
+        &quot;command&quot;: &quot;RetagNote&quot;,
+        &quot;on&quot;: &quot;note_1&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;TagInUse&quot;
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;EraseTag&quot;,
+        &quot;on&quot;: &quot;red&quot;
+      }
+    }
+  ]
+}</pre></details>
+</article>
+<p><a href="#содержание">↑ к содержанию</a></p></section>
+<section class="sec"><h3 id="ch-tag-note">11.2. Заметка</h3>
+<article class="card" id="sc-note-add" data-search="note/add заметка с двумя метками addnote addnote note">
+<h4><span class="num">11.2.1.</span> Заметка с двумя метками</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Note · <a href="model.html#addnote">AddNote</a> · <code>note/add</code></p>
+<p class="lead">Clerk выбирает действие «AddNote». Текст: купить; tag: red; tag: blue. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-note-add-t"><title id="flow-sc-note-add-t">Кто: Clerk → Создание: AddNote → Новая запись: Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">AddNote</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption>Кто: Clerk → Создание: AddNote → Новая запись: Active</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Tag blue</h6><dl class="kv"><div><dt>Id</dt><dd><b>blue</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Note»</h6><dl class="kv"><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Текст</dt><dd><b>купить</b></dd></div><div><dt>Метка</dt><dd><b>red</b></dd></div><div><dt>Ещё метки</dt><dd><b>blue</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · note/add</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;note/add&quot;,
+  &quot;title&quot;: &quot;Заметка с двумя метками&quot;,
+  &quot;section&quot;: &quot;note&quot;,
+  &quot;given&quot;: {
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;blue&quot;,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;title&quot;: &quot;Потом&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;alsoIds&quot;: [
+        &quot;blue&quot;
+      ],
+      &quot;tagId&quot;: &quot;red&quot;,
+      &quot;text&quot;: &quot;купить&quot;
+    },
+    &quot;command&quot;: &quot;AddNote&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;alsoIds&quot;: [
+            &quot;blue&quot;
+          ],
+          &quot;status&quot;: &quot;Active&quot;,
+          &quot;tagId&quot;: &quot;red&quot;,
+          &quot;text&quot;: &quot;купить&quot;
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Note&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-after.6"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 6 <span class="note">отказ</span></a></nav>
+</article>
+<article class="card flow" id="sc-note-retag" data-search="note/retag сменить метку — прежнюю можно стереть retagnote erasetag">
+<h4><span class="num">11.2.2.</span> Сменить метку — прежнюю можно стереть</h4>
+<p class="meta"><span class="tag ok">Шагов: 2</span> <code>note/retag</code></p>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-note-retag.1"><b>1</b>Подробности шага</a><a class="operation" href="model.html#retagnote">Note · RetagNote</a></div><div class="outcome ok">Ожидается: изменено: метка</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-note-retag.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#erasetag">Tag · EraseTag</a></div><div class="outcome ok">Ожидается: запись удалена</div></li></ol>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Tag blue</h6><dl class="kv"><div><dt>Id</dt><dd><b>blue</b></dd></div><div><dt>Название</dt><dd><b>Потом</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<ol class="steps"><li><article class="card step" id="sc-note-retag.1">
+<h5>Шаг 1</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Note · <a href="model.html#retagnote">RetagNote</a></p>
+<p class="lead">Note note_1: Active. Clerk выбирает действие «RetagNote». Tag: blue. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-note-retag-1-t"><title id="flow-sc-note-retag-1-t">До действия: Active → Действие: RetagNote → Ожидается: изменено: метка</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">RetagNote</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">изменено: метка</text></svg><figcaption>До действия: Active → Действие: RetagNote → Ожидается: изменено: метка</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Note note_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Метка</dt><dd><b>blue</b></dd></div></dl></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-after.5"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 5 <span class="note">отказ</span></a><a href="#sc-tag-after.9"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 9</a></nav>
+</article></li>
+<li><article class="card step" id="sc-note-retag.2">
+<h5>Шаг 2</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Tag · <a href="model.html#erasetag">EraseTag</a></p>
+<p class="lead">Tag red: Active. Clerk выбирает действие «EraseTag». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-note-retag-2-t"><title id="flow-sc-note-retag-2-t">До действия: Active → Действие: EraseTag → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseTag</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Active → Действие: EraseTag → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: red</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Tag</dt><dd><b>red</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>TagErased</dt><dd><b>поля не проверяются</b> <span class="note">TagErased</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-tag-erase"><i class="yes" aria-hidden="true"></i>Стереть метку — соседняя остаётся; сама на себя метка не мешает</a><a href="#sc-tag-erase-parent"><i class="no" aria-hidden="true"></i>В метку входит другая — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-noted"><i class="no" aria-hidden="true"></i>Метка стоит на заметке — отказ <span class="note">отказ</span></a><a href="#sc-tag-erase-also"><i class="no" aria-hidden="true"></i>Метка — в списке дополнительных у чужой заметки — отказ <span class="note">отказ</span></a><a href="#sc-tag-after.1"><i class="yes" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 1</a><a href="#sc-tag-after.2"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 2 <span class="note">отказ</span></a><a href="#sc-tag-after.10"><i class="no" aria-hidden="true"></i>Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 10 <span class="note">отказ</span></a></nav>
+</article></li></ol>
+<details class="exact"><summary>Точные данные · note/retag</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;note/retag&quot;,
+  &quot;title&quot;: &quot;Сменить метку — прежнюю можно стереть&quot;,
+  &quot;section&quot;: &quot;note&quot;,
+  &quot;given&quot;: {
+    &quot;Note&quot;: [
+      {
+        &quot;id&quot;: &quot;note_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ],
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;blue&quot;,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;title&quot;: &quot;Потом&quot;
+      }
+    ]
+  },
+  &quot;index&quot;: 11,
+  &quot;steps&quot;: [
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;events&quot;: [],
+        &quot;states&quot;: {
+          &quot;Note&quot;: [
+            {
+              &quot;tagId&quot;: &quot;blue&quot;
+            }
+          ]
+        }
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;tagId&quot;: &quot;blue&quot;
+        },
+        &quot;command&quot;: &quot;RetagNote&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;deleted&quot;: [
+          {
+            &quot;id&quot;: &quot;red&quot;,
+            &quot;type&quot;: &quot;Tag&quot;
+          }
+        ],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;TagErased&quot;
+          }
+        ],
+        &quot;states&quot;: {}
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;EraseTag&quot;,
+        &quot;on&quot;: &quot;red&quot;
+      }
+    }
+  ]
+}</pre></details>
+</article>
+<article class="card" id="sc-note-erase" data-search="note/erase стереть заметку — другая остаётся erasenote erasenote note">
+<h4><span class="num">11.2.3.</span> Стереть заметку — другая остаётся</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Note · <a href="model.html#erasenote">EraseNote</a> · <code>note/erase</code></p>
+<p class="lead">Note note_1: Active. Clerk выбирает действие «EraseNote». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-note-erase-t"><title id="flow-sc-note-erase-t">До действия: Active → Действие: EraseNote → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">EraseNote</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Active → Действие: EraseNote → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: note_1</li></ul></details>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Tag red</h6><dl class="kv"><div><dt>Id</dt><dd><b>red</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Note note_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>note_2</b></dd></div><div><dt>Текст</dt><dd><b>написать</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Note</dt><dd><b>note_1</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События</h6><p>Событий нет (в сценарии — events: []; проверяется, что их не было).</p></section><section class="part"><h6>Не меняется</h6><dl class="kv"><div><dt>Остальные записи</dt><dd><b>не меняются (кроме записей, перечисленных выше)</b></dd></div></dl><p>Проверяется, что значения остались такими, как до действия.</p></section></section>
+<details class="exact"><summary>Точные данные · note/erase</summary><p class="note">spec/tag.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;note/erase&quot;,
+  &quot;title&quot;: &quot;Стереть заметку — другая остаётся&quot;,
+  &quot;section&quot;: &quot;note&quot;,
+  &quot;given&quot;: {
+    &quot;Note&quot;: [
+      {
+        &quot;id&quot;: &quot;note_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;note_2&quot;,
+        &quot;status&quot;: &quot;Active&quot;,
+        &quot;text&quot;: &quot;написать&quot;
+      }
+    ],
+    &quot;Tag&quot;: [
+      {
+        &quot;id&quot;: &quot;red&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;EraseNote&quot;,
+    &quot;on&quot;: &quot;note_1&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;deleted&quot;: [
+      {
+        &quot;id&quot;: &quot;note_1&quot;,
+        &quot;type&quot;: &quot;Note&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {},
+    &quot;unchanged&quot;: {
+      &quot;others&quot;: true,
+      &quot;records&quot;: []
+    }
   }
 }</pre></details>
 </article>

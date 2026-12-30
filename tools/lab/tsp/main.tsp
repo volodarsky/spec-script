@@ -8,6 +8,7 @@ import "./meter.tsp";
 import "./payment.tsp";
 import "./paper.tsp";
 import "./shelf.tsp";
+import "./tag.tsp";
 
 using SpecScript;
 

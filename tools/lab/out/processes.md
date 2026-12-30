@@ -230,6 +230,26 @@
 
 - **Тема Kafka** `lab.box` — сообщение `BoxDeleted`. Получателей в других системах показывает `specscript routes`
 
+<a id="process-tagerased"></a>
+
+## TagErased
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [`Tag.EraseTag`](model.md#erasetag)
+  - роли: Clerk
+  - переходы: запись удаляется
+  - пишет в таблицы: [`tag`](schema.md#t-tag "step-process-tagerased|tag|er-map")
+- [`Tag.EraseTagWithNotes`](model.md#erasetagwithnotes)
+  - роли: Clerk
+  - вызывает в той же транзакции: [`Note.EraseNote`](model.md#erasenote)
+  - переходы: запись удаляется, Note: запись удаляется (на каждый элемент списка)
+  - пишет в таблицы: [`tag`, `note`](schema.md#t-tag "step-process-tagerased|tag,note|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `lab.tag` — сообщение `TagErased`. Получателей в других системах показывает `specscript routes`
+
 <a id="process-incoming"></a>
 
 ## Сообщения других систем

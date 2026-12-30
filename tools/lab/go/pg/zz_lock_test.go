@@ -123,6 +123,13 @@ func TestGetLocks(t *testing.T) {
 			f.PutShelf(x)
 			return x.ID
 		}, func(st domain.Store, id string) error { _, err := st.Shelfs().Get(ctx, id); return err }},
+		{"Note", "note", func() string {
+			x := domain.SampleNote(domain.NoteStatusActive)
+			x.ID = "903"
+			f.PutNote(x)
+			return x.ID
+		}, func(st domain.Store, id string) error { _, err := st.Notes().Get(ctx, id); return err }},
+		{"Tag", "tag", func() string { x := domain.SampleTag(domain.TagStatusActive); f.PutTag(x); return x.ID }, func(st domain.Store, id string) error { _, err := st.Tags().Get(ctx, id); return err }},
 		{"DictCaseKind", "dict_case_kind", func() string {
 			x := domain.SampleDictCaseKind(domain.DictCaseKindStatusActive)
 			f.PutDictCaseKind(x)

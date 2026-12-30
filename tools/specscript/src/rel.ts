@@ -10,7 +10,7 @@ import { snake, type SqlKind, type StorageTable } from './storage-ir.ts';
 import { hasNotify } from './cel-go.ts';
 import { idempotentCommands } from './idempotency.ts';
 import { isReserved, useRel, uniqueName, checkName, indexName, qid, partialUniqueName, partialIndexName, sqlName, DELETED, LIVE } from './ddl.ts';
-import { deletable, refsTo, refText, type RefPath } from './deletes.ts';
+import { deletable, erasable, refsTo, refText, type RefPath } from './deletes.ts';
 import { sqlCondition } from './sql-filter.ts';
 
 export { snake, type SqlKind };
@@ -310,7 +310,7 @@ export function optionalStructs(ir: any, fields: Record<string, any>, cols: Colu
 }
 
 export function buildRel(ir: any, profile: Profile): Rel {
-  const DELETABLE = deletable(ir);
+  const DELETABLE = deletable(ir), ERASABLE = erasable(ir);
   const over = profile.storage?.tables ?? {};
   const problems: string[] = [];
   const st = profile.storage ?? {}, naming = st.naming ?? {};
@@ -564,7 +564,7 @@ export function buildRel(ir: any, profile: Profile): Rel {
     tables.push({
       name: x?.name ?? tableOf(agg), ...(st.comments ? { comment: o.comment ?? about(agg, agg) } : {}), aggregate: agg, role: 'root',
       ...(plainKey(agg) ? {} : { id: keySpec(agg) }), columns: cols, indexes,
-      ...(unique.length ? { unique } : {}), ...(a.noDelete ? { noDelete: true as const } : {}), ...(DELETABLE.has(agg) ? { softDelete: true as const } : {}), ...(jsonKeys ? { jsonKeys } : {}),
+      ...(unique.length ? { unique } : {}), ...(a.noDelete ? { noDelete: true as const } : {}), ...(DELETABLE.has(agg) && !ERASABLE.has(agg) ? { softDelete: true as const } : {}), ...(jsonKeys ? { jsonKeys } : {}),
     });
 
     tables.push(...partTables);
@@ -819,7 +819,7 @@ export function buildRel(ir: any, profile: Profile): Rel {
     if (!t) continue;
     const at = `${A}: @delete`;
     if (t.hosted || tables.some(x => x.hosted?.host === A)) problems.push(`${at} — вместе с hostedIn (одна строка на два агрегата) пока не поддержано`);
-    if (tables.some(x => x.role === 'part' && x.aggregate === A && (x.unique?.length || x.extras?.some(e => e.kind === 'unique')))) problems.push(`${at} — уникальное поле в части (storage.tables.${A}.part): удалённая запись значение не освободила бы — храните поле в таблице агрегата`);
+    if (t.softDelete && tables.some(x => x.role === 'part' && x.aggregate === A && (x.unique?.length || x.extras?.some(e => e.kind === 'unique')))) problems.push(`${at} — уникальное поле в части (storage.tables.${A}.part): удалённая запись значение не освободила бы — храните поле в таблице агрегата`);
     for (const r of refsTo(ir, A)) if (!refPlace(tables, r.aggregate, r.path)) problems.push(`${at} — ссылка ${r.aggregate}.${refText(r.path)} хранится внутри jsonb или массива не строк: проверить, что запись используется, нечем — храните её колонкой или строками таблицы`);
   }
   if (problems.length) throw new Error(problems.join('\n'));

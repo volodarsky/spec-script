@@ -91,6 +91,15 @@
         }
       }
     },
+    "tag": {
+      "address": "lab.tag",
+      "description": "события Tag; ключ — ID агрегата",
+      "messages": {
+        "TagErased": {
+          "$ref": "#/components/messages/TagErased"
+        }
+      }
+    },
     "consume_meter_readings": {
       "address": "gateway.readings",
       "description": "приём: ReadingArrived вызывает Meter.Report",
@@ -249,6 +258,17 @@
       "messages": [
         {
           "$ref": "#/channels/shelf/messages/ShelfDeleted"
+        }
+      ]
+    },
+    "sendTagEvents": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/tag"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/tag/messages/TagErased"
         }
       ]
     },
@@ -658,6 +678,36 @@
             }
           ]
         }
+      },
+      "TagErased": {
+        "name": "TagErased",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "TagErased"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "TagErased"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/TagErased"
+                }
+              }
+            }
+          ]
+        }
       }
     },
     "schemas": {
@@ -921,6 +971,22 @@
             "type": "string"
           },
           "label": {
+            "type": "string"
+          }
+        }
+      },
+      "TagErased": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tagId",
+          "title"
+        ],
+        "properties": {
+          "tagId": {
+            "type": "string"
+          },
+          "title": {
             "type": "string"
           }
         }

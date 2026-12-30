@@ -200,6 +200,22 @@ scenarios:
     when: { SignPaper: {}, by: Clerk, as: "7" }
     then: { error: PaperSigned }
 
+  - id: paper/erase
+    section: paper
+    title: Черновик стирается вместе с файлами
+    given:
+      Paper: [{ id: paper_1, status: Draft }, { id: paper_2, status: Draft }]
+    when: { ErasePaper: {}, by: Clerk, as: "7", on: paper_1 }
+    then: { deleted: { Paper: paper_1 }, events: [], unchanged: { others: true } }
+
+  - id: paper/erase-signed
+    section: paper
+    title: Подписанный документ не стереть
+    given:
+      Paper: { status: Signed }
+    when: { ErasePaper: {}, by: Clerk, as: "7" }
+    then: { error: PaperSigned }
+
   - id: paper/read
     section: paper
     title: Автор читает документ — и может открыть файл

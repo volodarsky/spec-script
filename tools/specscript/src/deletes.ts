@@ -6,12 +6,15 @@ import { pascal } from './cel-go.ts';
 type Ir = { aggregates: Record<string, any>; types?: Record<string, any> };
 
 /** Команды с @delete: "Агрегат.Команда". */
-export const deleteCommands = (ir: Ir): { aggregate: string; command: string; inUse?: string }[] =>
+export const deleteCommands = (ir: Ir): { aggregate: string; command: string; mode: 'soft' | 'hard'; inUse?: string }[] =>
   Object.entries(ir.aggregates).flatMap(([aggregate, a]) => Object.entries<any>(a.commands ?? {})
-    .flatMap(([command, c]) => (c.delete ? [{ aggregate, command, ...(c.delete.inUse ? { inUse: c.delete.inUse as string } : {}) }] : [])));
+    .flatMap(([command, c]) => (c.delete ? [{ aggregate, command, mode: c.delete.mode, ...(c.delete.inUse ? { inUse: c.delete.inUse as string } : {}) }] : [])));
 
 /** Агрегаты, записи которых удаляет хоть одна команда. */
 export const deletable = (ir: Ir): Set<string> => new Set(deleteCommands(ir).map(d => d.aggregate));
+
+/** Из них — те, чьи строки стираются из базы (@delete("hard")): способ удаления у агрегата один. */
+export const erasable = (ir: Ir): Set<string> => new Set(deleteCommands(ir).filter(d => d.mode === 'hard').map(d => d.aggregate));
 
 /** Шаг пути к ссылке: поле; many — список; optional — значения может не быть. Последний шаг — сама ссылка. */
 export type RefStep = { field: string; many?: true; optional?: true };

@@ -72,6 +72,14 @@ func (r SignPaperRequest) input() (in domain.SignPaperInput, err error) {
 	return in, nil
 }
 
+// ErasePaperRequest — тело POST /papers/{id}/erase.
+type ErasePaperRequest struct {
+}
+
+func (r ErasePaperRequest) input() (in domain.ErasePaperInput, err error) {
+	return in, nil
+}
+
 // AddPaperRequest — тело POST /papers.
 type AddPaperRequest struct {
 	Title *string `json:"title"`
@@ -160,6 +168,46 @@ func cmdSignPaper(svc *domain.Service, c config) http.HandlerFunc {
 			}
 			return svc.GetPaper(ctx, id)
 		})
+	}
+}
+
+// cmdErasePaper: POST /papers/{id}/erase -> ErasePaper.
+func cmdErasePaper(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleClerk)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		if r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), "Paper.ErasePaper", r.PathValue("id")); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req ErasePaperRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		out, err := svc.ErasePaper(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		if out.Repeat {
+			w.Header().Set(specrt.ReplayedHeader, "true")
+		}
+		w.WriteHeader(http.StatusNoContent) // записи больше нет
 	}
 }
 

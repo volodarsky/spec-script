@@ -49,6 +49,8 @@ var (
 	ErrShelfInUse              = &specrt.DomainError{Code: "ShelfInUse"}
 	ErrBoxInUse                = &specrt.DomainError{Code: "BoxInUse"}
 	ErrShelfKept               = &specrt.DomainError{Code: "ShelfKept"}
+	ErrTagTitleTaken           = &specrt.DomainError{Code: "TagTitleTaken"}
+	ErrTagInUse                = &specrt.DomainError{Code: "TagInUse"}
 	ErrDictionaryPeriodInvalid = &specrt.DomainError{Code: "DictionaryPeriodInvalid"}
 	ErrDictionaryCodeInvalid   = &specrt.DomainError{Code: "DictionaryCodeInvalid"}
 	ErrFileTypeNotAllowed      = &specrt.DomainError{Code: "FileTypeNotAllowed"}

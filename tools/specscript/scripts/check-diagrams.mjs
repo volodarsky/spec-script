@@ -528,7 +528,7 @@ async function checkBook() {
   // без JavaScript: панели нет, путь сценария — текстом
   await plain.goto(file(vet, 'model') + '#invoice-states');
   assert.equal(await plain.locator('.fsm-filter:visible').count(), 0);
-  await plain.locator('.paths summary').first().click();
+  await plain.locator('.paths').filter({ has: plain.locator('[data-path="inv/pay-flow"]') }).locator('summary').first().click();
   await visible(plain.locator('[data-path="inv/pay-flow"]'));
   // отказ в пути: статус, в котором команда отказала, выделен
   await page.goto(file(lab, 'model'));

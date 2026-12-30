@@ -18,7 +18,7 @@ const MOD = projectOf().module;
 import { goPlural } from './cel-go.ts';
 import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, DELETED, LIVE, flagRd, notesTable, sqlName, sqlType, qid } from './ddl.ts';
 import { filePlan } from './files.ts';
-import { deletable, deleteCommands, refPaths, refsTo, type RefPath } from './deletes.ts';
+import { deletable, deleteCommands, erasable, refPaths, refsTo, type RefPath } from './deletes.ts';
 import { sqlFilter, sqlCondition, type SqlKeys } from './sql-filter.ts';
 import { goType, failingParts } from './go-ctx.ts';
 import { splitByAggregate } from './go-split.ts';
@@ -55,8 +55,9 @@ const roots = rel.tables.filter(t => t.role === 'root');
 // статус образца в тестах: начальный; у вида без @initial (записи создают только другие команды) — первый из перечня
 const startOf = (a: any) => `domain.${goEnum(ir, a.fields[a.stateField].enum!)}${a.initial ?? a.fields[a.stateField].values[0]}`;
 const HELD = heldAggregates(ir);   // @hold
-// @delete: удалённая строка остаётся с отметкой; её не видит ни одно чтение
-const GONE = deletable(ir), REFS = new Set(roots.map(t => t.aggregate).filter(A => refPaths(ir, A, GONE).length)), INUSE = new Set(deleteCommands(ir).filter(d => d.inUse).map(d => d.aggregate));
+// @delete: удалённая строка остаётся с отметкой, и её не видит ни одно чтение; у @delete("hard") строки больше нет
+const GONE = deletable(ir), ERASED = erasable(ir), REFS = new Set(roots.map(t => t.aggregate).filter(A => refPaths(ir, A, GONE).length)), INUSE = new Set(deleteCommands(ir).filter(d => d.inUse).map(d => d.aggregate));
+const LOOSE = REFS.size > 0 && ERASED.size > 0;   // стираемой строки «нет» и тогда, когда тест её просто не завёл
 const andLive = (t: Table, q = '') => (t.softDelete ? ` AND ${q}${LIVE}` : '');
 const listsOf = (agg: string) => rel.tables.filter(t => t.role === 'list' && t.aggregate === agg);
 // членство: поля-списки агрегата в паре таблиц «член + роли»
@@ -622,11 +623,11 @@ st += `func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err
   `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}${FILES.length ? ', files: map[any][]string{}' : ''}${KEYS ? ', ids: map[string][]string{}' : ''}${REFS.size ? ', refs: map[any][]specrt.Ref{}' : ''}})\n` +
   `\t})\n` +
   `}\n\n`;
-st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.${KEYS ? '\n// ids — id, уже взятые из базы для следующих записей (IDs.NewIn).' : ''}\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n${FILES.length ? '\tfiles map[any][]string // номера файлов записи при чтении: Save отвязывает убранные\n' : ''}${KEYS ? '\tids  map[string][]string\n' : ''}${REFS.size ? '\trefs map[any][]specrt.Ref // ссылки записи, какими они прочитаны: новые проверяет alive\n' : ''}}\n\n`;
+st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.${KEYS ? '\n// ids — id, уже взятые из базы для следующих записей (IDs.NewIn).' : ''}\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n${FILES.length ? '\tfiles map[any][]string // номера файлов записи при чтении: Save отвязывает убранные\n' : ''}${KEYS ? '\tids  map[string][]string\n' : ''}${REFS.size ? '\trefs map[any][]specrt.Ref // ссылки записи, какими они прочитаны: новые проверяет alive\n' : ''}${LOOSE ? '\tgiven bool // данные теста (Fixtures): ссылки не проверяются, как и внешние ключи\n' : ''}}\n\n`;
 if (REFS.size) st += `// alive — новые ссылки записи не ведут на удалённые (@delete): такой записи для модели нет. Строка, на которую ссылаются, берётся с
 // блокировкой: удаление, которое идёт одновременно, либо уже видно здесь, либо дождётся этой транзакции и увидит ссылку.
 func (t *txStore) alive(ctx context.Context, was, now []specrt.Ref) error {
-\tids := map[string][]string{}
+${LOOSE ? '\tif t.given {\n\t\treturn nil\n\t}\n' : ''}\tids := map[string][]string{}
 \tfor _, ref := range now {
 \t\tif !slices.Contains(was, ref) && !slices.Contains(ids[ref.Aggregate], ref.ID) {
 \t\t\tids[ref.Aggregate] = append(ids[ref.Aggregate], ref.ID)
@@ -646,7 +647,10 @@ func (t *txStore) alive(ctx context.Context, was, now []specrt.Ref) error {
 
 // goneAmong — есть ли среди записей с этими id удалённая.
 var goneAmong = map[string]string{
-${roots.filter(t => GONE.has(t.aggregate)).map(t => `\t${q(t.aggregate)}: ${q(`SELECT COALESCE(bool_or(x.${DELETED} IS NOT NULL), false) FROM (SELECT ${DELETED} FROM ${t.name} WHERE ${qid(keyOf(t).column)} = ANY (${anyKey(keyOf(t), 1)}) ORDER BY ${qid(keyOf(t).column)} FOR KEY SHARE) x`)},\n`).join('')}}
+${roots.filter(t => GONE.has(t.aggregate)).map(t => `\t${q(t.aggregate)}: ${q(ERASED.has(t.aggregate)
+    // стёртая — та, строки которой нет: записи с такой ссылкой пишутся всегда после той, на которую указывают
+    ? `SELECT count(*) < cardinality($1::text[]) FROM (SELECT 1 FROM ${t.name} WHERE ${qid(keyOf(t).column)} = ANY (${anyKey(keyOf(t), 1)}) ORDER BY ${qid(keyOf(t).column)} FOR KEY SHARE) x`
+    : `SELECT COALESCE(bool_or(x.${DELETED} IS NOT NULL), false) FROM (SELECT ${DELETED} FROM ${t.name} WHERE ${qid(keyOf(t).column)} = ANY (${anyKey(keyOf(t), 1)}) ORDER BY ${qid(keyOf(t).column)} FOR KEY SHARE) x`)},\n`).join('')}}
 
 `;
 st += `// Tx — транзакция команды: свои таблицы impl/ меняются вместе с записями модели, откат — общий. Берётся в обёртке\n// UnitOfWork; сеть под ней не зовут: транзакция может повториться. nil — хранилище не Postgres.\n` +
@@ -810,12 +814,26 @@ for (const t of roots) {
     `func (r ${R}) Delete(ctx context.Context, x *domain.${A}) error {\n\tif err := r.Save(ctx, x); err != nil {\n\t\treturn err\n\t}\n` +
     `\tif _, err := r.t.tx.Exec(ctx, ${q(`UPDATE ${t.name} SET ${DELETED} = now() WHERE ${keyWhere(t, 1)}`)}, x.ID); err != nil {\n\t\treturn err\n\t}\n` +
     `\tdelete(r.t.seen, ${q(A + ':')}+x.ID)\n\treturn nil\n}\n\n`;
+  if (ERASED.has(A)) {
+    const parts = partsOf(A).map(p => ({ p, ref: partRefs(t).find(c => c.partRef === p.name)! }));
+    const del = `DELETE FROM ${t.name} WHERE ${keyWhere(t, 1)}`;
+    st += `// Delete — последняя запись (версия, ссылки, уникальность — как у Save), затем строка стирается (@delete("hard")): списки — вслед\n` +
+      `// за ней${parts.length ? ', части — отдельно' : ''}${FILES.includes(A) ? ', файлы отвязываются и уходят из хранилища, как убранные из записи' : ''}.\n` +
+      `func (r ${R}) Delete(ctx context.Context, x *domain.${A}) error {\n\tif err := r.Save(ctx, x); err != nil {\n\t\treturn err\n\t}\n` +
+      (FILES.includes(A) ? `\tif err := filert.ReleaseGone(ctx, r.t.tx, x.ID, r.t.files[x], nil); err != nil {\n\t\treturn err\n\t}\n\tdelete(r.t.files, x)\n` : '') +
+      (parts.length ? `\tvar ${parts.map((_, i) => `part${i}`).join(', ')} int64\n\tif err := r.t.tx.QueryRow(ctx, ${q(`${del} RETURNING ${parts.map(x => qid(x.ref.name)).join(', ')}`)}, x.ID).Scan(${parts.map((_, i) => `&part${i}`).join(', ')}); err != nil {\n\t\treturn err\n\t}\n` +
+        parts.map((x, i) => `\tif _, err := r.t.tx.Exec(ctx, ${q(`DELETE FROM ${x.p.name} WHERE id = $1`)}, part${i}); err != nil {\n\t\treturn err\n\t}\n`).join('')
+        : `\tif _, err := r.t.tx.Exec(ctx, ${q(del)}, x.ID); err != nil {\n\t\treturn err\n\t}\n`) +
+      `\tdelete(r.t.seen, ${q(A + ':')}+x.ID)\n\treturn nil\n}\n\n`;
+  }
   if (INUSE.has(A)) st += `// InUse — ссылается ли на запись другая (удалённые и сама запись — не в счёт). Запись заперта командой, а новая ссылка на неё\n` +
     `// сначала берёт её строку (alive): ссылка, созданная одновременно, видна здесь или получит отказ.\n` +
     `func (r ${R}) InUse(ctx context.Context, id string) (used bool, err error) {\n` +
     `\terr = r.t.tx.QueryRow(ctx, ${q(`SELECT ${refsTo(ir, A).map(x => refExists(t, x)).join(' OR ')}`)}, id).Scan(&used)\n\treturn used, err\n}\n\n`;
   // Create
-  st += `func (r ${R}) Create(ctx context.Context, x *domain.${A}) error {\n${alive('nil', 'x.DeletableRefs()')}\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;
+  // стираемая запись со ссылкой на саму себя: её строки ещё нет, но она не стёрта
+  const itself = ERASED.has(A) && refPaths(ir, A, new Set([A])).length ? `[]specrt.Ref{{Aggregate: ${q(A)}, ID: x.ID}}` : 'nil';
+  st += `func (r ${R}) Create(ctx context.Context, x *domain.${A}) error {\n${alive(itself, 'x.DeletableRefs()')}\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;
   for (const p of partsOf(A)) { const ref = partRefs(t).find(c => c.partRef === p.name)!, pc = mapped(p);
     st += `\tif err := r.t.tx.QueryRow(ctx, ${q(`INSERT INTO ${p.name} (${pc.map(c => qid(c.name)).join(', ')}) VALUES (${insVals(p)}) RETURNING id`)}, ${pc.map(c => `row.${goName(c.name)}`).join(', ')}).Scan(&row.${goName(ref.name)}); err != nil {\n` +
       `\t\treturn pgErr(err)\n` +
@@ -1127,6 +1145,7 @@ fx += `// put пишет агрегат напрямую: связанные а�
   `\tf.t.Helper()\n` +
   `\tctx := context.Background()\n` +
   `\terr := f.Do(ctx, func(st domain.Store) error {\n` +
+  (LOOSE ? '\t\tst.(*txStore).given = true\n' : '') +
   `\t\tif _, err := st.(*txStore).tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {\n` +
   `\t\t\treturn err\n` +
   `\t\t}\n` +
@@ -1304,6 +1323,7 @@ for (const t of roots) for (const u of ir.aggregates[t.aggregate].unique ?? []) 
       `\t\t\tx := domain.Sample${A}(${initial}) // одно значение ${f} у обоих\n` +
       `\t\t\tx.ID = id\n` +
     `\t\t\terrs <- f.Do(ctx, func(st domain.Store) error {\n` +
+      (LOOSE ? '\t\t\t\tst.(*txStore).given = true\n' : '') +
       `\t\t\t\tif _, err := st.(*txStore).tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {\n` +
       `\t\t\t\t\treturn err\n` +
       `\t\t\t\t}\n` +

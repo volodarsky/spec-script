@@ -51,8 +51,8 @@ test('опись страниц: id, явные якоря, заголовки, 
 
 test('книга: главы, разделы и страницы в авторском порядке, три вида действий, индекс операций; якоря 1.8 (D02)', () => {
   // 1.12: + сценарий с шагами в каждом проекте; 1.13: + два сценария гарантий в lab (один из них с шагами);
-  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец); 1.94: + 22 (файлы к приёму); 1.99.1: + 25 (согласие на операцию); 1.101: + 91 (внешняя лаборатория); 1.105: + 95 (склад препаратов); 1.107: + 86 (календарь и часы работы)
-  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 621, 42], ['tools/lab', 'lab', 292, 4]] as const) {
+  // после 1.15.1: + 33 сценария ветклиники, закрывшие пробелы контрольных изменений; этап C после 1.23: + 6; 1.48: + 14 (доступ к спискам филиала, чужой питомец); 1.94: + 22 (файлы к приёму); 1.99.1: + 25 (согласие на операцию); 1.101: + 91 (внешняя лаборатория); 1.105: + 95 (склад препаратов); 1.107: + 86 (календарь и часы работы); 1.111: + 20 (удаление лишних записей)
+  for (const [project, name, n, reads] of [['examples/vetclinic', 'vetclinic', 641, 42], ['tools/lab', 'lab', 307, 4]] as const) {
     const b = bookOf(project);
     assert.equal(b.pages.length, n);
     assert.equal(b.pages.filter(p => p.kind === 'read').length, reads);
@@ -74,6 +74,9 @@ test('книга: главы, разделы и страницы в авторс
       'sc-payment-installment', 'sc-payment-installment-months', 'sc-payment-installment-done', 'sc-payment-installment-steps',
       // удаление записей (@delete, 1.110)
       'ch-shelf', 'ch-shelf-shelf', 'ch-shelf-box', 'sc-shelf-put', 'sc-shelf-put-taken', 'sc-shelf-put-place-taken', 'sc-shelf-delete', 'sc-shelf-delete-closed', 'sc-shelf-delete-without-reason', 'sc-shelf-delete-with-box', 'sc-shelf-delete-spare', 'sc-shelf-delete-near', 'sc-shelf-delete-copy', 'sc-shelf-clear', 'sc-shelf-clear-spare', 'sc-shelf-clear-closed', 'sc-shelf-close', 'sc-shelf-after', 'sc-box-put', 'sc-box-move', 'sc-box-delete', 'sc-box-delete-outer',
+      // физическое удаление (1.111) и удаление лишних записей в ветклинике
+      'ch-tag', 'ch-tag-tag', 'ch-tag-note', 'sc-tag-add', 'sc-tag-add-taken', 'sc-tag-add-title-taken', 'sc-tag-erase', 'sc-tag-erase-parent', 'sc-tag-erase-noted', 'sc-tag-erase-also', 'sc-tag-erase-with-notes', 'sc-tag-erase-with-notes-also', 'sc-tag-after', 'sc-note-add', 'sc-note-retag', 'sc-note-erase', 'sc-paper-erase', 'sc-paper-erase-signed',
+      'ch-owner-removal', 'sc-pet-delete', 'sc-pet-delete-manager', 'sc-pet-delete-no-reason', 'sc-pet-delete-by-owner', 'sc-pet-delete-deceased', 'sc-pet-delete-cancelled-appointment', 'sc-pet-delete-visit', 'sc-pet-delete-vaccination', 'sc-pet-delete-lab-order', 'sc-pet-delete-invoice', 'sc-pet-deleted-after', 'sc-owner-delete', 'sc-owner-delete-with-pets', 'sc-owner-delete-pet-with-history', 'sc-owner-delete-pet-deceased', 'sc-owner-delete-own-history', 'sc-owner-delete-no-reason', 'sc-owner-delete-blocked', 'sc-owner-delete-by-owner', 'sc-owner-deleted-after',
       // документ с файлом (File, @file, 1.97)
       'ch-paper', 'ch-paper-paper', 'sc-paper-add', 'sc-paper-add-draft', 'sc-paper-add-draft-large', 'sc-paper-add-empty', 'sc-paper-add-large', 'sc-paper-add-least', 'sc-paper-replace-least', 'sc-paper-add-type', 'sc-paper-add-untitled', 'sc-paper-copy', 'sc-paper-copy-signed', 'sc-paper-read', 'sc-paper-read-other', 'sc-paper-replace', 'sc-paper-preview', 'sc-paper-preview-large', 'sc-paper-preview-empty', 'sc-paper-preview-least', 'sc-paper-preview-type', 'sc-paper-preview-signed', 'sc-paper-replace-empty', 'sc-paper-replace-large', 'sc-paper-replace-signed', 'sc-paper-replace-type', 'sc-paper-sign', 'sc-paper-sign-twice',
       // приём сообщений Kafka (1.45)
@@ -589,7 +592,7 @@ test('концептуальная схема сохраняет все роли
       for (const f of ['vetIds', 'nurseIds', 'receptionistIds', 'managerIds']) assert.ok(clinic.roles.some(r => r.includes(f)));
       assert.equal(nodes.find(n => n.key === 'Invoice')?.group, 'Billing');
     } else {
-      assert.equal(arcs.filter(a => a.from === a.to).length, 5);
+      assert.equal(arcs.filter(a => a.from === a.to).length, 6);
       assert.ok(arcs.some(a => a.from === 'Review' && a.to === 'Case'));
     }
   }

@@ -105,7 +105,7 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   const run: Partial<NonNullable<Command['timerRun']>> | undefined = x.timer;   // без настроек — запуск пишет код проекта
   if (run) lines.push(run.view ? `Запускает таймер: записи из выборки ${run.view}, ${EVERY[run.every!]}${run.at ? ` в ${run.at}` : ''}` : 'Запускает таймер: расписание — в коде проекта');
   if (x.hold) lines.push(`До конца команды не меняются (@hold): ${x.hold.join(', ')}`);
-  if (x.delete) lines.push(`Удаляет запись${x.delete.inUse ? `; если на неё ссылаются другие — отказ ${x.delete.inUse}` : ''}`);
+  if (x.delete) lines.push(`${x.delete.mode === 'hard' ? 'Стирает запись из базы' : 'Удаляет запись'}${x.delete.inUse ? `; если на неё ссылаются другие — отказ ${x.delete.inUse}` : ''}`);
   // значения (@let): в проверках и эффектах ниже — по названию
   if (x.lets.length) lines.push('Расчёт (по состоянию до команды):',
     ...x.lets.map(l => `  ${l.label} (${l.name}) = ${celText(l.written, { ir, agg, cmd, raw: true, def: true })}  ${where(l.location)}`.trimEnd()));

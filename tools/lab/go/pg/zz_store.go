@@ -99,11 +99,15 @@ type txStore struct {
 	files map[any][]string // номера файлов записи при чтении: Save отвязывает убранные
 	ids   map[string][]string
 	refs  map[any][]specrt.Ref // ссылки записи, какими они прочитаны: новые проверяет alive
+	given bool                 // данные теста (Fixtures): ссылки не проверяются, как и внешние ключи
 }
 
 // alive — новые ссылки записи не ведут на удалённые (@delete): такой записи для модели нет. Строка, на которую ссылаются, берётся с
 // блокировкой: удаление, которое идёт одновременно, либо уже видно здесь, либо дождётся этой транзакции и увидит ссылку.
 func (t *txStore) alive(ctx context.Context, was, now []specrt.Ref) error {
+	if t.given {
+		return nil
+	}
 	ids := map[string][]string{}
 	for _, ref := range now {
 		if !slices.Contains(was, ref) && !slices.Contains(ids[ref.Aggregate], ref.ID) {
@@ -124,8 +128,11 @@ func (t *txStore) alive(ctx context.Context, was, now []specrt.Ref) error {
 
 // goneAmong — есть ли среди записей с этими id удалённая.
 var goneAmong = map[string]string{
+	"Paper": "SELECT count(*) < cardinality($1::text[]) FROM (SELECT 1 FROM paper WHERE id = ANY (SELECT x::bigint FROM unnest($1::text[]) x WHERE x ~ '^[0-9]{1,18}$') ORDER BY id FOR KEY SHARE) x",
 	"Box":   "SELECT COALESCE(bool_or(x.deleted_at IS NOT NULL), false) FROM (SELECT deleted_at FROM box WHERE id = ANY (SELECT x::bigint FROM unnest($1::text[]) x WHERE x ~ '^[0-9]{1,18}$') ORDER BY id FOR KEY SHARE) x",
 	"Shelf": "SELECT COALESCE(bool_or(x.deleted_at IS NOT NULL), false) FROM (SELECT deleted_at FROM shelf WHERE id = ANY (SELECT x::bigint FROM unnest($1::text[]) x WHERE x ~ '^[0-9]{1,18}$') ORDER BY id FOR KEY SHARE) x",
+	"Note":  "SELECT count(*) < cardinality($1::text[]) FROM (SELECT 1 FROM note WHERE id = ANY (SELECT x::bigint FROM unnest($1::text[]) x WHERE x ~ '^[0-9]{1,18}$') ORDER BY id FOR KEY SHARE) x",
+	"Tag":   "SELECT count(*) < cardinality($1::text[]) FROM (SELECT 1 FROM tag WHERE id = ANY ($1::text[]) ORDER BY id FOR KEY SHARE) x",
 }
 
 // Tx — транзакция команды: свои таблицы impl/ меняются вместе с записями модели, откат — общий. Берётся в обёртке
@@ -180,6 +187,8 @@ func (t *txStore) Papers() domain.PaperRepo { return paperRepo{t} }
 func (t *txStore) Boxs() domain.BoxRepo { return boxRepo{t} }
 
 func (t *txStore) Shelfs() domain.ShelfRepo { return shelfRepo{t} }
+
+func (t *txStore) Notes() domain.NoteRepo { return noteRepo{t} }
 
 func (t *txStore) DictChannels() domain.DictChannelRepo { return dictChannelRepo{t} }
 
@@ -254,9 +263,17 @@ func pgErr(err error) error {
 		return domain.ErrShelfNameTaken
 	case "unique_partial_index_of_the_table_shelf_on_room_place":
 		return domain.ErrRoomPlaceTaken
+	case "note_pkey":
+		return specrt.ErrAlreadyExists
+	case "tag_pkey":
+		return specrt.ErrAlreadyExists
+	case "uidx_tag_title":
+		return domain.ErrTagTitleTaken
 	case "dict_case_kind_pkey":
 		return specrt.ErrAlreadyExists
 	case "dict_channel_pkey":
+		return specrt.ErrAlreadyExists
+	case "tag_look_pkey":
 		return specrt.ErrAlreadyExists
 	}
 	return err
@@ -327,11 +344,6 @@ func (n notes) Before(ctx context.Context, to string, before int64, limit int) (
 		return nil, err
 	}
 	return pgx.CollectRows(rows, scanNote)
-}
-
-func scanNote(row pgx.CollectableRow) (x specrt.Notification, err error) {
-	err = row.Scan(&x.ID, &x.Seq, &x.To, &x.Event, &x.Text, &x.Link, &x.Key, &x.Withdrawn, &x.At)
-	return
 }
 
 func (t *txStore) Numbers() domain.Numbers { return numbers{t.tx} }

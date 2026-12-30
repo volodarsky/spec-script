@@ -396,6 +396,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#setpreview" data-key="Paper.SetPreview" data-name="SetPreview"><small>Команда · Документ</small><b>SetPreview</b><code>Paper.SetPreview</code></a>
 <a href="#addcopy" data-key="Paper.AddCopy" data-name="AddCopy"><small>Команда · Документ</small><b>AddCopy</b><code>Paper.AddCopy</code><span>Копию делает сам сервис: файл кладёт и привязывает impl/.</span></a>
 <a href="#signpaper" data-key="Paper.SignPaper" data-name="SignPaper"><small>Команда · Документ</small><b>SignPaper</b><code>Paper.SignPaper</code></a>
+<a href="#erasepaper" data-key="Paper.ErasePaper" data-name="ErasePaper"><small>Команда · Документ</small><b>ErasePaper</b><code>Paper.ErasePaper</code><span>Черновик стирается вместе с файлами.</span></a>
 <a href="#box" data-key="Box" data-name="Box"><small>Агрегат</small><b>Box</b><span>Коробка: ссылается на полки обычной, необязательной ссылкой, списком и из вложения; на другую коробку — внутри которой стоит.</span></a>
 <a href="#putbox" data-key="Box.PutBox" data-name="PutBox"><small>Команда · Box</small><b>PutBox</b><code>Box.PutBox</code></a>
 <a href="#movebox" data-key="Box.MoveBox" data-name="MoveBox"><small>Команда · Box</small><b>MoveBox</b><code>Box.MoveBox</code></a>
@@ -407,6 +408,15 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#clearshelf" data-key="Shelf.ClearShelf" data-name="ClearShelf"><small>Команда · Shelf</small><b>ClearShelf</b><code>Shelf.ClearShelf</code><span>Удалить полку вместе с её коробками: каждая — своей командой, до проверки ссылок.</span></a>
 <a href="#closeshelf" data-key="Shelf.CloseShelf" data-name="CloseShelf"><small>Команда · Shelf</small><b>CloseShelf</b><code>Shelf.CloseShelf</code></a>
 <a href="#shelves" data-key="Shelf.Shelves" data-name="Shelves"><small>Представление · Shelf</small><b>Shelves</b><code>Shelf.Shelves</code></a>
+<a href="#note" data-key="Note" data-name="Note"><small>Агрегат</small><b>Note</b><span>Заметка: тоже стирается; ссылается на метку полем и списком.</span></a>
+<a href="#addnote" data-key="Note.AddNote" data-name="AddNote"><small>Команда · Note</small><b>AddNote</b><code>Note.AddNote</code></a>
+<a href="#retagnote" data-key="Note.RetagNote" data-name="RetagNote"><small>Команда · Note</small><b>RetagNote</b><code>Note.RetagNote</code></a>
+<a href="#erasenote" data-key="Note.EraseNote" data-name="EraseNote"><small>Команда · Note</small><b>EraseNote</b><code>Note.EraseNote</code></a>
+<a href="#tag" data-key="Tag" data-name="Tag"><small>Агрегат</small><b>Tag</b><span>Метка: удаляется из базы физически. Код задаёт сотрудник — после удаления он снова свободен.</span></a>
+<a href="#addtag" data-key="Tag.AddTag" data-name="AddTag"><small>Команда · Tag</small><b>AddTag</b><code>Tag.AddTag</code><span>Метка входит сама в себя, если другая не названа.</span></a>
+<a href="#erasetag" data-key="Tag.EraseTag" data-name="EraseTag"><small>Команда · Tag</small><b>EraseTag</b><code>Tag.EraseTag</code><span>Стереть метку, которая нигде не стоит.</span></a>
+<a href="#erasetagwithnotes" data-key="Tag.EraseTagWithNotes" data-name="EraseTagWithNotes"><small>Команда · Tag</small><b>EraseTagWithNotes</b><code>Tag.EraseTagWithNotes</code><span>Стереть метку вместе с её заметками.</span></a>
+<a href="#tags" data-key="Tag.Tags" data-name="Tags"><small>Представление · Tag</small><b>Tags</b><code>Tag.Tags</code></a>
 <a href="#dictcasekind" data-key="DictCaseKind" data-name="DictCaseKind"><small>Агрегат</small><b>DictCaseKind</b><span>Виды заявок — системный справочник.</span></a>
 <a href="#updatedictcasekind" data-key="DictCaseKind.UpdateDictCaseKind" data-name="UpdateDictCaseKind"><small>Команда · DictCaseKind</small><b>Исправить значение</b><code>DictCaseKind.UpdateDictCaseKind</code><span>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</span></a>
 <a href="#setdictcasekindactive" data-key="DictCaseKind.SetDictCaseKindActive" data-name="SetDictCaseKindActive"><small>Команда · DictCaseKind</small><b>Действует / не действует</b><code>DictCaseKind.SetDictCaseKindActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
@@ -416,7 +426,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#setdictchannelactive" data-key="DictChannel.SetDictChannelActive" data-name="SetDictChannelActive"><small>Команда · Канал связи</small><b>Используется / не используется</b><code>DictChannel.SetDictChannelActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
 <a href="#dictchannellist" data-key="DictChannel.DictChannelList" data-name="DictChannelList"><small>Представление · Канал связи</small><b>DictChannelList</b><code>DictChannel.DictChannelList</code><span>Все значения справочника — по порядку, затем по коду.</span></a></nav></section>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#casetype">1. CaseType</a><ol><li><a href="#casetype-states">1.1. Статусы</a></li><li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#casetype-commands">1.3. Команды</a></li><li><a href="#casetype-views">1.4. Представления</a></li><li><a href="#casetype-fields">1.5. Поля</a></li></ol></li><li><a href="#unit">2. Unit</a><ol><li><a href="#unit-states">2.1. Статусы</a></li><li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#unit-commands">2.3. Команды</a></li><li><a href="#unit-fields">2.4. Поля</a></li></ol></li><li><a href="#staff">3. Staff</a><ol><li><a href="#staff-states">3.1. Статусы</a></li><li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">3.3. Команды</a></li><li><a href="#staff-fields">3.4. Поля</a></li></ol></li><li><a href="#board">4. Board</a><ol><li><a href="#board-states">4.1. Статусы</a></li><li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#board-commands">4.3. Команды</a></li><li><a href="#board-views">4.4. Представления</a></li><li><a href="#board-fields">4.5. Поля</a></li></ol></li><li><a href="#review">5. Review</a><ol><li><a href="#review-states">5.1. Статусы</a></li><li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#review-commands">5.3. Команды</a></li><li><a href="#review-views">5.4. Представления</a></li><li><a href="#review-fields">5.5. Поля</a></li></ol></li><li><a href="#task">6. Task</a><ol><li><a href="#task-states">6.1. Статусы</a></li><li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#task-commands">6.3. Команды</a></li><li><a href="#task-views">6.4. Представления</a></li><li><a href="#task-fields">6.5. Поля</a></li></ol></li><li><a href="#case">7. Заявка · Case</a><ol><li><a href="#case-states">7.1. Статусы</a></li><li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#case-commands">7.3. Команды</a></li><li><a href="#case-views">7.4. Представления</a></li><li><a href="#case-fields">7.5. Поля</a></li></ol></li><li><a href="#workcalendar">8. WorkCalendar</a><ol><li><a href="#workcalendar-states">8.1. Статусы</a></li><li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#workcalendar-commands">8.3. Команды</a></li><li><a href="#workcalendar-fields">8.4. Поля</a></li></ol></li><li><a href="#link">9. Link</a><ol><li><a href="#link-states">9.1. Статусы</a></li><li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#link-commands">9.3. Команды</a></li><li><a href="#link-invariants">9.4. Инварианты</a></li><li><a href="#link-fields">9.5. Поля</a></li></ol></li><li><a href="#region">10. Region</a><ol><li><a href="#region-states">10.1. Статусы</a></li><li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#region-commands">10.3. Команды</a></li><li><a href="#region-fields">10.4. Поля</a></li></ol></li><li><a href="#period">11. Period</a><ol><li><a href="#period-states">11.1. Статусы</a></li><li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#period-commands">11.3. Команды</a></li><li><a href="#period-views">11.4. Представления</a></li><li><a href="#period-fields">11.5. Поля</a></li></ol></li><li><a href="#probe">12. Probe</a><ol><li><a href="#probe-states">12.1. Статусы</a></li><li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#probe-commands">12.3. Команды</a></li><li><a href="#probe-views">12.4. Представления</a></li><li><a href="#probe-fields">12.5. Поля</a></li></ol></li><li><a href="#label">13. Label</a><ol><li><a href="#label-states">13.1. Статусы</a></li><li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#label-commands">13.3. Команды</a></li><li><a href="#label-views">13.4. Представления</a></li><li><a href="#label-fields">13.5. Поля</a></li><li><a href="#label-derived">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#pool">14. Pool</a><ol><li><a href="#pool-states">14.1. Статусы</a></li><li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pool-commands">14.3. Команды</a></li><li><a href="#pool-fields">14.4. Поля</a></li></ol></li><li><a href="#dealextra">15. DealExtra</a><ol><li><a href="#dealextra-states">15.1. Статусы</a></li><li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#dealextra-commands">15.3. Команды</a></li><li><a href="#dealextra-fields">15.4. Поля</a></li></ol></li><li><a href="#deal">16. Deal</a><ol><li><a href="#deal-states">16.1. Статусы</a></li><li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#deal-rules">16.3. Правила</a></li><li><a href="#deal-commands">16.4. Команды</a></li><li><a href="#deal-views">16.5. Представления</a></li><li><a href="#deal-fields">16.6. Поля</a></li></ol></li><li><a href="#ticket">17. Обращение · Ticket</a><ol><li><a href="#ticket-states">17.1. Статусы</a></li><li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#ticket-commands">17.3. Команды</a></li><li><a href="#ticket-views">17.4. Представления</a></li><li><a href="#ticket-fields">17.5. Поля</a></li></ol></li><li><a href="#lot">18. Lot</a><ol><li><a href="#lot-states">18.1. Статусы</a></li><li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#lot-commands">18.3. Команды</a></li><li><a href="#lot-views">18.4. Представления</a></li><li><a href="#lot-fields">18.5. Поля</a></li></ol></li><li><a href="#meter">19. Meter</a><ol><li><a href="#meter-states">19.1. Статусы</a></li><li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#meter-commands">19.3. Команды</a></li><li><a href="#meter-views">19.4. Представления</a></li><li><a href="#meter-invariants">19.5. Инварианты</a></li><li><a href="#meter-fields">19.6. Поля</a></li></ol></li><li><a href="#payment">20. Payment</a><ol><li><a href="#payment-states">20.1. Статусы</a></li><li><a href="#payment-matrix">20.2. Что можно в каждом статусе</a></li><li><a href="#payment-commands">20.3. Команды</a></li><li><a href="#payment-views">20.4. Представления</a></li><li><a href="#payment-invariants">20.5. Инварианты</a></li><li><a href="#payment-fields">20.6. Поля</a></li></ol></li><li><a href="#paper">21. Документ · Paper</a><ol><li><a href="#paper-states">21.1. Статусы</a></li><li><a href="#paper-matrix">21.2. Что можно в каждом статусе</a></li><li><a href="#paper-commands">21.3. Команды</a></li><li><a href="#paper-fields">21.4. Поля</a></li></ol></li><li><a href="#box">22. Box</a><ol><li><a href="#box-states">22.1. Статусы</a></li><li><a href="#box-matrix">22.2. Что можно в каждом статусе</a></li><li><a href="#box-commands">22.3. Команды</a></li><li><a href="#box-views">22.4. Представления</a></li><li><a href="#box-fields">22.5. Поля</a></li></ol></li><li><a href="#shelf">23. Shelf</a><ol><li><a href="#shelf-states">23.1. Статусы</a></li><li><a href="#shelf-matrix">23.2. Что можно в каждом статусе</a></li><li><a href="#shelf-commands">23.3. Команды</a></li><li><a href="#shelf-views">23.4. Представления</a></li><li><a href="#shelf-fields">23.5. Поля</a></li></ol></li><li><a href="#dictcasekind">24. DictCaseKind</a><ol><li><a href="#dictcasekind-states">24.1. Статусы</a></li><li><a href="#dictcasekind-matrix">24.2. Что можно в каждом статусе</a></li><li><a href="#dictcasekind-commands">24.3. Команды</a></li><li><a href="#dictcasekind-views">24.4. Представления</a></li><li><a href="#dictcasekind-fields">24.5. Поля</a></li></ol></li><li><a href="#dictchannel">25. Канал связи · DictChannel</a><ol><li><a href="#dictchannel-states">25.1. Статусы</a></li><li><a href="#dictchannel-matrix">25.2. Что можно в каждом статусе</a></li><li><a href="#dictchannel-commands">25.3. Команды</a></li><li><a href="#dictchannel-views">25.4. Представления</a></li><li><a href="#dictchannel-fields">25.5. Поля</a></li></ol></li><li><a href="#события">26. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li><li><a href="#meterread">MeterRead</a></li><li><a href="#paymenttried">PaymentTried</a></li><li><a href="#shelfdeleted">ShelfDeleted</a></li><li><a href="#boxdeleted">BoxDeleted</a></li></ol></li><li><a href="#уведомления">27. Уведомления</a><li><a href="#ошибки">28. Ошибки</a><li><a href="#перечисления">29. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#meterstatus">MeterStatus</a></li><li><a href="#paymentstatus">PaymentStatus</a></li><li><a href="#paymethod">PayMethod</a></li><li><a href="#paperstatus">PaperStatus</a></li><li><a href="#boxstatus">BoxStatus</a></li><li><a href="#shelfstatus">ShelfStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li><li><a href="#meterkind">MeterKind</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#casetype">1. CaseType</a><ol><li><a href="#casetype-states">1.1. Статусы</a></li><li><a href="#casetype-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#casetype-commands">1.3. Команды</a></li><li><a href="#casetype-views">1.4. Представления</a></li><li><a href="#casetype-fields">1.5. Поля</a></li></ol></li><li><a href="#unit">2. Unit</a><ol><li><a href="#unit-states">2.1. Статусы</a></li><li><a href="#unit-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#unit-commands">2.3. Команды</a></li><li><a href="#unit-fields">2.4. Поля</a></li></ol></li><li><a href="#staff">3. Staff</a><ol><li><a href="#staff-states">3.1. Статусы</a></li><li><a href="#staff-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">3.3. Команды</a></li><li><a href="#staff-fields">3.4. Поля</a></li></ol></li><li><a href="#board">4. Board</a><ol><li><a href="#board-states">4.1. Статусы</a></li><li><a href="#board-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#board-commands">4.3. Команды</a></li><li><a href="#board-views">4.4. Представления</a></li><li><a href="#board-fields">4.5. Поля</a></li></ol></li><li><a href="#review">5. Review</a><ol><li><a href="#review-states">5.1. Статусы</a></li><li><a href="#review-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#review-commands">5.3. Команды</a></li><li><a href="#review-views">5.4. Представления</a></li><li><a href="#review-fields">5.5. Поля</a></li></ol></li><li><a href="#task">6. Task</a><ol><li><a href="#task-states">6.1. Статусы</a></li><li><a href="#task-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#task-commands">6.3. Команды</a></li><li><a href="#task-views">6.4. Представления</a></li><li><a href="#task-fields">6.5. Поля</a></li></ol></li><li><a href="#case">7. Заявка · Case</a><ol><li><a href="#case-states">7.1. Статусы</a></li><li><a href="#case-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#case-commands">7.3. Команды</a></li><li><a href="#case-views">7.4. Представления</a></li><li><a href="#case-fields">7.5. Поля</a></li></ol></li><li><a href="#workcalendar">8. WorkCalendar</a><ol><li><a href="#workcalendar-states">8.1. Статусы</a></li><li><a href="#workcalendar-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#workcalendar-commands">8.3. Команды</a></li><li><a href="#workcalendar-fields">8.4. Поля</a></li></ol></li><li><a href="#link">9. Link</a><ol><li><a href="#link-states">9.1. Статусы</a></li><li><a href="#link-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#link-commands">9.3. Команды</a></li><li><a href="#link-invariants">9.4. Инварианты</a></li><li><a href="#link-fields">9.5. Поля</a></li></ol></li><li><a href="#region">10. Region</a><ol><li><a href="#region-states">10.1. Статусы</a></li><li><a href="#region-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#region-commands">10.3. Команды</a></li><li><a href="#region-fields">10.4. Поля</a></li></ol></li><li><a href="#period">11. Period</a><ol><li><a href="#period-states">11.1. Статусы</a></li><li><a href="#period-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#period-commands">11.3. Команды</a></li><li><a href="#period-views">11.4. Представления</a></li><li><a href="#period-fields">11.5. Поля</a></li></ol></li><li><a href="#probe">12. Probe</a><ol><li><a href="#probe-states">12.1. Статусы</a></li><li><a href="#probe-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#probe-commands">12.3. Команды</a></li><li><a href="#probe-views">12.4. Представления</a></li><li><a href="#probe-fields">12.5. Поля</a></li></ol></li><li><a href="#label">13. Label</a><ol><li><a href="#label-states">13.1. Статусы</a></li><li><a href="#label-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#label-commands">13.3. Команды</a></li><li><a href="#label-views">13.4. Представления</a></li><li><a href="#label-fields">13.5. Поля</a></li><li><a href="#label-derived">13.6. Вычисляемые поля</a></li></ol></li><li><a href="#pool">14. Pool</a><ol><li><a href="#pool-states">14.1. Статусы</a></li><li><a href="#pool-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pool-commands">14.3. Команды</a></li><li><a href="#pool-fields">14.4. Поля</a></li></ol></li><li><a href="#dealextra">15. DealExtra</a><ol><li><a href="#dealextra-states">15.1. Статусы</a></li><li><a href="#dealextra-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#dealextra-commands">15.3. Команды</a></li><li><a href="#dealextra-fields">15.4. Поля</a></li></ol></li><li><a href="#deal">16. Deal</a><ol><li><a href="#deal-states">16.1. Статусы</a></li><li><a href="#deal-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#deal-rules">16.3. Правила</a></li><li><a href="#deal-commands">16.4. Команды</a></li><li><a href="#deal-views">16.5. Представления</a></li><li><a href="#deal-fields">16.6. Поля</a></li></ol></li><li><a href="#ticket">17. Обращение · Ticket</a><ol><li><a href="#ticket-states">17.1. Статусы</a></li><li><a href="#ticket-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#ticket-commands">17.3. Команды</a></li><li><a href="#ticket-views">17.4. Представления</a></li><li><a href="#ticket-fields">17.5. Поля</a></li></ol></li><li><a href="#lot">18. Lot</a><ol><li><a href="#lot-states">18.1. Статусы</a></li><li><a href="#lot-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#lot-commands">18.3. Команды</a></li><li><a href="#lot-views">18.4. Представления</a></li><li><a href="#lot-fields">18.5. Поля</a></li></ol></li><li><a href="#meter">19. Meter</a><ol><li><a href="#meter-states">19.1. Статусы</a></li><li><a href="#meter-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#meter-commands">19.3. Команды</a></li><li><a href="#meter-views">19.4. Представления</a></li><li><a href="#meter-invariants">19.5. Инварианты</a></li><li><a href="#meter-fields">19.6. Поля</a></li></ol></li><li><a href="#payment">20. Payment</a><ol><li><a href="#payment-states">20.1. Статусы</a></li><li><a href="#payment-matrix">20.2. Что можно в каждом статусе</a></li><li><a href="#payment-commands">20.3. Команды</a></li><li><a href="#payment-views">20.4. Представления</a></li><li><a href="#payment-invariants">20.5. Инварианты</a></li><li><a href="#payment-fields">20.6. Поля</a></li></ol></li><li><a href="#paper">21. Документ · Paper</a><ol><li><a href="#paper-states">21.1. Статусы</a></li><li><a href="#paper-matrix">21.2. Что можно в каждом статусе</a></li><li><a href="#paper-commands">21.3. Команды</a></li><li><a href="#paper-fields">21.4. Поля</a></li></ol></li><li><a href="#box">22. Box</a><ol><li><a href="#box-states">22.1. Статусы</a></li><li><a href="#box-matrix">22.2. Что можно в каждом статусе</a></li><li><a href="#box-commands">22.3. Команды</a></li><li><a href="#box-views">22.4. Представления</a></li><li><a href="#box-fields">22.5. Поля</a></li></ol></li><li><a href="#shelf">23. Shelf</a><ol><li><a href="#shelf-states">23.1. Статусы</a></li><li><a href="#shelf-matrix">23.2. Что можно в каждом статусе</a></li><li><a href="#shelf-commands">23.3. Команды</a></li><li><a href="#shelf-views">23.4. Представления</a></li><li><a href="#shelf-fields">23.5. Поля</a></li></ol></li><li><a href="#note">24. Note</a><ol><li><a href="#note-states">24.1. Статусы</a></li><li><a href="#note-matrix">24.2. Что можно в каждом статусе</a></li><li><a href="#note-commands">24.3. Команды</a></li><li><a href="#note-fields">24.4. Поля</a></li></ol></li><li><a href="#tag">25. Tag</a><ol><li><a href="#tag-states">25.1. Статусы</a></li><li><a href="#tag-matrix">25.2. Что можно в каждом статусе</a></li><li><a href="#tag-commands">25.3. Команды</a></li><li><a href="#tag-views">25.4. Представления</a></li><li><a href="#tag-fields">25.5. Поля</a></li></ol></li><li><a href="#dictcasekind">26. DictCaseKind</a><ol><li><a href="#dictcasekind-states">26.1. Статусы</a></li><li><a href="#dictcasekind-matrix">26.2. Что можно в каждом статусе</a></li><li><a href="#dictcasekind-commands">26.3. Команды</a></li><li><a href="#dictcasekind-views">26.4. Представления</a></li><li><a href="#dictcasekind-fields">26.5. Поля</a></li></ol></li><li><a href="#dictchannel">27. Канал связи · DictChannel</a><ol><li><a href="#dictchannel-states">27.1. Статусы</a></li><li><a href="#dictchannel-matrix">27.2. Что можно в каждом статусе</a></li><li><a href="#dictchannel-commands">27.3. Команды</a></li><li><a href="#dictchannel-views">27.4. Представления</a></li><li><a href="#dictchannel-fields">27.5. Поля</a></li></ol></li><li><a href="#события">28. События</a><ol><li><a href="#caseopened">CaseOpened</a></li><li><a href="#taskadded">TaskAdded</a></li><li><a href="#taskcancelled">TaskCancelled</a></li><li><a href="#tasktaken">TaskTaken</a></li><li><a href="#caseclosed">CaseClosed</a></li><li><a href="#unitcreated">UnitCreated</a></li><li><a href="#unitattached">UnitAttached</a></li><li><a href="#lotshipped">LotShipped</a></li><li><a href="#meterread">MeterRead</a></li><li><a href="#paymenttried">PaymentTried</a></li><li><a href="#shelfdeleted">ShelfDeleted</a></li><li><a href="#boxdeleted">BoxDeleted</a></li><li><a href="#tagerased">TagErased</a></li></ol></li><li><a href="#уведомления">29. Уведомления</a><li><a href="#ошибки">30. Ошибки</a><li><a href="#перечисления">31. Перечисления</a><ol><li><a href="#casetypestatus">CaseTypeStatus</a></li><li><a href="#unitstatus">UnitStatus</a></li><li><a href="#staffstatus">StaffStatus</a></li><li><a href="#boardstatus">BoardStatus</a></li><li><a href="#reviewstatus">ReviewStatus</a></li><li><a href="#taskstatus">TaskStatus</a></li><li><a href="#casestatus">CaseStatus</a></li><li><a href="#outchannel">OutChannel</a></li><li><a href="#casekind">CaseKind</a></li><li><a href="#inchannel">InChannel</a></li><li><a href="#calendarstatus">CalendarStatus</a></li><li><a href="#linkstatus">LinkStatus</a></li><li><a href="#probestatus">ProbeStatus</a></li><li><a href="#labelstatus">LabelStatus</a></li><li><a href="#poolstatus">PoolStatus</a></li><li><a href="#extrastatus">ExtraStatus</a></li><li><a href="#dealstatus">DealStatus</a></li><li><a href="#ticketstatus">TicketStatus</a></li><li><a href="#lotstatus">LotStatus</a></li><li><a href="#meterstatus">MeterStatus</a></li><li><a href="#paymentstatus">PaymentStatus</a></li><li><a href="#paymethod">PayMethod</a></li><li><a href="#paperstatus">PaperStatus</a></li><li><a href="#boxstatus">BoxStatus</a></li><li><a href="#shelfstatus">ShelfStatus</a></li><li><a href="#notestatus">NoteStatus</a></li><li><a href="#tagstatus">TagStatus</a></li><li><a href="#dictcasekindstatus">DictCaseKindStatus</a></li><li><a href="#dictchannelstatus">DictChannelStatus</a></li><li><a href="#meterkind">MeterKind</a></li></ol></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и сценариев (spec/) командой node src/render-model.ts. Не редактировать. --><h1 id="модель-системы">Модель системы</h1>
@@ -424,9 +434,9 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Журнал действий.</strong> Каждая команда записывает в журнал: кто и в какой роли её выполнил, над каким объектом, с каким итогом, какие поля изменились (было → стало), какие события произошли и что создано. Запись делается вместе с изменениями — без записи команда не выполняется. Отказ по правилу тоже записывается. Записи журнала не меняются и не удаляются.</p>
 <h2 id="model-relations"><a id="связи-агрегатов"></a>Связи агрегатов</h2>
 <p>Стрелка ведёт от поля к связанному агрегату. Метка <code>1</code> означает обязательную ссылку, <code>0..1</code> — необязательную, <code>0..*</code> — список. Знак × показывает число разных ссылок между двумя агрегатами.</p>
-<p>Выберите агрегат, чтобы открыть его описание, или метку на стрелке, чтобы увидеть поля связи.</p><div class="concept-map" tabindex="0" role="region" aria-label="Связи агрегатов"><svg viewBox="0 0 1503 771" width="1503" height="771" role="group" aria-label="Ссылки полей модели"><defs><marker id="concept-tip" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="var(--book-muted)"/></marker></defs><polyline points="1226,383.5 1273.5,383.5 1321,371.6704980842912" marker-end="url(#concept-tip)"><title>Board → Staff · experts · expertIds (0..*), heads · headIds (0..*)</title></polyline>
+<p>Выберите агрегат, чтобы открыть его описание, или метку на стрелке, чтобы увидеть поля связи.</p><div class="concept-map" tabindex="0" role="region" aria-label="Связи агрегатов"><svg viewBox="0 0 1503 822" width="1503" height="822" role="group" aria-label="Ссылки полей модели"><defs><marker id="concept-tip" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="var(--book-muted)"/></marker></defs><polyline points="1226,383.5 1273.5,383.5 1364.9281437125749,325" marker-end="url(#concept-tip)"><title>Board → Staff · experts · expertIds (0..*), heads · headIds (0..*)</title></polyline>
 <polyline points="1060,103.36781609195403 1012.5,99 882,99 751.5,99 636.1041666666666,290" marker-end="url(#concept-tip)"><title>Review → Case · kase · caseId (1)</title></polyline>
-<polyline points="1226,111 1273.5,111 1390.40625,326" marker-end="url(#concept-tip)"><title>Review → Staff · reviewer · reviewerId (0..1)</title></polyline>
+<polyline points="1226,111 1273.5,111 1386.7380952380952,275" marker-end="url(#concept-tip)"><title>Review → Staff · reviewer · reviewerId (0..1)</title></polyline>
 <polyline points="818.0294117647059,196.5 751.5,170.5 643.5778546712803,290" marker-end="url(#concept-tip)"><title>Task → Case · kase · caseId (1)</title></polyline>
 <polyline points="965,243.12452107279694 1012.5,255.5 1066.235294117647,273" marker-end="url(#concept-tip)"><title>Task → CaseType · caseType · caseTypeCode (0..1)</title></polyline>
 <polyline points="842,246.5 842,273.5 922,273.5 922,246.5" marker-end="url(#concept-tip)"><title>Task → Task · parentTask · parentTaskId (0..1)</title></polyline>
@@ -434,21 +444,23 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <polyline points="648.3012552301255,340 751.5,434.5 799,434.5" marker-end="url(#concept-tip)"><title>Case → Unit · unit · unitId (0..1), units · unitIds (0..*)</title></polyline>
 <polyline points="581,340 581,367 661,367 661,340" marker-end="url(#concept-tip)"><title>Case → Case · previous · previousId (0..1)</title></polyline>
 <polyline points="668.6277372262774,340 751.5,383.5 882,383.5 1012.5,383.5 1060,383.5" marker-end="url(#concept-tip)"><title>Case → Board · board · boardId (0..1)</title></polyline>
-<polyline points="704,332.4904214559387 751.5,342.5 882,342.5 1012.5,342.5 1143,342.5 1273.5,342.5 1321,345.5938697318008" marker-end="url(#concept-tip)"><title>Case → Staff · owner · ownerId (0..1)</title></polyline>
+<polyline points="704,332.4904214559387 751.5,342.5 882,342.5 1012.5,342.5 1143,342.5 1273.5,342.5 1327.235294117647,325" marker-end="url(#concept-tip)"><title>Case → Staff · owner · ownerId (0..1)</title></polyline>
 <polyline points="704,311.8199233716475 751.5,310 882,310 1012.5,310 1060,305.632183908046" marker-end="url(#concept-tip)"><title>Case → CaseType · caseType · caseTypeCode (0..1)</title></polyline>
 <polyline points="675.8319327731092,290 751.5,255.5 799,243.12452107279694" marker-end="url(#concept-tip)"><title>Case → Task · lastTask · lastTaskId (0..1)</title></polyline>
 <polyline points="650.5248868778281,290 751.5,204.5 818.0294117647059,178.5" marker-end="url(#concept-tip)"><title>Case → DictCaseKind · kindRow · kind (1)</title></polyline>
 <polyline points="443,41 490.5,41 609.0930656934306,290" marker-end="url(#concept-tip)"><title>Link → Case · child · childCaseId (1), parent · parentCaseId (1)</title></polyline>
-<polyline points="182,516 229.5,516 277,516" marker-end="url(#concept-tip)"><title>Period → Region · region · regionId (0..1)</title></polyline>
-<polyline points="59,541 59,568 139,568 139,541" marker-end="url(#concept-tip)"><title>Period → Period · previous · previousId (0..1)</title></polyline>
-<polyline points="405.6293706293706,439 490.5,485.5 621,485.5 751.5,485.5 882,485.5 1012.5,485.5 1143,485.5 1273.5,485.5 1379.7434944237918,376" marker-end="url(#concept-tip)"><title>Probe → Staff · owner · ownerId (0..1)</title></polyline>
-<polyline points="392.95454545454544,389 490.5,315 538,315" marker-end="url(#concept-tip)"><title>Probe → Case · kase · caseId (0..1)</title></polyline>
-<polyline points="320,439 320,466 400,466 400,439" marker-end="url(#concept-tip)"><title>Probe → Probe · parent · parentId (0..1)</title></polyline>
+<polyline points="182,465 229.5,465 277,465" marker-end="url(#concept-tip)"><title>Period → Region · region · regionId (0..1)</title></polyline>
+<polyline points="59,490 59,517 139,517 139,490" marker-end="url(#concept-tip)"><title>Period → Period · previous · previousId (0..1)</title></polyline>
+<polyline points="386.63265306122446,388 490.5,485.5 621,485.5 751.5,485.5 882,485.5 1012.5,485.5 1143,485.5 1273.5,485.5 1386.4123989218328,325" marker-end="url(#concept-tip)"><title>Probe → Staff · owner · ownerId (0..1)</title></polyline>
+<polyline points="427.96875,338 490.5,315 538,315" marker-end="url(#concept-tip)"><title>Probe → Case · kase · caseId (0..1)</title></polyline>
+<polyline points="320,388 320,415 400,415 400,388" marker-end="url(#concept-tip)"><title>Probe → Probe · parent · parentId (0..1)</title></polyline>
 <polyline points="704,75 751.5,75 840.4394904458599,128.5" marker-end="url(#concept-tip)"><title>Pool → DictCaseKind · kindRow · kind (1)</title></polyline>
 <polyline points="182,109 229.5,109 277,109" marker-end="url(#concept-tip)"><title>DealExtra → Deal · deal · dealId (1)</title></polyline>
 <polyline points="443,109 490.5,109 538,96.62452107279694" marker-end="url(#concept-tip)"><title>Deal → Pool · a · aId (1), b · bId (1)</title></polyline>
-<polyline points="182,618 229.5,618 277,618" marker-end="url(#concept-tip)"><title>Box → Shelf · полка · shelfId (1), запасная полка · spareId (0..1), соседние полки · nearIds (0..*)</title></polyline>
-<polyline points="59,643 59,670 139,670 139,643" marker-end="url(#concept-tip)"><title>Box → Box · внутри коробки · outerId (0..1)</title></polyline><a class="concept-edge" data-from="Board" data-to="Staff" href="#links-board"><title>Board → Staff · experts · expertIds (0..*), heads · headIds (0..*)</title><rect x="1252.5" y="372.5" rx="9" width="42" height="22"/><text x="1273.5" y="388.5">×2</text></a>
+<polyline points="182,567 229.5,567 277,567" marker-end="url(#concept-tip)"><title>Box → Shelf · полка · shelfId (1), запасная полка · spareId (0..1), соседние полки · nearIds (0..*)</title></polyline>
+<polyline points="59,592 59,619 139,619 139,592" marker-end="url(#concept-tip)"><title>Box → Box · внутри коробки · outerId (0..1)</title></polyline>
+<polyline points="182,669 229.5,669 277,669" marker-end="url(#concept-tip)"><title>Note → Tag · метка · tagId (1), ещё метки · alsoIds (0..*)</title></polyline>
+<polyline points="320,694 320,721 400,721 400,694" marker-end="url(#concept-tip)"><title>Tag → Tag · входит в · parentId (0..1)</title></polyline><a class="concept-edge" data-from="Board" data-to="Staff" href="#links-board"><title>Board → Staff · experts · expertIds (0..*), heads · headIds (0..*)</title><rect x="1252.5" y="372.5" rx="9" width="42" height="22"/><text x="1273.5" y="388.5">×2</text></a>
 <a class="concept-edge" data-from="Review" data-to="Case" href="#links-review"><title>Review → Case · kase · caseId (1)</title><rect x="861" y="88" rx="9" width="42" height="22"/><text x="882" y="104">1</text></a>
 <a class="concept-edge" data-from="Review" data-to="Staff" href="#links-review"><title>Review → Staff · reviewer · reviewerId (0..1)</title><rect x="1252.5" y="100" rx="9" width="42" height="22"/><text x="1273.5" y="116">0..1</text></a>
 <a class="concept-edge" data-from="Task" data-to="Case" href="#links-task"><title>Task → Case · kase · caseId (1)</title><rect x="730.5" y="159.5" rx="9" width="42" height="22"/><text x="751.5" y="175.5">1</text></a>
@@ -463,40 +475,44 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a class="concept-edge" data-from="Case" data-to="Task" href="#links-case"><title>Case → Task · lastTask · lastTaskId (0..1)</title><rect x="730.5" y="244.5" rx="9" width="42" height="22"/><text x="751.5" y="260.5">0..1</text></a>
 <a class="concept-edge" data-from="Case" data-to="DictCaseKind" href="#links-case"><title>Case → DictCaseKind · kindRow · kind (1)</title><rect x="730.5" y="193.5" rx="9" width="42" height="22"/><text x="751.5" y="209.5">1</text></a>
 <a class="concept-edge" data-from="Link" data-to="Case" href="#links-link"><title>Link → Case · child · childCaseId (1), parent · parentCaseId (1)</title><rect x="469.5" y="30" rx="9" width="42" height="22"/><text x="490.5" y="46">×2</text></a>
-<a class="concept-edge" data-from="Period" data-to="Region" href="#links-period"><title>Period → Region · region · regionId (0..1)</title><rect x="208.5" y="505" rx="9" width="42" height="22"/><text x="229.5" y="521">0..1</text></a>
-<a class="concept-edge" data-from="Period" data-to="Period" href="#links-period"><title>Period → Period · previous · previousId (0..1)</title><rect x="78" y="557" rx="9" width="42" height="22"/><text x="99" y="573">0..1</text></a>
+<a class="concept-edge" data-from="Period" data-to="Region" href="#links-period"><title>Period → Region · region · regionId (0..1)</title><rect x="208.5" y="454" rx="9" width="42" height="22"/><text x="229.5" y="470">0..1</text></a>
+<a class="concept-edge" data-from="Period" data-to="Period" href="#links-period"><title>Period → Period · previous · previousId (0..1)</title><rect x="78" y="506" rx="9" width="42" height="22"/><text x="99" y="522">0..1</text></a>
 <a class="concept-edge" data-from="Probe" data-to="Staff" href="#links-probe"><title>Probe → Staff · owner · ownerId (0..1)</title><rect x="861" y="474.5" rx="9" width="42" height="22"/><text x="882" y="490.5">0..1</text></a>
 <a class="concept-edge" data-from="Probe" data-to="Case" href="#links-probe"><title>Probe → Case · kase · caseId (0..1)</title><rect x="469.5" y="304" rx="9" width="42" height="22"/><text x="490.5" y="320">0..1</text></a>
-<a class="concept-edge" data-from="Probe" data-to="Probe" href="#links-probe"><title>Probe → Probe · parent · parentId (0..1)</title><rect x="339" y="455" rx="9" width="42" height="22"/><text x="360" y="471">0..1</text></a>
+<a class="concept-edge" data-from="Probe" data-to="Probe" href="#links-probe"><title>Probe → Probe · parent · parentId (0..1)</title><rect x="339" y="404" rx="9" width="42" height="22"/><text x="360" y="420">0..1</text></a>
 <a class="concept-edge" data-from="Pool" data-to="DictCaseKind" href="#links-pool"><title>Pool → DictCaseKind · kindRow · kind (1)</title><rect x="730.5" y="64" rx="9" width="42" height="22"/><text x="751.5" y="80">1</text></a>
 <a class="concept-edge" data-from="DealExtra" data-to="Deal" href="#links-dealextra"><title>DealExtra → Deal · deal · dealId (1)</title><rect x="208.5" y="98" rx="9" width="42" height="22"/><text x="229.5" y="114">1</text></a>
 <a class="concept-edge" data-from="Deal" data-to="Pool" href="#links-deal"><title>Deal → Pool · a · aId (1), b · bId (1)</title><rect x="469.5" y="98" rx="9" width="42" height="22"/><text x="490.5" y="114">×2</text></a>
-<a class="concept-edge" data-from="Box" data-to="Shelf" href="#links-box"><title>Box → Shelf · полка · shelfId (1), запасная полка · spareId (0..1), соседние полки · nearIds (0..*)</title><rect x="208.5" y="607" rx="9" width="42" height="22"/><text x="229.5" y="623">×3</text></a>
-<a class="concept-edge" data-from="Box" data-to="Box" href="#links-box"><title>Box → Box · внутри коробки · outerId (0..1)</title><rect x="78" y="659" rx="9" width="42" height="22"/><text x="99" y="675">0..1</text></a><a class="concept-node" data-model="CaseType" href="#casetype" transform="translate(1060 273)"><title>CaseType · CaseType</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">CaseType</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-edge" data-from="Box" data-to="Shelf" href="#links-box"><title>Box → Shelf · полка · shelfId (1), запасная полка · spareId (0..1), соседние полки · nearIds (0..*)</title><rect x="208.5" y="556" rx="9" width="42" height="22"/><text x="229.5" y="572">×3</text></a>
+<a class="concept-edge" data-from="Box" data-to="Box" href="#links-box"><title>Box → Box · внутри коробки · outerId (0..1)</title><rect x="78" y="608" rx="9" width="42" height="22"/><text x="99" y="624">0..1</text></a>
+<a class="concept-edge" data-from="Note" data-to="Tag" href="#links-note"><title>Note → Tag · метка · tagId (1), ещё метки · alsoIds (0..*)</title><rect x="208.5" y="658" rx="9" width="42" height="22"/><text x="229.5" y="674">×2</text></a>
+<a class="concept-edge" data-from="Tag" data-to="Tag" href="#links-tag"><title>Tag → Tag · входит в · parentId (0..1)</title><rect x="339" y="710" rx="9" width="42" height="22"/><text x="360" y="726">0..1</text></a><a class="concept-node" data-model="CaseType" href="#casetype" transform="translate(1060 273)"><title>CaseType · CaseType</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">CaseType</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Unit" href="#unit" transform="translate(799 409.5)"><title>Unit · Unit</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Unit</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Staff" href="#staff" transform="translate(1321 326)"><title>Staff · Staff</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Staff</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Staff" href="#staff" transform="translate(1321 275)"><title>Staff · Staff</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Staff</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Board" href="#board" transform="translate(1060 358.5)"><title>Board · Board</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Board</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Review" href="#review" transform="translate(1060 86)"><title>Review · Review</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Review</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Task" href="#task" transform="translate(799 196.5)"><title>Task · Task</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Task</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Case" href="#case" transform="translate(538 290)"><title>Заявка · Case</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Заявка</text><text x="83" y="39" class="sub">Case</text></a>
-<a class="concept-node" data-model="WorkCalendar" href="#workcalendar" transform="translate(16 705)"><title>WorkCalendar · WorkCalendar</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">WorkCalendar</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="WorkCalendar" href="#workcalendar" transform="translate(16 756)"><title>WorkCalendar · WorkCalendar</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">WorkCalendar</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Link" href="#link" transform="translate(277 16)"><title>Link · Link</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Link</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Region" href="#region" transform="translate(277 491)"><title>Region · Region</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Region</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Period" href="#period" transform="translate(16 491)"><title>Period · Period</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Period</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Probe" href="#probe" transform="translate(277 389)"><title>Probe · Probe</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Probe</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Label" href="#label" transform="translate(198 705)"><title>Label · Label</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Label</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Region" href="#region" transform="translate(277 440)"><title>Region · Region</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Region</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Period" href="#period" transform="translate(16 440)"><title>Period · Period</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Period</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Probe" href="#probe" transform="translate(277 338)"><title>Probe · Probe</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Probe</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Label" href="#label" transform="translate(198 756)"><title>Label · Label</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Label</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Pool" href="#pool" transform="translate(538 50)"><title>Pool · Pool</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Pool</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="DealExtra" href="#dealextra" transform="translate(16 84)"><title>DealExtra · DealExtra</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">DealExtra</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="Deal" href="#deal" transform="translate(277 84)"><title>Deal · Deal</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Deal</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Ticket" href="#ticket" transform="translate(380 705)"><title>Обращение · Ticket</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Обращение</text><text x="83" y="39" class="sub">Ticket</text></a>
-<a class="concept-node" data-model="Lot" href="#lot" transform="translate(562 705)"><title>Lot · Lot</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Lot</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Meter" href="#meter" transform="translate(744 705)"><title>Meter · Meter</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Meter</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Payment" href="#payment" transform="translate(926 705)"><title>Payment · Payment</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Payment</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Paper" href="#paper" transform="translate(1108 705)"><title>Документ · Paper</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Документ</text><text x="83" y="39" class="sub">Paper</text></a>
-<a class="concept-node" data-model="Box" href="#box" transform="translate(16 593)"><title>Box · Box</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Box</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="Shelf" href="#shelf" transform="translate(277 593)"><title>Shelf · Shelf</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Shelf</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Ticket" href="#ticket" transform="translate(380 756)"><title>Обращение · Ticket</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Обращение</text><text x="83" y="39" class="sub">Ticket</text></a>
+<a class="concept-node" data-model="Lot" href="#lot" transform="translate(562 756)"><title>Lot · Lot</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Lot</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Meter" href="#meter" transform="translate(744 756)"><title>Meter · Meter</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Meter</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Payment" href="#payment" transform="translate(926 756)"><title>Payment · Payment</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Payment</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Paper" href="#paper" transform="translate(1108 756)"><title>Документ · Paper</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Документ</text><text x="83" y="39" class="sub">Paper</text></a>
+<a class="concept-node" data-model="Box" href="#box" transform="translate(16 542)"><title>Box · Box</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Box</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Shelf" href="#shelf" transform="translate(277 542)"><title>Shelf · Shelf</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Shelf</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Note" href="#note" transform="translate(16 644)"><title>Note · Note</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Note</text><text x="83" y="39" class="sub">Агрегат</text></a>
+<a class="concept-node" data-model="Tag" href="#tag" transform="translate(277 644)"><title>Tag · Tag</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Tag</text><text x="83" y="39" class="sub">Агрегат</text></a>
 <a class="concept-node" data-model="DictCaseKind" href="#dictcasekind" transform="translate(799 128.5)"><title>DictCaseKind · DictCaseKind</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">DictCaseKind</text><text x="83" y="39" class="sub">Агрегат</text></a>
-<a class="concept-node" data-model="DictChannel" href="#dictchannel" transform="translate(1290 705)"><title>Канал связи · DictChannel</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Канал связи</text><text x="83" y="39" class="sub">DictChannel</text></a></svg></div>
+<a class="concept-node" data-model="DictChannel" href="#dictchannel" transform="translate(1290 756)"><title>Канал связи · DictChannel</title><rect rx="8" width="166" height="50"/><path d="M5 8v34" stroke="hsl(207 60% 48%)"/><text x="83" y="21">Канал связи</text><text x="83" y="39" class="sub">DictChannel</text></a></svg></div>
 <details class="concept-list"><summary>Поля связей, статусы и хранение</summary><ul>
 <li><a id="links-casetype"></a><strong><a href="#casetype">CaseType</a></strong> · <a href="#casetype-states">Статусы</a> · <a href="schema.html#t-dict_case_type"><code>dict_case_type</code></a><ul>
 <li>Нет исходящих ссылок</li>
@@ -602,6 +618,14 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><a id="links-shelf"></a><strong><a href="#shelf">Shelf</a></strong> · <a href="#shelf-states">Статусы</a> · <a href="schema.html#t-shelf"><code>shelf</code></a><ul>
 <li>Нет исходящих ссылок</li>
+</ul>
+</li>
+<li><a id="links-note"></a><strong><a href="#note">Note</a></strong> · <a href="#note-states">Статусы</a> · <a href="schema.html#t-note"><code>note</code></a> · <a href="schema.html#t-note_also_ids"><code>note_also_ids</code></a> (ещё метки)<ul>
+<li><a href="#tag">Tag</a> — метка · tagId (1), ещё метки · alsoIds (0..*)</li>
+</ul>
+</li>
+<li><a id="links-tag"></a><strong><a href="#tag">Tag</a></strong> · <a href="#tag-states">Статусы</a> · <a href="schema.html#t-tag"><code>tag</code></a> · <a href="schema.html#t-tag_look"><code>tag_look</code></a> (часть агрегата) · <a href="schema.html#t-tag_words"><code>tag_words</code></a> (слова)<ul>
+<li><a href="#tag">Tag</a> — входит в · parentId (0..1)</li>
 </ul>
 </li>
 <li><a id="links-dictcasekind"></a><strong><a href="#dictcasekind">DictCaseKind</a></strong> · <a href="#dictcasekind-states">Статусы</a> · <a href="schema.html#t-dict_case_kind"><code>dict_case_kind</code></a><ul>
@@ -776,7 +800,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#paper">21. Документ</a><ul>
 <li><a href="#paper-states">21.1. Статусы</a></li>
 <li><a href="#paper-matrix">21.2. Что можно в каждом статусе</a></li>
-<li><a href="#paper-commands">21.3. Команды</a>: <a href="#addpaper">AddPaper</a> · <a href="#replaceoriginal">ReplaceOriginal</a> · <a href="#setpreview">SetPreview</a> · <a href="#addcopy">AddCopy</a> · <a href="#signpaper">SignPaper</a></li>
+<li><a href="#paper-commands">21.3. Команды</a>: <a href="#addpaper">AddPaper</a> · <a href="#replaceoriginal">ReplaceOriginal</a> · <a href="#setpreview">SetPreview</a> · <a href="#addcopy">AddCopy</a> · <a href="#signpaper">SignPaper</a> · <a href="#erasepaper">ErasePaper</a></li>
 <li><a href="#paper-fields">21.4. Поля</a></li>
 </ul>
 </li>
@@ -796,26 +820,41 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#shelf-fields">23.5. Поля</a></li>
 </ul>
 </li>
-<li><a href="#dictcasekind">24. DictCaseKind</a> — Виды заявок — системный справочник.<ul>
-<li><a href="#dictcasekind-states">24.1. Статусы</a></li>
-<li><a href="#dictcasekind-matrix">24.2. Что можно в каждом статусе</a></li>
-<li><a href="#dictcasekind-commands">24.3. Команды</a>: <a href="#updatedictcasekind">Исправить значение</a> · <a href="#setdictcasekindactive">Действует / не действует</a></li>
-<li><a href="#dictcasekind-views">24.4. Представления</a>: <a href="#dictcasekindlist">DictCaseKindList</a></li>
-<li><a href="#dictcasekind-fields">24.5. Поля</a></li>
+<li><a href="#note">24. Note</a> — Заметка: тоже стирается; ссылается на метку полем и списком.<ul>
+<li><a href="#note-states">24.1. Статусы</a></li>
+<li><a href="#note-matrix">24.2. Что можно в каждом статусе</a></li>
+<li><a href="#note-commands">24.3. Команды</a>: <a href="#addnote">AddNote</a> · <a href="#retagnote">RetagNote</a> · <a href="#erasenote">EraseNote</a></li>
+<li><a href="#note-fields">24.4. Поля</a></li>
 </ul>
 </li>
-<li><a href="#dictchannel">25. Канал связи</a> — Каналы связи с заявителем.<ul>
-<li><a href="#dictchannel-states">25.1. Статусы</a></li>
-<li><a href="#dictchannel-matrix">25.2. Что можно в каждом статусе</a></li>
-<li><a href="#dictchannel-commands">25.3. Команды</a>: <a href="#updatedictchannel">Исправить значение</a> · <a href="#setdictchannelactive">Используется / не используется</a></li>
-<li><a href="#dictchannel-views">25.4. Представления</a>: <a href="#dictchannellist">DictChannelList</a></li>
-<li><a href="#dictchannel-fields">25.5. Поля</a></li>
+<li><a href="#tag">25. Tag</a> — Метка: удаляется из базы физически. Код задаёт сотрудник — после удаления он снова свободен.<ul>
+<li><a href="#tag-states">25.1. Статусы</a></li>
+<li><a href="#tag-matrix">25.2. Что можно в каждом статусе</a></li>
+<li><a href="#tag-commands">25.3. Команды</a>: <a href="#addtag">AddTag</a> · <a href="#erasetag">EraseTag</a> · <a href="#erasetagwithnotes">EraseTagWithNotes</a></li>
+<li><a href="#tag-views">25.4. Представления</a>: <a href="#tags">Tags</a></li>
+<li><a href="#tag-fields">25.5. Поля</a></li>
 </ul>
 </li>
-<li><a href="#%D1%81%D0%BE%D0%B1%D1%8B%D1%82%D0%B8%D1%8F">26. События</a>: <a href="#caseopened">CaseOpened</a> · <a href="#taskadded">TaskAdded</a> · <a href="#taskcancelled">TaskCancelled</a> · <a href="#tasktaken">TaskTaken</a> · <a href="#caseclosed">CaseClosed</a> · <a href="#unitcreated">UnitCreated</a> · <a href="#unitattached">UnitAttached</a> · <a href="#lotshipped">LotShipped</a> · <a href="#meterread">MeterRead</a> · <a href="#paymenttried">PaymentTried</a> · <a href="#shelfdeleted">ShelfDeleted</a> · <a href="#boxdeleted">BoxDeleted</a></li>
-<li><a href="#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">27. Уведомления</a></li>
-<li><a href="#%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">28. Ошибки</a></li>
-<li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">29. Перечисления</a>: <a href="#casetypestatus">CaseTypeStatus</a> · <a href="#unitstatus">UnitStatus</a> · <a href="#staffstatus">StaffStatus</a> · <a href="#boardstatus">BoardStatus</a> · <a href="#reviewstatus">ReviewStatus</a> · <a href="#taskstatus">TaskStatus</a> · <a href="#casestatus">CaseStatus</a> · <a href="#outchannel">OutChannel</a> · <a href="#casekind">CaseKind</a> · <a href="#inchannel">InChannel</a> · <a href="#calendarstatus">CalendarStatus</a> · <a href="#linkstatus">LinkStatus</a> · <a href="#probestatus">ProbeStatus</a> · <a href="#labelstatus">LabelStatus</a> · <a href="#poolstatus">PoolStatus</a> · <a href="#extrastatus">ExtraStatus</a> · <a href="#dealstatus">DealStatus</a> · <a href="#ticketstatus">TicketStatus</a> · <a href="#lotstatus">LotStatus</a> · <a href="#meterstatus">MeterStatus</a> · <a href="#paymentstatus">PaymentStatus</a> · <a href="#paymethod">PayMethod</a> · <a href="#paperstatus">PaperStatus</a> · <a href="#boxstatus">BoxStatus</a> · <a href="#shelfstatus">ShelfStatus</a> · <a href="#dictcasekindstatus">DictCaseKindStatus</a> · <a href="#dictchannelstatus">DictChannelStatus</a> · <a href="#meterkind">MeterKind</a></li>
+<li><a href="#dictcasekind">26. DictCaseKind</a> — Виды заявок — системный справочник.<ul>
+<li><a href="#dictcasekind-states">26.1. Статусы</a></li>
+<li><a href="#dictcasekind-matrix">26.2. Что можно в каждом статусе</a></li>
+<li><a href="#dictcasekind-commands">26.3. Команды</a>: <a href="#updatedictcasekind">Исправить значение</a> · <a href="#setdictcasekindactive">Действует / не действует</a></li>
+<li><a href="#dictcasekind-views">26.4. Представления</a>: <a href="#dictcasekindlist">DictCaseKindList</a></li>
+<li><a href="#dictcasekind-fields">26.5. Поля</a></li>
+</ul>
+</li>
+<li><a href="#dictchannel">27. Канал связи</a> — Каналы связи с заявителем.<ul>
+<li><a href="#dictchannel-states">27.1. Статусы</a></li>
+<li><a href="#dictchannel-matrix">27.2. Что можно в каждом статусе</a></li>
+<li><a href="#dictchannel-commands">27.3. Команды</a>: <a href="#updatedictchannel">Исправить значение</a> · <a href="#setdictchannelactive">Используется / не используется</a></li>
+<li><a href="#dictchannel-views">27.4. Представления</a>: <a href="#dictchannellist">DictChannelList</a></li>
+<li><a href="#dictchannel-fields">27.5. Поля</a></li>
+</ul>
+</li>
+<li><a href="#%D1%81%D0%BE%D0%B1%D1%8B%D1%82%D0%B8%D1%8F">28. События</a>: <a href="#caseopened">CaseOpened</a> · <a href="#taskadded">TaskAdded</a> · <a href="#taskcancelled">TaskCancelled</a> · <a href="#tasktaken">TaskTaken</a> · <a href="#caseclosed">CaseClosed</a> · <a href="#unitcreated">UnitCreated</a> · <a href="#unitattached">UnitAttached</a> · <a href="#lotshipped">LotShipped</a> · <a href="#meterread">MeterRead</a> · <a href="#paymenttried">PaymentTried</a> · <a href="#shelfdeleted">ShelfDeleted</a> · <a href="#boxdeleted">BoxDeleted</a> · <a href="#tagerased">TagErased</a></li>
+<li><a href="#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">29. Уведомления</a></li>
+<li><a href="#%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">30. Ошибки</a></li>
+<li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">31. Перечисления</a>: <a href="#casetypestatus">CaseTypeStatus</a> · <a href="#unitstatus">UnitStatus</a> · <a href="#staffstatus">StaffStatus</a> · <a href="#boardstatus">BoardStatus</a> · <a href="#reviewstatus">ReviewStatus</a> · <a href="#taskstatus">TaskStatus</a> · <a href="#casestatus">CaseStatus</a> · <a href="#outchannel">OutChannel</a> · <a href="#casekind">CaseKind</a> · <a href="#inchannel">InChannel</a> · <a href="#calendarstatus">CalendarStatus</a> · <a href="#linkstatus">LinkStatus</a> · <a href="#probestatus">ProbeStatus</a> · <a href="#labelstatus">LabelStatus</a> · <a href="#poolstatus">PoolStatus</a> · <a href="#extrastatus">ExtraStatus</a> · <a href="#dealstatus">DealStatus</a> · <a href="#ticketstatus">TicketStatus</a> · <a href="#lotstatus">LotStatus</a> · <a href="#meterstatus">MeterStatus</a> · <a href="#paymentstatus">PaymentStatus</a> · <a href="#paymethod">PayMethod</a> · <a href="#paperstatus">PaperStatus</a> · <a href="#boxstatus">BoxStatus</a> · <a href="#shelfstatus">ShelfStatus</a> · <a href="#notestatus">NoteStatus</a> · <a href="#tagstatus">TagStatus</a> · <a href="#dictcasekindstatus">DictCaseKindStatus</a> · <a href="#dictchannelstatus">DictChannelStatus</a> · <a href="#meterkind">MeterKind</a></li>
 </ul>
 <h2 id="casetype"><a id="1-casetype"></a>1. CaseType</h2>
 <p>Типы заявок — ведёт сотрудник.</p>
@@ -7361,18 +7400,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Создание:</strong> <a href="#addpaper">AddPaper</a> → «Draft». Объявленный начальный статус (<code>@initial</code>) — «Draft».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Draft">Draft</option><option value="Signed">Signed</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Paper.AddPaper">AddPaper</option><option value="Paper.SignPaper">SignPaper</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Paper"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="376" viewBox="0 0 210 376" role="group" aria-labelledby="fsm-Paper-title"><title id="fsm-Paper-title">Paper · все переходы</title><defs><marker id="fsm-Paper-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Paper-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Paper-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Draft" data-keep="Paper.ReplaceOriginal Paper.SetPreview Paper.AddCopy"><title>Draft · Статус не меняют — ReplaceOriginal, SetPreview, AddCopy</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Draft</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Paper-keep-0"><text class="minor" y="28.5">Без смены · 3</text></a></g><g transform="translate(105 329.5)" class="fsm-node final" data-state="Signed"><title>Signed</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Signed</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Paper-create-0" data-branches="fsm-Paper-create-0" aria-label="Создание → AddPaper → Draft · подтверждено 1 из 1"><title>Создание → AddPaper → Draft · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">AddPaper</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Paper-edge-0" data-branches="fsm-Paper-edge-0" aria-label="Draft → SignPaper → Signed · подтверждено 1 из 1"><title>Draft → SignPaper → Signed · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">SignPaper</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Paper"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="376" viewBox="0 0 210 376" role="group" aria-labelledby="fsm-Paper-title"><title id="fsm-Paper-title">Paper · все переходы</title><defs><marker id="fsm-Paper-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Paper-arrow)"/><path class="fsm-path" d="M105 217 L105 259 L105 301" marker-end="url(#fsm-Paper-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Draft" data-keep="Paper.ReplaceOriginal Paper.SetPreview Paper.AddCopy Paper.ErasePaper"><title>Draft · Статус не меняют — ReplaceOriginal, SetPreview, AddCopy, ErasePaper</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Draft</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Paper-keep-0"><text class="minor" y="28.5">Без смены · 4</text></a></g><g transform="translate(105 329.5)" class="fsm-node final" data-state="Signed"><title>Signed</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">Signed</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Paper-create-0" data-branches="fsm-Paper-create-0" aria-label="Создание → AddPaper → Draft · подтверждено 1 из 1"><title>Создание → AddPaper → Draft · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">AddPaper</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Paper-edge-0" data-branches="fsm-Paper-edge-0" aria-label="Draft → SignPaper → Signed · подтверждено 1 из 1"><title>Draft → SignPaper → Signed · подтверждено 1 из 1</title><rect x="18" y="238" width="174" height="42" rx="7"/><text x="105" y="255">SignPaper</text><text class="share" x="105" y="271">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
 <figure class="lane" id="fsm-Paper-create-0" data-from="@start" data-to="Draft" data-op="Paper.AddPaper" data-roles="Clerk" tabindex="-1"><figcaption><a href="#addpaper">Новая запись → AddPaper → Draft</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a>: Clerk</li><li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a>: Clerk</li><li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-paper-add">Документ создаётся вместе с файлом</a></li><li><a href="scenarios.html#sc-paper-add-draft">Черновик ровно в килобайт</a></li><li><a href="scenarios.html#sc-paper-add-least">Один байт — уже файл</a></li></ul></details></figure>
 </details>
 <details class="from"><summary>Из статуса «Draft» <span class="note">переходов: 1</span></summary>
 <figure class="lane" id="fsm-Paper-edge-0" data-from="Draft" data-to="Signed" data-op="Paper.SignPaper" data-roles="Clerk" tabindex="-1"><figcaption><a href="#signpaper">Draft → SignPaper → Signed</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-paper-sign">Подписание убирает копии</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-paper-sign">Подписание убирает копии</a></li></ul></details></figure>
-<p id="fsm-Paper-keep-0" class="note">Статус не меняют: <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a>, <a href="#addcopy">AddCopy</a>.</p>
+<p id="fsm-Paper-keep-0" class="note">Статус не меняют: <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a>, <a href="#addcopy">AddCopy</a>, <a href="#erasepaper">ErasePaper</a>.</p>
 </details>
 <details class="from"><summary>Из статуса «Signed» — конечный <span class="note">переходов нет</span></summary>
 </details>
 </div>
+<p>Удаляют запись: <a href="#erasepaper">ErasePaper</a>.</p>
 <p>Не меняют статус: <a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a>, <a href="#addcopy">AddCopy</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
 <div class="table"><table>
@@ -7434,6 +7474,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <th><a href="#setpreview">SetPreview</a></th>
 <th><a href="#addcopy">AddCopy</a></th>
 <th><a href="#signpaper">SignPaper</a></th>
+<th><a href="#erasepaper">ErasePaper</a></th>
 </tr>
 </thead>
 <tbody><tr>
@@ -7442,6 +7483,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>✓</td>
 <td>✓</td>
 <td>→ Signed</td>
+<td>✕ запись удаляется</td>
 </tr>
 <tr>
 <td>Signed</td>
@@ -7449,10 +7491,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>✗ PaperSigned (конечный)</td>
 <td>✗ PaperSigned (конечный)</td>
 <td>✗ PaperSigned (конечный)</td>
+<td>✗ PaperSigned (конечный)</td>
 </tr>
 </tbody></table>
 </div>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено. ✕ — записи после команды нет.</p>
 <h3 id="paper-commands"><a id="21-3-команды"></a>21.3. Команды</h3>
 <h4 id="addpaper">AddPaper</h4>
 <ul>
@@ -7869,6 +7912,24 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>пишет: <a href="schema.html#erc-paper_copies-file_id"><code>file_id</code></a>, <a href="schema.html#erc-paper_copies-file_name"><code>file_name</code></a>, <a href="schema.html#erc-paper_copies-content_type"><code>content_type</code></a>, <a href="schema.html#erc-paper_copies-size"><code>size</code></a>, <a href="schema.html#erc-paper_copies-made_at"><code>made_at</code></a></li>
 <li>ссылается: <a href="schema.html#erc-paper_copies-paper_id"><code>paper_id</code></a> → <code>paper</code></li>
 <li><a href="schema.html#t-paper_copies">вся таблица</a></li>
+</ul>
+</details></details><h4 id="erasepaper">ErasePaper</h4>
+<p>Черновик стирается вместе с файлами.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-erasepaper"><code>POST /papers/{id}/erase</code></a>.</li>
+<li><strong>Когда:</strong> «Draft» — запись стирается из базы.</li>
+<li><strong>Отказ по статусу:</strong> «Signed» — <a href="#papersigned">PaperSigned</a> (конечные).</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-paper-erase">Черновик стирается вместе с файлами</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-paper-erase-signed">Подписанный документ не стереть</a> (PaperSigned)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-paper-erasepaper"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Документ</li>
+</ul>
+<details><summary><code>paper</code> — запирает, удаляет запись, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-paper-status"><code>status</code></a></li>
+<li><a href="schema.html#t-paper">вся таблица</a></li>
 </ul>
 </details></details><h3 id="paper-fields"><a id="21-4-поля"></a>21.4. Поля</h3>
 <div class="table"><table>
@@ -8398,7 +8459,382 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="dictcasekind"><a id="24-dictcasekind"></a>24. DictCaseKind</h2>
+<h2 id="note"><a id="24-note"></a>24. Note</h2>
+<p>Заметка: тоже стирается; ссылается на метку полем и списком.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-note"><code>note</code></a> · <a href="schema.html#t-note_also_ids"><code>note_also_ids</code></a> (ещё метки)</p>
+<p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-note"></a></p>
+<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
+<h3 id="note-states"><a id="24-1-статусы"></a>24.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#addnote">AddNote</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
+<div class="states">
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Note"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="235" viewBox="0 0 210 235" role="group" aria-labelledby="fsm-Note-title"><title id="fsm-Note-title">Note · все переходы</title><defs><marker id="fsm-Note-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Note-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Active" data-keep="Note.RetagNote Note.EraseNote"><title>Active · Статус не меняют — RetagNote, EraseNote</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Active</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Note-keep-0"><text class="minor" y="28.5">Без смены · 2</text></a></g><a href="#fsm-Note-create-0" data-branches="fsm-Note-create-0" aria-label="Создание → AddNote → Active · подтверждено 1 из 1"><title>Создание → AddNote → Active · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">AddNote</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a></svg></div>
+<p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
+<details class="from"><summary>Как появляется запись</summary>
+<figure class="lane" id="fsm-Note-create-0" data-from="@start" data-to="Active" data-op="Note.AddNote" data-roles="Clerk" tabindex="-1"><figcaption><a href="#addnote">Новая запись → AddNote → Active</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-note-add">Заметка с двумя метками</a>: Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-note-add">Заметка с двумя метками</a></li></ul></details></figure>
+</details>
+<p class="note">Переходов нет: статус не меняется.</p>
+<details class="from"><summary>Из статуса «Active» <span class="note">переходов нет</span></summary>
+<p id="fsm-Note-keep-0" class="note">Статус не меняют: <a href="#retagnote">RetagNote</a>, <a href="#erasenote">EraseNote</a>.</p>
+</details>
+<details class="paths"><summary>Пути сценариев с шагами · 2</summary><div data-path="tag/after"><p><a href="scenarios.html#sc-tag-after">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются</a></p><ol><li value="5" data-step="5" data-at="Active" data-refused><a href="scenarios.html#sc-tag-after.5">RetagNote</a> из «Active»: <span class="refusal">отказ «NotFound»</span></li><li value="6" data-step="6" data-refused><a href="scenarios.html#sc-tag-after.6">AddNote</a>: <span class="refusal">отказ «NotFound»</span></li><li value="9" data-step="9" data-at="Active"><a href="scenarios.html#sc-tag-after.9">RetagNote</a> из «Active»: статус не меняется</li></ol></div><div data-path="note/retag"><p><a href="scenarios.html#sc-note-retag">Сменить метку — прежнюю можно стереть</a></p><ol><li value="1" data-step="1" data-at="Active"><a href="scenarios.html#sc-note-retag.1">RetagNote</a> из «Active»: статус не меняется</li></ol></div></details>
+</div>
+<p>Удаляют запись: <a href="#erasenote">EraseNote</a>.</p>
+<p>Не меняют статус: <a href="#retagnote">RetagNote</a>.</p>
+<details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Действие</th>
+<th>Условие</th>
+<th>В статус</th>
+<th>Подтверждено</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="#addnote">AddNote</a></td>
+<td>—</td>
+<td>Active</td>
+<td>сценариев: 1 · <a href="#transition-note-create-note-addnote-else">примеры</a></td>
+</tr>
+</tbody></table>
+</div>
+<p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
+<ul>
+<li><a id="transition-note-create-note-addnote-else"></a><a id="transition-note-create-0"></a>Создание → <a href="#addnote">AddNote</a> → «Active»: <a href="scenarios.html#sc-note-add">Заметка с двумя метками</a>: Clerk</li>
+</ul>
+</details><p><a id="note-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
+<ul>
+<li>Точки анализа: объявленный начальный «Active»; <a href="#addnote">AddNote</a> → «Active».</li>
+<li>От создания достижимы все статусы: «Active».</li>
+<li>Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.</li>
+<li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
+</ul>
+<h3 id="note-matrix"><a id="24-2-что-можно-в-каждом-статусе"></a>24.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#retagnote">RetagNote</a></th>
+<th><a href="#erasenote">EraseNote</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Active</td>
+<td>✓</td>
+<td>✕ запись удаляется</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено. ✕ — записи после команды нет.</p>
+<h3 id="note-commands"><a id="24-3-команды"></a>24.3. Команды</h3>
+<h4 id="addnote">AddNote</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-addnote"><code>POST /notes</code></a>.</li>
+<li><strong>Параметры:</strong> <em>text</em> (строка), <em>tagId</em> (ссылка: tag), <em>alsoIds</em> (список: строка).</li>
+<li><strong>Создаёт:</strong> «Note» в статусе «Active»; id — новый.</li>
+<li><strong>Меняет:</strong> <code>текст</code> ← <em>text</em>; <code>метка</code> ← <em>tagId</em>; <code>ещё метки</code> ← <em>alsoIds</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Note-create-0">создание → Active</a></li>
+<li>колонки: <a href="schema.html#erc-note-text"><code>note.text</code></a>, <a href="schema.html#erc-note-tag_id"><code>note.tag_id</code></a>, <a href="schema.html#erc-note_also_ids-value"><code>note_also_ids.value</code></a>, <a href="schema.html#erc-note-status"><code>note.status</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-note-add">Заметка с двумя метками</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-tag-after.6">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 6</a> (NotFound)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-note-addnote"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<details><summary><code>note</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-note-id"><code>id</code></a>, <a href="schema.html#erc-note-status"><code>status</code></a>, <a href="schema.html#erc-note-text"><code>text</code></a>, <a href="schema.html#erc-note-tag_id"><code>tag_id</code></a></li>
+<li><a href="schema.html#t-note">вся таблица</a></li>
+</ul>
+</details><details><summary><code>note_also_ids</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-note_also_ids-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-note_also_ids-note_id"><code>note_id</code></a> → <code>note</code></li>
+<li><a href="schema.html#t-note_also_ids">вся таблица</a></li>
+</ul>
+</details></details><h4 id="retagnote">RetagNote</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-retagnote"><code>POST /notes/{id}/retag</code></a>.</li>
+<li><strong>Параметры:</strong> <em>tagId</em> (ссылка: tag).</li>
+<li><strong>Когда:</strong> «Active» — статус не меняется.</li>
+<li><strong>Меняет:</strong> <code>метка</code> ← <em>tagId</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>колонки: <a href="schema.html#erc-note-tag_id"><code>note.tag_id</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tag-after.9">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 9</a> · <a href="scenarios.html#sc-note-retag.1">Сменить метку — прежнюю можно стереть — шаг 1</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-tag-after.5">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 5</a> (NotFound)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-note-retagnote"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Note</li>
+</ul>
+<details><summary><code>note</code> — запирает, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-note-status"><code>status</code></a>, <a href="schema.html#erc-note-tag_id"><code>tag_id</code></a></li>
+<li><a href="schema.html#t-note">вся таблица</a></li>
+</ul>
+</details></details><h4 id="erasenote">EraseNote</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk, система.</li>
+<li><strong>Откуда вызывается:</strong><ul>
+<li>HTTP: <a href="api.html#op-erasenote"><code>POST /notes/{id}/erase</code></a></li>
+<li>другая команда: <a href="#erasetagwithnotes">Tag: EraseTagWithNotes</a></li>
+</ul>
+</li>
+<li><strong>Когда:</strong> «Active» — запись стирается из базы.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-note-erase">Стереть заметку — другая остаётся</a></li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-note-erasenote"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Note</li>
+</ul>
+<details><summary><code>note</code> — запирает, удаляет запись, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-note-status"><code>status</code></a></li>
+<li><a href="schema.html#t-note">вся таблица</a></li>
+</ul>
+</details></details><h3 id="note-fields"><a id="24-4-поля"></a>24.4. Поля</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>В коде</th>
+<th>Тип</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td><code>id</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>текст</td>
+<td><code>text</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>метка</td>
+<td><code>tagId</code></td>
+<td>ссылка: tag</td>
+<td></td>
+</tr>
+<tr>
+<td>ещё метки</td>
+<td><code>alsoIds</code></td>
+<td>список: ссылка: tag</td>
+<td></td>
+</tr>
+</tbody></table>
+</div>
+<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
+<h2 id="tag"><a id="25-tag"></a>25. Tag</h2>
+<p>Метка: удаляется из базы физически. Код задаёт сотрудник — после удаления он снова свободен.</p>
+<p><strong>Хранение</strong> — <a href="schema.html#t-tag"><code>tag</code></a> · <a href="schema.html#t-tag_look"><code>tag_look</code></a> (часть агрегата) · <a href="schema.html#t-tag_words"><code>tag_words</code></a> (слова)</p>
+<p>Статус — <code>status</code>: начальный «Active».</p>
+<p><a id="read-tag"></a></p>
+<p><strong>Кто видит по id:</strong> Clerk (правила чтения нет). <strong>Примеры:</strong> <a href="scenarios.html#sc-tag-after.3">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 3</a> (NotFound)</p>
+<p><strong>Связанные (только чтение):</strong> <code>notes</code> — note, у которых <code>метка</code> = id.</p>
+<h3 id="tag-states"><a id="25-1-статусы"></a>25.1. Статусы</h3>
+<p><strong>Создание:</strong> <a href="#addtag">AddTag</a> → «Active». Объявленный начальный статус (<code>@initial</code>) — «Active».</p>
+<div class="states">
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Tag"><svg style="--fsm-width:210px" data-direction="TB" width="210" height="235" viewBox="0 0 210 235" role="group" aria-labelledby="fsm-Tag-title"><title id="fsm-Tag-title">Tag · все переходы</title><defs><marker id="fsm-Tag-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 100 L105 142" marker-end="url(#fsm-Tag-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 179.5)" class="fsm-node" data-state="Active" data-keep="Tag.EraseTag Tag.EraseTagWithNotes"><title>Active · Статус не меняют — EraseTag, EraseTagWithNotes</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">Active</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Tag-keep-0"><text class="minor" y="28.5">Без смены · 2</text></a></g><a href="#fsm-Tag-create-0" data-branches="fsm-Tag-create-0" aria-label="Создание → AddTag → Active · подтверждено 1 из 1"><title>Создание → AddTag → Active · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="42" rx="7"/><text x="105" y="96">AddTag</text><text class="share" x="105" y="112">подтверждено 1 из 1</text></a></svg></div>
+<p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
+<details class="from"><summary>Как появляется запись</summary>
+<figure class="lane" id="fsm-Tag-create-0" data-from="@start" data-to="Active" data-op="Tag.AddTag" data-roles="Clerk" tabindex="-1"><figcaption><a href="#addtag">Новая запись → AddTag → Active</a></figcaption><p>Кто может выполнить — Clerk</p><div class="witness"><p>Подтверждено сценариями · 2</p><p>Роли в примерах — Clerk</p><ul><li><a href="scenarios.html#sc-tag-add">Завести метку — без другой метки она входит сама в себя</a>: Clerk</li><li><a href="scenarios.html#sc-tag-after">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются</a>: <a href="scenarios.html#sc-tag-after.8">шаг 8</a> — Clerk</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 2</summary><ul><li><a href="scenarios.html#sc-tag-add">Завести метку — без другой метки она входит сама в себя</a></li><li><a href="scenarios.html#sc-tag-after.8">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 8</a></li></ul></details></figure>
+</details>
+<p class="note">Переходов нет: статус не меняется.</p>
+<details class="from"><summary>Из статуса «Active» <span class="note">переходов нет</span></summary>
+<p id="fsm-Tag-keep-0" class="note">Статус не меняют: <a href="#erasetag">EraseTag</a>, <a href="#erasetagwithnotes">EraseTagWithNotes</a>.</p>
+</details>
+<details class="paths"><summary>Пути сценариев с шагами · 2</summary><div data-path="tag/after"><p><a href="scenarios.html#sc-tag-after">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются</a></p><ol><li value="1" data-step="1" data-at="Active"><a href="scenarios.html#sc-tag-after.1">EraseTag</a> из «Active»: статус не меняется</li><li value="2" data-step="2" data-refused><a href="scenarios.html#sc-tag-after.2">EraseTag</a>: <span class="refusal">отказ «NotFound»</span></li><li value="7" data-step="7" data-refused><a href="scenarios.html#sc-tag-after.7">AddTag</a>: <span class="refusal">отказ «NotFound»</span></li><li value="8" data-step="8" data-targets="fsm-Tag-create-0"><a href="scenarios.html#sc-tag-after.8">AddTag</a>: <a href="#fsm-Tag-create-0">новая запись → Active</a></li><li value="10" data-step="10" data-at="Active" data-refused><a href="scenarios.html#sc-tag-after.10">EraseTag</a> из «Active»: <span class="refusal">отказ «TagInUse»</span></li></ol></div><div data-path="note/retag"><p><a href="scenarios.html#sc-note-retag">Сменить метку — прежнюю можно стереть</a></p><ol><li value="2" data-step="2" data-at="Active"><a href="scenarios.html#sc-note-retag.2">EraseTag</a> из «Active»: статус не меняется</li></ol></div></details>
+</div>
+<p>Удаляют запись: <a href="#erasetag">EraseTag</a>, <a href="#erasetagwithnotes">EraseTagWithNotes</a>.</p>
+<details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Действие</th>
+<th>Условие</th>
+<th>В статус</th>
+<th>Подтверждено</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="#addtag">AddTag</a></td>
+<td>—</td>
+<td>Active</td>
+<td>сценариев: 2 · <a href="#transition-tag-create-tag-addtag-else">примеры</a></td>
+</tr>
+</tbody></table>
+</div>
+<p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
+<ul>
+<li><a id="transition-tag-create-tag-addtag-else"></a><a id="transition-tag-create-0"></a>Создание → <a href="#addtag">AddTag</a> → «Active»: <a href="scenarios.html#sc-tag-add">Завести метку — без другой метки она входит сама в себя</a>: Clerk; <a href="scenarios.html#sc-tag-after">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются</a>: <a href="scenarios.html#sc-tag-after.8">шаг 8</a> — Clerk</li>
+</ul>
+</details><p><a id="tag-reach"></a><strong>Достижимость</strong> — по модели, как <code>specscript analyze</code>; сценарии здесь не учитываются:</p>
+<ul>
+<li>Точки анализа: объявленный начальный «Active»; <a href="#addtag">AddTag</a> → «Active».</li>
+<li>От создания достижимы все статусы: «Active».</li>
+<li>Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.</li>
+<li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
+</ul>
+<h3 id="tag-matrix"><a id="25-2-что-можно-в-каждом-статусе"></a>25.2. Что можно в каждом статусе</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Статус</th>
+<th><a href="#erasetag">EraseTag</a></th>
+<th><a href="#erasetagwithnotes">EraseTagWithNotes</a></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Active</td>
+<td>✕ запись удаляется</td>
+<td>✕ запись удаляется</td>
+</tr>
+</tbody></table>
+</div>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено. ✕ — записи после команды нет.</p>
+<h3 id="tag-commands"><a id="25-3-команды"></a>25.3. Команды</h3>
+<h4 id="addtag">AddTag</h4>
+<p>Метка входит сама в себя, если другая не названа.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-addtag"><code>POST /tags</code></a>.</li>
+<li><strong>Параметры:</strong> <em>code</em> (строка), <em>title</em> (строка), <em>words</em> (список: строка), <em>color</em> (строка), <em>parentId</em> (ссылка: tag, необязательное).</li>
+<li><strong>Создаёт:</strong> «Tag» в статусе «Active»; id — <em>code</em>.</li>
+<li><strong>Меняет:</strong> <code>название</code> ← <em>title</em>; <code>слова</code> ← <em>words</em>; <code>цвет</code> ← <em>color</em>; <code>входит в</code> ← если <em>parentId</em> указан, то <em>parentId</em>, иначе <em>code</em>.</li>
+<li><strong>Где это видно:</strong><ul>
+<li>переходы: <a href="#fsm-Tag-create-0">создание → Active</a></li>
+<li>колонки: <a href="schema.html#erc-tag-title"><code>tag.title</code></a>, <a href="schema.html#erc-tag_words-value"><code>tag_words.value</code></a>, <a href="schema.html#erc-tag_look-color"><code>tag_look.color</code></a>, <a href="schema.html#erc-tag-parent_id"><code>tag.parent_id</code></a>, <a href="schema.html#erc-tag-status"><code>tag.status</code></a></li>
+</ul>
+</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tag-add">Завести метку — без другой метки она входит сама в себя</a> · <a href="scenarios.html#sc-tag-after.8">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 8</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-tag-add-taken">Код занят — отказ</a> (AlreadyExists) · <a href="scenarios.html#sc-tag-add-title-taken">Название занято — отказ</a> (TagTitleTaken) · <a href="scenarios.html#sc-tag-after.7">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 7</a> (NotFound)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-tag-addtag"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Не повторяется:</strong> <code>title</code> у «Tag» — иначе <code>TagTitleTaken</code></li>
+</ul>
+<details><summary><code>tag</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-tag-id"><code>id</code></a>, <a href="schema.html#erc-tag-status"><code>status</code></a>, <a href="schema.html#erc-tag-title"><code>title</code></a>, <a href="schema.html#erc-tag-parent_id"><code>parent_id</code></a></li>
+<li>ссылается: <a href="schema.html#erc-tag-look_id"><code>look_id</code></a> → <code>tag_look</code></li>
+<li><a href="schema.html#t-tag">вся таблица</a></li>
+</ul>
+</details><details><summary><code>tag_words</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-tag_words-value"><code>value</code></a></li>
+<li>ссылается: <a href="schema.html#erc-tag_words-tag_id"><code>tag_id</code></a> → <code>tag</code></li>
+<li><a href="schema.html#t-tag_words">вся таблица</a></li>
+</ul>
+</details><details><summary><code>tag_look</code> — пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-tag_look-color"><code>color</code></a></li>
+<li><a href="schema.html#t-tag_look">вся таблица</a></li>
+</ul>
+</details></details><h4 id="erasetag">EraseTag</h4>
+<p>Стереть метку, которая нигде не стоит.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-erasetag"><code>POST /tags/{id}/erase</code></a>.</li>
+<li><strong>Когда:</strong> «Active» — запись стирается из базы; если на неё ссылаются другие — <a href="#taginuse">TagInUse</a>.</li>
+<li><strong>События:</strong> <a href="#tagerased">TagErased</a>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tag-erase">Стереть метку — соседняя остаётся; сама на себя метка не мешает</a> · <a href="scenarios.html#sc-tag-after.1">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 1</a> · <a href="scenarios.html#sc-note-retag.2">Сменить метку — прежнюю можно стереть — шаг 2</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-tag-erase-parent">В метку входит другая — отказ</a> (TagInUse) · <a href="scenarios.html#sc-tag-erase-noted">Метка стоит на заметке — отказ</a> (TagInUse) · <a href="scenarios.html#sc-tag-erase-also">Метка — в списке дополнительных у чужой заметки — отказ</a> (TagInUse) · <a href="scenarios.html#sc-tag-after.2">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 2</a> (NotFound) · <a href="scenarios.html#sc-tag-after.10">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 10</a> (TagInUse)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-tag-erasetag"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Tag</li>
+</ul>
+<details><summary><code>tag</code> — запирает, удаляет запись, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-tag-status"><code>status</code></a></li>
+<li><a href="schema.html#t-tag">вся таблица</a></li>
+</ul>
+</details></details><h4 id="erasetagwithnotes">EraseTagWithNotes</h4>
+<p>Стереть метку вместе с её заметками.</p>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-erasetagwithnotes"><code>POST /tags/{id}/erase-tag-with-notes</code></a>.</li>
+<li><strong>Когда:</strong> «Active» — запись стирается из базы; если на неё ссылаются другие — <a href="#taginuse">TagInUse</a>.</li>
+<li><strong>Меняет:</strong> для каждого из <code>notes</code>: <a href="#erasenote">EraseNote</a>.</li>
+<li><strong>События:</strong> <a href="#tagerased">TagErased</a>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tag-erase-with-notes">Стереть метку вместе с заметками</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-tag-erase-with-notes-also">Свои заметки стёрты, но метка — ещё и у чужой — отказ целиком</a> (TagInUse)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-tag-erasetagwithnotes"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Tag → Note (<code>notes</code>, каждая из списка)</li>
+</ul>
+<details><summary><code>tag</code> — запирает, удаляет запись, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-tag-status"><code>status</code></a></li>
+<li><a href="schema.html#t-tag">вся таблица</a></li>
+</ul>
+</details><details><summary><code>note</code> — запирает, удаляет запись, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-note-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-note-tag_id"><code>tag_id</code></a> → <code>tag</code></li>
+<li><a href="schema.html#t-note">вся таблица</a></li>
+</ul>
+</details></details><h3 id="tag-views"><a id="25-4-представления"></a>25.4. Представления</h3>
+<p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
+<h4 id="tags">Tags</h4>
+<ul>
+<li><strong>Кто:</strong> Clerk.</li>
+<li><strong>Показывает:</strong> tag — все.</li>
+<li><strong>Порядок:</strong> <code>название</code>, <code>id</code>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-tag-after.4">Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 4</a></li>
+</ul>
+<h3 id="tag-fields"><a id="25-5-поля"></a>25.5. Поля</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>В коде</th>
+<th>Тип</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>id</td>
+<td><code>id</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>название</td>
+<td><code>title</code></td>
+<td>строка, <strong>уникально</strong> (иначе <a href="#tagtitletaken">TagTitleTaken</a>)</td>
+<td></td>
+</tr>
+<tr>
+<td>слова</td>
+<td><code>words</code></td>
+<td>список: строка</td>
+<td></td>
+</tr>
+<tr>
+<td>цвет</td>
+<td><code>color</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>подсказка</td>
+<td><code>hint</code></td>
+<td>строка</td>
+<td></td>
+</tr>
+<tr>
+<td>входит в</td>
+<td><code>parentId</code></td>
+<td>ссылка: tag, необязательное</td>
+<td></td>
+</tr>
+</tbody></table>
+</div>
+<p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
+<h2 id="dictcasekind"><a id="26-dictcasekind"></a>26. DictCaseKind</h2>
 <p>Виды заявок — системный справочник.</p>
 <p><strong>Хранение</strong> — <a href="schema.html#t-dict_case_kind"><code>dict_case_kind</code></a></p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
@@ -8406,7 +8842,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Системный справочник</strong> (таблица <code>dict_case_kind</code>): коды — значения CaseKind (<code>Complaint</code> — Жалоба, <code>Request</code> — Запрос); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<h3 id="dictcasekind-states"><a id="24-1-статусы"></a>24.1. Статусы</h3>
+<h3 id="dictcasekind-states"><a id="26-1-статусы"></a>26.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Active">действует</option><option value="Inactive">не действует</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="DictCaseKind.SetDictCaseKindActive">Действует / не действует</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
@@ -8480,7 +8916,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Условия зависят от данных и разобраны не полностью у <a href="#updatedictcasekind">Исправить значение</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
-<h3 id="dictcasekind-matrix"><a id="24-2-что-можно-в-каждом-статусе"></a>24.2. Что можно в каждом статусе</h3>
+<h3 id="dictcasekind-matrix"><a id="26-2-что-можно-в-каждом-статусе"></a>26.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -8502,7 +8938,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<h3 id="dictcasekind-commands"><a id="24-3-команды"></a>24.3. Команды</h3>
+<h3 id="dictcasekind-commands"><a id="26-3-команды"></a>26.3. Команды</h3>
 <h4 id="updatedictcasekind"><a id="исправить-значение-updatedictcasekind"></a>Исправить значение · <code>UpdateDictCaseKind</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
@@ -8635,7 +9071,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </tbody></table>
 </div>
-</details><h3 id="dictcasekind-views"><a id="24-4-представления"></a>24.4. Представления</h3>
+</details><h3 id="dictcasekind-views"><a id="26-4-представления"></a>26.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="dictcasekindlist">DictCaseKindList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -8645,7 +9081,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-sysdict-list">Системный справочник — значения есть сразу</a></li>
 </ul>
-<h3 id="dictcasekind-fields"><a id="24-5-поля"></a>24.5. Поля</h3>
+<h3 id="dictcasekind-fields"><a id="26-5-поля"></a>26.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -8706,7 +9142,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="dictchannel"><a id="25-канал-связи-dictchannel"></a>25. Канал связи · <code>DictChannel</code></h2>
+<h2 id="dictchannel"><a id="27-канал-связи-dictchannel"></a>27. Канал связи · <code>DictChannel</code></h2>
 <p>Каналы связи с заявителем.</p>
 <p><strong>Хранение</strong> — <a href="schema.html#t-dict_channel"><code>dict_channel</code></a></p>
 <p>Статус — <code>действует</code>: начальный «действует».</p>
@@ -8714,7 +9150,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Кто видит по id:</strong> Clerk (правила чтения нет).</p>
 <p><strong>Системный справочник</strong> (таблица <code>dict_channel</code>): коды — значения InChannel, OutChannel (<code>Mail</code> — Почта, <code>Portal</code> — Портал, <code>Sms</code> — СМС); добавить код из приложения нельзя, меняются название, порядок, описание, даты и «действует».</p>
 <p><strong>Записи не удаляются</strong> (@noDelete): удаление запрещено и в базе.</p>
-<h3 id="dictchannel-states"><a id="25-1-статусы"></a>25.1. Статусы</h3>
+<h3 id="dictchannel-states"><a id="27-1-статусы"></a>27.1. Статусы</h3>
 <p><strong>Создание:</strong> команд создания нет. Объявленный начальный статус (<code>@initial</code>) — «действует».</p>
 <div class="states">
 <div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Active">действует</option><option value="Inactive">не действует</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Clerk">Clerk</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="DictChannel.SetDictChannelActive">Используется / не используется</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
@@ -8785,7 +9221,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Условия зависят от данных и разобраны не полностью у <a href="#updatedictchannel">Исправить значение</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
-<h3 id="dictchannel-matrix"><a id="25-2-что-можно-в-каждом-статусе"></a>25.2. Что можно в каждом статусе</h3>
+<h3 id="dictchannel-matrix"><a id="27-2-что-можно-в-каждом-статусе"></a>27.2. Что можно в каждом статусе</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -8807,7 +9243,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
-<h3 id="dictchannel-commands"><a id="25-3-команды"></a>25.3. Команды</h3>
+<h3 id="dictchannel-commands"><a id="27-3-команды"></a>27.3. Команды</h3>
 <h4 id="updatedictchannel"><a id="исправить-значение-updatedictchannel"></a>Исправить значение · <code>UpdateDictChannel</code></h4>
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
@@ -8936,7 +9372,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </tbody></table>
 </div>
-</details><h3 id="dictchannel-views"><a id="25-4-представления"></a>25.4. Представления</h3>
+</details><h3 id="dictchannel-views"><a id="27-4-представления"></a>27.4. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="dictchannellist">DictChannelList</h4>
 <p>Все значения справочника — по порядку, затем по коду.</p>
@@ -8946,7 +9382,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Порядок:</strong> <code>порядок</code>, <code>код</code>, <code>код</code>.</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-channel-list">Общий справочник каналов — объединение кодов двух перечислений</a></li>
 </ul>
-<h3 id="dictchannel-fields"><a id="25-5-поля"></a>25.5. Поля</h3>
+<h3 id="dictchannel-fields"><a id="27-5-поля"></a>27.5. Поля</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -8995,7 +9431,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tbody></table>
 </div>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="события"><a id="26-события"></a>26. События</h2>
+<h2 id="события"><a id="28-события"></a>28. События</h2>
 <h3 id="caseopened">CaseOpened</h3>
 <ul>
 <li><strong>Поля:</strong> заявка — <code>caseId</code> (строка), название — <code>title</code> (строка).</li>
@@ -9070,7 +9506,13 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Публикуют:</strong> <a href="#deletebox">DeleteBox</a>.</li>
 <li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
-<h2 id="уведомления"><a id="27-уведомления"></a>27. Уведомления</h2>
+<h3 id="tagerased">TagErased</h3>
+<ul>
+<li><strong>Поля:</strong> метка — <code>tagId</code> (строка), название — <code>title</code> (строка).</li>
+<li><strong>Публикуют:</strong> <a href="#erasetag">EraseTag</a>, <a href="#erasetagwithnotes">EraseTagWithNotes</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
+</ul>
+<h2 id="уведомления"><a id="29-уведомления"></a>29. Уведомления</h2>
 <p>Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом <code>GET /notifications?after=&lt;курсор&gt;</code>.</p>
 <div class="table"><table>
 <thead>
@@ -9106,7 +9548,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#tasktaken">TaskTaken</a> — снимает уведомления с ключом «task:{task}».</li>
 </ul>
 <p><a href="#%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D0%BD%D0%B8%D0%B5">↑ к содержанию</a></p>
-<h2 id="ошибки"><a id="28-ошибки"></a>28. Ошибки</h2>
+<h2 id="ошибки"><a id="30-ошибки"></a>30. Ошибки</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -9318,7 +9760,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="papersigned"></a>PaperSigned</td>
 <td><code>PaperSigned</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-paper-replace-signed">В подписанном файл не заменить</a></td>
-<td><a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a>, <a href="#addcopy">AddCopy</a>, <a href="#signpaper">SignPaper</a></td>
+<td><a href="#replaceoriginal">ReplaceOriginal</a>, <a href="#setpreview">SetPreview</a>, <a href="#addcopy">AddCopy</a>, <a href="#signpaper">SignPaper</a>, <a href="#erasepaper">ErasePaper</a></td>
 </tr>
 <tr>
 <td><a id="papertitleempty"></a>PaperTitleEmpty</td>
@@ -9369,6 +9811,18 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a href="#deleteshelf">DeleteShelf</a></td>
 </tr>
 <tr>
+<td><a id="tagtitletaken"></a>TagTitleTaken</td>
+<td><code>TagTitleTaken</code></td>
+<td><em>пример:</em> <a href="scenarios.html#sc-tag-add-title-taken">Название занято — отказ</a></td>
+<td></td>
+</tr>
+<tr>
+<td><a id="taginuse"></a>TagInUse</td>
+<td><code>TagInUse</code></td>
+<td>Метка стоит на заметке, или в неё входят другие метки.</td>
+<td><a href="#erasetag">EraseTag</a>, <a href="#erasetagwithnotes">EraseTagWithNotes</a></td>
+</tr>
+<tr>
 <td><a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid</td>
 <td><code>DictionaryPeriodInvalid</code></td>
 <td>У значения справочника «действует по» раньше, чем «действует с».</td>
@@ -9400,7 +9854,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 </tbody></table>
 </div>
-<h2 id="перечисления"><a id="29-перечисления"></a>29. Перечисления</h2>
+<h2 id="перечисления"><a id="31-перечисления"></a>31. Перечисления</h2>
 <h3 id="casetypestatus">CaseTypeStatus</h3>
 <p>Действует ли значение справочника.</p>
 <ul>
@@ -9524,6 +9978,14 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <ul>
 <li>«Active» — <code>Active</code></li>
 <li>«Closed» — <code>Closed</code></li>
+</ul>
+<h3 id="notestatus">NoteStatus</h3>
+<ul>
+<li>«Active» — <code>Active</code></li>
+</ul>
+<h3 id="tagstatus">TagStatus</h3>
+<ul>
+<li>«Active» — <code>Active</code></li>
 </ul>
 <h3 id="dictcasekindstatus">DictCaseKindStatus</h3>
 <p>Действует ли значение справочника.</p>

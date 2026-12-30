@@ -36,6 +36,8 @@ type memData struct {
 	Papers        map[string]*Paper
 	Boxs          map[string]*Box
 	Shelfs        map[string]*Shelf
+	Notes         map[string]*Note
+	Tags          map[string]*Tag
 	DictCaseKinds map[string]*DictCaseKind
 	DictChannels  map[string]*DictChannel
 	Events_       []specrt.Event
@@ -51,7 +53,7 @@ type MemStore struct{ d memData }
 
 // NewMemStore создаёт хранилище в памяти для тестов и прототипов.
 func NewMemStore() *MemStore {
-	m := &MemStore{d: memData{CaseTypes: map[string]*CaseType{}, Units: map[string]*Unit{}, Staffs: map[string]*Staff{}, Boards: map[string]*Board{}, Reviews: map[string]*Review{}, Tasks: map[string]*Task{}, Cases: map[string]*Case{}, WorkCalendars: map[string]*WorkCalendar{}, Links: map[string]*Link{}, Regions: map[string]*Region{}, Periods: map[string]*Period{}, Probes: map[string]*Probe{}, Labels: map[string]*Label{}, Pools: map[string]*Pool{}, DealExtras: map[string]*DealExtra{}, Deals: map[string]*Deal{}, Tickets: map[string]*Ticket{}, Lots: map[string]*Lot{}, Meters: map[string]*Meter{}, Payments: map[string]*Payment{}, Papers: map[string]*Paper{}, Boxs: map[string]*Box{}, Shelfs: map[string]*Shelf{}, DictCaseKinds: map[string]*DictCaseKind{}, DictChannels: map[string]*DictChannel{}, Gone_: map[string]bool{}}}
+	m := &MemStore{d: memData{CaseTypes: map[string]*CaseType{}, Units: map[string]*Unit{}, Staffs: map[string]*Staff{}, Boards: map[string]*Board{}, Reviews: map[string]*Review{}, Tasks: map[string]*Task{}, Cases: map[string]*Case{}, WorkCalendars: map[string]*WorkCalendar{}, Links: map[string]*Link{}, Regions: map[string]*Region{}, Periods: map[string]*Period{}, Probes: map[string]*Probe{}, Labels: map[string]*Label{}, Pools: map[string]*Pool{}, DealExtras: map[string]*DealExtra{}, Deals: map[string]*Deal{}, Tickets: map[string]*Ticket{}, Lots: map[string]*Lot{}, Meters: map[string]*Meter{}, Payments: map[string]*Payment{}, Papers: map[string]*Paper{}, Boxs: map[string]*Box{}, Shelfs: map[string]*Shelf{}, Notes: map[string]*Note{}, Tags: map[string]*Tag{}, DictCaseKinds: map[string]*DictCaseKind{}, DictChannels: map[string]*DictChannel{}, Gone_: map[string]bool{}}}
 	m.d.DictCaseKinds["Complaint"] = &DictCaseKind{ID: "Complaint", Status: DictCaseKindStatusActive, Title: "Жалоба", SortOrder: 1, IsExternal: true, Level: 2}
 	m.d.DictCaseKinds["Request"] = &DictCaseKind{ID: "Request", Status: DictCaseKindStatusActive, Title: "Запрос", SortOrder: 2, IsExternal: false, Level: 1}
 	m.d.DictChannels["Mail"] = &DictChannel{ID: "Mail", Status: DictChannelStatusActive, Title: "Почта", SortOrder: 1}
@@ -239,6 +241,7 @@ type memRows[T any] struct {
 	unique   func(map[string]*T, *T) error
 	gone     map[string]bool       // удалённые записи всех видов
 	refs     func(*T) []specrt.Ref // ссылки на удаляемые виды
+	erased   bool                  // удаление стирает строку (@delete("hard")): id снова свободен
 }
 
 // Peek возвращает независимую копию последней сохранённой записи.
@@ -290,7 +293,7 @@ func (r memRows[T]) alive(x *T) error {
 	return nil
 }
 
-// remove — последняя запись и удаление: id занят навсегда.
+// remove — последняя запись и удаление: id занят навсегда, а у стёртой — свободен.
 func (r memRows[T]) remove(ctx context.Context, x *T) error {
 	if err := r.Save(ctx, x); err != nil {
 		return err
@@ -328,10 +331,13 @@ func (r memRows[T]) Save(_ context.Context, x *T) error {
 
 // Create сохраняет начальную версию записи.
 func (r memRows[T]) Create(_ context.Context, x *T) error {
+	id, _ := r.identity(x)
+	if r.erased { // раньше ссылок: новая запись может указывать на саму себя
+		delete(r.gone, r.prefix+id)
+	}
 	if err := r.alive(x); err != nil {
 		return err
 	}
-	id, _ := r.identity(x)
 	if _, ok := r.rows[id]; ok || r.gone[r.prefix+id] {
 		return specrt.ErrAlreadyExists
 	}
@@ -1237,8 +1243,11 @@ func (t *memTx) Papers() PaperRepo {
 		prefix:   "Paper:",
 		identity: func(x *Paper) (string, *int64) { return x.ID, &x.Version },
 		gone:     t.d.Gone_,
+		erased:   true,
 	}}
 }
+
+func (r memPaperRepo) Delete(ctx context.Context, x *Paper) error { return r.remove(ctx, x) }
 
 // PutPaper кладёт агрегат напрямую для тестов.
 func (m *MemStore) PutPaper(x *Paper) { m.d.Papers[x.ID] = specrt.Clone(x) }
@@ -1364,6 +1373,106 @@ func (m *MemStore) PutShelf(x *Shelf) { m.d.Shelfs[x.ID] = specrt.Clone(x) }
 // Shelf возвращает запись по id для проверки результата в тестах.
 func (m *MemStore) Shelf(id string) *Shelf { return m.d.Shelfs[id] }
 
+type memNoteRepo struct{ memRows[Note] }
+
+func (t *memTx) Notes() NoteRepo {
+	return memNoteRepo{memRows[Note]{
+		rows:     t.d.Notes,
+		seen:     t.seen,
+		prefix:   "Note:",
+		identity: func(x *Note) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
+		erased:   true,
+		refs:     (*Note).DeletableRefs,
+	}}
+}
+
+func (r memNoteRepo) Delete(ctx context.Context, x *Note) error { return r.remove(ctx, x) }
+
+func (r memNoteRepo) ByTagIDMany(ctx context.Context, ids []string) ([]Note, error) {
+	out := []Note{}
+	for _, id := range ids {
+		xs, _ := r.ByTagID(ctx, id)
+		out = append(out, xs...)
+	}
+	return out, nil
+}
+
+func (r memNoteRepo) ByTagID(_ context.Context, id string) ([]Note, error) {
+	out := []Note{}
+	for _, x := range r.all() {
+		if x.TagID == id {
+			out = append(out, *x)
+		}
+	}
+	return out, nil
+}
+
+// PutNote кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutNote(x *Note) { m.d.Notes[x.ID] = specrt.Clone(x) }
+
+// Note возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) Note(id string) *Note { return m.d.Notes[id] }
+
+type memTagRepo struct {
+	memRows[Tag]
+	d *memData
+}
+
+func (t *memTx) Tags() TagRepo {
+	return memTagRepo{memRows[Tag]{
+		rows:     t.d.Tags,
+		seen:     t.seen,
+		prefix:   "Tag:",
+		identity: func(x *Tag) (string, *int64) { return x.ID, &x.Version },
+		unique:   uniqueTag,
+		gone:     t.d.Gone_,
+		erased:   true,
+		refs:     (*Tag).DeletableRefs,
+	}, t.d}
+}
+
+func (r memTagRepo) Delete(ctx context.Context, x *Tag) error { return r.remove(ctx, x) }
+
+// InUse: ссылка записи на саму себя — не в счёт.
+func (r memTagRepo) InUse(_ context.Context, id string) (bool, error) {
+	ref := specrt.Ref{Aggregate: "Tag", ID: id}
+	for _, x := range r.d.Notes {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for own, x := range r.d.Tags {
+		if own != id && slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func uniqueTag(rows map[string]*Tag, x *Tag) error {
+	for id, o := range rows {
+		if id == x.ID {
+			continue
+		}
+		if x.Title == o.Title {
+			return ErrTagTitleTaken
+		}
+	}
+	return nil
+}
+
+// Tags: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memTagRepo) Tags(_ context.Context, _ TagsQuery) ([]*Tag, bool, error) {
+	return r.all(), false, nil
+}
+
+// PutTag кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutTag(x *Tag) { m.d.Tags[x.ID] = specrt.Clone(x) }
+
+// Tag возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) Tag(id string) *Tag { return m.d.Tags[id] }
+
 type memDictCaseKindRepo struct{ memRows[DictCaseKind] }
 
 func (t *memTx) DictCaseKinds() DictCaseKindRepo {
@@ -1459,6 +1568,10 @@ func (m *MemStore) IDs(aggregate string) []string {
 		return slices.Sorted(maps.Keys(m.d.Boxs))
 	case "Shelf":
 		return slices.Sorted(maps.Keys(m.d.Shelfs))
+	case "Note":
+		return slices.Sorted(maps.Keys(m.d.Notes))
+	case "Tag":
+		return slices.Sorted(maps.Keys(m.d.Tags))
 	case "DictCaseKind":
 		return slices.Sorted(maps.Keys(m.d.DictCaseKinds))
 	case "DictChannel":

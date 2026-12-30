@@ -38,8 +38,10 @@ flowchart LR
   a20["Paper"]
   a21["Box"]
   a22["Shelf"]
-  a23["DictCaseKind"]
-  a24["DictChannel"]
+  a23["Note"]
+  a24["Tag"]
+  a25["DictCaseKind"]
+  a26["DictChannel"]
   a3 -->|"×2"| a2
   a4 -->|"1"| a6
   a4 -->|"0..1"| a2
@@ -53,18 +55,20 @@ flowchart LR
   a6 -->|"0..1"| a2
   a6 -->|"0..1"| a0
   a6 -->|"0..1"| a5
-  a6 -->|"1"| a23
+  a6 -->|"1"| a25
   a8 -->|"×2"| a6
   a10 -->|"0..1"| a9
   a10 -->|"0..1"| a10
   a11 -->|"0..1"| a2
   a11 -->|"0..1"| a6
   a11 -->|"0..1"| a11
-  a13 -->|"1"| a23
+  a13 -->|"1"| a25
   a14 -->|"1"| a15
   a15 -->|"×2"| a13
   a21 -->|"×3"| a22
   a21 -->|"0..1"| a21
+  a23 -->|"×2"| a24
+  a24 -->|"0..1"| a24
 ```
 
 <details class="concept-list"><summary>Поля связей, статусы и хранение</summary>
@@ -129,6 +133,10 @@ flowchart LR
   - [Box](#box) — внутри коробки · outerId (0..1)
 - <a id="links-shelf"></a>**[Shelf](#shelf)** · [Статусы](#shelf-states) · [`shelf`](schema.md#t-shelf)
   - Нет исходящих ссылок
+- <a id="links-note"></a>**[Note](#note)** · [Статусы](#note-states) · [`note`](schema.md#t-note) · [`note_also_ids`](schema.md#t-note_also_ids) (ещё метки)
+  - [Tag](#tag) — метка · tagId (1), ещё метки · alsoIds (0..\*)
+- <a id="links-tag"></a>**[Tag](#tag)** · [Статусы](#tag-states) · [`tag`](schema.md#t-tag) · [`tag_look`](schema.md#t-tag_look) (часть агрегата) · [`tag_words`](schema.md#t-tag_words) (слова)
+  - [Tag](#tag) — входит в · parentId (0..1)
 - <a id="links-dictcasekind"></a>**[DictCaseKind](#dictcasekind)** · [Статусы](#dictcasekind-states) · [`dict_case_kind`](schema.md#t-dict_case_kind)
   - Нет исходящих ссылок
 - <a id="links-dictchannel"></a>**[Канал связи](#dictchannel)** · [Статусы](#dictchannel-states) · [`dict_channel`](schema.md#t-dict_channel)
@@ -261,7 +269,7 @@ flowchart LR
 - [21. Документ](#paper)
    - [21.1. Статусы](#paper-states)
    - [21.2. Что можно в каждом статусе](#paper-matrix)
-   - [21.3. Команды](#paper-commands): [AddPaper](#addpaper) · [ReplaceOriginal](#replaceoriginal) · [SetPreview](#setpreview) · [AddCopy](#addcopy) · [SignPaper](#signpaper)
+   - [21.3. Команды](#paper-commands): [AddPaper](#addpaper) · [ReplaceOriginal](#replaceoriginal) · [SetPreview](#setpreview) · [AddCopy](#addcopy) · [SignPaper](#signpaper) · [ErasePaper](#erasepaper)
    - [21.4. Поля](#paper-fields)
 - [22. Box](#box) — Коробка: ссылается на полки обычной, необязательной ссылкой, списком и из вложения; на другую коробку — внутри которой стоит.
    - [22.1. Статусы](#box-states)
@@ -275,22 +283,33 @@ flowchart LR
    - [23.3. Команды](#shelf-commands): [PutShelf](#putshelf) · [DeleteShelf](#deleteshelf) · [ClearShelf](#clearshelf) · [CloseShelf](#closeshelf)
    - [23.4. Представления](#shelf-views): [Shelves](#shelves)
    - [23.5. Поля](#shelf-fields)
-- [24. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
-   - [24.1. Статусы](#dictcasekind-states)
-   - [24.2. Что можно в каждом статусе](#dictcasekind-matrix)
-   - [24.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
-   - [24.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
-   - [24.5. Поля](#dictcasekind-fields)
-- [25. Канал связи](#dictchannel) — Каналы связи с заявителем.
-   - [25.1. Статусы](#dictchannel-states)
-   - [25.2. Что можно в каждом статусе](#dictchannel-matrix)
-   - [25.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
-   - [25.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
-   - [25.5. Поля](#dictchannel-fields)
-- [26. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread) · [PaymentTried](#paymenttried) · [ShelfDeleted](#shelfdeleted) · [BoxDeleted](#boxdeleted)
-- [27. Уведомления](#уведомления)
-- [28. Ошибки](#ошибки)
-- [29. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [PaymentStatus](#paymentstatus) · [PayMethod](#paymethod) · [PaperStatus](#paperstatus) · [BoxStatus](#boxstatus) · [ShelfStatus](#shelfstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus) · [MeterKind](#meterkind)
+- [24. Note](#note) — Заметка: тоже стирается; ссылается на метку полем и списком.
+   - [24.1. Статусы](#note-states)
+   - [24.2. Что можно в каждом статусе](#note-matrix)
+   - [24.3. Команды](#note-commands): [AddNote](#addnote) · [RetagNote](#retagnote) · [EraseNote](#erasenote)
+   - [24.4. Поля](#note-fields)
+- [25. Tag](#tag) — Метка: удаляется из базы физически. Код задаёт сотрудник — после удаления он снова свободен.
+   - [25.1. Статусы](#tag-states)
+   - [25.2. Что можно в каждом статусе](#tag-matrix)
+   - [25.3. Команды](#tag-commands): [AddTag](#addtag) · [EraseTag](#erasetag) · [EraseTagWithNotes](#erasetagwithnotes)
+   - [25.4. Представления](#tag-views): [Tags](#tags)
+   - [25.5. Поля](#tag-fields)
+- [26. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
+   - [26.1. Статусы](#dictcasekind-states)
+   - [26.2. Что можно в каждом статусе](#dictcasekind-matrix)
+   - [26.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
+   - [26.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
+   - [26.5. Поля](#dictcasekind-fields)
+- [27. Канал связи](#dictchannel) — Каналы связи с заявителем.
+   - [27.1. Статусы](#dictchannel-states)
+   - [27.2. Что можно в каждом статусе](#dictchannel-matrix)
+   - [27.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
+   - [27.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
+   - [27.5. Поля](#dictchannel-fields)
+- [28. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread) · [PaymentTried](#paymenttried) · [ShelfDeleted](#shelfdeleted) · [BoxDeleted](#boxdeleted) · [TagErased](#tagerased)
+- [29. Уведомления](#уведомления)
+- [30. Ошибки](#ошибки)
+- [31. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [PaymentStatus](#paymentstatus) · [PayMethod](#paymethod) · [PaperStatus](#paperstatus) · [BoxStatus](#boxstatus) · [ShelfStatus](#shelfstatus) · [NoteStatus](#notestatus) · [TagStatus](#tagstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus) · [MeterKind](#meterkind)
 
 <a id="casetype"></a>
 
@@ -5907,6 +5926,8 @@ stateDiagram-v2
   Signed --> [*]
 ```
 
+Удаляют запись: [ErasePaper](#erasepaper).
+
 Не меняют статус: [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview), [AddCopy](#addcopy).
 
 <details><summary>Переходы списком</summary>
@@ -5942,12 +5963,12 @@ stateDiagram-v2
 
 ### 21.2. Что можно в каждом статусе
 
-| Статус | [ReplaceOriginal](#replaceoriginal) | [SetPreview](#setpreview) | [AddCopy](#addcopy) | [SignPaper](#signpaper) |
-| --- | --- | --- | --- | --- |
-| Draft | ✓ | ✓ | ✓ | → Signed |
-| Signed | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) |
+| Статус | [ReplaceOriginal](#replaceoriginal) | [SetPreview](#setpreview) | [AddCopy](#addcopy) | [SignPaper](#signpaper) | [ErasePaper](#erasepaper) |
+| --- | --- | --- | --- | --- | --- |
+| Draft | ✓ | ✓ | ✓ | → Signed | ✕ запись удаляется |
+| Signed | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) | ✗ PaperSigned (конечный) |
 
-✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено. ✕ — записи после команды нет.
 
 <a id="paper-commands"></a>
 
@@ -6286,6 +6307,34 @@ stateDiagram-v2
 - пишет: [`file_id`](schema.md#t-paper_copies "erc-paper_copies-file_id"), [`file_name`](schema.md#t-paper_copies "erc-paper_copies-file_name"), [`content_type`](schema.md#t-paper_copies "erc-paper_copies-content_type"), [`size`](schema.md#t-paper_copies "erc-paper_copies-size"), [`made_at`](schema.md#t-paper_copies "erc-paper_copies-made_at")
 - ссылается: [`paper_id`](schema.md#t-paper_copies "erc-paper_copies-paper_id") → `paper`
 - [вся таблица](schema.md#t-paper_copies)
+
+</details>
+
+</details>
+
+<a id="erasepaper"></a>
+
+#### ErasePaper
+
+Черновик стирается вместе с файлами.
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /papers/{id}/erase`](api.md#op-erasepaper).
+- **Когда:** «Draft» — запись стирается из базы.
+- **Отказ по статусу:** «Signed» — [PaperSigned](#papersigned) (конечные).
+- **Примеры:** [Черновик стирается вместе с файлами](scenarios.md#sc-paper-erase)
+- **Отказы:** [Подписанный документ не стереть](scenarios.md#sc-paper-erase-signed) (PaperSigned)
+
+<details class="check-examples op-tables" id="op-tables-paper-erasepaper"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Документ
+
+<details><summary><code>paper</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-paper "erc-paper-status")
+- [вся таблица](schema.md#t-paper)
 
 </details>
 
@@ -6756,9 +6805,388 @@ stateDiagram-v2
 
 [↑ к содержанию](#содержание)
 
+<a id="note"></a>
+
+## 24. Note
+
+Заметка: тоже стирается; ссылается на метку полем и списком.
+
+**Хранение** — [`note`](schema.md#t-note) · [`note_also_ids`](schema.md#t-note_also_ids) (ещё метки)
+
+Статус — `status`: начальный «Active».
+
+<a id="read-note"></a>
+
+**Кто видит по id:** Clerk (правила чтения нет).
+
+<a id="note-states"></a>
+
+### 24.1. Статусы
+
+**Создание:** [AddNote](#addnote) → «Active». Объявленный начальный статус (`@initial`) — «Active».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status Note
+  state "Active" as Active
+  [*] --> Active: AddNote
+```
+
+Удаляют запись: [EraseNote](#erasenote).
+
+Не меняют статус: [RetagNote](#retagnote).
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [AddNote](#addnote) | — | Active | сценариев: 1 · [примеры](#transition-note-create-note-addnote-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-note-create-note-addnote-else"></a><a id="transition-note-create-0"></a>Создание → [AddNote](#addnote) → «Active»: [Заметка с двумя метками](scenarios.md#sc-note-add): Clerk
+
+</details>
+
+<a id="note-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «Active»; [AddNote](#addnote) → «Active».
+- От создания достижимы все статусы: «Active».
+- Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="note-matrix"></a>
+
+### 24.2. Что можно в каждом статусе
+
+| Статус | [RetagNote](#retagnote) | [EraseNote](#erasenote) |
+| --- | --- | --- |
+| Active | ✓ | ✕ запись удаляется |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено. ✕ — записи после команды нет.
+
+<a id="note-commands"></a>
+
+### 24.3. Команды
+
+<a id="addnote"></a>
+
+#### AddNote
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /notes`](api.md#op-addnote).
+- **Параметры:** *text* (строка), *tagId* (ссылка: tag), *alsoIds* (список: строка).
+- **Создаёт:** «Note» в статусе «Active»; id — новый.
+- **Меняет:** `текст` ← *text*; `метка` ← *tagId*; `ещё метки` ← *alsoIds*.
+- **Где это видно:**
+   - переходы: [создание → Active](#note-states "fsm-Note-create-0")
+   - колонки: [`note.text`](schema.md#t-note "erc-note-text"), [`note.tag_id`](schema.md#t-note "erc-note-tag_id"), [`note_also_ids.value`](schema.md#t-note_also_ids "erc-note_also_ids-value"), [`note.status`](schema.md#t-note "erc-note-status")
+- **Примеры:** [Заметка с двумя метками](scenarios.md#sc-note-add)
+- **Отказы:** [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 6](scenarios.md#sc-tag-after.6) (NotFound)
+
+<details class="check-examples op-tables" id="op-tables-note-addnote"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>note</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-note "erc-note-id"), [`status`](schema.md#t-note "erc-note-status"), [`text`](schema.md#t-note "erc-note-text"), [`tag_id`](schema.md#t-note "erc-note-tag_id")
+- [вся таблица](schema.md#t-note)
+
+</details>
+
+<details><summary><code>note_also_ids</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-note_also_ids "erc-note_also_ids-value")
+- ссылается: [`note_id`](schema.md#t-note_also_ids "erc-note_also_ids-note_id") → `note`
+- [вся таблица](schema.md#t-note_also_ids)
+
+</details>
+
+</details>
+
+<a id="retagnote"></a>
+
+#### RetagNote
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /notes/{id}/retag`](api.md#op-retagnote).
+- **Параметры:** *tagId* (ссылка: tag).
+- **Когда:** «Active» — статус не меняется.
+- **Меняет:** `метка` ← *tagId*.
+- **Где это видно:**
+   - колонки: [`note.tag_id`](schema.md#t-note "erc-note-tag_id")
+- **Примеры:** [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 9](scenarios.md#sc-tag-after.9) · [Сменить метку — прежнюю можно стереть — шаг 1](scenarios.md#sc-note-retag.1)
+- **Отказы:** [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 5](scenarios.md#sc-tag-after.5) (NotFound)
+
+<details class="check-examples op-tables" id="op-tables-note-retagnote"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Note
+
+<details><summary><code>note</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-note "erc-note-status"), [`tag_id`](schema.md#t-note "erc-note-tag_id")
+- [вся таблица](schema.md#t-note)
+
+</details>
+
+</details>
+
+<a id="erasenote"></a>
+
+#### EraseNote
+
+- **Кто:** Clerk, система.
+- **Откуда вызывается:**
+   - HTTP: [`POST /notes/{id}/erase`](api.md#op-erasenote)
+   - другая команда: [Tag: EraseTagWithNotes](#erasetagwithnotes)
+- **Когда:** «Active» — запись стирается из базы.
+- **Примеры:** [Стереть заметку — другая остаётся](scenarios.md#sc-note-erase)
+
+<details class="check-examples op-tables" id="op-tables-note-erasenote"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Note
+
+<details><summary><code>note</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-note "erc-note-status")
+- [вся таблица](schema.md#t-note)
+
+</details>
+
+</details>
+
+<a id="note-fields"></a>
+
+### 24.4. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| текст | `text` | строка |  |
+| метка | `tagId` | ссылка: tag |  |
+| ещё метки | `alsoIds` | список: ссылка: tag |  |
+
+[↑ к содержанию](#содержание)
+
+<a id="tag"></a>
+
+## 25. Tag
+
+Метка: удаляется из базы физически. Код задаёт сотрудник — после удаления он снова свободен.
+
+**Хранение** — [`tag`](schema.md#t-tag) · [`tag_look`](schema.md#t-tag_look) (часть агрегата) · [`tag_words`](schema.md#t-tag_words) (слова)
+
+Статус — `status`: начальный «Active».
+
+<a id="read-tag"></a>
+
+**Кто видит по id:** Clerk (правила чтения нет). **Примеры:** [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 3](scenarios.md#sc-tag-after.3) (NotFound)
+
+**Связанные (только чтение):** `notes` — note, у которых `метка` = id.
+
+<a id="tag-states"></a>
+
+### 25.1. Статусы
+
+**Создание:** [AddTag](#addtag) → «Active». Объявленный начальный статус (`@initial`) — «Active».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status Tag
+  state "Active" as Active
+  [*] --> Active: AddTag
+```
+
+Удаляют запись: [EraseTag](#erasetag), [EraseTagWithNotes](#erasetagwithnotes).
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [AddTag](#addtag) | — | Active | сценариев: 2 · [примеры](#transition-tag-create-tag-addtag-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-tag-create-tag-addtag-else"></a><a id="transition-tag-create-0"></a>Создание → [AddTag](#addtag) → «Active»: [Завести метку — без другой метки она входит сама в себя](scenarios.md#sc-tag-add): Clerk; [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются](scenarios.md#sc-tag-after): [шаг 8](scenarios.md#sc-tag-after.8) — Clerk
+
+</details>
+
+<a id="tag-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «Active»; [AddTag](#addtag) → «Active».
+- От создания достижимы все статусы: «Active».
+- Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="tag-matrix"></a>
+
+### 25.2. Что можно в каждом статусе
+
+| Статус | [EraseTag](#erasetag) | [EraseTagWithNotes](#erasetagwithnotes) |
+| --- | --- | --- |
+| Active | ✕ запись удаляется | ✕ запись удаляется |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено. ✕ — записи после команды нет.
+
+<a id="tag-commands"></a>
+
+### 25.3. Команды
+
+<a id="addtag"></a>
+
+#### AddTag
+
+Метка входит сама в себя, если другая не названа.
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /tags`](api.md#op-addtag).
+- **Параметры:** *code* (строка), *title* (строка), *words* (список: строка), *color* (строка), *parentId* (ссылка: tag, необязательное).
+- **Создаёт:** «Tag» в статусе «Active»; id — *code*.
+- **Меняет:** `название` ← *title*; `слова` ← *words*; `цвет` ← *color*; `входит в` ← если *parentId* указан, то *parentId*, иначе *code*.
+- **Где это видно:**
+   - переходы: [создание → Active](#tag-states "fsm-Tag-create-0")
+   - колонки: [`tag.title`](schema.md#t-tag "erc-tag-title"), [`tag_words.value`](schema.md#t-tag_words "erc-tag_words-value"), [`tag_look.color`](schema.md#t-tag_look "erc-tag_look-color"), [`tag.parent_id`](schema.md#t-tag "erc-tag-parent_id"), [`tag.status`](schema.md#t-tag "erc-tag-status")
+- **Примеры:** [Завести метку — без другой метки она входит сама в себя](scenarios.md#sc-tag-add) · [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 8](scenarios.md#sc-tag-after.8)
+- **Отказы:** [Код занят — отказ](scenarios.md#sc-tag-add-taken) (AlreadyExists) · [Название занято — отказ](scenarios.md#sc-tag-add-title-taken) (TagTitleTaken) · [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 7](scenarios.md#sc-tag-after.7) (NotFound)
+
+<details class="check-examples op-tables" id="op-tables-tag-addtag"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Не повторяется:** `title` у «Tag» — иначе `TagTitleTaken`
+
+<details><summary><code>tag</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-tag "erc-tag-id"), [`status`](schema.md#t-tag "erc-tag-status"), [`title`](schema.md#t-tag "erc-tag-title"), [`parent_id`](schema.md#t-tag "erc-tag-parent_id")
+- ссылается: [`look_id`](schema.md#t-tag "erc-tag-look_id") → `tag_look`
+- [вся таблица](schema.md#t-tag)
+
+</details>
+
+<details><summary><code>tag_words</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-tag_words "erc-tag_words-value")
+- ссылается: [`tag_id`](schema.md#t-tag_words "erc-tag_words-tag_id") → `tag`
+- [вся таблица](schema.md#t-tag_words)
+
+</details>
+
+<details><summary><code>tag_look</code> — пишет</summary>
+
+- пишет: [`color`](schema.md#t-tag_look "erc-tag_look-color")
+- [вся таблица](schema.md#t-tag_look)
+
+</details>
+
+</details>
+
+<a id="erasetag"></a>
+
+#### EraseTag
+
+Стереть метку, которая нигде не стоит.
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /tags/{id}/erase`](api.md#op-erasetag).
+- **Когда:** «Active» — запись стирается из базы; если на неё ссылаются другие — [TagInUse](#taginuse).
+- **События:** [TagErased](#tagerased).
+- **Примеры:** [Стереть метку — соседняя остаётся; сама на себя метка не мешает](scenarios.md#sc-tag-erase) · [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 1](scenarios.md#sc-tag-after.1) · [Сменить метку — прежнюю можно стереть — шаг 2](scenarios.md#sc-note-retag.2)
+- **Отказы:** [В метку входит другая — отказ](scenarios.md#sc-tag-erase-parent) (TagInUse) · [Метка стоит на заметке — отказ](scenarios.md#sc-tag-erase-noted) (TagInUse) · [Метка — в списке дополнительных у чужой заметки — отказ](scenarios.md#sc-tag-erase-also) (TagInUse) · [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 2](scenarios.md#sc-tag-after.2) (NotFound) · [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 10](scenarios.md#sc-tag-after.10) (TagInUse)
+
+<details class="check-examples op-tables" id="op-tables-tag-erasetag"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Tag
+
+<details><summary><code>tag</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-tag "erc-tag-status")
+- [вся таблица](schema.md#t-tag)
+
+</details>
+
+</details>
+
+<a id="erasetagwithnotes"></a>
+
+#### EraseTagWithNotes
+
+Стереть метку вместе с её заметками.
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /tags/{id}/erase-tag-with-notes`](api.md#op-erasetagwithnotes).
+- **Когда:** «Active» — запись стирается из базы; если на неё ссылаются другие — [TagInUse](#taginuse).
+- **Меняет:** для каждого из `notes`: [EraseNote](#erasenote).
+- **События:** [TagErased](#tagerased).
+- **Примеры:** [Стереть метку вместе с заметками](scenarios.md#sc-tag-erase-with-notes)
+- **Отказы:** [Свои заметки стёрты, но метка — ещё и у чужой — отказ целиком](scenarios.md#sc-tag-erase-with-notes-also) (TagInUse)
+
+<details class="check-examples op-tables" id="op-tables-tag-erasetagwithnotes"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Tag → Note (`notes`, каждая из списка)
+
+<details><summary><code>tag</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-tag "erc-tag-status")
+- [вся таблица](schema.md#t-tag)
+
+</details>
+
+<details><summary><code>note</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-note "erc-note-status")
+- ссылается: [`tag_id`](schema.md#t-note "erc-note-tag_id") → `tag`
+- [вся таблица](schema.md#t-note)
+
+</details>
+
+</details>
+
+<a id="tag-views"></a>
+
+### 25.4. Представления
+
+Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
+
+<a id="tags"></a>
+
+#### Tags
+
+- **Кто:** Clerk.
+- **Показывает:** tag — все.
+- **Порядок:** `название`, `id`.
+- **Примеры:** [Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются — шаг 4](scenarios.md#sc-tag-after.4)
+
+<a id="tag-fields"></a>
+
+### 25.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| название | `title` | строка, **уникально** (иначе [TagTitleTaken](#tagtitletaken)) |  |
+| слова | `words` | список: строка |  |
+| цвет | `color` | строка |  |
+| подсказка | `hint` | строка |  |
+| входит в | `parentId` | ссылка: tag, необязательное |  |
+
+[↑ к содержанию](#содержание)
+
 <a id="dictcasekind"></a>
 
-## 24. DictCaseKind
+## 26. DictCaseKind
 
 Виды заявок — системный справочник.
 
@@ -6776,7 +7204,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-states"></a>
 
-### 24.1. Статусы
+### 26.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -6821,7 +7249,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-matrix"></a>
 
-### 24.2. Что можно в каждом статусе
+### 26.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictcasekind) | [Действует / не действует](#setdictcasekindactive) |
 | --- | --- | --- |
@@ -6832,7 +7260,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-commands"></a>
 
-### 24.3. Команды
+### 26.3. Команды
 
 <a id="updatedictcasekind"></a>
 
@@ -6940,7 +7368,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-views"></a>
 
-### 24.4. Представления
+### 26.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -6957,7 +7385,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-fields"></a>
 
-### 24.5. Поля
+### 26.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -6974,7 +7402,7 @@ stateDiagram-v2
 
 <a id="dictchannel"></a>
 
-## 25. Канал связи · `DictChannel`
+## 27. Канал связи · `DictChannel`
 
 Каналы связи с заявителем.
 
@@ -6992,7 +7420,7 @@ stateDiagram-v2
 
 <a id="dictchannel-states"></a>
 
-### 25.1. Статусы
+### 27.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -7035,7 +7463,7 @@ stateDiagram-v2
 
 <a id="dictchannel-matrix"></a>
 
-### 25.2. Что можно в каждом статусе
+### 27.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictchannel) | [Используется / не используется](#setdictchannelactive) |
 | --- | --- | --- |
@@ -7046,7 +7474,7 @@ stateDiagram-v2
 
 <a id="dictchannel-commands"></a>
 
-### 25.3. Команды
+### 27.3. Команды
 
 <a id="updatedictchannel"></a>
 
@@ -7152,7 +7580,7 @@ stateDiagram-v2
 
 <a id="dictchannel-views"></a>
 
-### 25.4. Представления
+### 27.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -7169,7 +7597,7 @@ stateDiagram-v2
 
 <a id="dictchannel-fields"></a>
 
-### 25.5. Поля
+### 27.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -7184,7 +7612,7 @@ stateDiagram-v2
 
 <a id="события"></a>
 
-## 26. События
+## 28. События
 
 <a id="caseopened"></a>
 
@@ -7286,9 +7714,17 @@ stateDiagram-v2
 - **Публикуют:** [DeleteBox](#deletebox).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
+<a id="tagerased"></a>
+
+### TagErased
+
+- **Поля:** метка — `tagId` (строка), название — `title` (строка).
+- **Публикуют:** [EraseTag](#erasetag), [EraseTagWithNotes](#erasetagwithnotes).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
 <a id="уведомления"></a>
 
-## 27. Уведомления
+## 29. Уведомления
 
 Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом `GET /notifications?after=<курсор>`.
 
@@ -7304,7 +7740,7 @@ stateDiagram-v2
 
 <a id="ошибки"></a>
 
-## 28. Ошибки
+## 30. Ошибки
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
@@ -7341,7 +7777,7 @@ stateDiagram-v2
 | <a id="attemptexists"></a>AttemptExists | `AttemptExists` | *пример:* [Вторая попытка при действующей — отказ](scenarios.md#sc-payment-try-twice) | [Try](#try) |
 | <a id="noattempt"></a>NoAttempt | `NoAttempt` | *пример:* [Отказ банка без попытки](scenarios.md#sc-payment-reject-empty) | [Reject](#reject), [Settle](#settle) |
 | <a id="amountnotpositive"></a>AmountNotPositive | `AmountNotPositive` | *пример:* [Попытка на ноль у открытого платежа — отказ](scenarios.md#sc-payment-try-zero) | [Try](#try), [QuoteFee](#quotefee), [InstallmentOf](#installmentof) |
-| <a id="papersigned"></a>PaperSigned | `PaperSigned` | *пример:* [В подписанном файл не заменить](scenarios.md#sc-paper-replace-signed) | [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview), [AddCopy](#addcopy), [SignPaper](#signpaper) |
+| <a id="papersigned"></a>PaperSigned | `PaperSigned` | *пример:* [В подписанном файл не заменить](scenarios.md#sc-paper-replace-signed) | [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview), [AddCopy](#addcopy), [SignPaper](#signpaper), [ErasePaper](#erasepaper) |
 | <a id="papertitleempty"></a>PaperTitleEmpty | `PaperTitleEmpty` | *пример:* [Без названия не принять](scenarios.md#sc-paper-add-untitled) | [AddPaper](#addpaper) |
 | <a id="drafttoolarge"></a>Черновик — не больше килобайта | `DraftTooLarge` | *пример:* [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large) | [AddPaper](#addpaper) |
 | <a id="shelfnametaken"></a>ShelfNameTaken | `ShelfNameTaken` | *пример:* [Название занято другой полкой — отказ](scenarios.md#sc-shelf-put-taken) |  |
@@ -7350,6 +7786,8 @@ stateDiagram-v2
 | <a id="shelfinuse"></a>ShelfInUse | `ShelfInUse` | На полке стоят коробки, или она у них запасная либо соседняя. | [DeleteShelf](#deleteshelf), [ClearShelf](#clearshelf) |
 | <a id="boxinuse"></a>BoxInUse | `BoxInUse` | В коробке стоит другая. | [DeleteBox](#deletebox) |
 | <a id="shelfkept"></a>ShelfKept | `ShelfKept` | *пример:* [Без причины полка не удаляется](scenarios.md#sc-shelf-delete-without-reason) | [DeleteShelf](#deleteshelf) |
+| <a id="tagtitletaken"></a>TagTitleTaken | `TagTitleTaken` | *пример:* [Название занято — отказ](scenarios.md#sc-tag-add-title-taken) |  |
+| <a id="taginuse"></a>TagInUse | `TagInUse` | Метка стоит на заметке, или в неё входят другие метки. | [EraseTag](#erasetag), [EraseTagWithNotes](#erasetagwithnotes) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |
 | <a id="filetypenotallowed"></a>Файлы такого вида не принимаются | `FileTypeNotAllowed` | *пример:* [Картинка вместо документа](scenarios.md#sc-paper-add-type) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview) |
@@ -7358,7 +7796,7 @@ stateDiagram-v2
 
 <a id="перечисления"></a>
 
-## 29. Перечисления
+## 31. Перечисления
 
 <a id="casetypestatus"></a>
 
@@ -7541,6 +7979,18 @@ stateDiagram-v2
 
 - «Active» — `Active`
 - «Closed» — `Closed`
+
+<a id="notestatus"></a>
+
+### NoteStatus
+
+- «Active» — `Active`
+
+<a id="tagstatus"></a>
+
+### TagStatus
+
+- «Active» — `Active`
 
 <a id="dictcasekindstatus"></a>
 

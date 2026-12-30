@@ -117,7 +117,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <aside>
 <nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc cur" href="processes.html">Процессы через события</a><a class="doc" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#process-caseopened">CaseOpened</a><li><a href="#process-taskadded">TaskAdded</a><li><a href="#process-taskcancelled">TaskCancelled</a><li><a href="#process-tasktaken">TaskTaken</a><li><a href="#process-caseclosed">CaseClosed</a><li><a href="#process-unitcreated">UnitCreated</a><li><a href="#process-unitattached">UnitAttached</a><li><a href="#process-lotshipped">LotShipped</a><li><a href="#process-meterread">MeterRead</a><li><a href="#process-paymenttried">PaymentTried</a><li><a href="#process-shelfdeleted">ShelfDeleted</a><li><a href="#process-boxdeleted">BoxDeleted</a><li><a href="#process-incoming">Сообщения других систем</a></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#process-caseopened">CaseOpened</a><li><a href="#process-taskadded">TaskAdded</a><li><a href="#process-taskcancelled">TaskCancelled</a><li><a href="#process-tasktaken">TaskTaken</a><li><a href="#process-caseclosed">CaseClosed</a><li><a href="#process-unitcreated">UnitCreated</a><li><a href="#process-unitattached">UnitAttached</a><li><a href="#process-lotshipped">LotShipped</a><li><a href="#process-meterread">MeterRead</a><li><a href="#process-paymenttried">PaymentTried</a><li><a href="#process-shelfdeleted">ShelfDeleted</a><li><a href="#process-boxdeleted">BoxDeleted</a><li><a href="#process-tagerased">TagErased</a><li><a href="#process-incoming">Сообщения других систем</a></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/), profile.yaml и подписок в go/impl/ командой specscript render / gen. Не редактировать. --><h1 id="процессы-через-события">Процессы через события</h1>
@@ -357,6 +357,27 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
 <ul>
 <li><strong>Тема Kafka</strong> <code>lab.box</code> — сообщение <code>BoxDeleted</code>. Получателей в других системах показывает <code>specscript routes</code></li>
+</ul>
+<h2 id="process-tagerased"><a id="tagerased"></a>TagErased</h2>
+<p><strong>Записывает.</strong> Команда и событие — одна транзакция: событие есть, только если изменения сохранены.</p>
+<ul>
+<li><a href="model.html#erasetag"><code>Tag.EraseTag</code></a><ul>
+<li>роли: Clerk</li>
+<li>переходы: запись удаляется</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-tagerased&amp;show=tag#er-map"><code>tag</code></a></li>
+</ul>
+</li>
+<li><a href="model.html#erasetagwithnotes"><code>Tag.EraseTagWithNotes</code></a><ul>
+<li>роли: Clerk</li>
+<li>вызывает в той же транзакции: <a href="model.html#erasenote"><code>Note.EraseNote</code></a></li>
+<li>переходы: запись удаляется, Note: запись удаляется (на каждый элемент списка)</li>
+<li>пишет в таблицы: <a href="schema.html?step=process-tagerased&amp;show=tag,note#er-map"><code>tag</code>, <code>note</code></a></li>
+</ul>
+</li>
+</ul>
+<p><strong>Дальше.</strong> Уже после сохранения, отдельно от команды; событие может прийти ещё раз.</p>
+<ul>
+<li><strong>Тема Kafka</strong> <code>lab.tag</code> — сообщение <code>TagErased</code>. Получателей в других системах показывает <code>specscript routes</code></li>
 </ul>
 <h2 id="process-incoming"><a id="сообщения-других-систем"></a>Сообщения других систем</h2>
 <ul>

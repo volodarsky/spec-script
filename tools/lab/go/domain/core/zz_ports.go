@@ -474,6 +474,8 @@ type PaperRepo interface {
 	PeekMany(ctx context.Context, ids []string) ([]*Paper, error)
 	Save(ctx context.Context, x *Paper) error
 	Create(ctx context.Context, x *Paper) error
+	// Delete — последняя запись и удаление (@delete): дальше её нет ни для чтения, ни для ссылок.
+	Delete(ctx context.Context, x *Paper) error
 }
 
 type BoxRepo interface {
@@ -516,6 +518,41 @@ type ShelfRepo interface {
 	Shelves(ctx context.Context, q ShelvesQuery) ([]*Shelf, bool, error)
 	// ShelvesCount — сколько подходит, если условие целиком считает хранилище (второй результат — true); иначе считает Service.
 	ShelvesCount(ctx context.Context, q ShelvesQuery) (int, bool, error)
+}
+
+type NoteRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*Note, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*Note, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*Note, error)
+	Save(ctx context.Context, x *Note) error
+	Create(ctx context.Context, x *Note) error
+	// Delete — последняя запись и удаление (@delete): дальше её нет ни для чтения, ни для ссылок.
+	Delete(ctx context.Context, x *Note) error
+	// ByTagID — агрегаты, у которых tagId = id (@hasMany; только чтение).
+	ByTagID(ctx context.Context, id string) ([]Note, error)
+	// ByTagIDMany — то же для нескольких id одним запросом (представления: обратная связь у всех кандидатов).
+	ByTagIDMany(ctx context.Context, ids []string) ([]Note, error)
+}
+
+type TagRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*Tag, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*Tag, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*Tag, error)
+	Save(ctx context.Context, x *Tag) error
+	Create(ctx context.Context, x *Tag) error
+	// Delete — последняя запись и удаление (@delete): дальше её нет ни для чтения, ни для ссылок.
+	Delete(ctx context.Context, x *Tag) error
+	// InUse — ссылается ли на запись другая.
+	InUse(ctx context.Context, id string) (bool, error)
+	// Tags — кандидаты для представления Tags: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	Tags(ctx context.Context, q TagsQuery) ([]*Tag, bool, error)
 }
 
 type DictCaseKindRepo interface {
@@ -608,6 +645,8 @@ type Store interface {
 	Papers() PaperRepo
 	Boxs() BoxRepo
 	Shelfs() ShelfRepo
+	Notes() NoteRepo
+	Tags() TagRepo
 	DictCaseKinds() DictCaseKindRepo
 	DictChannels() DictChannelRepo
 	Outbox() Outbox
@@ -1082,6 +1121,28 @@ func (s *Base) GetShelf(ctx context.Context, id string) (*Shelf, error) {
 	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Shelfs().Peek(ctx, id)
+		return err
+	})
+	return x, err
+}
+
+// GetNote читает агрегат (для API).
+func (s *Base) GetNote(ctx context.Context, id string) (*Note, error) {
+	var x *Note
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.Notes().Peek(ctx, id)
+		return err
+	})
+	return x, err
+}
+
+// GetTag читает агрегат (для API).
+func (s *Base) GetTag(ctx context.Context, id string) (*Tag, error) {
+	var x *Tag
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.Tags().Peek(ctx, id)
 		return err
 	})
 	return x, err

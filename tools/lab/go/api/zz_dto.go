@@ -175,6 +175,8 @@ var modelViews = map[reflect.Type]func(any) any{
 	reflect.TypeFor[*domain.Paper]():          func(x any) any { return paperView(x.(*domain.Paper)) },
 	reflect.TypeFor[*domain.Box]():            func(x any) any { return boxView(x.(*domain.Box)) },
 	reflect.TypeFor[*domain.Shelf]():          func(x any) any { return shelfView(x.(*domain.Shelf)) },
+	reflect.TypeFor[*domain.Note]():           func(x any) any { return noteView(x.(*domain.Note)) },
+	reflect.TypeFor[*domain.Tag]():            func(x any) any { return tagView(x.(*domain.Tag)) },
 	reflect.TypeFor[*domain.DictCaseKind]():   func(x any) any { return dictCaseKindView(x.(*domain.DictCaseKind)) },
 	reflect.TypeFor[*domain.DictChannel]():    func(x any) any { return dictChannelView(x.(*domain.DictChannel)) },
 	reflect.TypeFor[domain.Attempt]():         func(x any) any { return attemptView(x.(domain.Attempt)) },

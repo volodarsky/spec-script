@@ -5,7 +5,7 @@ import { getSourceLocation, isErrorModel, getDoc, type DiagnosticTarget, type Pr
 import { relative } from 'node:path';
 import { getNamespaceFullName } from '@typespec/compiler';
 import { IR_VERSION, normalizeCommand, type CommandInput, type CommandSource, type SourcePoint } from './command-ir.ts';
-import { deleteCommands, refsTo, refText } from './deletes.ts';
+import { deleteCommands, erasable, refsTo, refText } from './deletes.ts';
 import { createCelGo, pascal, withInputs, relsOf, relOrMany, guaranteedHas, notifyRules, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions, markEventParams } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
@@ -601,11 +601,11 @@ export function buildIR(program: Program, source = 'tsp') {
       if (has('keepStatus', op)) cmd.keepStatus = true;
       if (has('delete', op)) {
         const d = get('delete', op), at = `${aggModel.name}.${opName}: @delete`;
-        if (d.mode !== 'soft') report(`${at}("${d.mode}") — физическое удаление пока не поддержано: удаление мягкое — @delete`, decNode(op, 'delete'));
+        if (d.mode === 'hard' && agg.noDelete && !agg.dictionary) report(`${at}("hard") стирает строку из базы, а на ${aggModel.name} стоит @noDelete: удаляйте мягко — @delete("soft") — или уберите @noDelete`, decNode(op, 'delete'));
         if (has('factory', op)) report(`${at} — у @factory записи ещё нет: удалять нечего`, decNode(op, 'delete'));
         if (agg.dictionary) report(`${at} — значения справочника не удаляются: их выключают (статус Inactive)`, decNode(op, 'delete'));
         if ([...op.parameters.properties.values()].some(p => isFile(p.type))) report(`${at} вместе с @file не поддержано: файл принимает команда, которая запись меняет`, decNode(op, 'delete'));
-        cmd.delete = { mode: 'soft', ...(d.inUse ? { inUse: d.inUse.name } : {}) };
+        cmd.delete = { mode: d.mode, ...(d.inUse ? { inUse: d.inUse.name } : {}) };
         // статус удаляемой записи менять незачем: без @to и @branch он прежний
         if (!cmd.to && !has('branch', op)) cmd.keepStatus = true;
       }
@@ -784,8 +784,14 @@ export function buildIR(program: Program, source = 'tsp') {
   for (const d of deleteCommands(ir)) {
     const op = ops.get(`${d.aggregate}.${d.command}`)!, at = `${d.aggregate}.${d.command}: @delete`;
     const refs = refsTo(ir, d.aggregate).map(r => `${r.aggregate}.${refText(r.path)}`);
-    if (refs.length && !d.inUse) report(`${at} — на ${d.aggregate} ссылаются ${refs.join(', ')}: назовите отказ, когда ссылки есть, — @delete("soft", <ошибка>)`, decNode(op, 'delete'));
+    if (refs.length && !d.inUse) report(`${at} — на ${d.aggregate} ссылаются ${refs.join(', ')}: назовите отказ, когда ссылки есть, — @delete("${d.mode}", <ошибка>)`, decNode(op, 'delete'));
     if (!refs.length && d.inUse) report(`${at} — на ${d.aggregate} никто не ссылается: отказ ${d.inUse} не наступит, уберите его`, decNode(op, 'delete'));
+    // способ у агрегата один: от него зависит, что хранит таблица и свободен ли id
+    if (d.mode !== deleteCommands(ir).find(x => x.aggregate === d.aggregate)!.mode) report(`${at} — у ${d.aggregate} есть и мягкое, и физическое удаление: мягко удалённую запись физически уже не удалить — оставьте одно`, decNode(op, 'delete'));
+    if (d.mode !== 'hard') continue;
+    // мягко удалённая запись остаётся строкой и ссылается дальше: стереть то, на что она указывает, база не даст
+    const kept = [...new Set(refsTo(ir, d.aggregate).map(r => r.aggregate))].filter(x => x !== d.aggregate && gone.has(x) && !erasable(ir).has(x));
+    if (kept.length) report(`${at}("hard") — на ${d.aggregate} ссылаются записи, которые удаляются мягко (${kept.join(', ')}): их строки остаются в базе вместе со ссылкой. Удаляйте физически и их — или ${d.aggregate} тоже мягко`, decNode(op, 'delete'));
   }
 
   // ---------- представления ----------
@@ -1484,6 +1490,9 @@ export function buildIR(program: Program, source = 'tsp') {
             else if (cr.backlink) {
               const bf = a.fields[cr.backlink], one = (f: any) => f?.type === 'string' || f?.type === `ref:${cr.aggregate}`;
               if (!(one(bf) || (bf.type === 'list' && one(bf.of)))) report(`${aName}.${cName}: creates.backlink «${cr.backlink}» — поле с id созданного: string, @ref(${cr.aggregate}) или их список`, node);
+              // новая запись пишется раньше созданных ею: в базе ещё нет строки, на которую она указывает, — от стёртой не отличить
+              else if (a.commands[cName].factory && erasable(ir).has(cr.aggregate) && (bf.type === 'list' ? bf.of : bf).type !== 'string')
+                report(`${aName}.${cName}: creates.backlink «${cr.backlink}» — новая запись сразу ссылается на ${cr.aggregate}, а записи ${cr.aggregate} стираются (@delete("hard")): так пока нельзя. Сделайте поле обычной строкой или свяжите записи отдельной командой`, node);
             }
           }
         }

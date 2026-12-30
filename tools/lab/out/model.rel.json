@@ -2553,6 +2553,227 @@
       ]
     },
     {
+      "name": "note",
+      "comment": "Заметка: тоже стирается; ссылается на метку полем и списком.",
+      "aggregate": "Note",
+      "role": "root",
+      "id": {
+        "sql": "bigint",
+        "column": "id",
+        "issued": "db"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "idOf": "Note",
+          "comment": "id"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Active"
+          ],
+          "enum": "NoteStatus",
+          "comment": "status"
+        },
+        {
+          "name": "text",
+          "path": [
+            "text"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "текст"
+        },
+        {
+          "name": "tag_id",
+          "path": [
+            "tagId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "tag",
+          "comment": "метка"
+        }
+      ],
+      "indexes": [
+        [
+          "tag_id"
+        ]
+      ]
+    },
+    {
+      "name": "note_also_ids",
+      "aggregate": "Note",
+      "role": "list",
+      "field": "alsoIds",
+      "elem": {
+        "scalar": "text"
+      },
+      "parentColumn": "note_id",
+      "columns": [
+        {
+          "name": "value",
+          "path": [],
+          "nullable": false,
+          "kind": "text",
+          "references": "tag",
+          "comment": "ещё метки"
+        }
+      ],
+      "indexes": [
+        [
+          "value"
+        ]
+      ],
+      "comment": "Note: ещё метки"
+    },
+    {
+      "name": "tag",
+      "comment": "Метка: удаляется из базы физически. Код задаёт сотрудник — после удаления он снова свободен.",
+      "aggregate": "Tag",
+      "role": "root",
+      "id": {
+        "sql": "text",
+        "column": "id",
+        "issued": "model"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "id"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Active"
+          ],
+          "enum": "TagStatus",
+          "comment": "status"
+        },
+        {
+          "name": "title",
+          "path": [
+            "title"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "название"
+        },
+        {
+          "name": "parent_id",
+          "path": [
+            "parentId"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "references": "tag",
+          "comment": "входит в"
+        },
+        {
+          "name": "look_id",
+          "path": [],
+          "nullable": false,
+          "kind": "bigint",
+          "references": "tag_look",
+          "partRef": "tag_look",
+          "comment": "строка части tag_look"
+        }
+      ],
+      "indexes": [
+        [
+          "parent_id"
+        ]
+      ],
+      "unique": [
+        {
+          "columns": [
+            "title"
+          ],
+          "error": "TagTitleTaken"
+        }
+      ],
+      "extras": [
+        {
+          "kind": "index",
+          "name": "uidx_tag_look_id",
+          "def": "unique:look_id",
+          "create": "CREATE UNIQUE INDEX uidx_tag_look_id ON tag (look_id);",
+          "drop": "DROP INDEX IF EXISTS uidx_tag_look_id;"
+        }
+      ]
+    },
+    {
+      "name": "tag_look",
+      "aggregate": "Tag",
+      "role": "part",
+      "field": "#part.tag_look",
+      "parentColumn": "look_id",
+      "columns": [
+        {
+          "name": "color",
+          "path": [
+            "color"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "цвет"
+        },
+        {
+          "name": "hint",
+          "path": [
+            "hint"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "подсказка"
+        }
+      ],
+      "indexes": [],
+      "comment": "Tag: tag_look"
+    },
+    {
+      "name": "tag_words",
+      "aggregate": "Tag",
+      "role": "list",
+      "field": "words",
+      "elem": {
+        "scalar": "text"
+      },
+      "parentColumn": "tag_id",
+      "columns": [
+        {
+          "name": "value",
+          "path": [],
+          "nullable": false,
+          "kind": "text",
+          "comment": "слова"
+        }
+      ],
+      "indexes": [],
+      "comment": "Tag: слова"
+    },
+    {
       "name": "dict_case_kind",
       "comment": "Виды заявок — системный справочник.",
       "aggregate": "DictCaseKind",

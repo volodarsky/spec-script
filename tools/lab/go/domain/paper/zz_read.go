@@ -43,7 +43,7 @@ func (s *PaperService) AllowedPaper(ctx context.Context, actor Actor, xs ...*Pap
 		for i, x := range xs {
 			ok := []string{}
 			if specrt.OneOf(actor.Role, RoleClerk) && specrt.OneOf(x.Status, PaperStatusDraft) {
-				ok = append(ok, "ReplaceOriginal", "SetPreview", "SignPaper")
+				ok = append(ok, "ReplaceOriginal", "SetPreview", "SignPaper", "ErasePaper")
 			}
 			res[i] = ok
 		}

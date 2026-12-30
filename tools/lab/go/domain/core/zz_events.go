@@ -83,6 +83,12 @@ type BoxDeleted struct {
 	Label string `json:"label"`
 }
 
+// TagErased — данные события (поле Data у Event).
+type TagErased struct {
+	TagID string `json:"tagId"`
+	Title string `json:"title"`
+}
+
 // Subscribers — обработчики событий внутри процесса (без брокера): поле на каждое событие модели.
 // Publish — specrt.Publisher для Relay (outbox): доставка «хотя бы один раз», обработчик идемпотентен,
 // ошибку возвращает, только если повтор может помочь (подробнее — specrt.Deliver).
@@ -99,6 +105,7 @@ type Subscribers struct {
 	PaymentTried  []func(context.Context, PaymentTried) error
 	ShelfDeleted  []func(context.Context, ShelfDeleted) error
 	BoxDeleted    []func(context.Context, BoxDeleted) error
+	TagErased     []func(context.Context, TagErased) error
 	// Bad — данные события не разобрать (повтор не поможет) или событие этой версии неизвестно (specrt.ErrUnknownEvent): оно пропускается. По умолчанию — молча.
 	Bad func(e specrt.Envelope, err error)
 }
@@ -132,6 +139,8 @@ func (s *Subscribers) Publish(ctx context.Context, events []specrt.Envelope) err
 			err = specrt.Deliver(ctx, e, s.ShelfDeleted, s.Bad)
 		case "BoxDeleted":
 			err = specrt.Deliver(ctx, e, s.BoxDeleted, s.Bad)
+		case "TagErased":
+			err = specrt.Deliver(ctx, e, s.TagErased, s.Bad)
 		default:
 			if s.Bad != nil {
 				s.Bad(e, specrt.ErrUnknownEvent)

@@ -232,7 +232,7 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
     if (t.softDelete && !ot.softDelete) B.add.push(deletedDDL(t.name));
     if (ot.softDelete && !t.softDelete) {
       if (allowDrop(`${t.aggregate}.${DELETED}`)) B.removeCols.push(`ALTER TABLE ${t.name} DROP COLUMN ${DELETED};`);
-      else problems.push(`${t.aggregate}: команды с @delete больше нет — колонка ${t.name}.${DELETED} пропадёт, и удалённые записи снова станут обычными; если они не нужны, уберите их раньше (sql), затем → drop: [${t.aggregate}.${DELETED}]`);
+      else problems.push(`${t.aggregate}: мягкого удаления (@delete) больше нет — колонка ${t.name}.${DELETED} пропадёт, и удалённые записи снова станут обычными; если они не нужны, уберите их раньше (sql), затем → drop: [${t.aggregate}.${DELETED}]`);
     }
     if (cur.audit && !old.audit && !t.hosted) B.add.push(...AUDIT_COLS.map(c => `ALTER TABLE ${t.name} ADD COLUMN ${c};`));
     if (old.audit && !cur.audit && !t.hosted) {

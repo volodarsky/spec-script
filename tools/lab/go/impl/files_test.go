@@ -261,6 +261,33 @@ func TestPaperReplace(t *testing.T) {
 	}
 }
 
+// Документ стёрт (@delete("hard")): файлов через него не открыть, строк в базе нет, а из хранилища файл уходит, когда выйдет срок.
+func TestPaperErase(t *testing.T) {
+	p := newPapers(t)
+	defer func() { _ = p.stop() }()
+	a, other := p.send("/papers", "7", "", `{"title":"договор"}`, "1.pdf", contract), p.send("/papers", "7", "", `{"title":"счёт"}`, "2.pdf", contract+" 2")
+	if b := p.do("POST", "/papers/"+a.ID+"/erase", "7", "e1", "application/json", nil); b.code != 204 || b.body != "" {
+		t.Fatal("стереть:", b.code, b.body)
+	}
+	if b := p.do("POST", "/papers/"+a.ID+"/erase", "7", "e1", "application/json", nil); b.code != 204 {
+		t.Error("повтор с тем же ключом:", b.code, b.body)
+	}
+	if b := p.do("GET", "/papers/"+a.ID+"/files/"+a.Original.FileID, "7", "", "", nil); b.code != 404 {
+		t.Error("файл стёртого:", b.code)
+	}
+	var rows int
+	if err := p.up.DB.QueryRow(t.Context(), "SELECT count(*) FROM paper WHERE id = $1::bigint", a.ID).Scan(&rows); err != nil || rows != 0 {
+		t.Error("строка в базе:", rows, err)
+	}
+	p.sweep()
+	p.stored("оба под защитой до конца срока", 2)
+	p.expire()
+	p.stored("срок вышел: остался файл другого документа", 1)
+	if b := p.do("GET", "/papers/"+other.ID+"/files/"+other.Original.FileID, "7", "", "", nil); b.code != 200 {
+		t.Error("другой документ:", b.code, b.body)
+	}
+}
+
 // Картинка — в другом хранилище, без срока: сервис кладёт и выдаёт её оттуда, а заменённую удаляет сразу. Документа это не касается.
 // checked отправляет картинку и ждёт, чем кончится её проверка.
 func (p *papers) checked(path, key, data string) (a reply) {

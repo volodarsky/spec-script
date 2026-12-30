@@ -36,6 +36,7 @@ storage:
       # L-53: поля модели ключами в наборе extra (рядом с настраиваемыми)
       extra: { column: extra, fields: [closedAt, deadlineAt, closedMinutes, caseTypeCode, outChannel] }
       indexes: [[deadlineAt]]       # индекс выражением (extra->>'deadline_at')
+    Tag: { part: { tag_look: { ref: look_id, fields: { color: color, hint: hint } } } }   # часть стирается вместе с меткой
     Task: { columns: { versionNo: version }, extra: { column: attrs, fields: { versionNo: version, note: note } } }   # L-53: служебная колонка jsonb
 
 events:

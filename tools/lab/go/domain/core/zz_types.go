@@ -192,6 +192,18 @@ const (
 	ShelfStatusClosed ShelfStatus = "Closed"
 )
 
+type NoteStatus string
+
+const (
+	NoteStatusActive NoteStatus = "Active"
+)
+
+type TagStatus string
+
+const (
+	TagStatusActive TagStatus = "Active"
+)
+
 type DictCaseKindStatus string
 
 const (
@@ -921,6 +933,74 @@ type Shelf struct {
 // JournalRefs — ссылки Shelf на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
 func (x *Shelf) JournalRefs() []specrt.Ref {
 	var out []specrt.Ref
+	return out
+}
+
+// Note — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type Note struct {
+	ID      string     `json:"id"`
+	Status  NoteStatus `json:"status"`
+	Text    string     `json:"text"`
+	TagID   string     `json:"tagId"`
+	AlsoIds []string   `json:"alsoIds"`
+	Version int64      `json:"version"`
+}
+
+// DeletableRefs — ссылки Note на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
+func (x *Note) DeletableRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.TagID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Tag", ID: x.TagID})
+	}
+	for _, e := range x.AlsoIds {
+		if e != "" {
+			out = append(out, specrt.Ref{Aggregate: "Tag", ID: e})
+		}
+	}
+	return out
+}
+
+// JournalRefs — ссылки Note на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *Note) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.TagID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Tag", ID: x.TagID})
+	}
+	for _, id := range x.AlsoIds {
+		out = append(out, specrt.Ref{Aggregate: "Tag", ID: id})
+	}
+	return out
+}
+
+// Tag — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type Tag struct {
+	ID       string    `json:"id"`
+	Status   TagStatus `json:"status"`
+	Title    string    `json:"title"`
+	Words    []string  `json:"words"`
+	Color    string    `json:"color"`
+	Hint     string    `json:"hint"`
+	ParentID *string   `json:"parentId,omitempty"`
+	Version  int64     `json:"version"`
+}
+
+// DeletableRefs — ссылки Tag на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
+func (x *Tag) DeletableRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.ParentID != nil {
+		if *x.ParentID != "" {
+			out = append(out, specrt.Ref{Aggregate: "Tag", ID: *x.ParentID})
+		}
+	}
+	return out
+}
+
+// JournalRefs — ссылки Tag на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *Tag) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.ParentID != nil {
+		out = append(out, specrt.Ref{Aggregate: "Tag", ID: *x.ParentID})
+	}
 	return out
 }
 

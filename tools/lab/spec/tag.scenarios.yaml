@@ -1,0 +1,138 @@
+title: Физическое удаление (@delete("hard"))
+intro: >
+  Строка стирается из базы. Для модели всё так же, как при мягком удалении: записи нет, сослаться на неё нельзя, а пока на
+  неё ссылаются другие, удаление отклоняется. Разница видна там, где код записи задаёт сотрудник: он снова свободен.
+sections:
+  tag: { title: Метка }
+  note: { title: Заметка }
+
+scenarios:
+  - id: tag/add
+    section: tag
+    title: Завести метку — без другой метки она входит сама в себя
+    given: {}
+    when: { AddTag: { code: blue, title: "Потом", words: ["завтра", "позже"], color: "#00f" }, by: Clerk }
+    then: { created: { Tag: { id: blue, status: Active, title: "Потом", words: ["завтра", "позже"], color: "#00f", parentId: blue } } }
+
+  - id: tag/add-taken
+    section: tag
+    title: Код занят — отказ
+    given: { Tag: { id: red, status: Active } }
+    when: { AddTag: { code: red, title: "Потом", words: [], color: "" }, by: Clerk }
+    then: { error: AlreadyExists }
+
+  - id: tag/add-title-taken
+    section: tag
+    title: Название занято — отказ
+    given: { Tag: { id: red, status: Active } }
+    when: { AddTag: { code: blue, title: "Срочно", words: [], color: "" }, by: Clerk }
+    then: { error: TagTitleTaken }
+
+  - id: tag/erase
+    section: tag
+    title: Стереть метку — соседняя остаётся; сама на себя метка не мешает
+    given: { Tag: [{ id: red, status: Active, parentId: red }, { id: blue, status: Active, title: "Потом" }] }
+    when: { EraseTag: {}, on: red, by: Clerk }
+    then:
+      deleted: { Tag: red }
+      events: [{ TagErased: { tagId: red, title: "Срочно" } }]
+      unchanged: { others: true }
+
+  - id: tag/erase-parent
+    section: tag
+    title: В метку входит другая — отказ
+    given: { Tag: [{ id: red, status: Active }, { id: blue, status: Active, title: "Потом", parentId: red }] }
+    when: { EraseTag: {}, on: red, by: Clerk }
+    then: { error: TagInUse }
+
+  - id: tag/erase-noted
+    section: tag
+    title: Метка стоит на заметке — отказ
+    given: { Tag: { id: red, status: Active }, Note: { id: note_1, status: Active } }
+    when: { EraseTag: {}, by: Clerk }
+    then: { error: TagInUse }
+
+  - id: tag/erase-also
+    section: tag
+    title: Метка — в списке дополнительных у чужой заметки — отказ
+    given:
+      Tag: [{ id: red, status: Active }, { id: blue, status: Active, title: "Потом" }]
+      Note: { id: note_1, status: Active, tagId: blue, alsoIds: [red] }
+    when: { EraseTag: {}, on: red, by: Clerk }
+    then: { error: TagInUse }
+
+  - id: tag/erase-with-notes
+    section: tag
+    title: Стереть метку вместе с заметками
+    given:
+      Tag: { id: red, status: Active }
+      Note: [{ id: note_1, status: Active }, { id: note_2, status: Active, text: "написать", alsoIds: [red] }]
+    when: { EraseTagWithNotes: {}, by: Clerk }
+    then:
+      deleted: { Tag: red, Note: [note_1, note_2] }
+      events: [TagErased]
+
+  - id: tag/erase-with-notes-also
+    section: tag
+    title: Свои заметки стёрты, но метка — ещё и у чужой — отказ целиком
+    given:
+      Tag: [{ id: red, status: Active }, { id: blue, status: Active, title: "Потом" }]
+      Note: [{ id: note_1, status: Active }, { id: note_2, status: Active, tagId: blue, alsoIds: [red] }]
+    when: { EraseTagWithNotes: {}, on: red, by: Clerk }
+    then: { error: TagInUse }
+
+  - id: tag/after
+    section: tag
+    title: Стёртой метки нет, а её код и название свободны — и на новую метку с этим кодом снова ссылаются
+    given:
+      Tag: [{ id: red, status: Active }, { id: blue, status: Active, title: "Потом" }]
+      Note: { id: note_1, status: Active, tagId: blue }
+    steps:
+      - when: { EraseTag: {}, on: red, by: Clerk }
+        then: { deleted: { Tag: red }, events: [TagErased] }
+      - when: { EraseTag: {}, on: red, by: Clerk }
+        then: { error: NotFound }
+      - read: { Tag: red, by: Clerk }
+        then: { error: NotFound }
+      - query: { Tags: {}, by: Clerk }
+        then: { ids: [blue] }
+      - when: { RetagNote: { tagId: red }, on: note_1, by: Clerk }
+        then: { error: NotFound }
+      - when: { AddNote: { text: "х", tagId: blue, alsoIds: [red] }, by: Clerk }
+        then: { error: NotFound }
+      - when: { AddTag: { code: green, title: "Потом", words: [], color: "", parentId: red }, by: Clerk }
+        then: { error: NotFound }
+      - when: { AddTag: { code: red, title: "Срочно", words: ["снова"], color: "" }, by: Clerk }
+        then: { created: { Tag: { id: red, title: "Срочно", words: ["снова"] } } }
+      - when: { RetagNote: { tagId: red }, on: note_1, by: Clerk }
+        then: { Note: { id: note_1, tagId: red } }
+      - when: { EraseTag: {}, on: red, by: Clerk }
+        then: { error: TagInUse }
+
+  - id: note/add
+    section: note
+    title: Заметка с двумя метками
+    given: { Tag: [{ id: red, status: Active }, { id: blue, status: Active, title: "Потом" }] }
+    when: { AddNote: { text: "купить", tagId: red, alsoIds: [blue] }, by: Clerk }
+    then: { created: { Note: { status: Active, text: "купить", tagId: red, alsoIds: [blue] } } }
+
+  - id: note/retag
+    section: note
+    title: Сменить метку — прежнюю можно стереть
+    given:
+      Tag: [{ id: red, status: Active }, { id: blue, status: Active, title: "Потом" }]
+      Note: { id: note_1, status: Active }
+    steps:
+      - when: { RetagNote: { tagId: blue }, by: Clerk }
+        then: { Note: { tagId: blue } }
+      - when: { EraseTag: {}, on: red, by: Clerk }
+        then: { deleted: { Tag: red }, events: [TagErased] }
+
+  - id: note/erase
+    section: note
+    title: Стереть заметку — другая остаётся
+    given:
+      Tag: { id: red, status: Active }
+      Note: [{ id: note_1, status: Active }, { id: note_2, status: Active, text: "написать" }]
+    when: { EraseNote: {}, on: note_1, by: Clerk }
+    then: { deleted: { Note: note_1 }, events: [], unchanged: { others: true } }

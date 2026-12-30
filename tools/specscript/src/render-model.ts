@@ -429,7 +429,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     const bs = branchesOf(c);
     const one = c.branches?.length === 1 && !c.branches[0].when;   // одна ветка без условия — как простая команда
     if (c.factory) li.push(`**Создаёт:** «${L(name, name)}»${one && bs[0].to ? ` в статусе «${stateL(a, bs[0].to)}»` : ''}; id — ${c.factory.id ? celText(c.factory.id, cctx) : 'новый'}.`);
-    else if (c.delete) li.push(`**Когда:** ${states(a, c.from)} — запись удаляется${c.delete.inUse ? `; если на неё ссылаются другие — ${errLink(c.delete.inUse)}` : ''}.`);
+    else if (c.delete) li.push(`**Когда:** ${states(a, c.from)} — запись ${c.delete.mode === 'hard' ? 'стирается из базы' : 'удаляется'}${c.delete.inUse ? `; если на неё ссылаются другие — ${errLink(c.delete.inUse)}` : ''}.`);
     else if (c.keepStatus) li.push(`**Когда:** ${states(a, c.from)} — статус не меняется.`);
     else if (one) li.push(`**Когда:** ${states(a, c.from)}${bs[0].to ? ` → «${stateL(a, bs[0].to)}»` : ' — статус не меняется'}.`);
     else li.push(`**Когда:** ${states(a, c.from)}.`);

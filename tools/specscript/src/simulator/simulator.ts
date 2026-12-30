@@ -10,7 +10,7 @@ import {
   setWorkCalendar, agentParams, Missing, MissingRecord, ArithmeticError, INT_OVERFLOW, INT_DIV_ZERO, refParams,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
-import { deletable, refIds, refPaths } from '../deletes.ts';
+import { deletable, erasable, refIds, refPaths } from '../deletes.ts';
 import { eventSource } from '../events.ts';
 import { jsonInteger, isInt } from '../bigint.ts';
 import { createCelTyped } from '../cel-typed.ts';
@@ -21,7 +21,7 @@ import { checkedPlan, type CommandPlan, type Op, type Target } from '../exec-pla
 import { cmpVal, isoWeek, quarterOf, weightedRound } from './summary.ts';
 
 export type World = Record<string, Record<string, Dict>>;
-// Удалённые записи (@delete): в мире их нет, но id занят и ссылка на них — NotFound. Ключ — символ: перебор мира по видам
+// Удалённые записи (@delete): в мире их нет, ссылка на них — NotFound; id занят, а у стёртой (hard) — свободен. Ключ — символ: перебор мира по видам
 // его не видит, а {...world} переносит.
 const GONE = Symbol('deleted');
 type Gone = Record<string, true>;
@@ -453,6 +453,10 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
 
   // Удалённые записи (@delete): ссылка на такую — NotFound (её для модели нет), как в Go и Postgres
   const DELETABLE = once(ir, 'deletable', () => deletable(ir));
+  const ERASABLE = once(ir, 'erasable', () => erasable(ir));
+  // id удалённой: мягко — строка в базе осталась, и он занят; физически — свободен, и новая запись с ним — уже не удалённая
+  const taken = (w: World, type: string, id: unknown) => isGone(w, type, id) && !ERASABLE.has(type);
+  const revive = (w: World, type: string, id: unknown) => { if (ERASABLE.has(type) && isGone(w, type, id)) { const g = { ...goneOf(w) }; delete g[`${type}|${id}`]; (w as { [GONE]?: Gone })[GONE] = g; } };
   const refsOf = (type: string) => once(ir, `refs to deletable ${type}`, () => refPaths(ir, type, DELETABLE));
   const goneIds = (w: World, type: string) => Object.keys(goneOf(w)).filter(k => k.startsWith(`${type}|`)).map(k => k.slice(type.length + 1));
   const deadRef = (w: World, type: string, state: Dict) => DELETABLE.size > 0 && Object.keys(goneOf(w)).length > 0
@@ -650,7 +654,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         if (at >= 0) { created.splice(at, 1); for (const [m, i] of slots) if (i > at) slots.set(m, i - 1); }
         deleted.push(d);
       }
-      withGone(next, { ...goneOf(next), ...goneOf(sub.world) });
+      (next as { [GONE]?: Gone })[GONE] = goneOf(sub.world);   // вызов начат с удалённых на этот момент и мог занять id стёртой
       into.push(...sub.events);
       created.push(...sub.created);
       branches.push(...sub.branches);
@@ -857,9 +861,10 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           broken.push(...own);
           // удаление: на запись не должны ссылаться другие — по записям на этот момент, вызванные команды уже выполнены
           if (cmd.delete?.inUse && usedBy(type, id!, [visible(), ...savedNow])) return { error: cmd.delete.inUse, data: true };
+          if (factory) revive(next, type, id);   // раньше ссылок: новая запись может указывать на саму себя
           if (deadRef(next, type, me)) return { error: 'NotFound', data: true };
           // запись нового агрегата (Create в Go): занятый id — после проверок и постусловий, до вызовов (R18)
-          if (factory && (world[type]?.[id!] || isGone(next, type, id))) return { error: 'AlreadyExists', data: true };
+          if (factory && (world[type]?.[id!] || taken(next, type, id))) return { error: 'AlreadyExists', data: true };
           // уникальность своей записи — при её записи, в позиции плана: у фабрики — до её вызовов (R31), с backlink — после
           // созданных (они уже записаны)
           { const ue = uniqueAt(type, stored(agg, me), [...Object.values(next[type] ?? {}), ...[...savedNow, ...byCalls()].filter(m => m.type === type).map(m => m.state)]);
@@ -880,8 +885,9 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           for (const m of made.flat()) {
             const st = stored(ir.aggregates[m.type], m.state), mid = String(st.id);
             const written = [...savedNow, ...byCalls()].filter(x => x.type === m.type);
+            revive(next, m.type, mid);
             if (deadRef(next, m.type, st)) return { error: 'NotFound', data: true };
-            if (next[m.type]?.[mid] || isGone(next, m.type, mid) || (m.type === type && String(id) === mid) || written.some(x => String(x.state.id) === mid)) return { error: 'AlreadyExists', data: true };
+            if (next[m.type]?.[mid] || taken(next, m.type, mid) || (m.type === type && String(id) === mid) || written.some(x => String(x.state.id) === mid)) return { error: 'AlreadyExists', data: true };
             const ue = uniqueAt(m.type, st, [...Object.values(next[m.type] ?? {}), ...written.map(x => x.state)]);
             if (ue) return { error: ue, data: true };
             savedNow.push({ type: m.type, state: st });

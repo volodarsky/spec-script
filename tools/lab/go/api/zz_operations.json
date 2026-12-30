@@ -1830,6 +1830,25 @@
       ],
       "params": {}
     },
+    "Paper.ErasePaper": {
+      "model": "model.html#erasepaper",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/papers/{id}/erase",
+          "operationId": "erasePaper",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
     "Box.PutBox": {
       "model": "model.html#putbox",
       "actors": [
@@ -2000,6 +2019,165 @@
           "method": "POST",
           "path": "/shelfs/{id}/close",
           "operationId": "closeShelf",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Note.AddNote": {
+      "model": "model.html#addnote",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/notes",
+          "operationId": "addNote",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "text": {
+          "type": "string",
+          "source": "client"
+        },
+        "tagId": {
+          "type": "ref:Tag",
+          "source": "client"
+        },
+        "alsoIds": {
+          "type": "string[]",
+          "source": "client"
+        }
+      }
+    },
+    "Note.RetagNote": {
+      "model": "model.html#retagnote",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/notes/{id}/retag",
+          "operationId": "retagNote",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "tagId": {
+          "type": "ref:Tag",
+          "source": "client"
+        }
+      }
+    },
+    "Note.EraseNote": {
+      "model": "model.html#erasenote",
+      "actors": [
+        "Clerk",
+        "System"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/notes/{id}/erase",
+          "operationId": "eraseNote",
+          "body": "json"
+        },
+        {
+          "kind": "call",
+          "from": "Tag.EraseTagWithNotes"
+        }
+      ],
+      "params": {}
+    },
+    "Tag.AddTag": {
+      "model": "model.html#addtag",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/tags",
+          "operationId": "addTag",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "code": {
+          "type": "string",
+          "source": "client"
+        },
+        "title": {
+          "type": "string",
+          "source": "client"
+        },
+        "words": {
+          "type": "string[]",
+          "source": "client"
+        },
+        "color": {
+          "type": "string",
+          "source": "client"
+        },
+        "parentId": {
+          "type": "ref:Tag",
+          "optional": true,
+          "source": "client"
+        }
+      }
+    },
+    "Tag.EraseTag": {
+      "model": "model.html#erasetag",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/tags/{id}/erase",
+          "operationId": "eraseTag",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
+    "Tag.EraseTagWithNotes": {
+      "model": "model.html#erasetagwithnotes",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/tags/{id}/erase-tag-with-notes",
+          "operationId": "eraseTagWithNotes",
           "body": "json"
         }
       ],

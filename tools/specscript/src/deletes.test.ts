@@ -62,12 +62,20 @@ const make = (model = MODEL, scenarios = SCENARIOS, storage = 'kind: memory') =>
   return dir;
 };
 const swap = (from: string, to: string, text = MODEL) => { assert.equal(text.split(from).length, 2, from); return text.replace(from, () => to); };
+const HARD = swap('@delete("soft", OwnerInUse)', '@delete("hard", OwnerInUse)');
+// владелец создаётся сразу с питомцем и ссылается на него, а питомцы стираются
+const BACKLINK = swap('emits: #[] }) AddOwner', 'emits: #[], creates: #{ aggregate: "Pet", status: PS.Active, link: "ownerId", backlink: "mainId", set: #{ name: "input.name" }, emits: #[] } }) AddOwner',
+  swap('@unique(PhoneTaken) phone: string; }', '@unique(PhoneTaken) phone: string; @ref(Pet, "main") mainId?: string; }',
+    swap('GivePet(@ref(Owner, "to") ownerId: string): void;', 'GivePet(@ref(Owner, "to") ownerId: string): void;\n  @by(Actor.Clerk) @from(PS.Active) @delete("hard", OwnerInUse) DropPet(): void;', swap('@delete("soft", OwnerInUse)', '@keepStatus'))));
 
 test('правила модели: отказ при ссылках назван ровно тогда, когда ссылки есть; остальные запреты — с местом', async () => {
   const cases: [string, string, RegExp][] = [
     ['ссылки есть, отказа нет', swap('@delete("soft", OwnerInUse)', '@delete'), /DeleteOwner: @delete — на Owner ссылаются Pet\.ownerId/],
     ['ссылок нет, отказ назван', swap('@ref(Owner, "owner") ownerId: string; }', 'ownerId: string; }').replace('@hasMany("pets", Pet, "ownerId") ', ''), /на Owner никто не ссылается: отказ OwnerInUse не наступит/],
-    ['физически', swap('@delete("soft", OwnerInUse)', '@delete("hard", OwnerInUse)'), /физическое удаление пока не поддержано/],
+    ['физически у неудаляемой', swap('@aggregate @hasMany', '@aggregate @noDelete @hasMany', HARD), /DeleteOwner: @delete\("hard"\).*@noDelete/],
+    ['два способа', swap('DeleteOwner(): void;', 'DeleteOwner(): void;\n  @by(Actor.Clerk) @from(OS.Active) @delete("hard", OwnerInUse) EraseOwner(): void;'), /EraseOwner: @delete — у Owner есть и мягкое, и физическое удаление/],
+    ['ссылаются мягко удаляемые', swap('GivePet(@ref(Owner, "to") ownerId: string): void;', 'GivePet(@ref(Owner, "to") ownerId: string): void;\n  @by(Actor.Clerk) @from(PS.Active) @delete DropPet(): void;', HARD), /DeleteOwner: @delete\("hard"\).*удаляются мягко \(Pet\)/],
+    ['создана вместе со стираемой', BACKLINK, /AddOwner: creates\.backlink «mainId».*стираются/],
     ['у создания', swap('@factory(#{}) @branch(#{ set: #{ name: "input.name", phone', '@factory(#{}) @delete("soft", OwnerInUse) @branch(#{ set: #{ name: "input.name", phone'), /AddOwner.*@delete/],
     ['уведомление об удалённой', swap('@event model OwnerDeleted { ownerId: string; name: string; }',
       '@event @notify(#{ to: "owner.phone", text: "\'x\'" }) model OwnerDeleted { @ref(Owner, "owner") ownerId: string; name: string; }'), /уведомление читает Owner, а Owner\.DeleteOwner эту запись удаляет/],
@@ -105,8 +113,8 @@ test('then.deleted: названы все удалённые и только о�
 });
 
 test('evolve: @delete добавлен — колонка и частичный индекс; убран — только по решению', async () => {
-  const pg = 'kind: postgres', plain = swap('@delete("soft", OwnerInUse)', '@keepStatus'), dirs = [make(plain, SCENARIOS, pg), make(MODEL, SCENARIOS, pg)];
-  const [was, now] = await Promise.all(dirs.map(async dir => {
+  const pg = 'kind: postgres', plain = swap('@delete("soft", OwnerInUse)', '@keepStatus'), dirs = [make(plain, SCENARIOS, pg), make(MODEL, SCENARIOS, pg), make(HARD, SCENARIOS, pg)];
+  const [was, now, hard] = await Promise.all(dirs.map(async dir => {
     const r = await cli(dir, 'ir');
     assert.ok(r.ok, r.out);
     return buildRel(loadIR(join(dir, 'out/model.ir.json')), { project: { name: 't', module: 'specdev/t' }, storage: { kind: 'postgres' } } as any);
@@ -121,6 +129,9 @@ test('evolve: @delete добавлен — колонка и частичный 
   const back = planSchema(now, was, { drop: ['Owner.deleted_at'] });
   assert.match(back.sql.join('\n'), /ALTER TABLE owners DROP COLUMN deleted_at;/);
   assert.deepEqual(planSchema(now, now, {}), { sql: [], problems: [] });
+  // физическое: своей колонки нет; с мягкого на него — тем же решением, что и отказ от удаления
+  assert.deepEqual(planSchema(was, hard, {}), { sql: [], problems: [] });
+  assert.match(planSchema(now, hard, {}).problems.join('\n'), /drop: \[Owner\.deleted_at\]/);
 });
 
 // Много пар «отдать питомца хозяину × удалить хозяина» сразу: проходит ровно одна, и живой питомец не ссылается на удалённого
@@ -172,10 +183,10 @@ func TestRace(t *testing.T) {
 }
 `;
 const skip = spawnSync('go', ['version']).status !== 0 ? 'нет Go' : !process.env.SPEC_PG_URL ? 'нет SPEC_PG_URL' : false;
-test('Postgres: сценарии, симулятор против Go и одновременные «сослаться» и «удалить»', { skip }, async () => {
-  const dir = make(MODEL, SCENARIOS, 'kind: postgres, schema: del_race'), go = join(dir, 'go');
+for (const mode of ['soft', 'hard']) test(`Postgres, @delete("${mode}"): сценарии, симулятор против Go и одновременные «сослаться» и «удалить»`, { skip }, async () => {
+  const dir = make(mode === 'hard' ? HARD : MODEL, SCENARIOS, `kind: postgres, schema: del_race_${mode}`), go = join(dir, 'go');
   for (const step of ['check', 'gen']) { const r = await cli(dir, step); assert.ok(r.ok, r.out); }
-  assert.match(readFileSync(join(dir, 'go/pg/zz_schema.sql'), 'utf8'), /deleted_at timestamptz/);
+  assert.equal(/deleted_at timestamptz/.test(readFileSync(join(dir, 'go/pg/zz_schema.sql'), 'utf8')), mode === 'soft');
   writeFileSync(join(go, 'tests/race_test.go'), RACE);
   const tidy = await run(go, 'go', ['mod', 'tidy']);
   assert.ok(tidy.ok, tidy.out);

@@ -409,6 +409,70 @@ func TestScenario_paper_sign_twice(t *testing.T) {
 	h.journaled("SignPaper", "PaperSigned", "7", "Clerk")
 }
 
+// Черновик стирается вместе с файлами
+func TestScenario_paper_erase(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	paper := domain.SamplePaper(domain.PaperStatusDraft)
+	h.patch(paper, `{"id":"1"}`)
+	h.st.PutPaper(paper)
+	paper2 := domain.SamplePaper(domain.PaperStatusDraft)
+	h.patch(paper2, `{"id":"2"}`)
+	h.st.PutPaper(paper2)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "7", "exp-1")
+	testIDs.Start(map[string]int64{"Paper": 2})
+	var in domain.ErasePaperInput
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	before := h.snapshot()
+	h.disabled("Paper.ErasePaper", func() error {
+		return h.call(domain.Actor{Role: domain.RoleClerk, ID: "7"}, "/papers/"+paper.ID+"/erase", `{}`, func() error {
+			_, err := h.svc.ErasePaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+			return err
+		})
+	})
+	err := h.call(domain.Actor{Role: domain.RoleClerk, ID: "7"}, "/papers/"+paper.ID+"/erase", `{}`, func() error {
+		_, err := h.svc.ErasePaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+		return err
+	})
+	h.allowedAgrees("ErasePaper", allowed, err, false)
+	h.ok(err)
+	h.journaled("ErasePaper", "ok", "7", "Clerk")
+	if h.st.Paper("1") != nil {
+		t.Errorf("Paper 1 не удалён")
+	}
+	h.events()
+	h.sameExcept(before, "Paper|1")
+}
+
+// Подписанный документ не стереть
+func TestScenario_paper_erase_signed(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	paper := domain.SamplePaper(domain.PaperStatusSigned)
+	h.st.PutPaper(paper)
+	h.ensure("CaseType", "code-1")
+	h.ensure("Staff", "7", "exp-1")
+	testIDs.Start(map[string]int64{"Paper": 1})
+	var in domain.ErasePaperInput
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper)
+	})
+	before := h.frozen()
+	err := h.call(domain.Actor{Role: domain.RoleClerk, ID: "7"}, "/papers/"+paper.ID+"/erase", `{}`, func() error {
+		_, err := h.svc.ErasePaper(h.ctx, domain.Actor{Role: domain.RoleClerk, ID: "7"}, paper.ID, in)
+		return err
+	})
+	h.allowedAgrees("ErasePaper", allowed, err, true)
+	h.isErr(err, domain.ErrPaperSigned)
+	h.untouched(before)
+	h.journaled("ErasePaper", "PaperSigned", "7", "Clerk")
+}
+
 // Автор читает документ — и может открыть файл
 func TestScenario_paper_read(t *testing.T) {
 	h := newHarness(t)

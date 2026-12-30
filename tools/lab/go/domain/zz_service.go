@@ -14,6 +14,7 @@ import (
 	"specdev/lab/domain/link"
 	"specdev/lab/domain/lot"
 	"specdev/lab/domain/meter"
+	"specdev/lab/domain/note"
 	"specdev/lab/domain/paper"
 	"specdev/lab/domain/payment"
 	"specdev/lab/domain/period"
@@ -23,6 +24,7 @@ import (
 	"specdev/lab/domain/review"
 	"specdev/lab/domain/shelf"
 	"specdev/lab/domain/staff"
+	"specdev/lab/domain/tag"
 	"specdev/lab/domain/task"
 	"specdev/lab/domain/ticket"
 	"specdev/lab/domain/unit"
@@ -43,6 +45,7 @@ type Service struct {
 	link.LinkService
 	lot.LotService
 	meter.MeterService
+	note.NoteService
 	paper.PaperService
 	payment.PaymentService
 	period.PeriodService
@@ -52,6 +55,7 @@ type Service struct {
 	review.ReviewService
 	shelf.ShelfService
 	staff.StaffService
+	tag.TagService
 	task.TaskService
 	ticket.TicketService
 	unit.UnitService
@@ -60,7 +64,7 @@ type Service struct {
 
 func NewService(uow UnitOfWork, ids specrt.IDs, fx Effects) *Service {
 	b := core.NewBase(uow, ids, fx)
-	s := &Service{Base: b, BoardService: board.BoardService{Base: b}, BoxService: box.BoxService{Base: b}, CaseService: cases.CaseService{Base: b}, DealService: deal.DealService{Base: b}, DealExtraService: dealextra.DealExtraService{Base: b}, DictService: dict.DictService{Base: b}, LabelService: label.LabelService{Base: b}, LinkService: link.LinkService{Base: b}, LotService: lot.LotService{Base: b}, MeterService: meter.MeterService{Base: b}, PaperService: paper.PaperService{Base: b}, PaymentService: payment.PaymentService{Base: b}, PeriodService: period.PeriodService{Base: b}, PoolService: pool.PoolService{Base: b}, ProbeService: probe.ProbeService{Base: b}, RegionService: region.RegionService{Base: b}, ReviewService: review.ReviewService{Base: b}, ShelfService: shelf.ShelfService{Base: b}, StaffService: staff.StaffService{Base: b}, TaskService: task.TaskService{Base: b}, TicketService: ticket.TicketService{Base: b}, UnitService: unit.UnitService{Base: b}, WorkCalendarService: workcalendar.WorkCalendarService{Base: b}}
+	s := &Service{Base: b, BoardService: board.BoardService{Base: b}, BoxService: box.BoxService{Base: b}, CaseService: cases.CaseService{Base: b}, DealService: deal.DealService{Base: b}, DealExtraService: dealextra.DealExtraService{Base: b}, DictService: dict.DictService{Base: b}, LabelService: label.LabelService{Base: b}, LinkService: link.LinkService{Base: b}, LotService: lot.LotService{Base: b}, MeterService: meter.MeterService{Base: b}, NoteService: note.NoteService{Base: b}, PaperService: paper.PaperService{Base: b}, PaymentService: payment.PaymentService{Base: b}, PeriodService: period.PeriodService{Base: b}, PoolService: pool.PoolService{Base: b}, ProbeService: probe.ProbeService{Base: b}, RegionService: region.RegionService{Base: b}, ReviewService: review.ReviewService{Base: b}, ShelfService: shelf.ShelfService{Base: b}, StaffService: staff.StaffService{Base: b}, TagService: tag.TagService{Base: b}, TaskService: task.TaskService{Base: b}, TicketService: ticket.TicketService{Base: b}, UnitService: unit.UnitService{Base: b}, WorkCalendarService: workcalendar.WorkCalendarService{Base: b}}
 	b.In = s
 	return s
 }

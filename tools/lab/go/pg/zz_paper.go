@@ -149,6 +149,23 @@ func (r paperRepo) Save(ctx context.Context, x *domain.Paper) error {
 	return insertPaperLists(ctx, r.t.tx, copiesList)
 }
 
+// Delete — последняя запись (версия, ссылки, уникальность — как у Save), затем строка стирается (@delete("hard")): списки — вслед
+// за ней, файлы отвязываются и уходят из хранилища, как убранные из записи.
+func (r paperRepo) Delete(ctx context.Context, x *domain.Paper) error {
+	if err := r.Save(ctx, x); err != nil {
+		return err
+	}
+	if err := filert.ReleaseGone(ctx, r.t.tx, x.ID, r.t.files[x], nil); err != nil {
+		return err
+	}
+	delete(r.t.files, x)
+	if _, err := r.t.tx.Exec(ctx, "DELETE FROM paper WHERE id = $1::bigint", x.ID); err != nil {
+		return err
+	}
+	delete(r.t.seen, "Paper:"+x.ID)
+	return nil
+}
+
 func (r paperRepo) Create(ctx context.Context, x *domain.Paper) error {
 	row, copiesList := paperToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO paper (id, status, title, author_id, original_file_id, original_file_name, original_content_type, original_size, preview_file_id, preview_file_name, preview_content_type, preview_size, row_version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)", row.ID, row.Status, row.Title, row.AuthorID, row.OriginalFileID, row.OriginalFileName, row.OriginalContentType, row.OriginalSize, row.PreviewFileID, row.PreviewFileName, row.PreviewContentType, row.PreviewSize, row.RowVersion); err != nil {

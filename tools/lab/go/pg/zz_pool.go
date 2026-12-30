@@ -48,6 +48,8 @@ func (i IDs) take(ctx context.Context, db interface {
 		seq = "pg_get_serial_sequence('box', 'id')"
 	case "Shelf":
 		seq = "pg_get_serial_sequence('shelf', 'id')"
+	case "Note":
+		seq = "pg_get_serial_sequence('note', 'id')"
 	case "Board", "Case":
 		ids := make([]string, n)
 		for k := range ids {

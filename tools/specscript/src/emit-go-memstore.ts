@@ -5,13 +5,13 @@ import { pascal } from './cel-go.ts';
 import { heldAggregates } from './lib.ts';
 import { consumers } from './events-contract.ts';
 import { loadProfile } from './rel.ts';
-import { deletable, deleteCommands, refPaths, refsTo } from './deletes.ts';
+import { deletable, deleteCommands, erasable, refPaths, refsTo } from './deletes.ts';
 
 const CONSUMES = consumers(ir, loadProfile()).length > 0;   // нужен Journal.Found
 
 
 export function emitMemstore(): void {
-  const GONE = deletable(ir), REFS = new Set(aggs.map(([n]) => n).filter(n => refPaths(ir, n, GONE).length));
+  const GONE = deletable(ir), ERASED = erasable(ir), REFS = new Set(aggs.map(([n]) => n).filter(n => refPaths(ir, n, GONE).length));
   const ALIVE = GONE.size ? '\tif err := r.alive(x); err != nil {\n\t\treturn err\n\t}\n' : '';
   const USED = new Set(deleteCommands(ir).filter(d => d.inUse).map(d => d.aggregate));
   const gone0 = GONE.size ? ', Gone_: map[string]bool{}' : '';
@@ -145,7 +145,7 @@ type memRows[T any] struct {
 	unique func(map[string]*T, *T) error
 ${GONE.size ? `	gone map[string]bool // удалённые записи всех видов
 	refs func(*T) []${RT}.Ref // ссылки на удаляемые виды
-` : ''}}
+${ERASED.size ? "\terased bool // удаление стирает строку (@delete(\"hard\")): id снова свободен\n" : ''}` : ''}}
 
 // Peek возвращает независимую копию последней сохранённой записи.
 func (r memRows[T]) Peek(_ context.Context, id string) (*T, error) {
@@ -196,7 +196,7 @@ func (r memRows[T]) alive(x *T) error {
 	return nil
 }
 
-// remove — последняя запись и удаление: id занят навсегда.
+// remove — последняя запись и удаление: id занят навсегда${ERASED.size ? ', а у стёртой — свободен' : ''}.
 func (r memRows[T]) remove(ctx context.Context, x *T) error {
 	if err := r.Save(ctx, x); err != nil {
 		return err
@@ -231,8 +231,12 @@ ${ALIVE}	if r.unique != nil {
 
 // Create сохраняет начальную версию записи.
 func (r memRows[T]) Create(_ context.Context, x *T) error {
-${ALIVE}	id, _ := r.identity(x)
-	if _, ok := r.rows[id]; ok${GONE.size ? ' || r.gone[r.prefix+id]' : ''} {
+${ERASED.size ? `	id, _ := r.identity(x)
+	if r.erased { // раньше ссылок: новая запись может указывать на саму себя
+		delete(r.gone, r.prefix+id)
+	}
+${ALIVE}` : `${ALIVE}	id, _ := r.identity(x)
+`}	if _, ok := r.rows[id]; ok${GONE.size ? ` || r.gone[r.prefix+id]` : ''} {
 		return ${RT}.ErrAlreadyExists
 	}
 	if r.unique != nil {
@@ -265,7 +269,7 @@ func (t *memTx) ${plural(n)}() ${n}Repo {
 		seen: t.seen,
 		prefix: ${q(n + ':')},
 		identity: func(x *${n}) (string, *int64) { return x.ID, &x.Version },
-${uq.length || ub.length ? `\t\tunique: unique${n},\n` : ''}${GONE.size ? `\t\tgone: t.d.Gone_,\n` : ''}${REFS.has(n) ? `\t\trefs: (*${n}).DeletableRefs,\n` : ''}	}${USED.has(n) ? ', t.d' : ''}}
+${uq.length || ub.length ? `\t\tunique: unique${n},\n` : ''}${GONE.size ? `\t\tgone: t.d.Gone_,\n` : ''}${ERASED.has(n) ? '\t\terased: true,\n' : ''}${REFS.has(n) ? `\t\trefs: (*${n}).DeletableRefs,\n` : ''}	}${USED.has(n) ? ', t.d' : ''}}
 }
 
 `;

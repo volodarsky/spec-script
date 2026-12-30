@@ -25,6 +25,7 @@ func TestUnique_Review_caseId(t *testing.T) {
 			x := domain.SampleReview(domain.ReviewStatusOpen) // одно значение caseId у обоих
 			x.ID = id
 			errs <- f.Do(ctx, func(st domain.Store) error {
+				st.(*txStore).given = true
 				if _, err := st.(*txStore).tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
 					return err
 				}
@@ -62,6 +63,7 @@ func TestUnique_Case_number(t *testing.T) {
 			x := domain.SampleCase(domain.CaseStatusOpen) // одно значение number у обоих
 			x.ID = id
 			errs <- f.Do(ctx, func(st domain.Store) error {
+				st.(*txStore).given = true
 				if _, err := st.(*txStore).tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
 					return err
 				}
@@ -98,6 +100,7 @@ func TestUnique_Shelf_name(t *testing.T) {
 			x := domain.SampleShelf(domain.ShelfStatusActive) // одно значение name у обоих
 			x.ID = id
 			errs <- f.Do(ctx, func(st domain.Store) error {
+				st.(*txStore).given = true
 				if _, err := st.(*txStore).tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
 					return err
 				}
@@ -118,5 +121,42 @@ func TestUnique_Shelf_name(t *testing.T) {
 	}
 	if ok != 1 || taken != 1 {
 		t.Fatalf("успешно %d, ShelfNameTaken %d — ожидалось 1 и 1", ok, taken)
+	}
+}
+
+func TestUnique_Tag_title(t *testing.T) {
+	url := os.Getenv("SPEC_PG_URL")
+	if url == "" {
+		t.Skip("нет SPEC_PG_URL")
+	}
+	f := ForTest(t, url)
+	ctx := context.Background()
+	errs := make(chan error, 2)
+	for _, id := range []string{"u-1", "u-2"} {
+		go func() {
+			x := domain.SampleTag(domain.TagStatusActive) // одно значение title у обоих
+			x.ID = id
+			errs <- f.Do(ctx, func(st domain.Store) error {
+				st.(*txStore).given = true
+				if _, err := st.(*txStore).tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
+					return err
+				}
+				return st.Tags().Create(ctx, x)
+			})
+		}()
+	}
+	ok, taken := 0, 0
+	for range 2 {
+		switch err := <-errs; {
+		case err == nil:
+			ok++
+		case errors.Is(err, domain.ErrTagTitleTaken):
+			taken++
+		default:
+			t.Fatal(err)
+		}
+	}
+	if ok != 1 || taken != 1 {
+		t.Fatalf("успешно %d, TagTitleTaken %d — ожидалось 1 и 1", ok, taken)
 	}
 }

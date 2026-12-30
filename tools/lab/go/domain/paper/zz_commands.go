@@ -463,3 +463,78 @@ func (s *PaperService) signPaper(ctx context.Context, st Store, actor Actor, x *
 	}
 	return out, nil
 }
+
+// ErasePaper: Draft → запись удаляется.
+func (s *PaperService) ErasePaper(ctx context.Context, actor Actor, id string, in ErasePaperInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	if err := s.Permit(ctx, actor, "Paper", "ErasePaper", id); err != nil {
+		s.Refused(ctx, actor, "ErasePaper", "Paper", id, err)
+		return res, err
+	}
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "ErasePaper", "Paper", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Papers().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.erasePaper(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "ErasePaper", "Paper", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "ErasePaper", "Paper", id, err)
+	}
+	return res, err
+}
+
+func (s *PaperService) erasePaper(ctx context.Context, st Store, actor Actor, x *Paper, in ErasePaperInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleClerk) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	switch x.Status {
+	case PaperStatusDraft:
+	case PaperStatusSigned:
+		return nil, ErrPaperSigned
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	if err := CheckPaper(x); err != nil {
+		return nil, err
+	}
+	if err := st.Papers().Delete(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}

@@ -97,6 +97,7 @@ const (
 	OpSetPreview            Operation = "Paper.SetPreview"
 	OpAddCopy               Operation = "Paper.AddCopy"
 	OpSignPaper             Operation = "Paper.SignPaper"
+	OpErasePaper            Operation = "Paper.ErasePaper"
 	OpPutBox                Operation = "Box.PutBox"
 	OpMoveBox               Operation = "Box.MoveBox"
 	OpDeleteBox             Operation = "Box.DeleteBox"
@@ -104,6 +105,12 @@ const (
 	OpDeleteShelf           Operation = "Shelf.DeleteShelf"
 	OpClearShelf            Operation = "Shelf.ClearShelf"
 	OpCloseShelf            Operation = "Shelf.CloseShelf"
+	OpAddNote               Operation = "Note.AddNote"
+	OpRetagNote             Operation = "Note.RetagNote"
+	OpEraseNote             Operation = "Note.EraseNote"
+	OpAddTag                Operation = "Tag.AddTag"
+	OpEraseTag              Operation = "Tag.EraseTag"
+	OpEraseTagWithNotes     Operation = "Tag.EraseTagWithNotes"
 	OpUpdateDictCaseKind    Operation = "DictCaseKind.UpdateDictCaseKind"
 	OpSetDictCaseKindActive Operation = "DictCaseKind.SetDictCaseKindActive"
 	OpUpdateDictChannel     Operation = "DictChannel.UpdateDictChannel"
@@ -232,6 +239,8 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /papers/{id}
 //	GET  /boxes/{id}
 //	GET  /shelfs/{id}
+//	GET  /notes/{id}
+//	GET  /tags/{id}
 //	GET  /dict-case-kinds/{id}
 //	GET  /dict-channels/{id}
 //	GET  /case-types/views/case-type-list
@@ -302,6 +311,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /boxes/views/boxes-of
 //	GET  /shelfs/views/shelves
 //	GET  /shelfs/views/shelves/count
+//	GET  /tags/views/tags
 //	GET  /dict-case-kinds/views/dict-case-kind-list
 //	GET  /dict-channels/views/dict-channel-list
 //	POST /case-types
@@ -360,6 +370,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /payments/{id}/reject
 //	POST /payments/{id}/settle
 //	POST /papers/{id}/sign
+//	POST /papers/{id}/erase
 //	POST /boxes
 //	POST /boxes/{id}/move
 //	POST /boxes/{id}/delete
@@ -367,6 +378,12 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /shelfs/{id}/delete
 //	POST /shelfs/{id}/clear
 //	POST /shelfs/{id}/close
+//	POST /notes
+//	POST /notes/{id}/retag
+//	POST /notes/{id}/erase
+//	POST /tags
+//	POST /tags/{id}/erase
+//	POST /tags/{id}/erase-tag-with-notes
 //	POST /dict-case-kinds/{id}/update
 //	POST /dict-case-kinds/{id}/set-dict-case-kind-active
 //	POST /dict-channels/{id}/update
@@ -413,6 +430,8 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /papers/{id}", c.limited(getPaper(svc, c)))
 	mux.HandleFunc("GET /boxes/{id}", c.limited(getBox(svc, c)))
 	mux.HandleFunc("GET /shelfs/{id}", c.limited(getShelf(svc, c)))
+	mux.HandleFunc("GET /notes/{id}", c.limited(getNote(svc, c)))
+	mux.HandleFunc("GET /tags/{id}", c.limited(getTag(svc, c)))
 	mux.HandleFunc("GET /dict-case-kinds/{id}", c.limited(getDictCaseKind(svc, c)))
 	mux.HandleFunc("GET /dict-channels/{id}", c.limited(getDictChannel(svc, c)))
 	mux.HandleFunc("GET /case-types/views/case-type-list", c.limited(viewCaseTypeList(svc, c)))
@@ -477,6 +496,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /payments/views/installment-of", c.limited(viewInstallmentOf(svc, c)))
 	mux.HandleFunc("GET /boxes/views/boxes-of", c.limited(viewBoxesOf(svc, c)))
 	mux.HandleFunc("GET /shelfs/views/shelves", c.limited(viewShelves(svc, c)))
+	mux.HandleFunc("GET /tags/views/tags", c.limited(viewTags(svc, c)))
 	mux.HandleFunc("GET /dict-case-kinds/views/dict-case-kind-list", c.limited(viewDictCaseKindList(svc, c)))
 	mux.HandleFunc("GET /dict-channels/views/dict-channel-list", c.limited(viewDictChannelList(svc, c)))
 	mux.HandleFunc("GET /tasks/views/find-tasks/count", c.limited(viewFindTasksCount(svc, c)))
@@ -541,6 +561,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /payments/{id}/reject", c.limited(cmdReject(svc, c)))
 	mux.HandleFunc("POST /payments/{id}/settle", c.limited(cmdSettle(svc, c)))
 	mux.HandleFunc("POST /papers/{id}/sign", c.limited(cmdSignPaper(svc, c)))
+	mux.HandleFunc("POST /papers/{id}/erase", c.limited(cmdErasePaper(svc, c)))
 	mux.HandleFunc("POST /boxes", c.limited(cmdPutBox(svc, c)))
 	mux.HandleFunc("POST /boxes/{id}/move", c.limited(cmdMoveBox(svc, c)))
 	mux.HandleFunc("POST /boxes/{id}/delete", c.limited(cmdDeleteBox(svc, c)))
@@ -548,6 +569,12 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /shelfs/{id}/delete", c.limited(cmdDeleteShelf(svc, c)))
 	mux.HandleFunc("POST /shelfs/{id}/clear", c.limited(cmdClearShelf(svc, c)))
 	mux.HandleFunc("POST /shelfs/{id}/close", c.limited(cmdCloseShelf(svc, c)))
+	mux.HandleFunc("POST /notes", c.limited(cmdAddNote(svc, c)))
+	mux.HandleFunc("POST /notes/{id}/retag", c.limited(cmdRetagNote(svc, c)))
+	mux.HandleFunc("POST /notes/{id}/erase", c.limited(cmdEraseNote(svc, c)))
+	mux.HandleFunc("POST /tags", c.limited(cmdAddTag(svc, c)))
+	mux.HandleFunc("POST /tags/{id}/erase", c.limited(cmdEraseTag(svc, c)))
+	mux.HandleFunc("POST /tags/{id}/erase-tag-with-notes", c.limited(cmdEraseTagWithNotes(svc, c)))
 	mux.HandleFunc("POST /dict-case-kinds/{id}/update", c.limited(cmdUpdateDictCaseKind(svc, c)))
 	mux.HandleFunc("POST /dict-case-kinds/{id}/set-dict-case-kind-active", c.limited(cmdSetDictCaseKindActive(svc, c)))
 	mux.HandleFunc("POST /dict-channels/{id}/update", c.limited(cmdUpdateDictChannel(svc, c)))

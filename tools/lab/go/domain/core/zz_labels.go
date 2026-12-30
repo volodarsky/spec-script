@@ -259,6 +259,24 @@ func (v ShelfStatus) Label() string {
 	return string(v)
 }
 
+// Label — подпись значения NoteStatus из модели (@label); нет — само значение.
+func (v NoteStatus) Label() string {
+	switch v {
+	case NoteStatusActive:
+		return "Active"
+	}
+	return string(v)
+}
+
+// Label — подпись значения TagStatus из модели (@label); нет — само значение.
+func (v TagStatus) Label() string {
+	switch v {
+	case TagStatusActive:
+		return "Active"
+	}
+	return string(v)
+}
+
 // Label — подпись значения DictCaseKindStatus из модели (@label); нет — само значение.
 func (v DictCaseKindStatus) Label() string {
 	switch v {
@@ -328,6 +346,8 @@ var aggregateLabels = map[string]string{
 	"Paper":        "Документ",
 	"Box":          "Box",
 	"Shelf":        "Shelf",
+	"Note":         "Note",
+	"Tag":          "Tag",
 	"DictCaseKind": "DictCaseKind",
 	"DictChannel":  "Канал связи",
 }
@@ -404,6 +424,7 @@ var commandLabels = map[string]string{
 	"SetPreview":            "SetPreview",
 	"AddCopy":               "AddCopy",
 	"SignPaper":             "SignPaper",
+	"ErasePaper":            "ErasePaper",
 	"PutBox":                "PutBox",
 	"MoveBox":               "MoveBox",
 	"DeleteBox":             "DeleteBox",
@@ -411,6 +432,12 @@ var commandLabels = map[string]string{
 	"DeleteShelf":           "DeleteShelf",
 	"ClearShelf":            "ClearShelf",
 	"CloseShelf":            "CloseShelf",
+	"AddNote":               "AddNote",
+	"RetagNote":             "RetagNote",
+	"EraseNote":             "EraseNote",
+	"AddTag":                "AddTag",
+	"EraseTag":              "EraseTag",
+	"EraseTagWithNotes":     "EraseTagWithNotes",
 	"UpdateDictCaseKind":    "Исправить значение",
 	"SetDictCaseKindActive": "Действует / не действует",
 	"UpdateDictChannel":     "Исправить значение",
@@ -481,6 +508,7 @@ var viewLabels = map[string]string{
 	"InstallmentOf":         "InstallmentOf",
 	"BoxesOf":               "BoxesOf",
 	"Shelves":               "Shelves",
+	"Tags":                  "Tags",
 	"DictCaseKindList":      "DictCaseKindList",
 	"DictChannelList":       "DictChannelList",
 }
@@ -529,6 +557,8 @@ var errorLabels = map[string]string{
 	"ShelfInUse":              "ShelfInUse",
 	"BoxInUse":                "BoxInUse",
 	"ShelfKept":               "ShelfKept",
+	"TagTitleTaken":           "TagTitleTaken",
+	"TagInUse":                "TagInUse",
 	"DictionaryPeriodInvalid": "DictionaryPeriodInvalid",
 	"DictionaryCodeInvalid":   "DictionaryCodeInvalid",
 	"FileTypeNotAllowed":      "Файлы такого вида не принимаются",
@@ -542,6 +572,7 @@ var errorDocs = map[string]string{
 	"ExtraInvalid":            "Настраиваемые поля не соответствуют профилю своей версии.",
 	"ShelfInUse":              "На полке стоят коробки, или она у них запасная либо соседняя.",
 	"BoxInUse":                "В коробке стоит другая.",
+	"TagInUse":                "Метка стоит на заметке, или в неё входят другие метки.",
 	"DictionaryPeriodInvalid": "У значения справочника «действует по» раньше, чем «действует с».",
 	"DictionaryCodeInvalid":   "Код значения справочника не подходит под формат.",
 }
@@ -622,6 +653,10 @@ func EnumLabel(enum, value string) string {
 		return BoxStatus(value).Label()
 	case "ShelfStatus":
 		return ShelfStatus(value).Label()
+	case "NoteStatus":
+		return NoteStatus(value).Label()
+	case "TagStatus":
+		return TagStatus(value).Label()
 	case "DictCaseKindStatus":
 		return DictCaseKindStatus(value).Label()
 	case "DictChannelStatus":
@@ -844,6 +879,22 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "name", Label: "название"},
 		{Name: "room", Label: "комната"},
 		{Name: "place", Label: "место"},
+	},
+	"Note": {
+		{Name: "id", Label: "id"},
+		{Name: "status", Label: "status"},
+		{Name: "text", Label: "текст"},
+		{Name: "tagId", Label: "метка"},
+		{Name: "alsoIds", Label: "ещё метки"},
+	},
+	"Tag": {
+		{Name: "id", Label: "id"},
+		{Name: "status", Label: "status"},
+		{Name: "title", Label: "название"},
+		{Name: "words", Label: "слова"},
+		{Name: "color", Label: "цвет"},
+		{Name: "hint", Label: "подсказка"},
+		{Name: "parentId", Label: "входит в", Optional: true},
 	},
 	"DictCaseKind": {
 		{Name: "id", Label: "код"},

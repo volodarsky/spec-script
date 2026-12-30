@@ -39,11 +39,16 @@
 - [29. box_near_ids](#t-box_near_ids) — Box: список «соседние полки» — `Box.nearIds`
 - [30. box_items](#t-box_items) — Box: список «вложения» — `Box.items`
 - [31. shelf](#t-shelf) — Shelf — `Shelf`
-- [32. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
-- [33. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
-- [34. outbox](#t-outbox) — служебная: события до отправки
+- [32. note](#t-note) — Note — `Note`
+- [33. note_also_ids](#t-note_also_ids) — Note: список «ещё метки» — `Note.alsoIds`
+- [34. tag](#t-tag) — Tag — `Tag`
+- [35. tag_look](#t-tag_look) — Tag: часть (поля `color`, `hint`)
+- [36. tag_words](#t-tag_words) — Tag: список «слова» — `Tag.words`
+- [37. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
+- [38. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
+- [39. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
-- [35. notifications](#t-notifications) — служебная: уведомления участникам
+- [40. notifications](#t-notifications) — служебная: уведомления участникам
 
 **Связи:**
 
@@ -88,6 +93,12 @@ erDiagram
   box ||--o{ box_near_ids : "соседние полки"
   shelf ||--o{ box_near_ids : "value"
   box ||--o{ box_items : "вложения"
+  tag ||--o{ note : "tag_id"
+  note ||--o{ note_also_ids : "ещё метки"
+  tag ||--o{ note_also_ids : "value"
+  tag |o--o{ tag : "parent_id"
+  tag_look ||--o| tag : "look_id"
+  tag ||--o{ tag_words : "слова"
   dict_case_type {
     text code PK
     boolean is_active
@@ -422,6 +433,46 @@ erDiagram
     text place
     bigint row_version
     timestamptz deleted_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  note {
+    bigint id PK
+    text status
+    text text
+    text tag_id FK
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  note_also_ids {
+    bigint note_id PK, FK
+    integer pos PK
+    text value FK
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  tag {
+    text id PK
+    text status
+    text title UK
+    text parent_id FK
+    bigint look_id FK, UK
+    bigint row_version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  tag_look {
+    bigint id PK
+    text color
+    text hint
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  tag_words {
+    text tag_id PK, FK
+    integer pos PK
+    text value
     timestamptz created_at
     timestamptz updated_at
   }
@@ -1168,9 +1219,103 @@ erDiagram
 
 [↑ к содержанию](#содержание)
 
+<a id="t-note"></a>
+
+## 32. `note` — Note — `Note`
+
+Агрегат — [Note](model.md#note)
+
+`row_version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | id `id` | **первичный ключ** |
+| `status` | text | нет | status `status` | одно из: «Active» `Active` — `note_status_check` |
+| `text` | text | нет | текст `text` |  |
+| `tag_id` | text | нет | метка `tagId` | ссылка → [tag](#t-tag) — `note_tag_id_fkey` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Индексы:**
+- `idx_note_tag_id` — поиск по `tag_id`
+
+[↑ к содержанию](#содержание)
+
+<a id="t-note_also_ids"></a>
+
+## 33. `note_also_ids` — Note: список «ещё метки» — `Note.alsoIds`
+
+Агрегат — [Note](model.md#note)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([note](#t-note)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `value` | text | нет | ещё метки (значение) | ссылка → [tag](#t-tag) — `note_also_ids_value_fkey` |
+| `note_id` | bigint | нет | — | ссылка → [note](#t-note), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+**Индексы:**
+- `idx_note_also_ids_value` — поиск по `value`
+
+[↑ к содержанию](#содержание)
+
+<a id="t-tag"></a>
+
+## 34. `tag` — Tag — `Tag`
+
+Агрегат — [Tag](model.md#tag)
+
+`row_version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | text | нет | id `id` | **первичный ключ** |
+| `status` | text | нет | status `status` | одно из: «Active» `Active` — `tag_status_check` |
+| `title` | text | нет | название `title` | **уникально** (иначе TagTitleTaken) |
+| `parent_id` | text | да | входит в `parentId` | ссылка → [tag](#t-tag) — `tag_parent_id_fkey` |
+| `look_id` | bigint | нет | строка части tag_look | ссылка → [tag_look](#t-tag_look) — `tag_look_id_fkey` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Индексы и ограничения:**
+- `idx_tag_parent_id` — поиск по `parent_id`
+- `uidx_tag_title` — **уникально** `title`; нарушение — ошибка «TagTitleTaken»
+- `uidx_tag_look_id` — поиск: `(look_id)`
+
+[↑ к содержанию](#содержание)
+
+<a id="t-tag_look"></a>
+
+## 35. `tag_look` — Tag: часть (поля `color`, `hint`)
+
+Агрегат — [Tag](model.md#tag)
+
+Строка — часть агрегата «Tag» один к одному: на неё ссылается [tag](#t-tag).`look_id`.
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | — | **первичный ключ** |
+| `color` | text | нет | цвет `color` |  |
+| `hint` | text | нет | подсказка `hint` |  |
+
+<a id="t-tag_words"></a>
+
+## 36. `tag_words` — Tag: список «слова» — `Tag.words`
+
+Агрегат — [Tag](model.md#tag)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([tag](#t-tag)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `value` | text | нет | слова (значение) |  |
+| `tag_id` | text | нет | — | ссылка → [tag](#t-tag), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
 <a id="t-dict_case_kind"></a>
 
-## 32. `dict_case_kind` — DictCaseKind — `DictCaseKind`
+## 37. `dict_case_kind` — DictCaseKind — `DictCaseKind`
 
 Агрегат — [DictCaseKind](model.md#dictcasekind)
 
@@ -1201,7 +1346,7 @@ ON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external`
 
 <a id="t-dict_channel"></a>
 
-## 33. `dict_channel` — Канал связи — `DictChannel`
+## 38. `dict_channel` — Канал связи — `DictChannel`
 
 Агрегат — [Канал связи · `DictChannel`](model.md#dictchannel)
 
@@ -1231,7 +1376,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-outbox"></a>
 
-## 34. `outbox` — служебная
+## 39. `outbox` — служебная
 
 События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: `id` bigserial, `name` — имя события, `aggregate`, `aggregate_id`, `data` jsonb, `created_at`. Ещё одна служебная — `schema_migrations` (применённые миграции). Таблицы `impl/` — в миграциях с `-- impl:`, модель их не описывает.
 
@@ -1247,7 +1392,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 35. `notification` — служебная
+## 40. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

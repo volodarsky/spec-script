@@ -57,3 +57,6 @@ type AddCopyInput struct {
 
 type SignPaperInput struct {
 }
+
+type ErasePaperInput struct {
+}

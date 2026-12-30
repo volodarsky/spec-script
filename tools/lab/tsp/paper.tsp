@@ -110,4 +110,10 @@ interface PaperCommands {
   @to(PaperStatus.Signed)
   @effect("copies", "[]")
   SignPaper(): void;
+
+  /** Черновик стирается вместе с файлами. */
+  @by(Actor.Clerk)
+  @from(PaperStatus.Draft)
+  @delete("hard")
+  ErasePaper(): void;
 }
