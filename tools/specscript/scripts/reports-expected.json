@@ -85,5 +85,11 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
     "why": "1.111.0: мягкое удаление — одним UPDATE: Save и Delete через общую запись save"
+  },
+  {
+    "base": "1.111.0",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes)$",
+    "why": "1.111.1: маршрут с файлом на повторе проверяет запрет и читает запись по её правам"
   }
 ]
