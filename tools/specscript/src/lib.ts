@@ -1033,7 +1033,8 @@ export const cel = (expr: string, ctx: Dict): boolean => celValue(expr, ctx) ===
 // Режим вычислений принадлежит конкретной модели. Загрузка другого снимка
 // (например, в diff) не влияет на уже созданный симулятор.
 export function modelValues(ir: IR) {
-  const resultInteger: IntegerResult = irHasBig(ir) ? v => bigFromCel(BigInt(v)) : scenarioInteger;
+  let big: boolean | undefined;   // обход всей модели — только когда целое действительно посчитано
+  const resultInteger: IntegerResult = v => ((big ??= irHasBig(ir)) ? bigFromCel(BigInt(v)) : scenarioInteger(v));
   const evaluate = (expr: string, ctx: Dict) => celValue(expr, ctx, resultInteger);
   function withDerived(agg: Aggregate, state: Dict): Dict {
     // Следующее поле может ссылаться на предыдущее, например remaining на total.

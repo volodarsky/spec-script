@@ -21,6 +21,7 @@ import { hold, once } from './held.ts';
 import { addressId, isNumbered, siteAddresses, formerAddresses, movedId } from './addresses.ts';
 import { expressionIndex } from './expr-scope.ts';
 import type { SourcePoint } from './command-ir.ts';
+import { groupLines, groupSurvivors } from './mutate-groups.ts';
 
 export type Mutation = {
   id: string;                 // устойчивый: вид:адрес[:номер в выражении] (addresses.ts) — для повтора (--only) и исключений (mutations.yaml)
@@ -502,17 +503,17 @@ if (import.meta.main) {
     const fresh = results.filter(r => r.status === 'survived' && !r.known);
     const summary = { generated: all.length, selected: chosen.length, killed: count('killed'), survived: count('survived'), new: fresh.length,
       equivalent: count('equivalent'), invalid: count('invalid'), errors: count('error') };
-    const where = (p?: SourcePoint) => p ? `  ${p.file}:${p.line}` : '';
-    const replay = (id: string) => `npx specscript mutate --only ${shellArg(id)}${opt.go ? ' --go' : ''}`;
+    const replay = (ids: string[]) => `npx specscript mutate --only ${shellArg(ids.join(','))}${opt.go ? ' --go' : ''}`;
+    const groups = groupSurvivors(results);
     report.log(`Мутации ${opt.go ? 'Go (go test)' : 'модели (check)'}: ${summary.generated}, выбрано ${summary.selected}${limit && !only ? ` (--limit ${limit}, seed ${seed})` : ''}: ` +
       `обнаружено ${summary.killed}, выжило ${summary.survived} (новых ${summary.new}), эквивалентных ${summary.equivalent}, не собралось ${summary.invalid}${summary.errors ? `, сбоев ${summary.errors}` : ''}`);
     for (const r of results) {
       if (r.status === 'survived')
-        report.add({ code: 'mutate.survived', source: 'mutate', severity: 'warning', message: `мутация не обнаружена (${r.by})${r.known ? ', известная' : ''}: ${r.id} — ${r.description}`, location: r.location },
-          r.known ? undefined : `  ! выжила ${r.id} — ${r.description}${where(r.location)}\n      повтор: ${replay(r.id)}`);
+        report.add({ code: 'mutate.survived', source: 'mutate', severity: 'warning', message: `мутация не обнаружена (${r.by})${r.known ? ', известная' : ''}: ${r.id} — ${r.description}`, location: r.location });
       else if (r.status === 'error')
         report.add({ code: 'mutate.environment', source: 'mutate', severity: 'error', message: `сбой при проверке мутации ${r.id}: ${r.message}`, location: r.location }, `  ✖ сбой ${r.id}: ${r.message}`);
     }
+    for (const line of groupLines(groups, results, replay)) report.log(line);
     if (summary.survived > summary.new) report.log(`  известных выживших (mutations.yaml, known): ${summary.survived - summary.new} — список: --json`);
     // исключение, которое больше не нужно: мутация обнаруживается или её больше нет (проверяется в своём режиме)
     const mine = (id: string) => id.startsWith('go-') === !!opt.go, former = formerAddresses(ir);
@@ -527,7 +528,7 @@ if (import.meta.main) {
     else if (opt.record) report.log(`  ${EXCEPTIONS}: known — ${recordKnown(results, !!opt.go)}`);
     else if (report.strict && fresh.length)
       report.add({ code: 'mutate.strict', source: 'mutate', severity: 'error', message: `выжили мутации, которых нет в ${EXCEPTIONS}: ${fresh.length}` }, `  ✖ --strict: выжили мутации, которых нет в ${EXCEPTIONS}: ${fresh.length}`);
-    return { seed, limit, ...(only ? { only: [...only] } : {}), go: !!opt.go, summary, mutations: results,
+    return { seed, limit, ...(only ? { only: [...only] } : {}), go: !!opt.go, summary, groups, mutations: results,
       replay: `npx specscript mutate${opt.go ? ' --go' : ''}${only ? ` --only ${shellArg([...only].join(','))}` : `${limit ? ` --limit ${limit}` : ''} --seed ${seed}`}` };
   }
 }

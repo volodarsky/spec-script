@@ -234,11 +234,24 @@ export function retiredKeys(p: Profile) {
 // ошибка профиля — всегда с файлом: и отчёт в JSON, и отдельный шаг печатают её одной строкой, без стека
 export function loadProfile(path = 'profile.yaml'): Profile {
   const bad = (message: string) => new InputError({ code: 'profile.invalid', source: 'profile', severity: 'error', message, location: { file: path } });
-  let profile: unknown;
-  try { profile = existsSync(path) ? parseYaml(readFileSync(path, 'utf8')) ?? {} : {}; } catch (e) { throw bad(`${path}: ${(e as Error).message}`); }
+  let profile: unknown, text = '';
+  try {
+    text = existsSync(path) ? readFileSync(path, 'utf8') : '';
+    const known = PROFILES.get(text);
+    if (known) return known;
+    profile = parseYaml(text) ?? {};
+  } catch (e) { throw bad(`${path}: ${(e as Error).message}`); }
   const problems = profileProblems(profile);
   if (problems.length) throw bad(problems.map(p => `${path}: ${p}`).join('\n'));
+  if (PROFILES.size > 20) PROFILES.clear();   // долгий процесс (lsp, play): прежние редакции файла не копим
+  PROFILES.set(text, frozen(profile) as Profile);
   return profile as Profile;
+}
+// Профиль спрашивают на каждый сценарий: файл читается всегда, а разбирается, только если текст новый. Общий объект заморожен.
+const PROFILES = new Map<string, Profile>();
+function frozen<T>(x: T): T {
+  if (x && typeof x === 'object' && !Object.isFrozen(x)) { Object.freeze(x); Object.values(x).forEach(frozen); }
+  return x;
 }
 
 // параметры проекта из профиля: без них генерировать нельзя
