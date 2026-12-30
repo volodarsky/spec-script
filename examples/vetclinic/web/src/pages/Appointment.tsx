@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { can } from '../allowed'
 import { hooks } from '../api'
 import { etagOf, type AppointmentView } from '../api/zz_api'
 import { commandLabel, aggregateLabel } from '../api/zz_labels'
@@ -56,16 +57,16 @@ function Actions({ a, clinicId }: { a: AppointmentView; clinicId: string }) {
   return (
     <div className="commands">
       <div className="buttons">
-        {a.allowed.includes('Confirm') && (
+        {can<'Appointment'>(a, 'Confirm') && (
           <button disabled={busy} onClick={() => confirm.mutate({ id: a.id, ifMatch })}>{commandLabel('Confirm')}</button>
         )}
-        {a.allowed.includes('CheckIn') && (
+        {can<'Appointment'>(a, 'CheckIn') && (
           <button disabled={busy} onClick={() => checkIn.mutate({ id: a.id, ifMatch })}>{commandLabel('CheckIn')}</button>
         )}
-        {a.allowed.includes('Reschedule') && (
+        {can<'Appointment'>(a, 'Reschedule') && (
           <button className="ghost" onClick={() => setOpen(open === 'Reschedule' ? undefined : 'Reschedule')}>{commandLabel('Reschedule')}</button>
         )}
-        {a.allowed.includes('Cancel') && (
+        {can<'Appointment'>(a, 'Cancel') && (
           <button className="danger ghost" onClick={() => setOpen(open === 'Cancel' ? undefined : 'Cancel')}>{commandLabel('Cancel')}</button>
         )}
       </div>

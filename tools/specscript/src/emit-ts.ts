@@ -337,8 +337,8 @@ const enc = encodeURIComponent
 export function tsOperations(c: Catalog): string {
   const entries = Object.entries(c.operations), http = (o: Catalog['operations'][string]) => o.inputs.flatMap(i => (i.kind === 'http' ? [{ method: i.method, path: i.path, by: i.by }] : []));
   return HEADER.replace('zz_openapi.json', 'zz_operations.json') + `/** Команда модели под полным именем — ключ каталога операций. */\nexport type OperationId =${entries.map(([k]) => `\n  | ${JSON.stringify(k)}`).join('') || ' never'}\n\n` +
-    `export type OperationRoute = { method: string; path: string; by: 'generated' | 'impl' | 'manual' }\n\n` +
-    `/** Маршруты команд (полный путь, с basePath) и роли; команда без HTTP — с пустым списком routes. */\nexport const operations: Readonly<Record<OperationId, { actors: readonly string[]; routes: readonly OperationRoute[] }>> = {\n` +
+    `export type OperationRoute = { method: string; path: string; by: 'generated' | 'impl' | 'manual' }\nexport type OperationInfo = { actors: readonly string[]; routes: readonly OperationRoute[] }\n\n` +
+    `/** Маршруты команд (полный путь, с basePath) и роли; команда без HTTP — с пустым списком routes. Нужны только имена — import type: в сборку список не попадёт. */\nexport const operations: Readonly<Record<OperationId, OperationInfo>> = {\n` +
     entries.map(([k, o]) => `  ${JSON.stringify(k)}: { actors: ${JSON.stringify(o.actors)}, routes: ${JSON.stringify(http(o))} },\n`).join('') + `}\n`;
 }
 

@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
+import { can } from '../allowed'
 import { api, hooks } from '../api'
 import { etagOf } from '../api/zz_api'
 import { commandLabel, fieldLabel } from '../api/zz_labels'
@@ -50,7 +51,7 @@ export function Consent({ appointmentId, petId }: { appointmentId: string; petId
           ? <button className="ghost" onClick={() => void open(consent.fileId, consent.fileName)}>{consent.fileName}</button>
           : <span className="muted">скана нет</span>}
         {consent && <span className="muted small">приложен в {hm(consent.addedAt)}</span>}
-        {v.allowed.includes('AttachConsent') && (
+        {can<'Visit'>(v, 'AttachConsent') && (
           <label className="button">
             {attach.isPending ? 'Отправляется…' : consent ? 'Заменить скан' : commandLabel('AttachConsent')}
             <input type="file" hidden accept="application/pdf,image/jpeg,image/png" disabled={attach.isPending} onChange={pick} />

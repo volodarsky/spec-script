@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { can } from '../allowed'
 import { hooks } from '../api'
 import { etagOf, type InvoiceView } from '../api/zz_api'
 import { commandLabel, enumLabels } from '../api/zz_labels'
@@ -40,7 +41,7 @@ function Row({ i }: { i: InvoiceView }) {
         <td className="num">{rub(i.paid)}</td>
         <td className="num strong">{rub(i.remaining)}</td>
         <td><Status type="InvoiceStatus" value={i.status} /></td>
-        <td>{i.allowed.includes('Pay') && <button onClick={() => { setAmount(String(i.remaining / 100)); setKey(crypto.randomUUID()); setOpen(!open) }}>{commandLabel('Pay')}</button>}</td>
+        <td>{can<'Invoice'>(i, 'Pay') && <button onClick={() => { setAmount(String(i.remaining / 100)); setKey(crypto.randomUUID()); setOpen(!open) }}>{commandLabel('Pay')}</button>}</td>
       </tr>
       {open && (
         <tr className="sub">

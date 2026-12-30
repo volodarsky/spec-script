@@ -991,6 +991,9 @@ function operationsGo(): string {
   const all = Object.entries<any>(ir.aggregates).flatMap(([a, x]) => Object.keys(x.commands).map(c => [c, `${a}.${c}`])), own = projectRoutes(ir, loadProfile());
   return `// Operation — команда модели под полным именем: ключ каталога zz_operations.json.\ntype Operation string\n\n` +
     (all.length ? `const (\n${all.map(([c, k]) => `\tOp${c} Operation = ${q(k)}\n`).join('')})\n\n` : '') +
+    `// Operations — имена всех команд, в порядке модели; список — свой у каждого вызова.\nfunc Operations() []Operation {\n\treturn []Operation{${all.map(([c]) => `\n\t\tOp${c},`).join('')}${all.length ? '\n\t' : ''}}\n}\n\n` +
+    `//go:embed zz_operations.json\nvar catalog []byte\n\nvar findOperation = specrt.OperationFinder(catalog)\n\n` +
+    `// FindOperation — роли, входы и параметры команды из каталога; нет такой — false. Ответ — копия.\nfunc FindOperation(op Operation) (specrt.OperationInfo, bool) { return findOperation(string(op)) }\n\n` +
     (own.length ? `// ProjectRoute — маршрут, который регистрирует проект: @httpImpl или api.routes профиля (тогда Declared). Path — полный, с BasePath.\n` +
       `type ProjectRoute struct {\n\tMethod, Path string\n\tOperations []Operation\n\tDeclared bool\n}\n\n` +
       `// ProjectRoutes — все такие маршруты.\nvar ProjectRoutes = []ProjectRoute{\n${own.map(r => `\t{Method: ${q(r.method)}, Path: ${q(r.path)}${r.commands.length ? `, Operations: []Operation{${r.commands.map(c => `Op${c.split('.')[1]}`).join(', ')}}` : ''}${r.declared ? ', Declared: true' : ''}},\n`).join('')}}\n\n` +

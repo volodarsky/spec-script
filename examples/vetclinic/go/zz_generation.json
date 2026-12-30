@@ -12,7 +12,7 @@
     "api/zz_drugIssue.go": "bf940e9e60a74efec40113d77b02eb495c728d5b85a0d0093cb8fb027c6ba82f",
     "api/zz_drugStock.go": "ab4e80186524717fca09f3386309d8f09c3d2bea028e8320d2544e978b665a51",
     "api/zz_dto.go": "3e3eff9384f232430ce4412b93ee2da77de5647fdcbdb4cb1ba7d0242be1541f",
-    "api/zz_http.go": "f53c3bc67bd35f12eea36b5b0dfae85f8f79f2dfd4db56f968c92a60006dd9d4",
+    "api/zz_http.go": "da91ecf6de1fd02c1475af4222197fe3a580282eb5f9e1b6a4f3ca02210e1c50",
     "api/zz_invoice.go": "d484dc64e8c17a04d74de4882e4c4c9e94c45479782f2dd5bdaf83dddd04c9af",
     "api/zz_labOrder.go": "f307a4a5520ae2c452c79717e7b32986111f6d78a3cf304550f28b3cbcd65de5",
     "api/zz_owner.go": "70930f069a9cc4e9709772c918098f132ad623810fca952bb80b5dd3bf07dfac",

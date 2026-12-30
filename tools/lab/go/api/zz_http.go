@@ -117,6 +117,108 @@ const (
 	OpSetDictChannelActive  Operation = "DictChannel.SetDictChannelActive"
 )
 
+// Operations — имена всех команд, в порядке модели; список — свой у каждого вызова.
+func Operations() []Operation {
+	return []Operation{
+		OpCreateCaseType,
+		OpUpdateCaseType,
+		OpSetCaseTypeActive,
+		OpCreateUnit,
+		OpCreateStaff,
+		OpCreateBoard,
+		OpAddExpert,
+		OpFinishReview,
+		OpRescore,
+		OpAnnotate,
+		OpFinish,
+		OpCancel,
+		OpOpen,
+		OpAddTask,
+		OpAddTaskTaken,
+		OpRemark,
+		OpClose,
+		OpPlan,
+		OpFork,
+		OpStartReview,
+		OpRequestExtension,
+		OpSetKind,
+		OpSetChannels,
+		OpEscalate,
+		OpSplit,
+		OpArchive,
+		OpSetDeadline,
+		OpUpdateExtra,
+		OpRetitle,
+		OpTakeCase,
+		OpOpenWithTasks,
+		OpPlanTasks,
+		OpRepeatTasks,
+		OpReleaseCase,
+		OpAttachUnit,
+		OpGiveCase,
+		OpPublishYear,
+		OpCreateRegion,
+		OpOpenPeriod,
+		OpRenamePeriod,
+		OpCreateLabel,
+		OpRecolor,
+		OpLoad,
+		OpTake,
+		OpMark,
+		OpCreateDeal,
+		OpTouch,
+		OpOpenTicket,
+		OpAllocate,
+		OpRemind,
+		OpRemindLater,
+		OpShiftDeadline,
+		OpCloseTicket,
+		OpCreateLot,
+		OpSetMoisture,
+		OpShip,
+		OpInstallMeter,
+		OpRead,
+		OpReport,
+		OpImportMeter,
+		OpSeal,
+		OpOpenPayment,
+		OpTry,
+		OpReject,
+		OpSettle,
+		OpAddPaper,
+		OpReplaceOriginal,
+		OpSetPreview,
+		OpAddCopy,
+		OpSignPaper,
+		OpErasePaper,
+		OpPutBox,
+		OpMoveBox,
+		OpDeleteBox,
+		OpPutShelf,
+		OpDeleteShelf,
+		OpClearShelf,
+		OpCloseShelf,
+		OpAddNote,
+		OpRetagNote,
+		OpEraseNote,
+		OpAddTag,
+		OpEraseTag,
+		OpEraseTagWithNotes,
+		OpUpdateDictCaseKind,
+		OpSetDictCaseKindActive,
+		OpUpdateDictChannel,
+		OpSetDictChannelActive,
+	}
+}
+
+//go:embed zz_operations.json
+var catalog []byte
+
+var findOperation = specrt.OperationFinder(catalog)
+
+// FindOperation — роли, входы и параметры команды из каталога; нет такой — false. Ответ — копия.
+func FindOperation(op Operation) (specrt.OperationInfo, bool) { return findOperation(string(op)) }
+
 // ProjectRoute — маршрут, который регистрирует проект: @httpImpl или api.routes профиля (тогда Declared). Path — полный, с BasePath.
 type ProjectRoute struct {
 	Method, Path string

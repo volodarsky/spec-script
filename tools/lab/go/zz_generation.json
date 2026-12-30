@@ -10,7 +10,7 @@
     "api/zz_dealExtra.go": "9151383ca7ea39b2121bcf9a59437d7a48a75bc6cb2873cdb57adbf247b57fb8",
     "api/zz_dictionaries.go": "16d182c7af2ff94e4c524f9e7fc43c3f082e1bf580238b2c90ec571632e137d1",
     "api/zz_dto.go": "a0d9346dd20f126fcd1e9993f698903493f72d19e2f5fc56c683e4c8c7d40128",
-    "api/zz_http.go": "0d94df060eb6d6fe7f9f415cbafb35b1c04f70e47cd8aeda0407f3c3756eba78",
+    "api/zz_http.go": "7215f8dd904cf05883189e7251af10f41df2f7bc2437a582cc4c7d656fb22bc9",
     "api/zz_label.go": "91d4624862ffbb5038352ecd6ad4aa13eaaae01442e9356a82b50cee647fa053",
     "api/zz_link.go": "ff6c1de97b725e475ff002bc12170884bb8f5ca45c97b0eca4d124238931a606",
     "api/zz_lot.go": "a4dd730695292434db6a085fd0a64c5b85724f30e6d639ab61a577f4e8a483dd",
