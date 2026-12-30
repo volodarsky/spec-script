@@ -5,10 +5,11 @@
 // названия — из @label (имя из кода остаётся рядом и в якорях ссылок).
 // Запуск: node src/render-model.ts   (после npm run ir)
 
-import { readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { elementModel } from './expr-scope.ts';
 import { loadIR, loadScenarios, branchesOf, agentParams, eachesOf, type Scenario, createsOf, sharedRefusals } from './lib.ts';
 import { consumers } from './events-contract.ts';
+import { catalogOf } from './operations.ts';
 import { celText, type CelCtx } from './cel-text.ts';
 import { parse as celParse } from '@marcbachmann/cel-js';
 import { eventSources } from './effects.ts';
@@ -24,7 +25,7 @@ import { reachability, type Reach } from './reading/reachability.ts';
 import { siteAddresses } from './addresses.ts';
 import { checkAnchor, checkExamples } from './reading/check-examples.ts';
 import { formatScaled, scaleNote } from './scale.ts';
-import { buildRel, loadProfile, type Profile } from './rel.ts';
+import { buildRel, goPath, loadProfile, type Profile } from './rel.ts';
 import { fieldColumns } from './impact-effects.ts';
 import { contextOverview, storageNavigation } from './reading/navigation.ts';
 import { physical } from './reading/catalog.ts';
@@ -159,6 +160,21 @@ const tablesOf = rel && { rel, edges: physical(rel).edges, columns: fieldColumns
 const columnsOf = tablesOf?.columns, handlers = navigation?.handlers ?? [], taken = navigation ? consumers(ir, navigation) : [];
 const safe = (s: string) => s.replace(/[^a-zA-Z0-9_-]+/g, '-');
 const handledBy = (on: string) => handlers.filter(h => h.on === on).map(h => `${code(h.file)}${h.note ? ` — ${mdText(h.note)}` : ''}`);
+// Все входы команды — из каталога операций (operations.ts): тот же список, что в go/api/zz_operations.json
+const catalog = navigation ? catalogOf(ir, navigation).operations : undefined;
+const inApi = navigation && existsSync(goPath('api/zz_openapi.json')) ? new Set(Object.values<any>(JSON.parse(readFileSync(goPath('api/zz_openapi.json'), 'utf8')).paths ?? {}).flatMap(x => Object.values<any>(x).map(o => o.operationId))) : new Set();
+const inputsOf = (name: string, cn: string): string[] => {
+  const list = catalog?.[`${name}.${cn}`]?.inputs ?? [], calls = list.flatMap(i => i.kind === 'call' ? [i.from] : []);
+  const out = list.flatMap(i => {
+    if (i.kind === 'http') { const at = code(`${i.method} ${i.path}`);
+      return [`HTTP: ${i.operationId && inApi.has(i.operationId) ? `[${at}](api.md#op-${i.operationId.toLowerCase()})` : at}${i.by === 'manual' ? ' — маршрут кода проекта (`api.routes`)' : i.by === 'impl' ? ' — обработчик в `impl/`' : i.body === 'form' ? ' — форма с файлом' : ''}`]; }
+    if (i.kind === 'timer') return ['таймер'];
+    return [];
+  });
+  for (const x of taken) if (x.aggregate === name && x.command === cn) out.push(`сообщение темы ${code(x.topic)} (группа ${code(x.group)}, сообщение ${code(x.message)}${x.errors ? `, отказы — в ${code(x.errors)}` : ''})`);
+  if (calls.length) out.push(`${calls.length > 1 ? 'другие команды' : 'другая команда'}: ${calls.map(k => { const [a, x] = k.split('.'); return `[${L(a, a)}: ${cmdL(a, x)}](#${id(x)})`; }).join(', ')}`);
+  return out.length ? out : ['только код проекта: по HTTP, сообщением, таймером и другими командами не вызывается'];
+};
 const linksOf = (name: string, cn: string, c: any): string[] => {
   const out: string[] = [], g = statusGraph(ir, name), at = `fsm-${safe(name)}`, a = ir.aggregates[name];
   const ways = [...g.creation.flatMap((x, i) => x.command === cn && x.aggregate === name ? [`[создание → ${stateL(a, x.to)}](#${id(name)}-states "${at}-create-${i}")`] : []),
@@ -167,8 +183,6 @@ const linksOf = (name: string, cn: string, c: any): string[] => {
   const fields = [...new Set(branchesOf(c).flatMap((b: any) => [...Object.keys(b.set ?? {}), ...(b.to ? [a.stateField] : [])]))] as string[];
   const cols = fields.flatMap(f => (columnsOf?.get(`${name}.${f}`) ?? []).map(x => { const [t, col] = x.split('.'); return `[${code(x)}](schema.md#t-${t} "erc-${t}-${col}")`; }));
   if (cols.length) out.push(`колонки: ${cols.join(', ')}`);
-  const by = taken.filter(x => x.aggregate === name && x.command === cn).map(x => `темы ${code(x.topic)} (группа ${code(x.group)}, сообщение ${code(x.message)}${x.errors ? `, отказы — в ${code(x.errors)}` : ''})`);
-  if (by.length) out.push(`вызывается сообщением ${by.join('; ')}`);
   const own = handledBy(`${name}.${cn}`);
   if (own.length) out.push(`код вне модели (указан в \`profile.yaml\`): ${own.join('; ')}`);
   return out;
@@ -406,6 +420,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     out.push(heading(4, cmdL(name, cn), cn) + (d ? `\n\n${d}` : ''));
     const li: string[] = [];
     li.push(`**Кто:** ${actorsText(c)}.`);
+    if (catalog) { const ways = inputsOf(name, cn); li.push(ways.length === 1 ? `**Откуда вызывается:** ${ways[0]}.` : '**Откуда вызывается:**\n' + ways.map(w => `   - ${w}`).join('\n')); }
     const params = Object.entries<any>(c.params ?? {});
     { const pt = paramsText(`${name}.${cn}`, params); if (pt) li.push(pt); }
     const bs = branchesOf(c);

@@ -997,6 +997,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-createbreed"><code>POST /api/v1/breeds</code></a>.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>species</em> (<a href="#species">Вид животного</a>).</li>
 <li><strong>Создаёт:</strong> «Порода» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -1095,6 +1096,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updatebreed"><code>POST /api/v1/breeds/{id}/update</code></a>.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>species</em> (<a href="#species">Вид животного</a>).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -1169,6 +1171,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-setbreedactive"><code>POST /api/v1/breeds/{id}/set-breed-active</code></a>.</li>
 <li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
 <li><strong>Когда:</strong> «действует», «не действует».</li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>
@@ -1409,6 +1412,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-createpriceitem"><code>POST /api/v1/price-items</code></a>.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое, единица kopeck), <em>needsConsent</em> (да/нет, необязательное), <em>labTest</em> (да/нет, необязательное).</li>
 <li><strong>Создаёт:</strong> «Услуга» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -1507,6 +1511,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updatepriceitem"><code>POST /api/v1/price-items/{id}/update</code></a>.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>price</em> (целое, единица kopeck), <em>needsConsent</em> (да/нет, необязательное), <em>labTest</em> (да/нет, необязательное).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -1581,6 +1586,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-setpriceitemactive"><code>POST /api/v1/price-items/{id}/set-price-item-active</code></a>.</li>
 <li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
 <li><strong>Когда:</strong> «действует», «не действует».</li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>
@@ -1830,6 +1836,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-creatediagnosis"><code>POST /api/v1/diagnosises</code></a>.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
 <li><strong>Создаёт:</strong> «Диагноз» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -1912,6 +1919,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updatediagnosis"><code>POST /api/v1/diagnosises/{id}/update</code></a>.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -1986,6 +1994,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-setdiagnosisactive"><code>POST /api/v1/diagnosises/{id}/set-diagnosis-active</code></a>.</li>
 <li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
 <li><strong>Когда:</strong> «действует», «не действует».</li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>
@@ -2217,6 +2226,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-createvaccine"><code>POST /api/v1/vaccines</code></a>.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
 <li><strong>Создаёт:</strong> «Вакцина» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -2299,6 +2309,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updatevaccine"><code>POST /api/v1/vaccines/{id}/update</code></a>.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -2373,6 +2384,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-setvaccineactive"><code>POST /api/v1/vaccines/{id}/set-vaccine-active</code></a>.</li>
 <li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
 <li><strong>Когда:</strong> «действует», «не действует».</li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>
@@ -2607,6 +2619,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Добавить значение справочника: код задаётся один раз и не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-createdrug"><code>POST /api/v1/drugs</code></a>.</li>
 <li><strong>Параметры:</strong> <em>code</em> (строка; без пробелов по краям), <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>unit</em> (строка), <em>price</em> (целое, единица kopeck).</li>
 <li><strong>Создаёт:</strong> «Препарат» в статусе «действует»; id — <em>code</em>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -2703,6 +2716,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updatedrug"><code>POST /api/v1/drugs/{id}/update</code></a>.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>unit</em> (строка), <em>price</em> (целое, единица kopeck).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -2784,6 +2798,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-setdrugactive"><code>POST /api/v1/drugs/{id}/set-drug-active</code></a>.</li>
 <li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
 <li><strong>Когда:</strong> «действует», «не действует».</li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>
@@ -3021,6 +3036,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Принять на работу: табельный номер — из кадровой системы.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-hire"><code>POST /api/v1/staffs</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>employeeId</em> (строка): по образцу <code>^[0-9]{4,8}$</code> — иначе <a href="#employeeidinvalid">EmployeeIdInvalid</a></li>
 <li><em>name</em> (строка; без пробелов по краям): не пусто — иначе <a href="#nameempty">NameEmpty</a></li>
@@ -3096,6 +3112,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Перевести на другую должность. В списках персонала филиала сотрудник остаётся прежним — его переназначает управляющий.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-changeposition"><code>POST /api/v1/staffs/{id}/change-position</code></a>.</li>
 <li><strong>Параметры:</strong> <em>position</em> (<a href="#position">Должность</a>).</li>
 <li><strong>Когда:</strong> «работает» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «уволен» — <a href="#staffisdismissed">StaffIsDismissed</a> (конечные).</li>
@@ -3119,6 +3136,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Уволить: дата увольнения — сегодня.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-dismiss"><code>POST /api/v1/staffs/{id}/dismiss</code></a>.</li>
 <li><strong>Когда:</strong> «работает» → «уволен».</li>
 <li><strong>Отказ по статусу:</strong> «уволен» — <a href="#staffisdismissed">StaffIsDismissed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>дата увольнения</code> ← date(now).</li>
@@ -3384,6 +3402,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Зарегистрировать владельца: в регистратуре или при входе в приложение (система).</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, система.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-register"><code>POST /api/v1/owners</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>name</em> (строка; без пробелов по краям): не пусто — иначе <a href="#nameempty">NameEmpty</a></li>
 <li><em>phone</em> (строка): по образцу <code>^\+7[0-9]{10}$</code> — иначе <a href="#phoneinvalid">PhoneInvalid</a></li>
@@ -3499,6 +3518,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Новый телефон — и новый вход: владельца узнают по номеру из учётной записи Keycloak. Номер там сотрудник клиники меняет вручную сразу после этой команды; до этого владелец войти не сможет.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updatecontacts"><code>POST /api/v1/owners/{id}/update-contacts</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>name</em> (строка; без пробелов по краям): не пусто — иначе <a href="#nameempty">NameEmpty</a></li>
 <li><em>phone</em> (строка): по образцу <code>^\+7[0-9]{10}$</code> — иначе <a href="#phoneinvalid">PhoneInvalid</a></li>
@@ -3644,6 +3664,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Завести питомца: порода — того же вида.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-addpet"><code>POST /api/v1/owners/{id}/add-pet</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>name</em> (строка; без пробелов по краям): не пусто — иначе <a href="#nameempty">NameEmpty</a></li>
 <li><em>species</em> (<a href="#species">Вид животного</a>)</li>
@@ -3774,6 +3795,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="block"><a id="заблокировать-block"></a>Заблокировать · <code>Block</code></h4>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-block"><code>POST /api/v1/owners/{id}/block</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>reason</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
 </ul>
@@ -3830,6 +3852,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="unblock"><a id="разблокировать-unblock"></a>Разблокировать · <code>Unblock</code></h4>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-unblock"><code>POST /api/v1/owners/{id}/unblock</code></a>.</li>
 <li><strong>Когда:</strong> «заблокирован» → «активен».</li>
 <li><strong>Отказ по статусу:</strong> «активен» — <a href="#ownernotblocked">OwnerNotBlocked</a>.</li>
 <li><strong>Меняет:</strong> <code>причина блокировки</code> ← нет значения.</li>
@@ -4381,6 +4404,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Принять оплату наличными или картой — всю сумму или часть; переплату до 100 ₽ отдают сдачей, в учёт идёт остаток.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-pay"><code>POST /api/v1/invoices/{id}/pay</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>способ</em> (<a href="#paymentmethod">Способ оплаты</a>)</li>
 <li><em>сумма, коп.</em> (целое, единица kopeck): не меньше 1 — иначе <a href="#amountinvalid">AmountInvalid</a></li>
@@ -4580,6 +4604,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Оплата страховкой: страховая подтверждает сумму покрытия, остаток платит владелец.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-paybyinsurance"><code>POST /api/v1/invoices/{id}/pay-by-insurance</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>номер полиса</em> (строка; без пробелов по краям): не пусто — иначе <a href="#policyempty">PolicyEmpty</a></li>
 <li><em>сумма покрытия, коп.</em> (целое, единица kopeck): не меньше 1 — иначе <a href="#amountinvalid">AmountInvalid</a></li>
@@ -4804,6 +4829,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Отменить неоплаченный счёт — управляющий филиала.</p>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-cancelinvoice"><code>POST /api/v1/invoices/{id}/cancel</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>причина</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
 </ul>
@@ -4887,6 +4913,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Вернуть всё оплаченное (только целиком) — управляющий филиала.</p>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-refund"><code>POST /api/v1/invoices/{id}/refund</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>причина</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
 </ul>
@@ -5622,6 +5649,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <h4 id="dispensedrug"><a id="взять-из-партии-dispensedrug"></a>Взять из партии · <code>DispenseDrug</code></h4>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другая команда: <a href="#takedrug">Препарат на складе: Выдать со склада</a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>visitId</em> (строка)</li>
 <li><em>quantity</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе <a href="#quantityinvalid">QuantityInvalid</a></li>
@@ -5741,6 +5769,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Препарат убрали с приёма: взятое возвращается в эту же партию.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другая команда: <a href="#returndrug">Выдача из партии: Вернуть выдачу</a>.</li>
 <li><strong>Параметры:</strong> <em>quantity</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit).</li>
 <li><strong>Когда:</strong> «в наличии», «израсходована», «просрочена», «списана».</li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>
@@ -5820,6 +5849,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>На следующий день после срока партия просрочена. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
+<li><strong>Откуда вызывается:</strong> таймер.</li>
 <li><strong>Когда:</strong> «в наличии» → «просрочена».</li>
 <li><strong>Отказ по статусу:</strong> «просрочена» — <a href="#batchalreadyexpired">BatchAlreadyExpired</a>; «списана» — <a href="#batchwrittenoff">BatchWrittenOff</a>; «израсходована» — <a href="#batchexhausted">BatchExhausted</a>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -5882,6 +5912,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Списать негодную партию целиком: просроченную или испорченную.</p>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-writeoffbatch"><code>POST /api/v1/drug-batches/{id}/write-off-batch</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>причина</em> (строка; без пробелов по краям): не пусто — иначе <a href="#writeoffreasonempty">WriteOffReasonEmpty</a></li>
 </ul>
@@ -6249,6 +6280,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Выдать препарат на приём: из партии, которая истекает раньше; не хватило — из следующей. Просроченную не выдают, даже если её ещё не отметили просроченной. Не хватает всего остатка — отказ, и ни одна партия не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другая команда: <a href="#givedrug">Приём: Дать препарат</a>.</li>
 <li><strong>Параметры:</strong> <em>visitId</em> (строка), <em>quantity</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit).</li>
 <li><strong>Когда:</strong> «ведётся» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -6560,6 +6592,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <h4 id="returndrug"><a id="вернуть-выдачу-returndrug"></a>Вернуть выдачу · <code>ReturnDrug</code></h4>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другая команда: <a href="#removedrug">Приём: Убрать препарат</a>.</li>
 <li><strong>Когда:</strong> «выдано» → «возвращено».</li>
 <li><strong>Отказ по статусу:</strong> «возвращено» — <a href="#drugalreadyreturned">DrugAlreadyReturned</a> (конечные).</li>
 <li><strong>Меняет:</strong> вызывает: <a href="#takebackdrug">Вернуть в партию</a>.</li>
@@ -6957,6 +6990,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Записать осмотр и диагноз; повторная запись заменяет прежнюю.</p>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-recordexam"><code>POST /api/v1/visits/{id}/record-exam</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>осмотр</em> (строка; без пробелов по краям): не пусто — иначе <a href="#examempty">ExamEmpty</a></li>
 <li><em>диагноз</em> (ссылка: диагноз, необязательное)</li>
@@ -7077,6 +7111,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="prescribe"><a id="назначить-лечение-prescribe"></a>Назначить лечение · <code>Prescribe</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-prescribe"><code>POST /api/v1/visits/{id}/prescribe</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>препарат</em> (строка; без пробелов по краям): не пусто — иначе <a href="#drugempty">DrugEmpty</a></li>
 <li><em>как принимать</em> (строка; без пробелов по краям): не пусто — иначе <a href="#dosageempty">DosageEmpty</a></li>
@@ -7206,6 +7241,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Отметить оказанную услугу прейскуранта — она попадёт в счёт.</p>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-addservice"><code>POST /api/v1/visits/{id}/add-service</code></a>.</li>
 <li><strong>Параметры:</strong> <em>услуга</em> (ссылка: услуга).</li>
 <li><strong>Когда:</strong> «идёт» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
@@ -7423,6 +7459,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="removeservice"><a id="убрать-услугу-removeservice"></a>Убрать услугу · <code>RemoveService</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-removeservice"><code>POST /api/v1/visits/{id}/remove-service</code></a>.</li>
 <li><strong>Параметры:</strong> <em>услуга</em> (строка).</li>
 <li><strong>Когда:</strong> «идёт» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
@@ -7545,6 +7582,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Дать препарат: он списывается со склада филиала из партии, которая истекает раньше, и попадает в счёт. Просроченный не выдаётся; не хватает остатка — отказ.</p>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-givedrug"><code>POST /api/v1/visits/{id}/give-drug</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>препарат на складе</em> (ссылка: препарат на складе)</li>
 <li><em>количество</em> (число, 2 знака после запятой; хранится целым × 100, единица drugUnit): не меньше 0,01 — иначе <a href="#quantityinvalid">QuantityInvalid</a>; не больше 1 000 000,00 — иначе <a href="#quantitytoobig">QuantityTooBig</a></li>
@@ -7791,6 +7829,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Убрать препарат с приёма: всё взятое возвращается в те же партии. Вернуть часть нельзя — убирают и дают заново.</p>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-removedrug"><code>POST /api/v1/visits/{id}/remove-drug</code></a>.</li>
 <li><strong>Параметры:</strong> <em>препарат на складе</em> (строка).</li>
 <li><strong>Когда:</strong> «идёт» → «идёт».</li>
 <li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
@@ -7902,6 +7941,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Направить на анализ во внешнюю лабораторию: анализ — среди услуг приёма, заявку отправляет сервис.</p>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-orderlabtest"><code>POST /api/v1/visits/{id}/order-lab-test</code></a>.</li>
 <li><strong>Параметры:</strong> <em>анализ</em> (ссылка: услуга).</li>
 <li><strong>Когда:</strong> «идёт» → «идёт».</li>
 <li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
@@ -8061,6 +8101,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Направление отменено или лаборатория отказала — анализа в услугах больше нет.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другие команды: <a href="#cancellaborder">Направление на анализ: Отменить направление</a>, <a href="#rejectlaborder">Направление на анализ: Лаборатория отказала</a>.</li>
 <li><strong>Параметры:</strong> <em>serviceCode</em> (строка).</li>
 <li><strong>Когда:</strong> «идёт» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
@@ -8088,6 +8129,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Сделать прививку: у питомца появляется прививка со сроком следующей (интервал — по виду животного), прежняя прививка той же вакциной заменяется новой.</p>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-vaccinate"><code>POST /api/v1/visits/{id}/vaccinate</code></a>.</li>
 <li><strong>Параметры:</strong> <em>вакцина</em> (ссылка: вакцина).</li>
 <li><strong>Когда:</strong> «идёт» → «идёт».</li>
 <li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
@@ -8231,6 +8273,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Приложить анализ или снимок. Файл приходит вместе с запросом; вид — по содержимому, а не по имени.</p>
 <ul>
 <li><strong>Кто:</strong> врач (вместе с файлом).</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-attachfile"><code>POST /api/v1/visits/{id}/attach-file</code></a> — форма с файлом.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>файл</em> (строка)</li>
 <li><em>имя файла</em> (строка)</li>
@@ -8423,6 +8466,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Убрать ошибочно приложенный файл: он удаляется из хранилища, запись о нём остаётся в журнале.</p>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-removefile"><code>POST /api/v1/visits/{id}/remove-file</code></a>.</li>
 <li><strong>Параметры:</strong> <em>файл</em> (строка).</li>
 <li><strong>Когда:</strong> «идёт» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
@@ -8507,6 +8551,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Приложить скан подписанного согласия на операцию. Пока операция не отмечена, новый скан заменяет прежний.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, врач (вместе с файлом).</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-attachconsent"><code>POST /api/v1/visits/{id}/attach-consent</code></a> — форма с файлом.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>файл</em> (строка)</li>
 <li><em>имя файла</em> (строка)</li>
@@ -8717,6 +8762,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Завершить приём после осмотра: запись на приём завершается, по оказанным услугам и препаратам выставляется счёт.</p>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-complete"><code>POST /api/v1/visits/{id}/complete</code></a>.</li>
 <li><strong>Когда:</strong> «идёт» → «завершён».</li>
 <li><strong>Отказ по статусу:</strong> «завершён» — <a href="#visitclosed">VisitClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -9230,6 +9276,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Напоминание за 7 дней до срока следующей прививки — один раз. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
+<li><strong>Откуда вызывается:</strong> таймер.</li>
 <li><strong>Когда:</strong> «действует» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «просрочена» — <a href="#alreadyoverdue">AlreadyOverdue</a>; «заменена новой» — <a href="#vaccinationrenewed">VaccinationRenewed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -9310,6 +9357,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Напоминание в день срока — один раз. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
+<li><strong>Откуда вызывается:</strong> таймер.</li>
 <li><strong>Когда:</strong> «действует» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «просрочена» — <a href="#alreadyoverdue">AlreadyOverdue</a>; «заменена новой» — <a href="#vaccinationrenewed">VaccinationRenewed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -9390,6 +9438,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>На следующий день после срока прививка просрочена. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
+<li><strong>Откуда вызывается:</strong> таймер.</li>
 <li><strong>Когда:</strong> «действует» → «просрочена».</li>
 <li><strong>Отказ по статусу:</strong> «просрочена» — <a href="#alreadyoverdue">AlreadyOverdue</a>; «заменена новой» — <a href="#vaccinationrenewed">VaccinationRenewed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -9447,6 +9496,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Сделали новую прививку той же вакциной — прежняя заменена (вызывает «Сделать прививку»).</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другая команда: <a href="#recordvaccination">Питомец: Записать прививку</a>.</li>
 <li><strong>Когда:</strong> «действует», «просрочена» → «заменена новой».</li>
 <li><strong>Отказ по статусу:</strong> «заменена новой» — <a href="#vaccinationrenewed">VaccinationRenewed</a> (конечные).</li>
 <li><strong>События:</strong> <a href="#vaccinationreplaced">Прививка заменена новой</a>.</li>
@@ -9822,6 +9872,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <h4 id="updatepet"><a id="изменить-сведения-updatepet"></a>Изменить сведения · <code>UpdatePet</code></h4>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updatepet"><code>POST /api/v1/pets/{id}/update</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>name</em> (строка; без пробелов по краям): не пусто — иначе <a href="#nameempty">NameEmpty</a></li>
 <li><em>birthDate</em> (дата, необязательное)</li>
@@ -9912,6 +9963,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Записать номер чипа после чипирования.</p>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-setchip"><code>POST /api/v1/pets/{id}/set-chip</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>chipNumber</em> (строка): по образцу <code>^[0-9]{15}$</code> — иначе <a href="#chipinvalid">ChipInvalid</a></li>
 </ul>
@@ -9969,6 +10021,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="addallergy"><a id="добавить-аллергию-addallergy"></a>Добавить аллергию · <code>AddAllergy</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач, медсестра.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-addallergy"><code>POST /api/v1/pets/{id}/add-allergy</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>allergy</em> (строка; без пробелов по краям): не пусто — иначе <a href="#nameempty">NameEmpty</a></li>
 </ul>
@@ -10050,6 +10103,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="removeallergy"><a id="убрать-аллергию-removeallergy"></a>Убрать аллергию · <code>RemoveAllergy</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-removeallergy"><code>POST /api/v1/pets/{id}/remove-allergy</code></a>.</li>
 <li><strong>Параметры:</strong> <em>allergy</em> (строка; без пробелов по краям).</li>
 <li><strong>Когда:</strong> «жив» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «умер» — <a href="#petdeceased">PetDeceased</a> (конечные).</li>
@@ -10107,6 +10161,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Настраиваемые поля клиники: новое — поверх прежнего, пустое значение (null) удаляет поле.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updateextra"><code>POST /api/v1/pets/{id}/update-extra</code></a>.</li>
 <li><strong>Параметры:</strong> <em>extra</em> (набор значений (json)).</li>
 <li><strong>Когда:</strong> «жив» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «умер» — <a href="#petdeceased">PetDeceased</a> (конечные).</li>
@@ -10129,6 +10184,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Прививка сделана на приёме (вызывает «Сделать прививку»): срок следующей — через интервал вида животного; прежняя той же вакциной заменяется.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другая команда: <a href="#vaccinate">Приём: Сделать прививку</a>.</li>
 <li><strong>Параметры:</strong> <em>vaccineCode</em> (строка), <em>visitId</em> (строка), <em>clinicId</em> (строка).</li>
 <li><strong>Когда:</strong> «жив» → «жив».</li>
 <li><strong>Отказ по статусу:</strong> «умер» — <a href="#petdeceased">PetDeceased</a> (конечные).</li>
@@ -10162,6 +10218,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Отметить смерть: будущие записи питомца отменяются в той же транзакции.</p>
 <ul>
 <li><strong>Кто:</strong> врач, администратор регистратуры.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-markdeceased"><code>POST /api/v1/pets/{id}/mark-deceased</code></a>.</li>
 <li><strong>Когда:</strong> «жив» → «умер».</li>
 <li><strong>Отказ по статусу:</strong> «умер» — <a href="#petdeceased">PetDeceased</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>дата смерти</code> ← date(now); для каждого из <code>appointments</code>, где <code>запись на приём.статус</code> ∈ {«заявка», «подтверждена»}: <a href="#cancelfordeceased">Отменить: питомец умер</a>.</li>
@@ -10784,6 +10841,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Владелец оставляет заявку в приложении: её подтверждает регистратура.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-request"><code>POST /api/v1/appointments/request</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>clinicId</em> (ссылка: филиал)</li>
 <li><em>petId</em> (ссылка: питомец)</li>
@@ -11267,6 +11325,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Регистратура записывает по телефону: запись сразу подтверждена.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-book"><code>POST /api/v1/appointments/book</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>clinicId</em> (ссылка: филиал)</li>
 <li><em>petId</em> (ссылка: питомец)</li>
@@ -11788,6 +11847,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Пришли без записи: регистратура оформляет запись на сейчас — питомец уже пришёл.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-walkin"><code>POST /api/v1/appointments/walk-in</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>clinicId</em> (ссылка: филиал)</li>
 <li><em>petId</em> (ссылка: питомец)</li>
@@ -11990,6 +12050,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="confirm"><a id="подтвердить-confirm"></a>Подтвердить · <code>Confirm</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-confirm"><code>POST /api/v1/appointments/{id}/confirm</code></a>.</li>
 <li><strong>Когда:</strong> «заявка» → «подтверждена».</li>
 <li><strong>Отказ по статусу:</strong> «подтверждена» — <a href="#alreadyconfirmed">AlreadyConfirmed</a>; «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -12063,6 +12124,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Отменить: владелец — свою и не позже чем за 2 часа до начала; регистратура или управляющий филиала — в любое время до прихода.</p>
 <ul>
 <li><strong>Кто:</strong> владелец питомца, администратор регистратуры, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-cancel"><code>POST /api/v1/appointments/{id}/cancel</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>reason</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
 </ul>
@@ -12236,6 +12298,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="checkin"><a id="отметить-приход-checkin"></a>Отметить приход · <code>CheckIn</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-checkin"><code>POST /api/v1/appointments/{id}/check-in</code></a>.</li>
 <li><strong>Когда:</strong> «подтверждена» → «пришёл».</li>
 <li><strong>Отказ по статусу:</strong> «заявка» — <a href="#notconfirmed">NotConfirmed</a>; «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -12310,6 +12373,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Перенести на другое время или к другому врачу того же филиала.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-reschedule"><code>POST /api/v1/appointments/{id}/reschedule</code></a>.</li>
 <li><strong>Параметры:</strong> <em>startsAt</em> (момент (дата и время)), <em>vetId</em> (строка).</li>
 <li><strong>Когда:</strong> «заявка», «подтверждена» — статус не меняется.</li>
 <li><strong>До конца команды не меняются:</strong> «филиал» — кто меняет эту запись, ждёт.</li>
@@ -12625,6 +12689,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Напоминание владельцу — за сутки до начала, один раз. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
+<li><strong>Откуда вызывается:</strong> таймер.</li>
 <li><strong>Когда:</strong> «подтверждена» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «заявка» — <a href="#notconfirmed">NotConfirmed</a>; «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -12707,6 +12772,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Не пришёл: через 30 минут после начала подтверждённой записи. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
+<li><strong>Откуда вызывается:</strong> таймер.</li>
 <li><strong>Когда:</strong> «подтверждена» → «не пришёл».</li>
 <li><strong>Отказ по статусу:</strong> «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -12764,6 +12830,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Заявку не подтвердили до начала приёма — она отменяется сама, владельцу приходит сообщение. Запускает таймер.</p>
 <ul>
 <li><strong>Кто:</strong> система (по таймеру).</li>
+<li><strong>Откуда вызывается:</strong> таймер.</li>
 <li><strong>Когда:</strong> «заявка» → «отменена».</li>
 <li><strong>Отказ по статусу:</strong> «подтверждена» — <a href="#alreadyconfirmed">AlreadyConfirmed</a>; «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -12822,6 +12889,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Врач филиала начинает приём пришедшего питомца — один приём на запись.</p>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-startvisit"><code>POST /api/v1/appointments/{id}/start-visit</code></a>.</li>
 <li><strong>Когда:</strong> «пришёл» — статус не меняется.</li>
 <li><strong>Отказ по статусу:</strong> «заявка» — <a href="#notcheckedin">NotCheckedIn</a>; «подтверждена» — <a href="#notcheckedin">NotCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Проверки:</strong><ol>
@@ -12908,6 +12976,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Приём завершён — запись завершается (вызывает «Завершить приём»).</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другая команда: <a href="#complete">Приём: Завершить приём</a>.</li>
 <li><strong>Когда:</strong> «пришёл» → «завершена».</li>
 <li><strong>Отказ по статусу:</strong> «заявка» — <a href="#notcheckedin">NotCheckedIn</a>; «подтверждена» — <a href="#notcheckedin">NotCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Где это видно:</strong><ul>
@@ -12929,6 +12998,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Питомец умер — его будущие записи отменяются (вызывает «Отметить смерть»).</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другая команда: <a href="#markdeceased">Питомец: Отметить смерть</a>.</li>
 <li><strong>Когда:</strong> «заявка», «подтверждена» → «отменена».</li>
 <li><strong>Отказ по статусу:</strong> «пришёл» — <a href="#alreadycheckedin">AlreadyCheckedIn</a>; «завершена», «отменена», «не пришёл» — <a href="#appointmentclosed">AppointmentClosed</a> (конечные).</li>
 <li><strong>Меняет:</strong> <code>причина отмены</code> ← «питомец умер».</li>
@@ -13448,6 +13518,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <h4 id="openclinic"><a id="открыть-филиал-openclinic"></a>Открыть филиал · <code>OpenClinic</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-openclinic"><code>POST /api/v1/clinics</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>code</em> (строка): по образцу <code>^[a-z][a-z0-9_]*$</code> — иначе <a href="#cliniccodeinvalid">ClinicCodeInvalid</a></li>
 <li><em>name</em> (строка; без пробелов по краям): не пусто — иначе <a href="#nameempty">NameEmpty</a></li>
@@ -13621,6 +13692,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Часы работы — одни на все дни. Уже сделанные записи остаются.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-sethours"><code>POST /api/v1/clinics/{id}/set-hours</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>открывается, мин. от полуночи</em> (целое): не меньше 0 — иначе <a href="#hoursinvalid">HoursInvalid</a></li>
 <li><em>закрывается, мин. от полуночи</em> (целое): не больше 1440 — иначе <a href="#hoursinvalid">HoursInvalid</a></li>
@@ -13750,6 +13822,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Филиал работает в праздник: в этот день снова можно записывать.</p>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-workonholiday"><code>POST /api/v1/clinics/{id}/work-on-holiday</code></a>.</li>
 <li><strong>Параметры:</strong> <em>день</em> (дата).</li>
 <li><strong>Когда:</strong> «работает», «временно закрыт» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -13881,6 +13954,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Снять отметку «работаем в праздник». Записи на этот день остаются, регистратура получает уведомление.</p>
 <ul>
 <li><strong>Кто:</strong> управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-closeonholiday"><code>POST /api/v1/clinics/{id}/close-on-holiday</code></a>.</li>
 <li><strong>Параметры:</strong> <em>день</em> (дата).</li>
 <li><strong>Когда:</strong> «работает», «временно закрыт».</li>
 <li><strong>Проверки:</strong><ol>
@@ -14024,6 +14098,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>На этот день есть записи, а он стал праздником (вызывает «Изменить день»).</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> другая команда: <a href="#setday">Календарь сети: Изменить день</a>.</li>
 <li><strong>Параметры:</strong> <em>day</em> (дата).</li>
 <li><strong>Когда:</strong> «работает», «временно закрыт» — статус не меняется.</li>
 <li><strong>События:</strong> <a href="#clinicdayclosed">На закрытый день есть записи</a>.</li>
@@ -14040,6 +14115,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details></details><h4 id="updateinfo"><a id="изменить-сведения-updateinfo"></a>Изменить сведения · <code>UpdateInfo</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updateinfo"><code>POST /api/v1/clinics/{id}/update-info</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>name</em> (строка; без пробелов по краям): не пусто — иначе <a href="#nameempty">NameEmpty</a></li>
 <li><em>address</em> (строка; без пробелов по краям)</li>
@@ -14116,6 +14192,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Включить сотрудника в персонал: список — по его должности.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-assignstaff"><code>POST /api/v1/clinics/{id}/assign-staff</code></a>.</li>
 <li><strong>Параметры:</strong> <em>staffId</em> (ссылка: сотрудник).</li>
 <li><strong>Когда:</strong> «работает», «временно закрыт» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -14229,6 +14306,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="unassignstaff"><a id="исключить-из-персонала-unassignstaff"></a>Исключить из персонала · <code>UnassignStaff</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-unassignstaff"><code>POST /api/v1/clinics/{id}/unassign-staff</code></a>.</li>
 <li><strong>Параметры:</strong> <em>staffId</em> (строка).</li>
 <li><strong>Когда:</strong> «работает», «временно закрыт» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -14314,6 +14392,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Принять партию препарата на склад филиала. Первая партия препарата заводит его на складе.</p>
 <ul>
 <li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-receivedrug"><code>POST /api/v1/clinics/{id}/receive-drug</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>препарат</em> (ссылка: препарат)</li>
 <li><em>номер партии</em> (строка; без пробелов по краям): не пусто — иначе <a href="#batchnumberempty">BatchNumberEmpty</a></li>
@@ -14520,6 +14599,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Временно закрыть: только если на будущее нет записей — их сначала переносят или отменяют.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-suspend"><code>POST /api/v1/clinics/{id}/suspend</code></a>.</li>
 <li><strong>Когда:</strong> «работает» → «временно закрыт».</li>
 <li><strong>Отказ по статусу:</strong> «временно закрыт» — <a href="#clinicsuspended">ClinicSuspended</a>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -14586,6 +14666,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details><h4 id="resume"><a id="открыть-снова-resume"></a>Открыть снова · <code>Resume</code></h4>
 <ul>
 <li><strong>Кто:</strong> администратор сети, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-resume"><code>POST /api/v1/clinics/{id}/resume</code></a>.</li>
 <li><strong>Когда:</strong> «временно закрыт» → «работает».</li>
 <li><strong>Отказ по статусу:</strong> «работает» — <a href="#clinicnotsuspended">ClinicNotSuspended</a>.</li>
 <li><strong>Где это видно:</strong><ul>
@@ -14793,6 +14874,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Заполнить год: праздники, короткие дни и рабочие дни по переносу.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-planyear"><code>POST /api/v1/calendars/{id}/plan-year</code></a>.</li>
 <li><strong>Параметры:</strong><ul>
 <li><em>год</em> (строка): по образцу <code>^20[0-9]{2}$</code> — иначе <a href="#yearinvalid">YearInvalid</a></li>
 <li><em>праздники</em> (список: дата)</li>
@@ -14985,6 +15067,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Изменить один день. День стал праздником — записи на него остаются, а регистратура филиалов, где они есть, получает уведомление.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-setday"><code>POST /api/v1/calendars/{id}/set-day</code></a>.</li>
 <li><strong>Параметры:</strong> <em>день</em> (дата), <em>вид дня</em> (<a href="#daykind">Вид дня</a>).</li>
 <li><strong>Когда:</strong> «действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -15576,6 +15659,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Лаборатория приняла заявку. Результат мог прийти раньше этого ответа — тогда записывается только номер.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> только код проекта: по HTTP, сообщением, таймером и другими командами не вызывается.</li>
 <li><strong>Параметры:</strong> <em>labNumber</em> (строка).</li>
 <li><strong>Когда:</strong> «ждёт отправки», «неизвестно, дошла ли заявка», «получаем результат», «результат готов», «просмотрен врачом».</li>
 <li><strong>Отказ по статусу:</strong> «принято лабораторией» — <a href="#ordernotwaiting">OrderNotWaiting</a>; «отменено» — <a href="#ordercancelled">OrderCancelled</a>; «лаборатория отказала» — <a href="#orderrejected">OrderRejected</a>.</li>
@@ -15625,6 +15709,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Лаборатория отказала: анализ убирается из услуг, пока приём идёт; выставленный счёт не меняется.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> только код проекта: по HTTP, сообщением, таймером и другими командами не вызывается.</li>
 <li><strong>Параметры:</strong> <em>reason</em> (строка).</li>
 <li><strong>Когда:</strong> «ждёт отправки», «неизвестно, дошла ли заявка» → «лаборатория отказала».</li>
 <li><strong>Отказ по статусу:</strong> «отменено» — <a href="#ordercancelled">OrderCancelled</a>; «лаборатория отказала» — <a href="#orderrejected">OrderRejected</a>; в остальных статусах — <a href="#ordernotwaiting">OrderNotWaiting</a>.</li>
@@ -15660,6 +15745,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Связь оборвалась после отправки: сама заявка не повторяется, решает человек.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> только код проекта: по HTTP, сообщением, таймером и другими командами не вызывается.</li>
 <li><strong>Параметры:</strong> <em>reason</em> (строка).</li>
 <li><strong>Когда:</strong> «ждёт отправки» → «неизвестно, дошла ли заявка».</li>
 <li><strong>Отказ по статусу:</strong> «отменено» — <a href="#ordercancelled">OrderCancelled</a>; «лаборатория отказала» — <a href="#orderrejected">OrderRejected</a>; в остальных статусах — <a href="#ordernotwaiting">OrderNotWaiting</a>.</li>
@@ -15684,6 +15770,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details></details><h4 id="resendlaborder"><a id="отправить-снова-resendlaborder"></a>Отправить снова · <code>ResendLabOrder</code></h4>
 <ul>
 <li><strong>Кто:</strong> врач, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-resendlaborder"><code>POST /api/v1/lab-orders/{id}/resend</code></a>.</li>
 <li><strong>Когда:</strong> «неизвестно, дошла ли заявка» → «ждёт отправки».</li>
 <li><strong>Отказ по статусу:</strong> в остальных статусах — <a href="#ordernotunclear">OrderNotUnclear</a>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -15757,6 +15844,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Отменить, пока лаборатория не приняла заявку: анализ убирается из услуг. Лаборатории об отмене сервис не сообщает.</p>
 <ul>
 <li><strong>Кто:</strong> врач, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-cancellaborder"><code>POST /api/v1/lab-orders/{id}/cancel</code></a>.</li>
 <li><strong>Когда:</strong> «ждёт отправки», «неизвестно, дошла ли заявка» → «отменено».</li>
 <li><strong>Отказ по статусу:</strong> «отменено» — <a href="#ordercancelled">OrderCancelled</a>; «лаборатория отказала» — <a href="#orderrejected">OrderRejected</a>; в остальных статусах — <a href="#orderaccepted">OrderAccepted</a>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -15841,6 +15929,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Лаборатория сообщила, что результат готов: сервис забирает файл. То же сообщение ещё раз ничего не меняет.</p>
 <ul>
 <li><strong>Кто:</strong> система.</li>
+<li><strong>Откуда вызывается:</strong> сообщение темы <code>lab.results</code> (группа <code>vetclinic</code>, сообщение <code>LabResultArrived</code>, отказы — в <code>lab.results.vetclinic-errors</code>).</li>
 <li><strong>Параметры:</strong> <em>resultId</em> (строка).</li>
 <li><strong>Когда:</strong> «ждёт отправки», «неизвестно, дошла ли заявка», «принято лабораторией», «получаем результат», «результат готов», «просмотрен врачом».</li>
 <li><strong>Отказ по статусу:</strong> «отменено» — <a href="#ordercancelled">OrderCancelled</a>; «лаборатория отказала» — <a href="#orderrejected">OrderRejected</a>.</li>
@@ -15856,7 +15945,6 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Где это видно:</strong><ul>
 <li>переходы: <a href="#fsm-LabOrder-edge-4">ждёт отправки → получаем результат</a>, <a href="#fsm-LabOrder-edge-9">неизвестно, дошла ли заявка → получаем результат</a>, <a href="#fsm-LabOrder-edge-10">принято лабораторией → получаем результат</a></li>
 <li>колонки: <a href="schema.html#erc-lab_order-result_id"><code>lab_order.result_id</code></a>, <a href="schema.html#erc-lab_order-unclear_reason"><code>lab_order.unclear_reason</code></a>, <a href="schema.html#erc-lab_order-status"><code>lab_order.status</code></a></li>
-<li>вызывается сообщением темы <code>lab.results</code> (группа <code>vetclinic</code>, сообщение <code>LabResultArrived</code>, отказы — в <code>lab.results.vetclinic-errors</code>)</li>
 <li>код вне модели (указан в <code>profile.yaml</code>): <code>go/impl/lab.go</code> — забирает PDF у лаборатории; не вышло — повторяет, пока не получит</li>
 </ul>
 </li>
@@ -15935,6 +16023,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Файл результата получен и сохранён.</p>
 <ul>
 <li><strong>Кто:</strong> система (только из других команд).</li>
+<li><strong>Откуда вызывается:</strong> только код проекта: по HTTP, сообщением, таймером и другими командами не вызывается.</li>
 <li><strong>Параметры:</strong> <em>файл</em> (строка), <em>имя файла</em> (строка), <em>вид</em> (строка), <em>размер</em> (целое).</li>
 <li><strong>Когда:</strong> «получаем результат» → «результат готов».</li>
 <li><strong>Отказ по статусу:</strong> в остальных статусах — <a href="#resultnotexpected">ResultNotExpected</a>.</li>
@@ -15960,6 +16049,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Врач посмотрел результат: теперь его видит владелец.</p>
 <ul>
 <li><strong>Кто:</strong> врач.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-reviewlabresult"><code>POST /api/v1/lab-orders/{id}/review-lab-result</code></a>.</li>
 <li><strong>Когда:</strong> «результат готов» → «просмотрен врачом».</li>
 <li><strong>Отказ по статусу:</strong> «просмотрен врачом» — <a href="#alreadyreviewed">AlreadyReviewed</a>; «отменено» — <a href="#ordercancelled">OrderCancelled</a>; «лаборатория отказала» — <a href="#orderrejected">OrderRejected</a>; в остальных статусах — <a href="#resultnotready">ResultNotReady</a>.</li>
 <li><strong>Проверки:</strong><ol>
@@ -16288,6 +16378,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-updatedictspecies"><code>POST /api/v1/dict-specieses/{id}/update</code></a>.</li>
 <li><strong>Параметры:</strong> <em>title</em> (строка), <em>sortOrder</em> (целое), <em>description</em> (строка, необязательное), <em>validFrom</em> (дата, необязательное), <em>validTo</em> (дата, необязательное), <em>vaccinationIntervalDays</em> (целое).</li>
 <li><strong>Когда:</strong> «действует», «не действует» — статус не меняется.</li>
 <li><strong>Проверки:</strong><ol>
@@ -16370,6 +16461,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p>Включить или отключить значение справочника (active: да — действует).</p>
 <ul>
 <li><strong>Кто:</strong> администратор сети.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-setdictspeciesactive"><code>POST /api/v1/dict-specieses/{id}/set-dict-species-active</code></a>.</li>
 <li><strong>Параметры:</strong> <em>active</em> (да/нет).</li>
 <li><strong>Когда:</strong> «действует», «не действует».</li>
 <li><strong>Варианты</strong> (первый подходящий):<ol>

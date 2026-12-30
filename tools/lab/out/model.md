@@ -363,6 +363,7 @@ stateDiagram-v2
 Добавить значение справочника: код задаётся один раз и не меняется.
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /case-types`](api.md#op-createcasetype).
 - **Параметры:** *code* (строка; без пробелов по краям), *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *region* (строка, необязательное).
 - **Создаёт:** «CaseType» в статусе «действует»; id — *code*.
 - **Проверки:**
@@ -428,6 +429,7 @@ stateDiagram-v2
 Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /case-types/{id}/update`](api.md#op-updatecasetype).
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *region* (строка, необязательное).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
@@ -487,6 +489,7 @@ stateDiagram-v2
 Включить или отключить значение справочника (active: да — действует).
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /case-types/{id}/set-case-type-active`](api.md#op-setcasetypeactive).
 - **Параметры:** *active* (да/нет).
 - **Когда:** «действует», «не действует».
 - **Варианты** (первый подходящий):
@@ -620,6 +623,7 @@ stateDiagram-v2
 #### CreateUnit
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /units`](api.md#op-createunit).
 - **Параметры:** *name* (строка), *caseId* (ссылка: заявка, необязательное).
 - **Создаёт:** «Unit» в статусе «Active»; id — новый.
 - **Меняет:** `name` ← *name*; вызывает: [AttachUnit](#attachunit) (caseId) — если *caseId* указан.
@@ -737,6 +741,7 @@ stateDiagram-v2
 #### CreateStaff
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /staffs`](api.md#op-createstaff).
 - **Параметры:** *code* (строка), *name* (строка).
 - **Создаёт:** «Staff» в статусе «Active»; id — *code*.
 - **Меняет:** `name` ← *name*.
@@ -836,6 +841,7 @@ stateDiagram-v2
 #### CreateBoard
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /boards`](api.md#op-createboard).
 - **Параметры:** *name* (строка).
 - **Создаёт:** «Board» в статусе «Open»; id — новый.
 - **Меняет:** `name` ← *name*; `expertIds` ← пусто; `headIds` ← пусто.
@@ -870,6 +876,7 @@ stateDiagram-v2
 #### AddExpert
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /boards/{id}/add-expert`](api.md#op-addexpert).
 - **Параметры:** *staffId* (ссылка: staff).
 - **Когда:** «Open» — статус не меняется.
 - **Меняет:** `expertIds` ← `expertIds` + {*staffId*}.
@@ -1009,6 +1016,7 @@ stateDiagram-v2
 #### FinishReview
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /reviews/{id}/finish`](api.md#op-finishreview).
 - **Параметры:** *note* (строка).
 - **Когда:** «Open» → «Done».
 - **Отказ по статусу:** «Done» — [RecordClosed](#recordclosed) (конечные).
@@ -1038,6 +1046,7 @@ stateDiagram-v2
 #### Rescore
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /reviews/{id}/rescore`](api.md#op-rescore).
 - **Параметры:** *score* (целое).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Done» — [RecordClosed](#recordclosed) (конечные).
@@ -1216,6 +1225,7 @@ stateDiagram-v2
 #### Annotate
 
 - **Кто:** система (только из других команд).
+- **Откуда вызывается:** другая команда: [Заявка: Retitle](#retitle).
 - **Параметры:** *note* (строка).
 - **Когда:** «New» — статус не меняется.
 - **Отказ по статусу:** «Done», «Cancelled» — [RecordClosed](#recordclosed) (конечные).
@@ -1244,6 +1254,7 @@ stateDiagram-v2
 #### Finish
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /tasks/{id}/finish`](api.md#op-finish).
 - **Когда:** «New» → «Done».
 - **Отказ по статусу:** «Done», «Cancelled» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
@@ -1311,6 +1322,7 @@ stateDiagram-v2
 #### Cancel
 
 - **Кто:** система (только из других команд).
+- **Откуда вызывается:** другая команда: [Заявка: Close](#close).
 - **Когда:** «New» → «Cancelled».
 - **Отказ по статусу:** «Done», «Cancelled» — [RecordClosed](#recordclosed) (конечные).
 - **События:** [TaskCancelled](#taskcancelled).
@@ -1478,6 +1490,7 @@ stateDiagram-v2
 #### Open
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases`](api.md#op-open).
 - **Параметры:** *title* (строка), *unitId* (ссылка: unit, необязательное), *unitIds* (список: строка), *tags* (список: строка), *previousId* (строка, необязательное), *caseTypeCode* (ссылка: casetype, необязательное), *kind* ([CaseKind](#casekind)), *inChannel* ([InChannel](#inchannel)), *outChannel* ([OutChannel](#outchannel), необязательное).
 - **Создаёт:** «Заявка» в статусе «Open»; id — новый.
 - **Меняет:** `название` ← *title*; `unitId` ← *unitId*; `unitIds` ← *unitIds*; `tags` ← *tags*; `previousId` ← *previousId*; `caseTypeCode` ← *caseTypeCode*; `kind` ← *kind*; `inChannel` ← *inChannel*; `outChannel` ← *outChannel*; создаёт: link в статусе «Active» (`childCaseId` ← `id`, `parentCaseId` ← `previousId`) — если `previousId` указан.
@@ -1526,6 +1539,7 @@ stateDiagram-v2
 #### AddTask
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/add-task`](api.md#op-addtask).
 - **Параметры:** *note* (строка), *dueOn* (дата).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -1562,6 +1576,7 @@ stateDiagram-v2
 #### AddTaskTaken
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/add-task-taken`](api.md#op-addtasktaken).
 - **Параметры:** *note* (строка), *dueOn* (дата).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -1598,6 +1613,7 @@ stateDiagram-v2
 #### Remark
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/remark`](api.md#op-remark).
 - **Параметры:** *urgent* (да/нет), *remark* (строка).
 - **Когда:** «Open».
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -1650,6 +1666,7 @@ stateDiagram-v2
 #### Close
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/close`](api.md#op-close).
 - **Когда:** «Open» → «Closed».
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
@@ -1721,6 +1738,7 @@ stateDiagram-v2
 #### Plan
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/plan`](api.md#op-plan).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** создаёт: task в статусе «New» (ссылка `caseId`; `note` ← «работа», `срок` ← endOfDay(date(now))); создаёт: task в статусе «New» (ссылка `caseId`; `note` ← «проверка», `срок` ← endOfDay(date(now)), `parentTaskId` ← work.`id`).
@@ -1756,6 +1774,7 @@ stateDiagram-v2
 #### Fork
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/fork`](api.md#op-fork).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** создаёт: task в статусе «New» (ссылка `caseId`; `note` ← «ответвление», `срок` ← endOfDay(date(now))); создаёт: link в статусе «Active» (`childCaseId` ← `id`, `parentCaseId` ← `previousId`) — если `previousId` указан.
@@ -1799,6 +1818,7 @@ stateDiagram-v2
 #### StartReview
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/start-review`](api.md#op-startreview).
 - **Параметры:** *score* (целое).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -1827,6 +1847,7 @@ stateDiagram-v2
 #### RequestExtension
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/request-extension`](api.md#op-requestextension).
 - **Когда:** «Open».
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Проверки:**
@@ -1882,6 +1903,7 @@ stateDiagram-v2
 #### SetKind
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/set-kind`](api.md#op-setkind).
 - **Параметры:** *kind* ([CaseKind](#casekind)).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -1945,6 +1967,7 @@ stateDiagram-v2
 #### SetChannels
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/set-channels`](api.md#op-setchannels).
 - **Параметры:** *outChannels* (список: [OutChannel](#outchannel)).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -1999,6 +2022,7 @@ stateDiagram-v2
 #### Escalate
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/escalate`](api.md#op-escalate).
 - **Когда:** «Open».
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Варианты** (первый подходящий):
@@ -2055,6 +2079,7 @@ stateDiagram-v2
 #### Split
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/split`](api.md#op-split).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** создаёт: task в статусе «New» (ссылка `caseId`; `note` ← «копия», `срок` ← endOfDay(date(now))); создаёт: link в статусе «Active» (`childCaseId` ← `id`, `parentCaseId` ← `previousId`) — если `previousId` указан.
@@ -2099,6 +2124,7 @@ stateDiagram-v2
 #### Archive
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/archive`](api.md#op-archive).
 - **Когда:** «Closed» — статус не меняется.
 - **Отказ по статусу:** «Open» — [CaseNotClosed](#casenotclosed).
 - **Проверки:**
@@ -2153,6 +2179,7 @@ stateDiagram-v2
 #### SetDeadline
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/set-deadline`](api.md#op-setdeadline).
 - **Параметры:** *days* (целое).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -2181,6 +2208,7 @@ stateDiagram-v2
 #### UpdateExtra
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/update-extra`](api.md#op-updateextra).
 - **Параметры:** *extra* (набор значений (json)).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -2235,6 +2263,7 @@ stateDiagram-v2
 #### Retitle
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/retitle`](api.md#op-retitle).
 - **Параметры:** *title* (строка).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -2273,6 +2302,7 @@ stateDiagram-v2
 #### TakeCase
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/take`](api.md#op-takecase).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
 - **Меняет:** `ownerId` ← **тот, кто выполняет**.
@@ -2302,6 +2332,7 @@ stateDiagram-v2
 Заявка сразу с подзадачами: по одной на строку списка, в той же транзакции (createsEach у фабрики; без маршрута).
 
 - **Кто:** система.
+- **Откуда вызывается:** только код проекта: по HTTP, сообщением, таймером и другими командами не вызывается.
 - **Параметры:** *title* (строка), *tasks* (список: PlannedTask).
 - **Создаёт:** «Заявка» в статусе «Open»; id — новый.
 - **Меняет:** `название` ← *title*; `unitIds` ← пусто; `tags` ← пусто; `kind` ← «Запрос»; `inChannel` ← «Портал»; для каждого из *tasks*, где `plannedtask.note` ≠ пусто создаёт: task в статусе «New» (ссылка `caseId`; `note` ← `plannedtask.note`, `срок` ← endOfDay(`plannedtask.dueOn`)).
@@ -2350,6 +2381,7 @@ stateDiagram-v2
 Добавить подзадачи списком: список структур в теле запроса.
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/plan-tasks`](api.md#op-plantasks).
 - **Параметры:** *tasks* (список: PlannedTask).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [CaseNotOpen](#casenotopen).
@@ -2389,6 +2421,7 @@ stateDiagram-v2
 Повторить выполненные подзадачи: новая на каждую (createsEach по связи).
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/repeat-tasks`](api.md#op-repeattasks).
 - **Параметры:** *dueOn* (момент (дата и время)).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [CaseNotOpen](#casenotopen).
@@ -2429,6 +2462,7 @@ stateDiagram-v2
 Отказаться от заявки: чужой сотрудник узнаёт только то, что заявка не его, а не её статус.
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/release`](api.md#op-releasecase).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [CaseNotOpen](#casenotopen).
 - **Проверки:**
@@ -2484,6 +2518,7 @@ stateDiagram-v2
 #### AttachUnit
 
 - **Кто:** система (только из других команд).
+- **Откуда вызывается:** другая команда: [Unit: CreateUnit](#createunit).
 - **Параметры:** *newUnitId* (ссылка: unit).
 - **Когда:** «Open» — статус не меняется.
 - **До конца команды не меняются:** «Unit» — кто меняет эту запись, ждёт.
@@ -2552,6 +2587,7 @@ stateDiagram-v2
 #### GiveCase
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /cases/{id}/give`](api.md#op-givecase).
 - **Параметры:** *ownerId* (строка).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -2806,6 +2842,7 @@ stateDiagram-v2
 #### PublishYear
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /work-calendars`](api.md#op-publishyear).
 - **Параметры:** *year* (строка), *holidays* (список: дата), *workdays* (список: дата), *shortHours* (список: целое).
 - **Создаёт:** «WorkCalendar» в статусе «Active»; id — *year*.
 - **Меняет:** `holidays` ← *holidays*; `workdays` ← *workdays*; `часы сокращённых дней` ← *shortHours*.
@@ -3001,6 +3038,7 @@ stateDiagram-v2
 #### CreateRegion
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /regions`](api.md#op-createregion).
 - **Параметры:** *code* (строка), *name* (строка).
 - **Создаёт:** «Region» в статусе «Active»; id — *code*.
 - **Меняет:** `name` ← *name*.
@@ -3101,6 +3139,7 @@ stateDiagram-v2
 #### OpenPeriod
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /periods`](api.md#op-openperiod).
 - **Параметры:** *year* (целое), *note* (строка), *regionId* (ссылка: region, необязательное), *previousId* (ссылка: period, необязательное).
 - **Создаёт:** «Period» в статусе «Active»; id — *year*.
 - **Меняет:** `note` ← *note*; `regionId` ← *regionId*; `previousId` ← *previousId*.
@@ -3128,6 +3167,7 @@ stateDiagram-v2
 #### RenamePeriod
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /periods/{id}/rename`](api.md#op-renameperiod).
 - **Параметры:** *note* (строка).
 - **Когда:** «Active» — статус не меняется.
 - **Проверки:**
@@ -3650,6 +3690,7 @@ stateDiagram-v2
 #### CreateLabel
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /labels`](api.md#op-createlabel).
 - **Параметры:**
    - *name* (строка; без пробелов по краям, латиница — строчными): не больше 20 символов — иначе [LabelNameTooLong](#labelnametoolong)
    - *color* (строка): одно из: `red`, `green` — иначе [LabelColorInvalid](#labelcolorinvalid)
@@ -3708,6 +3749,9 @@ stateDiagram-v2
 #### Recolor
 
 - **Кто:** Clerk (HTTP — обработчик в impl/).
+- **Откуда вызывается:**
+   - HTTP: [`POST /labels/{id}/recolor`](api.md#op-recolor) — обработчик в `impl/`
+   - HTTP: `PUT /labels/{id}/color` — маршрут кода проекта (`api.routes`)
 - **Параметры:**
    - *color* (строка): одно из: `red`, `green` — иначе [LabelColorInvalid](#labelcolorinvalid)
 - **Когда:** «Active» — статус не меняется.
@@ -3845,6 +3889,7 @@ stateDiagram-v2
 Привезли вагоны — свободного больше; поле wagons параметр не трогает.
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /pools/{id}/load`](api.md#op-load).
 - **Параметры:** *wagons* (целое).
 - **Когда:** «Open» — статус не меняется.
 - **Меняет:** `free` ← `free` + *wagons*.
@@ -3872,6 +3917,7 @@ stateDiagram-v2
 #### Take
 
 - **Кто:** система (только из других команд).
+- **Откуда вызывается:** другая команда: [Deal: CreateDeal](#createdeal).
 - **Параметры:** *n* (целое).
 - **Когда:** «Open» — статус не меняется.
 - **Проверки:**
@@ -3933,6 +3979,7 @@ stateDiagram-v2
 #### Mark
 
 - **Кто:** система (только из других команд).
+- **Откуда вызывается:** другие команды: [Deal: CreateDeal](#createdeal), [Deal: Touch](#touch).
 - **Параметры:** *note* (строка, необязательное), *dealId* (строка, необязательное).
 - **Когда:** «Open» — статус не меняется.
 - **Меняет:** `note` ← *note*; `lastDealId` ← *dealId*.
@@ -4117,6 +4164,7 @@ stateDiagram-v2
 Сделка берёт из обоих складов меньшее из свободного — по состоянию до сделки.
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /deals`](api.md#op-createdeal).
 - **Параметры:** *aId* (ссылка: pool), *bId* (ссылка: pool), *tag* (строка).
 - **Создаёт:** «Deal» в статусе «Open»; id — новый.
 - **Меняет:** `aId` ← *aId*; `bId` ← *bId*; `qty` ← если `aId.free` < `bId.free`, то `aId.free`, иначе `bId.free`; `level` ← `aId.kindRow`.`level`; вызывает: [Take](#take) (aId); вызывает: [Take](#take) (bId); вызывает: [Mark](#mark) (aId).
@@ -4156,6 +4204,7 @@ stateDiagram-v2
 Обычная команда: id сделки — в необязательный параметр вызванной.
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /deals/{id}/touch`](api.md#op-touch).
 - **Когда:** «Open» → «Open».
 - **Меняет:** вызывает: [Mark](#mark).
 - **Где это видно:**
@@ -4334,6 +4383,7 @@ stateDiagram-v2
 #### OpenTicket
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /tickets`](api.md#op-openticket).
 - **Параметры:** *name* (строка), *hours* (целое).
 - **Создаёт:** «Обращение» в статусе «New»; id — новый.
 - **Меняет:** `наименование` ← *name*; `краткое наименование` ← *name* без `^(ООО|АО|ПАО|ОАО)[ ]*` без `[«»"]` без пробелов по краям; `срок` ← now + *hours* рабочих часов.
@@ -4361,6 +4411,7 @@ stateDiagram-v2
 #### Allocate
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /tickets/{id}/allocate`](api.md#op-allocate).
 - **Когда:** «New» → «Allocated».
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные); в остальных статусах — [AlreadyAllocated](#alreadyallocated).
 - **Меняет:** `выделено` ← now; `напомнено` ← now.
@@ -4390,6 +4441,7 @@ stateDiagram-v2
 #### Remind
 
 - **Кто:** система.
+- **Откуда вызывается:** только код проекта: по HTTP, сообщением, таймером и другими командами не вызывается.
 - **Когда:** «Allocated» — статус не меняется.
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные); в остальных статусах — [NotAllocated](#notallocated).
 - **Проверки:**
@@ -4444,6 +4496,7 @@ stateDiagram-v2
 #### RemindLater
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /tickets/{id}/remind-later`](api.md#op-remindlater).
 - **Параметры:**
    - *minutes* (целое): не меньше 1 — иначе [DelayInvalid](#delayinvalid); не больше 1440 — иначе [DelayInvalid](#delayinvalid)
 - **Когда:** «Allocated» — статус не меняется.
@@ -4521,6 +4574,7 @@ stateDiagram-v2
 #### ShiftDeadline
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /tickets/{id}/shift-deadline`](api.md#op-shiftdeadline).
 - **Параметры:** *hours* (целое).
 - **Когда:** «New», «Allocated».
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные).
@@ -4562,6 +4616,7 @@ stateDiagram-v2
 #### CloseTicket
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /tickets/{id}/close`](api.md#op-closeticket).
 - **Когда:** «Allocated» → «Closed».
 - **Отказ по статусу:** «Closed» — [RecordClosed](#recordclosed) (конечные); в остальных статусах — [NotAllocated](#notallocated).
 - **Меняет:** `рабочих часов в работе` ← если `выделено` указан, то рабочих часов с `выделено` по now, иначе 0.
@@ -4718,6 +4773,7 @@ stateDiagram-v2
 #### CreateLot
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /lots`](api.md#op-createlot).
 - **Параметры:**
    - *wagons* (целое)
    - *norm* (число, 2 знака после запятой; хранится целым × 100, единица t): не меньше 1,00 — иначе [TooLight](#toolight)
@@ -4774,6 +4830,7 @@ stateDiagram-v2
 #### SetMoisture
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /lots/{id}/set-moisture`](api.md#op-setmoisture).
 - **Параметры:** *moisture* (число, 1 знак после запятой; хранится целым × 10).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Shipped» — [LotIsShipped](#lotisshipped) (конечные).
@@ -4803,6 +4860,7 @@ stateDiagram-v2
 #### Ship
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /lots/{id}/ship`](api.md#op-ship).
 - **Параметры:** *minTons* (число, 2 знака после запятой; хранится целым × 100, единица t).
 - **Когда:** «Open» → «Shipped».
 - **Отказ по статусу:** «Shipped» — [LotIsShipped](#lotisshipped) (конечные).
@@ -5003,6 +5061,7 @@ stateDiagram-v2
 #### InstallMeter
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /meters`](api.md#op-installmeter).
 - **Параметры:**
    - *serial* (целое, во весь int64)
    - *reading* (целое, во весь int64): не меньше 0 — иначе [TooMuch](#toomuch)
@@ -5064,6 +5123,7 @@ stateDiagram-v2
 #### Read
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /meters/{id}/read`](api.md#op-read).
 - **Параметры:**
    - *delta* (целое, во весь int64): не меньше 0 — иначе [TooMuch](#toomuch)
 - **Когда:** «Active» — статус не меняется.
@@ -5142,6 +5202,7 @@ stateDiagram-v2
 #### Report
 
 - **Кто:** система.
+- **Откуда вызывается:** сообщение темы `gateway.readings` (группа `lab`, сообщение `ReadingArrived`, отказы — в `gateway.readings.lab-errors`).
 - **Параметры:** *reading* (целое, во весь int64), *marks* (список: целое), *day* (дата, необязательное).
 - **Когда:** «Active» — статус не меняется.
 - **Отказ по статусу:** «Sealed» — [MeterIsSealed](#meterissealed) (конечные).
@@ -5154,7 +5215,6 @@ stateDiagram-v2
 - **В событии:** [MeterRead](#meterread): показание = *reading*.
 - **Где это видно:**
    - колонки: [`meter.reading`](schema.md#t-meter "erc-meter-reading"), [`meter.step`](schema.md#t-meter "erc-meter-step")
-   - вызывается сообщением темы `gateway.readings` (группа `lab`, сообщение `ReadingArrived`, отказы — в `gateway.readings.lab-errors`)
 - **Примеры:** [Показание из сообщения шлюза — целое за 2^53, список и дата](scenarios.md#sc-meter-report) · [Показание не изменилось — можно](scenarios.md#sc-meter-report-same)
 - **Отказы:** [Показание меньше прежнего — отказ](scenarios.md#sc-meter-report-back) (ReadingWentBack) · [Отметок больше трёх — отказ](scenarios.md#sc-meter-report-many) (TooManyMarks) · [Показание за завтра — отказ](scenarios.md#sc-meter-report-future) (FromFuture) · [Показание опломбированного счётчика — отказ](scenarios.md#sc-meter-report-sealed) (MeterIsSealed)
 
@@ -5221,6 +5281,7 @@ stateDiagram-v2
 #### ImportMeter
 
 - **Кто:** система.
+- **Откуда вызывается:** сообщение темы `registry.meter` (группа `lab`, сообщение `MeterRegistered`).
 - **Параметры:** *serial* (целое, во весь int64), *kind* ([MeterKind](#meterkind)), *takenAt* (момент (дата и время)).
 - **Создаёт:** «Meter» в статусе «Active»; id — новый.
 - **Проверки:**
@@ -5229,7 +5290,6 @@ stateDiagram-v2
 - **Где это видно:**
    - переходы: [создание → Active](#meter-states "fsm-Meter-create-1")
    - колонки: [`meter.serial`](schema.md#t-meter "erc-meter-serial"), [`meter.reading`](schema.md#t-meter "erc-meter-reading"), [`meter.tariff`](schema.md#t-meter "erc-meter-tariff"), [`meter_marks.value`](schema.md#t-meter_marks "erc-meter_marks-value"), [`meter.step`](schema.md#t-meter "erc-meter-step"), [`meter.status`](schema.md#t-meter "erc-meter-status")
-   - вызывается сообщением темы `registry.meter` (группа `lab`, сообщение `MeterRegistered`)
 - **Примеры:** [Прибор из реестра другого сервиса](scenarios.md#sc-meter-import) · [Простой прибор из реестра — шаг один](scenarios.md#sc-meter-import-basic)
 - **Отказы:** [Прибор из будущего — отказ](scenarios.md#sc-meter-import-future) (FromFuture)
 
@@ -5282,6 +5342,7 @@ stateDiagram-v2
 #### Seal
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /meters/{id}/seal`](api.md#op-seal).
 - **Когда:** «Active» → «Sealed».
 - **Отказ по статусу:** «Sealed» — [MeterIsSealed](#meterissealed) (конечные).
 - **Где это видно:**
@@ -5439,6 +5500,7 @@ stateDiagram-v2
 #### OpenPayment
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /payments`](api.md#op-openpayment).
 - **Создаёт:** «Payment» в статусе «Open»; id — новый.
 - **Меняет:** `прежние попытки` ← пусто.
 - **Где это видно:**
@@ -5472,6 +5534,7 @@ stateDiagram-v2
 #### Try
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /payments/{id}/try`](api.md#op-try).
 - **Параметры:** *attemptId* (строка), *amount* (целое), *method* ([PayMethod](#paymethod)), *rate* (целое), *retries* (целое), *note* (строка), *code* (целое, необязательное).
 - **Когда:** «Open».
 - **Отказ по статусу:** «Done» — [PaymentDone](#paymentdone) (конечные).
@@ -5542,6 +5605,7 @@ stateDiagram-v2
 #### Reject
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /payments/{id}/reject`](api.md#op-reject).
 - **Параметры:** *attemptId* (строка), *rate* (целое), *code* (целое).
 - **Когда:** «Open» — статус не меняется.
 - **Отказ по статусу:** «Done» — [PaymentDone](#paymentdone) (конечные).
@@ -5604,6 +5668,7 @@ stateDiagram-v2
 #### Settle
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /payments/{id}/settle`](api.md#op-settle).
 - **Когда:** «Open» → «Done».
 - **Отказ по статусу:** «Done» — [PaymentDone](#paymentdone) (конечные).
 - **Проверки:**
@@ -5872,6 +5937,7 @@ stateDiagram-v2
 #### AddPaper
 
 - **Кто:** Clerk (вместе с файлом).
+- **Откуда вызывается:** HTTP: [`POST /papers`](api.md#op-addpaper) — форма с файлом.
 - **Параметры:**
    - *title* (строка; без пробелов по краям): не пусто — иначе [PaperTitleEmpty](#papertitleempty)
    - *файл* (строка)
@@ -5983,6 +6049,7 @@ stateDiagram-v2
 #### ReplaceOriginal
 
 - **Кто:** Clerk (вместе с файлом).
+- **Откуда вызывается:** HTTP: [`POST /papers/{id}/replace-original`](api.md#op-replaceoriginal) — форма с файлом.
 - **Параметры:**
    - *файл* (строка)
    - *имя файла* (строка)
@@ -6056,6 +6123,7 @@ stateDiagram-v2
 #### SetPreview
 
 - **Кто:** Clerk (вместе с файлом).
+- **Откуда вызывается:** HTTP: [`POST /papers/{id}/set-preview`](api.md#op-setpreview) — форма с файлом.
 - **Параметры:**
    - *файл* (строка)
    - *имя файла* (строка)
@@ -6131,6 +6199,7 @@ stateDiagram-v2
 Копию делает сам сервис: файл кладёт и привязывает impl/.
 
 - **Кто:** система (только из других команд).
+- **Откуда вызывается:** только код проекта: по HTTP, сообщением, таймером и другими командами не вызывается.
 - **Параметры:** *файл* (строка), *имя файла* (строка), *вид* (строка), *размер* (целое).
 - **Когда:** «Draft» — статус не меняется.
 - **Отказ по статусу:** «Signed» — [PaperSigned](#papersigned) (конечные).
@@ -6168,6 +6237,7 @@ stateDiagram-v2
 #### SignPaper
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /papers/{id}/sign`](api.md#op-signpaper).
 - **Когда:** «Draft» → «Signed».
 - **Отказ по статусу:** «Signed» — [PaperSigned](#papersigned) (конечные).
 - **Меняет:** `copies` ← пусто.
@@ -6300,6 +6370,7 @@ stateDiagram-v2
 Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /dict-case-kinds/{id}/update`](api.md#op-updatedictcasekind).
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное), *level* (целое).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
@@ -6358,6 +6429,7 @@ stateDiagram-v2
 Включить или отключить значение справочника (active: да — действует).
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /dict-case-kinds/{id}/set-dict-case-kind-active`](api.md#op-setdictcasekindactive).
 - **Параметры:** *active* (да/нет).
 - **Когда:** «действует», «не действует».
 - **Варианты** (первый подходящий):
@@ -6512,6 +6584,7 @@ stateDiagram-v2
 Изменить значение справочника (название, порядок, описание, даты действия, свои поля) — и действующее, и недействующее.
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /dict-channels/{id}/update`](api.md#op-updatedictchannel).
 - **Параметры:** *title* (строка), *sortOrder* (целое), *description* (строка, необязательное), *validFrom* (дата, необязательное), *validTo* (дата, необязательное).
 - **Когда:** «действует», «не действует» — статус не меняется.
 - **Проверки:**
@@ -6568,6 +6641,7 @@ stateDiagram-v2
 Включить или отключить значение справочника (active: да — действует).
 
 - **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /dict-channels/{id}/set-dict-channel-active`](api.md#op-setdictchannelactive).
 - **Параметры:** *active* (да/нет).
 - **Когда:** «действует», «не действует».
 - **Варианты** (первый подходящий):

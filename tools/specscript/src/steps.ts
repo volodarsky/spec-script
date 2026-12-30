@@ -11,6 +11,7 @@ export const GEN = ['emit-go.ts', 'emit-pg.ts', 'emit-http.ts', 'emit-ts.ts', 'e
 export const AFTER: Record<string, string[]> = {
   'emit-ts.ts': ['emit-http.ts'],            // go/api/zz_openapi.json
   'vendor-runtime.ts': ['emit-app.ts'],      // оба трогают go.mod: go get у emit-app смотрит на рантайм, который здесь заменяется
+  'render-model.ts': ['emit-http.ts'],       // есть ли операция в zz_openapi.json: ссылка на out/api.md
   'render-tech.ts': ['emit-http.ts'],        // zz_openapi.json -> out/api.md
   'render-html.ts': ['render.ts', 'render-model.ts', 'render-tech.ts', 'emit-http.ts'],   // out/*.md и zz_openapi.json
 };

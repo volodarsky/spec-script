@@ -131,3 +131,21 @@ test('строгий режим: незаписанный маршрут — о�
   assert.deepEqual(codes(save + own, '--strict'), ['routes.undeclared warning', 'routes.strict error']);
   assert.deepEqual(codes('log("x")', '--strict'), ['routes.absent warning']);
 });
+
+test('книга: у каждой команды названы все входы каталога, ссылки ведут к операциям API (K11)', () => {
+  for (const root of [LAB, join(LAB, '../../examples/vetclinic')]) {
+    const c: Catalog = json(join(root, 'go/api/zz_operations.json')), md = readFileSync(join(root, 'out/model.md'), 'utf8'), api = readFileSync(join(root, 'out/api.md'), 'utf8');
+    const cards = md.split(/^#### /m).filter(x => x.includes('**Откуда вызывается:**')).map(x => x.slice(x.indexOf('**Откуда вызывается:**')).split(/\n- /)[0]);
+    assert.equal(cards.length, Object.keys(c.operations).length);
+    Object.entries(c.operations).forEach(([key, o], n) => {
+      for (const i of o.inputs) {
+        const want = i.kind === 'http' ? `\`${i.method} ${i.path}\`` : i.kind === 'event' ? `\`${i.topic}\`` : i.kind === 'timer' ? 'таймер' : `(#${i.from.split('.')[1].toLowerCase()})`;
+        assert.ok(cards[n].includes(want), `${key}: нет «${want}» в «${cards[n]}»`);
+      }
+      if (!o.inputs.length) assert.match(cards[n], /только код проекта/);
+    });
+    const refs = [...md.matchAll(/api\.md#(op-[\w-]+)/g)].map(m => m[1]);
+    assert.ok(refs.length > 50);
+    assert.deepEqual(refs.filter(x => !api.includes(`id="${x}"`)), []);
+  }
+});

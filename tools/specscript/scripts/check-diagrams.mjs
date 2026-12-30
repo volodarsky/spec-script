@@ -553,6 +553,26 @@ async function checkBook() {
     assert.ok(links.some(h => h.includes('#erc-')) && links.some(h => h.includes('#fsm-')));
     assert.deepEqual([...new Set(links)].filter(h => !ids.get(h.split('#')[0])?.has(decodeURIComponent(h.split('#')[1]))), []);
   }
+  // Входы команды (K11): все маршруты ведут к операциям страницы API, вызов — к вызывающей команде; «назад» — к команде
+  for (const project of [vet, lab]) {
+    await page.goto(file(project, 'api'));
+    const known = new Set(await page.locator('[id^="op-"]').evaluateAll(xs => xs.map(x => x.id)));
+    await page.goto(file(project, 'model'));
+    const used = await page.locator('main a[href^="api.html#op-"]').evaluateAll(xs => xs.map(a => a.getAttribute('href').split('#')[1]));
+    assert.ok(used.length > 50);
+    assert.deepEqual(used.filter(x => !known.has(x)), []);
+  }
+  for (const reader of [page, mobile, plain]) {
+    await reader.goto(file(vet, 'model') + '#pay');
+    await reader.locator('main a[href="api.html#op-pay"]').first().focus();
+    await reader.keyboard.press('Enter');
+    await visible(reader.locator('#op-pay:target'));
+    await reader.goBack();
+    assert.ok(reader.url().endsWith('model.html#pay'));
+    const calls = reader.locator('main li:has(> strong:text-is("Откуда вызывается:"))').filter({ has: reader.locator('a[href="#givedrug"]') }).first();
+    await calls.locator('a[href="#givedrug"]').click();
+    await visible(reader.locator('#givedrug:target'));
+  }
   for (const reader of [page, mobile, plain]) {
     await reader.goto(file(vet, 'model') + '#rule-invoice-withinchange');
     await reader.locator('tr:has(#rule-invoice-withinchange) a[href="#pay"]').click();
