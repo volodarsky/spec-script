@@ -99,3 +99,23 @@ OVERRIDING SYSTEM VALUE VALUES ($1::bigint, 'Draft', 'новый', '8', 'x', 'x'
 	}
 	p.count("у новой записи файла нет", "SELECT count(*) FROM paper WHERE preview_file_id IS NOT NULL", 1)
 }
+
+// Стереть запрещено настройкой: запись, файл и события прежние, в журнале — только отказ.
+func TestEraseForbidden(t *testing.T) {
+	rules := &setting{}
+	p := newPapers(t, rules.ask)
+	defer func() { _ = p.stop() }()
+	d := p.send("/papers", "7", "", `{"title":"договор"}`, "1.pdf", contract)
+	const facts = "SELECT (SELECT count(*) FROM paper) * 100 + (SELECT count(*) FROM file_uploads WHERE state IN ('bound', 'protected') AND released_at IS NULL) * 10 + (SELECT count(*) FROM outbox)"
+	rules.set(nil, "Paper.ErasePaper")
+	if b := p.json("/papers/"+d.ID+"/erase", "e1", "", ""); b.code != 403 || b.Error != "OperationDisabled" {
+		t.Error(b.code, b.body)
+	}
+	p.count("ничего не изменилось", facts, 110)
+	p.count("отказ в журнале", "SELECT count(*) FROM journal WHERE command = 'ErasePaper' AND outcome = 'OperationDisabled'", 1)
+	rules.set(nil)
+	if b := p.json("/papers/"+d.ID+"/erase", "e1", "", ""); b.code != 204 {
+		t.Error("отказ ключ не занял:", b.code, b.body)
+	}
+	p.count("стёрт, файл отвязан", facts, 0)
+}
