@@ -48,9 +48,9 @@ func TestScenario_cal_book_weekday(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"startsAt":"2026-11-10T07:00:00Z"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-10T07:00:00Z"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"startsAt":"2026-11-10T07:00:00Z"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-10T07:00:00Z"}`)
 	h.events("AppointmentConfirmed")
 }
 
@@ -93,9 +93,9 @@ func TestScenario_cal_book_weekend(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"startsAt":"2026-11-08T07:00:00Z"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-08T07:00:00Z"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"startsAt":"2026-11-08T07:00:00Z"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-08T07:00:00Z"}`)
 	h.events("AppointmentConfirmed")
 }
 
@@ -138,9 +138,9 @@ func TestScenario_cal_book_moved(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"startsAt":"2026-11-14T17:59:00Z"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-14T17:59:00Z"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"startsAt":"2026-11-14T17:59:00Z"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-14T17:59:00Z"}`)
 	h.events("AppointmentConfirmed")
 }
 
@@ -183,9 +183,9 @@ func TestScenario_cal_book_opening(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"startsAt":"2026-11-10T06:00:00Z"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-10T06:00:00Z"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"startsAt":"2026-11-10T06:00:00Z"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-10T06:00:00Z"}`)
 	h.events("AppointmentConfirmed")
 }
 
@@ -228,9 +228,9 @@ func TestScenario_cal_book_last_minute(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"startsAt":"2026-11-10T17:59:00Z"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-10T17:59:00Z"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"startsAt":"2026-11-10T17:59:00Z"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-10T17:59:00Z"}`)
 	h.events("AppointmentConfirmed")
 }
 
@@ -273,9 +273,9 @@ func TestScenario_cal_book_short(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"startsAt":"2026-11-03T16:00:00Z"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-03T16:00:00Z"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"startsAt":"2026-11-03T16:00:00Z"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Confirmed","startsAt":"2026-11-03T16:00:00Z"}`)
 	h.events("AppointmentConfirmed")
 }
 
@@ -747,9 +747,9 @@ func TestScenario_cal_book_working_holiday(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"clinicId":"msk_center"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Confirmed","clinicId":"msk_center"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"clinicId":"msk_center"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Confirmed","clinicId":"msk_center"}`)
 	h.events("AppointmentConfirmed")
 }
 
@@ -3224,9 +3224,9 @@ func TestScenario_cal_request_opening(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"startsAt":"2026-11-10T06:00:00Z"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Requested","startsAt":"2026-11-10T06:00:00Z"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"startsAt":"2026-11-10T06:00:00Z"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Requested","startsAt":"2026-11-10T06:00:00Z"}`)
 	h.events("AppointmentRequested")
 }
 
@@ -3269,9 +3269,9 @@ func TestScenario_cal_request_last_minute(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"startsAt":"2026-11-10T17:59:00Z"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Requested","startsAt":"2026-11-10T17:59:00Z"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"startsAt":"2026-11-10T17:59:00Z"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Requested","startsAt":"2026-11-10T17:59:00Z"}`)
 	h.events("AppointmentRequested")
 }
 
@@ -3314,9 +3314,9 @@ func TestScenario_cal_request_short(t *testing.T) {
 		x := h.st.Appointment("1")
 		h.answered(x, x.Version, 201)
 	}
-	h.expect(h.st.Appointment("1"), `{"startsAt":"2026-11-03T16:00:00Z"}`)
+	h.expect(h.st.Appointment("1"), `{"status":"Requested","startsAt":"2026-11-03T16:00:00Z"}`)
 	h.createdAt("/appointments/1")
-	h.view(h.st.Appointment("1"), `{"startsAt":"2026-11-03T16:00:00Z"}`)
+	h.view(h.st.Appointment("1"), `{"status":"Requested","startsAt":"2026-11-03T16:00:00Z"}`)
 	h.events("AppointmentRequested")
 }
 

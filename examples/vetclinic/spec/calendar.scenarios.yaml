@@ -80,7 +80,7 @@ scenarios:
       by: Receptionist
       as: "3001"
       at: 2026-11-01T12:00:00+03:00
-    then: { created: { Appointment: { startsAt: { $: startsAt } } }, events: [AppointmentConfirmed] }
+    then: { created: { Appointment: { status: Confirmed, startsAt: { $: startsAt } } }, events: [AppointmentConfirmed] }
     examples:
       - { id: cal/book-weekday, title: "Обычный день", startsAt: 2026-11-10T10:00:00+03:00 }
       - { id: cal/book-weekend, title: "По обычным выходным клиника работает", startsAt: 2026-11-08T10:00:00+03:00 }
@@ -203,7 +203,7 @@ scenarios:
       by: Receptionist
       as: "3001"
       at: 2026-11-01T12:00:00+03:00
-    then: { created: { Appointment: { clinicId: msk_center } }, events: [AppointmentConfirmed] }
+    then: { created: { Appointment: { status: Confirmed, clinicId: msk_center } }, events: [AppointmentConfirmed] }
 
   - id: cal/book-neighbour
     section: book
@@ -945,7 +945,7 @@ scenarios:
       by: Owner
       as: owner_1
       at: 2026-11-01T12:00:00+03:00
-    then: { created: { Appointment: { startsAt: { $: startsAt } } }, events: [AppointmentRequested] }
+    then: { created: { Appointment: { status: Requested, startsAt: { $: startsAt } } }, events: [AppointmentRequested] }
     examples:
       - { id: cal/request-opening, title: "Владелец — ровно в открытие", startsAt: 2026-11-10T09:00:00+03:00 }
       - { id: cal/request-last-minute, title: "Владелец — за минуту до закрытия", startsAt: 2026-11-10T20:59:00+03:00 }
