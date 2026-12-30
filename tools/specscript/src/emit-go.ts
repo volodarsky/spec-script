@@ -10,7 +10,7 @@ import { siteAddresses } from './addresses.ts';
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, POLICY, WITHIN, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { fileAggregates, goFileIDs } from './files.ts';
-import { deletable, deleteCommands, goRefs, refPaths } from './deletes.ts';
+import { deletable, deleteCommands, goRefs, refPaths, reusable } from './deletes.ts';
 import { branchesOf, createsOf, eachesOf, heldAggregates, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
@@ -36,6 +36,7 @@ import { GenRefusal, probing } from './gen-refusal.ts';
 const PG_REL = loadProfile().storage?.kind === 'postgres' ? buildRel(ir, loadProfile()) : undefined;
 const CONSUMED = new Set(consumers(ir, loadProfile()).map(c => `${c.aggregate}.${c.command}`));   // команды приёма сообщений (events.consume)
 const ID_KINDS = idKinds(ir, loadProfile());   // числовые id сравниваются как числа (порядок представлений)
+const REUSED = reusable(ir);   // стёртый id занимают снова: новая запись начинает со своей версии
 const EXTRA_RES = PG_REL ? extraReserved(PG_REL) : {};
 // значения условий представления для SQL (Postgres): выражения без self — их считает Service, по порядку $1, $2, … (src/sql-filter.ts)
 const viewSql = (A: string, vn: string) => {
@@ -692,6 +693,7 @@ for (const [name, a] of aggs) {
         if (F) {
           s += `\tx := &${name}{}\n`;
           s += c.factory.id ? `\tx.ID = ${cg.translate(c.factory.id, scopeAt(`${op}.@factory.id`, c.factory.id)).code} // ${c.factory.id}\n` : `\tx.ID = ${RT}.NewID(ctx, st, s.IDs, ${q(name)}, "", 1)\n`;
+          if (REUSED.has(name)) s += `\tx.Version = ${RT}.FreshVersion() // id мог быть у стёртой записи: её If-Match к этой не подойдёт\n`;
           s += numbersGo(name, 'x', '\t');
           for (const [f, fd] of Object.entries<any>(a.fields)) if (fd.type === 'list' || fd.type === 'json') s += `\tx.${pascal(f)} = ${goType(fd)}{}\n`;
           s += `\tout.Created = append(out.Created, ${RT}.Ref{Aggregate: ${q(name)}, ID: x.ID})\n`;
@@ -825,6 +827,7 @@ for (const [name, a] of aggs) {
           } else if (cr.when) { o += `${indent}if ${deferred[k] ? boolExpr(cr.when, crAt(k, 'when', cr.when), b.when) : dv(k)} {\n`; indent += '\t'; }
           o += `${indent}${n} := &${T}{${pascal(tgt.stateField)}: ${enumConst(tgt.fields[tgt.stateField].enum!, cr.status)}}\n`;
           o += cr.id ? `${indent}${n}.ID = ${cg.translate(cr.id, crAt(k, 'id', cr.id), undefined, allOf(b.when, cr.when)).code} // ${cr.id}\n` : `${indent}${n}.ID = ${RT}.NewID(ctx, st, s.IDs, ${q(T)}, ${cr.items === undefined ? 'x.ID, 1' : `${RT}.NthSource(x.ID, ${q(T)}, out.Created${F ? '[1:]' : ''}), ${cr.when ? `min(len(${n}Items)-${n}At, len(${n}List)+1)` : `len(${n}Items)-${n}At`}`})\n`;
+          if (REUSED.has(T)) o += `${indent}${n}.Version = ${RT}.FreshVersion()\n`;
           o += numbersGo(T, n, indent, [...cr.copy ?? [], ...Object.keys(cr.set ?? {})]);
           // списки — пустые, а не nil: так же, как после чтения из хранилища (JSON [] и в памяти, и в Postgres, и по HTTP)
           for (const [f, fd] of Object.entries<any>(tgt.fields)) if (fd.type === 'list' || fd.type === 'json') o += `${indent}${n}.${pascal(f)} = ${goType(fd)}{}\n`;

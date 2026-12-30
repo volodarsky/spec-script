@@ -67,7 +67,8 @@ func (s *TagService) addTag(ctx context.Context, st Store, actor Actor, in AddTa
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Tag{}
-	x.ID = in.Code // input.code
+	x.ID = in.Code                    // input.code
+	x.Version = specrt.FreshVersion() // id мог быть у стёртой записи: её If-Match к этой не подойдёт
 	x.Words = []string{}
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Tag", ID: x.ID})
 

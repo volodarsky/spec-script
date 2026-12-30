@@ -150,12 +150,16 @@ func (r paperRepo) Save(ctx context.Context, x *domain.Paper) error {
 }
 
 // Delete — последняя запись (версия, ссылки, уникальность — как у Save), затем строка стирается (@delete("hard")): списки — вслед
-// за ней, файлы отвязываются и уходят из хранилища, как убранные из записи.
+// за ней, файлы отвязываются и уходят из хранилища, как убранные из записи; команды, которые ждут проверки
+// файла, отклоняются.
 func (r paperRepo) Delete(ctx context.Context, x *domain.Paper) error {
 	if err := r.Save(ctx, x); err != nil {
 		return err
 	}
 	if err := filert.ReleaseGone(ctx, r.t.tx, x.ID, r.t.files[x], nil); err != nil {
+		return err
+	}
+	if err := filert.DropHeld(ctx, r.t.tx, "Paper", x.ID); err != nil {
 		return err
 	}
 	delete(r.t.files, x)

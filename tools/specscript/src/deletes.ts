@@ -16,6 +16,16 @@ export const deletable = (ir: Ir): Set<string> => new Set(deleteCommands(ir).map
 /** Из них — те, чьи строки стираются из базы (@delete("hard")): способ удаления у агрегата один. */
 export const erasable = (ir: Ir): Set<string> => new Set(deleteCommands(ir).filter(d => d.mode === 'hard').map(d => d.aggregate));
 
+/** Из стираемых — те, чей id задаёт модель (хоть в одной фабрике или creates): стёртый id можно занять снова, и старый запрос назовёт уже другую запись. */
+export function reusable(ir: Ir): Set<string> {
+  const named = new Set<string>();
+  for (const [aggregate, a] of Object.entries(ir.aggregates)) for (const c of Object.values<any>(a.commands ?? {})) {
+    if (c.factory?.id) named.add(aggregate);
+    for (const b of c.branches ?? []) for (const cr of b.creates ?? []) if (cr.id) named.add(cr.aggregate);
+  }
+  return new Set([...erasable(ir)].filter(a => named.has(a)));
+}
+
 /** Шаг пути к ссылке: поле; many — список; optional — значения может не быть. Последний шаг — сама ссылка. */
 export type RefStep = { field: string; many?: true; optional?: true };
 export type RefPath = { target: string; steps: RefStep[] };

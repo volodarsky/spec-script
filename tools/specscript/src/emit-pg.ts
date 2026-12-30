@@ -819,9 +819,9 @@ for (const t of roots) {
     const parts = partsOf(A).map(p => ({ p, ref: partRefs(t).find(c => c.partRef === p.name)! }));
     const del = `DELETE FROM ${t.name} WHERE ${keyWhere(t, 1)}`;
     st += `// Delete — последняя запись (версия, ссылки, уникальность — как у Save), затем строка стирается (@delete("hard")): списки — вслед\n` +
-      `// за ней${parts.length ? ', части — отдельно' : ''}${FILES.includes(A) ? ', файлы отвязываются и уходят из хранилища, как убранные из записи' : ''}.\n` +
+      `// за ней${parts.length ? ', части — отдельно' : ''}${FILES.includes(A) ? ', файлы отвязываются и уходят из хранилища, как убранные из записи; команды, которые ждут проверки\n// файла, отклоняются' : ''}.\n` +
       `func (r ${R}) Delete(ctx context.Context, x *domain.${A}) error {\n\tif err := r.Save(ctx, x); err != nil {\n\t\treturn err\n\t}\n` +
-      (FILES.includes(A) ? `\tif err := filert.ReleaseGone(ctx, r.t.tx, x.ID, r.t.files[x], nil); err != nil {\n\t\treturn err\n\t}\n\tdelete(r.t.files, x)\n` : '') +
+      (FILES.includes(A) ? `\tif err := filert.ReleaseGone(ctx, r.t.tx, x.ID, r.t.files[x], nil); err != nil {\n\t\treturn err\n\t}\n\tif err := filert.DropHeld(ctx, r.t.tx, ${q(A)}, x.ID); err != nil {\n\t\treturn err\n\t}\n\tdelete(r.t.files, x)\n` : '') +
       (parts.length ? `\tvar ${parts.map((_, i) => `part${i}`).join(', ')} int64\n\tif err := r.t.tx.QueryRow(ctx, ${q(`${del} RETURNING ${parts.map(x => qid(x.ref.name)).join(', ')}`)}, x.ID).Scan(${parts.map((_, i) => `&part${i}`).join(', ')}); err != nil {\n\t\treturn err\n\t}\n` +
         parts.map((x, i) => `\tif _, err := r.t.tx.Exec(ctx, ${q(`DELETE FROM ${x.p.name} WHERE id = $1`)}, part${i}); err != nil {\n\t\treturn err\n\t}\n`).join('')
         : `\tif _, err := r.t.tx.Exec(ctx, ${q(del)}, x.ID); err != nil {\n\t\treturn err\n\t}\n`) +

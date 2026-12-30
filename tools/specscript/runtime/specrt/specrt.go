@@ -151,6 +151,10 @@ func CheckVersion(version int64, opts []CallOpt) error {
 	return nil
 }
 
+// FreshVersion — первая версия записи, id которой мог раньше принадлежать стёртой: у двух записей с одним id версии не совпадают, и условие
+// If-Match, взятое у прежней, новой не касается. Это время в микросекундах, а не 0: следующие версии — как обычно, +1.
+func FreshVersion() int64 { return time.Now().UnixMicro() }
+
 // ---------- ID ----------
 
 type IDs interface {

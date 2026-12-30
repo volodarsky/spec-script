@@ -217,6 +217,19 @@ func drop(ctx context.Context, tx pgx.Tx, id string) error {
 	return err
 }
 
+// DropHeld отклоняет команды, которые ждут проверки файла для стираемой записи id: запись с тем же id может появиться снова, и файл достался бы
+// ей. Вызывает сгенерированное хранилище (@delete("hard")) в транзакции удаления. Таблицы проверок может и не быть — тогда ждать нечему.
+func DropHeld(ctx context.Context, tx pgx.Tx, aggregate, id string) error {
+	var has bool
+	if err := tx.QueryRow(ctx, "SELECT to_regclass('file_checks') IS NOT NULL").Scan(&has); err != nil || !has {
+		return err
+	}
+	_, err := tx.Exec(ctx, `WITH gone AS (UPDATE file_checks SET state = 'refused', note = 'NotFound', lease = '', decided_at = coalesce(decided_at, now())
+  WHERE record = $2 AND split_part(command, '.', 1) = $1 AND state IN ('waiting', 'passed') RETURNING upload_id)
+UPDATE file_uploads SET state = 'removing', attempts = 0, next_at = now() WHERE state = 'stored' AND id IN (SELECT upload_id FROM gone)`, aggregate, id)
+	return err
+}
+
 type check struct {
 	Held
 	state, lease string
