@@ -3,45 +3,16 @@
 // переходы migrate, генерация, evolve и проверки. Отчёт — что изменилось и что решать человеку. Исходный каталог только читается.
 // --out — оставить копию, правку одним файлом (update.patch), журналы и отчёт; без него всё временное удаляется.
 import { spawn, spawnSync } from 'node:child_process';
-import { constants, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportFor } from './diagnostics.ts';
 import { declaredSpec } from './doctor.ts';
+import { copySources, linkModules, physical, sourceRoot, within } from './upgrade-copy.ts';
 
 const TOOLS = join(dirname(fileURLToPath(import.meta.url)), '..'), PKG = '@specdev/specscript';
 export type Step = { id: string; title: string; status: 'ok' | 'problem' | 'decision' | 'skipped'; details: string[]; log?: string };
-
-/** Файлы для копии: известные git и новые неигнорируемые; каталог в этом списке — вложенный репозиторий или сабмодуль. Не git — все, кроме node_modules. */
-export function sources(root: string): string[] {
-  const r = spawnSync('git', ['ls-files', '-zco', '--exclude-standard'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 30 });
-  const own = r.status === 0 && spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: root, encoding: 'utf8' }).stdout?.trim() === '';
-  const names = own ? [...new Set(r.stdout.split('\0').filter(Boolean))] : readdirSync(root).filter(x => x !== '.git' && x !== 'node_modules');
-  return names.flatMap(f => {
-    const path = f.replace(/\/$/, ''), st = lstatSync(join(root, path), { throwIfNoEntry: false });
-    return !st ? [] : st.isDirectory() ? sources(join(root, path)).map(x => join(path, x)) : [path];   // удалённый, но не закоммиченный — пропускается
-  }).sort();
-}
-/** Корень того, что копируется: репозиторий целиком (проект может ссылаться на соседние каталоги), вне git — сам проект. */
-export function sourceRoot(project: string): string {
-  let at = project;
-  for (;;) {   // проект в сабмодуле — вместе с внешним репозиторием
-    const r = spawnSync('git', ['rev-parse', '--show-superproject-working-tree', '--show-toplevel'], { cwd: at, encoding: 'utf8' });
-    const [top, inner] = r.status === 0 ? r.stdout.trim().split('\n') : [];
-    if (!top) return at;
-    at = realpathSync(top);
-    if (!inner) return at;
-  }
-}
-export function copySources(from: string, to: string): number {
-  const files = sources(from);
-  for (const f of files) {
-    mkdirSync(dirname(join(to, f)), { recursive: true });
-    cpSync(join(from, f), join(to, f), { mode: constants.COPYFILE_FICLONE, verbatimSymlinks: true });
-  }
-  return files.length;
-}
 
 /** Что ставить: номер — выпуск из того же источника, что в package.json; путь — от каталога проекта; остальное — как есть. */
 export function specOf(want: string, declared: string | undefined, release: string | undefined, cwd: string): string {
@@ -65,20 +36,48 @@ export function groupOf(file: string): string {
 }
 
 type Ran = { code: number; out: string };
+// запущенное пробой — каждое своей группой: прерывание останавливает и то, что запустило оно само
+const children = new Set<ReturnType<typeof spawn>>();
+const jsonOf = (r: Ran): any => { try { const d = JSON.parse(r.out); return d && typeof d === 'object' ? d : undefined; } catch { return undefined; } };
+/** Выпуск такого перехода не знает: вместо отчёта — перечень своих переходов или команд, и названного в нём нет. Всё остальное без отчёта — сбой. */
+export function unknownTransition(name: string, out: string): boolean {
+  const own = /^(?:✖ )?specscript migrate <([\w|-]+)>/m.exec(out)?.[1], commands = /^\s*specscript <([\w|-]+)>/m.exec(out)?.[1];
+  return own ? !own.split('|').includes(name) : !!commands && !/\bspecscript migrate\b/.test(out);
+}
+type Moved = { status: 'ok' | 'decision' | 'problem'; details: string[] };
+/** Переход: просмотр, запись (если есть что и вопросов нет) и ещё один просмотр — обязательных правок остаться не должно. */
+export async function transition(name: string, run: (id: string, args: string[]) => Promise<Ran>): Promise<Moved> {
+  const count = (d: any) => (d.result?.changes?.length ?? 0) + (d.result?.retired?.length ?? 0), asked = (d: any) => (d.diagnostics ?? []).filter((x: any) => x.code === 'migrate.question');
+  const told = (d: any) => (d?.diagnostics ?? []).slice(0, 5).map((x: any) => `${name}: ${x.message}`);
+  const bad = (what: string, r: Ran, d: any): Moved => ({ status: 'problem', details: [`${name}: ${what} (код ${r.code})`, ...(d ? told(d) : r.out.trim().split('\n').slice(-3).filter(Boolean).map(x => `${name}: ${x.slice(0, 300)}`))] });
+  const good = (r: Ran, d: any) => r.code === 0 && d?.ok === true;
+  const look = await run(`migrate-${name}`, ['migrate', name, '--json']), d = jsonOf(look);
+  if (!d && look.code !== 0 && unknownTransition(name, look.out)) return { status: 'ok', details: [`${name}: выпуск этого перехода не знает`] };
+  if (d && asked(d).length) return d.diagnostics.some((x: any) => x.severity === 'error') ? bad('просмотр не прошёл', look, d) : { status: 'decision', details: [...told(d), `${name}: есть вопросы — правки не записаны`] };
+  if (!good(look, d)) return bad(d ? 'просмотр не прошёл' : 'просмотр не дал отчёта', look, d);
+  const n = count(d);
+  if (!n) return { status: 'ok', details: told(d) };
+  const write = await run(`migrate-${name}-write`, ['migrate', name, '--write', '--json']), w = jsonOf(write);
+  if (!good(write, w) || w.result?.written !== true) return bad(w ? 'правки не записаны' : 'запись не дала отчёта', write, w);
+  const again = await run(`migrate-${name}-again`, ['migrate', name, '--json']), a = jsonOf(again);
+  if (!good(again, a)) return bad('после записи просмотр не прошёл', again, a);
+  return count(a) || asked(a).length ? { status: 'problem', details: [`${name}: записано правок ${n}, а переход находит ещё ${count(a) + asked(a).length}`, ...told(a)] } : { status: 'ok', details: [...told(d), `${name}: правок ${n}`] };
+}
 async function trial(o: { want: string; quick: boolean; e2e: string[]; out: string }, say: (s: string) => void) {
   const steps: Step[] = [], project = realpathSync(process.cwd()), root = sourceRoot(project), copy = join(o.out, 'project'), at = join(copy, relative(root, project)), logs = join(o.out, 'logs');
   const done = (s: Step) => { steps.push(s); say(`${{ ok: '✔', problem: '✖', decision: '?', skipped: '·' }[s.status]} ${s.title}${s.details.length ? `\n${s.details.map(x => '    ' + x).join('\n')}` : ''}`); return s.status !== 'problem'; };
   mkdirSync(logs, { recursive: true });
   const run = (id: string, cmd: string, args: string[], cwd = at) => new Promise<Ran>(res => {
     // адрес базы и внешних служб — свои у копии: проверки чистят базу, которую им дали
-    const { SPEC_TOOLS: _t, SPEC_PG_URL: _p, ...env } = process.env, child = spawn(cmd, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] }), parts: Buffer[] = [], only: Buffer[] = [];
+    const { SPEC_TOOLS: _t, SPEC_PG_URL: _p, ...env } = process.env, child = spawn(cmd, args, { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), parts: Buffer[] = [], only: Buffer[] = [];
     child.stdout.on('data', d => { parts.push(d); only.push(d); }); child.stderr.on('data', d => parts.push(d));
-    const end = (code: number, extra = '') => { writeFileSync(join(logs, `${id}.txt`), `$ ${cmd} ${args.join(' ')}\n${Buffer.concat(parts)}${extra}`); res({ code, out: Buffer.concat(only).toString() || extra }); };
-    child.on('error', e => end(127, e.message)); child.on('close', code => end(code ?? 1));
+    children.add(child);
+    const end = (code: number, extra = '') => { children.delete(child); writeFileSync(join(logs, `${id}.txt`), `$ ${cmd} ${args.join(' ')}\n${Buffer.concat(parts)}${extra}`); res({ code, out: Buffer.concat(only).toString() || extra }); };
+    child.on('error', e => end(127, e.message)); child.on('close', (code, signal) => end(code ?? 1, signal ? `остановлен сигналом ${signal}` : ''));
   });
   const git = (...a: string[]) => spawnSync('git', ['-c', 'user.name=specscript', '-c', 'user.email=specscript@localhost', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', '-c', 'core.autocrlf=false', ...a], { cwd: copy, encoding: 'utf8', maxBuffer: 1 << 30 });
   const commit = (message: string) => { git('add', '-A', '-f', '.', ':(exclude,glob)**/node_modules/**', ':(exclude,glob)**/node_modules'); git('commit', '-qm', message, '--allow-empty'); };
-  const doc = (r: Ran): any => { try { return JSON.parse(r.out); } catch { return undefined; } };
+  const doc = jsonOf;
   const tail = (r: Ran, n = 6) => r.out.trim().split('\n').slice(-n).map(x => x.slice(0, 300));
 
   // 1. копия
@@ -90,9 +89,9 @@ async function trial(o: { want: string; quick: boolean; e2e: string[]; out: stri
   const modules = join(project, 'node_modules'), before = existsSync(join(modules, '.bin/specscript'));
   let was: any;
   if (before) {
-    symlinkSync(modules, join(at, 'node_modules'), 'dir');
+    linkModules(modules, join(at, 'node_modules'));
     was = doc(await run('check-before', join(modules, '.bin/specscript'), ['check', '--json']));
-    rmSync(join(at, 'node_modules'));
+    rmSync(join(at, 'node_modules'), { recursive: true, force: true });
     git('checkout', '-q', '--', '.'); git('clean', '-fdq');
   }
   done(was ? { id: 'before', title: 'Сценарии до обновления', status: 'ok', details: [`пройдено ${was.summary.passed}/${was.summary.total}, ошибок ${was.summary.errors}`], log: 'check-before' }
@@ -106,20 +105,12 @@ async function trial(o: { want: string; quick: boolean; e2e: string[]; out: stri
   const version = installed.code === 0 ? (await run('version', cli, ['version'])).out.trim() : '';
   if (!done(version ? { id: 'install', title: `Установка: ${version}`, status: 'ok', details: [], log: 'install' } : { id: 'install', title: 'Установка', status: 'problem', details: [spec, ...tail(installed)], log: 'install' })) return { steps, version, spec, copy, files: {} };
 
-  // 4. переходы: сначала просмотр; менять есть что и вопросов нет — запись в копии
-  const moved: string[] = []; let questions = 0, broken = false;
-  for (const name of ['decorators', 'strict', 'addresses']) {
-    const look = await run(`migrate-${name}`, cli, ['migrate', name, '--json']), d = doc(look), n = (d?.result?.changes?.length ?? 0) + (d?.result?.retired?.length ?? 0);
-    if (!d) { moved.push(`${name}: выпуск этого перехода не знает`); continue; }
-    questions += d.diagnostics.filter((x: any) => x.code === 'migrate.question').length;
-    for (const x of d.diagnostics.slice(0, 5)) moved.push(`${name}: ${x.message}`);
-    if (!d.ok) { broken = true; continue; }
-    if (!n) continue;
-    const wrote = doc(await run(`migrate-${name}-write`, cli, ['migrate', name, '--write', '--json']));
-    moved.push(`${name}: правок ${n}${wrote?.result?.written ? '' : ' — не записаны'}`);
-  }
+  // 4. переходы: не прошёл — остальное проверяло бы проект, переведённый наполовину
+  const moved: Moved[] = [];
+  for (const name of ['decorators', 'strict', 'addresses']) { moved.push(await transition(name, (id, args) => run(id, cli, args))); if (moved.at(-1)!.status === 'problem') break; }
   commit('переходы migrate');
-  done({ id: 'migrate', title: 'Переходы записи (migrate)', status: broken ? 'problem' : questions ? 'decision' : 'ok', details: moved.length ? moved : ['не нужны'] });
+  const worst = (['problem', 'decision'] as const).find(s => moved.some(m => m.status === s)) ?? 'ok', said = moved.flatMap(m => m.details);
+  if (!done({ id: 'migrate', title: 'Переходы записи (migrate)', status: worst, details: said.length ? said : ['не нужны'], ...(worst === 'problem' && { log: `migrate-${['decorators', 'strict', 'addresses'][moved.length - 1]}` }) })) return { steps, version, spec, copy, files: {} };
 
   // 5. сценарии новой версией
   const now = doc(await run('check', cli, ['check', '--json'])), codes = (x: any) => new Set<string>(x?.diagnostics.map((d: any) => `${d.code}: ${d.message}`));
@@ -168,17 +159,19 @@ if (import.meta.main) {
   if (!wrong && !(existsSync('profile.yaml') && existsSync('package.json'))) wrong = 'нет profile.yaml или package.json: запускайте в корне проекта';
   const keep = !!o.out;
   if (!wrong && keep) {
-    o.out = resolve(o.out);
-    const inside = relative(sourceRoot(realpathSync(process.cwd())), o.out);
-    if (existsSync(o.out) && readdirSync(o.out).length) wrong = `--out: каталог ${o.out} не пуст`;
-    else if (inside !== '..' && !inside.startsWith('..' + sep) && !isAbsolute(inside)) wrong = '--out: каталог — вне проекта и его репозитория';
+    const asked = resolve(o.out), root = sourceRoot(realpathSync(process.cwd())), st = lstatSync(asked, { throwIfNoEntry: false });
+    try { o.out = physical(asked); } catch { wrong = `--out: ссылка ${asked} никуда не ведёт`; }
+    if (!wrong && st && !lstatSync(o.out).isDirectory()) wrong = `--out: ${asked} — не каталог`;
+    else if (!wrong && st && readdirSync(o.out).length) wrong = `--out: каталог ${asked} не пуст`;
+    else if (!wrong && within(root, o.out)) wrong = '--out: каталог — вне проекта и его репозитория';
   }
   if (wrong) { report.error(`upgrade --try <версия | путь> [--quick] [--e2e id]… [--out <каталог>] [--json]: ${wrong}`, 'cli', 'cli.option'); report.finish(); }
   else {
-    if (!keep) o.out = mkdtempSync(join(tmpdir(), 'specscript-upgrade-'));
+    if (keep) mkdirSync(o.out, { recursive: true }); else o.out = realpathSync(mkdtempSync(join(tmpdir(), 'specscript-upgrade-')));
     const clean = () => { if (!keep) rmSync(o.out, { recursive: true, force: true }); };
-    for (const [s, n] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]] as const) process.on(s, () => { clean(); process.exit(n); });
+    for (const [s, n] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]] as const) process.on(s, () => { for (const c of children) try { process.kill(-c.pid!, 'SIGKILL'); } catch { /* уже закончилась */ } clean(); process.exit(n); });
     try {
+      if (realpathSync(o.out) !== o.out || within(sourceRoot(realpathSync(process.cwd())), o.out)) throw new Error(`каталог ${o.out} — внутри проекта или его репозитория: копия менялась бы вместе с ним`);
       const r = await trial(o, report.log), result = { from: declaredSpec(JSON.parse(readFileSync('package.json', 'utf8'))) ?? null, to: r.spec, version: r.version, steps: r.steps.map(s => ({ ...s, log: keep ? s.log && `logs/${s.log}.txt` : undefined })), files: r.files, ...(keep && { out: o.out }) };
       for (const s of r.steps) {
         const message = [s.title, ...s.details].join('; ');
