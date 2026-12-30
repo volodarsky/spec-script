@@ -437,6 +437,18 @@ type Invoice struct {
 	Version         int64         `json:"version"`
 }
 
+// DeletableRefs — ссылки Invoice на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
+func (x *Invoice) DeletableRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.PetID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Pet", ID: x.PetID})
+	}
+	if x.OwnerID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Owner", ID: x.OwnerID})
+	}
+	return out
+}
+
 // JournalRefs — ссылки Invoice на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
 func (x *Invoice) JournalRefs() []specrt.Ref {
 	var out []specrt.Ref
@@ -568,6 +580,18 @@ func (x *Visit) FileIDs() []string {
 	return ids
 }
 
+// DeletableRefs — ссылки Visit на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
+func (x *Visit) DeletableRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.PetID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Pet", ID: x.PetID})
+	}
+	if x.OwnerID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Owner", ID: x.OwnerID})
+	}
+	return out
+}
+
 // JournalRefs — ссылки Visit на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
 func (x *Visit) JournalRefs() []specrt.Ref {
 	var out []specrt.Ref
@@ -608,6 +632,18 @@ type Vaccination struct {
 	Version        int64             `json:"version"`
 }
 
+// DeletableRefs — ссылки Vaccination на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
+func (x *Vaccination) DeletableRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.PetID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Pet", ID: x.PetID})
+	}
+	if x.OwnerID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Owner", ID: x.OwnerID})
+	}
+	return out
+}
+
 // JournalRefs — ссылки Vaccination на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
 func (x *Vaccination) JournalRefs() []specrt.Ref {
 	var out []specrt.Ref
@@ -645,6 +681,15 @@ type Pet struct {
 	Version      int64          `json:"version"`
 }
 
+// DeletableRefs — ссылки Pet на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
+func (x *Pet) DeletableRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.OwnerID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Owner", ID: x.OwnerID})
+	}
+	return out
+}
+
 // JournalRefs — ссылки Pet на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
 func (x *Pet) JournalRefs() []specrt.Ref {
 	var out []specrt.Ref
@@ -670,6 +715,18 @@ type Appointment struct {
 	CancelReason *string           `json:"cancelReason,omitempty"`
 	VisitID      *string           `json:"visitId,omitempty"`
 	Version      int64             `json:"version"`
+}
+
+// DeletableRefs — ссылки Appointment на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
+func (x *Appointment) DeletableRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.PetID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Pet", ID: x.PetID})
+	}
+	if x.OwnerID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Owner", ID: x.OwnerID})
+	}
+	return out
 }
 
 // JournalRefs — ссылки Appointment на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
@@ -777,6 +834,18 @@ func (x *LabOrder) FileIDs() []string {
 		ids = append(ids, x.Result.FileID)
 	}
 	return ids
+}
+
+// DeletableRefs — ссылки LabOrder на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
+func (x *LabOrder) DeletableRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.PetID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Pet", ID: x.PetID})
+	}
+	if x.OwnerID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Owner", ID: x.OwnerID})
+	}
+	return out
 }
 
 // JournalRefs — ссылки LabOrder на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.

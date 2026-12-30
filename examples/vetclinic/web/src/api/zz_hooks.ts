@@ -305,6 +305,12 @@ export function apiHooks(api: Api) {
       return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.UnblockRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.unblock(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
+    /** POST /owners/{id}/delete */
+    useDeleteOwner: (options?: MOpts<void, { id: string; body: A.DeleteOwnerRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.DeleteOwnerRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.deleteOwner(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
     /** POST /invoices/{id}/pay */
     usePay: (options?: MOpts<A.InvoiceView, { id: string; body: A.PayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole']; idempotencyKey?: string }>) => {
       const qc = useQueryClient()
@@ -429,6 +435,12 @@ export function apiHooks(api: Api) {
     useMarkDeceased: (options?: MOpts<A.PetView, { id: string; body?: A.MarkDeceasedRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
       return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.MarkDeceasedRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.markDeceased(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /pets/{id}/delete */
+    useDeletePet: (options?: MOpts<void, { id: string; body: A.DeletePetRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.DeletePetRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.deletePet(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** POST /appointments/request */

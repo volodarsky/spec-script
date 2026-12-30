@@ -25,6 +25,7 @@ export type OperationId =
   | "Owner.AddPet"
   | "Owner.Block"
   | "Owner.Unblock"
+  | "Owner.DeleteOwner"
   | "Invoice.Pay"
   | "Invoice.PayByInsurance"
   | "Invoice.CancelInvoice"
@@ -59,6 +60,7 @@ export type OperationId =
   | "Pet.UpdateExtra"
   | "Pet.RecordVaccination"
   | "Pet.MarkDeceased"
+  | "Pet.DeletePet"
   | "Appointment.Request"
   | "Appointment.Book"
   | "Appointment.WalkIn"
@@ -123,6 +125,7 @@ export const operations: Readonly<Record<OperationId, { actors: readonly string[
   "Owner.AddPet": { actors: ["Owner","Receptionist"], routes: [{"method":"POST","path":"/api/v1/owners/{id}/add-pet","by":"generated"}] },
   "Owner.Block": { actors: ["Manager"], routes: [{"method":"POST","path":"/api/v1/owners/{id}/block","by":"generated"}] },
   "Owner.Unblock": { actors: ["Manager"], routes: [{"method":"POST","path":"/api/v1/owners/{id}/unblock","by":"generated"}] },
+  "Owner.DeleteOwner": { actors: ["Receptionist","Manager"], routes: [{"method":"POST","path":"/api/v1/owners/{id}/delete","by":"generated"}] },
   "Invoice.Pay": { actors: ["Receptionist","Manager"], routes: [{"method":"POST","path":"/api/v1/invoices/{id}/pay","by":"generated"}] },
   "Invoice.PayByInsurance": { actors: ["Receptionist","Manager"], routes: [{"method":"POST","path":"/api/v1/invoices/{id}/pay-by-insurance","by":"generated"}] },
   "Invoice.CancelInvoice": { actors: ["Manager"], routes: [{"method":"POST","path":"/api/v1/invoices/{id}/cancel","by":"generated"}] },
@@ -157,6 +160,7 @@ export const operations: Readonly<Record<OperationId, { actors: readonly string[
   "Pet.UpdateExtra": { actors: ["Receptionist","Vet"], routes: [{"method":"POST","path":"/api/v1/pets/{id}/update-extra","by":"generated"}] },
   "Pet.RecordVaccination": { actors: ["System"], routes: [] },
   "Pet.MarkDeceased": { actors: ["Vet","Receptionist"], routes: [{"method":"POST","path":"/api/v1/pets/{id}/mark-deceased","by":"generated"}] },
+  "Pet.DeletePet": { actors: ["Receptionist","Manager","System"], routes: [{"method":"POST","path":"/api/v1/pets/{id}/delete","by":"generated"}] },
   "Appointment.Request": { actors: ["Owner"], routes: [{"method":"POST","path":"/api/v1/appointments/request","by":"generated"}] },
   "Appointment.Book": { actors: ["Receptionist"], routes: [{"method":"POST","path":"/api/v1/appointments/book","by":"generated"}] },
   "Appointment.WalkIn": { actors: ["Receptionist"], routes: [{"method":"POST","path":"/api/v1/appointments/walk-in","by":"generated"}] },

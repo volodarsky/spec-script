@@ -476,3 +476,105 @@ func (s *OwnerService) unblock(ctx context.Context, st Store, actor Actor, x *Ow
 	}
 	return out, nil
 }
+
+// DeleteOwner: Active → запись удаляется.
+func (s *OwnerService) DeleteOwner(ctx context.Context, actor Actor, id string, in DeleteOwnerInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "DeleteOwner", "Owner", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Owners().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.deleteOwner(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "DeleteOwner", "Owner", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "DeleteOwner", "Owner", id, err)
+	}
+	return res, err
+}
+
+func (s *OwnerService) deleteOwner(ctx context.Context, st Store, actor Actor, x *Owner, in DeleteOwnerInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	in.Reason = strings.TrimSpace(in.Reason)
+	switch x.Status {
+	case OwnerStatusActive:
+	case OwnerStatusBlocked:
+		return nil, ErrOwnerBlocked
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	// Owner.DeleteOwner.@guard.reason.ReasonEmpty: size(input.reason) > 0
+	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
+		return nil, ErrReasonEmpty
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	switch {
+	default:
+		eachList, err := st.Pets().ByOwnerID(ctx, x.ID)
+		if err != nil {
+			return nil, err
+		}
+		eachIDs := specrt.Map(eachList, func(e Pet) string { return e.ID })
+		for _, rid := range eachIDs {
+			item, err := st.Pets().Get(ctx, rid)
+			if err != nil {
+				return nil, err
+			}
+			sub, err := s.In.DeletePetTx(ctx, st, ActorSystem, item, DeletePetInput{Reason: in.Reason})
+			if err != nil {
+				return nil, err
+			}
+			out.Add(sub)
+		}
+		out.Events = append(out.Events, specrt.Event{Name: "OwnerDeleted", Aggregate: "Owner", ID: x.ID, Data: OwnerDeleted{OwnerID: x.ID, Reason: in.Reason}})
+	}
+
+	if err := CheckOwner(x); err != nil {
+		return nil, err
+	}
+	if used, err := st.Owners().InUse(ctx, x.ID); err != nil {
+		return nil, err
+	} else if used {
+		return nil, ErrOwnerHasHistory
+	}
+	if err := st.Owners().Delete(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}

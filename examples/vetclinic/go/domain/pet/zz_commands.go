@@ -647,3 +647,86 @@ func (s *PetService) markDeceased(ctx context.Context, st Store, actor Actor, x 
 	}
 	return out, nil
 }
+
+// DeletePet: Alive → запись удаляется.
+func (s *PetService) DeletePet(ctx context.Context, actor Actor, id string, in DeletePetInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "DeletePet", "Pet", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Pets().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.DeletePetTx(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "DeletePet", "Pet", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "DeletePet", "Pet", id, err)
+	}
+	return res, err
+}
+
+func (s *PetService) DeletePetTx(ctx context.Context, st Store, actor Actor, x *Pet, in DeletePetInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager, RoleSystem) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	in.Reason = strings.TrimSpace(in.Reason)
+	switch x.Status {
+	case PetStatusAlive:
+	case PetStatusDeceased:
+		return nil, ErrPetDeceased
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	// Pet.DeletePet.@guard.reason.ReasonEmpty: size(input.reason) > 0
+	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
+		return nil, ErrReasonEmpty
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	out.Events = append(out.Events, specrt.Event{Name: "PetDeleted", Aggregate: "Pet", ID: x.ID, Data: PetDeleted{PetID: x.ID, OwnerID: x.OwnerID, Name: x.Name, Reason: in.Reason}})
+
+	if err := CheckPet(x); err != nil {
+		return nil, err
+	}
+	if used, err := st.Pets().InUse(ctx, x.ID); err != nil {
+		return nil, err
+	} else if used {
+		return nil, ErrPetHasHistory
+	}
+	if err := st.Pets().Delete(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}

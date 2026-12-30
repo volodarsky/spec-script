@@ -51,6 +51,7 @@ var (
 	ErrNotYourRecord           = &specrt.DomainError{Code: "NotYourRecord"}
 	ErrReasonEmpty             = &specrt.DomainError{Code: "ReasonEmpty"}
 	ErrQueryEmpty              = &specrt.DomainError{Code: "QueryEmpty"}
+	ErrOwnerHasHistory         = &specrt.DomainError{Code: "OwnerHasHistory"}
 	ErrBreedOfOtherSpecies     = &specrt.DomainError{Code: "BreedOfOtherSpecies"}
 	ErrOwnerBlocked            = &specrt.DomainError{Code: "OwnerBlocked"}
 	ErrOwnerNotBlocked         = &specrt.DomainError{Code: "OwnerNotBlocked"}
@@ -58,6 +59,7 @@ var (
 	ErrNotYourPet              = &specrt.DomainError{Code: "NotYourPet"}
 	ErrAllergyKnown            = &specrt.DomainError{Code: "AllergyKnown"}
 	ErrAllergyUnknown          = &specrt.DomainError{Code: "AllergyUnknown"}
+	ErrPetHasHistory           = &specrt.DomainError{Code: "PetHasHistory"}
 	ErrStartsInPast            = &specrt.DomainError{Code: "StartsInPast"}
 	ErrClinicClosedThatDay     = &specrt.DomainError{Code: "ClinicClosedThatDay"}
 	ErrBeforeOpening           = &specrt.DomainError{Code: "BeforeOpening"}

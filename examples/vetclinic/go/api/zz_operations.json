@@ -877,6 +877,32 @@
       ],
       "params": {}
     },
+    "Owner.DeleteOwner": {
+      "label": "Удалить владельца",
+      "model": "model.html#deleteowner",
+      "actors": [
+        "Receptionist",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/owners/{id}/delete",
+          "operationId": "deleteOwner",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
     "Invoice.Pay": {
       "label": "Принять оплату",
       "model": "model.html#pay",
@@ -1736,6 +1762,37 @@
         }
       ],
       "params": {}
+    },
+    "Pet.DeletePet": {
+      "label": "Удалить питомца",
+      "model": "model.html#deletepet",
+      "actors": [
+        "Receptionist",
+        "Manager",
+        "System"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/pets/{id}/delete",
+          "operationId": "deletePet",
+          "body": "json"
+        },
+        {
+          "kind": "call",
+          "from": "Owner.DeleteOwner"
+        }
+      ],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
     },
     "Appointment.Request": {
       "label": "Записаться",

@@ -1,7 +1,7 @@
 {
   "_comment": "Состояние модели после последней миграции. Пишет specscript evolve --write.",
   "format": 1,
-  "migration": 20,
+  "migration": 21,
   "rel": {
     "tables": [
       {
@@ -645,7 +645,8 @@
             "error": "PhoneTaken"
           }
         ],
-        "noDelete": true
+        "noDelete": true,
+        "softDelete": true
       },
       {
         "name": "invoice",
@@ -2009,6 +2010,7 @@
           }
         ],
         "noDelete": true,
+        "softDelete": true,
         "jsonKeys": {
           "column": "extra",
           "keys": [
@@ -11784,6 +11786,165 @@
           ]
         }
       },
+      "/owners/{id}/delete": {
+        "post": {
+          "operationId": "deleteOwner",
+          "summary": "DeleteOwner: Active → запись удаляется",
+          "description": "Кто может: Receptionist, Manager.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor-Role",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Admin",
+                  "Owner",
+                  "Receptionist",
+                  "Vet",
+                  "Nurse",
+                  "Manager"
+                ]
+              },
+              "description": "от какой роли действует участник с несколькими ролями",
+              "x-actor-role": true
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteOwnerRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "204": {
+              "description": "Owner удалён: записи больше нет"
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "ChipTaken",
+                              "OwnerBlocked",
+                              "OwnerHasHistory",
+                              "PetDeceased",
+                              "PetHasHistory",
+                              "PhoneTaken",
+                              "ReasonEmpty"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "security": [
+            {
+              "staff": []
+            },
+            {
+              "staffSession": []
+            },
+            {
+              "dev": []
+            }
+          ]
+        }
+      },
       "/invoices/{id}/pay": {
         "post": {
           "operationId": "pay",
@@ -15511,6 +15672,162 @@
                               "ChipTaken",
                               "PetDeceased",
                               "SlotTaken"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "security": [
+            {
+              "staff": []
+            },
+            {
+              "staffSession": []
+            },
+            {
+              "dev": []
+            }
+          ]
+        }
+      },
+      "/pets/{id}/delete": {
+        "post": {
+          "operationId": "deletePet",
+          "summary": "DeletePet: Alive → запись удаляется",
+          "description": "Кто может: Receptionist, Manager.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor-Role",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Admin",
+                  "Owner",
+                  "Receptionist",
+                  "Vet",
+                  "Nurse",
+                  "Manager"
+                ]
+              },
+              "description": "от какой роли действует участник с несколькими ролями",
+              "x-actor-role": true
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletePetRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "204": {
+              "description": "Pet удалён: записи больше нет"
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "ChipTaken",
+                              "PetDeceased",
+                              "PetHasHistory",
+                              "ReasonEmpty"
                             ]
                           }
                         }
@@ -21369,7 +21686,8 @@
                   "UpdateContacts",
                   "AddPet",
                   "Block",
-                  "Unblock"
+                  "Unblock",
+                  "DeleteOwner"
                 ]
               },
               "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
@@ -22051,7 +22369,8 @@
                   "AddAllergy",
                   "RemoveAllergy",
                   "UpdateExtra",
-                  "MarkDeceased"
+                  "MarkDeceased",
+                  "DeletePet"
                 ]
               },
               "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
@@ -23236,6 +23555,20 @@
           "required": [],
           "properties": {}
         },
+        "DeleteOwnerRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "description": "сервер нормализует: убирает пробелы по краям"
+            }
+          }
+        },
         "PayRequest": {
           "type": "object",
           "additionalProperties": false,
@@ -23568,6 +23901,20 @@
           "additionalProperties": false,
           "required": [],
           "properties": {}
+        },
+        "DeletePetRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "description": "сервер нормализует: убирает пробелы по краям"
+            }
+          }
         },
         "RequestRequest": {
           "type": "object",
@@ -24495,6 +24842,9 @@
         "messages": {
           "OwnerRegistered": {
             "$ref": "#/components/messages/OwnerRegistered"
+          },
+          "OwnerDeleted": {
+            "$ref": "#/components/messages/OwnerDeleted"
           }
         }
       },
@@ -24570,6 +24920,9 @@
           },
           "PetDied": {
             "$ref": "#/components/messages/PetDied"
+          },
+          "PetDeleted": {
+            "$ref": "#/components/messages/PetDeleted"
           }
         }
       },
@@ -24682,6 +25035,9 @@
         "messages": [
           {
             "$ref": "#/channels/owner/messages/OwnerRegistered"
+          },
+          {
+            "$ref": "#/channels/owner/messages/OwnerDeleted"
           }
         ]
       },
@@ -24767,6 +25123,9 @@
           },
           {
             "$ref": "#/channels/pet/messages/PetDied"
+          },
+          {
+            "$ref": "#/channels/pet/messages/PetDeleted"
           }
         ]
       },
@@ -24981,6 +25340,66 @@
                   },
                   "data": {
                     "$ref": "#/components/schemas/OwnerRegistered"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "OwnerDeleted": {
+          "name": "OwnerDeleted",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "OwnerDeleted"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "OwnerDeleted"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/OwnerDeleted"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "PetDeleted": {
+          "name": "PetDeleted",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "PetDeleted"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "PetDeleted"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/PetDeleted"
                   }
                 }
               }
@@ -25914,6 +26333,46 @@
               "type": "string"
             },
             "name": {
+              "type": "string"
+            }
+          }
+        },
+        "OwnerDeleted": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ownerId",
+            "reason"
+          ],
+          "properties": {
+            "ownerId": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "PetDeleted": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "petId",
+            "ownerId",
+            "name",
+            "reason"
+          ],
+          "properties": {
+            "petId": {
+              "type": "string"
+            },
+            "ownerId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "reason": {
               "type": "string"
             }
           }

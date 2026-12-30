@@ -32,7 +32,7 @@ func (r ownerRepo) Get(ctx context.Context, id string) (*domain.Owner, error) {
 
 func (r ownerRepo) load(ctx context.Context, id string, lock bool) (*domain.Owner, error) {
 	var x OwnerRow
-	query := "SELECT id::text, status, name, phone, email, block_reason, version FROM owner WHERE id = $1::bigint"
+	query := "SELECT id::text, status, name, phone, email, block_reason, version FROM owner WHERE id = $1::bigint AND deleted_at IS NULL"
 	if lock {
 		query += " FOR UPDATE"
 	}
@@ -50,7 +50,7 @@ func (r ownerRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Owner,
 	if len(ids) == 0 {
 		return []*domain.Owner{}, nil
 	}
-	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, name, phone, email, block_reason, version, id::text FROM owner WHERE id = ANY($1::text[]::bigint[])", ids)
+	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, name, phone, email, block_reason, version, id::text FROM owner WHERE id = ANY($1::text[]::bigint[]) AND deleted_at IS NULL", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +88,7 @@ func (r ownerRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.Owner,
 
 // OwnerByPhone: в SQL — всё условие; условие целиком — в Service.
 func (r ownerRepo) OwnerByPhone(ctx context.Context, q domain.OwnerByPhoneQuery) ([]*domain.Owner, bool, error) {
-	xs, err := r.list(ctx, "SELECT id::text FROM owner WHERE phone = $1::text ORDER BY id", q.Args...)
+	xs, err := r.list(ctx, "SELECT id::text FROM owner WHERE deleted_at IS NULL AND phone = $1::text ORDER BY id", q.Args...)
 	return xs, false, err
 }
 
@@ -101,10 +101,10 @@ var findOwnersSortCols = map[string]specrt.SortCol{
 func (r ownerRepo) FindOwners(ctx context.Context, q domain.FindOwnersQuery) ([]*domain.Owner, bool, error) {
 	order, after, ok := specrt.Keyset(findOwnersSortCols, specrt.SortCol{Expr: "id", Param: "(CASE WHEN %[1]s::text ~ '^[0-9]{1,18}$' THEN %[1]s::text::bigint END)"}, q.Sort, len(q.Args)+1)
 	if q.Limit == 0 || !ok {
-		xs, err := r.list(ctx, "SELECT id::text FROM owner WHERE NOT EXISTS (SELECT 1 FROM regexp_split_to_table(lower($1::text COLLATE \"und-x-icu\"), '\\s+') AS w1(v) WHERE w1.v <> '' AND strpos(lower(((COALESCE(name, '') || ' ') || COALESCE(phone, '')) COLLATE \"und-x-icu\"), w1.v) = 0) ORDER BY id", q.Args...)
+		xs, err := r.list(ctx, "SELECT id::text FROM owner WHERE deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM regexp_split_to_table(lower($1::text COLLATE \"und-x-icu\"), '\\s+') AS w1(v) WHERE w1.v <> '' AND strpos(lower(((COALESCE(name, '') || ' ') || COALESCE(phone, '')) COLLATE \"und-x-icu\"), w1.v) = 0) ORDER BY id", q.Args...)
 		return xs, false, err
 	}
-	query, args := "SELECT id::text FROM owner WHERE NOT EXISTS (SELECT 1 FROM regexp_split_to_table(lower($1::text COLLATE \"und-x-icu\"), '\\s+') AS w1(v) WHERE w1.v <> '' AND strpos(lower(((COALESCE(name, '') || ' ') || COALESCE(phone, '')) COLLATE \"und-x-icu\"), w1.v) = 0)", append([]any{}, q.Args...)
+	query, args := "SELECT id::text FROM owner WHERE deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM regexp_split_to_table(lower($1::text COLLATE \"und-x-icu\"), '\\s+') AS w1(v) WHERE w1.v <> '' AND strpos(lower(((COALESCE(name, '') || ' ') || COALESCE(phone, '')) COLLATE \"und-x-icu\"), w1.v) = 0)", append([]any{}, q.Args...)
 	if q.After != nil {
 		query += " AND " + after
 		for _, k := range q.Sort {
@@ -141,6 +141,25 @@ func (r ownerRepo) Save(ctx context.Context, x *domain.Owner) error {
 	}
 	x.Version++
 	return insertOwnerLists(ctx, r.t.tx)
+}
+
+// Delete — последняя запись и отметка удаления (@delete): строка остаётся, чтения её не видят.
+func (r ownerRepo) Delete(ctx context.Context, x *domain.Owner) error {
+	if err := r.Save(ctx, x); err != nil {
+		return err
+	}
+	if _, err := r.t.tx.Exec(ctx, "UPDATE owner SET deleted_at = now() WHERE id = $1::bigint", x.ID); err != nil {
+		return err
+	}
+	delete(r.t.seen, "Owner:"+x.ID)
+	return nil
+}
+
+// InUse — ссылается ли на запись другая (удалённые и сама запись — не в счёт). Запись заперта командой, а новая ссылка на неё
+// сначала берёт её строку (alive): ссылка, созданная одновременно, видна здесь или получит отказ.
+func (r ownerRepo) InUse(ctx context.Context, id string) (used bool, err error) {
+	err = r.t.tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM invoice x WHERE x.owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END)) OR EXISTS (SELECT 1 FROM visit x WHERE x.owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END)) OR EXISTS (SELECT 1 FROM vaccination x WHERE x.owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END)) OR EXISTS (SELECT 1 FROM pet x WHERE x.owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) AND x.deleted_at IS NULL) OR EXISTS (SELECT 1 FROM appointment x WHERE x.owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END)) OR EXISTS (SELECT 1 FROM lab_order x WHERE x.owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END))", id).Scan(&used)
+	return used, err
 }
 
 func (r ownerRepo) Create(ctx context.Context, x *domain.Owner) error {

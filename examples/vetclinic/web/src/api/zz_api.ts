@@ -162,7 +162,7 @@ export interface OwnerView {
   email: string | null
   blockReason: string | null
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
-  readonly allowed: ("UpdateContacts" | "AddPet" | "Block" | "Unblock")[]
+  readonly allowed: ("UpdateContacts" | "AddPet" | "Block" | "Unblock" | "DeleteOwner")[]
 }
 
 export interface InvoiceView {
@@ -314,7 +314,7 @@ export interface PetView {
   extra: Record<string, unknown>
   diedOn: string | null
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
-  readonly allowed: ("UpdatePet" | "SetChip" | "AddAllergy" | "RemoveAllergy" | "UpdateExtra" | "MarkDeceased")[]
+  readonly allowed: ("UpdatePet" | "SetChip" | "AddAllergy" | "RemoveAllergy" | "UpdateExtra" | "MarkDeceased" | "DeletePet")[]
 }
 
 export interface AppointmentView {
@@ -583,6 +583,11 @@ export interface BlockRequest {
 
 export type UnblockRequest = Record<string, never>
 
+export interface DeleteOwnerRequest {
+  /** сервер нормализует: убирает пробелы по краям */
+  reason: string
+}
+
 export interface PayRequest {
   method: "Cash" | "Card" | "Insurance"
   /** Единица: kopeck. */
@@ -692,6 +697,11 @@ export interface UpdateExtraRequest {
 }
 
 export type MarkDeceasedRequest = Record<string, never>
+
+export interface DeletePetRequest {
+  /** сервер нормализует: убирает пробелы по краям */
+  reason: string
+}
 
 export interface RequestRequest {
   /** ID: Clinic */
@@ -1294,6 +1304,9 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /owners/{id}/unblock — Unblock: Blocked → Active. Кто может: Manager. */
     unblock: (id: string, body?: UnblockRequest, x?: CallOptions): Promise<OwnerView> =>
       call<OwnerView>(o, "POST", `/owners/${enc(id)}/unblock`, undefined, body ?? {}, x),
+    /** POST /owners/{id}/delete — DeleteOwner: Active → запись удаляется. Кто может: Receptionist, Manager. */
+    deleteOwner: (id: string, body: DeleteOwnerRequest, x?: CallOptions): Promise<void> =>
+      call<void>(o, "POST", `/owners/${enc(id)}/delete`, undefined, body, x),
     /** POST /invoices/{id}/pay — Pay: Issued, PartiallyPaid → Paid | PartiallyPaid. Кто может: Receptionist, Manager. */
     pay: (id: string, body: PayRequest, x?: CallOptions): Promise<InvoiceView> =>
       call<InvoiceView>(o, "POST", `/invoices/${enc(id)}/pay`, undefined, body, x),
@@ -1357,6 +1370,9 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /pets/{id}/mark-deceased — MarkDeceased: Alive → Deceased. Кто может: Vet, Receptionist. */
     markDeceased: (id: string, body?: MarkDeceasedRequest, x?: CallOptions): Promise<PetView> =>
       call<PetView>(o, "POST", `/pets/${enc(id)}/mark-deceased`, undefined, body ?? {}, x),
+    /** POST /pets/{id}/delete — DeletePet: Alive → запись удаляется. Кто может: Receptionist, Manager. */
+    deletePet: (id: string, body: DeletePetRequest, x?: CallOptions): Promise<void> =>
+      call<void>(o, "POST", `/pets/${enc(id)}/delete`, undefined, body, x),
     /** POST /appointments/request — Request: создаёт Appointment → Requested. Кто может: Owner. */
     request: (body: RequestRequest, x?: CallOptions): Promise<AppointmentView> =>
       call<AppointmentView>(o, "POST", `/appointments/request`, undefined, body, x),

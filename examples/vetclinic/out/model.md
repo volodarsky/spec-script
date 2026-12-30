@@ -227,7 +227,7 @@ flowchart LR
    - [7.1. Статусы](#owner-states)
    - [7.2. Что можно в каждом статусе](#owner-matrix)
    - [7.3. Правила](#owner-rules)
-   - [7.4. Команды](#owner-commands): [Зарегистрировать владельца](#register) · [Изменить контакты](#updatecontacts) · [Завести питомца](#addpet) · [Заблокировать](#block) · [Разблокировать](#unblock)
+   - [7.4. Команды](#owner-commands): [Зарегистрировать владельца](#register) · [Изменить контакты](#updatecontacts) · [Завести питомца](#addpet) · [Заблокировать](#block) · [Разблокировать](#unblock) · [Удалить владельца](#deleteowner)
    - [7.5. Представления](#owner-views): [Владелец по телефону](#ownerbyphone) · [Поиск владельца](#findowners)
    - [7.6. Инварианты](#owner-invariants)
    - [7.7. Поля](#owner-fields)
@@ -282,7 +282,7 @@ flowchart LR
    - [14.1. Статусы](#pet-states)
    - [14.2. Что можно в каждом статусе](#pet-matrix)
    - [14.3. Правила](#pet-rules)
-   - [14.4. Команды](#pet-commands): [Изменить сведения](#updatepet) · [Записать чип](#setchip) · [Добавить аллергию](#addallergy) · [Убрать аллергию](#removeallergy) · [Изменить дополнительные сведения](#updateextra) · [Записать прививку](#recordvaccination) · [Отметить смерть](#markdeceased)
+   - [14.4. Команды](#pet-commands): [Изменить сведения](#updatepet) · [Записать чип](#setchip) · [Добавить аллергию](#addallergy) · [Убрать аллергию](#removeallergy) · [Изменить дополнительные сведения](#updateextra) · [Записать прививку](#recordvaccination) · [Отметить смерть](#markdeceased) · [Удалить питомца](#deletepet)
    - [14.5. Представления](#pet-views): [Питомцы владельца](#petsofowner) · [Питомец по чипу](#petbychip)
    - [14.6. Инварианты](#pet-invariants)
    - [14.7. Поля](#pet-fields)
@@ -322,7 +322,7 @@ flowchart LR
    - [19.3. Команды](#dictspecies-commands): [Исправить значение](#updatedictspecies) · [Действует / не действует](#setdictspeciesactive)
    - [19.4. Представления](#dictspecies-views): [DictSpeciesList](#dictspecieslist)
    - [19.5. Поля](#dictspecies-fields)
-- [20. События](#события): [Сотрудник уволен](#staffdismissed) · [Сотрудник принят](#staffhired) · [На закрытый день есть записи](#clinicdayclosed) · [Владелец зарегистрирован](#ownerregistered) · [Питомец заведён](#petregistered) · [Питомец умер](#petdied) · [Запись подтверждена](#appointmentconfirmed) · [Запись отменена](#appointmentcancelled) · [Питомец пришёл](#appointmentcheckedin) · [Напоминание о приёме](#appointmentreminder) · [Питомец не пришёл](#appointmentmissed) · [Заявка на приём](#appointmentrequested) · [Приём начат](#visitstarted) · [Приём завершён](#visitcompleted) · [Неизвестно, дошла ли заявка](#laborderunclear) · [Результат анализа готов](#labresultready) · [Врач посмотрел результат](#labresultreviewed) · [Направили на анализ](#labtestordered) · [Лаборатория отказала](#laborderrejected) · [Партия просрочена](#drugbatchexpired) · [Скоро срок прививки](#vaccinationduesoon) · [Срок прививки](#vaccinationdue) · [Прививка просрочена](#vaccinationoverdue) · [Прививка заменена новой](#vaccinationreplaced) · [Прививка сделана](#vaccinationgiven) · [Платёж принят](#paymentreceived) · [Оплата страховкой](#insurancepaymentreceived) · [Счёт отменён](#invoicecancelled) · [Оплата возвращена](#invoicerefunded) · [Счёт выставлен](#invoiceissued) · [Счёт оплачен](#invoicepaid)
+- [20. События](#события): [Сотрудник уволен](#staffdismissed) · [Сотрудник принят](#staffhired) · [На закрытый день есть записи](#clinicdayclosed) · [Владелец зарегистрирован](#ownerregistered) · [Владелец удалён](#ownerdeleted) · [Питомец удалён](#petdeleted) · [Питомец заведён](#petregistered) · [Питомец умер](#petdied) · [Запись подтверждена](#appointmentconfirmed) · [Запись отменена](#appointmentcancelled) · [Питомец пришёл](#appointmentcheckedin) · [Напоминание о приёме](#appointmentreminder) · [Питомец не пришёл](#appointmentmissed) · [Заявка на приём](#appointmentrequested) · [Приём начат](#visitstarted) · [Приём завершён](#visitcompleted) · [Неизвестно, дошла ли заявка](#laborderunclear) · [Результат анализа готов](#labresultready) · [Врач посмотрел результат](#labresultreviewed) · [Направили на анализ](#labtestordered) · [Лаборатория отказала](#laborderrejected) · [Партия просрочена](#drugbatchexpired) · [Скоро срок прививки](#vaccinationduesoon) · [Срок прививки](#vaccinationdue) · [Прививка просрочена](#vaccinationoverdue) · [Прививка заменена новой](#vaccinationreplaced) · [Прививка сделана](#vaccinationgiven) · [Платёж принят](#paymentreceived) · [Оплата страховкой](#insurancepaymentreceived) · [Счёт отменён](#invoicecancelled) · [Оплата возвращена](#invoicerefunded) · [Счёт выставлен](#invoiceissued) · [Счёт оплачен](#invoicepaid)
 - [21. Уведомления](#уведомления)
 - [22. Ошибки](#ошибки)
 - [23. Перечисления](#перечисления): [BreedStatus](#breedstatus) · [Вид животного](#species) · [PriceItemStatus](#priceitemstatus) · [DiagnosisStatus](#diagnosisstatus) · [VaccineStatus](#vaccinestatus) · [DrugStatus](#drugstatus) · [Статус сотрудника](#staffstatus) · [Должность](#position) · [Статус владельца](#ownerstatus) · [Статус счёта](#invoicestatus) · [Способ оплаты](#paymentmethod) · [Статус партии](#drugbatchstatus) · [Статус препарата в филиале](#drugstockstatus) · [Статус выдачи](#drugissuestatus) · [Статус приёма](#visitstatus) · [Статус прививки](#vaccinationstatus) · [Статус питомца](#petstatus) · [Пол](#petsex) · [Статус записи](#appointmentstatus) · [Статус филиала](#clinicstatus) · [Статус календаря](#calendarstatus) · [Статус направления](#laborderstatus) · [DictSpeciesStatus](#dictspeciesstatus) · [Вид дня](#daykind)
@@ -1764,7 +1764,7 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| self.status == 'Dismissed') == has(self.dismissedOn) | 43: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
+| self.status == 'Dismissed') == has(self.dismissedOn) | 45: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
 
 </details>
 
@@ -2013,7 +2013,7 @@ stateDiagram-v2
 
 <a id="read-owner"></a>
 
-**Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: [своя запись владельца](#rule-owner-ownrecord). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) · [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) (NotFound)
+**Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: [своя запись владельца](#rule-owner-ownrecord). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) · [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) (NotFound) · [Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 2](scenarios.md#sc-owner-deleted-after.2) (NotFound)
 
 <details class="check-examples"><summary>Проверки чтения по id · 1</summary>
 
@@ -2036,7 +2036,7 @@ stateDiagram-v2
 | ownRecord | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
 | ↳ actor.role \!= 'Owner' | — | 2: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other); [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) |
 | ↳ self.id == actor.id | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
-| self.status == 'Blocked') == has(self.blockReason) | 53: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
+| self.status == 'Blocked') == has(self.blockReason) | 62: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
 
 </details>
 
@@ -2060,6 +2060,8 @@ stateDiagram-v2
   Blocked --> Active: Разблокировать
 ```
 
+Удаляют запись: [Удалить владельца](#deleteowner).
+
 Не меняют статус: [Изменить контакты](#updatecontacts), [Завести питомца](#addpet).
 
 <details><summary>Переходы списком</summary>
@@ -2068,7 +2070,7 @@ stateDiagram-v2
 
 | Действие | Условие | В статус | Подтверждено |
 | --- | --- | --- | --- |
-| [Зарегистрировать владельца](#register) | — | активен | сценариев: 2 · [примеры](#transition-owner-create-owner-register-else) |
+| [Зарегистрировать владельца](#register) | — | активен | сценариев: 3 · [примеры](#transition-owner-create-owner-register-else) |
 
 **Переходы**
 
@@ -2079,7 +2081,7 @@ stateDiagram-v2
 
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
-- <a id="transition-owner-create-owner-register-else"></a><a id="transition-owner-create-0"></a>Создание → [Зарегистрировать владельца](#register) → «активен»: [Зарегистрировать владельца](scenarios.md#sc-owner-register): администратор регистратуры; [Email — по желанию](scenarios.md#sc-owner-register-no-email): система
+- <a id="transition-owner-create-owner-register-else"></a><a id="transition-owner-create-0"></a>Создание → [Зарегистрировать владельца](#register) → «активен»: [Зарегистрировать владельца](scenarios.md#sc-owner-register): администратор регистратуры; [Email — по желанию](scenarios.md#sc-owner-register-no-email): система; [Удалённого владельца нет в поиске, а на его телефон регистрируют заново](scenarios.md#sc-owner-deleted-after): [шаг 5](scenarios.md#sc-owner-deleted-after.5) — администратор регистратуры
 - <a id="transition-owner-active-block-else"></a><a id="transition-owner-0"></a>«активен» → [Заблокировать](#block) → «заблокирован»: [Управляющий блокирует владельца](scenarios.md#sc-owner-block): управляющий филиалом
 - <a id="transition-owner-blocked-unblock-else"></a><a id="transition-owner-1"></a>«заблокирован» → [Разблокировать](#unblock) → «активен»: [Разблокировать — причина снимается](scenarios.md#sc-owner-unblock): управляющий филиалом
 
@@ -2090,19 +2092,19 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «активен»; [Зарегистрировать владельца](#register) → «активен».
 - От создания достижимы все статусы: «активен», «заблокирован».
 - Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
-- Условия зависят от данных и разобраны не полностью у [Зарегистрировать владельца](#register), [Изменить контакты](#updatecontacts), [Завести питомца](#addpet), [Заблокировать](#block): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Зарегистрировать владельца](#register), [Изменить контакты](#updatecontacts), [Завести питомца](#addpet), [Заблокировать](#block), [Удалить владельца](#deleteowner): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="owner-matrix"></a>
 
 ### 7.2. Что можно в каждом статусе
 
-| Статус | [Изменить контакты](#updatecontacts) | [Завести питомца](#addpet) | [Заблокировать](#block) | [Разблокировать](#unblock) |
-| --- | --- | --- | --- | --- |
-| активен | ✓ | ✓ | → заблокирован | ✗ OwnerNotBlocked |
-| заблокирован | ✓ | ✗ OwnerBlocked | ✗ OwnerBlocked | → активен |
+| Статус | [Изменить контакты](#updatecontacts) | [Завести питомца](#addpet) | [Заблокировать](#block) | [Разблокировать](#unblock) | [Удалить владельца](#deleteowner) |
+| --- | --- | --- | --- | --- | --- |
+| активен | ✓ | ✓ | → заблокирован | ✗ OwnerNotBlocked | ✕ запись удаляется |
+| заблокирован | ✓ | ✗ OwnerBlocked | ✗ OwnerBlocked | → активен | ✗ OwnerBlocked |
 
-✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено. ✕ — записи после команды нет.
 
 <a id="owner-rules"></a>
 
@@ -2136,7 +2138,7 @@ stateDiagram-v2
 - **Где это видно:**
    - переходы: [создание → активен](#owner-states "fsm-Owner-create-0")
    - колонки: [`owner.name`](schema.md#t-owner "erc-owner-name"), [`owner.phone`](schema.md#t-owner "erc-owner-phone"), [`owner.email`](schema.md#t-owner "erc-owner-email"), [`owner.status`](schema.md#t-owner "erc-owner-status")
-- **Примеры:** [Зарегистрировать владельца](scenarios.md#sc-owner-register) · [Email — по желанию](scenarios.md#sc-owner-register-no-email)
+- **Примеры:** [Зарегистрировать владельца](scenarios.md#sc-owner-register) · [Email — по желанию](scenarios.md#sc-owner-register-no-email) · [Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 5](scenarios.md#sc-owner-deleted-after.5)
 - **Отказы:** [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name) (NameEmpty) · [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) (PhoneTaken) · [Email — с @ и доменом](scenarios.md#sc-owner-register-email) (EmailInvalid) · [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid) (PhoneInvalid)
 
 <details class="check-examples op-tables" id="op-tables-owner-register"><summary>Транзакция и таблицы · 1</summary>
@@ -2159,7 +2161,8 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-owner-register-guard-name-nameempty"></a><a id="evidence-owner-register-guard-0"></a>**name · nonEmpty → NameEmpty**
-  - **Условие выполнено · 5**
+  - **Условие выполнено · 6**
+    - [Удалённого владельца нет в поиске, а на его телефон регистрируют заново](scenarios.md#sc-owner-deleted-after) · [шаг 5](scenarios.md#sc-owner-deleted-after.5)
     - [Зарегистрировать владельца](scenarios.md#sc-owner-register)
     - [Email — с @ и доменом](scenarios.md#sc-owner-register-email)
     - [Email — по желанию](scenarios.md#sc-owner-register-no-email)
@@ -2168,7 +2171,8 @@ stateDiagram-v2
   - **Отказ на этом условии · 1**
     - [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name)
 - <a id="evidence-owner-register-guard-phone-phoneinvalid"></a><a id="evidence-owner-register-guard-1"></a>**phone · matches → PhoneInvalid**
-  - **Условие выполнено · 4**
+  - **Условие выполнено · 5**
+    - [Удалённого владельца нет в поиске, а на его телефон регистрируют заново](scenarios.md#sc-owner-deleted-after) · [шаг 5](scenarios.md#sc-owner-deleted-after.5)
     - [Зарегистрировать владельца](scenarios.md#sc-owner-register)
     - [Email — с @ и доменом](scenarios.md#sc-owner-register-email)
     - [Email — по желанию](scenarios.md#sc-owner-register-no-email)
@@ -2176,7 +2180,8 @@ stateDiagram-v2
   - **Отказ на этом условии · 1**
     - [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid)
 - <a id="evidence-owner-register-guard-email-emailinvalid"></a><a id="evidence-owner-register-guard-2"></a>**email · matches → EmailInvalid**
-  - **Условие выполнено · 3**
+  - **Условие выполнено · 4**
+    - [Удалённого владельца нет в поиске, а на его телефон регистрируют заново](scenarios.md#sc-owner-deleted-after) · [шаг 5](scenarios.md#sc-owner-deleted-after.5)
     - [Зарегистрировать владельца](scenarios.md#sc-owner-register)
     - [Email — по желанию](scenarios.md#sc-owner-register-no-email)
     - [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken)
@@ -2191,11 +2196,11 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| size(input.name) &gt; 0 | 5: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email); … | 1: [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name) |
-| input.phone.matches("^\\\\+7\[0-9\]{10}$") | 4: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email); … | 1: [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid) |
-| \!has(input.email) \|\| input.email.matches("^\[^@ \]+@\[^@ .\]+\[.\]\[^@ \]+$") | 3: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — по желанию](scenarios.md#sc-owner-register-no-email); … | 1: [Email — с @ и доменом](scenarios.md#sc-owner-register-email) |
-| ↳ \!has(input.email) | 2: [Email — по желанию](scenarios.md#sc-owner-register-no-email); [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) | 2: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email) |
-| ↳ ↳ has(input.email) | 2: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email) | 2: [Email — по желанию](scenarios.md#sc-owner-register-no-email); [Телефон уже у другого владельца](scenarios.md#sc-owner-register-phone-taken) |
+| size(input.name) &gt; 0 | 6: [Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5](scenarios.md#sc-owner-deleted-after.5); [Зарегистрировать владельца](scenarios.md#sc-owner-register); … | 1: [Регистрация владельца без имени — отказ](scenarios.md#sc-owner-register-empty-name) |
+| input.phone.matches("^\\\\+7\[0-9\]{10}$") | 5: [Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5](scenarios.md#sc-owner-deleted-after.5); [Зарегистрировать владельца](scenarios.md#sc-owner-register); … | 1: [Телефон владельца — в формате +7XXXXXXXXXX](scenarios.md#sc-owner-register-phone-invalid) |
+| \!has(input.email) \|\| input.email.matches("^\[^@ \]+@\[^@ .\]+\[.\]\[^@ \]+$") | 4: [Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5](scenarios.md#sc-owner-deleted-after.5); [Зарегистрировать владельца](scenarios.md#sc-owner-register); … | 1: [Email — с @ и доменом](scenarios.md#sc-owner-register-email) |
+| ↳ \!has(input.email) | 3: [Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5](scenarios.md#sc-owner-deleted-after.5); [Email — по желанию](scenarios.md#sc-owner-register-no-email); … | 2: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email) |
+| ↳ ↳ has(input.email) | 2: [Зарегистрировать владельца](scenarios.md#sc-owner-register); [Email — с @ и доменом](scenarios.md#sc-owner-register-email) | 3: [Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5](scenarios.md#sc-owner-deleted-after.5); [Email — по желанию](scenarios.md#sc-owner-register-no-email); … |
 | ↳ input.email.matches("^\[^@ \]+@\[^@ .\]+\[.\]\[^@ \]+$") | 1: [Зарегистрировать владельца](scenarios.md#sc-owner-register) | 1: [Email — с @ и доменом](scenarios.md#sc-owner-register-email) |
 
 </details>
@@ -2314,7 +2319,7 @@ stateDiagram-v2
 - **Меняет:** создаёт: питомец в статусе «жив» (ссылка `владелец`; `кличка` ← *name*, `вид` ← *species*, `порода` ← *breedCode*, `дата рождения` ← *birthDate*, `пол` ← *sex*).
 - **События:** [Питомец заведён](#petregistered) (о созданном).
 - **Примеры:** [Владелец заводит питомца](scenarios.md#sc-pet-add)
-- **Отказы:** [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) (BreedOfOtherSpecies) · [Заблокированный владелец питомцев не заводит](scenarios.md#sc-pet-add-blocked) (OwnerBlocked) · [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other) (NotYourRecord) · [Питомца без клички не добавляют](scenarios.md#sc-pet-add-name-empty) (NameEmpty)
+- **Отказы:** [Порода — того же вида](scenarios.md#sc-pet-add-breed-species) (BreedOfOtherSpecies) · [Заблокированный владелец питомцев не заводит](scenarios.md#sc-pet-add-blocked) (OwnerBlocked) · [Владелец не заводит питомца другому](scenarios.md#sc-pet-add-other) (NotYourRecord) · [Питомца без клички не добавляют](scenarios.md#sc-pet-add-name-empty) (NameEmpty) · [Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 4](scenarios.md#sc-owner-deleted-after.4) (NotFound)
 
 <details class="check-examples op-tables" id="op-tables-owner-addpet"><summary>Транзакция и таблицы · 3</summary>
 
@@ -2472,6 +2477,73 @@ stateDiagram-v2
 
 </details>
 
+<a id="deleteowner"></a>
+
+#### Удалить владельца · `DeleteOwner`
+
+Удалить владельца, заведённого по ошибке, вместе с питомцами. Мешает хоть один питомец (история или умер) — не удаляется никто. Строка остаётся в базе с отметкой об удалении; телефон снова свободен.
+
+- **Кто:** администратор регистратуры, управляющий филиалом.
+- **Откуда вызывается:** HTTP: [`POST /api/v1/owners/{id}/delete`](api.md#op-deleteowner).
+- **Параметры:**
+   - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
+- **Когда:** «активен» — запись удаляется; если на неё ссылаются другие — [OwnerHasHistory](#ownerhashistory).
+- **Отказ по статусу:** «заблокирован» — [OwnerBlocked](#ownerblocked).
+- **Меняет:** для каждого из `pets`: [Удалить питомца](#deletepet).
+- **События:** [Владелец удалён](#ownerdeleted).
+- **Примеры:** [Владельца завели дважды — лишнюю запись удаляют](scenarios.md#sc-owner-delete) · [Владелец удаляется вместе с питомцами без истории](scenarios.md#sc-owner-delete-with-pets) · [Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 1](scenarios.md#sc-owner-deleted-after.1)
+- **Отказы:** [У одного из питомцев есть история — не удаляется никто](scenarios.md#sc-owner-delete-pet-with-history) (PetHasHistory) · [Питомец умер — он остаётся в истории, и владелец вместе с ним](scenarios.md#sc-owner-delete-pet-deceased) (PetDeceased) · [На самого владельца записан счёт — не удаляется, хотя питомцев у него нет](scenarios.md#sc-owner-delete-own-history) (OwnerHasHistory) · [Без причины владельца не удаляют](scenarios.md#sc-owner-delete-no-reason) (ReasonEmpty) · [Заблокированного владельца сначала разблокируют](scenarios.md#sc-owner-delete-blocked) (OwnerBlocked) · [Сам владелец свою запись не удаляет](scenarios.md#sc-owner-delete-by-owner) (ActorNotAllowed)
+
+<details class="check-examples op-tables" id="op-tables-owner-deleteowner"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Владелец → Питомец (`pets`, каждая из списка)
+
+<details><summary><code>owner</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-owner "erc-owner-status")
+- [вся таблица](schema.md#t-owner)
+
+</details>
+
+<details><summary><code>pet</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status")
+- ссылается: [`owner_id`](schema.md#t-pet "erc-pet-owner_id") → `owner`
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-owner-deleteowner-guard-reason-reasonempty"></a><a id="evidence-owner-deleteowner-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
+  - **Условие выполнено · 6**
+    - [Владельца завели дважды — лишнюю запись удаляют](scenarios.md#sc-owner-delete)
+    - [На самого владельца записан счёт — не удаляется, хотя питомцев у него нет](scenarios.md#sc-owner-delete-own-history)
+    - [Питомец умер — он остаётся в истории, и владелец вместе с ним](scenarios.md#sc-owner-delete-pet-deceased)
+    - [У одного из питомцев есть история — не удаляется никто](scenarios.md#sc-owner-delete-pet-with-history)
+    - [Владелец удаляется вместе с питомцами без истории](scenarios.md#sc-owner-delete-with-pets)
+    - [Удалённого владельца нет в поиске, а на его телефон регистрируют заново](scenarios.md#sc-owner-deleted-after) · [шаг 1](scenarios.md#sc-owner-deleted-after.1)
+  - **Отказ на этом условии · 1**
+    - [Без причины владельца не удаляют](scenarios.md#sc-owner-delete-no-reason)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 6: [Владельца завели дважды — лишнюю запись удаляют](scenarios.md#sc-owner-delete); [На самого владельца записан счёт — не удаляется, хотя питомцев у него нет](scenarios.md#sc-owner-delete-own-history); … | 1: [Без причины владельца не удаляют](scenarios.md#sc-owner-delete-no-reason) |
+
+</details>
+
 <a id="owner-views"></a>
 
 ### 7.5. Представления
@@ -2502,7 +2574,7 @@ stateDiagram-v2
 - **Показывает:** владелец, где все слова *запрос* есть в "`ФИО` `телефон`" в нижнем регистре.
 - **Порядок:** `ФИО`, `номер владельца`.
 - **Страницами:** по 20 (не больше 100), следующая — после последней записи.
-- **Примеры:** [Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре](scenarios.md#sc-owner-find-words) · [Поиск по фамилии — все подходящие, по ФИО](scenarios.md#sc-owner-find-words-many)
+- **Примеры:** [Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре](scenarios.md#sc-owner-find-words) · [Поиск по фамилии — все подходящие, по ФИО](scenarios.md#sc-owner-find-words-many) · [Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 3](scenarios.md#sc-owner-deleted-after.3)
 - **Отказы:** [Пустой запрос — ошибка](scenarios.md#sc-owner-find-empty) (QueryEmpty)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -2510,7 +2582,8 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-owner-findowners-guard-q-queryempty"></a><a id="evidence-owner-findowners-guard-0"></a>**q · nonEmpty → QueryEmpty**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 3**
+    - [Удалённого владельца нет в поиске, а на его телефон регистрируют заново](scenarios.md#sc-owner-deleted-after) · [шаг 3](scenarios.md#sc-owner-deleted-after.3)
     - [Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре](scenarios.md#sc-owner-find-words)
     - [Поиск по фамилии — все подходящие, по ФИО](scenarios.md#sc-owner-find-words-many)
   - **Отказ на этом условии · 1**
@@ -2524,7 +2597,7 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| size(input.q) &gt; 0 | 2: [Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре](scenarios.md#sc-owner-find-words); [Поиск по фамилии — все подходящие, по ФИО](scenarios.md#sc-owner-find-words-many) | 1: [Пустой запрос — ошибка](scenarios.md#sc-owner-find-empty) |
+| size(input.q) &gt; 0 | 3: [Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 3](scenarios.md#sc-owner-deleted-after.3); [Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре](scenarios.md#sc-owner-find-words); … | 1: [Пустой запрос — ошибка](scenarios.md#sc-owner-find-empty) |
 
 </details>
 
@@ -6484,7 +6557,7 @@ stateDiagram-v2
 
 <a id="read-pet"></a>
 
-**Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: [свой питомец](#rule-pet-ownpet). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) · [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) (NotFound)
+**Кто видит по id:** владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: [свой питомец](#rule-pet-ownpet). Если условие не выполнено — агрегат как будто не существует (404). **Примеры:** [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) · [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) (NotFound) · [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 2](scenarios.md#sc-pet-deleted-after.2) (NotFound)
 
 <details class="check-examples"><summary>Проверки чтения по id · 1</summary>
 
@@ -6507,7 +6580,7 @@ stateDiagram-v2
 | ownPet | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
 | ↳ actor.role \!= 'Owner' | — | 2: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other); [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) |
 | ↳ self.ownerId == actor.id | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
-| self.status == 'Deceased') == has(self.diedOn) | 66: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); … | не требуется |
+| self.status == 'Deceased') == has(self.diedOn) | 77: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); … | не требуется |
 
 </details>
 
@@ -6531,6 +6604,8 @@ stateDiagram-v2
   Alive --> Deceased: Отметить смерть
   Deceased --> [*]
 ```
+
+Удаляют запись: [Удалить питомца](#deletepet).
 
 Не меняют статус: [Изменить сведения](#updatepet), [Записать чип](#setchip), [Добавить аллергию](#addallergy), [Убрать аллергию](#removeallergy), [Изменить дополнительные сведения](#updateextra).
 
@@ -6562,19 +6637,19 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «жив»; [Владелец: Завести питомца](#addpet) (создаёт другой агрегат — если достижим его исходный статус).
 - От создания достижимы все статусы: «жив», «умер».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
-- Условия зависят от данных и разобраны не полностью у [Владелец: Завести питомца](#addpet), [Изменить сведения](#updatepet), [Записать чип](#setchip), [Добавить аллергию](#addallergy), [Убрать аллергию](#removeallergy): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Владелец: Завести питомца](#addpet), [Изменить сведения](#updatepet), [Записать чип](#setchip), [Добавить аллергию](#addallergy), [Убрать аллергию](#removeallergy), [Удалить питомца](#deletepet): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="pet-matrix"></a>
 
 ### 14.2. Что можно в каждом статусе
 
-| Статус | [Изменить сведения](#updatepet) | [Записать чип](#setchip) | [Добавить аллергию](#addallergy) | [Убрать аллергию](#removeallergy) | [Изменить дополнительные сведения](#updateextra) | [Записать прививку](#recordvaccination) | [Отметить смерть](#markdeceased) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| жив | ✓ | ✓ | ✓ | ✓ | ✓ | ↻ жив | → умер |
-| умер | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) |
+| Статус | [Изменить сведения](#updatepet) | [Записать чип](#setchip) | [Добавить аллергию](#addallergy) | [Убрать аллергию](#removeallergy) | [Изменить дополнительные сведения](#updateextra) | [Записать прививку](#recordvaccination) | [Отметить смерть](#markdeceased) | [Удалить питомца](#deletepet) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| жив | ✓ | ✓ | ✓ | ✓ | ✓ | ↻ жив | → умер | ✕ запись удаляется |
+| умер | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) | ✗ PetDeceased (конечный) |
 
-✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено. ✕ — записи после команды нет.
 
 <a id="pet-rules"></a>
 
@@ -6672,7 +6747,7 @@ stateDiagram-v2
 - **Меняет:** `номер чипа` ← *chipNumber*.
 - **Где это видно:**
    - колонки: [`pet.chip_number`](schema.md#t-pet "erc-pet-chip_number")
-- **Примеры:** [Врач записывает номер чипа](scenarios.md#sc-pet-chip)
+- **Примеры:** [Врач записывает номер чипа](scenarios.md#sc-pet-chip) · [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 6](scenarios.md#sc-pet-deleted-after.6)
 - **Отказы:** [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken) (ChipTaken) · [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid) (ChipInvalid)
 
 <details class="check-examples op-tables" id="op-tables-pet-setchip"><summary>Транзакция и таблицы · 1</summary>
@@ -6696,9 +6771,10 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-pet-setchip-guard-chipnumber-chipinvalid"></a><a id="evidence-pet-setchip-guard-0"></a>**chipNumber · matches → ChipInvalid**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 3**
     - [Врач записывает номер чипа](scenarios.md#sc-pet-chip)
     - [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken)
+    - [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен](scenarios.md#sc-pet-deleted-after) · [шаг 6](scenarios.md#sc-pet-deleted-after.6)
   - **Отказ на этом условии · 1**
     - [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid)
 
@@ -6710,7 +6786,7 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| input.chipNumber.matches("^\[0-9\]{15}$") | 2: [Врач записывает номер чипа](scenarios.md#sc-pet-chip); [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken) | 1: [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid) |
+| input.chipNumber.matches("^\[0-9\]{15}$") | 3: [Врач записывает номер чипа](scenarios.md#sc-pet-chip); [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken); … | 1: [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid) |
 
 </details>
 
@@ -6950,6 +7026,70 @@ stateDiagram-v2
 
 </details>
 
+<a id="deletepet"></a>
+
+#### Удалить питомца · `DeletePet`
+
+Удалить питомца, заведённого по ошибке: пока у него нет истории. Строка остаётся в базе с отметкой об удалении; номер чипа снова свободен.
+
+- **Кто:** администратор регистратуры, управляющий филиалом, система.
+- **Откуда вызывается:**
+   - HTTP: [`POST /api/v1/pets/{id}/delete`](api.md#op-deletepet)
+   - другая команда: [Владелец: Удалить владельца](#deleteowner)
+- **Параметры:**
+   - *reason* (строка; без пробелов по краям): не пусто — иначе [ReasonEmpty](#reasonempty)
+- **Когда:** «жив» — запись удаляется; если на неё ссылаются другие — [PetHasHistory](#pethashistory).
+- **Отказ по статусу:** «умер» — [PetDeceased](#petdeceased) (конечные).
+- **События:** [Питомец удалён](#petdeleted).
+- **Примеры:** [Питомца завели дважды — лишнюю запись удаляют](scenarios.md#sc-pet-delete) · [Удалить питомца может и управляющий](scenarios.md#sc-pet-delete-manager) · [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 1](scenarios.md#sc-pet-deleted-after.1)
+- **Отказы:** [Без причины питомца не удаляют](scenarios.md#sc-pet-delete-no-reason) (ReasonEmpty) · [Сам владелец питомца не удаляет](scenarios.md#sc-pet-delete-by-owner) (ActorNotAllowed) · [Умерший питомец остаётся в истории клиники](scenarios.md#sc-pet-delete-deceased) (PetDeceased) · [Даже отменённая запись на приём — уже история](scenarios.md#sc-pet-delete-cancelled-appointment) (PetHasHistory) · [Питомец был на приёме — не удаляется](scenarios.md#sc-pet-delete-visit) (PetHasHistory) · [Питомцу делали прививку — не удаляется](scenarios.md#sc-pet-delete-vaccination) (PetHasHistory) · [Питомцу назначали анализ — не удаляется](scenarios.md#sc-pet-delete-lab-order) (PetHasHistory) · [На питомца выставлен счёт — не удаляется](scenarios.md#sc-pet-delete-invoice) (PetHasHistory) · [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 4](scenarios.md#sc-pet-deleted-after.4) (NotFound)
+
+<details class="check-examples op-tables" id="op-tables-pet-deletepet"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Питомец
+
+<details><summary><code>pet</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-pet "erc-pet-status")
+- [вся таблица](schema.md#t-pet)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-pet-deletepet-guard-reason-reasonempty"></a><a id="evidence-pet-deletepet-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
+  - **Условие выполнено · 10**
+    - [У одного из питомцев есть история — не удаляется никто](scenarios.md#sc-owner-delete-pet-with-history)
+    - [Владелец удаляется вместе с питомцами без истории](scenarios.md#sc-owner-delete-with-pets)
+    - [Питомца завели дважды — лишнюю запись удаляют](scenarios.md#sc-pet-delete)
+    - [Даже отменённая запись на приём — уже история](scenarios.md#sc-pet-delete-cancelled-appointment)
+    - [На питомца выставлен счёт — не удаляется](scenarios.md#sc-pet-delete-invoice)
+    - [Питомцу назначали анализ — не удаляется](scenarios.md#sc-pet-delete-lab-order)
+    - [Удалить питомца может и управляющий](scenarios.md#sc-pet-delete-manager)
+    - [Питомцу делали прививку — не удаляется](scenarios.md#sc-pet-delete-vaccination)
+    - [Питомец был на приёме — не удаляется](scenarios.md#sc-pet-delete-visit)
+    - [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен](scenarios.md#sc-pet-deleted-after) · [шаг 1](scenarios.md#sc-pet-deleted-after.1)
+  - **Отказ на этом условии · 1**
+    - [Без причины питомца не удаляют](scenarios.md#sc-pet-delete-no-reason)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| size(input.reason) &gt; 0 | 10: [У одного из питомцев есть история — не удаляется никто](scenarios.md#sc-owner-delete-pet-with-history); [Владелец удаляется вместе с питомцами без истории](scenarios.md#sc-owner-delete-with-pets); … | 1: [Без причины питомца не удаляют](scenarios.md#sc-pet-delete-no-reason) |
+
+</details>
+
 <a id="pet-views"></a>
 
 ### 14.5. Представления
@@ -6968,7 +7108,7 @@ stateDiagram-v2
    1. **роль того, кто выполняет** ≠ «владелец питомца» **или** *ownerId* = **тот, кто выполняет** — иначе [NotYourRecord](#notyourrecord) · [Сценарии](#evidence-pet-petsofowner-guard-notyourrecord)
 - **Показывает:** питомец, где `владелец` = *ownerId*.
 - **Порядок:** `кличка`, `номер питомца`.
-- **Примеры:** [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner)
+- **Примеры:** [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner) · [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 3](scenarios.md#sc-pet-deleted-after.3)
 - **Отказы:** [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner) (NotYourRecord)
 
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
@@ -6976,21 +7116,22 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-pet-petsofowner-guard-notyourrecord"></a><a id="evidence-pet-petsofowner-guard-0"></a>**actor.role \!= 'Owner' \|\| input.ownerId == actor.id → NotYourRecord**
-  - **Условие выполнено · 1**
+  - **Условие выполнено · 2**
+    - [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен](scenarios.md#sc-pet-deleted-after) · [шаг 3](scenarios.md#sc-pet-deleted-after.3)
     - [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner)
   - **Отказ на этом условии · 1**
     - [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+<details class="check-examples"><summary>Исходы условий · 3</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 1: [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner) | 1: [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner) |
-| ↳ actor.role \!= 'Owner' | — | 2: [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner); [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner) |
+| actor.role \!= 'Owner' \|\| input.ownerId == actor.id | 2: [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен, шаг 3](scenarios.md#sc-pet-deleted-after.3); [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner) | 1: [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner) |
+| ↳ actor.role \!= 'Owner' | 1: [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен, шаг 3](scenarios.md#sc-pet-deleted-after.3) | 2: [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner); [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner) |
 | ↳ input.ownerId == actor.id | 1: [Владелец видит своих питомцев](scenarios.md#sc-pet-of-owner) | 1: [Чужих питомцев владелец не видит](scenarios.md#sc-pet-of-other-owner) |
 
 </details>
@@ -7243,7 +7384,7 @@ stateDiagram-v2
    - переходы: [создание → заявка](#appointment-states "fsm-Appointment-create-0")
    - колонки: [`appointment.clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`appointment.pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`appointment.owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.reason`](schema.md#t-appointment "erc-appointment-reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
 - **Примеры:** [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request) · [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed) · [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening) · [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute) · [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
-- **Отказы:** [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) (NotYourPet) · [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) (NotYourRecord) · [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) (OwnerBlocked) · [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) (PetDeceased) · [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) (ClinicSuspended) · [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) (NotClinicVet) · [На прошедшее время не записать](scenarios.md#sc-appt-request-past) (StartsInPast) · [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now) (StartsInPast) · [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken) (SlotTaken) · [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) (ReasonEmpty) · [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday) (ClinicClosedThatDay) · [Владелец — до открытия](scenarios.md#sc-cal-request-early) (BeforeOpening) · [Владелец — в закрытие](scenarios.md#sc-cal-request-late) (AfterClosing) · [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late) (ShortDayTooLate) · [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year) (YearNotPlanned)
+- **Отказы:** [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) (NotYourPet) · [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) (NotYourRecord) · [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) (OwnerBlocked) · [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) (PetDeceased) · [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) (ClinicSuspended) · [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) (NotClinicVet) · [На прошедшее время не записать](scenarios.md#sc-appt-request-past) (StartsInPast) · [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now) (StartsInPast) · [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken) (SlotTaken) · [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) (ReasonEmpty) · [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday) (ClinicClosedThatDay) · [Владелец — до открытия](scenarios.md#sc-cal-request-early) (BeforeOpening) · [Владелец — в закрытие](scenarios.md#sc-cal-request-late) (AfterClosing) · [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late) (ShortDayTooLate) · [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year) (YearNotPlanned) · [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 5](scenarios.md#sc-pet-deleted-after.5) (NotFound)
 
 <details class="check-examples op-tables" id="op-tables-appointment-request"><summary>Транзакция и таблицы · 7</summary>
 
@@ -7310,7 +7451,7 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-request-guard-reason-reasonempty"></a><a id="evidence-appointment-request-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
-  - **Условие выполнено · 19**
+  - **Условие выполнено · 20**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other)
     - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
@@ -7330,10 +7471,11 @@ stateDiagram-v2
     - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
     - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
     - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
+    - [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен](scenarios.md#sc-pet-deleted-after) · [шаг 5](scenarios.md#sc-pet-deleted-after.5)
   - **Отказ на этом условии · 1**
     - [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty)
 - <a id="evidence-appointment-request-guard-notyourrecord"></a><a id="evidence-appointment-request-guard-1"></a>**input.ownerId == actor.id → NotYourRecord**
-  - **Условие выполнено · 18**
+  - **Условие выполнено · 19**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
     - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
@@ -7352,6 +7494,7 @@ stateDiagram-v2
     - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
     - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
     - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
+    - [Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен](scenarios.md#sc-pet-deleted-after) · [шаг 5](scenarios.md#sc-pet-deleted-after.5)
   - **Отказ на этом условии · 1**
     - [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other)
 - <a id="evidence-appointment-request-guard-notyourpet"></a><a id="evidence-appointment-request-guard-2"></a>**pet.ownerId == input.ownerId → NotYourPet**
@@ -7534,8 +7677,8 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| size(input.reason) &gt; 0 | 19: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other); … | 1: [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) |
-| input.ownerId == actor.id | 18: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked); … | 1: [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) |
+| size(input.reason) &gt; 0 | 20: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other); … | 1: [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) |
+| input.ownerId == actor.id | 19: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked); … | 1: [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) |
 | pet.ownerId == input.ownerId | 17: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked); … | 1: [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) |
 | owner.status == 'Active' | 16: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased); … | 1: [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) |
 | pet.status == 'Alive' | 15: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet); … | 1: [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) |
@@ -9110,7 +9253,7 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| self.opensAt &lt; self.closesAt | 144: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
+| self.opensAt &lt; self.closesAt | 146: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
 
 </details>
 
@@ -11469,6 +11612,22 @@ stateDiagram-v2
 - **Публикуют:** [Зарегистрировать владельца](#register).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
+<a id="ownerdeleted"></a>
+
+### Владелец удалён · `OwnerDeleted`
+
+- **Поля:** владелец — `ownerId` (строка), причина обращения — `reason` (строка).
+- **Публикуют:** [Удалить владельца](#deleteowner).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
+<a id="petdeleted"></a>
+
+### Питомец удалён · `PetDeleted`
+
+- **Поля:** питомец — `petId` (строка), владелец — `ownerId` (строка), ФИО — `name` (строка), причина обращения — `reason` (строка).
+- **Публикуют:** [Удалить питомца](#deletepet).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
 <a id="petregistered"></a>
 
 ### Питомец заведён · `PetRegistered`
@@ -11729,7 +11888,7 @@ stateDiagram-v2
 | <a id="appointmentnumbertaken"></a>AppointmentNumberTaken | `AppointmentNumberTaken` |  |  |
 | <a id="phonetaken"></a>PhoneTaken | `PhoneTaken` | Владелец с таким телефоном уже зарегистрирован. |  |
 | <a id="chiptaken"></a>ChipTaken | `ChipTaken` | *пример:* [Номер чипа уже у другого питомца](scenarios.md#sc-pet-chip-taken) |  |
-| <a id="petdeceased"></a>PetDeceased | `PetDeceased` | Питомец умер — записать на приём нельзя. | [Изменить сведения](#updatepet), [Записать чип](#setchip), [Добавить аллергию](#addallergy), [Убрать аллергию](#removeallergy), [Изменить дополнительные сведения](#updateextra), [Записать прививку](#recordvaccination), [Отметить смерть](#markdeceased), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin) |
+| <a id="petdeceased"></a>PetDeceased | `PetDeceased` | Питомец умер — записать на приём нельзя. | [Изменить сведения](#updatepet), [Записать чип](#setchip), [Добавить аллергию](#addallergy), [Убрать аллергию](#removeallergy), [Изменить дополнительные сведения](#updateextra), [Записать прививку](#recordvaccination), [Отметить смерть](#markdeceased), [Удалить питомца](#deletepet), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin) |
 | <a id="invoicenumbertaken"></a>InvoiceNumberTaken | `InvoiceNumberTaken` |  |  |
 | <a id="invoiceclosed"></a>InvoiceClosed | `InvoiceClosed` | Счёт отменён или возвращён — он больше не меняется. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund) |
 | <a id="visitclosed"></a>VisitClosed | `VisitClosed` | Приём завершён — он больше не меняется. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Дать препарат](#givedrug), [Убрать препарат](#removedrug), [Направить на анализ](#orderlabtest), [Убрать анализ](#droplabtest), [Сделать прививку](#vaccinate), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Приложить согласие](#attachconsent), [Завершить приём](#complete) |
@@ -11765,15 +11924,17 @@ stateDiagram-v2
 | <a id="hasfutureappointments"></a>HasFutureAppointments | `HasFutureAppointments` | *пример:* [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future) | [Временно закрыть](#suspend) |
 | <a id="emailinvalid"></a>EmailInvalid | `EmailInvalid` | Некорректный e-mail. | [Зарегистрировать владельца](#register), [Изменить контакты](#updatecontacts) |
 | <a id="notyourrecord"></a>NotYourRecord | `NotYourRecord` | *пример:* [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) | [Изменить контакты](#updatecontacts), [Завести питомца](#addpet), [Записаться](#request), [Мои счета](#invoicesofowner), [Питомцы владельца](#petsofowner), [Мои записи](#appointmentsofowner) |
-| <a id="reasonempty"></a>ReasonEmpty | `ReasonEmpty` | Причина не указана. | [Заблокировать](#block), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Отменить](#cancel) |
+| <a id="reasonempty"></a>ReasonEmpty | `ReasonEmpty` | Причина не указана. | [Заблокировать](#block), [Удалить владельца](#deleteowner), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Удалить питомца](#deletepet), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Отменить](#cancel) |
 | <a id="queryempty"></a>QueryEmpty | `QueryEmpty` | Пустой запрос поиска: ищут хотя бы по одному слову. | [Поиск владельца](#findowners) |
+| <a id="ownerhashistory"></a>OwnerHasHistory | `OwnerHasHistory` | На владельца записаны приёмы, прививки, анализы или счета — запись остаётся. | [Удалить владельца](#deleteowner) |
 | <a id="breedofotherspecies"></a>BreedOfOtherSpecies | `BreedOfOtherSpecies` | Порода относится к другому виду животного. | [Завести питомца](#addpet) |
-| <a id="ownerblocked"></a>OwnerBlocked | `OwnerBlocked` | Владелец заблокирован — записать на приём нельзя. | [Завести питомца](#addpet), [Заблокировать](#block), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin) |
+| <a id="ownerblocked"></a>OwnerBlocked | `OwnerBlocked` | Владелец заблокирован — записать на приём нельзя. | [Завести питомца](#addpet), [Заблокировать](#block), [Удалить владельца](#deleteowner), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin) |
 | <a id="ownernotblocked"></a>OwnerNotBlocked | `OwnerNotBlocked` | *пример:* [Активного не разблокировать](scenarios.md#sc-owner-unblock-active) | [Разблокировать](#unblock) |
 | <a id="chipinvalid"></a>ChipInvalid | `ChipInvalid` | *пример:* [Номер чипа — 15 цифр](scenarios.md#sc-pet-chip-invalid) | [Записать чип](#setchip) |
 | <a id="notyourpet"></a>NotYourPet | `NotYourPet` | Это питомец другого владельца. | [Изменить сведения](#updatepet), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Приёмы питомца](#visitsofpet), [Прививки питомца](#vaccinationsofpet) |
 | <a id="allergyknown"></a>AllergyKnown | `AllergyKnown` | *пример:* [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) | [Добавить аллергию](#addallergy) |
 | <a id="allergyunknown"></a>AllergyUnknown | `AllergyUnknown` | *пример:* [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) | [Убрать аллергию](#removeallergy) |
+| <a id="pethashistory"></a>PetHasHistory | `PetHasHistory` | У питомца есть история: запись на приём (даже отменённая), приём, прививка, анализ или счёт. | [Удалить питомца](#deletepet) |
 | <a id="startsinpast"></a>StartsInPast | `StartsInPast` | Время приёма уже прошло — выберите будущее время. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
 | <a id="clinicclosedthatday"></a>ClinicClosedThatDay | `ClinicClosedThatDay` | В этот праздник филиал закрыт — выберите другой день. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
 | <a id="beforeopening"></a>BeforeOpening | `BeforeOpening` | Филиал в это время ещё закрыт. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |

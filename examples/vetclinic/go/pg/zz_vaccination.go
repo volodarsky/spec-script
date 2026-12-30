@@ -43,7 +43,11 @@ func (r vaccinationRepo) load(ctx context.Context, id string, lock bool) (*domai
 	if err != nil {
 		return nil, err
 	}
-	return vaccinationFromRows(x), nil
+	out := vaccinationFromRows(x)
+	if lock {
+		r.t.refs[out] = out.DeletableRefs()
+	}
+	return out, nil
 }
 
 func (r vaccinationRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Vaccination, error) {
@@ -148,6 +152,9 @@ func (r vaccinationRepo) list(ctx context.Context, query string, args ...any) ([
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r vaccinationRepo) Save(ctx context.Context, x *domain.Vaccination) error {
+	if err := r.t.alive(ctx, r.t.refs[x], x.DeletableRefs()); err != nil {
+		return err
+	}
 	row := vaccinationToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE vaccination SET status = $2, pet_id = $3::bigint, owner_id = $4::bigint, clinic_id = $5, visit_id = $6::bigint, vaccine_code = $7, given_on = $8, due_on = $9, reminded_soon_at = $10, reminded_due_at = $11, version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $12", x.ID, row.Status, row.PetID, row.OwnerID, row.ClinicID, row.VisitID, row.VaccineCode, row.GivenOn, row.DueOn, row.RemindedSoonAt, row.RemindedDueAt, x.Version)
 	if err != nil {
@@ -161,6 +168,9 @@ func (r vaccinationRepo) Save(ctx context.Context, x *domain.Vaccination) error 
 }
 
 func (r vaccinationRepo) Create(ctx context.Context, x *domain.Vaccination) error {
+	if err := r.t.alive(ctx, nil, x.DeletableRefs()); err != nil {
+		return err
+	}
 	row := vaccinationToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO vaccination (id, status, pet_id, owner_id, clinic_id, visit_id, vaccine_code, given_on, due_on, reminded_soon_at, reminded_due_at, version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3::bigint, $4::bigint, $5, $6::bigint, $7, $8, $9, $10, $11, $12)", row.ID, row.Status, row.PetID, row.OwnerID, row.ClinicID, row.VisitID, row.VaccineCode, row.GivenOn, row.DueOn, row.RemindedSoonAt, row.RemindedDueAt, row.Version); err != nil {
 		return pgErr(err)

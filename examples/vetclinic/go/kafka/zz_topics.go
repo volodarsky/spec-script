@@ -10,12 +10,12 @@ const Source = "vetclinic"
 // Topics — тема для событий агрегата. Ключ сообщения — ID агрегата: события одного агрегата в одной партиции, по порядку.
 var Topics = map[string]string{
 	"Staff":       "vetclinic.staff",       // StaffHired, StaffDismissed
-	"Owner":       "vetclinic.owner",       // OwnerRegistered
+	"Owner":       "vetclinic.owner",       // OwnerRegistered, OwnerDeleted
 	"Invoice":     "vetclinic.invoice",     // InvoicePaid, InsurancePaymentReceived, InvoiceCancelled, InvoiceRefunded, InvoiceIssued
 	"DrugBatch":   "vetclinic.drug_batch",  // DrugBatchExpired
 	"Visit":       "vetclinic.visit",       // VisitCompleted, VisitStarted
 	"Vaccination": "vetclinic.vaccination", // VaccinationDueSoon, VaccinationDue, VaccinationOverdue, VaccinationReplaced, VaccinationGiven
-	"Pet":         "vetclinic.pet",         // PetRegistered, PetDied
+	"Pet":         "vetclinic.pet",         // PetRegistered, PetDied, PetDeleted
 	"Appointment": "vetclinic.appointment", // AppointmentRequested, AppointmentConfirmed, AppointmentCheckedIn, AppointmentCancelled, AppointmentReminder, AppointmentMissed
 	"Clinic":      "vetclinic.clinic",      // ClinicDayClosed
 	"LabOrder":    "vetclinic.lab_order",   // LabTestOrdered, LabOrderRejected, LabOrderUnclear, LabResultReady, LabResultReviewed

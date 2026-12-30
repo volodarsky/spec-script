@@ -49,6 +49,7 @@ const (
 	OpAddPet               Operation = "Owner.AddPet"
 	OpBlock                Operation = "Owner.Block"
 	OpUnblock              Operation = "Owner.Unblock"
+	OpDeleteOwner          Operation = "Owner.DeleteOwner"
 	OpPay                  Operation = "Invoice.Pay"
 	OpPayByInsurance       Operation = "Invoice.PayByInsurance"
 	OpCancelInvoice        Operation = "Invoice.CancelInvoice"
@@ -83,6 +84,7 @@ const (
 	OpUpdateExtra          Operation = "Pet.UpdateExtra"
 	OpRecordVaccination    Operation = "Pet.RecordVaccination"
 	OpMarkDeceased         Operation = "Pet.MarkDeceased"
+	OpDeletePet            Operation = "Pet.DeletePet"
 	OpRequest              Operation = "Appointment.Request"
 	OpBook                 Operation = "Appointment.Book"
 	OpWalkIn               Operation = "Appointment.WalkIn"
@@ -266,6 +268,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /owners/{id}/add-pet
 //	POST /owners/{id}/block
 //	POST /owners/{id}/unblock
+//	POST /owners/{id}/delete
 //	POST /invoices/{id}/pay
 //	POST /invoices/{id}/pay-by-insurance
 //	POST /invoices/{id}/cancel
@@ -287,6 +290,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /pets/{id}/remove-allergy
 //	POST /pets/{id}/update-extra
 //	POST /pets/{id}/mark-deceased
+//	POST /pets/{id}/delete
 //	POST /appointments/request
 //	POST /appointments/book
 //	POST /appointments/walk-in
@@ -396,6 +400,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/owners/{id}/add-pet", c.limited(cmdAddPet(svc, c)))
 	mux.HandleFunc("POST /api/v1/owners/{id}/block", c.limited(cmdBlock(svc, c)))
 	mux.HandleFunc("POST /api/v1/owners/{id}/unblock", c.limited(cmdUnblock(svc, c)))
+	mux.HandleFunc("POST /api/v1/owners/{id}/delete", c.limited(cmdDeleteOwner(svc, c)))
 	mux.HandleFunc("POST /api/v1/invoices/{id}/pay", c.limited(cmdPay(svc, c)))
 	mux.HandleFunc("POST /api/v1/invoices/{id}/pay-by-insurance", c.limited(cmdPayByInsurance(svc, c)))
 	mux.HandleFunc("POST /api/v1/invoices/{id}/cancel", c.limited(cmdCancelInvoice(svc, c)))
@@ -417,6 +422,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/pets/{id}/remove-allergy", c.limited(cmdRemoveAllergy(svc, c)))
 	mux.HandleFunc("POST /api/v1/pets/{id}/update-extra", c.limited(cmdUpdateExtra(svc, c)))
 	mux.HandleFunc("POST /api/v1/pets/{id}/mark-deceased", c.limited(cmdMarkDeceased(svc, c)))
+	mux.HandleFunc("POST /api/v1/pets/{id}/delete", c.limited(cmdDeletePet(svc, c)))
 	mux.HandleFunc("POST /api/v1/appointments/request", c.limited(cmdRequest(svc, c)))
 	mux.HandleFunc("POST /api/v1/appointments/book", c.limited(cmdBook(svc, c)))
 	mux.HandleFunc("POST /api/v1/appointments/walk-in", c.limited(cmdWalkIn(svc, c)))

@@ -85,6 +85,9 @@ model AllergyUnknown {}
 /** Питомец умер — записать на приём нельзя. */
 @error
 model PetDeceased {}
+/** У питомца есть история: запись на приём (даже отменённая), приём, прививка, анализ или счёт. */
+@error
+model PetHasHistory {}
 
 @commands(Pet)
 interface PetCommands {
@@ -176,6 +179,14 @@ interface PetCommands {
     invokesEach: #{ command: "appointments.CancelForDeceased", when: "item.status in ['Requested', 'Confirmed']" },
   })
   MarkDeceased(): void;
+
+  /** Удалить питомца, заведённого по ошибке: пока у него нет истории. Строка остаётся в базе с отметкой об удалении; номер чипа снова свободен. */
+  @label("Удалить питомца")
+  @by(Actor.Receptionist, Actor.Manager, Actor.System)
+  @from(PetStatus.Alive)
+  @delete("soft", PetHasHistory)
+  @emits(PetDeleted)
+  DeletePet(@trim @nonEmpty(ReasonEmpty) reason: string): void;
 }
 
 @views(Pet)
@@ -209,4 +220,13 @@ model PetRegistered {
 model PetDied {
   petId: string;
   ownerId: string;
+}
+
+@event
+@label("Питомец удалён")
+model PetDeleted {
+  petId: string;
+  ownerId: string;
+  name: string;
+  reason: string;
 }

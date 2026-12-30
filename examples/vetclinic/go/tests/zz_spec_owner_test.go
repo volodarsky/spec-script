@@ -1320,3 +1320,853 @@ func TestScenario_owner_contacts_phone_invalid(t *testing.T) {
 	h.untouched(before)
 	h.journaled("UpdateContacts", "PhoneInvalid", "1", "Owner")
 }
+
+// Питомца завели дважды — лишнюю запись удаляют
+func TestScenario_pet_delete(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	pet2 := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet2, `{"id":"2","ownerId":"1"}`)
+	h.st.PutPet(pet2)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 2})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":" заведён дважды "}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPet(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, pet2)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/pets/"+pet2.ID+"/delete", `{"reason":" заведён дважды "}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, pet2.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, false)
+	h.ok(err)
+	h.journaled("DeletePet", "ok", "1003", "Receptionist")
+	if h.st.Pet("2") != nil {
+		t.Errorf("Pet 2 не удалён")
+	}
+	h.events("PetDeleted")
+	h.sameExcept(before, "Pet|2")
+	h.event("PetDeleted", 0, `{"petId":"2","ownerId":"1","name":"Рекс","reason":"заведён дважды"}`)
+}
+
+// Удалить питомца может и управляющий
+func TestScenario_pet_delete_manager(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorManager, pet) })
+	err := h.call(domain.ActorManager, "/pets/"+pet.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.ActorManager, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, false)
+	h.ok(err)
+	h.journaled("DeletePet", "ok", "", "Manager")
+	if h.st.Pet("1") != nil {
+		t.Errorf("Pet 1 не удалён")
+	}
+	h.events("PetDeleted")
+}
+
+// Без причины питомца не удаляют
+func TestScenario_pet_delete_no_reason(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Pet": 1})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":"  "}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorReceptionist, pet) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/pets/"+pet.ID+"/delete", `{"reason":"  "}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.ActorReceptionist, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, false)
+	h.isErr(err, domain.ErrReasonEmpty)
+	h.untouched(before)
+	h.journaled("DeletePet", "ReasonEmpty", "", "Receptionist")
+}
+
+// Сам владелец питомца не удаляет
+func TestScenario_pet_delete_by_owner(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedPet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, pet)
+	})
+	before := h.frozen()
+	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/pets/"+pet.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, true)
+	h.isErr(err, specrt.ErrActorNotAllowed)
+	h.untouched(before)
+}
+
+// Умерший питомец остаётся в истории клиники
+func TestScenario_pet_delete_deceased(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusDeceased)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Pet": 1})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorManager, pet) })
+	before := h.frozen()
+	err := h.call(domain.ActorManager, "/pets/"+pet.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.ActorManager, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, true)
+	h.isErr(err, domain.ErrPetDeceased)
+	h.untouched(before)
+	h.journaled("DeletePet", "PetDeceased", "", "Manager")
+}
+
+// Даже отменённая запись на приём — уже история
+func TestScenario_pet_delete_cancelled_appointment(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1"}`)
+	h.st.PutPet(pet)
+	appointment := domain.SampleAppointment(domain.AppointmentStatusCancelled)
+	h.patch(appointment, `{"id":"1","petId":"1"}`)
+	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	h.st.PutAppointment(appointment)
+	h.st.SeedNumber("Appointment.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Pet": 1, "Appointment": 1})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorReceptionist, pet) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/pets/"+pet.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.ActorReceptionist, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, false)
+	h.isErr(err, domain.ErrPetHasHistory)
+	h.untouched(before)
+	h.journaled("DeletePet", "PetHasHistory", "", "Receptionist")
+}
+
+// Питомец был на приёме — не удаляется
+func TestScenario_pet_delete_visit(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1"}`)
+	h.st.PutPet(pet)
+	visit := domain.SampleVisit(domain.VisitStatusCompleted)
+	h.patch(visit, `{"id":"1","petId":"1"}`)
+	h.st.PutVisit(visit)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Pet": 1, "Visit": 1})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorReceptionist, pet) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/pets/"+pet.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.ActorReceptionist, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, false)
+	h.isErr(err, domain.ErrPetHasHistory)
+	h.untouched(before)
+	h.journaled("DeletePet", "PetHasHistory", "", "Receptionist")
+}
+
+// Питомцу делали прививку — не удаляется
+func TestScenario_pet_delete_vaccination(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1"}`)
+	h.st.PutPet(pet)
+	vaccination := domain.SampleVaccination(domain.VaccinationStatusActive)
+	h.patch(vaccination, `{"id":"1","petId":"1"}`)
+	h.st.PutVaccination(vaccination)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Pet": 1, "Vaccination": 1})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorReceptionist, pet) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/pets/"+pet.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.ActorReceptionist, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, false)
+	h.isErr(err, domain.ErrPetHasHistory)
+	h.untouched(before)
+	h.journaled("DeletePet", "PetHasHistory", "", "Receptionist")
+}
+
+// Питомцу назначали анализ — не удаляется
+func TestScenario_pet_delete_lab_order(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1"}`)
+	h.st.PutPet(pet)
+	labOrder := domain.SampleLabOrder(domain.LabOrderStatusWaiting)
+	h.patch(labOrder, `{"id":"1","petId":"1"}`)
+	h.st.PutLabOrder(labOrder)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Pet": 1, "LabOrder": 1})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorReceptionist, pet) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/pets/"+pet.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.ActorReceptionist, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, false)
+	h.isErr(err, domain.ErrPetHasHistory)
+	h.untouched(before)
+	h.journaled("DeletePet", "PetHasHistory", "", "Receptionist")
+}
+
+// На питомца выставлен счёт — не удаляется
+func TestScenario_pet_delete_invoice(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1"}`)
+	h.st.PutPet(pet)
+	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
+	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","petId":"1"}`)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Pet": 1, "Invoice": 1})
+	var in domain.DeletePetInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorReceptionist, pet) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/pets/"+pet.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeletePet(h.ctx, domain.ActorReceptionist, pet.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeletePet", allowed, err, false)
+	h.isErr(err, domain.ErrPetHasHistory)
+	h.untouched(before)
+	h.journaled("DeletePet", "PetHasHistory", "", "Receptionist")
+}
+
+// Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен
+func TestScenario_pet_deleted_after(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetRules(testRules{})
+	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
+	staff := domain.SampleStaff(domain.StaffStatusActive)
+	h.patch(staff, `{"id":"1001"}`)
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	pet2 := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet2, `{"id":"2","ownerId":"1","chipNumber":"643094100123456"}`)
+	h.st.PutStaff(staff)
+	h.st.PutClinic(clinic)
+	h.st.PutOwner(owner)
+	h.st.PutPet(pet)
+	h.st.PutPet(pet2)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 2})
+	h.ensure("Staff", "1", "1001")
+	if !t.Run("шаг 1: DeletePet", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.DeletePetInput
+		h.patch(&in, `{"reason":"заведён дважды"}`)
+		allowed := h.allowedOf(func() ([][]string, error) {
+			return h.svc.AllowedPet(h.ctx, domain.ActorReceptionist, h.st.Pet(pet2.ID))
+		})
+		statusBefore := string(h.st.Pet(pet2.ID).Status)
+		err := h.call(domain.ActorReceptionist, "/pets/"+pet2.ID+"/delete", `{"reason":"заведён дважды"}`, func() error {
+			_, err := h.svc.DeletePet(h.ctx, domain.ActorReceptionist, pet2.ID, in)
+			return err
+		})
+		h.allowedAgrees("DeletePet", allowed, err, statusBefore != "Alive")
+		h.ok(err)
+		h.journaled("DeletePet", "ok", "", "Receptionist")
+		if h.st.Pet("2") != nil {
+			t.Errorf("Pet 2 не удалён")
+		}
+		h.events("PetDeleted")
+	}) {
+		return
+	}
+	if !t.Run("шаг 2: чтение Pet", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		_, err := h.read(domain.ActorReceptionist, "/pets/2", func() (any, error) {
+			return h.svc.ReadPet(h.ctx, domain.ActorReceptionist, "2")
+		})
+		h.isErr(err, specrt.ErrNotFound)
+	}) {
+		return
+	}
+	if !t.Run("шаг 3: PetsOfOwner", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.PetsOfOwnerInput
+		h.patch(&in, `{"ownerId":"1"}`)
+		ids, err := h.query(domain.ActorReceptionist, "/pets/views/pets-of-owner?ownerId=1", func() ([]string, error) {
+			xs, err := h.svc.PetsOfOwner(h.ctx, domain.ActorReceptionist, in)
+			return specrt.Map(xs, func(x *domain.Pet) string { return x.ID }), err
+		})
+		h.ok(err)
+		h.ids(ids, "1")
+	}) {
+		return
+	}
+	if !t.Run("шаг 4: DeletePet", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.DeletePetInput
+		h.patch(&in, `{"reason":"заведён дважды"}`)
+		before := h.frozen()
+		err := h.call(domain.ActorReceptionist, "/pets/"+pet2.ID+"/delete", `{"reason":"заведён дважды"}`, func() error {
+			_, err := h.svc.DeletePet(h.ctx, domain.ActorReceptionist, pet2.ID, in)
+			return err
+		})
+		h.isErr(err, specrt.ErrNotFound)
+		h.untouched(before)
+	}) {
+		return
+	}
+	if !t.Run("шаг 5: Request", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+		var in domain.RequestInput
+		h.patch(&in, `{"clinicId":"msk_center","petId":"2","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"осмотр"}`)
+		before := h.frozen()
+		err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/appointments/request", `{"clinicId":"msk_center","petId":"2","ownerId":"1","vetId":"1001","startsAt":"2026-11-10T07:00:00Z","reason":"осмотр"}`, func() error {
+			_, err := h.svc.Request(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, in)
+			return err
+		})
+		h.isErr(err, specrt.ErrNotFound)
+		h.untouched(before)
+	}) {
+		return
+	}
+	if !t.Run("шаг 6: SetChip", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
+		var in domain.SetChipInput
+		h.patch(&in, `{"chipNumber":"643094100123456"}`)
+		allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedPet(h.ctx, domain.ActorVet, h.st.Pet(pet.ID)) })
+		statusBefore := string(h.st.Pet(pet.ID).Status)
+		err := h.call(domain.ActorVet, "/pets/"+pet.ID+"/set-chip", `{"chipNumber":"643094100123456"}`, func() error {
+			_, err := h.svc.SetChip(h.ctx, domain.ActorVet, pet.ID, in)
+			return err
+		})
+		h.allowedAgrees("SetChip", allowed, err, statusBefore != "Alive")
+		h.ok(err)
+		h.journaled("SetChip", "ok", "", "Vet")
+		if h.api != nil {
+			x := h.st.Pet(pet.ID)
+			h.answered(x, x.Version, 200)
+		}
+		h.expect(h.st.Pet("1"), `{"id":"1","chipNumber":"643094100123456"}`)
+		h.view(h.st.Pet("1"), `{"id":"1","chipNumber":"643094100123456"}`)
+		h.events()
+	}) {
+		return
+	}
+}
+
+// Владельца завели дважды — лишнюю запись удаляют
+func TestScenario_owner_delete(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	owner2 := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner2, `{"id":"2","phone":"+79160000002"}`)
+	h.st.PutOwner(owner2)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001", "1003")
+	testIDs.Start(map[string]int64{"Owner": 2})
+	var in domain.DeleteOwnerInput
+	h.patch(&in, `{"reason":" заведён дважды "}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, owner2)
+	})
+	before := h.snapshot()
+	err := h.call(domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, "/owners/"+owner2.ID+"/delete", `{"reason":" заведён дважды "}`, func() error {
+		_, err := h.svc.DeleteOwner(h.ctx, domain.Actor{Role: domain.RoleReceptionist, ID: "1003"}, owner2.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeleteOwner", allowed, err, false)
+	h.ok(err)
+	h.journaled("DeleteOwner", "ok", "1003", "Receptionist")
+	if h.st.Owner("2") != nil {
+		t.Errorf("Owner 2 не удалён")
+	}
+	h.events("OwnerDeleted")
+	h.sameExcept(before, "Owner|2")
+	h.event("OwnerDeleted", 0, `{"ownerId":"2","reason":"заведён дважды"}`)
+}
+
+// Владелец удаляется вместе с питомцами без истории
+func TestScenario_owner_delete_with_pets(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	pet2 := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet2, `{"id":"2","ownerId":"1","name":"Мурка"}`)
+	h.st.PutPet(pet2)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 2})
+	var in domain.DeleteOwnerInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorManager, owner) })
+	err := h.call(domain.ActorManager, "/owners/"+owner.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeleteOwner(h.ctx, domain.ActorManager, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeleteOwner", allowed, err, false)
+	h.ok(err)
+	h.journaled("DeleteOwner", "ok", "", "Manager")
+	if h.st.Owner("1") != nil {
+		t.Errorf("Owner 1 не удалён")
+	}
+	if h.st.Pet("1") != nil {
+		t.Errorf("Pet 1 не удалён")
+	}
+	if h.st.Pet("2") != nil {
+		t.Errorf("Pet 2 не удалён")
+	}
+	h.events("PetDeleted", "PetDeleted", "OwnerDeleted")
+	h.event("PetDeleted", 0, `{"petId":"1","reason":"заведён по ошибке"}`)
+	h.event("PetDeleted", 1, `{"petId":"2","reason":"заведён по ошибке"}`)
+	h.event("OwnerDeleted", 0, `{"ownerId":"1"}`)
+}
+
+// У одного из питомцев есть история — не удаляется никто
+func TestScenario_owner_delete_pet_with_history(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	pet2 := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet2, `{"id":"2","ownerId":"1","name":"Мурка"}`)
+	h.st.PutPet(pet2)
+	vaccination := domain.SampleVaccination(domain.VaccinationStatusActive)
+	h.patch(vaccination, `{"id":"1","petId":"2","ownerId":"1"}`)
+	h.st.PutVaccination(vaccination)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 2, "Vaccination": 1})
+	var in domain.DeleteOwnerInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorReceptionist, owner) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/owners/"+owner.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeleteOwner(h.ctx, domain.ActorReceptionist, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeleteOwner", allowed, err, false)
+	h.isErr(err, domain.ErrPetHasHistory)
+	h.untouched(before)
+	h.journaled("DeleteOwner", "PetHasHistory", "", "Receptionist")
+}
+
+// Питомец умер — он остаётся в истории, и владелец вместе с ним
+func TestScenario_owner_delete_pet_deceased(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	pet := domain.SamplePet(domain.PetStatusDeceased)
+	h.patch(pet, `{"id":"1","ownerId":"1"}`)
+	h.st.PutPet(pet)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1, "Pet": 1})
+	var in domain.DeleteOwnerInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorReceptionist, owner) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/owners/"+owner.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeleteOwner(h.ctx, domain.ActorReceptionist, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeleteOwner", allowed, err, false)
+	h.isErr(err, domain.ErrPetDeceased)
+	h.untouched(before)
+	h.journaled("DeleteOwner", "PetDeceased", "", "Receptionist")
+}
+
+// На самого владельца записан счёт — не удаляется, хотя питомцев у него нет
+func TestScenario_owner_delete_own_history(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	owner2 := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner2, `{"id":"2","phone":"+79160000002"}`)
+	h.st.PutOwner(owner2)
+	pet := domain.SamplePet(domain.PetStatusAlive)
+	h.patch(pet, `{"id":"1","ownerId":"2"}`)
+	h.st.PutPet(pet)
+	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
+	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","petId":"1","ownerId":"1"}`)
+	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	h.st.PutInvoice(invoice)
+	h.st.SeedNumber("Invoice.number", 1)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 2, "Pet": 1, "Invoice": 1})
+	var in domain.DeleteOwnerInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorReceptionist, owner) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/owners/"+owner.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeleteOwner(h.ctx, domain.ActorReceptionist, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeleteOwner", allowed, err, false)
+	h.isErr(err, domain.ErrOwnerHasHistory)
+	h.untouched(before)
+	h.journaled("DeleteOwner", "OwnerHasHistory", "", "Receptionist")
+}
+
+// Без причины владельца не удаляют
+func TestScenario_owner_delete_no_reason(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.st.PutOwner(owner)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1})
+	var in domain.DeleteOwnerInput
+	h.patch(&in, `{"reason":""}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorReceptionist, owner) })
+	before := h.frozen()
+	err := h.call(domain.ActorReceptionist, "/owners/"+owner.ID+"/delete", `{"reason":""}`, func() error {
+		_, err := h.svc.DeleteOwner(h.ctx, domain.ActorReceptionist, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeleteOwner", allowed, err, false)
+	h.isErr(err, domain.ErrReasonEmpty)
+	h.untouched(before)
+	h.journaled("DeleteOwner", "ReasonEmpty", "", "Receptionist")
+}
+
+// Заблокированного владельца сначала разблокируют
+func TestScenario_owner_delete_blocked(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusBlocked)
+	h.st.PutOwner(owner)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1})
+	var in domain.DeleteOwnerInput
+	h.patch(&in, `{"reason":"заведён по ошибке"}`)
+	allowed := h.allowedOf(func() ([][]string, error) { return h.svc.AllowedOwner(h.ctx, domain.ActorManager, owner) })
+	before := h.frozen()
+	err := h.call(domain.ActorManager, "/owners/"+owner.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+		_, err := h.svc.DeleteOwner(h.ctx, domain.ActorManager, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeleteOwner", allowed, err, true)
+	h.isErr(err, domain.ErrOwnerBlocked)
+	h.untouched(before)
+	h.journaled("DeleteOwner", "OwnerBlocked", "", "Manager")
+}
+
+// Сам владелец свою запись не удаляет
+func TestScenario_owner_delete_by_owner(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1"}`)
+	h.st.PutOwner(owner)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1})
+	var in domain.DeleteOwnerInput
+	h.patch(&in, `{"reason":"не нужен"}`)
+	allowed := h.allowedOf(func() ([][]string, error) {
+		return h.svc.AllowedOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner)
+	})
+	before := h.frozen()
+	err := h.call(domain.Actor{Role: domain.RoleOwner, ID: "1"}, "/owners/"+owner.ID+"/delete", `{"reason":"не нужен"}`, func() error {
+		_, err := h.svc.DeleteOwner(h.ctx, domain.Actor{Role: domain.RoleOwner, ID: "1"}, owner.ID, in)
+		return err
+	})
+	h.allowedAgrees("DeleteOwner", allowed, err, true)
+	h.isErr(err, specrt.ErrActorNotAllowed)
+	h.untouched(before)
+}
+
+// Удалённого владельца нет в поиске, а на его телефон регистрируют заново
+func TestScenario_owner_deleted_after(t *testing.T) {
+	h := newHarness(t)
+	h.svc.SetRules(testRules{})
+	owner := domain.SampleOwner(domain.OwnerStatusActive)
+	h.patch(owner, `{"id":"1","phone":"+79160000001"}`)
+	h.st.PutOwner(owner)
+	h.ensure("Breed", "code-1")
+	h.ensure("PriceItem", "blood", "code-1")
+	h.ensure("Diagnosis", "code-1")
+	h.ensure("Vaccine", "code-1", "rabies")
+	h.ensure("Drug", "code-1", "meloxicam")
+	h.ensure("Staff", "1001")
+	testIDs.Start(map[string]int64{"Owner": 1})
+	if !t.Run("шаг 1: DeleteOwner", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.DeleteOwnerInput
+		h.patch(&in, `{"reason":"заведён по ошибке"}`)
+		allowed := h.allowedOf(func() ([][]string, error) {
+			return h.svc.AllowedOwner(h.ctx, domain.ActorReceptionist, h.st.Owner(owner.ID))
+		})
+		statusBefore := string(h.st.Owner(owner.ID).Status)
+		err := h.call(domain.ActorReceptionist, "/owners/"+owner.ID+"/delete", `{"reason":"заведён по ошибке"}`, func() error {
+			_, err := h.svc.DeleteOwner(h.ctx, domain.ActorReceptionist, owner.ID, in)
+			return err
+		})
+		h.allowedAgrees("DeleteOwner", allowed, err, statusBefore != "Active")
+		h.ok(err)
+		h.journaled("DeleteOwner", "ok", "", "Receptionist")
+		if h.st.Owner("1") != nil {
+			t.Errorf("Owner 1 не удалён")
+		}
+		h.events("OwnerDeleted")
+	}) {
+		return
+	}
+	if !t.Run("шаг 2: чтение Owner", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		_, err := h.read(domain.ActorReceptionist, "/owners/1", func() (any, error) {
+			return h.svc.ReadOwner(h.ctx, domain.ActorReceptionist, "1")
+		})
+		h.isErr(err, specrt.ErrNotFound)
+	}) {
+		return
+	}
+	if !t.Run("шаг 3: FindOwners", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.FindOwnersInput
+		h.patch(&in, `{"q":"петров"}`)
+		ids, _, err := h.page(domain.ActorReceptionist, "/owners/views/find-owners?q=%D0%BF%D0%B5%D1%82%D1%80%D0%BE%D0%B2", func() ([]string, string, error) {
+			p, err := h.svc.FindOwners(h.ctx, domain.ActorReceptionist, in, specrt.Page{})
+			return specrt.Map(p.Items, func(x *domain.Owner) string { return x.ID }), p.Cursor, err
+		})
+		h.ok(err)
+		h.ids(ids)
+	}) {
+		return
+	}
+	if !t.Run("шаг 4: AddPet", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.AddPetInput
+		h.patch(&in, `{"name":"Рекс","species":"Dog","sex":"Male"}`)
+		before := h.frozen()
+		err := h.call(domain.ActorReceptionist, "/owners/"+owner.ID+"/add-pet", `{"name":"Рекс","species":"Dog","sex":"Male"}`, func() error {
+			_, err := h.svc.AddPet(h.ctx, domain.ActorReceptionist, owner.ID, in)
+			return err
+		})
+		h.isErr(err, specrt.ErrNotFound)
+		h.untouched(before)
+	}) {
+		return
+	}
+	if !t.Run("шаг 5: Register", func(t *testing.T) {
+		h.t = t
+		h.step()
+		h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
+		var in domain.RegisterInput
+		h.patch(&in, `{"name":"Петров Иван","phone":"+79160000001"}`)
+		err := h.call(domain.ActorReceptionist, "/owners", `{"name":"Петров Иван","phone":"+79160000001"}`, func() error {
+			_, err := h.svc.Register(h.ctx, domain.ActorReceptionist, in)
+			return err
+		})
+		h.ok(err)
+		h.journaled("Register", "ok", "", "Receptionist")
+		if h.api != nil {
+			x := h.st.Owner("2")
+			h.answered(x, x.Version, 201)
+		}
+		h.expect(h.st.Owner("2"), `{"id":"2","status":"Active","phone":"+79160000001"}`)
+		h.createdAt("/owners/2")
+		h.view(h.st.Owner("2"), `{"id":"2","status":"Active","phone":"+79160000001"}`)
+		h.events("OwnerRegistered")
+	}) {
+		return
+	}
+}

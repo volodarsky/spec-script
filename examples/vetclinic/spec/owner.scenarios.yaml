@@ -21,6 +21,13 @@ sections:
     text: >
       Клиника может хранить о питомце свои поля (настраиваемые): новое значение ложится поверх прежнего,
       пустое удаляет поле.
+  removal:
+    title: Удаление лишних записей
+    text: >
+      Владельца или питомца, заведённых по ошибке, администратор регистратуры или управляющий удаляет с указанием причины.
+      Питомец с историей — записью на приём (даже отменённой), приёмом, прививкой, анализом, счётом — не удаляется,
+      умерший тоже. Владелец удаляется вместе со своими питомцами; мешает удалению хоть один из них — не удаляется никто.
+      Телефон и номер чипа удалённых записей снова свободны.
   access:
     title: Кто что видит
     text: Владелец видит только свою запись и своих питомцев; чужое для него не существует.
@@ -562,3 +569,288 @@ scenarios:
       by: Owner
       as: owner_1
     then: { error: PhoneInvalid }
+
+  # ---------- удаление лишних записей ----------
+  - id: pet/delete
+    section: removal
+    title: Питомца завели дважды — лишнюю запись удаляют
+    given:
+      Owner: { id: owner_1, status: Active }
+      Pet:
+        - { id: pet_1, status: Alive, ownerId: owner_1 }
+        - { id: pet_2, status: Alive, ownerId: owner_1 }
+    when:
+      DeletePet: { reason: " заведён дважды " }
+      by: Receptionist
+      as: "1003"
+      on: pet_2
+    then:
+      deleted: { Pet: pet_2 }
+      events: [{ PetDeleted: { petId: pet_2, ownerId: owner_1, name: Рекс, reason: заведён дважды } }]
+      unchanged: { others: true }
+
+  - id: pet/delete-manager
+    section: removal
+    title: Удалить питомца может и управляющий
+    given:
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, status: Alive, ownerId: owner_1 }
+    when:
+      DeletePet: { reason: заведён по ошибке }
+      by: Manager
+    then:
+      deleted: { Pet: pet_1 }
+      events: [PetDeleted]
+
+  - id: pet/delete-no-reason
+    section: removal
+    title: Без причины питомца не удаляют
+    given:
+      Pet: { status: Alive }
+    when:
+      DeletePet: { reason: "  " }
+      by: Receptionist
+    then: { error: ReasonEmpty }
+
+  - id: pet/delete-by-owner
+    section: removal
+    title: Сам владелец питомца не удаляет
+    given:
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, status: Alive, ownerId: owner_1 }
+    when:
+      DeletePet: { reason: заведён по ошибке }
+      by: Owner
+      as: owner_1
+    then: { error: ActorNotAllowed }
+
+  - id: pet/delete-deceased
+    section: removal
+    title: Умерший питомец остаётся в истории клиники
+    given:
+      Pet: { status: Deceased }
+    when:
+      DeletePet: { reason: заведён по ошибке }
+      by: Manager
+    then: { error: PetDeceased }
+
+  - id: pet/delete-cancelled-appointment
+    section: removal
+    title: Даже отменённая запись на приём — уже история
+    given:
+      Pet: { id: pet_1, status: Alive }
+      Appointment: { id: appointment_1, status: Cancelled, petId: pet_1 }
+    when:
+      DeletePet: { reason: заведён по ошибке }
+      by: Receptionist
+      on: pet_1
+    then: { error: PetHasHistory }
+
+  - id: pet/delete-visit
+    section: removal
+    title: Питомец был на приёме — не удаляется
+    given:
+      Pet: { id: pet_1, status: Alive }
+      Visit: { id: visit_1, status: Completed, petId: pet_1 }
+    when:
+      DeletePet: { reason: заведён по ошибке }
+      by: Receptionist
+      on: pet_1
+    then: { error: PetHasHistory }
+
+  - id: pet/delete-vaccination
+    section: removal
+    title: Питомцу делали прививку — не удаляется
+    given:
+      Pet: { id: pet_1, status: Alive }
+      Vaccination: { id: vaccination_1, status: Active, petId: pet_1 }
+    when:
+      DeletePet: { reason: заведён по ошибке }
+      by: Receptionist
+      on: pet_1
+    then: { error: PetHasHistory }
+
+  - id: pet/delete-lab-order
+    section: removal
+    title: Питомцу назначали анализ — не удаляется
+    given:
+      Pet: { id: pet_1, status: Alive }
+      LabOrder: { id: lab_order_1, status: Waiting, petId: pet_1 }
+    when:
+      DeletePet: { reason: заведён по ошибке }
+      by: Receptionist
+      on: pet_1
+    then: { error: PetHasHistory }
+
+  - id: pet/delete-invoice
+    section: removal
+    title: На питомца выставлен счёт — не удаляется
+    given:
+      Pet: { id: pet_1, status: Alive }
+      Invoice: { id: invoice_1, status: Issued, petId: pet_1 }
+    when:
+      DeletePet: { reason: заведён по ошибке }
+      by: Receptionist
+      on: pet_1
+    then: { error: PetHasHistory }
+
+  - id: pet/deleted-after
+    section: removal
+    title: Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен
+    given:
+      Clinic: { status: Open }
+      Staff: { id: "1001", status: Active }
+      Owner: { id: owner_1, status: Active }
+      Pet:
+        - { id: pet_1, status: Alive, ownerId: owner_1 }
+        - { id: pet_2, status: Alive, ownerId: owner_1, chipNumber: "643094100123456" }
+    steps:
+      - when: { DeletePet: { reason: заведён дважды }, by: Receptionist, on: pet_2 }
+        then: { deleted: { Pet: pet_2 }, events: [PetDeleted] }
+      - read: { Pet: pet_2, by: Receptionist }
+        then: { error: NotFound }
+      - query: { PetsOfOwner: { ownerId: owner_1 }, by: Receptionist }
+        then: { ids: [pet_1] }
+      - when: { DeletePet: { reason: заведён дважды }, by: Receptionist, on: pet_2 }
+        then: { error: NotFound }
+      - when:
+          Request:
+            {
+              clinicId: msk_center,
+              petId: pet_2,
+              ownerId: owner_1,
+              vetId: "1001",
+              startsAt: 2026-11-10T10:00:00+03:00,
+              reason: осмотр,
+            }
+          by: Owner
+          as: owner_1
+          at: 2026-11-05T12:00:00+03:00
+        then: { error: NotFound }
+      - when: { SetChip: { chipNumber: "643094100123456" }, by: Vet, on: pet_1 }
+        then: { Pet: { id: pet_1, chipNumber: "643094100123456" } }
+
+  - id: owner/delete
+    section: removal
+    title: Владельца завели дважды — лишнюю запись удаляют
+    given:
+      Owner:
+        - { id: owner_1, status: Active }
+        - { id: owner_2, status: Active, phone: "+79160000002" }
+    when:
+      DeleteOwner: { reason: " заведён дважды " }
+      by: Receptionist
+      as: "1003"
+      on: owner_2
+    then:
+      deleted: { Owner: owner_2 }
+      events: [{ OwnerDeleted: { ownerId: owner_2, reason: заведён дважды } }]
+      unchanged: { others: true }
+
+  - id: owner/delete-with-pets
+    section: removal
+    title: Владелец удаляется вместе с питомцами без истории
+    given:
+      Owner: { id: owner_1, status: Active }
+      Pet:
+        - { id: pet_1, status: Alive, ownerId: owner_1 }
+        - { id: pet_2, status: Alive, ownerId: owner_1, name: Мурка }
+    when:
+      DeleteOwner: { reason: заведён по ошибке }
+      by: Manager
+    then:
+      deleted: { Owner: owner_1, Pet: [pet_1, pet_2] }
+      events:
+        - PetDeleted: { petId: pet_1, reason: заведён по ошибке }
+        - PetDeleted: { petId: pet_2, reason: заведён по ошибке }
+        - OwnerDeleted: { ownerId: owner_1 }
+
+  - id: owner/delete-pet-with-history
+    section: removal
+    title: У одного из питомцев есть история — не удаляется никто
+    given:
+      Owner: { id: owner_1, status: Active }
+      Pet:
+        - { id: pet_1, status: Alive, ownerId: owner_1 }
+        - { id: pet_2, status: Alive, ownerId: owner_1, name: Мурка }
+      Vaccination: { id: vaccination_1, status: Active, petId: pet_2, ownerId: owner_1 }
+    when:
+      DeleteOwner: { reason: заведён по ошибке }
+      by: Receptionist
+    then: { error: PetHasHistory }
+
+  - id: owner/delete-pet-deceased
+    section: removal
+    title: Питомец умер — он остаётся в истории, и владелец вместе с ним
+    given:
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, status: Deceased, ownerId: owner_1 }
+    when:
+      DeleteOwner: { reason: заведён по ошибке }
+      by: Receptionist
+    then: { error: PetDeceased }
+
+  - id: owner/delete-own-history
+    section: removal
+    title: На самого владельца записан счёт — не удаляется, хотя питомцев у него нет
+    given:
+      Owner:
+        - { id: owner_1, status: Active }
+        - { id: owner_2, status: Active, phone: "+79160000002" }
+      Pet: { id: pet_1, status: Alive, ownerId: owner_2 }
+      Invoice: { id: invoice_1, status: Paid, petId: pet_1, ownerId: owner_1 }
+    when:
+      DeleteOwner: { reason: заведён по ошибке }
+      by: Receptionist
+      on: owner_1
+    then: { error: OwnerHasHistory }
+
+  - id: owner/delete-no-reason
+    section: removal
+    title: Без причины владельца не удаляют
+    given:
+      Owner: { status: Active }
+    when:
+      DeleteOwner: { reason: "" }
+      by: Receptionist
+    then: { error: ReasonEmpty }
+
+  - id: owner/delete-blocked
+    section: removal
+    title: Заблокированного владельца сначала разблокируют
+    given:
+      Owner: { status: Blocked }
+    when:
+      DeleteOwner: { reason: заведён по ошибке }
+      by: Manager
+    then: { error: OwnerBlocked }
+
+  - id: owner/delete-by-owner
+    section: removal
+    title: Сам владелец свою запись не удаляет
+    given:
+      Owner: { id: owner_1, status: Active }
+    when:
+      DeleteOwner: { reason: не нужен }
+      by: Owner
+      as: owner_1
+    then: { error: ActorNotAllowed }
+
+  - id: owner/deleted-after
+    section: removal
+    title: Удалённого владельца нет в поиске, а на его телефон регистрируют заново
+    given:
+      Owner: { id: owner_1, status: Active, phone: "+79160000001" }
+    steps:
+      - when: { DeleteOwner: { reason: заведён по ошибке }, by: Receptionist, on: owner_1 }
+        then: { deleted: { Owner: owner_1 }, events: [OwnerDeleted] }
+      - read: { Owner: owner_1, by: Receptionist }
+        then: { error: NotFound }
+      - query: { FindOwners: { q: петров }, by: Receptionist }
+        then: { ids: [] }
+      - when: { AddPet: { name: Рекс, species: Dog, sex: Male }, by: Receptionist, on: owner_1 }
+        then: { error: NotFound }
+      - when: { Register: { name: Петров Иван, phone: "+79160000001" }, by: Receptionist }
+        then:
+          created: { Owner: { id: owner_2, status: Active, phone: "+79160000001" } }
+          events: [OwnerRegistered]

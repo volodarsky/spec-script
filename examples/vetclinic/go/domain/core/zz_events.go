@@ -32,6 +32,20 @@ type OwnerRegistered struct {
 	Name    string `json:"name"`
 }
 
+// OwnerDeleted — данные события (поле Data у Event).
+type OwnerDeleted struct {
+	OwnerID string `json:"ownerId"`
+	Reason  string `json:"reason"`
+}
+
+// PetDeleted — данные события (поле Data у Event).
+type PetDeleted struct {
+	PetID   string `json:"petId"`
+	OwnerID string `json:"ownerId"`
+	Name    string `json:"name"`
+	Reason  string `json:"reason"`
+}
+
 // PetRegistered — данные события (поле Data у Event).
 type PetRegistered struct {
 	PetID   string  `json:"petId"`
@@ -275,6 +289,8 @@ type Subscribers struct {
 	StaffHired               []func(context.Context, StaffHired) error
 	ClinicDayClosed          []func(context.Context, ClinicDayClosed) error
 	OwnerRegistered          []func(context.Context, OwnerRegistered) error
+	OwnerDeleted             []func(context.Context, OwnerDeleted) error
+	PetDeleted               []func(context.Context, PetDeleted) error
 	PetRegistered            []func(context.Context, PetRegistered) error
 	PetDied                  []func(context.Context, PetDied) error
 	AppointmentConfirmed     []func(context.Context, AppointmentConfirmed) error
@@ -319,6 +335,10 @@ func (s *Subscribers) Publish(ctx context.Context, events []specrt.Envelope) err
 			err = specrt.Deliver(ctx, e, s.ClinicDayClosed, s.Bad)
 		case "OwnerRegistered":
 			err = specrt.Deliver(ctx, e, s.OwnerRegistered, s.Bad)
+		case "OwnerDeleted":
+			err = specrt.Deliver(ctx, e, s.OwnerDeleted, s.Bad)
+		case "PetDeleted":
+			err = specrt.Deliver(ctx, e, s.PetDeleted, s.Bad)
 		case "PetRegistered":
 			err = specrt.Deliver(ctx, e, s.PetRegistered, s.Bad)
 		case "PetDied":

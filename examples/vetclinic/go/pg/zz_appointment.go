@@ -43,7 +43,11 @@ func (r appointmentRepo) load(ctx context.Context, id string, lock bool) (*domai
 	if err != nil {
 		return nil, err
 	}
-	return appointmentFromRows(x), nil
+	out := appointmentFromRows(x)
+	if lock {
+		r.t.refs[out] = out.DeletableRefs()
+	}
+	return out, nil
 }
 
 func (r appointmentRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Appointment, error) {
@@ -184,6 +188,9 @@ func (r appointmentRepo) list(ctx context.Context, query string, args ...any) ([
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r appointmentRepo) Save(ctx context.Context, x *domain.Appointment) error {
+	if err := r.t.alive(ctx, r.t.refs[x], x.DeletableRefs()); err != nil {
+		return err
+	}
 	row := appointmentToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE appointment SET status = $2, number = $3, clinic_id = $4, pet_id = $5::bigint, owner_id = $6::bigint, vet_id = staff_key($7), starts_at = $8, reason = $9, checked_in_at = $10, reminded_at = $11, cancel_reason = $12, visit_id = $13::bigint, version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $14", x.ID, row.Status, row.Number, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartsAt, row.Reason, row.CheckedInAt, row.RemindedAt, row.CancelReason, row.VisitID, x.Version)
 	if err != nil {
@@ -197,6 +204,9 @@ func (r appointmentRepo) Save(ctx context.Context, x *domain.Appointment) error 
 }
 
 func (r appointmentRepo) Create(ctx context.Context, x *domain.Appointment) error {
+	if err := r.t.alive(ctx, nil, x.DeletableRefs()); err != nil {
+		return err
+	}
 	row := appointmentToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO appointment (id, status, number, clinic_id, pet_id, owner_id, vet_id, starts_at, reason, checked_in_at, reminded_at, cancel_reason, visit_id, version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4, $5::bigint, $6::bigint, staff_key($7), $8, $9, $10, $11, $12, $13::bigint, $14)", row.ID, row.Status, row.Number, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartsAt, row.Reason, row.CheckedInAt, row.RemindedAt, row.CancelReason, row.VisitID, row.Version); err != nil {
 		return pgErr(err)

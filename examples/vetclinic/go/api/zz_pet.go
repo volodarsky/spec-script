@@ -129,6 +129,18 @@ func (r MarkDeceasedRequest) input() (in domain.MarkDeceasedInput, err error) {
 	return in, nil
 }
 
+// DeletePetRequest — тело POST /pets/{id}/delete.
+type DeletePetRequest struct {
+	Reason *string `json:"reason"`
+}
+
+func (r DeletePetRequest) input() (in domain.DeletePetInput, err error) {
+	if in.Reason, err = specrt.Required("reason", r.Reason); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
 // PetList — ответ представления: агрегаты по порядку.
 type PetList struct {
 	Items []PetView `json:"items"`
@@ -447,5 +459,38 @@ func cmdMarkDeceased(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		writePet(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Pet, error) { return svc.GetPet(ctx, id) })
+	}
+}
+
+// cmdDeletePet: POST /pets/{id}/delete -> DeletePet.
+func cmdDeletePet(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleReceptionist, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req DeletePetRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.DeletePet(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent) // записи больше нет
 	}
 }

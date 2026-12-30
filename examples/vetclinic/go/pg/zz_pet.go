@@ -32,7 +32,7 @@ func (r petRepo) Get(ctx context.Context, id string) (*domain.Pet, error) {
 
 func (r petRepo) load(ctx context.Context, id string, lock bool) (*domain.Pet, error) {
 	var x PetRow
-	query := "SELECT id::text, status, owner_id::text, name, species, breed_code, birth_date, sex, chip_number, extra, died_on, allergies, version FROM pet WHERE id = $1::bigint"
+	query := "SELECT id::text, status, owner_id::text, name, species, breed_code, birth_date, sex, chip_number, extra, died_on, allergies, version FROM pet WHERE id = $1::bigint AND deleted_at IS NULL"
 	if lock {
 		query += " FOR UPDATE"
 	}
@@ -43,14 +43,18 @@ func (r petRepo) load(ctx context.Context, id string, lock bool) (*domain.Pet, e
 	if err != nil {
 		return nil, err
 	}
-	return petFromRows(x), nil
+	out := petFromRows(x)
+	if lock {
+		r.t.refs[out] = out.DeletableRefs()
+	}
+	return out, nil
 }
 
 func (r petRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Pet, error) {
 	if len(ids) == 0 {
 		return []*domain.Pet{}, nil
 	}
-	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, owner_id::text, name, species, breed_code, birth_date, sex, chip_number, extra, died_on, allergies, version, id::text FROM pet WHERE id = ANY($1::text[]::bigint[])", ids)
+	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, owner_id::text, name, species, breed_code, birth_date, sex, chip_number, extra, died_on, allergies, version, id::text FROM pet WHERE id = ANY($1::text[]::bigint[]) AND deleted_at IS NULL", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -88,18 +92,18 @@ func (r petRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.Pet, err
 
 // PetsOfOwner: в SQL — всё условие; условие целиком — в Service.
 func (r petRepo) PetsOfOwner(ctx context.Context, q domain.PetsOfOwnerQuery) ([]*domain.Pet, bool, error) {
-	xs, err := r.list(ctx, "SELECT id::text FROM pet WHERE owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY id", q.Args...)
+	xs, err := r.list(ctx, "SELECT id::text FROM pet WHERE deleted_at IS NULL AND owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY id", q.Args...)
 	return xs, false, err
 }
 
 // PetByChip: в SQL — всё условие; условие целиком — в Service.
 func (r petRepo) PetByChip(ctx context.Context, q domain.PetByChipQuery) ([]*domain.Pet, bool, error) {
-	xs, err := r.list(ctx, "SELECT id::text FROM pet WHERE (chip_number IS NOT NULL AND chip_number = $1::text) ORDER BY id", q.Args...)
+	xs, err := r.list(ctx, "SELECT id::text FROM pet WHERE deleted_at IS NULL AND (chip_number IS NOT NULL AND chip_number = $1::text) ORDER BY id", q.Args...)
 	return xs, false, err
 }
 
 func (r petRepo) ByOwnerIDMany(ctx context.Context, ids []string) ([]domain.Pet, error) {
-	xs, err := r.list(ctx, "SELECT id::text FROM pet WHERE owner_id = ANY (SELECT x::bigint FROM unnest($1::text[]) x WHERE x ~ '^[0-9]{1,18}$') ORDER BY id", ids)
+	xs, err := r.list(ctx, "SELECT id::text FROM pet WHERE pet.deleted_at IS NULL AND owner_id = ANY (SELECT x::bigint FROM unnest($1::text[]) x WHERE x ~ '^[0-9]{1,18}$') ORDER BY id", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +115,7 @@ func (r petRepo) ByOwnerIDMany(ctx context.Context, ids []string) ([]domain.Pet,
 }
 
 func (r petRepo) ByOwnerID(ctx context.Context, id string) ([]domain.Pet, error) {
-	xs, err := r.list(ctx, "SELECT id::text FROM pet WHERE owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY id", id)
+	xs, err := r.list(ctx, "SELECT id::text FROM pet WHERE pet.deleted_at IS NULL AND owner_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END) ORDER BY id", id)
 	if err != nil {
 		return nil, err
 	}
@@ -136,6 +140,9 @@ func (r petRepo) list(ctx context.Context, query string, args ...any) ([]*domain
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r petRepo) Save(ctx context.Context, x *domain.Pet) error {
+	if err := r.t.alive(ctx, r.t.refs[x], x.DeletableRefs()); err != nil {
+		return err
+	}
 	row := petToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE pet SET status = $2, owner_id = $3::bigint, name = $4, species = $5, breed_code = $6, birth_date = $7, sex = $8, chip_number = $9, extra = $10, died_on = $11, allergies = $12, version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $13", x.ID, row.Status, row.OwnerID, row.Name, row.Species, row.BreedCode, row.BirthDate, row.Sex, row.ChipNumber, row.Extra, row.DiedOn, row.Allergies, x.Version)
 	if err != nil {
@@ -148,7 +155,29 @@ func (r petRepo) Save(ctx context.Context, x *domain.Pet) error {
 	return insertPetLists(ctx, r.t.tx)
 }
 
+// Delete — последняя запись и отметка удаления (@delete): строка остаётся, чтения её не видят.
+func (r petRepo) Delete(ctx context.Context, x *domain.Pet) error {
+	if err := r.Save(ctx, x); err != nil {
+		return err
+	}
+	if _, err := r.t.tx.Exec(ctx, "UPDATE pet SET deleted_at = now() WHERE id = $1::bigint", x.ID); err != nil {
+		return err
+	}
+	delete(r.t.seen, "Pet:"+x.ID)
+	return nil
+}
+
+// InUse — ссылается ли на запись другая (удалённые и сама запись — не в счёт). Запись заперта командой, а новая ссылка на неё
+// сначала берёт её строку (alive): ссылка, созданная одновременно, видна здесь или получит отказ.
+func (r petRepo) InUse(ctx context.Context, id string) (used bool, err error) {
+	err = r.t.tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM invoice x WHERE x.pet_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END)) OR EXISTS (SELECT 1 FROM visit x WHERE x.pet_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END)) OR EXISTS (SELECT 1 FROM vaccination x WHERE x.pet_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END)) OR EXISTS (SELECT 1 FROM appointment x WHERE x.pet_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END)) OR EXISTS (SELECT 1 FROM lab_order x WHERE x.pet_id = (CASE WHEN $1::text ~ '^[0-9]{1,18}$' THEN $1::text::bigint END))", id).Scan(&used)
+	return used, err
+}
+
 func (r petRepo) Create(ctx context.Context, x *domain.Pet) error {
+	if err := r.t.alive(ctx, nil, x.DeletableRefs()); err != nil {
+		return err
+	}
 	row := petToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO pet (id, status, owner_id, name, species, breed_code, birth_date, sex, chip_number, extra, died_on, allergies, version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3::bigint, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)", row.ID, row.Status, row.OwnerID, row.Name, row.Species, row.BreedCode, row.BirthDate, row.Sex, row.ChipNumber, row.Extra, row.DiedOn, row.Allergies, row.Version); err != nil {
 		return pgErr(err)

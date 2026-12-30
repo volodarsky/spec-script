@@ -60,6 +60,9 @@ func (s *OwnerService) AllowedOwner(ctx context.Context, actor Actor, xs ...*Own
 			if specrt.OneOf(actor.Role, RoleManager) && specrt.OneOf(x.Status, OwnerStatusBlocked) {
 				ok = append(ok, "Unblock")
 			}
+			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) && specrt.OneOf(x.Status, OwnerStatusActive) {
+				ok = append(ok, "DeleteOwner")
+			}
 			res[i] = ok
 		}
 		return nil

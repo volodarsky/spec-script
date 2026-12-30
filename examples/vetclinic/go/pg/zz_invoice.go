@@ -72,6 +72,9 @@ func (r invoiceRepo) load(ctx context.Context, id string, lock bool) (*domain.In
 		_, linesList, paymentsList := invoiceToRows(out)
 		r.t.rows[out] = [][]string{specrt.RowKeys(linesList), specrt.RowKeys(paymentsList)}
 	}
+	if lock {
+		r.t.refs[out] = out.DeletableRefs()
+	}
 	return out, nil
 }
 
@@ -233,6 +236,9 @@ func (r invoiceRepo) list(ctx context.Context, query string, args ...any) ([]*do
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r invoiceRepo) Save(ctx context.Context, x *domain.Invoice) error {
+	if err := r.t.alive(ctx, r.t.refs[x], x.DeletableRefs()); err != nil {
+		return err
+	}
 	row, linesList, paymentsList := invoiceToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE invoice SET status = $2, number = $3, visit_id = $4::bigint, clinic_id = $5, pet_id = $6::bigint, owner_id = $7::bigint, total = $8, paid = $9, issued_at = $10, insurance_policy = $11, cancel_reason = $12, refund_reason = $13, version = version + 1, updated_at = now() WHERE external_uuid = $1::uuid AND version = $14", x.ID, row.Status, row.Number, row.VisitID, row.ClinicID, row.PetID, row.OwnerID, row.Total, row.Paid, row.IssuedAt, row.InsurancePolicy, row.CancelReason, row.RefundReason, x.Version)
 	if err != nil {
@@ -262,6 +268,9 @@ func (r invoiceRepo) Save(ctx context.Context, x *domain.Invoice) error {
 }
 
 func (r invoiceRepo) Create(ctx context.Context, x *domain.Invoice) error {
+	if err := r.t.alive(ctx, nil, x.DeletableRefs()); err != nil {
+		return err
+	}
 	row, linesList, paymentsList := invoiceToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO invoice (external_uuid, status, number, visit_id, clinic_id, pet_id, owner_id, total, paid, issued_at, insurance_policy, cancel_reason, refund_reason, version) VALUES ($1::uuid, $2, $3, $4::bigint, $5, $6::bigint, $7::bigint, $8, $9, $10, $11, $12, $13, $14)", row.ExternalUuid, row.Status, row.Number, row.VisitID, row.ClinicID, row.PetID, row.OwnerID, row.Total, row.Paid, row.IssuedAt, row.InsurancePolicy, row.CancelReason, row.RefundReason, row.Version); err != nil {
 		return pgErr(err)

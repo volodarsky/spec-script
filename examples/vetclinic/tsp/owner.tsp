@@ -52,6 +52,9 @@ model ReasonEmpty {}
 /** Пустой запрос поиска: ищут хотя бы по одному слову. */
 @error
 model QueryEmpty {}
+/** На владельца записаны приёмы, прививки, анализы или счета — запись остаётся. */
+@error
+model OwnerHasHistory {}
 /** Порода относится к другому виду животного. */
 @error
 model BreedOfOtherSpecies {}
@@ -141,6 +144,19 @@ interface OwnerCommands {
   @to(OwnerStatus.Active)
   @effect("blockReason", "null")
   Unblock(): void;
+
+  /**
+   * Удалить владельца, заведённого по ошибке, вместе с питомцами. Мешает хоть один питомец (история или умер) — не
+   * удаляется никто. Строка остаётся в базе с отметкой об удалении; телефон снова свободен.
+   */
+  @label("Удалить владельца")
+  @by(Actor.Receptionist, Actor.Manager)
+  @from(OwnerStatus.Active)
+  @forbidden(OwnerStatus.Blocked, OwnerBlocked)
+  @transactional
+  @delete("soft", OwnerHasHistory)
+  @branch(#{ invokesEach: #{ command: "pets.DeletePet", args: #{ reason: "input.reason" } }, emits: #["OwnerDeleted"] })
+  DeleteOwner(@trim @nonEmpty(ReasonEmpty) reason: string): void;
 }
 
 /** Владелец заблокирован — записать на приём нельзя. */
@@ -176,4 +192,11 @@ interface OwnerViews {
 model OwnerRegistered {
   ownerId: string;
   name: string;
+}
+
+@event
+@label("Владелец удалён")
+model OwnerDeleted {
+  ownerId: string;
+  reason: string;
 }

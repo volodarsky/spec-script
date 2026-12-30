@@ -66,6 +66,38 @@
 
 - **Тема Kafka** `vetclinic.owner` — сообщение `OwnerRegistered`. Получателей в других системах показывает `specscript routes`
 
+<a id="process-ownerdeleted"></a>
+
+## Владелец удалён · `OwnerDeleted`
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [Удалить владельца · `Owner.DeleteOwner`](model.md#deleteowner)
+  - роли: администратор регистратуры, управляющий филиалом
+  - вызывает в той же транзакции: [Удалить питомца · `Pet.DeletePet`](model.md#deletepet)
+  - переходы: запись удаляется, Питомец: запись удаляется (на каждый элемент списка)
+  - пишет в таблицы: [`owner`, `pet`](schema.md#t-owner "step-process-ownerdeleted|owner,pet|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `vetclinic.owner` — сообщение `OwnerDeleted`. Получателей в других системах показывает `specscript routes`
+
+<a id="process-petdeleted"></a>
+
+## Питомец удалён · `PetDeleted`
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [Удалить питомца · `Pet.DeletePet`](model.md#deletepet)
+  - вызывается из [Удалить владельца · `Owner.DeleteOwner`](model.md#deleteowner)
+  - роли: администратор регистратуры, управляющий филиалом, система
+  - переходы: запись удаляется
+  - пишет в таблицы: [`pet`](schema.md#t-pet "step-process-petdeleted|pet|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `vetclinic.pet` — сообщение `PetDeleted`. Получателей в других системах показывает `specscript routes`
+
 <a id="process-petregistered"></a>
 
 ## Питомец заведён · `PetRegistered`

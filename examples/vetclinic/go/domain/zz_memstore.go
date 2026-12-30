@@ -37,6 +37,7 @@ type memData struct {
 	NoteSeq_     int64
 	Journal_     []specrt.JournalEntry
 	Numbers_     map[string]int64
+	Gone_        map[string]bool // удалённые записи (@delete): Агрегат:id
 }
 
 // MemStore — UnitOfWork в памяти: транзакция работает с копией и применяется только без ошибок.
@@ -44,7 +45,7 @@ type MemStore struct{ d memData }
 
 // NewMemStore создаёт хранилище в памяти для тестов и прототипов.
 func NewMemStore() *MemStore {
-	m := &MemStore{d: memData{Breeds: map[string]*Breed{}, PriceItems: map[string]*PriceItem{}, Diagnosiss: map[string]*Diagnosis{}, Vaccines: map[string]*Vaccine{}, Drugs: map[string]*Drug{}, Staffs: map[string]*Staff{}, Owners: map[string]*Owner{}, Invoices: map[string]*Invoice{}, DrugBatchs: map[string]*DrugBatch{}, DrugStocks: map[string]*DrugStock{}, DrugIssues: map[string]*DrugIssue{}, Visits: map[string]*Visit{}, Vaccinations: map[string]*Vaccination{}, Pets: map[string]*Pet{}, Appointments: map[string]*Appointment{}, Clinics: map[string]*Clinic{}, Calendars: map[string]*Calendar{}, LabOrders: map[string]*LabOrder{}, DictSpeciess: map[string]*DictSpecies{}}}
+	m := &MemStore{d: memData{Breeds: map[string]*Breed{}, PriceItems: map[string]*PriceItem{}, Diagnosiss: map[string]*Diagnosis{}, Vaccines: map[string]*Vaccine{}, Drugs: map[string]*Drug{}, Staffs: map[string]*Staff{}, Owners: map[string]*Owner{}, Invoices: map[string]*Invoice{}, DrugBatchs: map[string]*DrugBatch{}, DrugStocks: map[string]*DrugStock{}, DrugIssues: map[string]*DrugIssue{}, Visits: map[string]*Visit{}, Vaccinations: map[string]*Vaccination{}, Pets: map[string]*Pet{}, Appointments: map[string]*Appointment{}, Clinics: map[string]*Clinic{}, Calendars: map[string]*Calendar{}, LabOrders: map[string]*LabOrder{}, DictSpeciess: map[string]*DictSpecies{}, Gone_: map[string]bool{}}}
 	m.d.DictSpeciess["Dog"] = &DictSpecies{ID: "Dog", Status: DictSpeciesStatusActive, Title: "собака", SortOrder: 1, VaccinationIntervalDays: 365}
 	m.d.DictSpeciess["Cat"] = &DictSpecies{ID: "Cat", Status: DictSpeciesStatusActive, Title: "кошка", SortOrder: 2, VaccinationIntervalDays: 365}
 	m.d.DictSpeciess["Bird"] = &DictSpecies{ID: "Bird", Status: DictSpeciesStatusActive, Title: "птица", SortOrder: 3, VaccinationIntervalDays: 180}
@@ -229,6 +230,8 @@ type memRows[T any] struct {
 	prefix   string
 	identity func(*T) (string, *int64)
 	unique   func(map[string]*T, *T) error
+	gone     map[string]bool       // удалённые записи всех видов
+	refs     func(*T) []specrt.Ref // ссылки на удаляемые виды
 }
 
 // Peek возвращает независимую копию последней сохранённой записи.
@@ -267,6 +270,31 @@ func (r memRows[T]) Get(ctx context.Context, id string) (*T, error) {
 	return x, err
 }
 
+// alive: запись не ссылается на удалённую — для модели такой записи нет.
+func (r memRows[T]) alive(x *T) error {
+	if r.refs == nil {
+		return nil
+	}
+	for _, ref := range r.refs(x) {
+		if r.gone[ref.Aggregate+":"+ref.ID] {
+			return specrt.ErrNotFound
+		}
+	}
+	return nil
+}
+
+// remove — последняя запись и удаление: id занят навсегда.
+func (r memRows[T]) remove(ctx context.Context, x *T) error {
+	if err := r.Save(ctx, x); err != nil {
+		return err
+	}
+	id, _ := r.identity(x)
+	delete(r.rows, id)
+	delete(r.seen, r.prefix+id)
+	r.gone[r.prefix+id] = true
+	return nil
+}
+
 // Save увеличивает версию только после проверки конфликта и уникальности.
 func (r memRows[T]) Save(_ context.Context, x *T) error {
 	id, version := r.identity(x)
@@ -277,6 +305,9 @@ func (r memRows[T]) Save(_ context.Context, x *T) error {
 	_, stored := r.identity(current)
 	if *stored != *version {
 		return specrt.ErrConflict
+	}
+	if err := r.alive(x); err != nil {
+		return err
 	}
 	if r.unique != nil {
 		if err := r.unique(r.rows, x); err != nil {
@@ -290,8 +321,11 @@ func (r memRows[T]) Save(_ context.Context, x *T) error {
 
 // Create сохраняет начальную версию записи.
 func (r memRows[T]) Create(_ context.Context, x *T) error {
+	if err := r.alive(x); err != nil {
+		return err
+	}
 	id, _ := r.identity(x)
-	if _, ok := r.rows[id]; ok {
+	if _, ok := r.rows[id]; ok || r.gone[r.prefix+id] {
 		return specrt.ErrAlreadyExists
 	}
 	if r.unique != nil {
@@ -319,6 +353,7 @@ func (t *memTx) Breeds() BreedRepo {
 		seen:     t.seen,
 		prefix:   "Breed:",
 		identity: func(x *Breed) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -341,6 +376,7 @@ func (t *memTx) PriceItems() PriceItemRepo {
 		seen:     t.seen,
 		prefix:   "PriceItem:",
 		identity: func(x *PriceItem) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -363,6 +399,7 @@ func (t *memTx) Diagnosiss() DiagnosisRepo {
 		seen:     t.seen,
 		prefix:   "Diagnosis:",
 		identity: func(x *Diagnosis) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -385,6 +422,7 @@ func (t *memTx) Vaccines() VaccineRepo {
 		seen:     t.seen,
 		prefix:   "Vaccine:",
 		identity: func(x *Vaccine) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -407,6 +445,7 @@ func (t *memTx) Drugs() DrugRepo {
 		seen:     t.seen,
 		prefix:   "Drug:",
 		identity: func(x *Drug) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -429,6 +468,7 @@ func (t *memTx) Staffs() StaffRepo {
 		seen:     t.seen,
 		prefix:   "Staff:",
 		identity: func(x *Staff) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -443,7 +483,10 @@ func (m *MemStore) PutStaff(x *Staff) { m.d.Staffs[x.ID] = specrt.Clone(x) }
 // Staff возвращает запись по id для проверки результата в тестах.
 func (m *MemStore) Staff(id string) *Staff { return m.d.Staffs[id] }
 
-type memOwnerRepo struct{ memRows[Owner] }
+type memOwnerRepo struct {
+	memRows[Owner]
+	d *memData
+}
 
 func (t *memTx) Owners() OwnerRepo {
 	return memOwnerRepo{memRows[Owner]{
@@ -452,7 +495,46 @@ func (t *memTx) Owners() OwnerRepo {
 		prefix:   "Owner:",
 		identity: func(x *Owner) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueOwner,
-	}}
+		gone:     t.d.Gone_,
+	}, t.d}
+}
+
+func (r memOwnerRepo) Delete(ctx context.Context, x *Owner) error { return r.remove(ctx, x) }
+
+// InUse: ссылка записи на саму себя — не в счёт.
+func (r memOwnerRepo) InUse(_ context.Context, id string) (bool, error) {
+	ref := specrt.Ref{Aggregate: "Owner", ID: id}
+	for _, x := range r.d.Invoices {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for _, x := range r.d.Visits {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for _, x := range r.d.Vaccinations {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for _, x := range r.d.Pets {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for _, x := range r.d.Appointments {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for _, x := range r.d.LabOrders {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func uniqueOwner(rows map[string]*Owner, x *Owner) error {
@@ -492,6 +574,8 @@ func (t *memTx) Invoices() InvoiceRepo {
 		prefix:   "Invoice:",
 		identity: func(x *Invoice) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueInvoice,
+		gone:     t.d.Gone_,
+		refs:     (*Invoice).DeletableRefs,
 	}}
 }
 
@@ -545,6 +629,7 @@ func (t *memTx) DrugBatchs() DrugBatchRepo {
 		prefix:   "DrugBatch:",
 		identity: func(x *DrugBatch) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueDrugBatch,
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -609,6 +694,7 @@ func (t *memTx) DrugStocks() DrugStockRepo {
 		prefix:   "DrugStock:",
 		identity: func(x *DrugStock) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueDrugStock,
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -662,6 +748,7 @@ func (t *memTx) DrugIssues() DrugIssueRepo {
 		seen:     t.seen,
 		prefix:   "DrugIssue:",
 		identity: func(x *DrugIssue) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -698,6 +785,8 @@ func (t *memTx) Visits() VisitRepo {
 		seen:     t.seen,
 		prefix:   "Visit:",
 		identity: func(x *Visit) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
+		refs:     (*Visit).DeletableRefs,
 	}}
 }
 
@@ -725,6 +814,8 @@ func (t *memTx) Vaccinations() VaccinationRepo {
 		seen:     t.seen,
 		prefix:   "Vaccination:",
 		identity: func(x *Vaccination) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
+		refs:     (*Vaccination).DeletableRefs,
 	}}
 }
 
@@ -773,7 +864,10 @@ func (m *MemStore) PutVaccination(x *Vaccination) { m.d.Vaccinations[x.ID] = spe
 // Vaccination возвращает запись по id для проверки результата в тестах.
 func (m *MemStore) Vaccination(id string) *Vaccination { return m.d.Vaccinations[id] }
 
-type memPetRepo struct{ memRows[Pet] }
+type memPetRepo struct {
+	memRows[Pet]
+	d *memData
+}
 
 func (t *memTx) Pets() PetRepo {
 	return memPetRepo{memRows[Pet]{
@@ -782,7 +876,42 @@ func (t *memTx) Pets() PetRepo {
 		prefix:   "Pet:",
 		identity: func(x *Pet) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniquePet,
-	}}
+		gone:     t.d.Gone_,
+		refs:     (*Pet).DeletableRefs,
+	}, t.d}
+}
+
+func (r memPetRepo) Delete(ctx context.Context, x *Pet) error { return r.remove(ctx, x) }
+
+// InUse: ссылка записи на саму себя — не в счёт.
+func (r memPetRepo) InUse(_ context.Context, id string) (bool, error) {
+	ref := specrt.Ref{Aggregate: "Pet", ID: id}
+	for _, x := range r.d.Invoices {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for _, x := range r.d.Visits {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for _, x := range r.d.Vaccinations {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for _, x := range r.d.Appointments {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	for _, x := range r.d.LabOrders {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func uniquePet(rows map[string]*Pet, x *Pet) error {
@@ -841,6 +970,8 @@ func (t *memTx) Appointments() AppointmentRepo {
 		prefix:   "Appointment:",
 		identity: func(x *Appointment) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueAppointment,
+		gone:     t.d.Gone_,
+		refs:     (*Appointment).DeletableRefs,
 	}}
 }
 
@@ -941,6 +1072,7 @@ func (t *memTx) Clinics() ClinicRepo {
 		seen:     t.seen,
 		prefix:   "Clinic:",
 		identity: func(x *Clinic) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -987,6 +1119,7 @@ func (t *memTx) Calendars() CalendarRepo {
 		seen:     t.seen,
 		prefix:   "Calendar:",
 		identity: func(x *Calendar) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1004,6 +1137,8 @@ func (t *memTx) LabOrders() LabOrderRepo {
 		seen:     t.seen,
 		prefix:   "LabOrder:",
 		identity: func(x *LabOrder) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
+		refs:     (*LabOrder).DeletableRefs,
 	}}
 }
 
@@ -1041,6 +1176,7 @@ func (t *memTx) DictSpeciess() DictSpeciesRepo {
 		seen:     t.seen,
 		prefix:   "DictSpecies:",
 		identity: func(x *DictSpecies) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 

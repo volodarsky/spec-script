@@ -77,6 +77,18 @@ func (r UnblockRequest) input() (in domain.UnblockInput, err error) {
 	return in, nil
 }
 
+// DeleteOwnerRequest — тело POST /owners/{id}/delete.
+type DeleteOwnerRequest struct {
+	Reason *string `json:"reason"`
+}
+
+func (r DeleteOwnerRequest) input() (in domain.DeleteOwnerInput, err error) {
+	if in.Reason, err = specrt.Required("reason", r.Reason); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
 // OwnerList — ответ представления: агрегаты по порядку; cursor — следующая страница (@page; пусто — дальше нет).
 type OwnerList struct {
 	Items  []OwnerView `json:"items"`
@@ -368,5 +380,38 @@ func cmdUnblock(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		writeOwner(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Owner, error) { return svc.GetOwner(ctx, id) })
+	}
+}
+
+// cmdDeleteOwner: POST /owners/{id}/delete -> DeleteOwner.
+func cmdDeleteOwner(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleReceptionist, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req DeleteOwnerRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.DeleteOwner(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent) // записи больше нет
 	}
 }

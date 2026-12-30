@@ -25,6 +25,9 @@
       "messages": {
         "OwnerRegistered": {
           "$ref": "#/components/messages/OwnerRegistered"
+        },
+        "OwnerDeleted": {
+          "$ref": "#/components/messages/OwnerDeleted"
         }
       }
     },
@@ -100,6 +103,9 @@
         },
         "PetDied": {
           "$ref": "#/components/messages/PetDied"
+        },
+        "PetDeleted": {
+          "$ref": "#/components/messages/PetDeleted"
         }
       }
     },
@@ -212,6 +218,9 @@
       "messages": [
         {
           "$ref": "#/channels/owner/messages/OwnerRegistered"
+        },
+        {
+          "$ref": "#/channels/owner/messages/OwnerDeleted"
         }
       ]
     },
@@ -297,6 +306,9 @@
         },
         {
           "$ref": "#/channels/pet/messages/PetDied"
+        },
+        {
+          "$ref": "#/channels/pet/messages/PetDeleted"
         }
       ]
     },
@@ -511,6 +523,66 @@
                 },
                 "data": {
                   "$ref": "#/components/schemas/OwnerRegistered"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "OwnerDeleted": {
+        "name": "OwnerDeleted",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "OwnerDeleted"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "OwnerDeleted"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/OwnerDeleted"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "PetDeleted": {
+        "name": "PetDeleted",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "PetDeleted"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "PetDeleted"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/PetDeleted"
                 }
               }
             }
@@ -1444,6 +1516,46 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          }
+        }
+      },
+      "OwnerDeleted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ownerId",
+          "reason"
+        ],
+        "properties": {
+          "ownerId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "PetDeleted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "petId",
+          "ownerId",
+          "name",
+          "reason"
+        ],
+        "properties": {
+          "petId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
             "type": "string"
           }
         }

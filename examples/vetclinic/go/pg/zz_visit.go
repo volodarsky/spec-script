@@ -105,6 +105,9 @@ func (r visitRepo) load(ctx context.Context, id string, lock bool) (*domain.Visi
 		r.t.rows[out] = [][]string{specrt.RowKeys(prescriptionsList), specrt.RowKeys(serviceCodesList), specrt.RowKeys(drugsList), specrt.RowKeys(vaccineCodesList), specrt.RowKeys(filesList)}
 	}
 	if lock {
+		r.t.refs[out] = out.DeletableRefs()
+	}
+	if lock {
 		r.t.files[out] = out.FileIDs()
 	}
 	return out, nil
@@ -251,6 +254,9 @@ func (r visitRepo) list(ctx context.Context, query string, args ...any) ([]*doma
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r visitRepo) Save(ctx context.Context, x *domain.Visit) error {
+	if err := r.t.alive(ctx, r.t.refs[x], x.DeletableRefs()); err != nil {
+		return err
+	}
 	row, prescriptionsList, serviceCodesList, drugsList, vaccineCodesList, filesList := visitToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE visit SET status = $2, appointment_id = $3::bigint, clinic_id = $4, pet_id = $5::bigint, owner_id = $6::bigint, vet_id = staff_key($7), started_at = $8, examination = $9, diagnosis_code = $10, consent_file_id = $11, consent_file_name = $12, consent_content_type = $13, consent_size = $14, consent_added_at = $15, completed_at = $16, invoice_id = invoice_key($17::uuid), version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $18", x.ID, row.Status, row.AppointmentID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartedAt, row.Examination, row.DiagnosisCode, row.ConsentFileID, row.ConsentFileName, row.ConsentContentType, row.ConsentSize, row.ConsentAddedAt, row.CompletedAt, row.InvoiceID, x.Version)
 	if err != nil {
@@ -306,6 +312,9 @@ func (r visitRepo) Save(ctx context.Context, x *domain.Visit) error {
 }
 
 func (r visitRepo) Create(ctx context.Context, x *domain.Visit) error {
+	if err := r.t.alive(ctx, nil, x.DeletableRefs()); err != nil {
+		return err
+	}
 	row, prescriptionsList, serviceCodesList, drugsList, vaccineCodesList, filesList := visitToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO visit (id, status, appointment_id, clinic_id, pet_id, owner_id, vet_id, started_at, examination, diagnosis_code, consent_file_id, consent_file_name, consent_content_type, consent_size, consent_added_at, completed_at, invoice_id, version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3::bigint, $4, $5::bigint, $6::bigint, staff_key($7), $8, $9, $10, $11, $12, $13, $14, $15, $16, invoice_key($17::uuid), $18)", row.ID, row.Status, row.AppointmentID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.StartedAt, row.Examination, row.DiagnosisCode, row.ConsentFileID, row.ConsentFileName, row.ConsentContentType, row.ConsentSize, row.ConsentAddedAt, row.CompletedAt, row.InvoiceID, row.Version); err != nil {
 		return pgErr(err)

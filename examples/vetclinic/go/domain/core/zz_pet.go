@@ -68,6 +68,10 @@ type RecordVaccinationInput struct {
 type MarkDeceasedInput struct {
 }
 
+type DeletePetInput struct {
+	Reason string `json:"reason"`
+}
+
 type PetsOfOwnerInput struct {
 	OwnerID string `json:"ownerId"`
 }

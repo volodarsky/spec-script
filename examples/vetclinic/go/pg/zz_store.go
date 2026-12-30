@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -114,7 +116,7 @@ func (s *Store) Do(ctx context.Context, fn func(domain.Store) error) error {
 func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {
 	defer specrt.Recover(&err) // сбой выдачи id, прерванное вычисление в коде impl/
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		return fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}, files: map[any][]string{}, ids: map[string][]string{}})
+		return fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}, files: map[any][]string{}, ids: map[string][]string{}, refs: map[any][]specrt.Ref{}})
 	})
 }
 
@@ -128,6 +130,34 @@ type txStore struct {
 	rows  map[any][][]string
 	files map[any][]string // номера файлов записи при чтении: Save отвязывает убранные
 	ids   map[string][]string
+	refs  map[any][]specrt.Ref // ссылки записи, какими они прочитаны: новые проверяет alive
+}
+
+// alive — новые ссылки записи не ведут на удалённые (@delete): такой записи для модели нет. Строка, на которую ссылаются, берётся с
+// блокировкой: удаление, которое идёт одновременно, либо уже видно здесь, либо дождётся этой транзакции и увидит ссылку.
+func (t *txStore) alive(ctx context.Context, was, now []specrt.Ref) error {
+	ids := map[string][]string{}
+	for _, ref := range now {
+		if !slices.Contains(was, ref) && !slices.Contains(ids[ref.Aggregate], ref.ID) {
+			ids[ref.Aggregate] = append(ids[ref.Aggregate], ref.ID)
+		}
+	}
+	for _, aggregate := range slices.Sorted(maps.Keys(ids)) {
+		var gone bool
+		if err := t.tx.QueryRow(ctx, goneAmong[aggregate], ids[aggregate]).Scan(&gone); err != nil {
+			return err
+		}
+		if gone {
+			return specrt.ErrNotFound
+		}
+	}
+	return nil
+}
+
+// goneAmong — есть ли среди записей с этими id удалённая.
+var goneAmong = map[string]string{
+	"Owner": "SELECT COALESCE(bool_or(x.deleted_at IS NOT NULL), false) FROM (SELECT deleted_at FROM owner WHERE id = ANY (SELECT x::bigint FROM unnest($1::text[]) x WHERE x ~ '^[0-9]{1,18}$') ORDER BY id FOR KEY SHARE) x",
+	"Pet":   "SELECT COALESCE(bool_or(x.deleted_at IS NOT NULL), false) FROM (SELECT deleted_at FROM pet WHERE id = ANY (SELECT x::bigint FROM unnest($1::text[]) x WHERE x ~ '^[0-9]{1,18}$') ORDER BY id FOR KEY SHARE) x",
 }
 
 // Tx — транзакция команды: свои таблицы impl/ меняются вместе с записями модели, откат — общий. Берётся в обёртке

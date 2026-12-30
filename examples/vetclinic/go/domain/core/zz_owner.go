@@ -56,6 +56,10 @@ type BlockInput struct {
 type UnblockInput struct {
 }
 
+type DeleteOwnerInput struct {
+	Reason string `json:"reason"`
+}
+
 type OwnerByPhoneInput struct {
 	Phone string `json:"phone"`
 }

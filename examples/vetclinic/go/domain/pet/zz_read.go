@@ -61,6 +61,9 @@ func (s *PetService) AllowedPet(ctx context.Context, actor Actor, xs ...*Pet) ([
 			if specrt.OneOf(actor.Role, RoleVet, RoleReceptionist) && specrt.OneOf(x.Status, PetStatusAlive) {
 				ok = append(ok, "MarkDeceased")
 			}
+			if specrt.OneOf(actor.Role, RoleReceptionist, RoleManager, RoleSystem) && specrt.OneOf(x.Status, PetStatusAlive) {
+				ok = append(ok, "DeletePet")
+			}
 			res[i] = ok
 		}
 		return nil

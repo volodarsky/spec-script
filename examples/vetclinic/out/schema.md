@@ -189,10 +189,11 @@ erDiagram
     bigint id PK
     text status
     text name
-    text phone UK
+    text phone
     text email
     text block_reason
     bigint version
+    timestamptz deleted_at
     timestamptz created_at
     timestamptz updated_at
   }
@@ -366,11 +367,12 @@ erDiagram
     text breed_code FK
     date birth_date
     text sex
-    text chip_number UK
+    text chip_number
     jsonb extra
     date died_on
     text[] allergies
     bigint version
+    timestamptz deleted_at
     timestamptz created_at
     timestamptz updated_at
   }

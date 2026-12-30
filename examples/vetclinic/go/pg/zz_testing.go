@@ -858,7 +858,7 @@ func (f *Fixtures) IDs(aggregate string) []string {
 	case "Staff":
 		sql = "SELECT employee_id FROM staff ORDER BY 1"
 	case "Owner":
-		sql = "SELECT id::text FROM owner ORDER BY 1"
+		sql = "SELECT id::text FROM owner WHERE deleted_at IS NULL ORDER BY 1"
 	case "Invoice":
 		sql = "SELECT external_uuid::text FROM invoice ORDER BY 1"
 	case "DrugBatch":
@@ -872,7 +872,7 @@ func (f *Fixtures) IDs(aggregate string) []string {
 	case "Vaccination":
 		sql = "SELECT id::text FROM vaccination ORDER BY 1"
 	case "Pet":
-		sql = "SELECT id::text FROM pet ORDER BY 1"
+		sql = "SELECT id::text FROM pet WHERE deleted_at IS NULL ORDER BY 1"
 	case "Appointment":
 		sql = "SELECT id::text FROM appointment ORDER BY 1"
 	case "Clinic":

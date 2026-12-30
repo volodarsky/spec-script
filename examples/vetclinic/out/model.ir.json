@@ -1851,6 +1851,65 @@
               "invokesEach": []
             }
           ]
+        },
+        "DeleteOwner": {
+          "actors": [
+            "Receptionist",
+            "Manager"
+          ],
+          "from": [
+            "Active"
+          ],
+          "params": {
+            "reason": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "ReasonEmpty"
+                }
+              ]
+            }
+          },
+          "delete": {
+            "mode": "soft",
+            "inUse": "OwnerHasHistory"
+          },
+          "consistency": "transaction",
+          "forbidden": {
+            "Blocked": "OwnerBlocked"
+          },
+          "guards": [
+            {
+              "expr": "size(input.reason) > 0",
+              "error": "ReasonEmpty",
+              "param": "reason"
+            }
+          ],
+          "branches": [
+            {
+              "emits": [
+                "OwnerDeleted"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": [
+                {
+                  "relation": "pets",
+                  "command": "DeletePet",
+                  "args": {
+                    "reason": "input.reason"
+                  }
+                }
+              ]
+            }
+          ],
+          "eventParams": [
+            "reason"
+          ]
         }
       },
       "read": {
@@ -5119,6 +5178,55 @@
                 }
               ]
             }
+          ]
+        },
+        "DeletePet": {
+          "actors": [
+            "Receptionist",
+            "Manager",
+            "System"
+          ],
+          "from": [
+            "Alive"
+          ],
+          "params": {
+            "reason": {
+              "type": "string",
+              "normalize": [
+                "trim"
+              ],
+              "checks": [
+                {
+                  "kind": "nonEmpty",
+                  "error": "ReasonEmpty"
+                }
+              ]
+            }
+          },
+          "delete": {
+            "mode": "soft",
+            "inUse": "PetHasHistory"
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "size(input.reason) > 0",
+              "error": "ReasonEmpty",
+              "param": "reason"
+            }
+          ],
+          "branches": [
+            {
+              "emits": [
+                "PetDeleted"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ],
+          "eventParams": [
+            "reason"
           ]
         }
       },
@@ -8443,6 +8551,28 @@
         "type": "string"
       }
     },
+    "OwnerDeleted": {
+      "ownerId": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "PetDeleted": {
+      "petId": {
+        "type": "string"
+      },
+      "ownerId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
     "PetRegistered": {
       "petId": {
         "type": "string"
@@ -8947,6 +9077,7 @@
     "NotYourRecord",
     "ReasonEmpty",
     "QueryEmpty",
+    "OwnerHasHistory",
     "BreedOfOtherSpecies",
     "OwnerBlocked",
     "OwnerNotBlocked",
@@ -8954,6 +9085,7 @@
     "NotYourPet",
     "AllergyKnown",
     "AllergyUnknown",
+    "PetHasHistory",
     "StartsInPast",
     "ClinicClosedThatDay",
     "BeforeOpening",
@@ -9268,88 +9400,98 @@
     },
     "Owner.Register.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 67,
+      "line": 70,
       "column": 11
     },
     "Owner.Register.@guard#1": {
       "file": "tsp/owner.tsp",
-      "line": 68,
+      "line": 71,
       "column": 5
     },
     "Owner.Register.@guard#2": {
       "file": "tsp/owner.tsp",
-      "line": 72,
+      "line": 75,
       "column": 5
     },
     "Owner.UpdateContacts.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 89,
+      "line": 92,
       "column": 11
     },
     "Owner.UpdateContacts.@guard#1": {
       "file": "tsp/owner.tsp",
-      "line": 90,
+      "line": 93,
       "column": 5
     },
     "Owner.UpdateContacts.@guard#2": {
       "file": "tsp/owner.tsp",
-      "line": 94,
+      "line": 97,
       "column": 5
     },
     "Owner.UpdateContacts.@guard#3": {
       "file": "tsp/owner.tsp",
-      "line": 84,
+      "line": 87,
       "column": 3
     },
     "Owner.AddPet.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 122,
+      "line": 125,
       "column": 11
     },
     "Owner.AddPet.@guard#1": {
       "file": "tsp/owner.tsp",
-      "line": 104,
+      "line": 107,
       "column": 3
     },
     "Owner.AddPet.@guard#2": {
       "file": "tsp/owner.tsp",
-      "line": 105,
+      "line": 108,
       "column": 3
     },
     "Owner.Block.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 135,
+      "line": 138,
       "column": 15
+    },
+    "Owner.DeleteOwner.@guard#0": {
+      "file": "tsp/owner.tsp",
+      "line": 159,
+      "column": 21
     },
     "Pet.UpdatePet.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 101,
+      "line": 104,
       "column": 11
     },
     "Pet.UpdatePet.@guard#1": {
       "file": "tsp/pet.tsp",
-      "line": 95,
+      "line": 98,
       "column": 3
     },
     "Pet.SetChip.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 113,
+      "line": 116,
       "column": 11
     },
     "Pet.AddAllergy.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 121,
+      "line": 124,
       "column": 20
     },
     "Pet.AddAllergy.@guard#1": {
       "file": "tsp/pet.tsp",
-      "line": 119,
+      "line": 122,
       "column": 3
     },
     "Pet.RemoveAllergy.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 127,
+      "line": 130,
       "column": 3
+    },
+    "Pet.DeletePet.@guard#0": {
+      "file": "tsp/pet.tsp",
+      "line": 189,
+      "column": 19
     },
     "Appointment.Request.@guard#0": {
       "file": "tsp/appointment.tsp",
@@ -9983,12 +10125,12 @@
     },
     "Owner.FindOwners.@guard#0": {
       "file": "tsp/owner.tsp",
-      "line": 169,
+      "line": 185,
       "column": 5
     },
     "Pet.PetsOfOwner.@guard#0": {
       "file": "tsp/pet.tsp",
-      "line": 186,
+      "line": 197,
       "column": 3
     },
     "Appointment.AppointmentsOfOwner.@guard#0": {
@@ -10091,12 +10233,14 @@
     "Owner.AddPet.@guard#1": "ownRecord",
     "Owner.AddPet.@guard#2": "!has(input.breedCode) || breed.species == input.species",
     "Owner.Block.@guard#0": "size(input.reason) > 0",
+    "Owner.DeleteOwner.@guard#0": "size(input.reason) > 0",
     "Pet.UpdatePet.@guard#0": "size(input.name) > 0",
     "Pet.UpdatePet.@guard#1": "ownPet",
     "Pet.SetChip.@guard#0": "input.chipNumber.matches(\"^[0-9]{15}$\")",
     "Pet.AddAllergy.@guard#0": "size(input.allergy) > 0",
     "Pet.AddAllergy.@guard#1": "!(input.allergy in self.allergies)",
     "Pet.RemoveAllergy.@guard#0": "input.allergy in self.allergies",
+    "Pet.DeletePet.@guard#0": "size(input.reason) > 0",
     "Appointment.Request.@guard#0": "size(input.reason) > 0",
     "Appointment.Request.@guard#1": "input.ownerId == actor.id",
     "Appointment.Request.@guard#2": "pet.ownerId == input.ownerId",
@@ -10528,13 +10672,13 @@
     "Owner.Register": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 66,
+        "line": 69,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/owner.tsp",
-          "line": 65,
+          "line": 68,
           "column": 3
         }
       ]
@@ -10542,24 +10686,24 @@
     "Owner.UpdateContacts": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 88,
+        "line": 91,
         "column": 3
       },
       "branches": [],
       "effects": {
         "name": {
           "file": "tsp/owner.tsp",
-          "line": 85,
+          "line": 88,
           "column": 3
         },
         "phone": {
           "file": "tsp/owner.tsp",
-          "line": 86,
+          "line": 89,
           "column": 3
         },
         "email": {
           "file": "tsp/owner.tsp",
-          "line": 87,
+          "line": 90,
           "column": 3
         }
       }
@@ -10567,14 +10711,14 @@
     "Owner.AddPet": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 121,
+        "line": 124,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/owner.tsp",
-          "line": 106,
+          "line": 109,
           "column": 3
         }
       ]
@@ -10582,14 +10726,14 @@
     "Owner.Block": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 135,
+        "line": 138,
         "column": 3
       },
       "branches": [],
       "effects": {
         "blockReason": {
           "file": "tsp/owner.tsp",
-          "line": 134,
+          "line": 137,
           "column": 3
         }
       }
@@ -10597,44 +10741,58 @@
     "Owner.Unblock": {
       "declaration": {
         "file": "tsp/owner.tsp",
-        "line": 143,
+        "line": 146,
         "column": 3
       },
       "branches": [],
       "effects": {
         "blockReason": {
           "file": "tsp/owner.tsp",
-          "line": 142,
+          "line": 145,
           "column": 3
         }
       }
     },
+    "Owner.DeleteOwner": {
+      "declaration": {
+        "file": "tsp/owner.tsp",
+        "line": 159,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/owner.tsp",
+          "line": 158,
+          "column": 3
+        }
+      ]
+    },
     "Pet.UpdatePet": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 100,
+        "line": 103,
         "column": 3
       },
       "branches": [],
       "effects": {
         "name": {
           "file": "tsp/pet.tsp",
-          "line": 96,
+          "line": 99,
           "column": 3
         },
         "birthDate": {
           "file": "tsp/pet.tsp",
-          "line": 97,
+          "line": 100,
           "column": 3
         },
         "color": {
           "file": "tsp/pet.tsp",
-          "line": 98,
+          "line": 101,
           "column": 3
         },
         "specialMarks": {
           "file": "tsp/pet.tsp",
-          "line": 99,
+          "line": 102,
           "column": 3
         }
       }
@@ -10642,14 +10800,14 @@
     "Pet.SetChip": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 113,
+        "line": 116,
         "column": 3
       },
       "branches": [],
       "effects": {
         "chipNumber": {
           "file": "tsp/pet.tsp",
-          "line": 112,
+          "line": 115,
           "column": 3
         }
       }
@@ -10657,14 +10815,14 @@
     "Pet.AddAllergy": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 121,
+        "line": 124,
         "column": 3
       },
       "branches": [],
       "effects": {
         "allergies": {
           "file": "tsp/pet.tsp",
-          "line": 120,
+          "line": 123,
           "column": 3
         }
       }
@@ -10672,14 +10830,14 @@
     "Pet.RemoveAllergy": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 129,
+        "line": 132,
         "column": 3
       },
       "branches": [],
       "effects": {
         "allergies": {
           "file": "tsp/pet.tsp",
-          "line": 128,
+          "line": 131,
           "column": 3
         }
       }
@@ -10687,14 +10845,14 @@
     "Pet.UpdateExtra": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 137,
+        "line": 140,
         "column": 3
       },
       "branches": [],
       "effects": {
         "extra": {
           "file": "tsp/pet.tsp",
-          "line": 136,
+          "line": 139,
           "column": 3
         }
       }
@@ -10702,13 +10860,13 @@
     "Pet.RecordVaccination": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 165,
+        "line": 168,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/pet.tsp",
-          "line": 144,
+          "line": 147,
           "column": 3
         }
       ]
@@ -10716,16 +10874,29 @@
     "Pet.MarkDeceased": {
       "declaration": {
         "file": "tsp/pet.tsp",
-        "line": 178,
+        "line": 181,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/pet.tsp",
-          "line": 172,
+          "line": 175,
           "column": 3
         }
       ]
+    },
+    "Pet.DeletePet": {
+      "declaration": {
+        "file": "tsp/pet.tsp",
+        "line": 189,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/pet.tsp",
+        "line": 188,
+        "column": 3
+      }
     },
     "Appointment.Request": {
       "declaration": {
@@ -12070,10 +12241,12 @@
     "Owner.Register": "Зарегистрировать владельца: в регистратуре или при входе в приложение (система).",
     "Owner.UpdateContacts": "Новый телефон — и новый вход: владельца узнают по номеру из учётной записи Keycloak. Номер там сотрудник клиники меняет вручную сразу после этой команды; до этого владелец войти не сможет.",
     "Owner.AddPet": "Завести питомца: порода — того же вида.",
+    "Owner.DeleteOwner": "Удалить владельца, заведённого по ошибке, вместе с питомцами. Мешает хоть один питомец (история или умер) — не удаляется никто. Строка остаётся в базе с отметкой об удалении; телефон снова свободен.",
     "Pet.SetChip": "Записать номер чипа после чипирования.",
     "Pet.UpdateExtra": "Настраиваемые поля клиники: новое — поверх прежнего, пустое значение (null) удаляет поле.",
     "Pet.RecordVaccination": "Прививка сделана на приёме (вызывает «Сделать прививку»): срок следующей — через интервал вида животного; прежняя той же вакциной заменяется.",
     "Pet.MarkDeceased": "Отметить смерть: будущие записи питомца отменяются в той же транзакции.",
+    "Pet.DeletePet": "Удалить питомца, заведённого по ошибке: пока у него нет истории. Строка остаётся в базе с отметкой об удалении; номер чипа снова свободен.",
     "Appointment.Request": "Владелец оставляет заявку в приложении: её подтверждает регистратура.",
     "Appointment.Book": "Регистратура записывает по телефону: запись сразу подтверждена.",
     "Appointment.WalkIn": "Пришли без записи: регистратура оформляет запись на сейчас — питомец уже пришёл.",
@@ -12206,9 +12379,11 @@
     "EmailInvalid": "Некорректный e-mail.",
     "ReasonEmpty": "Причина не указана.",
     "QueryEmpty": "Пустой запрос поиска: ищут хотя бы по одному слову.",
+    "OwnerHasHistory": "На владельца записаны приёмы, прививки, анализы или счета — запись остаётся.",
     "BreedOfOtherSpecies": "Порода относится к другому виду животного.",
     "OwnerBlocked": "Владелец заблокирован — записать на приём нельзя.",
     "NotYourPet": "Это питомец другого владельца.",
+    "PetHasHistory": "У питомца есть история: запись на приём (даже отменённая), приём, прививка, анализ или счёт.",
     "StartsInPast": "Время приёма уже прошло — выберите будущее время.",
     "ClinicClosedThatDay": "В этот праздник филиал закрыт — выберите другой день.",
     "BeforeOpening": "Филиал в это время ещё закрыт.",
@@ -12647,6 +12822,7 @@
     "Owner.AddPet": "Завести питомца",
     "Owner.Block": "Заблокировать",
     "Owner.Unblock": "Разблокировать",
+    "Owner.DeleteOwner": "Удалить владельца",
     "Pet.UpdatePet": "Изменить сведения",
     "Pet.SetChip": "Записать чип",
     "Pet.AddAllergy": "Добавить аллергию",
@@ -12654,6 +12830,7 @@
     "Pet.UpdateExtra": "Изменить дополнительные сведения",
     "Pet.RecordVaccination": "Записать прививку",
     "Pet.MarkDeceased": "Отметить смерть",
+    "Pet.DeletePet": "Удалить питомца",
     "Appointment.Request": "Записаться",
     "Appointment.Book": "Записать",
     "Appointment.WalkIn": "Принять без записи",
@@ -12808,6 +12985,8 @@
     "StaffHired": "Сотрудник принят",
     "ClinicDayClosed": "На закрытый день есть записи",
     "OwnerRegistered": "Владелец зарегистрирован",
+    "OwnerDeleted": "Владелец удалён",
+    "PetDeleted": "Питомец удалён",
     "PetRegistered": "Питомец заведён",
     "PetDied": "Питомец умер",
     "AppointmentConfirmed": "Запись подтверждена",

@@ -46,6 +46,9 @@ func (r labOrderRepo) load(ctx context.Context, id string, lock bool) (*domain.L
 	}
 	out := labOrderFromRows(x)
 	if lock {
+		r.t.refs[out] = out.DeletableRefs()
+	}
+	if lock {
 		r.t.files[out] = out.FileIDs()
 	}
 	return out, nil
@@ -129,6 +132,9 @@ func (r labOrderRepo) list(ctx context.Context, query string, args ...any) ([]*d
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r labOrderRepo) Save(ctx context.Context, x *domain.LabOrder) error {
+	if err := r.t.alive(ctx, r.t.refs[x], x.DeletableRefs()); err != nil {
+		return err
+	}
 	row := labOrderToRows(x)
 	tag, err := r.t.tx.Exec(ctx, "UPDATE lab_order SET status = $2, visit_id = $3::bigint, clinic_id = $4, pet_id = $5::bigint, owner_id = $6::bigint, vet_id = staff_key($7), service_code = $8, submitted_at = $9, unclear_reason = $10, lab_number = $11, reject_reason = $12, result_id = $13, result_file_id = $14, result_file_name = $15, result_content_type = $16, result_size = $17, result_added_at = $18, reviewed_by = staff_key($19), reviewed_at = $20, version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $21", x.ID, row.Status, row.VisitID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.ServiceCode, row.SubmittedAt, row.UnclearReason, row.LabNumber, row.RejectReason, row.ResultID, row.ResultFileID, row.ResultFileName, row.ResultContentType, row.ResultSize, row.ResultAddedAt, row.ReviewedBy, row.ReviewedAt, x.Version)
 	if err != nil {
@@ -147,6 +153,9 @@ func (r labOrderRepo) Save(ctx context.Context, x *domain.LabOrder) error {
 }
 
 func (r labOrderRepo) Create(ctx context.Context, x *domain.LabOrder) error {
+	if err := r.t.alive(ctx, nil, x.DeletableRefs()); err != nil {
+		return err
+	}
 	row := labOrderToRows(x)
 	if _, err := r.t.tx.Exec(ctx, "INSERT INTO lab_order (id, status, visit_id, clinic_id, pet_id, owner_id, vet_id, service_code, submitted_at, unclear_reason, lab_number, reject_reason, result_id, result_file_id, result_file_name, result_content_type, result_size, result_added_at, reviewed_by, reviewed_at, version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3::bigint, $4, $5::bigint, $6::bigint, staff_key($7), $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, staff_key($19), $20, $21)", row.ID, row.Status, row.VisitID, row.ClinicID, row.PetID, row.OwnerID, row.VetID, row.ServiceCode, row.SubmittedAt, row.UnclearReason, row.LabNumber, row.RejectReason, row.ResultID, row.ResultFileID, row.ResultFileName, row.ResultContentType, row.ResultSize, row.ResultAddedAt, row.ReviewedBy, row.ReviewedAt, row.Version); err != nil {
 		return pgErr(err)

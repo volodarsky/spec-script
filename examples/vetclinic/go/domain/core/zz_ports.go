@@ -102,6 +102,10 @@ type OwnerRepo interface {
 	PeekMany(ctx context.Context, ids []string) ([]*Owner, error)
 	Save(ctx context.Context, x *Owner) error
 	Create(ctx context.Context, x *Owner) error
+	// Delete — последняя запись и удаление (@delete): дальше её нет ни для чтения, ни для ссылок.
+	Delete(ctx context.Context, x *Owner) error
+	// InUse — ссылается ли на запись другая.
+	InUse(ctx context.Context, id string) (bool, error)
 	// OwnerByPhone — кандидаты для представления OwnerByPhone: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	OwnerByPhone(ctx context.Context, q OwnerByPhoneQuery) ([]*Owner, bool, error)
@@ -246,6 +250,10 @@ type PetRepo interface {
 	PeekMany(ctx context.Context, ids []string) ([]*Pet, error)
 	Save(ctx context.Context, x *Pet) error
 	Create(ctx context.Context, x *Pet) error
+	// Delete — последняя запись и удаление (@delete): дальше её нет ни для чтения, ни для ссылок.
+	Delete(ctx context.Context, x *Pet) error
+	// InUse — ссылается ли на запись другая.
+	InUse(ctx context.Context, id string) (bool, error)
 	// ByOwnerID — агрегаты, у которых ownerId = id (@hasMany; только чтение).
 	ByOwnerID(ctx context.Context, id string) ([]Pet, error)
 	// ByOwnerIDMany — то же для нескольких id одним запросом (представления: обратная связь у всех кандидатов).

@@ -12,6 +12,7 @@ import (
 type Internal interface {
 	CancelForDeceasedTx(ctx context.Context, st Store, actor Actor, x *Appointment, in CancelForDeceasedInput) (*specrt.Outcome, error)
 	CompleteVisitTx(ctx context.Context, st Store, actor Actor, x *Appointment, in CompleteVisitInput) (*specrt.Outcome, error)
+	DeletePetTx(ctx context.Context, st Store, actor Actor, x *Pet, in DeletePetInput) (*specrt.Outcome, error)
 	DispenseDrugTx(ctx context.Context, st Store, actor Actor, x *DrugBatch, in DispenseDrugInput) (*specrt.Outcome, error)
 	DropLabTestTx(ctx context.Context, st Store, actor Actor, x *Visit, in DropLabTestInput) (*specrt.Outcome, error)
 	NoticeClosedDayTx(ctx context.Context, st Store, actor Actor, x *Clinic, in NoticeClosedDayInput) (*specrt.Outcome, error)

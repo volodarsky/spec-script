@@ -292,6 +292,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#addpet" data-key="Owner.AddPet" data-name="AddPet"><small>Команда · Владелец</small><b>Завести питомца</b><code>Owner.AddPet</code><span>Завести питомца: порода — того же вида.</span></a>
 <a href="#block" data-key="Owner.Block" data-name="Block"><small>Команда · Владелец</small><b>Заблокировать</b><code>Owner.Block</code></a>
 <a href="#unblock" data-key="Owner.Unblock" data-name="Unblock"><small>Команда · Владелец</small><b>Разблокировать</b><code>Owner.Unblock</code></a>
+<a href="#deleteowner" data-key="Owner.DeleteOwner" data-name="DeleteOwner"><small>Команда · Владелец</small><b>Удалить владельца</b><code>Owner.DeleteOwner</code><span>Удалить владельца, заведённого по ошибке, вместе с питомцами. Мешает хоть один питомец (история или умер) — не удаляется никто. Строка остаётся в базе с отметкой об удалении; телефон снова свободен.</span></a>
 <a href="#ownerbyphone" data-key="Owner.OwnerByPhone" data-name="OwnerByPhone"><small>Представление · Владелец</small><b>Владелец по телефону</b><code>Owner.OwnerByPhone</code><span>Найти владельца по телефону — в регистратуре; по нему же система находит владельца при входе.</span></a>
 <a href="#findowners" data-key="Owner.FindOwners" data-name="FindOwners"><small>Представление · Владелец</small><b>Поиск владельца</b><code>Owner.FindOwners</code><span>Поиск владельца в регистратуре по словам: часть ФИО и телефона, в любом порядке и регистре («иванов 0001»).</span></a>
 <a href="#rule-owner-ownrecord" data-key="Owner.ownRecord" data-name="ownRecord"><small>Правило · Владелец</small><b>своя запись владельца</b><code>Owner.ownRecord</code></a>
@@ -363,6 +364,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#updateextra" data-key="Pet.UpdateExtra" data-name="UpdateExtra"><small>Команда · Питомец</small><b>Изменить дополнительные сведения</b><code>Pet.UpdateExtra</code><span>Настраиваемые поля клиники: новое — поверх прежнего, пустое значение (null) удаляет поле.</span></a>
 <a href="#recordvaccination" data-key="Pet.RecordVaccination" data-name="RecordVaccination"><small>Команда · Питомец</small><b>Записать прививку</b><code>Pet.RecordVaccination</code><span>Прививка сделана на приёме (вызывает «Сделать прививку»): срок следующей — через интервал вида животного; прежняя той же вакциной заменяется.</span></a>
 <a href="#markdeceased" data-key="Pet.MarkDeceased" data-name="MarkDeceased"><small>Команда · Питомец</small><b>Отметить смерть</b><code>Pet.MarkDeceased</code><span>Отметить смерть: будущие записи питомца отменяются в той же транзакции.</span></a>
+<a href="#deletepet" data-key="Pet.DeletePet" data-name="DeletePet"><small>Команда · Питомец</small><b>Удалить питомца</b><code>Pet.DeletePet</code><span>Удалить питомца, заведённого по ошибке: пока у него нет истории. Строка остаётся в базе с отметкой об удалении; номер чипа снова свободен.</span></a>
 <a href="#petsofowner" data-key="Pet.PetsOfOwner" data-name="PetsOfOwner"><small>Представление · Питомец</small><b>Питомцы владельца</b><code>Pet.PetsOfOwner</code><span>Питомцы владельца: владелец — только свои.</span></a>
 <a href="#petbychip" data-key="Pet.PetByChip" data-name="PetByChip"><small>Представление · Питомец</small><b>Питомец по чипу</b><code>Pet.PetByChip</code><span>Найти питомца по номеру чипа (потерявшееся животное).</span></a>
 <a href="#rule-pet-ownpet" data-key="Pet.ownPet" data-name="ownPet"><small>Правило · Питомец</small><b>свой питомец</b><code>Pet.ownPet</code></a>
@@ -433,7 +435,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <a href="#setdictspeciesactive" data-key="DictSpecies.SetDictSpeciesActive" data-name="SetDictSpeciesActive"><small>Команда · Вид животного</small><b>Действует / не действует</b><code>DictSpecies.SetDictSpeciesActive</code><span>Включить или отключить значение справочника (active: да — действует).</span></a>
 <a href="#dictspecieslist" data-key="DictSpecies.DictSpeciesList" data-name="DictSpeciesList"><small>Представление · Вид животного</small><b>DictSpeciesList</b><code>DictSpecies.DictSpeciesList</code><span>Все значения справочника — по порядку, затем по коду.</span></a></nav></section>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-contexts">Агрегаты по контекстам</a><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#breed">1. Порода · Breed</a><ol><li><a href="#breed-states">1.1. Статусы</a></li><li><a href="#breed-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#breed-commands">1.3. Команды</a></li><li><a href="#breed-views">1.4. Представления</a></li><li><a href="#breed-fields">1.5. Поля</a></li></ol></li><li><a href="#priceitem">2. Услуга · PriceItem</a><ol><li><a href="#priceitem-states">2.1. Статусы</a></li><li><a href="#priceitem-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#priceitem-commands">2.3. Команды</a></li><li><a href="#priceitem-views">2.4. Представления</a></li><li><a href="#priceitem-fields">2.5. Поля</a></li></ol></li><li><a href="#diagnosis">3. Диагноз · Diagnosis</a><ol><li><a href="#diagnosis-states">3.1. Статусы</a></li><li><a href="#diagnosis-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#diagnosis-commands">3.3. Команды</a></li><li><a href="#diagnosis-views">3.4. Представления</a></li><li><a href="#diagnosis-fields">3.5. Поля</a></li></ol></li><li><a href="#vaccine">4. Вакцина · Vaccine</a><ol><li><a href="#vaccine-states">4.1. Статусы</a></li><li><a href="#vaccine-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#vaccine-commands">4.3. Команды</a></li><li><a href="#vaccine-views">4.4. Представления</a></li><li><a href="#vaccine-fields">4.5. Поля</a></li></ol></li><li><a href="#drug">5. Препарат · Drug</a><ol><li><a href="#drug-states">5.1. Статусы</a></li><li><a href="#drug-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#drug-commands">5.3. Команды</a></li><li><a href="#drug-views">5.4. Представления</a></li><li><a href="#drug-fields">5.5. Поля</a></li></ol></li><li><a href="#staff">6. Сотрудник · Staff</a><ol><li><a href="#staff-states">6.1. Статусы</a></li><li><a href="#staff-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">6.3. Команды</a></li><li><a href="#staff-views">6.4. Представления</a></li><li><a href="#staff-invariants">6.5. Инварианты</a></li><li><a href="#staff-fields">6.6. Поля</a></li></ol></li><li><a href="#owner">7. Владелец · Owner</a><ol><li><a href="#owner-states">7.1. Статусы</a></li><li><a href="#owner-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#owner-rules">7.3. Правила</a></li><li><a href="#owner-commands">7.4. Команды</a></li><li><a href="#owner-views">7.5. Представления</a></li><li><a href="#owner-invariants">7.6. Инварианты</a></li><li><a href="#owner-fields">7.7. Поля</a></li></ol></li><li><a href="#invoice">8. Счёт · Invoice</a><ol><li><a href="#invoice-states">8.1. Статусы</a></li><li><a href="#invoice-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#invoice-rules">8.3. Правила</a></li><li><a href="#invoice-commands">8.4. Команды</a></li><li><a href="#invoice-views">8.5. Представления</a></li><li><a href="#invoice-invariants">8.6. Инварианты</a></li><li><a href="#invoice-fields">8.7. Поля</a></li><li><a href="#invoice-derived">8.8. Вычисляемые поля</a></li></ol></li><li><a href="#drugbatch">9. Партия препарата · DrugBatch</a><ol><li><a href="#drugbatch-states">9.1. Статусы</a></li><li><a href="#drugbatch-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#drugbatch-rules">9.3. Правила</a></li><li><a href="#drugbatch-commands">9.4. Команды</a></li><li><a href="#drugbatch-views">9.5. Представления</a></li><li><a href="#drugbatch-invariants">9.6. Инварианты</a></li><li><a href="#drugbatch-fields">9.7. Поля</a></li></ol></li><li><a href="#drugstock">10. Препарат на складе · DrugStock</a><ol><li><a href="#drugstock-states">10.1. Статусы</a></li><li><a href="#drugstock-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#drugstock-rules">10.3. Правила</a></li><li><a href="#drugstock-commands">10.4. Команды</a></li><li><a href="#drugstock-views">10.5. Представления</a></li><li><a href="#drugstock-fields">10.6. Поля</a></li></ol></li><li><a href="#drugissue">11. Выдача из партии · DrugIssue</a><ol><li><a href="#drugissue-states">11.1. Статусы</a></li><li><a href="#drugissue-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#drugissue-rules">11.3. Правила</a></li><li><a href="#drugissue-commands">11.4. Команды</a></li><li><a href="#drugissue-invariants">11.5. Инварианты</a></li><li><a href="#drugissue-fields">11.6. Поля</a></li></ol></li><li><a href="#visit">12. Приём · Visit</a><ol><li><a href="#visit-states">12.1. Статусы</a></li><li><a href="#visit-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#visit-rules">12.3. Правила</a></li><li><a href="#visit-commands">12.4. Команды</a></li><li><a href="#visit-views">12.5. Представления</a></li><li><a href="#visit-invariants">12.6. Инварианты</a></li><li><a href="#visit-fields">12.7. Поля</a></li></ol></li><li><a href="#vaccination">13. Прививка · Vaccination</a><ol><li><a href="#vaccination-states">13.1. Статусы</a></li><li><a href="#vaccination-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#vaccination-rules">13.3. Правила</a></li><li><a href="#vaccination-commands">13.4. Команды</a></li><li><a href="#vaccination-views">13.5. Представления</a></li><li><a href="#vaccination-invariants">13.6. Инварианты</a></li><li><a href="#vaccination-fields">13.7. Поля</a></li></ol></li><li><a href="#pet">14. Питомец · Pet</a><ol><li><a href="#pet-states">14.1. Статусы</a></li><li><a href="#pet-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pet-rules">14.3. Правила</a></li><li><a href="#pet-commands">14.4. Команды</a></li><li><a href="#pet-views">14.5. Представления</a></li><li><a href="#pet-invariants">14.6. Инварианты</a></li><li><a href="#pet-fields">14.7. Поля</a></li></ol></li><li><a href="#appointment">15. Запись на приём · Appointment</a><ol><li><a href="#appointment-states">15.1. Статусы</a></li><li><a href="#appointment-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#appointment-rules">15.3. Правила</a></li><li><a href="#appointment-commands">15.4. Команды</a></li><li><a href="#appointment-views">15.5. Представления</a></li><li><a href="#appointment-invariants">15.6. Инварианты</a></li><li><a href="#appointment-fields">15.7. Поля</a></li></ol></li><li><a href="#clinic">16. Филиал · Clinic</a><ol><li><a href="#clinic-states">16.1. Статусы</a></li><li><a href="#clinic-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#clinic-rules">16.3. Правила</a></li><li><a href="#clinic-commands">16.4. Команды</a></li><li><a href="#clinic-views">16.5. Представления</a></li><li><a href="#clinic-invariants">16.6. Инварианты</a></li><li><a href="#clinic-fields">16.7. Поля</a></li></ol></li><li><a href="#calendar">17. Календарь сети · Calendar</a><ol><li><a href="#calendar-states">17.1. Статусы</a></li><li><a href="#calendar-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#calendar-rules">17.3. Правила</a></li><li><a href="#calendar-commands">17.4. Команды</a></li><li><a href="#calendar-fields">17.5. Поля</a></li></ol></li><li><a href="#laborder">18. Направление на анализ · LabOrder</a><ol><li><a href="#laborder-states">18.1. Статусы</a></li><li><a href="#laborder-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#laborder-rules">18.3. Правила</a></li><li><a href="#laborder-commands">18.4. Команды</a></li><li><a href="#laborder-views">18.5. Представления</a></li><li><a href="#laborder-invariants">18.6. Инварианты</a></li><li><a href="#laborder-fields">18.7. Поля</a></li></ol></li><li><a href="#dictspecies">19. Вид животного · DictSpecies</a><ol><li><a href="#dictspecies-states">19.1. Статусы</a></li><li><a href="#dictspecies-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#dictspecies-commands">19.3. Команды</a></li><li><a href="#dictspecies-views">19.4. Представления</a></li><li><a href="#dictspecies-fields">19.5. Поля</a></li></ol></li><li><a href="#события">20. События</a><ol><li><a href="#staffdismissed">Сотрудник уволен · StaffDismissed</a></li><li><a href="#staffhired">Сотрудник принят · StaffHired</a></li><li><a href="#clinicdayclosed">На закрытый день есть записи · ClinicDayClosed</a></li><li><a href="#ownerregistered">Владелец зарегистрирован · OwnerRegistered</a></li><li><a href="#petregistered">Питомец заведён · PetRegistered</a></li><li><a href="#petdied">Питомец умер · PetDied</a></li><li><a href="#appointmentconfirmed">Запись подтверждена · AppointmentConfirmed</a></li><li><a href="#appointmentcancelled">Запись отменена · AppointmentCancelled</a></li><li><a href="#appointmentcheckedin">Питомец пришёл · AppointmentCheckedIn</a></li><li><a href="#appointmentreminder">Напоминание о приёме · AppointmentReminder</a></li><li><a href="#appointmentmissed">Питомец не пришёл · AppointmentMissed</a></li><li><a href="#appointmentrequested">Заявка на приём · AppointmentRequested</a></li><li><a href="#visitstarted">Приём начат · VisitStarted</a></li><li><a href="#visitcompleted">Приём завершён · VisitCompleted</a></li><li><a href="#laborderunclear">Неизвестно, дошла ли заявка · LabOrderUnclear</a></li><li><a href="#labresultready">Результат анализа готов · LabResultReady</a></li><li><a href="#labresultreviewed">Врач посмотрел результат · LabResultReviewed</a></li><li><a href="#labtestordered">Направили на анализ · LabTestOrdered</a></li><li><a href="#laborderrejected">Лаборатория отказала · LabOrderRejected</a></li><li><a href="#drugbatchexpired">Партия просрочена · DrugBatchExpired</a></li><li><a href="#vaccinationduesoon">Скоро срок прививки · VaccinationDueSoon</a></li><li><a href="#vaccinationdue">Срок прививки · VaccinationDue</a></li><li><a href="#vaccinationoverdue">Прививка просрочена · VaccinationOverdue</a></li><li><a href="#vaccinationreplaced">Прививка заменена новой · VaccinationReplaced</a></li><li><a href="#vaccinationgiven">Прививка сделана · VaccinationGiven</a></li><li><a href="#paymentreceived">Платёж принят · PaymentReceived</a></li><li><a href="#insurancepaymentreceived">Оплата страховкой · InsurancePaymentReceived</a></li><li><a href="#invoicecancelled">Счёт отменён · InvoiceCancelled</a></li><li><a href="#invoicerefunded">Оплата возвращена · InvoiceRefunded</a></li><li><a href="#invoiceissued">Счёт выставлен · InvoiceIssued</a></li><li><a href="#invoicepaid">Счёт оплачен · InvoicePaid</a></li></ol></li><li><a href="#уведомления">21. Уведомления</a><li><a href="#ошибки">22. Ошибки</a><li><a href="#перечисления">23. Перечисления</a><ol><li><a href="#breedstatus">BreedStatus</a></li><li><a href="#species">Вид животного · Species</a></li><li><a href="#priceitemstatus">PriceItemStatus</a></li><li><a href="#diagnosisstatus">DiagnosisStatus</a></li><li><a href="#vaccinestatus">VaccineStatus</a></li><li><a href="#drugstatus">DrugStatus</a></li><li><a href="#staffstatus">Статус сотрудника · StaffStatus</a></li><li><a href="#position">Должность · Position</a></li><li><a href="#ownerstatus">Статус владельца · OwnerStatus</a></li><li><a href="#invoicestatus">Статус счёта · InvoiceStatus</a></li><li><a href="#paymentmethod">Способ оплаты · PaymentMethod</a></li><li><a href="#drugbatchstatus">Статус партии · DrugBatchStatus</a></li><li><a href="#drugstockstatus">Статус препарата в филиале · DrugStockStatus</a></li><li><a href="#drugissuestatus">Статус выдачи · DrugIssueStatus</a></li><li><a href="#visitstatus">Статус приёма · VisitStatus</a></li><li><a href="#vaccinationstatus">Статус прививки · VaccinationStatus</a></li><li><a href="#petstatus">Статус питомца · PetStatus</a></li><li><a href="#petsex">Пол · PetSex</a></li><li><a href="#appointmentstatus">Статус записи · AppointmentStatus</a></li><li><a href="#clinicstatus">Статус филиала · ClinicStatus</a></li><li><a href="#calendarstatus">Статус календаря · CalendarStatus</a></li><li><a href="#laborderstatus">Статус направления · LabOrderStatus</a></li><li><a href="#dictspeciesstatus">DictSpeciesStatus</a></li><li><a href="#daykind">Вид дня · DayKind</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#model-contexts">Агрегаты по контекстам</a><li><a href="#model-relations">Связи агрегатов</a><li><a href="#содержание">Содержание</a><li><a href="#breed">1. Порода · Breed</a><ol><li><a href="#breed-states">1.1. Статусы</a></li><li><a href="#breed-matrix">1.2. Что можно в каждом статусе</a></li><li><a href="#breed-commands">1.3. Команды</a></li><li><a href="#breed-views">1.4. Представления</a></li><li><a href="#breed-fields">1.5. Поля</a></li></ol></li><li><a href="#priceitem">2. Услуга · PriceItem</a><ol><li><a href="#priceitem-states">2.1. Статусы</a></li><li><a href="#priceitem-matrix">2.2. Что можно в каждом статусе</a></li><li><a href="#priceitem-commands">2.3. Команды</a></li><li><a href="#priceitem-views">2.4. Представления</a></li><li><a href="#priceitem-fields">2.5. Поля</a></li></ol></li><li><a href="#diagnosis">3. Диагноз · Diagnosis</a><ol><li><a href="#diagnosis-states">3.1. Статусы</a></li><li><a href="#diagnosis-matrix">3.2. Что можно в каждом статусе</a></li><li><a href="#diagnosis-commands">3.3. Команды</a></li><li><a href="#diagnosis-views">3.4. Представления</a></li><li><a href="#diagnosis-fields">3.5. Поля</a></li></ol></li><li><a href="#vaccine">4. Вакцина · Vaccine</a><ol><li><a href="#vaccine-states">4.1. Статусы</a></li><li><a href="#vaccine-matrix">4.2. Что можно в каждом статусе</a></li><li><a href="#vaccine-commands">4.3. Команды</a></li><li><a href="#vaccine-views">4.4. Представления</a></li><li><a href="#vaccine-fields">4.5. Поля</a></li></ol></li><li><a href="#drug">5. Препарат · Drug</a><ol><li><a href="#drug-states">5.1. Статусы</a></li><li><a href="#drug-matrix">5.2. Что можно в каждом статусе</a></li><li><a href="#drug-commands">5.3. Команды</a></li><li><a href="#drug-views">5.4. Представления</a></li><li><a href="#drug-fields">5.5. Поля</a></li></ol></li><li><a href="#staff">6. Сотрудник · Staff</a><ol><li><a href="#staff-states">6.1. Статусы</a></li><li><a href="#staff-matrix">6.2. Что можно в каждом статусе</a></li><li><a href="#staff-commands">6.3. Команды</a></li><li><a href="#staff-views">6.4. Представления</a></li><li><a href="#staff-invariants">6.5. Инварианты</a></li><li><a href="#staff-fields">6.6. Поля</a></li></ol></li><li><a href="#owner">7. Владелец · Owner</a><ol><li><a href="#owner-states">7.1. Статусы</a></li><li><a href="#owner-matrix">7.2. Что можно в каждом статусе</a></li><li><a href="#owner-rules">7.3. Правила</a></li><li><a href="#owner-commands">7.4. Команды</a></li><li><a href="#owner-views">7.5. Представления</a></li><li><a href="#owner-invariants">7.6. Инварианты</a></li><li><a href="#owner-fields">7.7. Поля</a></li></ol></li><li><a href="#invoice">8. Счёт · Invoice</a><ol><li><a href="#invoice-states">8.1. Статусы</a></li><li><a href="#invoice-matrix">8.2. Что можно в каждом статусе</a></li><li><a href="#invoice-rules">8.3. Правила</a></li><li><a href="#invoice-commands">8.4. Команды</a></li><li><a href="#invoice-views">8.5. Представления</a></li><li><a href="#invoice-invariants">8.6. Инварианты</a></li><li><a href="#invoice-fields">8.7. Поля</a></li><li><a href="#invoice-derived">8.8. Вычисляемые поля</a></li></ol></li><li><a href="#drugbatch">9. Партия препарата · DrugBatch</a><ol><li><a href="#drugbatch-states">9.1. Статусы</a></li><li><a href="#drugbatch-matrix">9.2. Что можно в каждом статусе</a></li><li><a href="#drugbatch-rules">9.3. Правила</a></li><li><a href="#drugbatch-commands">9.4. Команды</a></li><li><a href="#drugbatch-views">9.5. Представления</a></li><li><a href="#drugbatch-invariants">9.6. Инварианты</a></li><li><a href="#drugbatch-fields">9.7. Поля</a></li></ol></li><li><a href="#drugstock">10. Препарат на складе · DrugStock</a><ol><li><a href="#drugstock-states">10.1. Статусы</a></li><li><a href="#drugstock-matrix">10.2. Что можно в каждом статусе</a></li><li><a href="#drugstock-rules">10.3. Правила</a></li><li><a href="#drugstock-commands">10.4. Команды</a></li><li><a href="#drugstock-views">10.5. Представления</a></li><li><a href="#drugstock-fields">10.6. Поля</a></li></ol></li><li><a href="#drugissue">11. Выдача из партии · DrugIssue</a><ol><li><a href="#drugissue-states">11.1. Статусы</a></li><li><a href="#drugissue-matrix">11.2. Что можно в каждом статусе</a></li><li><a href="#drugissue-rules">11.3. Правила</a></li><li><a href="#drugissue-commands">11.4. Команды</a></li><li><a href="#drugissue-invariants">11.5. Инварианты</a></li><li><a href="#drugissue-fields">11.6. Поля</a></li></ol></li><li><a href="#visit">12. Приём · Visit</a><ol><li><a href="#visit-states">12.1. Статусы</a></li><li><a href="#visit-matrix">12.2. Что можно в каждом статусе</a></li><li><a href="#visit-rules">12.3. Правила</a></li><li><a href="#visit-commands">12.4. Команды</a></li><li><a href="#visit-views">12.5. Представления</a></li><li><a href="#visit-invariants">12.6. Инварианты</a></li><li><a href="#visit-fields">12.7. Поля</a></li></ol></li><li><a href="#vaccination">13. Прививка · Vaccination</a><ol><li><a href="#vaccination-states">13.1. Статусы</a></li><li><a href="#vaccination-matrix">13.2. Что можно в каждом статусе</a></li><li><a href="#vaccination-rules">13.3. Правила</a></li><li><a href="#vaccination-commands">13.4. Команды</a></li><li><a href="#vaccination-views">13.5. Представления</a></li><li><a href="#vaccination-invariants">13.6. Инварианты</a></li><li><a href="#vaccination-fields">13.7. Поля</a></li></ol></li><li><a href="#pet">14. Питомец · Pet</a><ol><li><a href="#pet-states">14.1. Статусы</a></li><li><a href="#pet-matrix">14.2. Что можно в каждом статусе</a></li><li><a href="#pet-rules">14.3. Правила</a></li><li><a href="#pet-commands">14.4. Команды</a></li><li><a href="#pet-views">14.5. Представления</a></li><li><a href="#pet-invariants">14.6. Инварианты</a></li><li><a href="#pet-fields">14.7. Поля</a></li></ol></li><li><a href="#appointment">15. Запись на приём · Appointment</a><ol><li><a href="#appointment-states">15.1. Статусы</a></li><li><a href="#appointment-matrix">15.2. Что можно в каждом статусе</a></li><li><a href="#appointment-rules">15.3. Правила</a></li><li><a href="#appointment-commands">15.4. Команды</a></li><li><a href="#appointment-views">15.5. Представления</a></li><li><a href="#appointment-invariants">15.6. Инварианты</a></li><li><a href="#appointment-fields">15.7. Поля</a></li></ol></li><li><a href="#clinic">16. Филиал · Clinic</a><ol><li><a href="#clinic-states">16.1. Статусы</a></li><li><a href="#clinic-matrix">16.2. Что можно в каждом статусе</a></li><li><a href="#clinic-rules">16.3. Правила</a></li><li><a href="#clinic-commands">16.4. Команды</a></li><li><a href="#clinic-views">16.5. Представления</a></li><li><a href="#clinic-invariants">16.6. Инварианты</a></li><li><a href="#clinic-fields">16.7. Поля</a></li></ol></li><li><a href="#calendar">17. Календарь сети · Calendar</a><ol><li><a href="#calendar-states">17.1. Статусы</a></li><li><a href="#calendar-matrix">17.2. Что можно в каждом статусе</a></li><li><a href="#calendar-rules">17.3. Правила</a></li><li><a href="#calendar-commands">17.4. Команды</a></li><li><a href="#calendar-fields">17.5. Поля</a></li></ol></li><li><a href="#laborder">18. Направление на анализ · LabOrder</a><ol><li><a href="#laborder-states">18.1. Статусы</a></li><li><a href="#laborder-matrix">18.2. Что можно в каждом статусе</a></li><li><a href="#laborder-rules">18.3. Правила</a></li><li><a href="#laborder-commands">18.4. Команды</a></li><li><a href="#laborder-views">18.5. Представления</a></li><li><a href="#laborder-invariants">18.6. Инварианты</a></li><li><a href="#laborder-fields">18.7. Поля</a></li></ol></li><li><a href="#dictspecies">19. Вид животного · DictSpecies</a><ol><li><a href="#dictspecies-states">19.1. Статусы</a></li><li><a href="#dictspecies-matrix">19.2. Что можно в каждом статусе</a></li><li><a href="#dictspecies-commands">19.3. Команды</a></li><li><a href="#dictspecies-views">19.4. Представления</a></li><li><a href="#dictspecies-fields">19.5. Поля</a></li></ol></li><li><a href="#события">20. События</a><ol><li><a href="#staffdismissed">Сотрудник уволен · StaffDismissed</a></li><li><a href="#staffhired">Сотрудник принят · StaffHired</a></li><li><a href="#clinicdayclosed">На закрытый день есть записи · ClinicDayClosed</a></li><li><a href="#ownerregistered">Владелец зарегистрирован · OwnerRegistered</a></li><li><a href="#ownerdeleted">Владелец удалён · OwnerDeleted</a></li><li><a href="#petdeleted">Питомец удалён · PetDeleted</a></li><li><a href="#petregistered">Питомец заведён · PetRegistered</a></li><li><a href="#petdied">Питомец умер · PetDied</a></li><li><a href="#appointmentconfirmed">Запись подтверждена · AppointmentConfirmed</a></li><li><a href="#appointmentcancelled">Запись отменена · AppointmentCancelled</a></li><li><a href="#appointmentcheckedin">Питомец пришёл · AppointmentCheckedIn</a></li><li><a href="#appointmentreminder">Напоминание о приёме · AppointmentReminder</a></li><li><a href="#appointmentmissed">Питомец не пришёл · AppointmentMissed</a></li><li><a href="#appointmentrequested">Заявка на приём · AppointmentRequested</a></li><li><a href="#visitstarted">Приём начат · VisitStarted</a></li><li><a href="#visitcompleted">Приём завершён · VisitCompleted</a></li><li><a href="#laborderunclear">Неизвестно, дошла ли заявка · LabOrderUnclear</a></li><li><a href="#labresultready">Результат анализа готов · LabResultReady</a></li><li><a href="#labresultreviewed">Врач посмотрел результат · LabResultReviewed</a></li><li><a href="#labtestordered">Направили на анализ · LabTestOrdered</a></li><li><a href="#laborderrejected">Лаборатория отказала · LabOrderRejected</a></li><li><a href="#drugbatchexpired">Партия просрочена · DrugBatchExpired</a></li><li><a href="#vaccinationduesoon">Скоро срок прививки · VaccinationDueSoon</a></li><li><a href="#vaccinationdue">Срок прививки · VaccinationDue</a></li><li><a href="#vaccinationoverdue">Прививка просрочена · VaccinationOverdue</a></li><li><a href="#vaccinationreplaced">Прививка заменена новой · VaccinationReplaced</a></li><li><a href="#vaccinationgiven">Прививка сделана · VaccinationGiven</a></li><li><a href="#paymentreceived">Платёж принят · PaymentReceived</a></li><li><a href="#insurancepaymentreceived">Оплата страховкой · InsurancePaymentReceived</a></li><li><a href="#invoicecancelled">Счёт отменён · InvoiceCancelled</a></li><li><a href="#invoicerefunded">Оплата возвращена · InvoiceRefunded</a></li><li><a href="#invoiceissued">Счёт выставлен · InvoiceIssued</a></li><li><a href="#invoicepaid">Счёт оплачен · InvoicePaid</a></li></ol></li><li><a href="#уведомления">21. Уведомления</a><li><a href="#ошибки">22. Ошибки</a><li><a href="#перечисления">23. Перечисления</a><ol><li><a href="#breedstatus">BreedStatus</a></li><li><a href="#species">Вид животного · Species</a></li><li><a href="#priceitemstatus">PriceItemStatus</a></li><li><a href="#diagnosisstatus">DiagnosisStatus</a></li><li><a href="#vaccinestatus">VaccineStatus</a></li><li><a href="#drugstatus">DrugStatus</a></li><li><a href="#staffstatus">Статус сотрудника · StaffStatus</a></li><li><a href="#position">Должность · Position</a></li><li><a href="#ownerstatus">Статус владельца · OwnerStatus</a></li><li><a href="#invoicestatus">Статус счёта · InvoiceStatus</a></li><li><a href="#paymentmethod">Способ оплаты · PaymentMethod</a></li><li><a href="#drugbatchstatus">Статус партии · DrugBatchStatus</a></li><li><a href="#drugstockstatus">Статус препарата в филиале · DrugStockStatus</a></li><li><a href="#drugissuestatus">Статус выдачи · DrugIssueStatus</a></li><li><a href="#visitstatus">Статус приёма · VisitStatus</a></li><li><a href="#vaccinationstatus">Статус прививки · VaccinationStatus</a></li><li><a href="#petstatus">Статус питомца · PetStatus</a></li><li><a href="#petsex">Пол · PetSex</a></li><li><a href="#appointmentstatus">Статус записи · AppointmentStatus</a></li><li><a href="#clinicstatus">Статус филиала · ClinicStatus</a></li><li><a href="#calendarstatus">Статус календаря · CalendarStatus</a></li><li><a href="#laborderstatus">Статус направления · LabOrderStatus</a></li><li><a href="#dictspeciesstatus">DictSpeciesStatus</a></li><li><a href="#daykind">Вид дня · DayKind</a></li></ol></li></ol></details>
 </aside>
 <main>
 <!-- Сгенерировано из модели (tsp/) и сценариев (spec/) командой node src/render-model.ts. Не редактировать. --><h1 id="модель-системы">Модель системы</h1>
@@ -744,7 +746,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#owner-states">7.1. Статусы</a></li>
 <li><a href="#owner-matrix">7.2. Что можно в каждом статусе</a></li>
 <li><a href="#owner-rules">7.3. Правила</a></li>
-<li><a href="#owner-commands">7.4. Команды</a>: <a href="#register">Зарегистрировать владельца</a> · <a href="#updatecontacts">Изменить контакты</a> · <a href="#addpet">Завести питомца</a> · <a href="#block">Заблокировать</a> · <a href="#unblock">Разблокировать</a></li>
+<li><a href="#owner-commands">7.4. Команды</a>: <a href="#register">Зарегистрировать владельца</a> · <a href="#updatecontacts">Изменить контакты</a> · <a href="#addpet">Завести питомца</a> · <a href="#block">Заблокировать</a> · <a href="#unblock">Разблокировать</a> · <a href="#deleteowner">Удалить владельца</a></li>
 <li><a href="#owner-views">7.5. Представления</a>: <a href="#ownerbyphone">Владелец по телефону</a> · <a href="#findowners">Поиск владельца</a></li>
 <li><a href="#owner-invariants">7.6. Инварианты</a></li>
 <li><a href="#owner-fields">7.7. Поля</a></li>
@@ -813,7 +815,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#pet-states">14.1. Статусы</a></li>
 <li><a href="#pet-matrix">14.2. Что можно в каждом статусе</a></li>
 <li><a href="#pet-rules">14.3. Правила</a></li>
-<li><a href="#pet-commands">14.4. Команды</a>: <a href="#updatepet">Изменить сведения</a> · <a href="#setchip">Записать чип</a> · <a href="#addallergy">Добавить аллергию</a> · <a href="#removeallergy">Убрать аллергию</a> · <a href="#updateextra">Изменить дополнительные сведения</a> · <a href="#recordvaccination">Записать прививку</a> · <a href="#markdeceased">Отметить смерть</a></li>
+<li><a href="#pet-commands">14.4. Команды</a>: <a href="#updatepet">Изменить сведения</a> · <a href="#setchip">Записать чип</a> · <a href="#addallergy">Добавить аллергию</a> · <a href="#removeallergy">Убрать аллергию</a> · <a href="#updateextra">Изменить дополнительные сведения</a> · <a href="#recordvaccination">Записать прививку</a> · <a href="#markdeceased">Отметить смерть</a> · <a href="#deletepet">Удалить питомца</a></li>
 <li><a href="#pet-views">14.5. Представления</a>: <a href="#petsofowner">Питомцы владельца</a> · <a href="#petbychip">Питомец по чипу</a></li>
 <li><a href="#pet-invariants">14.6. Инварианты</a></li>
 <li><a href="#pet-fields">14.7. Поля</a></li>
@@ -865,7 +867,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="#dictspecies-fields">19.5. Поля</a></li>
 </ul>
 </li>
-<li><a href="#%D1%81%D0%BE%D0%B1%D1%8B%D1%82%D0%B8%D1%8F">20. События</a>: <a href="#staffdismissed">Сотрудник уволен</a> · <a href="#staffhired">Сотрудник принят</a> · <a href="#clinicdayclosed">На закрытый день есть записи</a> · <a href="#ownerregistered">Владелец зарегистрирован</a> · <a href="#petregistered">Питомец заведён</a> · <a href="#petdied">Питомец умер</a> · <a href="#appointmentconfirmed">Запись подтверждена</a> · <a href="#appointmentcancelled">Запись отменена</a> · <a href="#appointmentcheckedin">Питомец пришёл</a> · <a href="#appointmentreminder">Напоминание о приёме</a> · <a href="#appointmentmissed">Питомец не пришёл</a> · <a href="#appointmentrequested">Заявка на приём</a> · <a href="#visitstarted">Приём начат</a> · <a href="#visitcompleted">Приём завершён</a> · <a href="#laborderunclear">Неизвестно, дошла ли заявка</a> · <a href="#labresultready">Результат анализа готов</a> · <a href="#labresultreviewed">Врач посмотрел результат</a> · <a href="#labtestordered">Направили на анализ</a> · <a href="#laborderrejected">Лаборатория отказала</a> · <a href="#drugbatchexpired">Партия просрочена</a> · <a href="#vaccinationduesoon">Скоро срок прививки</a> · <a href="#vaccinationdue">Срок прививки</a> · <a href="#vaccinationoverdue">Прививка просрочена</a> · <a href="#vaccinationreplaced">Прививка заменена новой</a> · <a href="#vaccinationgiven">Прививка сделана</a> · <a href="#paymentreceived">Платёж принят</a> · <a href="#insurancepaymentreceived">Оплата страховкой</a> · <a href="#invoicecancelled">Счёт отменён</a> · <a href="#invoicerefunded">Оплата возвращена</a> · <a href="#invoiceissued">Счёт выставлен</a> · <a href="#invoicepaid">Счёт оплачен</a></li>
+<li><a href="#%D1%81%D0%BE%D0%B1%D1%8B%D1%82%D0%B8%D1%8F">20. События</a>: <a href="#staffdismissed">Сотрудник уволен</a> · <a href="#staffhired">Сотрудник принят</a> · <a href="#clinicdayclosed">На закрытый день есть записи</a> · <a href="#ownerregistered">Владелец зарегистрирован</a> · <a href="#ownerdeleted">Владелец удалён</a> · <a href="#petdeleted">Питомец удалён</a> · <a href="#petregistered">Питомец заведён</a> · <a href="#petdied">Питомец умер</a> · <a href="#appointmentconfirmed">Запись подтверждена</a> · <a href="#appointmentcancelled">Запись отменена</a> · <a href="#appointmentcheckedin">Питомец пришёл</a> · <a href="#appointmentreminder">Напоминание о приёме</a> · <a href="#appointmentmissed">Питомец не пришёл</a> · <a href="#appointmentrequested">Заявка на приём</a> · <a href="#visitstarted">Приём начат</a> · <a href="#visitcompleted">Приём завершён</a> · <a href="#laborderunclear">Неизвестно, дошла ли заявка</a> · <a href="#labresultready">Результат анализа готов</a> · <a href="#labresultreviewed">Врач посмотрел результат</a> · <a href="#labtestordered">Направили на анализ</a> · <a href="#laborderrejected">Лаборатория отказала</a> · <a href="#drugbatchexpired">Партия просрочена</a> · <a href="#vaccinationduesoon">Скоро срок прививки</a> · <a href="#vaccinationdue">Срок прививки</a> · <a href="#vaccinationoverdue">Прививка просрочена</a> · <a href="#vaccinationreplaced">Прививка заменена новой</a> · <a href="#vaccinationgiven">Прививка сделана</a> · <a href="#paymentreceived">Платёж принят</a> · <a href="#insurancepaymentreceived">Оплата страховкой</a> · <a href="#invoicecancelled">Счёт отменён</a> · <a href="#invoicerefunded">Оплата возвращена</a> · <a href="#invoiceissued">Счёт выставлен</a> · <a href="#invoicepaid">Счёт оплачен</a></li>
 <li><a href="#%D1%83%D0%B2%D0%B5%D0%B4%D0%BE%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">21. Уведомления</a></li>
 <li><a href="#%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B8">22. Ошибки</a></li>
 <li><a href="#%D0%BF%D0%B5%D1%80%D0%B5%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F">23. Перечисления</a>: <a href="#breedstatus">BreedStatus</a> · <a href="#species">Вид животного</a> · <a href="#priceitemstatus">PriceItemStatus</a> · <a href="#diagnosisstatus">DiagnosisStatus</a> · <a href="#vaccinestatus">VaccineStatus</a> · <a href="#drugstatus">DrugStatus</a> · <a href="#staffstatus">Статус сотрудника</a> · <a href="#position">Должность</a> · <a href="#ownerstatus">Статус владельца</a> · <a href="#invoicestatus">Статус счёта</a> · <a href="#paymentmethod">Способ оплаты</a> · <a href="#drugbatchstatus">Статус партии</a> · <a href="#drugstockstatus">Статус препарата в филиале</a> · <a href="#drugissuestatus">Статус выдачи</a> · <a href="#visitstatus">Статус приёма</a> · <a href="#vaccinationstatus">Статус прививки</a> · <a href="#petstatus">Статус питомца</a> · <a href="#petsex">Пол</a> · <a href="#appointmentstatus">Статус записи</a> · <a href="#clinicstatus">Статус филиала</a> · <a href="#calendarstatus">Статус календаря</a> · <a href="#laborderstatus">Статус направления</a> · <a href="#dictspeciesstatus">DictSpeciesStatus</a> · <a href="#daykind">Вид дня</a></li>
@@ -2935,7 +2937,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>self.status == &#39;Dismissed&#39;) == has(self.dismissedOn)</td>
-<td>43: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; …</td>
+<td>45: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; …</td>
 <td>не требуется</td>
 </tr>
 </tbody></table>
@@ -3224,7 +3226,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Хранение</strong> — <a href="schema.html#t-owner"><code>owner</code></a></p>
 <p>Статус — <code>статус</code>: начальный «активен».</p>
 <p><a id="read-owner"></a></p>
-<p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: <a href="#rule-owner-ownrecord">своя запись владельца</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-owner-read-self">Владелец открывает свою запись</a> · <a href="scenarios.html#sc-owner-read-other">Чужая запись владельца для него не существует</a> (NotFound)</p>
+<p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: <a href="#rule-owner-ownrecord">своя запись владельца</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-owner-read-self">Владелец открывает свою запись</a> · <a href="scenarios.html#sc-owner-read-other">Чужая запись владельца для него не существует</a> (NotFound) · <a href="scenarios.html#sc-owner-deleted-after.2">Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 2</a> (NotFound)</p>
 <details class="check-examples"><summary>Проверки чтения по id · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-owner-readguard"></a><a id="evidence-owner-readguard-0"></a><strong>ownRecord → NotFound</strong><ul>
@@ -3265,7 +3267,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 <tr>
 <td>self.status == &#39;Blocked&#39;) == has(self.blockReason)</td>
-<td>53: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; …</td>
+<td>62: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; …</td>
 <td>не требуется</td>
 </tr>
 </tbody></table>
@@ -3275,21 +3277,23 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <h3 id="owner-states"><a id="7-1-статусы"></a>7.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#register">Зарегистрировать владельца</a> → «активен». Объявленный начальный статус (<code>@initial</code>) — «активен».</p>
 <div class="states">
-<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Active">активен</option><option value="Blocked">заблокирован</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Receptionist">администратор регистратуры</option><option value="System">система</option><option value="Manager">управляющий филиалом</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Owner.Register">Зарегистрировать владельца</option><option value="Owner.Block">Заблокировать</option><option value="Owner.Unblock">Разблокировать</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Owner"><svg style="--fsm-width:404px" data-direction="TB" width="404" height="393" viewBox="0 0 404 393" role="group" aria-labelledby="fsm-Owner-title"><title id="fsm-Owner-title">Owner · все переходы</title><defs><marker id="fsm-Owner-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M202 58 L202 108 L202 158" marker-end="url(#fsm-Owner-arrow)"/><path class="fsm-path" d="M247.75471698113208 233 L299 275 L241.61971830985914 317" marker-end="url(#fsm-Owner-arrow)"/><path class="fsm-path" d="M162.38028169014086 317 L105 275 L156.24528301886792 233" marker-end="url(#fsm-Owner-arrow)"/><g transform="translate(202 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(202 195.5)" class="fsm-node" data-state="Active" data-keep="Owner.UpdateContacts Owner.AddPet"><title>активен · Статус не меняют — Изменить контакты, Завести питомца</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">активен</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Owner-keep-0"><text class="minor" y="28.5">Без смены · 2</text></a></g><g transform="translate(202 346)" class="fsm-node" data-state="Blocked" data-keep="Owner.UpdateContacts"><title>заблокирован · Статус не меняют — Изменить контакты</title><rect x="-70" y="-29" width="140" height="58" rx="10"/><text y="-4">заблокирован</text><a href="#fsm-Owner-keep-1"><text class="minor" y="20">Без смены · 1</text></a></g><a href="#fsm-Owner-create-0" data-branches="fsm-Owner-create-0" aria-label="Создание → Зарегистрировать владельца → активен · подтверждено 1 из 1"><title>Создание → Зарегистрировать владельца → активен · подтверждено 1 из 1</title><rect x="115" y="79" width="174" height="58" rx="7"/><text x="202" y="96">Зарегистрировать</text><text x="202" y="112">владельца</text><text class="share" x="202" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Owner-edge-0" data-branches="fsm-Owner-edge-0" aria-label="активен → Заблокировать → заблокирован · подтверждено 1 из 1"><title>активен → Заблокировать → заблокирован · подтверждено 1 из 1</title><rect x="212" y="254" width="174" height="42" rx="7"/><text x="299" y="271">Заблокировать</text><text class="share" x="299" y="287">подтверждено 1 из 1</text></a><a href="#fsm-Owner-edge-1" data-branches="fsm-Owner-edge-1" aria-label="заблокирован → Разблокировать → активен · подтверждено 1 из 1"><title>заблокирован → Разблокировать → активен · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Разблокировать</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Active">активен</option><option value="Blocked">заблокирован</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Receptionist">администратор регистратуры</option><option value="System">система</option><option value="Manager">управляющий филиалом</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Owner.Register">Зарегистрировать владельца</option><option value="Owner.Block">Заблокировать</option><option value="Owner.Unblock">Разблокировать</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><label>Путь сценария <select data-filter="path"><option value="">любой</option><option value="owner/deleted-after">Удалённого владельца нет в поиске, а на его телефон регистрируют заново</option></select></label><button type="button">Сбросить</button><output></output></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Owner"><svg style="--fsm-width:404px" data-direction="TB" width="404" height="393" viewBox="0 0 404 393" role="group" aria-labelledby="fsm-Owner-title"><title id="fsm-Owner-title">Owner · все переходы</title><defs><marker id="fsm-Owner-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M202 58 L202 108 L202 158" marker-end="url(#fsm-Owner-arrow)"/><path class="fsm-path" d="M247.75471698113208 233 L299 275 L241.61971830985914 317" marker-end="url(#fsm-Owner-arrow)"/><path class="fsm-path" d="M162.38028169014086 317 L105 275 L156.24528301886792 233" marker-end="url(#fsm-Owner-arrow)"/><g transform="translate(202 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(202 195.5)" class="fsm-node" data-state="Active" data-keep="Owner.UpdateContacts Owner.AddPet Owner.DeleteOwner"><title>активен · Статус не меняют — Изменить контакты, Завести питомца, Удалить владельца</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">активен</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Owner-keep-0"><text class="minor" y="28.5">Без смены · 3</text></a></g><g transform="translate(202 346)" class="fsm-node" data-state="Blocked" data-keep="Owner.UpdateContacts"><title>заблокирован · Статус не меняют — Изменить контакты</title><rect x="-70" y="-29" width="140" height="58" rx="10"/><text y="-4">заблокирован</text><a href="#fsm-Owner-keep-1"><text class="minor" y="20">Без смены · 1</text></a></g><a href="#fsm-Owner-create-0" data-branches="fsm-Owner-create-0" aria-label="Создание → Зарегистрировать владельца → активен · подтверждено 1 из 1"><title>Создание → Зарегистрировать владельца → активен · подтверждено 1 из 1</title><rect x="115" y="79" width="174" height="58" rx="7"/><text x="202" y="96">Зарегистрировать</text><text x="202" y="112">владельца</text><text class="share" x="202" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Owner-edge-0" data-branches="fsm-Owner-edge-0" aria-label="активен → Заблокировать → заблокирован · подтверждено 1 из 1"><title>активен → Заблокировать → заблокирован · подтверждено 1 из 1</title><rect x="212" y="254" width="174" height="42" rx="7"/><text x="299" y="271">Заблокировать</text><text class="share" x="299" y="287">подтверждено 1 из 1</text></a><a href="#fsm-Owner-edge-1" data-branches="fsm-Owner-edge-1" aria-label="заблокирован → Разблокировать → активен · подтверждено 1 из 1"><title>заблокирован → Разблокировать → активен · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Разблокировать</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
-<figure class="lane" id="fsm-Owner-create-0" data-from="@start" data-to="Active" data-op="Owner.Register" data-roles="Receptionist System" tabindex="-1"><figcaption><a href="#register">Новая запись → Зарегистрировать владельца → активен</a></figcaption><p>Кто может выполнить — администратор регистратуры, система</p><p>События — Владелец зарегистрирован</p><div class="witness"><p>Подтверждено сценариями · 2</p><p>Роли в примерах — администратор регистратуры, система</p><ul><li><a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>: система</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 2</summary><ul><li><a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a></li><li><a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li></ul></details></figure>
+<figure class="lane" id="fsm-Owner-create-0" data-from="@start" data-to="Active" data-op="Owner.Register" data-roles="Receptionist System" tabindex="-1"><figcaption><a href="#register">Новая запись → Зарегистрировать владельца → активен</a></figcaption><p>Кто может выполнить — администратор регистратуры, система</p><p>События — Владелец зарегистрирован</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — администратор регистратуры, система</p><ul><li><a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>: администратор регистратуры</li><li><a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>: система</li><li><a href="scenarios.html#sc-owner-deleted-after">Удалённого владельца нет в поиске, а на его телефон регистрируют заново</a>: <a href="scenarios.html#sc-owner-deleted-after.5">шаг 5</a> — администратор регистратуры</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a></li><li><a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li><li><a href="scenarios.html#sc-owner-deleted-after.5">Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 5</a></li></ul></details></figure>
 </details>
 <details class="from"><summary>Из статуса «активен» <span class="note">переходов: 1</span></summary>
 <figure class="lane" id="fsm-Owner-edge-0" data-from="Active" data-to="Blocked" data-op="Owner.Block" data-roles="Manager" tabindex="-1"><figcaption><a href="#block">активен → Заблокировать → заблокирован</a></figcaption><p>Кто может выполнить — управляющий филиалом</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — управляющий филиалом</p><ul><li><a href="scenarios.html#sc-owner-block">Управляющий блокирует владельца</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-owner-block">Управляющий блокирует владельца</a></li></ul></details></figure>
-<p id="fsm-Owner-keep-0" class="note">Статус не меняют: <a href="#updatecontacts">Изменить контакты</a>, <a href="#addpet">Завести питомца</a>.</p>
+<p id="fsm-Owner-keep-0" class="note">Статус не меняют: <a href="#updatecontacts">Изменить контакты</a>, <a href="#addpet">Завести питомца</a>, <a href="#deleteowner">Удалить владельца</a>.</p>
 </details>
 <details class="from"><summary>Из статуса «заблокирован» <span class="note">переходов: 1</span></summary>
 <figure class="lane" id="fsm-Owner-edge-1" data-from="Blocked" data-to="Active" data-op="Owner.Unblock" data-roles="Manager" tabindex="-1"><figcaption><a href="#unblock">заблокирован → Разблокировать → активен</a></figcaption><p>Кто может выполнить — управляющий филиалом</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — управляющий филиалом</p><ul><li><a href="scenarios.html#sc-owner-unblock">Разблокировать — причина снимается</a>: управляющий филиалом</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-owner-unblock">Разблокировать — причина снимается</a></li></ul></details></figure>
 <p id="fsm-Owner-keep-1" class="note">Статус не меняют: <a href="#updatecontacts">Изменить контакты</a>.</p>
 </details>
+<details class="paths"><summary>Пути сценариев с шагами · 1</summary><div data-path="owner/deleted-after"><p><a href="scenarios.html#sc-owner-deleted-after">Удалённого владельца нет в поиске, а на его телефон регистрируют заново</a></p><ol><li value="1" data-step="1" data-at="Active"><a href="scenarios.html#sc-owner-deleted-after.1">Удалить владельца</a> из «активен»: статус не меняется</li><li value="4" data-step="4" data-refused><a href="scenarios.html#sc-owner-deleted-after.4">Завести питомца</a>: <span class="refusal">отказ «NotFound»</span></li><li value="5" data-step="5" data-targets="fsm-Owner-create-0"><a href="scenarios.html#sc-owner-deleted-after.5">Зарегистрировать владельца</a>: <a href="#fsm-Owner-create-0">новая запись → активен</a></li></ol></div></details>
 </div>
+<p>Удаляют запись: <a href="#deleteowner">Удалить владельца</a>.</p>
 <p>Не меняют статус: <a href="#updatecontacts">Изменить контакты</a>, <a href="#addpet">Завести питомца</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
 <div class="table"><table>
@@ -3305,7 +3309,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a href="#register">Зарегистрировать владельца</a></td>
 <td>—</td>
 <td>активен</td>
-<td>сценариев: 2 · <a href="#transition-owner-create-owner-register-else">примеры</a></td>
+<td>сценариев: 3 · <a href="#transition-owner-create-owner-register-else">примеры</a></td>
 </tr>
 </tbody></table>
 </div>
@@ -3338,7 +3342,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </div>
 <p>Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.</p>
 <ul>
-<li><a id="transition-owner-create-owner-register-else"></a><a id="transition-owner-create-0"></a>Создание → <a href="#register">Зарегистрировать владельца</a> → «активен»: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>: администратор регистратуры; <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>: система</li>
+<li><a id="transition-owner-create-owner-register-else"></a><a id="transition-owner-create-0"></a>Создание → <a href="#register">Зарегистрировать владельца</a> → «активен»: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>: администратор регистратуры; <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>: система; <a href="scenarios.html#sc-owner-deleted-after">Удалённого владельца нет в поиске, а на его телефон регистрируют заново</a>: <a href="scenarios.html#sc-owner-deleted-after.5">шаг 5</a> — администратор регистратуры</li>
 <li><a id="transition-owner-active-block-else"></a><a id="transition-owner-0"></a>«активен» → <a href="#block">Заблокировать</a> → «заблокирован»: <a href="scenarios.html#sc-owner-block">Управляющий блокирует владельца</a>: управляющий филиалом</li>
 <li><a id="transition-owner-blocked-unblock-else"></a><a id="transition-owner-1"></a>«заблокирован» → <a href="#unblock">Разблокировать</a> → «активен»: <a href="scenarios.html#sc-owner-unblock">Разблокировать — причина снимается</a>: управляющий филиалом</li>
 </ul>
@@ -3347,7 +3351,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Точки анализа: объявленный начальный «активен»; <a href="#register">Зарегистрировать владельца</a> → «активен».</li>
 <li>От создания достижимы все статусы: «активен», «заблокирован».</li>
 <li>Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.</li>
-<li>Условия зависят от данных и разобраны не полностью у <a href="#register">Зарегистрировать владельца</a>, <a href="#updatecontacts">Изменить контакты</a>, <a href="#addpet">Завести питомца</a>, <a href="#block">Заблокировать</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
+<li>Условия зависят от данных и разобраны не полностью у <a href="#register">Зарегистрировать владельца</a>, <a href="#updatecontacts">Изменить контакты</a>, <a href="#addpet">Завести питомца</a>, <a href="#block">Заблокировать</a>, <a href="#deleteowner">Удалить владельца</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
 <h3 id="owner-matrix"><a id="7-2-что-можно-в-каждом-статусе"></a>7.2. Что можно в каждом статусе</h3>
@@ -3359,6 +3363,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <th><a href="#addpet">Завести питомца</a></th>
 <th><a href="#block">Заблокировать</a></th>
 <th><a href="#unblock">Разблокировать</a></th>
+<th><a href="#deleteowner">Удалить владельца</a></th>
 </tr>
 </thead>
 <tbody><tr>
@@ -3367,6 +3372,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>✓</td>
 <td>→ заблокирован</td>
 <td>✗ OwnerNotBlocked</td>
+<td>✕ запись удаляется</td>
 </tr>
 <tr>
 <td>заблокирован</td>
@@ -3374,10 +3380,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>✗ OwnerBlocked</td>
 <td>✗ OwnerBlocked</td>
 <td>→ активен</td>
+<td>✗ OwnerBlocked</td>
 </tr>
 </tbody></table>
 </div>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено. ✕ — записи после команды нет.</p>
 <h3 id="owner-rules"><a id="7-3-правила"></a>7.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
@@ -3417,7 +3424,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>колонки: <a href="schema.html#erc-owner-name"><code>owner.name</code></a>, <a href="schema.html#erc-owner-phone"><code>owner.phone</code></a>, <a href="schema.html#erc-owner-email"><code>owner.email</code></a>, <a href="schema.html#erc-owner-status"><code>owner.status</code></a></li>
 </ul>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a> · <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a> · <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a> · <a href="scenarios.html#sc-owner-deleted-after.5">Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 5</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-register-empty-name">Регистрация владельца без имени — отказ</a> (NameEmpty) · <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a> (PhoneTaken) · <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a> (EmailInvalid) · <a href="scenarios.html#sc-owner-register-phone-invalid">Телефон владельца — в формате +7XXXXXXXXXX</a> (PhoneInvalid)</li>
 </ul>
 <details class="check-examples op-tables" id="op-tables-owner-register"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
@@ -3431,7 +3438,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details></details><details class="check-examples"><summary>Сценарии по проверкам · 3</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-owner-register-guard-name-nameempty"></a><a id="evidence-owner-register-guard-0"></a><strong>name · nonEmpty → NameEmpty</strong><ul>
-<li><strong>Условие выполнено · 5</strong><ul>
+<li><strong>Условие выполнено · 6</strong><ul>
+<li><a href="scenarios.html#sc-owner-deleted-after">Удалённого владельца нет в поиске, а на его телефон регистрируют заново</a> · <a href="scenarios.html#sc-owner-deleted-after.5">шаг 5</a></li>
 <li><a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a></li>
 <li><a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a></li>
 <li><a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li>
@@ -3446,7 +3454,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="evidence-owner-register-guard-phone-phoneinvalid"></a><a id="evidence-owner-register-guard-1"></a><strong>phone · matches → PhoneInvalid</strong><ul>
-<li><strong>Условие выполнено · 4</strong><ul>
+<li><strong>Условие выполнено · 5</strong><ul>
+<li><a href="scenarios.html#sc-owner-deleted-after">Удалённого владельца нет в поиске, а на его телефон регистрируют заново</a> · <a href="scenarios.html#sc-owner-deleted-after.5">шаг 5</a></li>
 <li><a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a></li>
 <li><a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a></li>
 <li><a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li>
@@ -3460,7 +3469,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="evidence-owner-register-guard-email-emailinvalid"></a><a id="evidence-owner-register-guard-2"></a><strong>email · matches → EmailInvalid</strong><ul>
-<li><strong>Условие выполнено · 3</strong><ul>
+<li><strong>Условие выполнено · 4</strong><ul>
+<li><a href="scenarios.html#sc-owner-deleted-after">Удалённого владельца нет в поиске, а на его телефон регистрируют заново</a> · <a href="scenarios.html#sc-owner-deleted-after.5">шаг 5</a></li>
 <li><a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a></li>
 <li><a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a></li>
 <li><a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a></li>
@@ -3484,28 +3494,28 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>size(input.name) &gt; 0</td>
-<td>5: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a>; …</td>
+<td>6: <a href="scenarios.html#sc-owner-deleted-after.5">Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5</a>; <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; …</td>
 <td>1: <a href="scenarios.html#sc-owner-register-empty-name">Регистрация владельца без имени — отказ</a></td>
 </tr>
 <tr>
 <td>input.phone.matches(&quot;^\\+7[0-9]{10}$&quot;)</td>
-<td>4: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a>; …</td>
+<td>5: <a href="scenarios.html#sc-owner-deleted-after.5">Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5</a>; <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; …</td>
 <td>1: <a href="scenarios.html#sc-owner-register-phone-invalid">Телефон владельца — в формате +7XXXXXXXXXX</a></td>
 </tr>
 <tr>
 <td>!has(input.email) || input.email.matches(&quot;^[^@ ]+@[^@ .]+[.][^@ ]+$&quot;)</td>
-<td>3: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>; …</td>
+<td>4: <a href="scenarios.html#sc-owner-deleted-after.5">Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5</a>; <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; …</td>
 <td>1: <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a></td>
 </tr>
 <tr>
 <td>↳ !has(input.email)</td>
-<td>2: <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>; <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a></td>
+<td>3: <a href="scenarios.html#sc-owner-deleted-after.5">Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5</a>; <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>; …</td>
 <td>2: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a></td>
 </tr>
 <tr>
 <td>↳ ↳ has(input.email)</td>
 <td>2: <a href="scenarios.html#sc-owner-register">Зарегистрировать владельца</a>; <a href="scenarios.html#sc-owner-register-email">Email — с @ и доменом</a></td>
-<td>2: <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>; <a href="scenarios.html#sc-owner-register-phone-taken">Телефон уже у другого владельца</a></td>
+<td>3: <a href="scenarios.html#sc-owner-deleted-after.5">Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 5</a>; <a href="scenarios.html#sc-owner-register-no-email">Email — по желанию</a>; …</td>
 </tr>
 <tr>
 <td>↳ input.email.matches(&quot;^[^@ ]+@[^@ .]+[.][^@ ]+$&quot;)</td>
@@ -3683,7 +3693,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Меняет:</strong> создаёт: питомец в статусе «жив» (ссылка <code>владелец</code>; <code>кличка</code> ← <em>name</em>, <code>вид</code> ← <em>species</em>, <code>порода</code> ← <em>breedCode</em>, <code>дата рождения</code> ← <em>birthDate</em>, <code>пол</code> ← <em>sex</em>).</li>
 <li><strong>События:</strong> <a href="#petregistered">Питомец заведён</a> (о созданном).</li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a> (BreedOfOtherSpecies) · <a href="scenarios.html#sc-pet-add-blocked">Заблокированный владелец питомцев не заводит</a> (OwnerBlocked) · <a href="scenarios.html#sc-pet-add-other">Владелец не заводит питомца другому</a> (NotYourRecord) · <a href="scenarios.html#sc-pet-add-name-empty">Питомца без клички не добавляют</a> (NameEmpty)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-add-breed-species">Порода — того же вида</a> (BreedOfOtherSpecies) · <a href="scenarios.html#sc-pet-add-blocked">Заблокированный владелец питомцев не заводит</a> (OwnerBlocked) · <a href="scenarios.html#sc-pet-add-other">Владелец не заводит питомца другому</a> (NotYourRecord) · <a href="scenarios.html#sc-pet-add-name-empty">Питомца без клички не добавляют</a> (NameEmpty) · <a href="scenarios.html#sc-owner-deleted-after.4">Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 4</a> (NotFound)</li>
 </ul>
 <details class="check-examples op-tables" id="op-tables-owner-addpet"><summary>Транзакция и таблицы · 3</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
 <ul>
@@ -3872,7 +3882,71 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>пишет: <a href="schema.html#erc-owner-status"><code>status</code></a>, <a href="schema.html#erc-owner-block_reason"><code>block_reason</code></a></li>
 <li><a href="schema.html#t-owner">вся таблица</a></li>
 </ul>
-</details></details><h3 id="owner-views"><a id="7-5-представления"></a>7.5. Представления</h3>
+</details></details><h4 id="deleteowner"><a id="удалить-владельца-deleteowner"></a>Удалить владельца · <code>DeleteOwner</code></h4>
+<p>Удалить владельца, заведённого по ошибке, вместе с питомцами. Мешает хоть один питомец (история или умер) — не удаляется никто. Строка остаётся в базе с отметкой об удалении; телефон снова свободен.</p>
+<ul>
+<li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом.</li>
+<li><strong>Откуда вызывается:</strong> HTTP: <a href="api.html#op-deleteowner"><code>POST /api/v1/owners/{id}/delete</code></a>.</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>reason</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
+</ul>
+</li>
+<li><strong>Когда:</strong> «активен» — запись удаляется; если на неё ссылаются другие — <a href="#ownerhashistory">OwnerHasHistory</a>.</li>
+<li><strong>Отказ по статусу:</strong> «заблокирован» — <a href="#ownerblocked">OwnerBlocked</a>.</li>
+<li><strong>Меняет:</strong> для каждого из <code>pets</code>: <a href="#deletepet">Удалить питомца</a>.</li>
+<li><strong>События:</strong> <a href="#ownerdeleted">Владелец удалён</a>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-delete">Владельца завели дважды — лишнюю запись удаляют</a> · <a href="scenarios.html#sc-owner-delete-with-pets">Владелец удаляется вместе с питомцами без истории</a> · <a href="scenarios.html#sc-owner-deleted-after.1">Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 1</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-delete-pet-with-history">У одного из питомцев есть история — не удаляется никто</a> (PetHasHistory) · <a href="scenarios.html#sc-owner-delete-pet-deceased">Питомец умер — он остаётся в истории, и владелец вместе с ним</a> (PetDeceased) · <a href="scenarios.html#sc-owner-delete-own-history">На самого владельца записан счёт — не удаляется, хотя питомцев у него нет</a> (OwnerHasHistory) · <a href="scenarios.html#sc-owner-delete-no-reason">Без причины владельца не удаляют</a> (ReasonEmpty) · <a href="scenarios.html#sc-owner-delete-blocked">Заблокированного владельца сначала разблокируют</a> (OwnerBlocked) · <a href="scenarios.html#sc-owner-delete-by-owner">Сам владелец свою запись не удаляет</a> (ActorNotAllowed)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-owner-deleteowner"><summary>Транзакция и таблицы · 2</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Владелец → Питомец (<code>pets</code>, каждая из списка)</li>
+</ul>
+<details><summary><code>owner</code> — запирает, удаляет запись, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-owner-status"><code>status</code></a></li>
+<li><a href="schema.html#t-owner">вся таблица</a></li>
+</ul>
+</details><details><summary><code>pet</code> — запирает, удаляет запись, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a></li>
+<li>ссылается: <a href="schema.html#erc-pet-owner_id"><code>owner_id</code></a> → <code>owner</code></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-owner-deleteowner-guard-reason-reasonempty"></a><a id="evidence-owner-deleteowner-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
+<li><strong>Условие выполнено · 6</strong><ul>
+<li><a href="scenarios.html#sc-owner-delete">Владельца завели дважды — лишнюю запись удаляют</a></li>
+<li><a href="scenarios.html#sc-owner-delete-own-history">На самого владельца записан счёт — не удаляется, хотя питомцев у него нет</a></li>
+<li><a href="scenarios.html#sc-owner-delete-pet-deceased">Питомец умер — он остаётся в истории, и владелец вместе с ним</a></li>
+<li><a href="scenarios.html#sc-owner-delete-pet-with-history">У одного из питомцев есть история — не удаляется никто</a></li>
+<li><a href="scenarios.html#sc-owner-delete-with-pets">Владелец удаляется вместе с питомцами без истории</a></li>
+<li><a href="scenarios.html#sc-owner-deleted-after">Удалённого владельца нет в поиске, а на его телефон регистрируют заново</a> · <a href="scenarios.html#sc-owner-deleted-after.1">шаг 1</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-owner-delete-no-reason">Без причины владельца не удаляют</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.reason) &gt; 0</td>
+<td>6: <a href="scenarios.html#sc-owner-delete">Владельца завели дважды — лишнюю запись удаляют</a>; <a href="scenarios.html#sc-owner-delete-own-history">На самого владельца записан счёт — не удаляется, хотя питомцев у него нет</a>; …</td>
+<td>1: <a href="scenarios.html#sc-owner-delete-no-reason">Без причины владельца не удаляют</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="owner-views"><a id="7-5-представления"></a>7.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="ownerbyphone"><a id="владелец-по-телефону-ownerbyphone"></a>Владелец по телефону · <code>OwnerByPhone</code></h4>
 <p>Найти владельца по телефону — в регистратуре; по нему же система находит владельца при входе.</p>
@@ -3894,13 +3968,14 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Показывает:</strong> владелец, где все слова <em>запрос</em> есть в &quot;<code>ФИО</code> <code>телефон</code>&quot; в нижнем регистре.</li>
 <li><strong>Порядок:</strong> <code>ФИО</code>, <code>номер владельца</code>.</li>
 <li><strong>Страницами:</strong> по 20 (не больше 100), следующая — после последней записи.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-find-words">Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре</a> · <a href="scenarios.html#sc-owner-find-words-many">Поиск по фамилии — все подходящие, по ФИО</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-owner-find-words">Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре</a> · <a href="scenarios.html#sc-owner-find-words-many">Поиск по фамилии — все подходящие, по ФИО</a> · <a href="scenarios.html#sc-owner-deleted-after.3">Удалённого владельца нет в поиске, а на его телефон регистрируют заново — шаг 3</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-owner-find-empty">Пустой запрос — ошибка</a> (QueryEmpty)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-owner-findowners-guard-q-queryempty"></a><a id="evidence-owner-findowners-guard-0"></a><strong>q · nonEmpty → QueryEmpty</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
+<li><a href="scenarios.html#sc-owner-deleted-after">Удалённого владельца нет в поиске, а на его телефон регистрируют заново</a> · <a href="scenarios.html#sc-owner-deleted-after.3">шаг 3</a></li>
 <li><a href="scenarios.html#sc-owner-find-words">Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре</a></li>
 <li><a href="scenarios.html#sc-owner-find-words-many">Поиск по фамилии — все подходящие, по ФИО</a></li>
 </ul>
@@ -3923,7 +3998,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>size(input.q) &gt; 0</td>
-<td>2: <a href="scenarios.html#sc-owner-find-words">Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре</a>; <a href="scenarios.html#sc-owner-find-words-many">Поиск по фамилии — все подходящие, по ФИО</a></td>
+<td>3: <a href="scenarios.html#sc-owner-deleted-after.3">Удалённого владельца нет в поиске, а на его телефон регистрируют заново, шаг 3</a>; <a href="scenarios.html#sc-owner-find-words">Регистратура находит владельца по части ФИО и телефона — в любом порядке и регистре</a>; …</td>
 <td>1: <a href="scenarios.html#sc-owner-find-empty">Пустой запрос — ошибка</a></td>
 </tr>
 </tbody></table>
@@ -9687,7 +9762,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <p><strong>Хранение</strong> — <a href="schema.html#t-pet"><code>pet</code></a></p>
 <p>Статус — <code>статус</code>: начальный «жив», конечные «умер».</p>
 <p><a id="read-pet"></a></p>
-<p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: <a href="#rule-pet-ownpet">свой питомец</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-pet-read-own">Владелец открывает своего питомца</a> · <a href="scenarios.html#sc-pet-read-other">Чужой питомец для владельца не существует</a> (NotFound)</p>
+<p><strong>Кто видит по id:</strong> владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом; условие: <a href="#rule-pet-ownpet">свой питомец</a>. Если условие не выполнено — агрегат как будто не существует (404). <strong>Примеры:</strong> <a href="scenarios.html#sc-pet-read-own">Владелец открывает своего питомца</a> · <a href="scenarios.html#sc-pet-read-other">Чужой питомец для владельца не существует</a> (NotFound) · <a href="scenarios.html#sc-pet-deleted-after.2">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 2</a> (NotFound)</p>
 <details class="check-examples"><summary>Проверки чтения по id · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-pet-readguard"></a><a id="evidence-pet-readguard-0"></a><strong>ownPet → NotFound</strong><ul>
@@ -9728,7 +9803,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </tr>
 <tr>
 <td>self.status == &#39;Deceased&#39;) == has(self.diedOn)</td>
-<td>66: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a>; …</td>
+<td>77: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-confirm">Регистратура подтверждает заявку — владельцу уведомление</a>; …</td>
 <td>не требуется</td>
 </tr>
 </tbody></table>
@@ -9738,8 +9813,8 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <h3 id="pet-states"><a id="14-1-статусы"></a>14.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#addpet">Владелец: Завести питомца</a> (создаёт другой агрегат) → «жив». Объявленный начальный статус (<code>@initial</code>) — «жив».</p>
 <div class="states">
-<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Alive">жив</option><option value="Deceased">умер</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Owner">владелец питомца</option><option value="Receptionist">администратор регистратуры</option><option value="System">система</option><option value="Vet">врач</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Owner.AddPet">Владелец: Завести питомца</option><option value="Pet.RecordVaccination">Записать прививку</option><option value="Pet.MarkDeceased">Отметить смерть</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
-<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Pet"><svg style="--fsm-width:392px" data-direction="TB" width="392" height="392" viewBox="0 0 392 392" role="group" aria-labelledby="fsm-Pet-title"><title id="fsm-Pet-title">Pet · все переходы</title><defs><marker id="fsm-Pet-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 108 L105 158" marker-end="url(#fsm-Pet-arrow)"/><path class="fsm-path" d="M174 186.5 Q183 161.5 193 161.5 L375 161.5 Q381 161.5 381 167.5 L381 223.5 Q381 229.5 375 229.5 L193 229.5 Q183 229.5 174 204.5" marker-end="url(#fsm-Pet-arrow)"/><path class="fsm-path" d="M105 233 L105 275 L105 317" marker-end="url(#fsm-Pet-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 195.5)" class="fsm-node" data-state="Alive" data-keep="Pet.UpdatePet Pet.SetChip Pet.AddAllergy Pet.RemoveAllergy Pet.UpdateExtra"><title>жив · Статус не меняют — Изменить сведения, Записать чип, Добавить аллергию, Убрать аллергию, Изменить дополнительные сведения</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">жив</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Pet-keep-0"><text class="minor" y="28.5">Без смены · 5</text></a></g><g transform="translate(105 345.5)" class="fsm-node final" data-state="Deceased"><title>умер</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">умер</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Pet-create-0" data-branches="fsm-Pet-create-0" aria-label="Создание → Владелец: Завести питомца → жив · подтверждено 1 из 1"><title>Создание → Владелец: Завести питомца → жив · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="58" rx="7"/><text x="105" y="96">Владелец: Завести</text><text x="105" y="112">питомца</text><text class="share" x="105" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Pet-edge-0" data-branches="fsm-Pet-edge-0" aria-label="жив → Записать прививку → жив · подтверждено 1 из 1"><title>жив → Записать прививку → жив · подтверждено 1 из 1</title><rect x="200" y="166.5" width="174" height="58" rx="7"/><text x="287" y="183.5">↺ Записать</text><text x="287" y="199.5">прививку</text><text class="share" x="287" y="215.5">подтверждено 1 из 1</text></a><a href="#fsm-Pet-edge-1" data-branches="fsm-Pet-edge-1" aria-label="жив → Отметить смерть → умер · подтверждено 1 из 1"><title>жив → Отметить смерть → умер · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Отметить смерть</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a></svg></div>
+<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Alive">жив</option><option value="Deceased">умер</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Owner">владелец питомца</option><option value="Receptionist">администратор регистратуры</option><option value="System">система</option><option value="Vet">врач</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Owner.AddPet">Владелец: Завести питомца</option><option value="Pet.RecordVaccination">Записать прививку</option><option value="Pet.MarkDeceased">Отметить смерть</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><label>Путь сценария <select data-filter="path"><option value="">любой</option><option value="pet/deleted-after">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен</option></select></label><button type="button">Сбросить</button><output></output></div>
+<div class="fsm" tabindex="0" role="region" aria-label="Все статусы Pet"><svg style="--fsm-width:392px" data-direction="TB" width="392" height="392" viewBox="0 0 392 392" role="group" aria-labelledby="fsm-Pet-title"><title id="fsm-Pet-title">Pet · все переходы</title><defs><marker id="fsm-Pet-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M105 58 L105 108 L105 158" marker-end="url(#fsm-Pet-arrow)"/><path class="fsm-path" d="M174 186.5 Q183 161.5 193 161.5 L375 161.5 Q381 161.5 381 167.5 L381 223.5 Q381 229.5 375 229.5 L193 229.5 Q183 229.5 174 204.5" marker-end="url(#fsm-Pet-arrow)"/><path class="fsm-path" d="M105 233 L105 275 L105 317" marker-end="url(#fsm-Pet-arrow)"/><g transform="translate(105 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(105 195.5)" class="fsm-node" data-state="Alive" data-keep="Pet.UpdatePet Pet.SetChip Pet.AddAllergy Pet.RemoveAllergy Pet.UpdateExtra Pet.DeletePet"><title>жив · Статус не меняют — Изменить сведения, Записать чип, Добавить аллергию, Убрать аллергию, Изменить дополнительные сведения, Удалить питомца</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">жив</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Pet-keep-0"><text class="minor" y="28.5">Без смены · 6</text></a></g><g transform="translate(105 345.5)" class="fsm-node final" data-state="Deceased"><title>умер</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">умер</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Pet-create-0" data-branches="fsm-Pet-create-0" aria-label="Создание → Владелец: Завести питомца → жив · подтверждено 1 из 1"><title>Создание → Владелец: Завести питомца → жив · подтверждено 1 из 1</title><rect x="18" y="79" width="174" height="58" rx="7"/><text x="105" y="96">Владелец: Завести</text><text x="105" y="112">питомца</text><text class="share" x="105" y="128">подтверждено 1 из 1</text></a><a href="#fsm-Pet-edge-0" data-branches="fsm-Pet-edge-0" aria-label="жив → Записать прививку → жив · подтверждено 1 из 1"><title>жив → Записать прививку → жив · подтверждено 1 из 1</title><rect x="200" y="166.5" width="174" height="58" rx="7"/><text x="287" y="183.5">↺ Записать</text><text x="287" y="199.5">прививку</text><text class="share" x="287" y="215.5">подтверждено 1 из 1</text></a><a href="#fsm-Pet-edge-1" data-branches="fsm-Pet-edge-1" aria-label="жив → Отметить смерть → умер · подтверждено 1 из 1"><title>жив → Отметить смерть → умер · подтверждено 1 из 1</title><rect x="18" y="254" width="174" height="42" rx="7"/><text x="105" y="271">Отметить смерть</text><text class="share" x="105" y="287">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
 <figure class="lane" id="fsm-Pet-create-0" data-from="@start" data-to="Alive" data-op="Owner.AddPet" data-roles="Owner Receptionist" tabindex="-1"><figcaption><a href="#addpet">Новая запись → Владелец: Завести питомца → жив</a></figcaption><p>Кто может выполнить — владелец питомца, администратор регистратуры</p><p>События — Питомец заведён</p><div class="witness"><p>Подтверждено сценариями · 1</p><p>Роли в примерах — владелец питомца</p><ul><li><a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a>: владелец питомца</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 1</summary><ul><li><a href="scenarios.html#sc-pet-add">Владелец заводит питомца</a></li></ul></details></figure>
@@ -9747,11 +9822,13 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <details class="from"><summary>Из статуса «жив» <span class="note">переходов: 2</span></summary>
 <figure class="lane" id="fsm-Pet-edge-0" data-from="Alive" data-to="Alive" data-op="Pet.RecordVaccination" data-roles="System" tabindex="-1"><figcaption><a href="#recordvaccination">жив → Записать прививку → жив (тот же)</a></figcaption><p>Кто может выполнить — система</p><p>События — Прививка сделана</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — вложенный вызов (инициатор — врач), вложенный вызов (инициатор — медсестра)</p><ul><li><a href="scenarios.html#sc-visit-vaccinate">Прививка — срок следующей через год, прежняя заменена</a>: вложенный вызов (инициатор — врач)</li><li><a href="scenarios.html#sc-visit-vaccinate-interval">Интервал прививок — по виду животного, как его задал администратор</a>: вложенный вызов (инициатор — медсестра)</li><li><a href="scenarios.html#sc-visit-vaccinate-active">Прививку сделали до срока — действующая прежняя тоже заменяется</a>: вложенный вызов (инициатор — врач)</li></ul></div></figure>
 <figure class="lane" id="fsm-Pet-edge-1" data-from="Alive" data-to="Deceased" data-op="Pet.MarkDeceased" data-roles="Vet Receptionist" tabindex="-1"><figcaption><a href="#markdeceased">жив → Отметить смерть → умер</a></figcaption><p>Кто может выполнить — врач, администратор регистратуры</p><p>События — Питомец умер</p><div class="witness"><p>Подтверждено сценариями · 3</p><p>Роли в примерах — врач</p><ul><li><a href="scenarios.html#sc-appt-pet-died">Смерть питомца отменяет его будущие записи</a>: врач</li><li><a href="scenarios.html#sc-appt-pet-died-in-visit">Запись, по которой питомец уже пришёл, при его смерти не отменяется</a>: врач</li><li><a href="scenarios.html#sc-pet-died">Врач отмечает смерть питомца</a>: врач</li></ul></div><details><summary>Все примеры команды, любые ветки и статусы · 3</summary><ul><li><a href="scenarios.html#sc-appt-pet-died">Смерть питомца отменяет его будущие записи</a></li><li><a href="scenarios.html#sc-appt-pet-died-in-visit">Запись, по которой питомец уже пришёл, при его смерти не отменяется</a></li><li><a href="scenarios.html#sc-pet-died">Врач отмечает смерть питомца</a></li></ul></details></figure>
-<p id="fsm-Pet-keep-0" class="note">Статус не меняют: <a href="#updatepet">Изменить сведения</a>, <a href="#setchip">Записать чип</a>, <a href="#addallergy">Добавить аллергию</a>, <a href="#removeallergy">Убрать аллергию</a>, <a href="#updateextra">Изменить дополнительные сведения</a>.</p>
+<p id="fsm-Pet-keep-0" class="note">Статус не меняют: <a href="#updatepet">Изменить сведения</a>, <a href="#setchip">Записать чип</a>, <a href="#addallergy">Добавить аллергию</a>, <a href="#removeallergy">Убрать аллергию</a>, <a href="#updateextra">Изменить дополнительные сведения</a>, <a href="#deletepet">Удалить питомца</a>.</p>
 </details>
 <details class="from"><summary>Из статуса «умер» — конечный <span class="note">переходов нет</span></summary>
 </details>
+<details class="paths"><summary>Пути сценариев с шагами · 1</summary><div data-path="pet/deleted-after"><p><a href="scenarios.html#sc-pet-deleted-after">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен</a></p><ol><li value="1" data-step="1" data-at="Alive"><a href="scenarios.html#sc-pet-deleted-after.1">Удалить питомца</a> из «жив»: статус не меняется</li><li value="4" data-step="4" data-refused><a href="scenarios.html#sc-pet-deleted-after.4">Удалить питомца</a>: <span class="refusal">отказ «NotFound»</span></li><li value="6" data-step="6" data-at="Alive"><a href="scenarios.html#sc-pet-deleted-after.6">Записать чип</a> из «жив»: статус не меняется</li></ol></div></details>
 </div>
+<p>Удаляют запись: <a href="#deletepet">Удалить питомца</a>.</p>
 <p>Не меняют статус: <a href="#updatepet">Изменить сведения</a>, <a href="#setchip">Записать чип</a>, <a href="#addallergy">Добавить аллергию</a>, <a href="#removeallergy">Убрать аллергию</a>, <a href="#updateextra">Изменить дополнительные сведения</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
 <div class="table"><table>
@@ -9809,7 +9886,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>Точки анализа: объявленный начальный «жив»; <a href="#addpet">Владелец: Завести питомца</a> (создаёт другой агрегат — если достижим его исходный статус).</li>
 <li>От создания достижимы все статусы: «жив», «умер».</li>
 <li>Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.</li>
-<li>Условия зависят от данных и разобраны не полностью у <a href="#addpet">Владелец: Завести питомца</a>, <a href="#updatepet">Изменить сведения</a>, <a href="#setchip">Записать чип</a>, <a href="#addallergy">Добавить аллергию</a>, <a href="#removeallergy">Убрать аллергию</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
+<li>Условия зависят от данных и разобраны не полностью у <a href="#addpet">Владелец: Завести питомца</a>, <a href="#updatepet">Изменить сведения</a>, <a href="#setchip">Записать чип</a>, <a href="#addallergy">Добавить аллергию</a>, <a href="#removeallergy">Убрать аллергию</a>, <a href="#deletepet">Удалить питомца</a>: их ветки остаются в графе, переход возможен, но не доказан.</li>
 <li>Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.</li>
 </ul>
 <h3 id="pet-matrix"><a id="14-2-что-можно-в-каждом-статусе"></a>14.2. Что можно в каждом статусе</h3>
@@ -9824,6 +9901,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <th><a href="#updateextra">Изменить дополнительные сведения</a></th>
 <th><a href="#recordvaccination">Записать прививку</a></th>
 <th><a href="#markdeceased">Отметить смерть</a></th>
+<th><a href="#deletepet">Удалить питомца</a></th>
 </tr>
 </thead>
 <tbody><tr>
@@ -9835,6 +9913,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>✓</td>
 <td>↻ жив</td>
 <td>→ умер</td>
+<td>✕ запись удаляется</td>
 </tr>
 <tr>
 <td>умер</td>
@@ -9845,10 +9924,11 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td>✗ PetDeceased (конечный)</td>
 <td>✗ PetDeceased (конечный)</td>
 <td>✗ PetDeceased (конечный)</td>
+<td>✗ PetDeceased (конечный)</td>
 </tr>
 </tbody></table>
 </div>
-<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено.</p>
+<p>✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); <strong>?</strong> — не решено. ✕ — записи после команды нет.</p>
 <h3 id="pet-rules"><a id="14-3-правила"></a>14.3. Правила</h3>
 <p>Именованные условия: в проверках и вариантах команд — по названию.</p>
 <div class="table"><table>
@@ -9975,7 +10055,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>колонки: <a href="schema.html#erc-pet-chip_number"><code>pet.chip_number</code></a></li>
 </ul>
 </li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-chip">Врач записывает номер чипа</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-chip">Врач записывает номер чипа</a> · <a href="scenarios.html#sc-pet-deleted-after.6">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 6</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-chip-taken">Номер чипа уже у другого питомца</a> (ChipTaken) · <a href="scenarios.html#sc-pet-chip-invalid">Номер чипа — 15 цифр</a> (ChipInvalid)</li>
 </ul>
 <details class="check-examples op-tables" id="op-tables-pet-setchip"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
@@ -9990,9 +10070,10 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-pet-setchip-guard-chipnumber-chipinvalid"></a><a id="evidence-pet-setchip-guard-0"></a><strong>chipNumber · matches → ChipInvalid</strong><ul>
-<li><strong>Условие выполнено · 2</strong><ul>
+<li><strong>Условие выполнено · 3</strong><ul>
 <li><a href="scenarios.html#sc-pet-chip">Врач записывает номер чипа</a></li>
 <li><a href="scenarios.html#sc-pet-chip-taken">Номер чипа уже у другого питомца</a></li>
+<li><a href="scenarios.html#sc-pet-deleted-after">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен</a> · <a href="scenarios.html#sc-pet-deleted-after.6">шаг 6</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -10013,7 +10094,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>input.chipNumber.matches(&quot;^[0-9]{15}$&quot;)</td>
-<td>2: <a href="scenarios.html#sc-pet-chip">Врач записывает номер чипа</a>; <a href="scenarios.html#sc-pet-chip-taken">Номер чипа уже у другого питомца</a></td>
+<td>3: <a href="scenarios.html#sc-pet-chip">Врач записывает номер чипа</a>; <a href="scenarios.html#sc-pet-chip-taken">Номер чипа уже у другого питомца</a>; …</td>
 <td>1: <a href="scenarios.html#sc-pet-chip-invalid">Номер чипа — 15 цифр</a></td>
 </tr>
 </tbody></table>
@@ -10243,7 +10324,73 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li>ссылается: <a href="schema.html#erc-appointment-pet_id"><code>pet_id</code></a> → <code>pet</code></li>
 <li><a href="schema.html#t-appointment">вся таблица</a></li>
 </ul>
-</details></details><h3 id="pet-views"><a id="14-5-представления"></a>14.5. Представления</h3>
+</details></details><h4 id="deletepet"><a id="удалить-питомца-deletepet"></a>Удалить питомца · <code>DeletePet</code></h4>
+<p>Удалить питомца, заведённого по ошибке: пока у него нет истории. Строка остаётся в базе с отметкой об удалении; номер чипа снова свободен.</p>
+<ul>
+<li><strong>Кто:</strong> администратор регистратуры, управляющий филиалом, система.</li>
+<li><strong>Откуда вызывается:</strong><ul>
+<li>HTTP: <a href="api.html#op-deletepet"><code>POST /api/v1/pets/{id}/delete</code></a></li>
+<li>другая команда: <a href="#deleteowner">Владелец: Удалить владельца</a></li>
+</ul>
+</li>
+<li><strong>Параметры:</strong><ul>
+<li><em>reason</em> (строка; без пробелов по краям): не пусто — иначе <a href="#reasonempty">ReasonEmpty</a></li>
+</ul>
+</li>
+<li><strong>Когда:</strong> «жив» — запись удаляется; если на неё ссылаются другие — <a href="#pethashistory">PetHasHistory</a>.</li>
+<li><strong>Отказ по статусу:</strong> «умер» — <a href="#petdeceased">PetDeceased</a> (конечные).</li>
+<li><strong>События:</strong> <a href="#petdeleted">Питомец удалён</a>.</li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-delete">Питомца завели дважды — лишнюю запись удаляют</a> · <a href="scenarios.html#sc-pet-delete-manager">Удалить питомца может и управляющий</a> · <a href="scenarios.html#sc-pet-deleted-after.1">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 1</a></li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-delete-no-reason">Без причины питомца не удаляют</a> (ReasonEmpty) · <a href="scenarios.html#sc-pet-delete-by-owner">Сам владелец питомца не удаляет</a> (ActorNotAllowed) · <a href="scenarios.html#sc-pet-delete-deceased">Умерший питомец остаётся в истории клиники</a> (PetDeceased) · <a href="scenarios.html#sc-pet-delete-cancelled-appointment">Даже отменённая запись на приём — уже история</a> (PetHasHistory) · <a href="scenarios.html#sc-pet-delete-visit">Питомец был на приёме — не удаляется</a> (PetHasHistory) · <a href="scenarios.html#sc-pet-delete-vaccination">Питомцу делали прививку — не удаляется</a> (PetHasHistory) · <a href="scenarios.html#sc-pet-delete-lab-order">Питомцу назначали анализ — не удаляется</a> (PetHasHistory) · <a href="scenarios.html#sc-pet-delete-invoice">На питомца выставлен счёт — не удаляется</a> (PetHasHistory) · <a href="scenarios.html#sc-pet-deleted-after.4">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 4</a> (NotFound)</li>
+</ul>
+<details class="check-examples op-tables" id="op-tables-pet-deletepet"><summary>Транзакция и таблицы · 1</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
+<ul>
+<li><strong>Запирает до конца, по порядку:</strong> Питомец</li>
+</ul>
+<details><summary><code>pet</code> — запирает, удаляет запись, пишет</summary><ul>
+<li>пишет: <a href="schema.html#erc-pet-status"><code>status</code></a></li>
+<li><a href="schema.html#t-pet">вся таблица</a></li>
+</ul>
+</details></details><details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
+<ul>
+<li><a id="evidence-pet-deletepet-guard-reason-reasonempty"></a><a id="evidence-pet-deletepet-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
+<li><strong>Условие выполнено · 10</strong><ul>
+<li><a href="scenarios.html#sc-owner-delete-pet-with-history">У одного из питомцев есть история — не удаляется никто</a></li>
+<li><a href="scenarios.html#sc-owner-delete-with-pets">Владелец удаляется вместе с питомцами без истории</a></li>
+<li><a href="scenarios.html#sc-pet-delete">Питомца завели дважды — лишнюю запись удаляют</a></li>
+<li><a href="scenarios.html#sc-pet-delete-cancelled-appointment">Даже отменённая запись на приём — уже история</a></li>
+<li><a href="scenarios.html#sc-pet-delete-invoice">На питомца выставлен счёт — не удаляется</a></li>
+<li><a href="scenarios.html#sc-pet-delete-lab-order">Питомцу назначали анализ — не удаляется</a></li>
+<li><a href="scenarios.html#sc-pet-delete-manager">Удалить питомца может и управляющий</a></li>
+<li><a href="scenarios.html#sc-pet-delete-vaccination">Питомцу делали прививку — не удаляется</a></li>
+<li><a href="scenarios.html#sc-pet-delete-visit">Питомец был на приёме — не удаляется</a></li>
+<li><a href="scenarios.html#sc-pet-deleted-after">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен</a> · <a href="scenarios.html#sc-pet-deleted-after.1">шаг 1</a></li>
+</ul>
+</li>
+<li><strong>Отказ на этом условии · 1</strong><ul>
+<li><a href="scenarios.html#sc-pet-delete-no-reason">Без причины питомца не удаляют</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</details><details class="check-examples"><summary>Исходы условий · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Условие</th>
+<th>Истинно</th>
+<th>Ложно</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>size(input.reason) &gt; 0</td>
+<td>10: <a href="scenarios.html#sc-owner-delete-pet-with-history">У одного из питомцев есть история — не удаляется никто</a>; <a href="scenarios.html#sc-owner-delete-with-pets">Владелец удаляется вместе с питомцами без истории</a>; …</td>
+<td>1: <a href="scenarios.html#sc-pet-delete-no-reason">Без причины питомца не удаляют</a></td>
+</tr>
+</tbody></table>
+</div>
+</details><h3 id="pet-views"><a id="14-5-представления"></a>14.5. Представления</h3>
 <p>Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.</p>
 <h4 id="petsofowner"><a id="питомцы-владельца-petsofowner"></a>Питомцы владельца · <code>PetsOfOwner</code></h4>
 <p>Питомцы владельца: владелец — только свои.</p>
@@ -10256,13 +10403,14 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </li>
 <li><strong>Показывает:</strong> питомец, где <code>владелец</code> = <em>ownerId</em>.</li>
 <li><strong>Порядок:</strong> <code>кличка</code>, <code>номер питомца</code>.</li>
-<li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a></li>
+<li><strong>Примеры:</strong> <a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a> · <a href="scenarios.html#sc-pet-deleted-after.3">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 3</a></li>
 <li><strong>Отказы:</strong> <a href="scenarios.html#sc-pet-of-other-owner">Чужих питомцев владелец не видит</a> (NotYourRecord)</li>
 </ul>
 <details class="check-examples"><summary>Сценарии по проверкам · 1</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-pet-petsofowner-guard-notyourrecord"></a><a id="evidence-pet-petsofowner-guard-0"></a><strong>actor.role != &#39;Owner&#39; || input.ownerId == actor.id → NotYourRecord</strong><ul>
-<li><strong>Условие выполнено · 1</strong><ul>
+<li><strong>Условие выполнено · 2</strong><ul>
+<li><a href="scenarios.html#sc-pet-deleted-after">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен</a> · <a href="scenarios.html#sc-pet-deleted-after.3">шаг 3</a></li>
 <li><a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a></li>
 </ul>
 </li>
@@ -10273,7 +10421,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 </ul>
-</details><details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
+</details><details class="check-examples"><summary>Исходы условий · 3</summary><p>Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -10284,12 +10432,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>actor.role != &#39;Owner&#39; || input.ownerId == actor.id</td>
-<td>1: <a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a></td>
+<td>2: <a href="scenarios.html#sc-pet-deleted-after.3">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен, шаг 3</a>; <a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a></td>
 <td>1: <a href="scenarios.html#sc-pet-of-other-owner">Чужих питомцев владелец не видит</a></td>
 </tr>
 <tr>
 <td>↳ actor.role != &#39;Owner&#39;</td>
-<td>—</td>
+<td>1: <a href="scenarios.html#sc-pet-deleted-after.3">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен, шаг 3</a></td>
 <td>2: <a href="scenarios.html#sc-pet-of-other-owner">Чужих питомцев владелец не видит</a>; <a href="scenarios.html#sc-pet-of-owner">Владелец видит своих питомцев</a></td>
 </tr>
 <tr>
@@ -10525,7 +10673,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <h3 id="appointment-states"><a id="15-1-статусы"></a>15.1. Статусы</h3>
 <p><strong>Создание:</strong> <a href="#request">Записаться</a> → «заявка»; <a href="#book">Записать</a> → «подтверждена»; <a href="#walkin">Принять без записи</a> → «пришёл». Объявленный начальный статус (<code>@initial</code>) — «заявка».</p>
 <div class="states">
-<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Requested">заявка</option><option value="Confirmed">подтверждена</option><option value="CheckedIn">пришёл</option><option value="Completed">завершена</option><option value="Cancelled">отменена</option><option value="NoShow">не пришёл</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Owner">владелец питомца</option><option value="Receptionist">администратор регистратуры</option><option value="Manager">управляющий филиалом</option><option value="System">система</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Appointment.Request">Записаться</option><option value="Appointment.Book">Записать</option><option value="Appointment.WalkIn">Принять без записи</option><option value="Appointment.Confirm">Подтвердить</option><option value="Appointment.Cancel">Отменить</option><option value="Appointment.ExpireRequest">Отменить неподтверждённую</option><option value="Appointment.CancelForDeceased">Отменить: питомец умер</option><option value="Appointment.CheckIn">Отметить приход</option><option value="Appointment.MarkNoShow">Отметить неявку</option><option value="Appointment.CompleteVisit">Завершить: приём окончен</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><button type="button">Сбросить</button><output></output></div>
+<div class="fsm-filter map-tools" role="group" aria-label="Фильтры схемы" hidden><label>Статус и соседи <select data-filter="status"><option value="">любой</option><option value="Requested">заявка</option><option value="Confirmed">подтверждена</option><option value="CheckedIn">пришёл</option><option value="Completed">завершена</option><option value="Cancelled">отменена</option><option value="NoShow">не пришёл</option></select></label><label>Участник <select data-filter="role"><option value="">любой</option><option value="Owner">владелец питомца</option><option value="Receptionist">администратор регистратуры</option><option value="Manager">управляющий филиалом</option><option value="System">система</option></select></label><label>Переход <select data-filter="op"><option value="">любой</option><option value="Appointment.Request">Записаться</option><option value="Appointment.Book">Записать</option><option value="Appointment.WalkIn">Принять без записи</option><option value="Appointment.Confirm">Подтвердить</option><option value="Appointment.Cancel">Отменить</option><option value="Appointment.ExpireRequest">Отменить неподтверждённую</option><option value="Appointment.CancelForDeceased">Отменить: питомец умер</option><option value="Appointment.CheckIn">Отметить приход</option><option value="Appointment.MarkNoShow">Отметить неявку</option><option value="Appointment.CompleteVisit">Завершить: приём окончен</option></select></label><label><input type="checkbox" data-filter="none"> Без примера</label><label>Путь сценария <select data-filter="path"><option value="">любой</option><option value="pet/deleted-after">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен</option></select></label><button type="button">Сбросить</button><output></output></div>
 <div class="fsm" tabindex="0" role="region" aria-label="Все статусы Appointment"><svg style="--fsm-width:812px" data-direction="TB" width="812" height="708" viewBox="0 0 812 708" role="group" aria-labelledby="fsm-Appointment-title"><title id="fsm-Appointment-title">Appointment · все переходы</title><defs><marker id="fsm-Appointment-arrow" markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z"/></marker></defs><path class="fsm-path" d="M451 47.35849056603774 L158.5 100 L158.5 142" marker-end="url(#fsm-Appointment-arrow)"/><path class="fsm-path" d="M534.2903225806451 58 L600 100 L600 179.5 L600 259 L476 304.3814432989691" marker-end="url(#fsm-Appointment-arrow)"/><path class="fsm-path" d="M555 53.80392156862745 L707 100 L707 179.5 L707 259 L707 330 L707 417 L696.6666666666666 475" marker-end="url(#fsm-Appointment-arrow)"/><path class="fsm-path" d="M201.66037735849056 217 L250 259 L342.28169014084506 301" marker-end="url(#fsm-Appointment-arrow)"/><path class="fsm-path" d="M133.26415094339623 217 L105 259 L105 330 L105 417 L140.97413793103448 475.5" marker-end="url(#fsm-Appointment-arrow)"/><path class="fsm-path" d="M341.3333333333333 359 L212 417 L176.02586206896552 475.5" marker-end="url(#fsm-Appointment-arrow)"/><path class="fsm-path" d="M470.6666666666667 359 L600 417 L661 475" marker-end="url(#fsm-Appointment-arrow)"/><path class="fsm-path" d="M406 359 L406 417 L406 475.5" marker-end="url(#fsm-Appointment-arrow)"/><path class="fsm-path" d="M691.5 533 L691.5 583 L691.5 633" marker-end="url(#fsm-Appointment-arrow)"/><g transform="translate(503 38)" class="fsm-node start" data-state="@start"><title>Создание</title><rect x="-52" y="-20" width="104" height="40" rx="20"/><text y="5">Создание</text></g><g transform="translate(158.5 179.5)" class="fsm-node" data-state="Requested" data-keep="Appointment.Reschedule"><title>заявка · Статус не меняют — Перенести</title><rect x="-69" y="-37.5" width="138" height="75" rx="10"/><text y="-12.5">заявка</text><text class="minor" y="4.5">начальный</text><a href="#fsm-Appointment-keep-0"><text class="minor" y="28.5">Без смены · 1</text></a></g><g transform="translate(406 330)" class="fsm-node" data-state="Confirmed" data-keep="Appointment.Reschedule Appointment.Remind"><title>подтверждена · Статус не меняют — Перенести, Напомнить</title><rect x="-70" y="-29" width="140" height="58" rx="10"/><text y="-4">подтверждена</text><a href="#fsm-Appointment-keep-1"><text class="minor" y="20">Без смены · 2</text></a></g><g transform="translate(691.5 504)" class="fsm-node" data-state="CheckedIn" data-keep="Appointment.StartVisit"><title>пришёл · Статус не меняют — Начать приём</title><rect x="-69" y="-29" width="138" height="58" rx="10"/><text y="-4">пришёл</text><a href="#fsm-Appointment-keep-2"><text class="minor" y="20">Без смены · 1</text></a></g><g transform="translate(691.5 661.5)" class="fsm-node final" data-state="Completed"><title>завершена</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">завершена</text><text class="minor" y="13.5">конечный</text></g><g transform="translate(158.5 504)" class="fsm-node final" data-state="Cancelled"><title>отменена</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">отменена</text><text class="minor" y="13.5">конечный</text></g><g transform="translate(406 504)" class="fsm-node final" data-state="NoShow"><title>не пришёл</title><rect x="-69" y="-28.5" width="138" height="57" rx="10"/><text y="-3.5">не пришёл</text><text class="minor" y="13.5">конечный</text></g><a href="#fsm-Appointment-create-0" data-branches="fsm-Appointment-create-0" aria-label="Создание → Записаться → заявка · подтверждено 1 из 1"><title>Создание → Записаться → заявка · подтверждено 1 из 1</title><rect x="71.5" y="79" width="174" height="42" rx="7"/><text x="158.5" y="96">Записаться</text><text class="share" x="158.5" y="112">подтверждено 1 из 1</text></a><a href="#fsm-Appointment-create-1" data-branches="fsm-Appointment-create-1" aria-label="Создание → Записать → подтверждена · подтверждено 1 из 1"><title>Создание → Записать → подтверждена · подтверждено 1 из 1</title><rect x="513" y="158.5" width="174" height="42" rx="7"/><text x="600" y="175.5">Записать</text><text class="share" x="600" y="191.5">подтверждено 1 из 1</text></a><a href="#fsm-Appointment-create-2" data-branches="fsm-Appointment-create-2" aria-label="Создание → Принять без записи → пришёл · подтверждено 1 из 1"><title>Создание → Принять без записи → пришёл · подтверждено 1 из 1</title><rect x="620" y="238" width="174" height="42" rx="7"/><text x="707" y="255">Принять без записи</text><text class="share" x="707" y="271">подтверждено 1 из 1</text></a><a href="#fsm-Appointment-edge-0" data-branches="fsm-Appointment-edge-0" aria-label="заявка → Подтвердить → подтверждена · подтверждено 1 из 1"><title>заявка → Подтвердить → подтверждена · подтверждено 1 из 1</title><rect x="163" y="238" width="174" height="42" rx="7"/><text x="250" y="255">Подтвердить</text><text class="share" x="250" y="271">подтверждено 1 из 1</text></a><a href="#fsm-Appointment-edge-1" data-branches="fsm-Appointment-edge-1 fsm-Appointment-edge-2 fsm-Appointment-edge-3" aria-label="заявка → Отменить · Отменить неподтверждённую · Отменить: питомец умер → отменена · подтверждено 3 из 3"><title>заявка → Отменить · Отменить неподтверждённую · Отменить: питомец умер → отменена · подтверждено 3 из 3</title><rect x="18" y="301" width="174" height="58" rx="7"/><text x="105" y="318">Отменить</text><text x="105" y="334">ещё 2</text><text class="share" x="105" y="350">подтверждено 3 из 3</text></a><a href="#fsm-Appointment-edge-4" data-branches="fsm-Appointment-edge-4 fsm-Appointment-edge-7" aria-label="подтверждена → Отменить · Отменить: питомец умер → отменена · подтверждено 2 из 2"><title>подтверждена → Отменить · Отменить: питомец умер → отменена · подтверждено 2 из 2</title><rect x="125" y="380" width="174" height="74" rx="7"/><text x="212" y="397">Отменить ·</text><text x="212" y="413">Отменить: питомец</text><text x="212" y="429">умер</text><text class="share" x="212" y="445">подтверждено 2 из 2</text></a><a href="#fsm-Appointment-edge-5" data-branches="fsm-Appointment-edge-5" aria-label="подтверждена → Отметить приход → пришёл · подтверждено 1 из 1"><title>подтверждена → Отметить приход → пришёл · подтверждено 1 из 1</title><rect x="513" y="396" width="174" height="42" rx="7"/><text x="600" y="413">Отметить приход</text><text class="share" x="600" y="429">подтверждено 1 из 1</text></a><a href="#fsm-Appointment-edge-6" data-branches="fsm-Appointment-edge-6" aria-label="подтверждена → Отметить неявку → не пришёл · подтверждено 1 из 1"><title>подтверждена → Отметить неявку → не пришёл · подтверждено 1 из 1</title><rect x="319" y="396" width="174" height="42" rx="7"/><text x="406" y="413">Отметить неявку</text><text class="share" x="406" y="429">подтверждено 1 из 1</text></a><a href="#fsm-Appointment-edge-8" data-branches="fsm-Appointment-edge-8" aria-label="пришёл → Завершить: приём окончен → завершена · подтверждено 1 из 1"><title>пришёл → Завершить: приём окончен → завершена · подтверждено 1 из 1</title><rect x="604.5" y="554" width="174" height="58" rx="7"/><text x="691.5" y="571">Завершить: приём</text><text x="691.5" y="587">окончен</text><text class="share" x="691.5" y="603">подтверждено 1 из 1</text></a></svg></div>
 <p class="note">Выберите действие на схеме, чтобы увидеть условия перехода. Под действием — сколько вариантов этой стрелки (веток и команд) подтверждено сценариями: «подтверждено 1 из 3» — пример есть у одного из трёх; стрелка без примеров обведена пунктиром.</p>
 <details class="from"><summary>Как появляется запись</summary>
@@ -10557,6 +10705,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details>
 <details class="from"><summary>Из статуса «не пришёл» — конечный <span class="note">переходов нет</span></summary>
 </details>
+<details class="paths"><summary>Пути сценариев с шагами · 1</summary><div data-path="pet/deleted-after"><p><a href="scenarios.html#sc-pet-deleted-after">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен</a></p><ol><li value="5" data-step="5" data-refused><a href="scenarios.html#sc-pet-deleted-after.5">Записаться</a>: <span class="refusal">отказ «NotFound»</span></li></ol></div></details>
 </div>
 <p>Не меняют статус: <a href="#reschedule">Перенести</a>, <a href="#remind">Напомнить</a>, <a href="#startvisit">Начать приём</a>.</p>
 <details><summary>Переходы списком</summary><p><strong>Создание</strong></p>
@@ -10876,7 +11025,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><strong>Примеры:</strong> <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a> · <a href="scenarios.html#sc-appt-request-slot-freed">Время отменённой записи снова свободно</a> · <a href="scenarios.html#sc-cal-request-opening">Владелец — ровно в открытие</a> · <a href="scenarios.html#sc-cal-request-last-minute">Владелец — за минуту до закрытия</a> · <a href="scenarios.html#sc-cal-request-short">Владелец — в короткий день за час до закрытия</a></li>
-<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-request-other-pet">Чужого питомца не записать</a> (NotYourPet) · <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a> (NotYourRecord) · <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a> (PetDeceased) · <a href="scenarios.html#sc-appt-request-suspended">В закрытый филиал не записать</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-request-past">На прошедшее время не записать</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-now">На текущий момент не записать — время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-slot-taken">У врача на это время уже есть запись</a> (SlotTaken) · <a href="scenarios.html#sc-appt-request-reason-empty">Заявка — только с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-cal-request-holiday">Владельцу на праздник не записаться</a> (ClinicClosedThatDay) · <a href="scenarios.html#sc-cal-request-early">Владелец — до открытия</a> (BeforeOpening) · <a href="scenarios.html#sc-cal-request-late">Владелец — в закрытие</a> (AfterClosing) · <a href="scenarios.html#sc-cal-request-short-late">Владелец — поздно в короткий день</a> (ShortDayTooLate) · <a href="scenarios.html#sc-cal-request-no-year">Владелец — на год, которого в календаре нет</a> (YearNotPlanned)</li>
+<li><strong>Отказы:</strong> <a href="scenarios.html#sc-appt-request-other-pet">Чужого питомца не записать</a> (NotYourPet) · <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a> (NotYourRecord) · <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a> (OwnerBlocked) · <a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a> (PetDeceased) · <a href="scenarios.html#sc-appt-request-suspended">В закрытый филиал не записать</a> (ClinicSuspended) · <a href="scenarios.html#sc-appt-request-not-clinic-vet">Врач — из этого филиала</a> (NotClinicVet) · <a href="scenarios.html#sc-appt-request-past">На прошедшее время не записать</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-now">На текущий момент не записать — время уже наступило</a> (StartsInPast) · <a href="scenarios.html#sc-appt-request-slot-taken">У врача на это время уже есть запись</a> (SlotTaken) · <a href="scenarios.html#sc-appt-request-reason-empty">Заявка — только с причиной обращения</a> (ReasonEmpty) · <a href="scenarios.html#sc-cal-request-holiday">Владельцу на праздник не записаться</a> (ClinicClosedThatDay) · <a href="scenarios.html#sc-cal-request-early">Владелец — до открытия</a> (BeforeOpening) · <a href="scenarios.html#sc-cal-request-late">Владелец — в закрытие</a> (AfterClosing) · <a href="scenarios.html#sc-cal-request-short-late">Владелец — поздно в короткий день</a> (ShortDayTooLate) · <a href="scenarios.html#sc-cal-request-no-year">Владелец — на год, которого в календаре нет</a> (YearNotPlanned) · <a href="scenarios.html#sc-pet-deleted-after.5">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен — шаг 5</a> (NotFound)</li>
 </ul>
 <details class="check-examples op-tables" id="op-tables-appointment-request"><summary>Транзакция и таблицы · 7</summary><p>Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.</p>
 <ul>
@@ -10916,7 +11065,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </details></details><details class="check-examples"><summary>Сценарии по проверкам · 13</summary><p>Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.</p>
 <ul>
 <li><a id="evidence-appointment-request-guard-reason-reasonempty"></a><a id="evidence-appointment-request-guard-0"></a><strong>reason · nonEmpty → ReasonEmpty</strong><ul>
-<li><strong>Условие выполнено · 19</strong><ul>
+<li><strong>Условие выполнено · 20</strong><ul>
 <li><a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a></li>
 <li><a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a></li>
 <li><a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a></li>
@@ -10936,6 +11085,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="scenarios.html#sc-cal-request-opening">Владелец — ровно в открытие</a></li>
 <li><a href="scenarios.html#sc-cal-request-short">Владелец — в короткий день за час до закрытия</a></li>
 <li><a href="scenarios.html#sc-cal-request-short-late">Владелец — поздно в короткий день</a></li>
+<li><a href="scenarios.html#sc-pet-deleted-after">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен</a> · <a href="scenarios.html#sc-pet-deleted-after.5">шаг 5</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -10945,7 +11095,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </ul>
 </li>
 <li><a id="evidence-appointment-request-guard-notyourrecord"></a><a id="evidence-appointment-request-guard-1"></a><strong>input.ownerId == actor.id → NotYourRecord</strong><ul>
-<li><strong>Условие выполнено · 18</strong><ul>
+<li><strong>Условие выполнено · 19</strong><ul>
 <li><a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a></li>
 <li><a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a></li>
 <li><a href="scenarios.html#sc-appt-request-deceased">Умершего питомца не записать</a></li>
@@ -10964,6 +11114,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><a href="scenarios.html#sc-cal-request-opening">Владелец — ровно в открытие</a></li>
 <li><a href="scenarios.html#sc-cal-request-short">Владелец — в короткий день за час до закрытия</a></li>
 <li><a href="scenarios.html#sc-cal-request-short-late">Владелец — поздно в короткий день</a></li>
+<li><a href="scenarios.html#sc-pet-deleted-after">Удалённого питомца нет в карточке и списках, его не записать на приём, а номер чипа свободен</a> · <a href="scenarios.html#sc-pet-deleted-after.5">шаг 5</a></li>
 </ul>
 </li>
 <li><strong>Отказ на этом условии · 1</strong><ul>
@@ -11221,12 +11372,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>size(input.reason) &gt; 0</td>
-<td>19: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a>; …</td>
+<td>20: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a>; …</td>
 <td>1: <a href="scenarios.html#sc-appt-request-reason-empty">Заявка — только с причиной обращения</a></td>
 </tr>
 <tr>
 <td>input.ownerId == actor.id</td>
-<td>18: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a>; …</td>
+<td>19: <a href="scenarios.html#sc-appt-request">Владелец оставляет заявку в приложении</a>; <a href="scenarios.html#sc-appt-request-blocked">Заблокированный владелец не записывается</a>; …</td>
 <td>1: <a href="scenarios.html#sc-appt-request-as-other">Владелец записывает только от своего имени</a></td>
 </tr>
 <tr>
@@ -13364,7 +13515,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </thead>
 <tbody><tr>
 <td>self.opensAt &lt; self.closesAt</td>
-<td>144: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; …</td>
+<td>146: <a href="scenarios.html#sc-appt-book">Регистратура записывает — запись сразу подтверждена, владельцу уведомление</a>; <a href="scenarios.html#sc-appt-cancel-2h">Владелец отменяет ровно за 2 часа до начала — можно</a>; …</td>
 <td>не требуется</td>
 </tr>
 </tbody></table>
@@ -16600,6 +16751,18 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <li><strong>Публикуют:</strong> <a href="#register">Зарегистрировать владельца</a>.</li>
 <li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
 </ul>
+<h3 id="ownerdeleted"><a id="владелец-удалён-ownerdeleted"></a>Владелец удалён · <code>OwnerDeleted</code></h3>
+<ul>
+<li><strong>Поля:</strong> владелец — <code>ownerId</code> (строка), причина обращения — <code>reason</code> (строка).</li>
+<li><strong>Публикуют:</strong> <a href="#deleteowner">Удалить владельца</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
+</ul>
+<h3 id="petdeleted"><a id="питомец-удалён-petdeleted"></a>Питомец удалён · <code>PetDeleted</code></h3>
+<ul>
+<li><strong>Поля:</strong> питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), ФИО — <code>name</code> (строка), причина обращения — <code>reason</code> (строка).</li>
+<li><strong>Публикуют:</strong> <a href="#deletepet">Удалить питомца</a>.</li>
+<li><strong>Обрабатывает:</strong> не указано (по списку <code>handlers</code> в <code>profile.yaml</code>; код инструменты не проверяют).</li>
+</ul>
 <h3 id="petregistered"><a id="питомец-заведён-petregistered"></a>Питомец заведён · <code>PetRegistered</code></h3>
 <ul>
 <li><strong>Поля:</strong> питомец — <code>petId</code> (строка), владелец — <code>ownerId</code> (строка), ФИО — <code>name</code> (строка), вид животного — <code>species</code> (<a href="#species">Вид животного</a>).</li>
@@ -16948,7 +17111,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="petdeceased"></a>PetDeceased</td>
 <td><code>PetDeceased</code></td>
 <td>Питомец умер — записать на приём нельзя.</td>
-<td><a href="#updatepet">Изменить сведения</a>, <a href="#setchip">Записать чип</a>, <a href="#addallergy">Добавить аллергию</a>, <a href="#removeallergy">Убрать аллергию</a>, <a href="#updateextra">Изменить дополнительные сведения</a>, <a href="#recordvaccination">Записать прививку</a>, <a href="#markdeceased">Отметить смерть</a>, <a href="#request">Записаться</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a></td>
+<td><a href="#updatepet">Изменить сведения</a>, <a href="#setchip">Записать чип</a>, <a href="#addallergy">Добавить аллергию</a>, <a href="#removeallergy">Убрать аллергию</a>, <a href="#updateextra">Изменить дополнительные сведения</a>, <a href="#recordvaccination">Записать прививку</a>, <a href="#markdeceased">Отметить смерть</a>, <a href="#deletepet">Удалить питомца</a>, <a href="#request">Записаться</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a></td>
 </tr>
 <tr>
 <td><a id="invoicenumbertaken"></a>InvoiceNumberTaken</td>
@@ -17164,13 +17327,19 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="reasonempty"></a>ReasonEmpty</td>
 <td><code>ReasonEmpty</code></td>
 <td>Причина не указана.</td>
-<td><a href="#block">Заблокировать</a>, <a href="#cancelinvoice">Отменить счёт</a>, <a href="#refund">Вернуть оплату</a>, <a href="#request">Записаться</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a>, <a href="#cancel">Отменить</a></td>
+<td><a href="#block">Заблокировать</a>, <a href="#deleteowner">Удалить владельца</a>, <a href="#cancelinvoice">Отменить счёт</a>, <a href="#refund">Вернуть оплату</a>, <a href="#deletepet">Удалить питомца</a>, <a href="#request">Записаться</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a>, <a href="#cancel">Отменить</a></td>
 </tr>
 <tr>
 <td><a id="queryempty"></a>QueryEmpty</td>
 <td><code>QueryEmpty</code></td>
 <td>Пустой запрос поиска: ищут хотя бы по одному слову.</td>
 <td><a href="#findowners">Поиск владельца</a></td>
+</tr>
+<tr>
+<td><a id="ownerhashistory"></a>OwnerHasHistory</td>
+<td><code>OwnerHasHistory</code></td>
+<td>На владельца записаны приёмы, прививки, анализы или счета — запись остаётся.</td>
+<td><a href="#deleteowner">Удалить владельца</a></td>
 </tr>
 <tr>
 <td><a id="breedofotherspecies"></a>BreedOfOtherSpecies</td>
@@ -17182,7 +17351,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><a id="ownerblocked"></a>OwnerBlocked</td>
 <td><code>OwnerBlocked</code></td>
 <td>Владелец заблокирован — записать на приём нельзя.</td>
-<td><a href="#addpet">Завести питомца</a>, <a href="#block">Заблокировать</a>, <a href="#request">Записаться</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a></td>
+<td><a href="#addpet">Завести питомца</a>, <a href="#block">Заблокировать</a>, <a href="#deleteowner">Удалить владельца</a>, <a href="#request">Записаться</a>, <a href="#book">Записать</a>, <a href="#walkin">Принять без записи</a></td>
 </tr>
 <tr>
 <td><a id="ownernotblocked"></a>OwnerNotBlocked</td>
@@ -17213,6 +17382,12 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <td><code>AllergyUnknown</code></td>
 <td><em>пример:</em> <a href="scenarios.html#sc-pet-allergy-remove-unknown">Убрать можно только записанную аллергию</a></td>
 <td><a href="#removeallergy">Убрать аллергию</a></td>
+</tr>
+<tr>
+<td><a id="pethashistory"></a>PetHasHistory</td>
+<td><code>PetHasHistory</code></td>
+<td>У питомца есть история: запись на приём (даже отменённая), приём, прививка, анализ или счёт.</td>
+<td><a href="#deletepet">Удалить питомца</a></td>
 </tr>
 <tr>
 <td><a id="startsinpast"></a>StartsInPast</td>

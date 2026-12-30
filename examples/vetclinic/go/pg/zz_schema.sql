@@ -173,6 +173,7 @@ CREATE TABLE owner (
   email text,
   block_reason text,
   version bigint NOT NULL DEFAULT 0,
+  deleted_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -184,9 +185,10 @@ COMMENT ON COLUMN owner.phone IS 'телефон. Телефон — по нем
 COMMENT ON COLUMN owner.email IS 'email';
 COMMENT ON COLUMN owner.block_reason IS 'причина блокировки';
 COMMENT ON COLUMN owner.version IS 'номер изменения строки (оптимистичная блокировка)';
+COMMENT ON COLUMN owner.deleted_at IS 'когда запись удалена; пусто — не удалена';
 COMMENT ON COLUMN owner.created_at IS 'когда строка создана';
 COMMENT ON COLUMN owner.updated_at IS 'когда строка изменена';
-CREATE UNIQUE INDEX owner_phone_key ON owner (phone);
+CREATE UNIQUE INDEX owner_phone_key ON owner (phone) WHERE deleted_at IS NULL;
 
 CREATE TABLE invoice (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -567,6 +569,7 @@ CREATE TABLE pet (
   died_on date,
   allergies text[] NOT NULL,
   version bigint NOT NULL DEFAULT 0,
+  deleted_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -584,12 +587,13 @@ COMMENT ON COLUMN pet.extra IS 'дополнительные сведения. �
 COMMENT ON COLUMN pet.died_on IS 'дата смерти';
 COMMENT ON COLUMN pet.allergies IS 'аллергии. Аллергии со слов владельца и по результатам приёмов: на что — свободным текстом.';
 COMMENT ON COLUMN pet.version IS 'номер изменения строки (оптимистичная блокировка)';
+COMMENT ON COLUMN pet.deleted_at IS 'когда запись удалена; пусто — не удалена';
 COMMENT ON COLUMN pet.created_at IS 'когда строка создана';
 COMMENT ON COLUMN pet.updated_at IS 'когда строка изменена';
 CREATE INDEX pet_owner_id_idx ON pet (owner_id);
 CREATE INDEX pet_species_idx ON pet (species);
 CREATE INDEX pet_breed_code_idx ON pet (breed_code);
-CREATE UNIQUE INDEX pet_chip_number_key ON pet (chip_number);
+CREATE UNIQUE INDEX pet_chip_number_key ON pet (chip_number) WHERE deleted_at IS NULL;
 
 CREATE TABLE appointment (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
