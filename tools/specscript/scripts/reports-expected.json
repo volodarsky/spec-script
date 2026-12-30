@@ -91,5 +91,12 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes)$",
     "why": "1.111.1: маршрут с файлом на повторе проверяет запрет и читает запись по её правам"
+  },
+  {
+    "base": "1.111.1",
+    "project": "tools/lab",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes)$",
+    "why": "1.111.2: удаление записи отклоняет команды, которые ждут проверки файла; у повторно занятого id своя начальная версия"
   }
 ]
