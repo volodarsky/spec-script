@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -18,6 +17,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"specdev/specscript/specrt"
 )
 
 // problem — ошибка с кодом ответа HTTP (specrt.Status).
@@ -43,6 +44,7 @@ var (
 type Accept struct {
 	Op, Owner, Purpose string // как в Request
 	Resource           string // как в Request
+	Match              string // условие If-Match: с другим повтор — ErrOpTaken
 	Field              string // поле формы; по умолчанию file
 	Max                int64  // предел в байтах; обязателен
 	// Types — что принимается: вид по содержимому (http.DetectContentType, без параметров) → Content-Type для хранения; пуст — тот же.
@@ -113,7 +115,7 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 			return Upload{}, err
 		}
 	}
-	u, err := s.Reserve(r.Context(), Request{Resource: a.Resource, Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: name, Content: c, Input: Fingerprint(input)})
+	u, err := s.Reserve(r.Context(), Request{Resource: a.Resource, Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: name, Content: c, Input: Fingerprint(input), Match: strings.TrimSpace(a.Match)})
 	if err != nil || u.Ref != "" {
 		return u, err
 	}
@@ -142,7 +144,7 @@ func filePart(r *http.Request, field string) (*multipart.Part, []byte, error) {
 			return p, input, nil
 		}
 		if p.FormName() == "input" {
-			if input, err = io.ReadAll(io.LimitReader(p, 1<<20)); err != nil {
+			if input, err = io.ReadAll(io.LimitReader(p, 1<<20+1)); err != nil { // длиннее не примет specrt.DecodeBytes
 				return nil, nil, err
 			}
 		}
@@ -196,20 +198,24 @@ func (p *paced) done() {
 // Fingerprint — отпечаток параметров запроса (JSON): порядок полей и пробелы не важны, числа сравниваются как записаны. Пустой объект
 // и отсутствие параметров — одно и то же.
 func Fingerprint(input []byte) string {
-	d := json.NewDecoder(bytes.NewReader(input))
-	d.UseNumber()
-	var v any
-	if err := d.Decode(&v); err == nil {
-		if m, ok := v.(map[string]any); v == nil || ok && len(m) == 0 {
-			return ""
-		}
-		input, _ = json.Marshal(v)
-	}
-	if len(input) == 0 {
+	b := bytes.TrimSpace(specrt.CanonicalJSON(input))
+	if len(b) == 0 || string(b) == "null" || string(b) == "{}" {
 		return ""
 	}
-	sum := sha256.Sum256(input)
+	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
+}
+
+// matchPrint — начало отпечатка с условием If-Match: загрузки до 1.113 его не хранили.
+const matchPrint = "m1:"
+
+// withMatch добавляет к отпечатку параметров условие If-Match. Без условия отпечаток прежний.
+func withMatch(input, match string) string {
+	if match == "" {
+		return input
+	}
+	sum := sha256.Sum256([]byte(strconv.Itoa(len(input)) + ":" + input + match))
+	return matchPrint + hex.EncodeToString(sum[:])
 }
 
 // office — виды документов Office: по содержимому это архив, а что внутри — говорит каталог.

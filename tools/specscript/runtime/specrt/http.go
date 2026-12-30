@@ -13,6 +13,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -75,22 +76,36 @@ func (xs *InputList[T]) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// DecodeJSON читает тело в dst; пустое тело — пустой объект, неизвестные поля — ошибка.
+const maxJSON = 1 << 20 // тело команды и поле input рядом с файлом
+
+// DecodeJSON читает тело в dst; пустое тело — пустой объект, неизвестные поля и поле, названное дважды (title и Title — одно поле), — ошибка.
 func DecodeJSON(r *http.Request, dst any) error {
-	d := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
-	d.DisallowUnknownFields()
-	if err := d.Decode(dst); err != nil && !errors.Is(err, io.EOF) {
+	data, err := io.ReadAll(io.LimitReader(r.Body, maxJSON+1))
+	if err != nil {
 		return Invalid("", "json", err.Error())
 	}
-	if d.More() {
-		return Invalid("", "jsonTrailing")
-	}
-	return nil
+	return DecodeBytes(data, dst)
 }
 
 // DecodeBytes — как DecodeJSON, но данные уже прочитаны (поле формы рядом с файлом); пусто — нет ни одного поля.
 func DecodeBytes(data []byte, dst any) error {
-	return DecodeJSON(&http.Request{Body: io.NopCloser(bytes.NewReader(data))}, dst)
+	if len(data) > maxJSON {
+		return Invalid("", "json", "данные больше мегабайта")
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(dst); errors.Is(err, io.EOF) {
+		return nil // пустое тело
+	} else if err != nil {
+		return Invalid("", "json", err.Error())
+	}
+	if _, err := d.Token(); !errors.Is(err, io.EOF) {
+		return Invalid("", "jsonTrailing")
+	}
+	if at := repeatedKey(data, reflect.TypeOf(dst)); at != "" {
+		return Invalid(at, "jsonRepeated")
+	}
+	return nil
 }
 
 // ErrUnauthenticated — в запросе нет участника или он неизвестен.
@@ -182,6 +197,10 @@ type ErrorBody struct {
 func WriteError(w http.ResponseWriter, err error) {
 	code, name := Status(err)
 	body := ErrorBody{Error: name}
+	var why interface{ HTTPDetail() string } // ошибка пакета рантайма с пояснением для клиента (filert)
+	if errors.As(err, &why) {
+		body.Detail = why.HTTPDetail()
+	}
 	if de := (*DomainError)(nil); errors.As(err, &de) {
 		body.Detail = de.Detail
 	}

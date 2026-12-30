@@ -95,7 +95,7 @@ func (s *Uploads) attach(w http.ResponseWriter, r *http.Request, a Attach) (Acce
 		}
 		return err
 	}
-	in := Accept{Resource: a.Resource, Op: op, Owner: a.Owner, Purpose: a.Purpose, Max: a.Max, Types: a.Types, Writer: w}
+	in := Accept{Resource: a.Resource, Op: op, Owner: a.Owner, Purpose: a.Purpose, Max: a.Max, Types: a.Types, Writer: w, Match: r.Header.Get("If-Match")}
 	repeat := was.Ref != "" // операция выполнена: осталось сверить файл и параметры, правила она уже прошла
 	known := false          // или уже ждёт проверки файла (в том числе отклонена)
 	if a.held != nil && was.ID != "" {

@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -39,7 +38,7 @@ func Idempotent(r *http.Request, actorID, role, command, target string) (*http.R
 	if actorID == "" { // без номера участника ключи разных людей не различить
 		return nil, Invalid(IdempotencyHeader, "idempotencyActor")
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20+1)) // длиннее не примет и DecodeJSON
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxJSON+1)) // длиннее не примет и DecodeJSON
 	if err != nil {
 		return nil, Invalid("", "json", err.Error())
 	}
@@ -54,22 +53,12 @@ func validKey(s string) bool {
 	return s != "" && len(s) <= 255 && !strings.ContainsFunc(s, func(c rune) bool { return c <= ' ' || c > '~' })
 }
 
-// canonical — тело без разницы в пробелах и порядке полей; не JSON — как есть (его отвергнет разбор).
+// canonical — тело, каким оно сравнивается; пустое — то же, что объект без полей.
 func canonical(body []byte) string {
 	if len(bytes.TrimSpace(body)) == 0 {
 		return "{}"
 	}
-	d := json.NewDecoder(bytes.NewReader(body))
-	d.UseNumber()
-	var v any
-	if d.Decode(&v) != nil || d.More() {
-		return string(body)
-	}
-	b, err := json.Marshal(v)
-	if err != nil {
-		return string(body)
-	}
-	return string(b)
+	return string(CanonicalJSON(body))
 }
 
 // digest — части с длинами: границы между ними однозначны.

@@ -78,6 +78,17 @@ var (
 	ErrNoUpload  error = &problem{"загрузки нет", "NotFound", http.StatusNotFound}
 )
 
+// explained — ошибка с пояснением для клиента: код и статус — у error.
+type explained struct {
+	error
+	detail string
+}
+
+func (e *explained) Unwrap() error      { return e.error }
+func (e *explained) HTTPDetail() string { return e.detail }
+
+var errNoMatch error = &explained{ErrOpTaken, "у загрузки с этим ключом условие If-Match не записано: прочитайте запись и, если команда не выполнена, повторите с новым ключом"}
+
 // Upload — загрузка файла.
 type Upload struct {
 	ID, Op, Owner, Purpose, Name string
@@ -100,6 +111,7 @@ type Request struct {
 	Key                      string // ключ в хранилище; пуст — <purpose>/ГГГГ/ММ/ДД/<id>
 	Resource                 string // хранилище из Uploads.Spaces; хранилище одно — не нужно
 	Input                    string // отпечаток остальных параметров запроса (Fingerprint): с другими параметрами повтор — ErrOpTaken
+	Match                    string // условие If-Match запроса; с другим условием повтор — ErrOpTaken
 	Content
 }
 
@@ -225,6 +237,8 @@ func (s *Uploads) Reserve(ctx context.Context, r Request) (Upload, error) {
 		column, value, args = ", resource", ", $12", append(args, r.Resource)
 	}
 	r.Mark = ""
+	plain := r.Input
+	r.Input = withMatch(r.Input, r.Match)
 	id := token()
 	key := or(r.Key, r.Purpose+"/"+time.Now().UTC().Format("2006/01/02")+"/"+id)
 	u, err := one(ctx, s.DB, `INSERT INTO file_uploads (id, op, owner, purpose, name, key, size, sha256, content_type, input, state, expires_at`+column+`)
@@ -236,6 +250,9 @@ ON CONFLICT (owner, op) DO NOTHING RETURNING `+s.cols(),
 	}
 	u, err = one(ctx, s.DB, "SELECT "+s.cols()+" FROM file_uploads WHERE owner = $1 AND op = $2", r.Owner, r.Op)
 	if err == nil && (u.Content != r.Content || u.Purpose != r.Purpose || u.Name != r.Name || u.input != r.Input || u.Resource != r.Resource) {
+		if r.Match != "" && u.input == plain { // либо загрузка записана до 1.113, либо первый запрос был без If-Match: какой версии он касался, неизвестно
+			return Upload{}, errNoMatch
+		}
 		return Upload{}, ErrOpTaken
 	}
 	return u, err

@@ -566,6 +566,90 @@ func TestPaperRepeatAccess(t *testing.T) {
 	p.stored("файлы прежние", 2)
 }
 
+// Условие If-Match — часть запроса: с другим условием это другая операция. Сравнивается с записанным, а не с нынешней версией.
+func TestPaperRepeatMatch(t *testing.T) {
+	p := newPapers(t)
+	defer func() { _ = p.stop() }()
+	a := p.send("/papers", "7", "", `{"title":"договор"}`, "1.pdf", contract)
+	at := "/papers/" + a.ID
+	version := a.Get("ETag")
+	send := func(path, key, match, name, data string) reply {
+		t.Helper()
+		p.match = match
+		defer func() { p.match = "" }()
+		return p.send(at+path, "7", key, "", name, data)
+	}
+	replace := func(key, match string) reply { return send("/replace-original", key, match, "2.pdf", contract+" 2") }
+	first := replace("k1", version)
+	if first.code != 200 {
+		t.Fatal(first.code, first.body)
+	}
+	facts := "SELECT (SELECT count(*) FROM journal WHERE outcome = 'ok') + (SELECT count(*) FROM file_uploads)"
+	var was int
+	if err := p.up.DB.QueryRow(t.Context(), facts).Scan(&was); err != nil {
+		t.Fatal(err)
+	}
+	if b := replace("k1", version); b.code != 200 || b.Get(specrt.ReplayedHeader) != "true" {
+		t.Error("тот же запрос:", b.code, b.body)
+	}
+	for what, match := range map[string]string{"новая версия": first.Get("ETag"), "без условия": "", "любая версия": "*"} {
+		if b := replace("k1", match); b.code != 409 || b.Error != "UploadKeyTaken" {
+			t.Errorf("%s: %d %s", what, b.code, b.body)
+		}
+	}
+	p.count("другое условие ничего не изменило", facts, was)
+	if b := replace("k2", ""); b.code != 200 {
+		t.Fatal(b.code, b.body)
+	}
+	// первый запрос был без условия; так же выглядит загрузка, записанная прежней версией сервиса
+	if b := replace("k2", version); b.code != 409 || !strings.Contains(b.body, "условие If-Match не записано") {
+		t.Error("условие появилось:", b.code, b.body)
+	}
+
+	// команда ждёт проверки файла: условие сверяется и до её конца, и после
+	const png = "\x89PNG\r\n\x1a\nкартинка"
+	now := p.do("GET", at, "7", "", "", nil).Get("ETag")
+	preview := func(match string) reply { return send("/set-preview", "k3", match, "1.png", png+"позже") }
+	wait := preview(now)
+	if wait.code != 202 || preview(now).code != 202 {
+		t.Fatal(wait.code, wait.body)
+	}
+	if b := preview(version); b.code != 409 {
+		t.Error("ждёт, другое условие:", b.code, b.body)
+	}
+	u, err := p.up.Get(t.Context(), wait.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.up.Decide(t.Context(), wait.ID, u.Version, filert.Clean()); err != nil {
+		t.Fatal(err)
+	}
+	if b := p.outcome(wait.ID); b.State != filert.Applied {
+		t.Fatal(b.body)
+	}
+	if same, other := preview(now), preview(version); same.code != 200 || other.code != 409 {
+		t.Error("выполнена:", same.code, same.body, other.code, other.body)
+	}
+}
+
+// Два поля, которые попадают в одно, — отказ до приёма файла, а не выбор одного из них.
+func TestPaperAmbiguousInput(t *testing.T) {
+	p := newPapers(t)
+	defer func() { _ = p.stop() }()
+	for _, in := range []string{`{"title":"а","Title":"б"}`, `{"Title":"б","title":"а"}`, `{"title":"а","title":"б"}`} {
+		if b := p.send("/papers", "7", "k1", in, "1.pdf", contract); b.code != 400 || b.Reason != "jsonRepeated" {
+			t.Error(in, b.code, b.body)
+		}
+		if b := p.do("POST", "/labels", "7", "k1", "application/json", strings.NewReader(strings.ReplaceAll(strings.ReplaceAll(in, "title", "name"), "Title", "Name"))); b.code != 400 || b.Reason != "jsonRepeated" {
+			t.Error("команда без файла:", in, b.code, b.body)
+		}
+	}
+	p.count("ключ не занят, записей нет", "SELECT (SELECT count(*) FROM paper) + (SELECT count(*) FROM label) + (SELECT count(*) FROM file_uploads)", 0)
+	if b := p.send("/papers", "7", "k1", `{"Title":"а"}`, "1.pdf", contract); b.code != 201 || b.Title != "а" {
+		t.Error("одно поле в другом регистре принимается:", b.code, b.body)
+	}
+}
+
 // Клиент отправил запрос дважды разом: запись и файл — одни, ответ у обоих тот же.
 func TestPaperRace(t *testing.T) {
 	p := newPapers(t)
