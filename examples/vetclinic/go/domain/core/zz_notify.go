@@ -17,6 +17,8 @@ func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) erro
 	for _, e := range events {
 		var err error
 		switch ev := e.Data.(type) {
+		case ClinicDayClosed:
+			err = s.notifyClinicDayClosed(ctx, st, ev, &batch)
 		case AppointmentConfirmed:
 			err = s.notifyAppointmentConfirmed(ctx, st, ev, &batch)
 		case AppointmentCancelled:
@@ -57,6 +59,19 @@ func (s *Base) Notify(ctx context.Context, st Store, events []specrt.Event) erro
 		}
 	}
 	return st.Notifications().Add(ctx, batch)
+}
+
+func (s *Base) notifyClinicDayClosed(ctx context.Context, st Store, ev ClinicDayClosed, batch *[]specrt.Notification) error {
+	clinic, err := st.Clinics().Peek(ctx, ev.ClinicID)
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	// кому: clinic.receptionistIds; текст: clinic.name + ': ' + event.day + ' филиал закрыт, а записи на этот день есть — перенесите их или отмените'
+	*batch = append(*batch, specrt.Notes("ClinicDayClosed", clinic.ReceptionistIds, clinic.Name+": "+ev.Day+" филиал закрыт, а записи на этот день есть — перенесите их или отмените", "/closed-days", "")...)
+	return nil
 }
 
 func (s *Base) notifyAppointmentConfirmed(ctx context.Context, st Store, ev AppointmentConfirmed, batch *[]specrt.Notification) error {

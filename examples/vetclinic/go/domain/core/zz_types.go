@@ -191,6 +191,12 @@ const (
 	ClinicStatusSuspended ClinicStatus = "Suspended"
 )
 
+type CalendarStatus string
+
+const (
+	CalendarStatusActive CalendarStatus = "Active"
+)
+
 type LabOrderStatus string
 
 const (
@@ -209,6 +215,15 @@ type DictSpeciesStatus string
 const (
 	DictSpeciesStatusActive   DictSpeciesStatus = "Active"
 	DictSpeciesStatusInactive DictSpeciesStatus = "Inactive"
+)
+
+type DayKind string
+
+const (
+	DayKindOrdinary     DayKind = "Ordinary"
+	DayKindHoliday      DayKind = "Holiday"
+	DayKindShort        DayKind = "Short"
+	DayKindMovedWorkday DayKind = "MovedWorkday"
 )
 
 type InvoiceLine struct {
@@ -689,6 +704,10 @@ type Clinic struct {
 	NurseIds        []string     `json:"nurseIds"`
 	ReceptionistIds []string     `json:"receptionistIds"`
 	ManagerIds      []string     `json:"managerIds"`
+	CalendarID      string       `json:"calendarId"`
+	OpensAt         int64        `json:"opensAt"`
+	ClosesAt        int64        `json:"closesAt"`
+	WorkHolidays    []string     `json:"workHolidays"`
 	Version         int64        `json:"version"`
 }
 
@@ -707,6 +726,26 @@ func (x *Clinic) JournalRefs() []specrt.Ref {
 	for _, id := range x.ManagerIds {
 		out = append(out, specrt.Ref{Aggregate: "Staff", ID: id})
 	}
+	if x.CalendarID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Calendar", ID: x.CalendarID})
+	}
+	return out
+}
+
+// Calendar — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type Calendar struct {
+	ID            string         `json:"id"`
+	Status        CalendarStatus `json:"status"`
+	Years         []string       `json:"years"`
+	Holidays      []string       `json:"holidays"`
+	ShortDays     []string       `json:"shortDays"`
+	MovedWorkdays []string       `json:"movedWorkdays"`
+	Version       int64          `json:"version"`
+}
+
+// JournalRefs — ссылки Calendar на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *Calendar) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
 	return out
 }
 

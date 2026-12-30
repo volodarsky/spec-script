@@ -20,6 +20,12 @@ type StaffHired struct {
 	Position Position `json:"position"`
 }
 
+// ClinicDayClosed — данные события (поле Data у Event).
+type ClinicDayClosed struct {
+	ClinicID string `json:"clinicId"`
+	Day      string `json:"day"`
+}
+
 // OwnerRegistered — данные события (поле Data у Event).
 type OwnerRegistered struct {
 	OwnerID string `json:"ownerId"`
@@ -267,6 +273,7 @@ type InvoicePaid struct {
 type Subscribers struct {
 	StaffDismissed           []func(context.Context, StaffDismissed) error
 	StaffHired               []func(context.Context, StaffHired) error
+	ClinicDayClosed          []func(context.Context, ClinicDayClosed) error
 	OwnerRegistered          []func(context.Context, OwnerRegistered) error
 	PetRegistered            []func(context.Context, PetRegistered) error
 	PetDied                  []func(context.Context, PetDied) error
@@ -308,6 +315,8 @@ func (s *Subscribers) Publish(ctx context.Context, events []specrt.Envelope) err
 			err = specrt.Deliver(ctx, e, s.StaffDismissed, s.Bad)
 		case "StaffHired":
 			err = specrt.Deliver(ctx, e, s.StaffHired, s.Bad)
+		case "ClinicDayClosed":
+			err = specrt.Deliver(ctx, e, s.ClinicDayClosed, s.Bad)
 		case "OwnerRegistered":
 			err = specrt.Deliver(ctx, e, s.OwnerRegistered, s.Bad)
 		case "PetRegistered":

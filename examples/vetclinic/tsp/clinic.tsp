@@ -36,7 +36,12 @@ enum ClinicStatus {
   nurseIds: #[],
   receptionistIds: #[],
   managerIds: #[],
+  calendarId: "network",
+  opensAt: 540,
+  closesAt: 1260,
+  workHolidays: #[],
 })
+@invariant("clinic-hours", "self.opensAt < self.closesAt")
 model Clinic {
   @label("код филиала") id: string;
   @label("статус") @status status: ClinicStatus;
@@ -47,6 +52,15 @@ model Clinic {
   @label("медсёстры") @refs(Staff, "nurses") nurseIds: string[];
   @label("администраторы регистратуры") @refs(Staff, "receptionists") receptionistIds: string[];
   @label("управляющие") @refs(Staff, "managers") managerIds: string[];
+  @label("календарь") @ref(Calendar, "calendar") calendarId: string;
+
+  /** Часы работы — одни на все дни, минуты от полуночи: 540 — 09:00. */
+  @label("открывается, мин. от полуночи") opensAt: int32;
+
+  @label("закрывается, мин. от полуночи") closesAt: int32;
+
+  /** Праздники, в которые филиал всё-таки работает. */
+  @label("работает в праздники") workHolidays: plainDate[];
 }
 
 @error
@@ -65,12 +79,25 @@ model PhoneInvalid {}
 model ClinicSuspended {}
 @error
 model ClinicNotSuspended {}
+/** Филиал открывается раньше, чем закрывается, в пределах одних суток. */
+@error
+model HoursInvalid {}
+/** Этот день в календаре сети не праздник. */
+@error
+model NotHoliday {}
+/** Филиал уже работает в этот праздник. */
+@error
+model AlreadyWorkingHoliday {}
+/** Филиал и так не работает в этот праздник. */
+@error
+model NotWorkingHoliday {}
 
 @commands(Clinic)
 interface ClinicCommands {
   @label("Открыть филиал")
   @by(Actor.Admin)
   @factory(#{ id: "input.code" })
+  @guard("input.opensAt < input.closesAt", HoursInvalid)
   @branch(#{
     set: #{
       name: "input.name",
@@ -80,6 +107,10 @@ interface ClinicCommands {
       nurseIds: "[]",
       receptionistIds: "[]",
       managerIds: "[]",
+      calendarId: "'network'",
+      opensAt: "input.opensAt",
+      closesAt: "input.closesAt",
+      workHolidays: "[]",
     },
     emits: #[],
   })
@@ -88,7 +119,59 @@ interface ClinicCommands {
     @trim @nonEmpty(NameEmpty) name: string,
     @trim address: string,
     @matches("^\\+7[0-9]{10}$", PhoneInvalid) phone: string,
+    @label("открывается, мин. от полуночи") @atLeast(0, HoursInvalid) opensAt: int32,
+    @label("закрывается, мин. от полуночи") @atMost(1440, HoursInvalid) closesAt: int32,
   ): void;
+
+  /** Часы работы — одни на все дни. Уже сделанные записи остаются. */
+  @label("Изменить часы работы")
+  @by(Actor.Admin, Actor.Manager)
+  @from(ClinicStatus.Open, ClinicStatus.Suspended)
+  @keepStatus
+  @guard("actor.role == 'Admin' || actor.id in self.managerIds", NotClinicStaff)
+  @guard("input.opensAt < input.closesAt", HoursInvalid)
+  @effect("opensAt", "input.opensAt")
+  @effect("closesAt", "input.closesAt")
+  SetHours(
+    @label("открывается, мин. от полуночи") @atLeast(0, HoursInvalid) opensAt: int32,
+    @label("закрывается, мин. от полуночи") @atMost(1440, HoursInvalid) closesAt: int32,
+  ): void;
+
+  /** Филиал работает в праздник: в этот день снова можно записывать. */
+  @label("Работать в праздник")
+  @by(Actor.Manager)
+  @from(ClinicStatus.Open, ClinicStatus.Suspended)
+  @keepStatus
+  @guard("actor.id in self.managerIds", NotClinicStaff)
+  @guard("input.day in calendar.holidays", NotHoliday)
+  @guard("input.day >= date(now)", DayInPast)
+  @guard("!(input.day in self.workHolidays)", AlreadyWorkingHoliday)
+  @effect("workHolidays", "self.workHolidays + [input.day]")
+  WorkOnHoliday(@label("день") day: plainDate): void;
+
+  /** Снять отметку «работаем в праздник». Записи на этот день остаются, регистратура получает уведомление. */
+  @label("Не работать в праздник")
+  @by(Actor.Manager)
+  @from(ClinicStatus.Open, ClinicStatus.Suspended)
+  @guard("actor.id in self.managerIds", NotClinicStaff)
+  @guard("input.day in self.workHolidays", NotWorkingHoliday)
+  @guard("input.day >= date(now)", DayInPast)
+  @branch(#{
+    when: "input.day in calendar.holidays && appointments.exists(a, a.status in ['Requested', 'Confirmed'] && date(a.startsAt) == input.day)",
+    set: #{ workHolidays: "self.workHolidays.filter(d, d != input.day)" },
+    emits: #["ClinicDayClosed"],
+  })
+  @branch(#{ set: #{ workHolidays: "self.workHolidays.filter(d, d != input.day)" }, emits: #[] })
+  CloseOnHoliday(@label("день") day: plainDate): void;
+
+  /** На этот день есть записи, а он стал праздником (вызывает «Изменить день»). */
+  @label("Сообщить о закрытом дне")
+  @by(Actor.System)
+  @internalCommand
+  @from(ClinicStatus.Open, ClinicStatus.Suspended)
+  @keepStatus
+  @emits(ClinicDayClosed)
+  NoticeClosedDay(day: plainDate): void;
 
   @label("Изменить сведения")
   @by(Actor.Admin, Actor.Manager)
@@ -210,4 +293,18 @@ interface ClinicViews {
   @filter("input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds")
   @orderBy("name")
   ClinicsOfStaff(staffId: string): Clinic[];
+}
+
+// ---------- события и уведомления регистратуре ----------
+
+@event
+@label("На закрытый день есть записи")
+@notify(#{
+  to: "clinic.receptionistIds",
+  link: "'/closed-days'",
+  text: "clinic.name + ': ' + event.day + ' филиал закрыт, а записи на этот день есть — перенесите их или отмените'",
+})
+model ClinicDayClosed {
+  @ref(Clinic, "clinic") clinicId: string;
+  day: plainDate;
 }

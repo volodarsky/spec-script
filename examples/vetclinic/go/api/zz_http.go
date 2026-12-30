@@ -97,12 +97,18 @@ const (
 	OpCompleteVisit        Operation = "Appointment.CompleteVisit"
 	OpCancelForDeceased    Operation = "Appointment.CancelForDeceased"
 	OpOpenClinic           Operation = "Clinic.OpenClinic"
+	OpSetHours             Operation = "Clinic.SetHours"
+	OpWorkOnHoliday        Operation = "Clinic.WorkOnHoliday"
+	OpCloseOnHoliday       Operation = "Clinic.CloseOnHoliday"
+	OpNoticeClosedDay      Operation = "Clinic.NoticeClosedDay"
 	OpUpdateInfo           Operation = "Clinic.UpdateInfo"
 	OpAssignStaff          Operation = "Clinic.AssignStaff"
 	OpUnassignStaff        Operation = "Clinic.UnassignStaff"
 	OpReceiveDrug          Operation = "Clinic.ReceiveDrug"
 	OpSuspend              Operation = "Clinic.Suspend"
 	OpResume               Operation = "Clinic.Resume"
+	OpPlanYear             Operation = "Calendar.PlanYear"
+	OpSetDay               Operation = "Calendar.SetDay"
 	OpAcceptLabOrder       Operation = "LabOrder.AcceptLabOrder"
 	OpRejectLabOrder       Operation = "LabOrder.RejectLabOrder"
 	OpMarkLabOrderUnclear  Operation = "LabOrder.MarkLabOrderUnclear"
@@ -206,6 +212,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /pets/{id}
 //	GET  /appointments/{id}
 //	GET  /clinics/{id}
+//	GET  /calendars/{id}
 //	GET  /lab-orders/{id}
 //	GET  /dict-specieses/{id}
 //	GET  /breeds/views/breed-list
@@ -230,6 +237,7 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	GET  /pets/views/pet-by-chip
 //	GET  /appointments/views/appointments-of-owner
 //	GET  /appointments/views/clinic-day
+//	GET  /appointments/views/appointments-on-closed-days
 //	GET  /clinics/views/open-clinics
 //	GET  /clinics/views/clinics-of-staff
 //	GET  /lab-orders/views/lab-orders-of-visit
@@ -288,12 +296,17 @@ func New(svc *domain.Service, opts ...Option) http.Handler {
 //	POST /appointments/{id}/reschedule
 //	POST /appointments/{id}/start-visit
 //	POST /clinics
+//	POST /clinics/{id}/set-hours
+//	POST /clinics/{id}/work-on-holiday
+//	POST /clinics/{id}/close-on-holiday
 //	POST /clinics/{id}/update-info
 //	POST /clinics/{id}/assign-staff
 //	POST /clinics/{id}/unassign-staff
 //	POST /clinics/{id}/receive-drug
 //	POST /clinics/{id}/suspend
 //	POST /clinics/{id}/resume
+//	POST /calendars/{id}/plan-year
+//	POST /calendars/{id}/set-day
 //	POST /lab-orders/{id}/resend
 //	POST /lab-orders/{id}/cancel
 //	POST /lab-orders/{id}/review-lab-result
@@ -329,6 +342,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /api/v1/pets/{id}", c.limited(getPet(svc, c)))
 	mux.HandleFunc("GET /api/v1/appointments/{id}", c.limited(getAppointment(svc, c)))
 	mux.HandleFunc("GET /api/v1/clinics/{id}", c.limited(getClinic(svc, c)))
+	mux.HandleFunc("GET /api/v1/calendars/{id}", c.limited(getCalendar(svc, c)))
 	mux.HandleFunc("GET /api/v1/lab-orders/{id}", c.limited(getLabOrder(svc, c)))
 	mux.HandleFunc("GET /api/v1/dict-specieses/{id}", c.limited(getDictSpecies(svc, c)))
 	mux.HandleFunc("GET /api/v1/breeds/views/breed-list", c.limited(viewBreedList(svc, c)))
@@ -352,6 +366,7 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("GET /api/v1/pets/views/pet-by-chip", c.limited(viewPetByChip(svc, c)))
 	mux.HandleFunc("GET /api/v1/appointments/views/appointments-of-owner", c.limited(viewAppointmentsOfOwner(svc, c)))
 	mux.HandleFunc("GET /api/v1/appointments/views/clinic-day", c.limited(viewClinicDay(svc, c)))
+	mux.HandleFunc("GET /api/v1/appointments/views/appointments-on-closed-days", c.limited(viewAppointmentsOnClosedDays(svc, c)))
 	mux.HandleFunc("GET /api/v1/clinics/views/open-clinics", c.limited(viewOpenClinics(svc, c)))
 	mux.HandleFunc("GET /api/v1/clinics/views/clinics-of-staff", c.limited(viewClinicsOfStaff(svc, c)))
 	mux.HandleFunc("GET /api/v1/lab-orders/views/lab-orders-of-visit", c.limited(viewLabOrdersOfVisit(svc, c)))
@@ -411,12 +426,17 @@ func Routes(mux *http.ServeMux, svc *domain.Service, opts ...Option) {
 	mux.HandleFunc("POST /api/v1/appointments/{id}/reschedule", c.limited(cmdReschedule(svc, c)))
 	mux.HandleFunc("POST /api/v1/appointments/{id}/start-visit", c.limited(cmdStartVisit(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics", c.limited(cmdOpenClinic(svc, c)))
+	mux.HandleFunc("POST /api/v1/clinics/{id}/set-hours", c.limited(cmdSetHours(svc, c)))
+	mux.HandleFunc("POST /api/v1/clinics/{id}/work-on-holiday", c.limited(cmdWorkOnHoliday(svc, c)))
+	mux.HandleFunc("POST /api/v1/clinics/{id}/close-on-holiday", c.limited(cmdCloseOnHoliday(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/update-info", c.limited(cmdUpdateInfo(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/assign-staff", c.limited(cmdAssignStaff(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/unassign-staff", c.limited(cmdUnassignStaff(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/receive-drug", c.limited(cmdReceiveDrug(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/suspend", c.limited(cmdSuspend(svc, c)))
 	mux.HandleFunc("POST /api/v1/clinics/{id}/resume", c.limited(cmdResume(svc, c)))
+	mux.HandleFunc("POST /api/v1/calendars/{id}/plan-year", c.limited(cmdPlanYear(svc, c)))
+	mux.HandleFunc("POST /api/v1/calendars/{id}/set-day", c.limited(cmdSetDay(svc, c)))
 	mux.HandleFunc("POST /api/v1/lab-orders/{id}/resend", c.limited(cmdResendLabOrder(svc, c)))
 	mux.HandleFunc("POST /api/v1/lab-orders/{id}/cancel", c.limited(cmdCancelLabOrder(svc, c)))
 	mux.HandleFunc("POST /api/v1/lab-orders/{id}/review-lab-result", c.limited(cmdReviewLabResult(svc, c)))

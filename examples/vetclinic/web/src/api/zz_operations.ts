@@ -73,12 +73,18 @@ export type OperationId =
   | "Appointment.CompleteVisit"
   | "Appointment.CancelForDeceased"
   | "Clinic.OpenClinic"
+  | "Clinic.SetHours"
+  | "Clinic.WorkOnHoliday"
+  | "Clinic.CloseOnHoliday"
+  | "Clinic.NoticeClosedDay"
   | "Clinic.UpdateInfo"
   | "Clinic.AssignStaff"
   | "Clinic.UnassignStaff"
   | "Clinic.ReceiveDrug"
   | "Clinic.Suspend"
   | "Clinic.Resume"
+  | "Calendar.PlanYear"
+  | "Calendar.SetDay"
   | "LabOrder.AcceptLabOrder"
   | "LabOrder.RejectLabOrder"
   | "LabOrder.MarkLabOrderUnclear"
@@ -165,12 +171,18 @@ export const operations: Readonly<Record<OperationId, { actors: readonly string[
   "Appointment.CompleteVisit": { actors: ["System"], routes: [] },
   "Appointment.CancelForDeceased": { actors: ["System"], routes: [] },
   "Clinic.OpenClinic": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/clinics","by":"generated"}] },
+  "Clinic.SetHours": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/set-hours","by":"generated"}] },
+  "Clinic.WorkOnHoliday": { actors: ["Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/work-on-holiday","by":"generated"}] },
+  "Clinic.CloseOnHoliday": { actors: ["Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/close-on-holiday","by":"generated"}] },
+  "Clinic.NoticeClosedDay": { actors: ["System"], routes: [] },
   "Clinic.UpdateInfo": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/update-info","by":"generated"}] },
   "Clinic.AssignStaff": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/assign-staff","by":"generated"}] },
   "Clinic.UnassignStaff": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/unassign-staff","by":"generated"}] },
   "Clinic.ReceiveDrug": { actors: ["Receptionist","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/receive-drug","by":"generated"}] },
   "Clinic.Suspend": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/suspend","by":"generated"}] },
   "Clinic.Resume": { actors: ["Admin","Manager"], routes: [{"method":"POST","path":"/api/v1/clinics/{id}/resume","by":"generated"}] },
+  "Calendar.PlanYear": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/calendars/{id}/plan-year","by":"generated"}] },
+  "Calendar.SetDay": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/calendars/{id}/set-day","by":"generated"}] },
   "LabOrder.AcceptLabOrder": { actors: ["System"], routes: [] },
   "LabOrder.RejectLabOrder": { actors: ["System"], routes: [] },
   "LabOrder.MarkLabOrderUnclear": { actors: ["System"], routes: [] },

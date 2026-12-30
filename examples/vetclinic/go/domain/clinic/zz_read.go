@@ -23,7 +23,7 @@ func (s *ClinicService) ReadClinic(ctx context.Context, actor Actor, id string) 
 		if x, err = st.Clinics().Peek(ctx, id); err != nil {
 			return err
 		}
-		return nil
+		return CheckClinicIntegers(x)
 	})
 	if err != nil {
 		return nil, err
@@ -35,6 +35,9 @@ func (s *ClinicService) ReadClinic(ctx context.Context, actor Actor, id string) 
 // Проверяется то же, что в команде: роль (@by), статус, @guard без параметров команды.
 // Проверки ввода (input.*) — только при вызове. Так же — проверки состояния с параметрами (команда из списка может отказать):
 //
+//	WorkOnHoliday: input.day in calendar.holidays (NotHoliday)
+//	WorkOnHoliday: !(input.day in self.workHolidays) (AlreadyWorkingHoliday)
+//	CloseOnHoliday: input.day in self.workHolidays (NotWorkingHoliday)
 //	AssignStaff: staff.status == 'Active' (StaffNotActive)
 //	AssignStaff: !onStaff (AlreadyOnStaff)
 //	UnassignStaff: onStaff (NotOnStaff)
@@ -50,6 +53,18 @@ func (s *ClinicService) AllowedClinic(ctx context.Context, actor Actor, xs ...*C
 			ok := []string{}
 			var err error
 			appointments := specrt.Lazy(func() ([]Appointment, error) { return appointmentsOf.Get(x.ID) })
+			// SetHours: actor.role == 'Admin' || actor.id in self.managerIds
+			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) && ((actor.Role == RoleAdmin) || slices.Contains(x.ManagerIds, actor.ID)) {
+				ok = append(ok, "SetHours")
+			}
+			// WorkOnHoliday: actor.id in self.managerIds
+			if specrt.OneOf(actor.Role, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) && (slices.Contains(x.ManagerIds, actor.ID)) {
+				ok = append(ok, "WorkOnHoliday")
+			}
+			// CloseOnHoliday: actor.id in self.managerIds
+			if specrt.OneOf(actor.Role, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) && (slices.Contains(x.ManagerIds, actor.ID)) {
+				ok = append(ok, "CloseOnHoliday")
+			}
 			if specrt.OneOf(actor.Role, RoleAdmin, RoleManager) && specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended) {
 				ok = append(ok, "UpdateInfo", "AssignStaff", "UnassignStaff")
 			}

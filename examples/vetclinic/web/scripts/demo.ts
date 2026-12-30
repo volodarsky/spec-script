@@ -15,7 +15,9 @@ const day = (shift: number) => msk(new Date(Date.now() + shift * 86400_000)).sli
 const at = (date: string, hh: number, mm = 0) => `${date}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+03:00`
 const nowHour = Number(msk(new Date()).slice(11, 13))
 
-const clinic = await admin.openClinic({ code: 'msk_center', name: 'Центральный', address: 'Москва, ул. Лесная, 1', phone: '+74950000001' })
+const clinic = await admin.openClinic({ code: 'msk_center', name: 'Центральный', address: 'Москва, ул. Лесная, 1', phone: '+74950000001', opensAt: 540, closesAt: 1260 })
+// календарь: демо живёт в ближайших днях, но может застать конец года
+for (const year of new Set([day(0), day(40)].map(d => d.slice(0, 4)))) await admin.planYear('network', { year, holidays: [], shortDays: [], movedWorkdays: [] })
 const staff = [
   { employeeId: '1001', name: 'Иванова Анна', position: 'Vet' as const },
   { employeeId: '1002', name: 'Петров Олег', position: 'Vet' as const },
@@ -69,6 +71,11 @@ for (const a of plan) {
   else await as('Owner', p.ownerId).request(body)
 }
 
+// день с записью стал праздником: запись остаётся, регистратура её переносит
+const kesha = pets[3], holiday = day(d0 + 30)
+await desk.book({ clinicId: clinic.id, petId: kesha.id, ownerId: kesha.ownerId, vetId: '1002', startsAt: at(holiday, 12), reason: 'осмотр крыла' })
+await admin.setDay('network', { day: holiday, kind: 'Holiday' })
+
 // пришёл без записи — приём, осмотр, услуги, завершение: счёт к оплате
 const walk = await desk.walkIn({ clinicId: clinic.id, petId: pets[0].id, ownerId: pets[0].ownerId, vetId: '1002', reason: 'порезал лапу' })
 const vet = as('Vet', '1002')
@@ -88,4 +95,4 @@ const operation = await vet.startVisit(surgery.id)
 await vet.orderLabTest('appointmentId' in operation ? operation.id : operation.visitId ?? '', { serviceCode: 'blood' })
 
 console.log(`расписание: ${today} и ${tomorrow}`)
-console.log(`демо: филиал ${clinic.name}, сотрудников ${staff.length}, владельцев ${owners.length}, питомцев ${pets.length}, записей ${plan.length + 2}; вход — табельный номер 1003`)
+console.log(`демо: филиал ${clinic.name}, сотрудников ${staff.length}, владельцев ${owners.length}, питомцев ${pets.length}, записей ${plan.length + 3}; вход — табельный номер 1003`)

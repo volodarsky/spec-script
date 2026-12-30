@@ -641,6 +641,9 @@ CREATE TABLE clinic (
   name text NOT NULL,
   address text NOT NULL,
   phone text NOT NULL,
+  calendar_id text NOT NULL,
+  opens_at integer NOT NULL,
+  closes_at integer NOT NULL,
   version bigint NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -651,9 +654,28 @@ COMMENT ON COLUMN clinic.status IS 'статус';
 COMMENT ON COLUMN clinic.name IS 'название';
 COMMENT ON COLUMN clinic.address IS 'адрес';
 COMMENT ON COLUMN clinic.phone IS 'телефон';
+COMMENT ON COLUMN clinic.calendar_id IS 'календарь';
+COMMENT ON COLUMN clinic.opens_at IS 'открывается, мин. от полуночи. Часы работы — одни на все дни, минуты от полуночи: 540 — 09:00.';
+COMMENT ON COLUMN clinic.closes_at IS 'закрывается, мин. от полуночи';
 COMMENT ON COLUMN clinic.version IS 'номер изменения строки (оптимистичная блокировка)';
 COMMENT ON COLUMN clinic.created_at IS 'когда строка создана';
 COMMENT ON COLUMN clinic.updated_at IS 'когда строка изменена';
+CREATE INDEX clinic_calendar_id_idx ON clinic (calendar_id);
+
+CREATE TABLE clinic_work_holidays (
+  clinic_id text NOT NULL REFERENCES clinic(code) ON DELETE CASCADE,
+  pos integer NOT NULL,
+  value date NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (clinic_id, pos)
+);
+COMMENT ON TABLE clinic_work_holidays IS 'Филиал: работает в праздники';
+COMMENT ON COLUMN clinic_work_holidays.value IS 'работает в праздники. Праздники, в которые филиал всё-таки работает.';
+COMMENT ON COLUMN clinic_work_holidays.clinic_id IS 'агрегат, которому принадлежит строка списка';
+COMMENT ON COLUMN clinic_work_holidays.pos IS 'порядок в списке';
+COMMENT ON COLUMN clinic_work_holidays.created_at IS 'когда строка создана';
+COMMENT ON COLUMN clinic_work_holidays.updated_at IS 'когда строка изменена';
 
 CREATE TABLE clinic_staff (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -682,6 +704,80 @@ COMMENT ON COLUMN clinic_staff_role.role_code IS 'роль: Vet, Nurse, Receptio
 COMMENT ON COLUMN clinic_staff_role.clinic_staff_id IS 'член';
 COMMENT ON COLUMN clinic_staff_role.created_at IS 'когда строка создана';
 COMMENT ON COLUMN clinic_staff_role.updated_at IS 'когда строка изменена';
+
+CREATE TABLE calendar (
+  code text PRIMARY KEY,
+  status text NOT NULL CONSTRAINT calendar_status_check CHECK (status IN ('Active')),
+  version bigint NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE calendar IS 'Календарь сети. Календарь — один на всю сеть, ведёт администратор сети. День, которого нет ни в одном списке, — обычный. Года в календаре нет — записывать на него нельзя: лучше отказать, чем молча принять запись на 1 января.';
+COMMENT ON COLUMN calendar.code IS 'код';
+COMMENT ON COLUMN calendar.status IS 'статус';
+COMMENT ON COLUMN calendar.version IS 'номер изменения строки (оптимистичная блокировка)';
+COMMENT ON COLUMN calendar.created_at IS 'когда строка создана';
+COMMENT ON COLUMN calendar.updated_at IS 'когда строка изменена';
+
+CREATE TABLE calendar_years (
+  calendar_id text NOT NULL REFERENCES calendar(code) ON DELETE CASCADE,
+  pos integer NOT NULL,
+  value text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (calendar_id, pos)
+);
+COMMENT ON TABLE calendar_years IS 'Календарь сети: заполненные годы';
+COMMENT ON COLUMN calendar_years.value IS 'заполненные годы';
+COMMENT ON COLUMN calendar_years.calendar_id IS 'агрегат, которому принадлежит строка списка';
+COMMENT ON COLUMN calendar_years.pos IS 'порядок в списке';
+COMMENT ON COLUMN calendar_years.created_at IS 'когда строка создана';
+COMMENT ON COLUMN calendar_years.updated_at IS 'когда строка изменена';
+
+CREATE TABLE calendar_holidays (
+  calendar_id text NOT NULL REFERENCES calendar(code) ON DELETE CASCADE,
+  pos integer NOT NULL,
+  value date NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (calendar_id, pos)
+);
+COMMENT ON TABLE calendar_holidays IS 'Календарь сети: праздники';
+COMMENT ON COLUMN calendar_holidays.value IS 'праздники';
+COMMENT ON COLUMN calendar_holidays.calendar_id IS 'агрегат, которому принадлежит строка списка';
+COMMENT ON COLUMN calendar_holidays.pos IS 'порядок в списке';
+COMMENT ON COLUMN calendar_holidays.created_at IS 'когда строка создана';
+COMMENT ON COLUMN calendar_holidays.updated_at IS 'когда строка изменена';
+
+CREATE TABLE calendar_short_days (
+  calendar_id text NOT NULL REFERENCES calendar(code) ON DELETE CASCADE,
+  pos integer NOT NULL,
+  value date NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (calendar_id, pos)
+);
+COMMENT ON TABLE calendar_short_days IS 'Календарь сети: короткие дни';
+COMMENT ON COLUMN calendar_short_days.value IS 'короткие дни';
+COMMENT ON COLUMN calendar_short_days.calendar_id IS 'агрегат, которому принадлежит строка списка';
+COMMENT ON COLUMN calendar_short_days.pos IS 'порядок в списке';
+COMMENT ON COLUMN calendar_short_days.created_at IS 'когда строка создана';
+COMMENT ON COLUMN calendar_short_days.updated_at IS 'когда строка изменена';
+
+CREATE TABLE calendar_moved_workdays (
+  calendar_id text NOT NULL REFERENCES calendar(code) ON DELETE CASCADE,
+  pos integer NOT NULL,
+  value date NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (calendar_id, pos)
+);
+COMMENT ON TABLE calendar_moved_workdays IS 'Календарь сети: рабочие по переносу';
+COMMENT ON COLUMN calendar_moved_workdays.value IS 'рабочие по переносу';
+COMMENT ON COLUMN calendar_moved_workdays.calendar_id IS 'агрегат, которому принадлежит строка списка';
+COMMENT ON COLUMN calendar_moved_workdays.pos IS 'порядок в списке';
+COMMENT ON COLUMN calendar_moved_workdays.created_at IS 'когда строка создана';
+COMMENT ON COLUMN calendar_moved_workdays.updated_at IS 'когда строка изменена';
 
 CREATE TABLE lab_order (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -807,6 +903,7 @@ ALTER TABLE appointment ADD CONSTRAINT appointment_pet_id_fk FOREIGN KEY (pet_id
 ALTER TABLE appointment ADD CONSTRAINT appointment_owner_id_fk FOREIGN KEY (owner_id) REFERENCES owner(id) DEFERRABLE INITIALLY DEFERRED;
 ALTER TABLE appointment ADD CONSTRAINT appointment_vet_id_fk FOREIGN KEY (vet_id) REFERENCES staff(id) DEFERRABLE INITIALLY DEFERRED;
 ALTER TABLE appointment ADD CONSTRAINT appointment_visit_id_fk FOREIGN KEY (visit_id) REFERENCES visit(id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE clinic ADD CONSTRAINT clinic_calendar_id_fk FOREIGN KEY (calendar_id) REFERENCES calendar(code) DEFERRABLE INITIALLY DEFERRED;
 ALTER TABLE clinic_staff ADD CONSTRAINT clinic_staff_staff_id_fk FOREIGN KEY (staff_id) REFERENCES staff(id) DEFERRABLE INITIALLY DEFERRED;
 ALTER TABLE lab_order ADD CONSTRAINT lab_order_visit_id_fk FOREIGN KEY (visit_id) REFERENCES visit(id) DEFERRABLE INITIALLY DEFERRED;
 ALTER TABLE lab_order ADD CONSTRAINT lab_order_clinic_id_fk FOREIGN KEY (clinic_id) REFERENCES clinic(code) DEFERRABLE INITIALLY DEFERRED;
@@ -854,6 +951,8 @@ CREATE TRIGGER specscript_no_delete BEFORE DELETE ON appointment FOR EACH ROW EX
 CREATE TRIGGER specscript_no_truncate BEFORE TRUNCATE ON appointment FOR EACH STATEMENT EXECUTE FUNCTION specscript_no_delete();
 CREATE TRIGGER specscript_no_delete BEFORE DELETE ON clinic FOR EACH ROW EXECUTE FUNCTION specscript_no_delete();
 CREATE TRIGGER specscript_no_truncate BEFORE TRUNCATE ON clinic FOR EACH STATEMENT EXECUTE FUNCTION specscript_no_delete();
+CREATE TRIGGER specscript_no_delete BEFORE DELETE ON calendar FOR EACH ROW EXECUTE FUNCTION specscript_no_delete();
+CREATE TRIGGER specscript_no_truncate BEFORE TRUNCATE ON calendar FOR EACH STATEMENT EXECUTE FUNCTION specscript_no_delete();
 CREATE TRIGGER specscript_no_delete BEFORE DELETE ON lab_order FOR EACH ROW EXECUTE FUNCTION specscript_no_delete();
 CREATE TRIGGER specscript_no_truncate BEFORE TRUNCATE ON lab_order FOR EACH STATEMENT EXECUTE FUNCTION specscript_no_delete();
 CREATE TRIGGER specscript_no_delete BEFORE DELETE ON dict_species FOR EACH ROW EXECUTE FUNCTION specscript_no_delete();

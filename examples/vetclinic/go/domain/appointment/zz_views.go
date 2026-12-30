@@ -186,6 +186,113 @@ func (s *AppointmentService) ClinicDay(ctx context.Context, actor Actor, in Clin
 	return res, err
 }
 
+// AppointmentsOnClosedDays — представление: self.clinicId == input.clinicId && self.status in ['Requested', 'Confirmed'] && self.startsAt > now && date(self.startsAt) in clinic.calendar.holidays && !(date(self.startsAt) in clinic.workHolidays); порядок: startsAt; проекция AppointmentSlot.
+// cmpAppointmentsOnClosedDays — порядок AppointmentsOnClosedDays: startsAt, id.
+func cmpAppointmentsOnClosedDays(a, b *Appointment) int {
+	if c := cmp.Compare(a.StartsAt, b.StartsAt); c != 0 {
+		return c
+	}
+	return specrt.CompareNumID(a.ID, b.ID)
+}
+
+func (s *AppointmentService) AppointmentsOnClosedDays(ctx context.Context, actor Actor, in AppointmentsOnClosedDaysInput) ([]AppointmentSlot, error) {
+	now := s.NowMoment() // время запроса
+	var res []AppointmentSlot
+	err := s.ReadTx(ctx, func(st Store) (err_ error) {
+		defer specrt.Recover(&err_)
+		loadClinicCalendar := specrt.Loader(func(id string) (*Calendar, error) { return st.Calendars().Peek(ctx, id) }) // @ref Clinic.calendar
+		res = nil                                                                                                       // повтор транзакции — заново
+		if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
+			return specrt.ErrActorNotAllowed
+		}
+		if in.ClinicID == "" {
+			return specrt.ErrInvalidInput.With("clinicId: поле обязательно")
+		}
+		clinic, err := st.Clinics().Peek(ctx, in.ClinicID)
+		if err != nil {
+			return err
+		}
+		// clinicDesk
+		if !(slices.Contains(clinic.ReceptionistIds, actor.ID) || slices.Contains(clinic.ManagerIds, actor.ID)) {
+			return ErrNotClinicStaff
+		}
+		// значения условий для SQL (Postgres): input.clinicId; now
+		q := AppointmentsOnClosedDaysQuery{In: in, Args: []any{specrt.SQLArg(in.ClinicID), specrt.SQLArg(now)}}
+		clinicOf := specrt.NewRelated(func(id string) (*Clinic, error) { return st.Clinics().Peek(ctx, id) },
+			func(ids []string) ([]*Clinic, error) { return st.Clinics().PeekMany(ctx, ids) }, func(x *Clinic) string { return x.ID })
+		petOf := specrt.NewRelated(func(id string) (*Pet, error) { return st.Pets().Peek(ctx, id) },
+			func(ids []string) ([]*Pet, error) { return st.Pets().PeekMany(ctx, ids) }, func(x *Pet) string { return x.ID })
+		ownerOf := specrt.NewRelated(func(id string) (*Owner, error) { return st.Owners().Peek(ctx, id) },
+			func(ids []string) ([]*Owner, error) { return st.Owners().PeekMany(ctx, ids) }, func(x *Owner) string { return x.ID })
+		vetOf := specrt.NewRelated(func(id string) (*Staff, error) { return st.Staffs().Peek(ctx, id) },
+			func(ids []string) ([]*Staff, error) { return st.Staffs().PeekMany(ctx, ids) }, func(x *Staff) string { return x.ID })
+		var picked []*Appointment
+		for {
+			xs, more, err := st.Appointments().AppointmentsOnClosedDays(ctx, q)
+			if err != nil {
+				return err
+			}
+			if err := specrt.PrimeOf(clinicOf, xs, func(ids []string, x *Appointment) []string { return append(ids, x.ClinicID) }); err != nil {
+				return err
+			}
+			if err := specrt.PrimeOf(petOf, xs, func(ids []string, x *Appointment) []string { return append(ids, x.PetID) }); err != nil {
+				return err
+			}
+			if err := specrt.PrimeOf(ownerOf, xs, func(ids []string, x *Appointment) []string { return append(ids, x.OwnerID) }); err != nil {
+				return err
+			}
+			if err := specrt.PrimeOf(vetOf, xs, func(ids []string, x *Appointment) []string { return append(ids, x.VetID) }); err != nil {
+				return err
+			}
+			for _, x := range xs {
+				clinic, err := clinicOf.Get(x.ClinicID)
+				if err != nil {
+					return err
+				}
+				_ = clinic
+				// self.clinicId == input.clinicId && self.status in ['Requested', 'Confirmed'] && self.startsAt > now && date(self.startsAt) in clinic.calendar.holidays && !(date(self.startsAt) in clinic.workHolidays)
+				if ((((x.ClinicID == in.ClinicID) && (x.Status == AppointmentStatusRequested || x.Status == AppointmentStatusConfirmed)) && (x.StartsAt > now)) && slices.Contains(loadClinicCalendar(clinic.CalendarID).Holidays, specrt.DateOf(x.StartsAt, TimeZone))) && !slices.Contains(clinic.WorkHolidays, specrt.DateOf(x.StartsAt, TimeZone)) {
+					picked = append(picked, x)
+				}
+			}
+			if !more || len(xs) == 0 {
+				break
+			}
+			q.After = xs[len(xs)-1]
+		}
+		slices.SortFunc(picked, cmpAppointmentsOnClosedDays)
+		for _, x := range picked {
+			pet, err := petOf.Get(x.PetID)
+			if err != nil {
+				return err
+			}
+			owner, err := ownerOf.Get(x.OwnerID)
+			if err != nil {
+				return err
+			}
+			vet, err := vetOf.Get(x.VetID)
+			if err != nil {
+				return err
+			}
+			_, _, _ = pet, owner, vet
+			res = append(res, AppointmentSlot{
+				ID:         x.ID,        // self.id
+				Number:     x.Number,    // self.number
+				StartsAt:   x.StartsAt,  // self.startsAt
+				Status:     x.Status,    // self.status
+				PetName:    pet.Name,    // pet.name
+				VetName:    vet.Name,    // vet.name
+				OwnerPhone: owner.Phone, // owner.phone
+			})
+		}
+		return nil
+	})
+	if res == nil {
+		res = []AppointmentSlot{}
+	}
+	return res, err
+}
+
 // DueReminders — представление: self.status == 'Confirmed' && !has(self.remindedAt) && minutesBetween(now, self.startsAt) <= 1440; порядок: startsAt.
 // cmpDueReminders — порядок DueReminders: startsAt, id.
 func cmpDueReminders(a, b *Appointment) int {

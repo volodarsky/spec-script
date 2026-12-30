@@ -58,7 +58,8 @@ func (s *AppointmentService) Request(ctx context.Context, actor Actor, in Reques
 
 func (s *AppointmentService) request(ctx context.Context, st Store, actor Actor, in RequestInput) (res_ *specrt.Outcome, err_ error) {
 	defer specrt.Recover(&err_)
-	now := s.NowMoment() // время команды
+	loadClinicCalendar := specrt.Loader(func(id string) (*Calendar, error) { return st.Calendars().Peek(ctx, id) }) // @ref Clinic.calendar
+	now := s.NowMoment()                                                                                            // время команды
 	if !specrt.OneOf(actor.Role, RoleOwner) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -78,6 +79,10 @@ func (s *AppointmentService) request(ctx context.Context, st Store, actor Actor,
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Hold(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
+	// @rule yearPlanned: clinic.calendar.years.exists(y, date(input.startsAt).startsWith(y))
+	ruleYearPlanned := func() bool {
+		return specrt.Exists(loadClinicCalendar(clinic().CalendarID).Years, func(y string) bool { return strings.HasPrefix(specrt.DateOf(in.StartsAt, TimeZone), y) })
+	}
 	// Appointment.Request.@guard.reason.ReasonEmpty: size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
@@ -109,6 +114,26 @@ func (s *AppointmentService) request(ctx context.Context, st Store, actor Actor,
 	// Appointment.Request.@guard.StartsInPast: input.startsAt > now
 	if !(in.StartsAt > now) {
 		return nil, ErrStartsInPast
+	}
+	// Appointment.Request.@guard.YearNotPlanned: yearPlanned
+	if !ruleYearPlanned() {
+		return nil, ErrYearNotPlanned
+	}
+	// Appointment.Request.@guard.ClinicClosedThatDay: !clinicClosed
+	if slices.Contains(loadClinicCalendar(clinic().CalendarID).Holidays, specrt.DateOf(in.StartsAt, TimeZone)) && !slices.Contains(clinic().WorkHolidays, specrt.DateOf(in.StartsAt, TimeZone)) {
+		return nil, ErrClinicClosedThatDay
+	}
+	// Appointment.Request.@guard.BeforeOpening: minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt
+	if !(specrt.MinutesBetween(specrt.AtTime(specrt.DateOf(in.StartsAt, TimeZone), "00:00", TimeZone), in.StartsAt) >= clinic().OpensAt) {
+		return nil, ErrBeforeOpening
+	}
+	// Appointment.Request.@guard.AfterClosing: minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt
+	if !(specrt.MinutesBetween(specrt.AtTime(specrt.DateOf(in.StartsAt, TimeZone), "00:00", TimeZone), in.StartsAt) < clinic().ClosesAt) {
+		return nil, ErrAfterClosing
+	}
+	// Appointment.Request.@guard.ShortDayTooLate: inShortDay
+	if !(!slices.Contains(loadClinicCalendar(clinic().CalendarID).ShortDays, specrt.DateOf(in.StartsAt, TimeZone)) || (specrt.MinutesBetween(specrt.AtTime(specrt.DateOf(in.StartsAt, TimeZone), "00:00", TimeZone), in.StartsAt) <= (clinic().ClosesAt - 120))) {
+		return nil, ErrShortDayTooLate
 	}
 	out := &specrt.Outcome{}
 	var created []func() error
@@ -193,7 +218,8 @@ func (s *AppointmentService) Book(ctx context.Context, actor Actor, in BookInput
 
 func (s *AppointmentService) book(ctx context.Context, st Store, actor Actor, in BookInput) (res_ *specrt.Outcome, err_ error) {
 	defer specrt.Recover(&err_)
-	now := s.NowMoment() // время команды
+	loadClinicCalendar := specrt.Loader(func(id string) (*Calendar, error) { return st.Calendars().Peek(ctx, id) }) // @ref Clinic.calendar
+	now := s.NowMoment()                                                                                            // время команды
 	if !specrt.OneOf(actor.Role, RoleReceptionist) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -213,6 +239,10 @@ func (s *AppointmentService) book(ctx context.Context, st Store, actor Actor, in
 	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Hold(ctx, in.ClinicID) }) // @ref clinic
 	pet := specrt.Lazy(func() (*Pet, error) { return st.Pets().Peek(ctx, in.PetID) })             // @ref pet
 	owner := specrt.Lazy(func() (*Owner, error) { return st.Owners().Peek(ctx, in.OwnerID) })     // @ref owner
+	// @rule yearPlanned: clinic.calendar.years.exists(y, date(input.startsAt).startsWith(y))
+	ruleYearPlanned := func() bool {
+		return specrt.Exists(loadClinicCalendar(clinic().CalendarID).Years, func(y string) bool { return strings.HasPrefix(specrt.DateOf(in.StartsAt, TimeZone), y) })
+	}
 	// Appointment.Book.@guard.reason.ReasonEmpty: size(input.reason) > 0
 	if !(int64(utf8.RuneCountInString(in.Reason)) > 0) {
 		return nil, ErrReasonEmpty
@@ -244,6 +274,26 @@ func (s *AppointmentService) book(ctx context.Context, st Store, actor Actor, in
 	// Appointment.Book.@guard.StartsInPast: input.startsAt > now
 	if !(in.StartsAt > now) {
 		return nil, ErrStartsInPast
+	}
+	// Appointment.Book.@guard.YearNotPlanned: yearPlanned
+	if !ruleYearPlanned() {
+		return nil, ErrYearNotPlanned
+	}
+	// Appointment.Book.@guard.ClinicClosedThatDay: !clinicClosed
+	if slices.Contains(loadClinicCalendar(clinic().CalendarID).Holidays, specrt.DateOf(in.StartsAt, TimeZone)) && !slices.Contains(clinic().WorkHolidays, specrt.DateOf(in.StartsAt, TimeZone)) {
+		return nil, ErrClinicClosedThatDay
+	}
+	// Appointment.Book.@guard.BeforeOpening: minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt
+	if !(specrt.MinutesBetween(specrt.AtTime(specrt.DateOf(in.StartsAt, TimeZone), "00:00", TimeZone), in.StartsAt) >= clinic().OpensAt) {
+		return nil, ErrBeforeOpening
+	}
+	// Appointment.Book.@guard.AfterClosing: minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt
+	if !(specrt.MinutesBetween(specrt.AtTime(specrt.DateOf(in.StartsAt, TimeZone), "00:00", TimeZone), in.StartsAt) < clinic().ClosesAt) {
+		return nil, ErrAfterClosing
+	}
+	// Appointment.Book.@guard.ShortDayTooLate: inShortDay
+	if !(!slices.Contains(loadClinicCalendar(clinic().CalendarID).ShortDays, specrt.DateOf(in.StartsAt, TimeZone)) || (specrt.MinutesBetween(specrt.AtTime(specrt.DateOf(in.StartsAt, TimeZone), "00:00", TimeZone), in.StartsAt) <= (clinic().ClosesAt - 120))) {
+		return nil, ErrShortDayTooLate
 	}
 	out := &specrt.Outcome{}
 	var created []func() error
@@ -734,7 +784,8 @@ func (s *AppointmentService) Reschedule(ctx context.Context, actor Actor, id str
 
 func (s *AppointmentService) reschedule(ctx context.Context, st Store, actor Actor, x *Appointment, in RescheduleInput) (res_ *specrt.Outcome, err_ error) {
 	defer specrt.Recover(&err_)
-	now := s.NowMoment() // время команды
+	loadClinicCalendar := specrt.Loader(func(id string) (*Calendar, error) { return st.Calendars().Peek(ctx, id) }) // @ref Clinic.calendar
+	now := s.NowMoment()                                                                                            // время команды
 	if !specrt.OneOf(actor.Role, RoleReceptionist, RoleManager) {
 		return nil, specrt.ErrActorNotAllowed
 	}
@@ -748,7 +799,11 @@ func (s *AppointmentService) reschedule(ctx context.Context, st Store, actor Act
 		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
 	}
 
-	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Peek(ctx, x.ClinicID) }) // @ref clinic
+	clinic := specrt.Lazy(func() (*Clinic, error) { return st.Clinics().Hold(ctx, x.ClinicID) }) // @ref clinic
+	// @rule yearPlanned: clinic.calendar.years.exists(y, date(input.startsAt).startsWith(y))
+	ruleYearPlanned := func() bool {
+		return specrt.Exists(loadClinicCalendar(clinic().CalendarID).Years, func(y string) bool { return strings.HasPrefix(specrt.DateOf(in.StartsAt, TimeZone), y) })
+	}
 	// Appointment.Reschedule.@guard.NotClinicStaff: clinicDesk
 	if !(slices.Contains(clinic().ReceptionistIds, actor.ID) || slices.Contains(clinic().ManagerIds, actor.ID)) {
 		return nil, ErrNotClinicStaff
@@ -760,6 +815,26 @@ func (s *AppointmentService) reschedule(ctx context.Context, st Store, actor Act
 	// Appointment.Reschedule.@guard.StartsInPast: input.startsAt > now
 	if !(in.StartsAt > now) {
 		return nil, ErrStartsInPast
+	}
+	// Appointment.Reschedule.@guard.YearNotPlanned: yearPlanned
+	if !ruleYearPlanned() {
+		return nil, ErrYearNotPlanned
+	}
+	// Appointment.Reschedule.@guard.ClinicClosedThatDay: !clinicClosed
+	if slices.Contains(loadClinicCalendar(clinic().CalendarID).Holidays, specrt.DateOf(in.StartsAt, TimeZone)) && !slices.Contains(clinic().WorkHolidays, specrt.DateOf(in.StartsAt, TimeZone)) {
+		return nil, ErrClinicClosedThatDay
+	}
+	// Appointment.Reschedule.@guard.BeforeOpening: minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt
+	if !(specrt.MinutesBetween(specrt.AtTime(specrt.DateOf(in.StartsAt, TimeZone), "00:00", TimeZone), in.StartsAt) >= clinic().OpensAt) {
+		return nil, ErrBeforeOpening
+	}
+	// Appointment.Reschedule.@guard.AfterClosing: minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt
+	if !(specrt.MinutesBetween(specrt.AtTime(specrt.DateOf(in.StartsAt, TimeZone), "00:00", TimeZone), in.StartsAt) < clinic().ClosesAt) {
+		return nil, ErrAfterClosing
+	}
+	// Appointment.Reschedule.@guard.ShortDayTooLate: inShortDay
+	if !(!slices.Contains(loadClinicCalendar(clinic().CalendarID).ShortDays, specrt.DateOf(in.StartsAt, TimeZone)) || (specrt.MinutesBetween(specrt.AtTime(specrt.DateOf(in.StartsAt, TimeZone), "00:00", TimeZone), in.StartsAt) <= (clinic().ClosesAt - 120))) {
+		return nil, ErrShortDayTooLate
 	}
 	out := &specrt.Outcome{}
 	var created []func() error

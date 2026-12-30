@@ -127,6 +127,15 @@
         }
       }
     },
+    "clinic": {
+      "address": "vetclinic.clinic",
+      "description": "события Clinic; ключ — ID агрегата",
+      "messages": {
+        "ClinicDayClosed": {
+          "$ref": "#/components/messages/ClinicDayClosed"
+        }
+      }
+    },
     "lab_order": {
       "address": "vetclinic.lab_order",
       "description": "события LabOrder; ключ — ID агрегата",
@@ -317,6 +326,17 @@
         }
       ]
     },
+    "sendClinicEvents": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/clinic"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/clinic/messages/ClinicDayClosed"
+        }
+      ]
+    },
     "sendLabOrderEvents": {
       "action": "send",
       "channel": {
@@ -431,6 +451,36 @@
                 },
                 "data": {
                   "$ref": "#/components/schemas/StaffHired"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "ClinicDayClosed": {
+        "name": "ClinicDayClosed",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "ClinicDayClosed"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "ClinicDayClosed"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/ClinicDayClosed"
                 }
               }
             }
@@ -1362,6 +1412,23 @@
               "Receptionist",
               "Manager"
             ]
+          }
+        }
+      },
+      "ClinicDayClosed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "clinicId",
+          "day"
+        ],
+        "properties": {
+          "clinicId": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
           }
         }
       },

@@ -25,6 +25,7 @@
   - [Счёт](#invoice)
 - **Registry**
   - [Филиал](#clinic)
+  - [Календарь сети](#calendar)
   - [Сотрудник](#staff)
   - [Владелец](#owner)
   - [Питомец](#pet)
@@ -59,8 +60,9 @@ flowchart LR
   a13["Pet"]
   a14["Appointment"]
   a15["Clinic"]
-  a16["LabOrder"]
-  a17["DictSpecies"]
+  a16["Calendar"]
+  a17["LabOrder"]
+  a18["DictSpecies"]
   a7 -->|"1"| a11
   a7 -->|"1"| a15
   a7 -->|"1"| a13
@@ -88,7 +90,7 @@ flowchart LR
   a12 -->|"1"| a11
   a12 -->|"1"| a3
   a13 -->|"1"| a6
-  a13 -->|"1"| a17
+  a13 -->|"1"| a18
   a13 -->|"0..1"| a0
   a14 -->|"1"| a15
   a14 -->|"1"| a13
@@ -96,12 +98,13 @@ flowchart LR
   a14 -->|"1"| a5
   a14 -->|"0..1"| a11
   a15 -->|"×4"| a5
-  a16 -->|"1"| a11
-  a16 -->|"1"| a15
-  a16 -->|"1"| a13
-  a16 -->|"1"| a6
-  a16 -->|"×2"| a5
-  a16 -->|"1"| a1
+  a15 -->|"1"| a16
+  a17 -->|"1"| a11
+  a17 -->|"1"| a15
+  a17 -->|"1"| a13
+  a17 -->|"1"| a6
+  a17 -->|"×2"| a5
+  a17 -->|"1"| a1
 ```
 
 <details class="concept-list"><summary>Поля связей, статусы и хранение</summary>
@@ -162,8 +165,11 @@ flowchart LR
   - [Владелец](#owner) — владелец · ownerId (1)
   - [Сотрудник](#staff) — врач · vetId (1)
   - [Приём](#visit) — приём · visitId (0..1)
-- <a id="links-clinic"></a>**[Филиал](#clinic)** · [Статусы](#clinic-states) · [`clinic`](schema.md#t-clinic) · [`clinic_staff`](schema.md#t-clinic_staff) (члены) · [`clinic_staff_role`](schema.md#t-clinic_staff_role) (роли членов)
+- <a id="links-clinic"></a>**[Филиал](#clinic)** · [Статусы](#clinic-states) · [`clinic`](schema.md#t-clinic) · [`clinic_work_holidays`](schema.md#t-clinic_work_holidays) (работает в праздники) · [`clinic_staff`](schema.md#t-clinic_staff) (члены) · [`clinic_staff_role`](schema.md#t-clinic_staff_role) (роли членов)
   - [Сотрудник](#staff) — врачи · vetIds (0..\*), медсёстры · nurseIds (0..\*), администраторы регистратуры · receptionistIds (0..\*), управляющие · managerIds (0..\*)
+  - [Календарь сети](#calendar) — календарь · calendarId (1)
+- <a id="links-calendar"></a>**[Календарь сети](#calendar)** · [Статусы](#calendar-states) · [`calendar`](schema.md#t-calendar) · [`calendar_years`](schema.md#t-calendar_years) (заполненные годы) · [`calendar_holidays`](schema.md#t-calendar_holidays) (праздники) · [`calendar_short_days`](schema.md#t-calendar_short_days) (короткие дни) · [`calendar_moved_workdays`](schema.md#t-calendar_moved_workdays) (рабочие по переносу)
+  - Нет исходящих ссылок
 - <a id="links-laborder"></a>**[Направление на анализ](#laborder)** · [Статусы](#laborder-states) · [`lab_order`](schema.md#t-lab_order)
   - [Приём](#visit) — приём · visitId (1)
   - [Филиал](#clinic) — филиал · clinicId (1)
@@ -285,34 +291,41 @@ flowchart LR
    - [15.2. Что можно в каждом статусе](#appointment-matrix)
    - [15.3. Правила](#appointment-rules)
    - [15.4. Команды](#appointment-commands): [Записаться](#request) · [Записать](#book) · [Принять без записи](#walkin) · [Подтвердить](#confirm) · [Отменить](#cancel) · [Отметить приход](#checkin) · [Перенести](#reschedule) · [Напомнить](#remind) · [Отметить неявку](#marknoshow) · [Отменить неподтверждённую](#expirerequest) · [Начать приём](#startvisit) · [Завершить: приём окончен](#completevisit) · [Отменить: питомец умер](#cancelfordeceased)
-   - [15.5. Представления](#appointment-views): [Мои записи](#appointmentsofowner) · [Расписание филиала на день](#clinicday) · [Пора напомнить](#duereminders) · [Кандидаты в неявку](#noshowcandidates) · [Просроченные заявки](#expiredrequests)
+   - [15.5. Представления](#appointment-views): [Мои записи](#appointmentsofowner) · [Расписание филиала на день](#clinicday) · [Записи на закрытые дни](#appointmentsoncloseddays) · [Пора напомнить](#duereminders) · [Кандидаты в неявку](#noshowcandidates) · [Просроченные заявки](#expiredrequests)
    - [15.6. Инварианты](#appointment-invariants)
    - [15.7. Поля](#appointment-fields)
 - [16. Филиал](#clinic) — Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center.
    - [16.1. Статусы](#clinic-states)
    - [16.2. Что можно в каждом статусе](#clinic-matrix)
    - [16.3. Правила](#clinic-rules)
-   - [16.4. Команды](#clinic-commands): [Открыть филиал](#openclinic) · [Изменить сведения](#updateinfo) · [Включить в персонал](#assignstaff) · [Исключить из персонала](#unassignstaff) · [Принять партию](#receivedrug) · [Временно закрыть](#suspend) · [Открыть снова](#resume)
+   - [16.4. Команды](#clinic-commands): [Открыть филиал](#openclinic) · [Изменить часы работы](#sethours) · [Работать в праздник](#workonholiday) · [Не работать в праздник](#closeonholiday) · [Сообщить о закрытом дне](#noticeclosedday) · [Изменить сведения](#updateinfo) · [Включить в персонал](#assignstaff) · [Исключить из персонала](#unassignstaff) · [Принять партию](#receivedrug) · [Временно закрыть](#suspend) · [Открыть снова](#resume)
    - [16.5. Представления](#clinic-views): [Работающие филиалы](#openclinics) · [Филиалы сотрудника](#clinicsofstaff)
-   - [16.6. Поля](#clinic-fields)
-- [17. Направление на анализ](#laborder) — Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.
-   - [17.1. Статусы](#laborder-states)
-   - [17.2. Что можно в каждом статусе](#laborder-matrix)
-   - [17.3. Правила](#laborder-rules)
-   - [17.4. Команды](#laborder-commands): [Заявка принята](#acceptlaborder) · [Лаборатория отказала](#rejectlaborder) · [Исход неизвестен](#marklaborderunclear) · [Отправить снова](#resendlaborder) · [Отменить направление](#cancellaborder) · [Пришёл результат](#receivelabresult) · [Сохранить результат](#savelabresult) · [Отметить просмотр](#reviewlabresult)
-   - [17.5. Представления](#laborder-views): [Анализы приёма](#labordersofvisit) · [Направление с результатом](#laborderwithresult) · [Ждут отправки](#laborderstosend) · [Ждут файла результата](#labresultstofetch)
-   - [17.6. Инварианты](#laborder-invariants)
-   - [17.7. Поля](#laborder-fields)
-- [18. Вид животного](#dictspecies) — Свойства вида животного.
-   - [18.1. Статусы](#dictspecies-states)
-   - [18.2. Что можно в каждом статусе](#dictspecies-matrix)
-   - [18.3. Команды](#dictspecies-commands): [Исправить значение](#updatedictspecies) · [Действует / не действует](#setdictspeciesactive)
-   - [18.4. Представления](#dictspecies-views): [DictSpeciesList](#dictspecieslist)
-   - [18.5. Поля](#dictspecies-fields)
-- [19. События](#события): [Сотрудник уволен](#staffdismissed) · [Сотрудник принят](#staffhired) · [Владелец зарегистрирован](#ownerregistered) · [Питомец заведён](#petregistered) · [Питомец умер](#petdied) · [Запись подтверждена](#appointmentconfirmed) · [Запись отменена](#appointmentcancelled) · [Питомец пришёл](#appointmentcheckedin) · [Напоминание о приёме](#appointmentreminder) · [Питомец не пришёл](#appointmentmissed) · [Заявка на приём](#appointmentrequested) · [Приём начат](#visitstarted) · [Приём завершён](#visitcompleted) · [Неизвестно, дошла ли заявка](#laborderunclear) · [Результат анализа готов](#labresultready) · [Врач посмотрел результат](#labresultreviewed) · [Направили на анализ](#labtestordered) · [Лаборатория отказала](#laborderrejected) · [Партия просрочена](#drugbatchexpired) · [Скоро срок прививки](#vaccinationduesoon) · [Срок прививки](#vaccinationdue) · [Прививка просрочена](#vaccinationoverdue) · [Прививка заменена новой](#vaccinationreplaced) · [Прививка сделана](#vaccinationgiven) · [Платёж принят](#paymentreceived) · [Оплата страховкой](#insurancepaymentreceived) · [Счёт отменён](#invoicecancelled) · [Оплата возвращена](#invoicerefunded) · [Счёт выставлен](#invoiceissued) · [Счёт оплачен](#invoicepaid)
-- [20. Уведомления](#уведомления)
-- [21. Ошибки](#ошибки)
-- [22. Перечисления](#перечисления): [BreedStatus](#breedstatus) · [Вид животного](#species) · [PriceItemStatus](#priceitemstatus) · [DiagnosisStatus](#diagnosisstatus) · [VaccineStatus](#vaccinestatus) · [DrugStatus](#drugstatus) · [Статус сотрудника](#staffstatus) · [Должность](#position) · [Статус владельца](#ownerstatus) · [Статус счёта](#invoicestatus) · [Способ оплаты](#paymentmethod) · [Статус партии](#drugbatchstatus) · [Статус препарата в филиале](#drugstockstatus) · [Статус выдачи](#drugissuestatus) · [Статус приёма](#visitstatus) · [Статус прививки](#vaccinationstatus) · [Статус питомца](#petstatus) · [Пол](#petsex) · [Статус записи](#appointmentstatus) · [Статус филиала](#clinicstatus) · [Статус направления](#laborderstatus) · [DictSpeciesStatus](#dictspeciesstatus)
+   - [16.6. Инварианты](#clinic-invariants)
+   - [16.7. Поля](#clinic-fields)
+- [17. Календарь сети](#calendar) — Календарь — один на всю сеть, ведёт администратор сети. День, которого нет ни в одном списке, — обычный. Года в календаре нет — записывать на него нельзя: лучше отказать, чем молча принять запись на 1 января.
+   - [17.1. Статусы](#calendar-states)
+   - [17.2. Что можно в каждом статусе](#calendar-matrix)
+   - [17.3. Правила](#calendar-rules)
+   - [17.4. Команды](#calendar-commands): [Заполнить год](#planyear) · [Изменить день](#setday)
+   - [17.5. Поля](#calendar-fields)
+- [18. Направление на анализ](#laborder) — Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.
+   - [18.1. Статусы](#laborder-states)
+   - [18.2. Что можно в каждом статусе](#laborder-matrix)
+   - [18.3. Правила](#laborder-rules)
+   - [18.4. Команды](#laborder-commands): [Заявка принята](#acceptlaborder) · [Лаборатория отказала](#rejectlaborder) · [Исход неизвестен](#marklaborderunclear) · [Отправить снова](#resendlaborder) · [Отменить направление](#cancellaborder) · [Пришёл результат](#receivelabresult) · [Сохранить результат](#savelabresult) · [Отметить просмотр](#reviewlabresult)
+   - [18.5. Представления](#laborder-views): [Анализы приёма](#labordersofvisit) · [Направление с результатом](#laborderwithresult) · [Ждут отправки](#laborderstosend) · [Ждут файла результата](#labresultstofetch)
+   - [18.6. Инварианты](#laborder-invariants)
+   - [18.7. Поля](#laborder-fields)
+- [19. Вид животного](#dictspecies) — Свойства вида животного.
+   - [19.1. Статусы](#dictspecies-states)
+   - [19.2. Что можно в каждом статусе](#dictspecies-matrix)
+   - [19.3. Команды](#dictspecies-commands): [Исправить значение](#updatedictspecies) · [Действует / не действует](#setdictspeciesactive)
+   - [19.4. Представления](#dictspecies-views): [DictSpeciesList](#dictspecieslist)
+   - [19.5. Поля](#dictspecies-fields)
+- [20. События](#события): [Сотрудник уволен](#staffdismissed) · [Сотрудник принят](#staffhired) · [На закрытый день есть записи](#clinicdayclosed) · [Владелец зарегистрирован](#ownerregistered) · [Питомец заведён](#petregistered) · [Питомец умер](#petdied) · [Запись подтверждена](#appointmentconfirmed) · [Запись отменена](#appointmentcancelled) · [Питомец пришёл](#appointmentcheckedin) · [Напоминание о приёме](#appointmentreminder) · [Питомец не пришёл](#appointmentmissed) · [Заявка на приём](#appointmentrequested) · [Приём начат](#visitstarted) · [Приём завершён](#visitcompleted) · [Неизвестно, дошла ли заявка](#laborderunclear) · [Результат анализа готов](#labresultready) · [Врач посмотрел результат](#labresultreviewed) · [Направили на анализ](#labtestordered) · [Лаборатория отказала](#laborderrejected) · [Партия просрочена](#drugbatchexpired) · [Скоро срок прививки](#vaccinationduesoon) · [Срок прививки](#vaccinationdue) · [Прививка просрочена](#vaccinationoverdue) · [Прививка заменена новой](#vaccinationreplaced) · [Прививка сделана](#vaccinationgiven) · [Платёж принят](#paymentreceived) · [Оплата страховкой](#insurancepaymentreceived) · [Счёт отменён](#invoicecancelled) · [Оплата возвращена](#invoicerefunded) · [Счёт выставлен](#invoiceissued) · [Счёт оплачен](#invoicepaid)
+- [21. Уведомления](#уведомления)
+- [22. Ошибки](#ошибки)
+- [23. Перечисления](#перечисления): [BreedStatus](#breedstatus) · [Вид животного](#species) · [PriceItemStatus](#priceitemstatus) · [DiagnosisStatus](#diagnosisstatus) · [VaccineStatus](#vaccinestatus) · [DrugStatus](#drugstatus) · [Статус сотрудника](#staffstatus) · [Должность](#position) · [Статус владельца](#ownerstatus) · [Статус счёта](#invoicestatus) · [Способ оплаты](#paymentmethod) · [Статус партии](#drugbatchstatus) · [Статус препарата в филиале](#drugstockstatus) · [Статус выдачи](#drugissuestatus) · [Статус приёма](#visitstatus) · [Статус прививки](#vaccinationstatus) · [Статус питомца](#petstatus) · [Пол](#petsex) · [Статус записи](#appointmentstatus) · [Статус филиала](#clinicstatus) · [Статус календаря](#calendarstatus) · [Статус направления](#laborderstatus) · [DictSpeciesStatus](#dictspeciesstatus) · [Вид дня](#daykind)
 
 <a id="breed"></a>
 
@@ -1736,7 +1749,7 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| self.status == 'Dismissed') == has(self.dismissedOn) | 12: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
+| self.status == 'Dismissed') == has(self.dismissedOn) | 43: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
 
 </details>
 
@@ -2005,7 +2018,7 @@ stateDiagram-v2
 | ownRecord | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
 | ↳ actor.role \!= 'Owner' | — | 2: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other); [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) |
 | ↳ self.id == actor.id | 1: [Владелец открывает свою запись](scenarios.md#sc-owner-read-self) | 1: [Чужая запись владельца для него не существует](scenarios.md#sc-owner-read-other) |
-| self.status == 'Blocked') == has(self.blockReason) | 22: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
+| self.status == 'Blocked') == has(self.blockReason) | 53: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); … | не требуется |
 
 </details>
 
@@ -6444,7 +6457,7 @@ stateDiagram-v2
 | ownPet | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
 | ↳ actor.role \!= 'Owner' | — | 2: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other); [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) |
 | ↳ self.ownerId == actor.id | 1: [Владелец открывает своего питомца](scenarios.md#sc-pet-read-own) | 1: [Чужой питомец для владельца не существует](scenarios.md#sc-pet-read-other) |
-| self.status == 'Deceased') == has(self.diedOn) | 35: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); … | не требуется |
+| self.status == 'Deceased') == has(self.diedOn) | 66: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm); … | не требуется |
 
 </details>
 
@@ -7010,11 +7023,11 @@ stateDiagram-v2
 | ↳ ↳ ↳ actor.id in clinic.nurseIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
 | ↳ ↳ ↳ actor.id in clinic.receptionistIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
 | ↳ ↳ ↳ actor.id in clinic.managerIds | — | 1: [Персонал другого филиала запись не видит](scenarios.md#sc-appt-read-staff-other-clinic) |
-| self.status == 'Cancelled') == has(self.cancelReason) | 28: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
-| \!(self.status in \['CheckedIn', 'Completed'\]) \|\| has(self.checkedInAt) | 28: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
-| ↳ \!(self.status in \['CheckedIn', 'Completed'\] | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | 9: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … |
-| ↳ ↳ self.status in \['CheckedIn', 'Completed'\] | 9: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … |
-| ↳ has(self.checkedInAt) | 9: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | не требуется |
+| self.status == 'Cancelled') == has(self.cancelReason) | 53: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
+| \!(self.status in \['CheckedIn', 'Completed'\]) \|\| has(self.checkedInAt) | 53: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
+| ↳ \!(self.status in \['CheckedIn', 'Completed'\] | 43: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | 10: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … |
+| ↳ ↳ self.status in \['CheckedIn', 'Completed'\] | 10: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | 43: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … |
+| ↳ has(self.checkedInAt) | 10: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | не требуется |
 
 </details>
 
@@ -7059,8 +7072,8 @@ stateDiagram-v2
 
 | Действие | Условие | В статус | Подтверждено |
 | --- | --- | --- | --- |
-| [Записаться](#request) | — | заявка | сценариев: 2 · [примеры](#transition-appointment-create-appointment-request-else) |
-| [Записать](#book) | — | подтверждена | сценариев: 1 · [примеры](#transition-appointment-create-appointment-book-else) |
+| [Записаться](#request) | — | заявка | сценариев: 5 · [примеры](#transition-appointment-create-appointment-request-else) |
+| [Записать](#book) | — | подтверждена | сценариев: 8 · [примеры](#transition-appointment-create-appointment-book-else) |
 | [Принять без записи](#walkin) | — | пришёл | сценариев: 1 · [примеры](#transition-appointment-create-appointment-walkin-else) |
 
 **Переходы**
@@ -7072,22 +7085,22 @@ stateDiagram-v2
 | заявка | [Отменить неподтверждённую](#expirerequest) | — | отменена | сценариев: 1 · [примеры](#transition-appointment-requested-expirerequest-else) |
 | заявка | [Отменить: питомец умер](#cancelfordeceased) | — | отменена | сценариев: 1 · [примеры](#transition-appointment-requested-cancelfordeceased-else) |
 | подтверждена | [Отменить](#cancel) | — | отменена | сценариев: 2 · [примеры](#transition-appointment-confirmed-cancel-else) |
-| подтверждена | [Отметить приход](#checkin) | — | пришёл | сценариев: 2 · [примеры](#transition-appointment-confirmed-checkin-else) |
+| подтверждена | [Отметить приход](#checkin) | — | пришёл | сценариев: 3 · [примеры](#transition-appointment-confirmed-checkin-else) |
 | подтверждена | [Отметить неявку](#marknoshow) | — | не пришёл | сценариев: 1 · [примеры](#transition-appointment-confirmed-marknoshow-else) |
 | подтверждена | [Отменить: питомец умер](#cancelfordeceased) | — | отменена | сценариев: 1 · [примеры](#transition-appointment-confirmed-cancelfordeceased-else) |
 | пришёл | [Завершить: приём окончен](#completevisit) | — | завершена | сценариев: 4 · [примеры](#transition-appointment-checkedin-completevisit-else) |
 
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
-- <a id="transition-appointment-create-appointment-request-else"></a><a id="transition-appointment-create-0"></a>Создание → [Записаться](#request) → «заявка»: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request): владелец питомца; [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed): владелец питомца
-- <a id="transition-appointment-create-appointment-book-else"></a><a id="transition-appointment-create-1"></a>Создание → [Записать](#book) → «подтверждена»: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book): администратор регистратуры
+- <a id="transition-appointment-create-appointment-request-else"></a><a id="transition-appointment-create-0"></a>Создание → [Записаться](#request) → «заявка»: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request): владелец питомца; [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed): владелец питомца; [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening): владелец питомца; [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute): владелец питомца; [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short): владелец питомца
+- <a id="transition-appointment-create-appointment-book-else"></a><a id="transition-appointment-create-1"></a>Создание → [Записать](#book) → «подтверждена»: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book): администратор регистратуры; [Обычный день](scenarios.md#sc-cal-book-weekday): администратор регистратуры; [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend): администратор регистратуры; [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved): администратор регистратуры; [Ровно в открытие](scenarios.md#sc-cal-book-opening): администратор регистратуры; [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute): администратор регистратуры; [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short): администратор регистратуры; [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday): администратор регистратуры
 - <a id="transition-appointment-create-appointment-walkin-else"></a><a id="transition-appointment-create-2"></a>Создание → [Принять без записи](#walkin) → «пришёл»: [Пришли без записи — сразу «пришёл»](scenarios.md#sc-appt-walk-in): администратор регистратуры
 - <a id="transition-appointment-requested-confirm-else"></a><a id="transition-appointment-0"></a>«заявка» → [Подтвердить](#confirm) → «подтверждена»: [Регистратура подтверждает заявку — владельцу уведомление](scenarios.md#sc-appt-confirm): администратор регистратуры; [Управляющий филиала подтверждает заявку](scenarios.md#sc-appt-confirm-manager): управляющий филиалом
 - <a id="transition-appointment-requested-cancel-else"></a><a id="transition-appointment-1"></a>«заявка» → [Отменить](#cancel) → «отменена»: [Регистратура отменяет и в последний момент](scenarios.md#sc-appt-cancel-reception-late): администратор регистратуры; [Управляющий филиала отменяет запись и в последний момент](scenarios.md#sc-appt-cancel-manager): управляющий филиалом
 - <a id="transition-appointment-requested-expirerequest-else"></a><a id="transition-appointment-2"></a>«заявка» → [Отменить неподтверждённую](#expirerequest) → «отменена»: [Заявку не подтвердили до начала — она отменяется](scenarios.md#sc-appt-expire-request): система
 - <a id="transition-appointment-requested-cancelfordeceased-else"></a><a id="transition-appointment-3"></a>«заявка» → [Отменить: питомец умер](#cancelfordeceased) → «отменена»: [Смерть питомца отменяет его будущие записи](scenarios.md#sc-appt-pet-died): вложенный вызов (инициатор — врач)
 - <a id="transition-appointment-confirmed-cancel-else"></a><a id="transition-appointment-4"></a>«подтверждена» → [Отменить](#cancel) → «отменена»: [Владелец отменяет за сутки — уведомление о записи снимается](scenarios.md#sc-appt-cancel-owner): владелец питомца; [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h): владелец питомца
-- <a id="transition-appointment-confirmed-checkin-else"></a><a id="transition-appointment-5"></a>«подтверждена» → [Отметить приход](#checkin) → «пришёл»: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in): администратор регистратуры; [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager): управляющий филиалом
+- <a id="transition-appointment-confirmed-checkin-else"></a><a id="transition-appointment-5"></a>«подтверждена» → [Отметить приход](#checkin) → «пришёл»: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in): администратор регистратуры; [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager): управляющий филиалом; [В закрытый день пациента по старой записи принимают как обычно](scenarios.md#sc-cal-check-in-closed-day): администратор регистратуры
 - <a id="transition-appointment-confirmed-marknoshow-else"></a><a id="transition-appointment-6"></a>«подтверждена» → [Отметить неявку](#marknoshow) → «не пришёл»: [Не пришёл за 30 минут — неявка](scenarios.md#sc-appt-no-show): система
 - <a id="transition-appointment-confirmed-cancelfordeceased-else"></a><a id="transition-appointment-7"></a>«подтверждена» → [Отменить: питомец умер](#cancelfordeceased) → «отменена»: [Смерть питомца отменяет его будущие записи](scenarios.md#sc-appt-pet-died): вложенный вызов (инициатор — врач)
 - <a id="transition-appointment-checkedin-completevisit-else"></a><a id="transition-appointment-8"></a>«пришёл» → [Завершить: приём окончен](#completevisit) → «завершена»: [В счёте — услуга и препарат, хотя цена препарата уже другая](scenarios.md#sc-stock-invoice-both): вложенный вызов (инициатор — врач); [Услуг не было — счёт только за препарат](scenarios.md#sc-stock-invoice-drug-only): вложенный вызов (инициатор — врач); [Врач завершает приём — запись завершена, выставлен счёт по услугам](scenarios.md#sc-visit-complete): вложенный вызов (инициатор — врач); [Без оказанных услуг счёт не выставляется](scenarios.md#sc-visit-complete-no-services): вложенный вызов (инициатор — врач)
@@ -7099,7 +7112,8 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «заявка»; [Записаться](#request) → «заявка»; [Записать](#book) → «подтверждена»; [Принять без записи](#walkin) → «пришёл».
 - От создания достижимы все статусы: «заявка», «подтверждена», «пришёл», «завершена», «отменена», «не пришёл».
 - Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
-- Условия зависят от данных и разобраны не полностью у [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit): их ветки остаются в графе, переход возможен, но не доказан.
+- Только по графу, без условий: [Записаться](#request) (больше 4096 комбинаций), [Записать](#book) (больше 4096 комбинаций).
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="appointment-matrix"></a>
@@ -7126,8 +7140,11 @@ stateDiagram-v2
 | Правило | В коде | Условие | Где применяется |
 | --- | --- | --- | --- |
 | <a id="rule-appointment-clinicstaff"></a>сотрудник филиала | `clinicStaff` | ((**тот, кто выполняет** ∈ `филиал.врачи` **или** **тот, кто выполняет** ∈ `филиал.медсёстры`) **или** **тот, кто выполняет** ∈ `филиал.администраторы регистратуры`) **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Расписание филиала на день](#clinicday), правило [своя запись или персонал филиала](#rule-appointment-cansee) |
-| <a id="rule-appointment-clinicdesk"></a>регистратура или управляющий филиала | `clinicDesk` | **тот, кто выполняет** ∈ `филиал.администраторы регистратуры` **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule) |
+| <a id="rule-appointment-clinicdesk"></a>регистратура или управляющий филиала | `clinicDesk` | **тот, кто выполняет** ∈ `филиал.администраторы регистратуры` **или** **тот, кто выполняет** ∈ `филиал.управляющие` | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Записи на закрытые дни](#appointmentsoncloseddays) |
 | <a id="rule-appointment-cansee"></a>своя запись или персонал филиала | `canSee` | если **роль того, кто выполняет** = «владелец питомца», то `владелец` = **тот, кто выполняет**, иначе **роль того, кто выполняет** = «администратор сети» **или** [сотрудник филиала](#rule-appointment-clinicstaff) | [Мои записи](#appointmentsofowner), [кто видит по id](#read-appointment) |
+| <a id="rule-appointment-yearplanned"></a>год приёма есть в календаре сети | `yearPlanned` | хотя бы для одного из `филиал.calendar`.`years`: date(*startsAt*) начинается с y | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
+| <a id="rule-appointment-clinicclosed"></a>филиал закрыт в день приёма | `clinicClosed` | date(*startsAt*) ∈ `филиал.calendar`.`holidays` **и** не (date(*startsAt*) ∈ `филиал.работает в праздники`) | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
+| <a id="rule-appointment-inshortday"></a>в короткий день (филиал закрывается на час раньше) приём начинается не позже чем за час до закрытия | `inShortDay` | не (date(*startsAt*) ∈ `филиал.calendar`.`shortDays`) **или** полных минут от начало дня date(*startsAt*) до *startsAt* ≤ `филиал.закрывается, мин. от полуночи` − 120 | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
 
 <a id="appointment-commands"></a>
 
@@ -7157,15 +7174,20 @@ stateDiagram-v2
    5. `clinicId.статус` = «работает» — иначе [ClinicSuspended](#clinicsuspended) · [Сценарии](#evidence-appointment-request-guard-clinicsuspended)
    6. *vetId* ∈ `clinicId.врачи` — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-appointment-request-guard-notclinicvet)
    7. *startsAt* > now — иначе [StartsInPast](#startsinpast) · [Сценарии](#evidence-appointment-request-guard-startsinpast)
+   8. [год приёма есть в календаре сети](#rule-appointment-yearplanned) — иначе [YearNotPlanned](#yearnotplanned) · [Сценарии](#evidence-appointment-request-guard-yearnotplanned)
+   9. не [филиал закрыт в день приёма](#rule-appointment-clinicclosed) — иначе [ClinicClosedThatDay](#clinicclosedthatday) · [Сценарии](#evidence-appointment-request-guard-clinicclosedthatday)
+   10. полных минут от начало дня date(*startsAt*) до *startsAt* ≥ `clinicId.открывается, мин. от полуночи` — иначе [BeforeOpening](#beforeopening) · [Сценарии](#evidence-appointment-request-guard-beforeopening)
+   11. полных минут от начало дня date(*startsAt*) до *startsAt* < `clinicId.закрывается, мин. от полуночи` — иначе [AfterClosing](#afterclosing) · [Сценарии](#evidence-appointment-request-guard-afterclosing)
+   12. [в короткий день (филиал закрывается на час раньше) приём начинается не позже чем за час до закрытия](#rule-appointment-inshortday) — иначе [ShortDayTooLate](#shortdaytoolate) · [Сценарии](#evidence-appointment-request-guard-shortdaytoolate)
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← *startsAt*; `причина обращения` ← *reason*.
 - **События:** [Заявка на приём](#appointmentrequested).
 - **Где это видно:**
    - переходы: [создание → заявка](#appointment-states "fsm-Appointment-create-0")
    - колонки: [`appointment.clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`appointment.pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`appointment.owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.reason`](schema.md#t-appointment "erc-appointment-reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
-- **Примеры:** [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request) · [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
-- **Отказы:** [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) (NotYourPet) · [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) (NotYourRecord) · [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) (OwnerBlocked) · [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) (PetDeceased) · [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) (ClinicSuspended) · [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) (NotClinicVet) · [На прошедшее время не записать](scenarios.md#sc-appt-request-past) (StartsInPast) · [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now) (StartsInPast) · [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken) (SlotTaken) · [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) (ReasonEmpty)
+- **Примеры:** [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request) · [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed) · [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening) · [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute) · [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+- **Отказы:** [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) (NotYourPet) · [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) (NotYourRecord) · [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) (OwnerBlocked) · [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) (PetDeceased) · [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) (ClinicSuspended) · [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) (NotClinicVet) · [На прошедшее время не записать](scenarios.md#sc-appt-request-past) (StartsInPast) · [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now) (StartsInPast) · [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken) (SlotTaken) · [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) (ReasonEmpty) · [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday) (ClinicClosedThatDay) · [Владелец — до открытия](scenarios.md#sc-cal-request-early) (BeforeOpening) · [Владелец — в закрытие](scenarios.md#sc-cal-request-late) (AfterClosing) · [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late) (ShortDayTooLate) · [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year) (YearNotPlanned)
 
-<details class="check-examples op-tables" id="op-tables-appointment-request"><summary>Транзакция и таблицы · 4</summary>
+<details class="check-examples op-tables" id="op-tables-appointment-request"><summary>Транзакция и таблицы · 7</summary>
 
 Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
 
@@ -7202,14 +7224,35 @@ stateDiagram-v2
 
 </details>
 
+<details><summary><code>calendar_years</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_years "erc-calendar_years-value")
+- [вся таблица](schema.md#t-calendar_years)
+
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 8</summary>
+<details><summary><code>calendar_holidays</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_holidays "erc-calendar_holidays-value")
+- [вся таблица](schema.md#t-calendar_holidays)
+
+</details>
+
+<details><summary><code>calendar_short_days</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_short_days "erc-calendar_short_days-value")
+- [вся таблица](schema.md#t-calendar_short_days)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 13</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-request-guard-reason-reasonempty"></a><a id="evidence-appointment-request-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
-  - **Условие выполнено · 11**
+  - **Условие выполнено · 19**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other)
     - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
@@ -7221,10 +7264,18 @@ stateDiagram-v2
     - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
     - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
     - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
   - **Отказ на этом условии · 1**
     - [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty)
 - <a id="evidence-appointment-request-guard-notyourrecord"></a><a id="evidence-appointment-request-guard-1"></a>**input.ownerId == actor.id → NotYourRecord**
-  - **Условие выполнено · 10**
+  - **Условие выполнено · 18**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
     - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
@@ -7235,10 +7286,18 @@ stateDiagram-v2
     - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
     - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
     - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
   - **Отказ на этом условии · 1**
     - [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other)
 - <a id="evidence-appointment-request-guard-notyourpet"></a><a id="evidence-appointment-request-guard-2"></a>**pet.ownerId == input.ownerId → NotYourPet**
-  - **Условие выполнено · 9**
+  - **Условие выполнено · 17**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
     - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
@@ -7248,10 +7307,18 @@ stateDiagram-v2
     - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
     - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
     - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
   - **Отказ на этом условии · 1**
     - [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet)
 - <a id="evidence-appointment-request-guard-ownerblocked"></a><a id="evidence-appointment-request-guard-3"></a>**owner.status == 'Active' → OwnerBlocked**
-  - **Условие выполнено · 8**
+  - **Условие выполнено · 16**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
     - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
@@ -7260,10 +7327,18 @@ stateDiagram-v2
     - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
     - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
     - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
   - **Отказ на этом условии · 1**
     - [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked)
 - <a id="evidence-appointment-request-guard-petdeceased"></a><a id="evidence-appointment-request-guard-4"></a>**pet.status == 'Alive' → PetDeceased**
-  - **Условие выполнено · 7**
+  - **Условие выполнено · 15**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
     - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
@@ -7271,52 +7346,156 @@ stateDiagram-v2
     - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
     - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
     - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
   - **Отказ на этом условии · 1**
     - [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased)
 - <a id="evidence-appointment-request-guard-clinicsuspended"></a><a id="evidence-appointment-request-guard-5"></a>**clinic.status == 'Open' → ClinicSuspended**
-  - **Условие выполнено · 6**
+  - **Условие выполнено · 14**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
     - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
     - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
     - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
     - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
   - **Отказ на этом условии · 1**
     - [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended)
 - <a id="evidence-appointment-request-guard-notclinicvet"></a><a id="evidence-appointment-request-guard-6"></a>**input.vetId in clinic.vetIds → NotClinicVet**
-  - **Условие выполнено · 5**
+  - **Условие выполнено · 13**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
     - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
     - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
     - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
   - **Отказ на этом условии · 1**
     - [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet)
 - <a id="evidence-appointment-request-guard-startsinpast"></a><a id="evidence-appointment-request-guard-7"></a>**input.startsAt &gt; now → StartsInPast**
-  - **Условие выполнено · 3**
+  - **Условие выполнено · 11**
     - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
     - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
     - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
   - **Отказ на этом условии · 2**
     - [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now)
     - [На прошедшее время не записать](scenarios.md#sc-appt-request-past)
+- <a id="evidence-appointment-request-guard-yearnotplanned"></a><a id="evidence-appointment-request-guard-8"></a>**yearPlanned → YearNotPlanned**
+  - **Условие выполнено · 10**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
+  - **Отказ на этом условии · 1**
+    - [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year)
+- <a id="evidence-appointment-request-guard-clinicclosedthatday"></a><a id="evidence-appointment-request-guard-9"></a>**\!clinicClosed → ClinicClosedThatDay**
+  - **Условие выполнено · 9**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
+  - **Отказ на этом условии · 1**
+    - [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday)
+- <a id="evidence-appointment-request-guard-beforeopening"></a><a id="evidence-appointment-request-guard-10"></a>**minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &gt;= clinic.opensAt → BeforeOpening**
+  - **Условие выполнено · 8**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
+  - **Отказ на этом условии · 1**
+    - [Владелец — до открытия](scenarios.md#sc-cal-request-early)
+- <a id="evidence-appointment-request-guard-afterclosing"></a><a id="evidence-appointment-request-guard-11"></a>**minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &lt; clinic.closesAt → AfterClosing**
+  - **Условие выполнено · 7**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
+  - **Отказ на этом условии · 1**
+    - [Владелец — в закрытие](scenarios.md#sc-cal-request-late)
+- <a id="evidence-appointment-request-guard-shortdaytoolate"></a><a id="evidence-appointment-request-guard-12"></a>**inShortDay → ShortDayTooLate**
+  - **Условие выполнено · 6**
+    - [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request)
+    - [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed)
+    - [У врача на это время уже есть запись](scenarios.md#sc-appt-request-slot-taken)
+    - [Владелец — за минуту до закрытия](scenarios.md#sc-cal-request-last-minute)
+    - [Владелец — ровно в открытие](scenarios.md#sc-cal-request-opening)
+    - [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short)
+  - **Отказ на этом условии · 1**
+    - [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 8</summary>
+<details class="check-examples"><summary>Исходы условий · 20, показаны не полностью · 2</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| size(input.reason) &gt; 0 | 11: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other); … | 1: [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) |
-| input.ownerId == actor.id | 10: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked); … | 1: [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) |
-| pet.ownerId == input.ownerId | 9: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked); … | 1: [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) |
-| owner.status == 'Active' | 8: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased); … | 1: [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) |
-| pet.status == 'Alive' | 7: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet); … | 1: [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) |
-| clinic.status == 'Open' | 6: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet); … | 1: [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) |
-| input.vetId in clinic.vetIds | 5: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now); … | 1: [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) |
-| input.startsAt &gt; now | 3: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … | 2: [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now); [На прошедшее время не записать](scenarios.md#sc-appt-request-past) |
+| size(input.reason) &gt; 0 | 19: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other); … | 1: [Заявка — только с причиной обращения](scenarios.md#sc-appt-request-reason-empty) |
+| input.ownerId == actor.id | 18: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked); … | 1: [Владелец записывает только от своего имени](scenarios.md#sc-appt-request-as-other) |
+| pet.ownerId == input.ownerId | 17: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked); … | 1: [Чужого питомца не записать](scenarios.md#sc-appt-request-other-pet) |
+| owner.status == 'Active' | 16: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased); … | 1: [Заблокированный владелец не записывается](scenarios.md#sc-appt-request-blocked) |
+| pet.status == 'Alive' | 15: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet); … | 1: [Умершего питомца не записать](scenarios.md#sc-appt-request-deceased) |
+| clinic.status == 'Open' | 14: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet); … | 1: [В закрытый филиал не записать](scenarios.md#sc-appt-request-suspended) |
+| input.vetId in clinic.vetIds | 13: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now); … | 1: [Врач — из этого филиала](scenarios.md#sc-appt-request-not-clinic-vet) |
+| input.startsAt &gt; now | 11: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … | 2: [На текущий момент не записать — время уже наступило](scenarios.md#sc-appt-request-now); [На прошедшее время не записать](scenarios.md#sc-appt-request-past) |
+| yearPlanned | 10: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … | 1: [Владелец — на год, которого в календаре нет](scenarios.md#sc-cal-request-no-year) |
+| \!clinicClosed | 9: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … | 1: [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday) |
+| ↳ clinicClosed | 1: [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday) | 9: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … |
+| ↳ ↳ date(input.startsAt) in clinic.calendar.holidays | 1: [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday) | 9: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … |
+| ↳ ↳ \!(date(input.startsAt) in clinic.workHolidays | 1: [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday) | — |
+| ↳ ↳ ↳ date(input.startsAt) in clinic.workHolidays | — | 1: [Владельцу на праздник не записаться](scenarios.md#sc-cal-request-holiday) |
+| minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &gt;= clinic.opensAt | 8: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … | 1: [Владелец — до открытия](scenarios.md#sc-cal-request-early) |
+| minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &lt; clinic.closesAt | 7: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … | 1: [Владелец — в закрытие](scenarios.md#sc-cal-request-late) |
+| inShortDay | 6: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … | 1: [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late) |
+| ↳ \!(date(input.startsAt) in clinic.calendar.shortDays | 5: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … | 2: [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short); [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late) |
+| ↳ ↳ date(input.startsAt) in clinic.calendar.shortDays | 2: [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short); [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late) | 5: [Владелец оставляет заявку в приложении](scenarios.md#sc-appt-request); [Время отменённой записи снова свободно](scenarios.md#sc-appt-request-slot-freed); … |
+| ↳ minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &lt;= clinic.closesAt - 120 | 1: [Владелец — в короткий день за час до закрытия](scenarios.md#sc-cal-request-short) | 1: [Владелец — поздно в короткий день](scenarios.md#sc-cal-request-short-late) |
 
 </details>
 
@@ -7344,15 +7523,20 @@ stateDiagram-v2
    5. `clinicId.статус` = «работает» — иначе [ClinicSuspended](#clinicsuspended) · [Сценарии](#evidence-appointment-book-guard-clinicsuspended)
    6. *vetId* ∈ `clinicId.врачи` — иначе [NotClinicVet](#notclinicvet) · [Сценарии](#evidence-appointment-book-guard-notclinicvet)
    7. *startsAt* > now — иначе [StartsInPast](#startsinpast) · [Сценарии](#evidence-appointment-book-guard-startsinpast)
+   8. [год приёма есть в календаре сети](#rule-appointment-yearplanned) — иначе [YearNotPlanned](#yearnotplanned) · [Сценарии](#evidence-appointment-book-guard-yearnotplanned)
+   9. не [филиал закрыт в день приёма](#rule-appointment-clinicclosed) — иначе [ClinicClosedThatDay](#clinicclosedthatday) · [Сценарии](#evidence-appointment-book-guard-clinicclosedthatday)
+   10. полных минут от начало дня date(*startsAt*) до *startsAt* ≥ `clinicId.открывается, мин. от полуночи` — иначе [BeforeOpening](#beforeopening) · [Сценарии](#evidence-appointment-book-guard-beforeopening)
+   11. полных минут от начало дня date(*startsAt*) до *startsAt* < `clinicId.закрывается, мин. от полуночи` — иначе [AfterClosing](#afterclosing) · [Сценарии](#evidence-appointment-book-guard-afterclosing)
+   12. [в короткий день (филиал закрывается на час раньше) приём начинается не позже чем за час до закрытия](#rule-appointment-inshortday) — иначе [ShortDayTooLate](#shortdaytoolate) · [Сценарии](#evidence-appointment-book-guard-shortdaytoolate)
 - **Меняет:** `филиал` ← *clinicId*; `питомец` ← *petId*; `владелец` ← *ownerId*; `врач` ← *vetId*; `начало` ← *startsAt*; `причина обращения` ← *reason*.
 - **События:** [Запись подтверждена](#appointmentconfirmed).
 - **Где это видно:**
    - переходы: [создание → подтверждена](#appointment-states "fsm-Appointment-create-1")
    - колонки: [`appointment.clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`appointment.pet_id`](schema.md#t-appointment "erc-appointment-pet_id"), [`appointment.owner_id`](schema.md#t-appointment "erc-appointment-owner_id"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.reason`](schema.md#t-appointment "erc-appointment-reason"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
-- **Примеры:** [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
-- **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty) · [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) (OwnerBlocked) · [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) (PetDeceased) · [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) (ClinicSuspended) · [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) (NotClinicVet) · [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet) (NotYourPet)
+- **Примеры:** [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book) · [Обычный день](scenarios.md#sc-cal-book-weekday) · [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend) · [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved) · [Ровно в открытие](scenarios.md#sc-cal-book-opening) · [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute) · [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short) · [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
+- **Отказы:** [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) (StartsInPast) · [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) (NotClinicStaff) · [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) (ReasonEmpty) · [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) (OwnerBlocked) · [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) (PetDeceased) · [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) (ClinicSuspended) · [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) (NotClinicVet) · [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet) (NotYourPet) · [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday) (ClinicClosedThatDay) · [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local) (ClinicClosedThatDay) · [Филиал ещё закрыт](scenarios.md#sc-cal-book-early) (BeforeOpening) · [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late) (AfterClosing) · [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late) (ShortDayTooLate) · [Года нет в календаре](scenarios.md#sc-cal-book-no-year) (YearNotPlanned) · [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour) (ClinicClosedThatDay)
 
-<details class="check-examples op-tables" id="op-tables-appointment-book"><summary>Транзакция и таблицы · 4</summary>
+<details class="check-examples op-tables" id="op-tables-appointment-book"><summary>Транзакция и таблицы · 7</summary>
 
 Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
 
@@ -7389,14 +7573,35 @@ stateDiagram-v2
 
 </details>
 
+<details><summary><code>calendar_years</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_years "erc-calendar_years-value")
+- [вся таблица](schema.md#t-calendar_years)
+
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 8</summary>
+<details><summary><code>calendar_holidays</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_holidays "erc-calendar_holidays-value")
+- [вся таблица](schema.md#t-calendar_holidays)
+
+</details>
+
+<details><summary><code>calendar_short_days</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_short_days "erc-calendar_short_days-value")
+- [вся таблица](schema.md#t-calendar_short_days)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 13</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-book-guard-reason-reasonempty"></a><a id="evidence-appointment-book-guard-0"></a>**reason · nonEmpty → ReasonEmpty**
-  - **Условие выполнено · 8**
+  - **Условие выполнено · 22**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
     - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
@@ -7405,10 +7610,24 @@ stateDiagram-v2
     - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
     - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+    - [Года нет в календаре](scenarios.md#sc-cal-book-no-year)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
   - **Отказ на этом условии · 1**
     - [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty)
 - <a id="evidence-appointment-book-guard-notclinicstaff"></a><a id="evidence-appointment-book-guard-1"></a>**actor.id in clinic.receptionistIds → NotClinicStaff**
-  - **Условие выполнено · 7**
+  - **Условие выполнено · 21**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
     - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
@@ -7416,70 +7635,254 @@ stateDiagram-v2
     - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
     - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+    - [Года нет в календаре](scenarios.md#sc-cal-book-no-year)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
   - **Отказ на этом условии · 1**
     - [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic)
 - <a id="evidence-appointment-book-guard-notyourpet"></a><a id="evidence-appointment-book-guard-2"></a>**pet.ownerId == input.ownerId → NotYourPet**
-  - **Условие выполнено · 6**
+  - **Условие выполнено · 20**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
     - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
     - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
     - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+    - [Года нет в календаре](scenarios.md#sc-cal-book-no-year)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
   - **Отказ на этом условии · 1**
     - [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet)
 - <a id="evidence-appointment-book-guard-ownerblocked"></a><a id="evidence-appointment-book-guard-3"></a>**owner.status == 'Active' → OwnerBlocked**
-  - **Условие выполнено · 5**
+  - **Условие выполнено · 19**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
     - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
     - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+    - [Года нет в календаре](scenarios.md#sc-cal-book-no-year)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
   - **Отказ на этом условии · 1**
     - [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked)
 - <a id="evidence-appointment-book-guard-petdeceased"></a><a id="evidence-appointment-book-guard-4"></a>**pet.status == 'Alive' → PetDeceased**
-  - **Условие выполнено · 4**
+  - **Условие выполнено · 18**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
     - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+    - [Года нет в календаре](scenarios.md#sc-cal-book-no-year)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
   - **Отказ на этом условии · 1**
     - [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased)
 - <a id="evidence-appointment-book-guard-clinicsuspended"></a><a id="evidence-appointment-book-guard-5"></a>**clinic.status == 'Open' → ClinicSuspended**
-  - **Условие выполнено · 3**
+  - **Условие выполнено · 17**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+    - [Года нет в календаре](scenarios.md#sc-cal-book-no-year)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
   - **Отказ на этом условии · 1**
     - [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended)
 - <a id="evidence-appointment-book-guard-notclinicvet"></a><a id="evidence-appointment-book-guard-6"></a>**input.vetId in clinic.vetIds → NotClinicVet**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 16**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+    - [Года нет в календаре](scenarios.md#sc-cal-book-no-year)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
   - **Отказ на этом условии · 1**
     - [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic)
 - <a id="evidence-appointment-book-guard-startsinpast"></a><a id="evidence-appointment-book-guard-7"></a>**input.startsAt &gt; now → StartsInPast**
-  - **Условие выполнено · 1**
+  - **Условие выполнено · 15**
     - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+    - [Года нет в календаре](scenarios.md#sc-cal-book-no-year)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
   - **Отказ на этом условии · 1**
     - [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now)
+- <a id="evidence-appointment-book-guard-yearnotplanned"></a><a id="evidence-appointment-book-guard-8"></a>**yearPlanned → YearNotPlanned**
+  - **Условие выполнено · 14**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
+  - **Отказ на этом условии · 1**
+    - [Года нет в календаре](scenarios.md#sc-cal-book-no-year)
+- <a id="evidence-appointment-book-guard-clinicclosedthatday"></a><a id="evidence-appointment-book-guard-9"></a>**\!clinicClosed → ClinicClosedThatDay**
+  - **Условие выполнено · 11**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
+  - **Отказ на этом условии · 3**
+    - [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday)
+    - [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local)
+    - [Соседний филиал в тот же праздник закрыт](scenarios.md#sc-cal-book-neighbour)
+- <a id="evidence-appointment-book-guard-beforeopening"></a><a id="evidence-appointment-book-guard-10"></a>**minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &gt;= clinic.opensAt → BeforeOpening**
+  - **Условие выполнено · 10**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
+  - **Отказ на этом условии · 1**
+    - [Филиал ещё закрыт](scenarios.md#sc-cal-book-early)
+- <a id="evidence-appointment-book-guard-afterclosing"></a><a id="evidence-appointment-book-guard-11"></a>**minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &lt; clinic.closesAt → AfterClosing**
+  - **Условие выполнено · 9**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
+  - **Отказ на этом условии · 1**
+    - [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late)
+- <a id="evidence-appointment-book-guard-shortdaytoolate"></a><a id="evidence-appointment-book-guard-12"></a>**inShortDay → ShortDayTooLate**
+  - **Условие выполнено · 8**
+    - [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book)
+    - [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute)
+    - [Рабочий день по переносу — как обычный](scenarios.md#sc-cal-book-moved)
+    - [Ровно в открытие](scenarios.md#sc-cal-book-opening)
+    - [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short)
+    - [Обычный день](scenarios.md#sc-cal-book-weekday)
+    - [По обычным выходным клиника работает](scenarios.md#sc-cal-book-weekend)
+    - [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday)
+  - **Отказ на этом условии · 1**
+    - [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 8</summary>
+<details class="check-examples"><summary>Исходы условий · 20</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| size(input.reason) &gt; 0 | 8: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) |
-| actor.id in clinic.receptionistIds | 7: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) |
-| pet.ownerId == input.ownerId | 6: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet) |
-| owner.status == 'Active' | 5: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) |
-| pet.status == 'Alive' | 4: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) |
-| clinic.status == 'Open' | 3: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now); … | 1: [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) |
-| input.vetId in clinic.vetIds | 2: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) | 1: [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) |
-| input.startsAt &gt; now | 1: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book) | 1: [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) |
+| size(input.reason) &gt; 0 | 22: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Запись — только с причиной обращения](scenarios.md#sc-appt-book-reason-empty) |
+| actor.id in clinic.receptionistIds | 21: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Регистратура записывает только в свой филиал](scenarios.md#sc-appt-book-other-clinic) |
+| pet.ownerId == input.ownerId | 20: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — питомец другого владельца](scenarios.md#sc-appt-book-other-pet) |
+| owner.status == 'Active' | 19: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — владелец заблокирован](scenarios.md#sc-appt-book-owner-blocked) |
+| pet.status == 'Alive' | 18: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended); … | 1: [Записать нельзя — питомец умер](scenarios.md#sc-appt-book-pet-deceased) |
+| clinic.status == 'Open' | 17: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now); … | 1: [Записать нельзя — филиал временно закрыт](scenarios.md#sc-appt-book-clinic-suspended) |
+| input.vetId in clinic.vetIds | 16: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now); … | 1: [Записать нельзя — врач не работает в этом филиале](scenarios.md#sc-appt-book-vet-other-clinic) |
+| input.startsAt &gt; now | 15: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Филиал ещё закрыт](scenarios.md#sc-cal-book-early); … | 1: [Запись на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-book-now) |
+| yearPlanned | 14: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Филиал ещё закрыт](scenarios.md#sc-cal-book-early); … | 1: [Года нет в календаре](scenarios.md#sc-cal-book-no-year) |
+| \!clinicClosed | 11: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Филиал ещё закрыт](scenarios.md#sc-cal-book-early); … | 3: [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday); [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local); … |
+| ↳ clinicClosed | 3: [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday); [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local); … | 11: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Филиал ещё закрыт](scenarios.md#sc-cal-book-early); … |
+| ↳ ↳ date(input.startsAt) in clinic.calendar.holidays | 4: [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday); [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local); … | 10: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Филиал ещё закрыт](scenarios.md#sc-cal-book-early); … |
+| ↳ ↳ \!(date(input.startsAt) in clinic.workHolidays | 3: [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday); [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local); … | 1: [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday) |
+| ↳ ↳ ↳ date(input.startsAt) in clinic.workHolidays | 1: [Филиал работает в праздник — записать можно](scenarios.md#sc-cal-book-working-holiday) | 3: [В праздник филиал закрыт](scenarios.md#sc-cal-book-holiday); [Праздник — по времени филиала: по UTC это ещё предыдущий день](scenarios.md#sc-cal-book-holiday-local); … |
+| minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &gt;= clinic.opensAt | 10: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute); … | 1: [Филиал ещё закрыт](scenarios.md#sc-cal-book-early) |
+| minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &lt; clinic.closesAt | 9: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute); … | 1: [Ровно в закрытие уже поздно](scenarios.md#sc-cal-book-late) |
+| inShortDay | 8: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute); … | 1: [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late) |
+| ↳ \!(date(input.startsAt) in clinic.calendar.shortDays | 7: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute); … | 2: [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short); [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late) |
+| ↳ ↳ date(input.startsAt) in clinic.calendar.shortDays | 2: [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short); [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late) | 7: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [За минуту до закрытия](scenarios.md#sc-cal-book-last-minute); … |
+| ↳ minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &lt;= clinic.closesAt - 120 | 1: [Короткий день — за час до закрытия](scenarios.md#sc-cal-book-short) | 1: [Короткий день — позже чем за час до закрытия](scenarios.md#sc-cal-book-short-late) |
 
 </details>
 
@@ -7820,7 +8223,7 @@ stateDiagram-v2
 - **Где это видно:**
    - переходы: [подтверждена → пришёл](#appointment-states "fsm-Appointment-edge-5")
    - колонки: [`appointment.checked_in_at`](schema.md#t-appointment "erc-appointment-checked_in_at"), [`appointment.status`](schema.md#t-appointment "erc-appointment-status")
-- **Примеры:** [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in) · [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager)
+- **Примеры:** [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in) · [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager) · [В закрытый день пациента по старой записи принимают как обычно](scenarios.md#sc-cal-check-in-closed-day)
 - **Отказы:** [Неподтверждённая заявка — сначала подтвердить](scenarios.md#sc-appt-check-in-unconfirmed) (NotConfirmed) · [Приход отмечают один раз](scenarios.md#sc-appt-check-in-twice) (AlreadyCheckedIn) · [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) (NotClinicStaff)
 
 <details class="check-examples op-tables" id="op-tables-appointment-checkin"><summary>Транзакция и таблицы · 2</summary>
@@ -7850,9 +8253,10 @@ stateDiagram-v2
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-checkin-guard-notclinicstaff"></a><a id="evidence-appointment-checkin-guard-0"></a>**clinicDesk → NotClinicStaff**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 3**
     - [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in)
     - [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager)
+    - [В закрытый день пациента по старой записи принимают как обычно](scenarios.md#sc-cal-check-in-closed-day)
   - **Отказ на этом условии · 1**
     - [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet)
 
@@ -7864,8 +8268,8 @@ stateDiagram-v2
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| clinicDesk | 2: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager) | 1: [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) |
-| ↳ actor.id in clinic.receptionistIds | 1: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in) | 2: [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) |
+| clinicDesk | 3: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); … | 1: [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) |
+| ↳ actor.id in clinic.receptionistIds | 2: [Регистратура отмечает приход — напоминание снимается](scenarios.md#sc-appt-check-in); [В закрытый день пациента по старой записи принимают как обычно](scenarios.md#sc-cal-check-in-closed-day) | 2: [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager); [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) |
 | ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала отмечает приход](scenarios.md#sc-appt-check-in-manager) | 1: [Врач филиала приход не отмечает — только регистратура или управляющий](scenarios.md#sc-appt-check-in-vet) |
 
 </details>
@@ -7879,82 +8283,213 @@ stateDiagram-v2
 - **Кто:** администратор регистратуры, управляющий филиалом.
 - **Параметры:** *startsAt* (момент (дата и время)), *vetId* (строка).
 - **Когда:** «заявка», «подтверждена» — статус не меняется.
+- **До конца команды не меняются:** «филиал» — кто меняет эту запись, ждёт.
 - **Отказ по статусу:** «пришёл» — [AlreadyCheckedIn](#alreadycheckedin); «завершена», «отменена», «не пришёл» — [AppointmentClosed](#appointmentclosed) (конечные).
 - **Проверки:**
    1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-reschedule-guard-notclinicstaff)
    2. *vetId* ∈ `филиал.врачи` — иначе [NotClinicVet](#notclinicvet) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-appointment-reschedule-guard-notclinicvet)
    3. *startsAt* > now — иначе [StartsInPast](#startsinpast) · [Сценарии](#evidence-appointment-reschedule-guard-startsinpast)
+   4. [год приёма есть в календаре сети](#rule-appointment-yearplanned) — иначе [YearNotPlanned](#yearnotplanned) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-appointment-reschedule-guard-yearnotplanned)
+   5. не [филиал закрыт в день приёма](#rule-appointment-clinicclosed) — иначе [ClinicClosedThatDay](#clinicclosedthatday) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-appointment-reschedule-guard-clinicclosedthatday)
+   6. полных минут от начало дня date(*startsAt*) до *startsAt* ≥ `филиал.открывается, мин. от полуночи` — иначе [BeforeOpening](#beforeopening) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-appointment-reschedule-guard-beforeopening)
+   7. полных минут от начало дня date(*startsAt*) до *startsAt* < `филиал.закрывается, мин. от полуночи` — иначе [AfterClosing](#afterclosing) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-appointment-reschedule-guard-afterclosing)
+   8. [в короткий день (филиал закрывается на час раньше) приём начинается не позже чем за час до закрытия](#rule-appointment-inshortday) — иначе [ShortDayTooLate](#shortdaytoolate) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-appointment-reschedule-guard-shortdaytoolate)
 - **Меняет:** `начало` ← *startsAt*; `врач` ← *vetId*; `напоминание отправлено` ← нет значения.
 - **Где это видно:**
    - колонки: [`appointment.starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`appointment.vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`appointment.reminded_at`](schema.md#t-appointment "erc-appointment-reminded_at")
-- **Примеры:** [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule) · [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request) · [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
-- **Отказы:** [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) (NotClinicVet) · [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) (StartsInPast) · [После прихода не переносят](scenarios.md#sc-appt-reschedule-checked-in) (AlreadyCheckedIn) · [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) (NotClinicStaff)
+- **Примеры:** [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule) · [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request) · [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager) · [С праздника на рабочий день](scenarios.md#sc-cal-move-workday) · [Перенести — ровно в открытие](scenarios.md#sc-cal-move-opening) · [Перенести — за минуту до закрытия](scenarios.md#sc-cal-move-last-minute) · [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short)
+- **Отказы:** [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) (NotClinicVet) · [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) (StartsInPast) · [После прихода не переносят](scenarios.md#sc-appt-reschedule-checked-in) (AlreadyCheckedIn) · [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) (NotClinicStaff) · [На праздник не перенести](scenarios.md#sc-cal-move-holiday) (ClinicClosedThatDay) · [До открытия не перенести](scenarios.md#sc-cal-move-early) (BeforeOpening) · [На время закрытия не перенести](scenarios.md#sc-cal-move-late) (AfterClosing) · [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late) (ShortDayTooLate) · [На год, которого в календаре нет, не перенести](scenarios.md#sc-cal-move-no-year) (YearNotPlanned)
 
-<details class="check-examples op-tables" id="op-tables-appointment-reschedule"><summary>Транзакция и таблицы · 2</summary>
+<details class="check-examples op-tables" id="op-tables-appointment-reschedule"><summary>Транзакция и таблицы · 5</summary>
 
 Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
 
-- **Запирает до конца, по порядку:** Запись на приём
+- **Запирает до конца, по порядку:** Запись на приём → Филиал (`clinic`, разделяемо)
 - **Не повторяется:** `vetId` + `startsAt` у «Запись на приём» — иначе `SlotTaken`
 
 <details><summary><code>appointment</code> — запирает, пишет</summary>
 
 - пишет: [`status`](schema.md#t-appointment "erc-appointment-status"), [`starts_at`](schema.md#t-appointment "erc-appointment-starts_at"), [`vet_id`](schema.md#t-appointment "erc-appointment-vet_id"), [`reminded_at`](schema.md#t-appointment "erc-appointment-reminded_at")
+- ссылается: [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id") → `clinic`
 - [вся таблица](schema.md#t-appointment)
 
 </details>
 
-<details><summary><code>clinic_staff</code> — читает без блокировки</summary>
+<details><summary><code>clinic</code> — запирает разделяемо</summary>
 
-- читает без блокировки: [`staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id")
-- [вся таблица](schema.md#t-clinic_staff)
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>calendar_years</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_years "erc-calendar_years-value")
+- [вся таблица](schema.md#t-calendar_years)
+
+</details>
+
+<details><summary><code>calendar_holidays</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_holidays "erc-calendar_holidays-value")
+- [вся таблица](schema.md#t-calendar_holidays)
+
+</details>
+
+<details><summary><code>calendar_short_days</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_short_days "erc-calendar_short_days-value")
+- [вся таблица](schema.md#t-calendar_short_days)
 
 </details>
 
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+<details class="check-examples"><summary>Сценарии по проверкам · 8</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-appointment-reschedule-guard-notclinicstaff"></a><a id="evidence-appointment-reschedule-guard-0"></a>**clinicDesk → NotClinicStaff**
-  - **Условие выполнено · 5**
+  - **Условие выполнено · 14**
     - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
     - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
     - [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now)
     - [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet)
     - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+    - [До открытия не перенести](scenarios.md#sc-cal-move-early)
+    - [На праздник не перенести](scenarios.md#sc-cal-move-holiday)
+    - [Перенести — за минуту до закрытия](scenarios.md#sc-cal-move-last-minute)
+    - [На время закрытия не перенести](scenarios.md#sc-cal-move-late)
+    - [На год, которого в календаре нет, не перенести](scenarios.md#sc-cal-move-no-year)
+    - [Перенести — ровно в открытие](scenarios.md#sc-cal-move-opening)
+    - [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short)
+    - [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late)
+    - [С праздника на рабочий день](scenarios.md#sc-cal-move-workday)
   - **Отказ на этом условии · 1**
     - [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet)
 - <a id="evidence-appointment-reschedule-guard-notclinicvet"></a><a id="evidence-appointment-reschedule-guard-1"></a>**input.vetId in clinic.vetIds → NotClinicVet**
-  - **Условие выполнено · 4**
+  - **Условие выполнено · 13**
     - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
     - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
     - [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now)
     - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+    - [До открытия не перенести](scenarios.md#sc-cal-move-early)
+    - [На праздник не перенести](scenarios.md#sc-cal-move-holiday)
+    - [Перенести — за минуту до закрытия](scenarios.md#sc-cal-move-last-minute)
+    - [На время закрытия не перенести](scenarios.md#sc-cal-move-late)
+    - [На год, которого в календаре нет, не перенести](scenarios.md#sc-cal-move-no-year)
+    - [Перенести — ровно в открытие](scenarios.md#sc-cal-move-opening)
+    - [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short)
+    - [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late)
+    - [С праздника на рабочий день](scenarios.md#sc-cal-move-workday)
   - **Отказ на этом условии · 1**
     - [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet)
 - <a id="evidence-appointment-reschedule-guard-startsinpast"></a><a id="evidence-appointment-reschedule-guard-2"></a>**input.startsAt &gt; now → StartsInPast**
-  - **Условие выполнено · 3**
+  - **Условие выполнено · 12**
     - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
     - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
     - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+    - [До открытия не перенести](scenarios.md#sc-cal-move-early)
+    - [На праздник не перенести](scenarios.md#sc-cal-move-holiday)
+    - [Перенести — за минуту до закрытия](scenarios.md#sc-cal-move-last-minute)
+    - [На время закрытия не перенести](scenarios.md#sc-cal-move-late)
+    - [На год, которого в календаре нет, не перенести](scenarios.md#sc-cal-move-no-year)
+    - [Перенести — ровно в открытие](scenarios.md#sc-cal-move-opening)
+    - [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short)
+    - [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late)
+    - [С праздника на рабочий день](scenarios.md#sc-cal-move-workday)
   - **Отказ на этом условии · 1**
     - [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now)
+- <a id="evidence-appointment-reschedule-guard-yearnotplanned"></a><a id="evidence-appointment-reschedule-guard-3"></a>**yearPlanned → YearNotPlanned**
+  - **Условие выполнено · 11**
+    - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
+    - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
+    - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+    - [До открытия не перенести](scenarios.md#sc-cal-move-early)
+    - [На праздник не перенести](scenarios.md#sc-cal-move-holiday)
+    - [Перенести — за минуту до закрытия](scenarios.md#sc-cal-move-last-minute)
+    - [На время закрытия не перенести](scenarios.md#sc-cal-move-late)
+    - [Перенести — ровно в открытие](scenarios.md#sc-cal-move-opening)
+    - [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short)
+    - [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late)
+    - [С праздника на рабочий день](scenarios.md#sc-cal-move-workday)
+  - **Отказ на этом условии · 1**
+    - [На год, которого в календаре нет, не перенести](scenarios.md#sc-cal-move-no-year)
+- <a id="evidence-appointment-reschedule-guard-clinicclosedthatday"></a><a id="evidence-appointment-reschedule-guard-4"></a>**\!clinicClosed → ClinicClosedThatDay**
+  - **Условие выполнено · 10**
+    - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
+    - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
+    - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+    - [До открытия не перенести](scenarios.md#sc-cal-move-early)
+    - [Перенести — за минуту до закрытия](scenarios.md#sc-cal-move-last-minute)
+    - [На время закрытия не перенести](scenarios.md#sc-cal-move-late)
+    - [Перенести — ровно в открытие](scenarios.md#sc-cal-move-opening)
+    - [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short)
+    - [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late)
+    - [С праздника на рабочий день](scenarios.md#sc-cal-move-workday)
+  - **Отказ на этом условии · 1**
+    - [На праздник не перенести](scenarios.md#sc-cal-move-holiday)
+- <a id="evidence-appointment-reschedule-guard-beforeopening"></a><a id="evidence-appointment-reschedule-guard-5"></a>**minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &gt;= clinic.opensAt → BeforeOpening**
+  - **Условие выполнено · 9**
+    - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
+    - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
+    - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+    - [Перенести — за минуту до закрытия](scenarios.md#sc-cal-move-last-minute)
+    - [На время закрытия не перенести](scenarios.md#sc-cal-move-late)
+    - [Перенести — ровно в открытие](scenarios.md#sc-cal-move-opening)
+    - [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short)
+    - [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late)
+    - [С праздника на рабочий день](scenarios.md#sc-cal-move-workday)
+  - **Отказ на этом условии · 1**
+    - [До открытия не перенести](scenarios.md#sc-cal-move-early)
+- <a id="evidence-appointment-reschedule-guard-afterclosing"></a><a id="evidence-appointment-reschedule-guard-6"></a>**minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &lt; clinic.closesAt → AfterClosing**
+  - **Условие выполнено · 8**
+    - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
+    - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
+    - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+    - [Перенести — за минуту до закрытия](scenarios.md#sc-cal-move-last-minute)
+    - [Перенести — ровно в открытие](scenarios.md#sc-cal-move-opening)
+    - [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short)
+    - [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late)
+    - [С праздника на рабочий день](scenarios.md#sc-cal-move-workday)
+  - **Отказ на этом условии · 1**
+    - [На время закрытия не перенести](scenarios.md#sc-cal-move-late)
+- <a id="evidence-appointment-reschedule-guard-shortdaytoolate"></a><a id="evidence-appointment-reschedule-guard-7"></a>**inShortDay → ShortDayTooLate**
+  - **Условие выполнено · 7**
+    - [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule)
+    - [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager)
+    - [Заявку тоже можно перенести — она остаётся заявкой](scenarios.md#sc-appt-reschedule-request)
+    - [Перенести — за минуту до закрытия](scenarios.md#sc-cal-move-last-minute)
+    - [Перенести — ровно в открытие](scenarios.md#sc-cal-move-opening)
+    - [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short)
+    - [С праздника на рабочий день](scenarios.md#sc-cal-move-workday)
+  - **Отказ на этом условии · 1**
+    - [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 5</summary>
+<details class="check-examples"><summary>Исходы условий · 17, показаны не полностью · 2</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| clinicDesk | 5: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) |
-| ↳ actor.id in clinic.receptionistIds | 4: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now); … | 2: [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) |
+| clinicDesk | 14: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) |
+| ↳ actor.id in clinic.receptionistIds | 13: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now); … | 2: [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) |
 | ↳ actor.id in clinic.managerIds | 1: [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager) | 1: [Врач филиала запись не переносит — только регистратура или управляющий](scenarios.md#sc-appt-reschedule-vet) |
-| input.vetId in clinic.vetIds | 4: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) |
-| input.startsAt &gt; now | 3: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) |
+| input.vetId in clinic.vetIds | 13: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Перенести можно только к врачу этого филиала](scenarios.md#sc-appt-reschedule-other-vet) |
+| input.startsAt &gt; now | 12: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Перенос на текущий момент — отказ, время уже наступило](scenarios.md#sc-appt-reschedule-now) |
+| yearPlanned | 11: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [На год, которого в календаре нет, не перенести](scenarios.md#sc-cal-move-no-year) |
+| \!clinicClosed | 10: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [На праздник не перенести](scenarios.md#sc-cal-move-holiday) |
+| ↳ clinicClosed | 1: [На праздник не перенести](scenarios.md#sc-cal-move-holiday) | 10: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … |
+| ↳ ↳ date(input.startsAt) in clinic.calendar.holidays | 1: [На праздник не перенести](scenarios.md#sc-cal-move-holiday) | 10: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … |
+| ↳ ↳ \!(date(input.startsAt) in clinic.workHolidays | 1: [На праздник не перенести](scenarios.md#sc-cal-move-holiday) | — |
+| ↳ ↳ ↳ date(input.startsAt) in clinic.workHolidays | — | 1: [На праздник не перенести](scenarios.md#sc-cal-move-holiday) |
+| minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &gt;= clinic.opensAt | 9: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [До открытия не перенести](scenarios.md#sc-cal-move-early) |
+| minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &lt; clinic.closesAt | 8: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [На время закрытия не перенести](scenarios.md#sc-cal-move-late) |
+| inShortDay | 7: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 1: [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late) |
+| ↳ \!(date(input.startsAt) in clinic.calendar.shortDays | 6: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … | 2: [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short); [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late) |
+| ↳ ↳ date(input.startsAt) in clinic.calendar.shortDays | 2: [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short); [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late) | 6: [Перенос к другому врачу — напоминание придёт заново](scenarios.md#sc-appt-reschedule); [Управляющий филиала переносит запись](scenarios.md#sc-appt-reschedule-manager); … |
+| ↳ minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) &lt;= clinic.closesAt - 120 | 1: [Перенести — в короткий день за час до закрытия](scenarios.md#sc-cal-move-short) | 1: [Поздно в короткий день не перенести](scenarios.md#sc-cal-move-short-late) |
 
 </details>
 
@@ -8372,6 +8907,56 @@ stateDiagram-v2
 
 </details>
 
+<a id="appointmentsoncloseddays"></a>
+
+#### Записи на закрытые дни · `AppointmentsOnClosedDays`
+
+Будущие записи филиала на дни, в которые он закрыт: их переносят или отменяют.
+
+- **Кто:** администратор регистратуры, управляющий филиалом.
+- **Параметры:** *clinicId* (ссылка: филиал).
+- **Проверки:**
+   1. [регистратура или управляющий филиала](#rule-appointment-clinicdesk) — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-appointment-appointmentsoncloseddays-guard-notclinicstaff)
+- **Показывает:** по одному на каждый «Запись на приём», где `филиал` = *clinicId* **и** `статус` ∈ {«заявка», «подтверждена»} **и** `начало` > now **и** date(`начало`) ∈ `филиал.calendar`.`holidays` **и** не (date(`начало`) ∈ `филиал.работает в праздники`).
+- **Состав** (Строка расписания):
+   - запись `id` ← `запись`
+   - номер `number` ← `номер`
+   - начало `startsAt` ← `начало`
+   - статус `status` ← `статус`
+   - питомец `petName` ← `питомец.кличка`
+   - врач `vetName` ← `врач.ФИО`
+   - телефон владельца `ownerPhone` ← `владелец.телефон`
+- **Порядок:** `начало`, `запись`.
+- **Примеры:** [Регистратура видит будущие записи на закрытые дни](scenarios.md#sc-cal-closed-list) · [Прошедшие записи в список не попадают](scenarios.md#sc-cal-closed-list-past) · [Филиал в праздник работает — список пуст](scenarios.md#sc-cal-closed-list-working) · [Праздник отменили — запись снова обычная, список пуст](scenarios.md#sc-cal-closed-list-cancelled-holiday)
+- **Отказы:** [Чужой филиал списка не видит](scenarios.md#sc-cal-closed-list-foreign) (NotClinicStaff)
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-appointment-appointmentsoncloseddays-guard-notclinicstaff"></a><a id="evidence-appointment-appointmentsoncloseddays-guard-0"></a>**clinicDesk → NotClinicStaff**
+  - **Условие выполнено · 4**
+    - [Регистратура видит будущие записи на закрытые дни](scenarios.md#sc-cal-closed-list)
+    - [Праздник отменили — запись снова обычная, список пуст](scenarios.md#sc-cal-closed-list-cancelled-holiday)
+    - [Прошедшие записи в список не попадают](scenarios.md#sc-cal-closed-list-past)
+    - [Филиал в праздник работает — список пуст](scenarios.md#sc-cal-closed-list-working)
+  - **Отказ на этом условии · 1**
+    - [Чужой филиал списка не видит](scenarios.md#sc-cal-closed-list-foreign)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 3, показаны не полностью · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| clinicDesk | 4: [Регистратура видит будущие записи на закрытые дни](scenarios.md#sc-cal-closed-list); [Праздник отменили — запись снова обычная, список пуст](scenarios.md#sc-cal-closed-list-cancelled-holiday); … | 1: [Чужой филиал списка не видит](scenarios.md#sc-cal-closed-list-foreign) |
+| ↳ actor.id in clinic.receptionistIds | 4: [Регистратура видит будущие записи на закрытые дни](scenarios.md#sc-cal-closed-list); [Праздник отменили — запись снова обычная, список пуст](scenarios.md#sc-cal-closed-list-cancelled-holiday); … | 1: [Чужой филиал списка не видит](scenarios.md#sc-cal-closed-list-foreign) |
+| ↳ actor.id in clinic.managerIds | — | 1: [Чужой филиал списка не видит](scenarios.md#sc-cal-closed-list-foreign) |
+
+</details>
+
 <a id="duereminders"></a>
 
 #### Пора напомнить · `DueReminders`
@@ -8441,13 +9026,23 @@ stateDiagram-v2
 
 Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center.
 
-**Хранение** — [`clinic`](schema.md#t-clinic) · [`clinic_staff`](schema.md#t-clinic_staff) (члены) · [`clinic_staff_role`](schema.md#t-clinic_staff_role) (роли членов)
+**Хранение** — [`clinic`](schema.md#t-clinic) · [`clinic_work_holidays`](schema.md#t-clinic_work_holidays) (работает в праздники) · [`clinic_staff`](schema.md#t-clinic_staff) (члены) · [`clinic_staff_role`](schema.md#t-clinic_staff_role) (роли членов)
 
 Статус — `статус`: начальный «работает».
 
 <a id="read-clinic"></a>
 
 **Кто видит по id:** администратор сети, владелец питомца, администратор регистратуры, врач, медсестра, управляющий филиалом (правила чтения нет).
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| self.opensAt &lt; self.closesAt | 144: [Регистратура записывает — запись сразу подтверждена, владельцу уведомление](scenarios.md#sc-appt-book); [Владелец отменяет ровно за 2 часа до начала — можно](scenarios.md#sc-appt-cancel-2h); … | не требуется |
+
+</details>
 
 **Записи не удаляются** (@noDelete): удаление запрещено и в базе.
 
@@ -8469,7 +9064,7 @@ stateDiagram-v2
   Suspended --> Open: Открыть снова
 ```
 
-Не меняют статус: [Изменить сведения](#updateinfo), [Включить в персонал](#assignstaff), [Исключить из персонала](#unassignstaff).
+Не меняют статус: [Изменить часы работы](#sethours), [Работать в праздник](#workonholiday), [Сообщить о закрытом дне](#noticeclosedday), [Изменить сведения](#updateinfo), [Включить в персонал](#assignstaff), [Исключить из персонала](#unassignstaff).
 
 <details><summary>Переходы списком</summary>
 
@@ -8477,7 +9072,7 @@ stateDiagram-v2
 
 | Действие | Условие | В статус | Подтверждено |
 | --- | --- | --- | --- |
-| [Открыть филиал](#openclinic) | — | работает | сценариев: 1 · [примеры](#transition-clinic-create-clinic-openclinic-else) |
+| [Открыть филиал](#openclinic) | — | работает | сценариев: 2 · [примеры](#transition-clinic-create-clinic-openclinic-else) |
 
 **Переходы**
 
@@ -8488,7 +9083,7 @@ stateDiagram-v2
 
 Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
 
-- <a id="transition-clinic-create-clinic-openclinic-else"></a><a id="transition-clinic-create-0"></a>Создание → [Открыть филиал](#openclinic) → «работает»: [Открыть филиал](scenarios.md#sc-clinic-open): администратор сети
+- <a id="transition-clinic-create-clinic-openclinic-else"></a><a id="transition-clinic-create-0"></a>Создание → [Открыть филиал](#openclinic) → «работает»: [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock): администратор сети; [Открыть филиал](scenarios.md#sc-clinic-open): администратор сети
 - <a id="transition-clinic-open-suspend-else"></a><a id="transition-clinic-0"></a>«работает» → [Временно закрыть](#suspend) → «временно закрыт»: [Прошедшие записи закрыть филиал не мешают](scenarios.md#sc-appt-suspend-past-only): управляющий филиалом; [Временно закрыть филиал](scenarios.md#sc-clinic-suspend): управляющий филиалом
 - <a id="transition-clinic-suspended-resume-else"></a><a id="transition-clinic-1"></a>«временно закрыт» → [Открыть снова](#resume) → «работает»: [Открыть снова](scenarios.md#sc-clinic-resume): управляющий филиалом
 
@@ -8499,17 +9094,17 @@ stateDiagram-v2
 - Точки анализа: объявленный начальный «работает»; [Открыть филиал](#openclinic) → «работает».
 - От создания достижимы все статусы: «работает», «временно закрыт».
 - Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
-- Условия зависят от данных и разобраны не полностью у [Открыть филиал](#openclinic), [Изменить сведения](#updateinfo), [Включить в персонал](#assignstaff), [Исключить из персонала](#unassignstaff), [Принять партию](#receivedrug), [Временно закрыть](#suspend): их ветки остаются в графе, переход возможен, но не доказан.
+- Условия зависят от данных и разобраны не полностью у [Открыть филиал](#openclinic), [Изменить часы работы](#sethours), [Работать в праздник](#workonholiday), [Не работать в праздник](#closeonholiday), [Изменить сведения](#updateinfo), [Включить в персонал](#assignstaff), [Исключить из персонала](#unassignstaff), [Принять партию](#receivedrug), [Временно закрыть](#suspend): их ветки остаются в графе, переход возможен, но не доказан.
 - Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
 
 <a id="clinic-matrix"></a>
 
 ### 16.2. Что можно в каждом статусе
 
-| Статус | [Изменить сведения](#updateinfo) | [Включить в персонал](#assignstaff) | [Исключить из персонала](#unassignstaff) | [Принять партию](#receivedrug) | [Временно закрыть](#suspend) | [Открыть снова](#resume) |
-| --- | --- | --- | --- | --- | --- | --- |
-| работает | ✓ | ✓ | ✓ | ✓ | → временно закрыт | ✗ ClinicNotSuspended |
-| временно закрыт | ✓ | ✓ | ✓ | ✓ | ✗ ClinicSuspended | → работает |
+| Статус | [Изменить часы работы](#sethours) | [Работать в праздник](#workonholiday) | [Не работать в праздник](#closeonholiday) | [Сообщить о закрытом дне](#noticeclosedday) | [Изменить сведения](#updateinfo) | [Включить в персонал](#assignstaff) | [Исключить из персонала](#unassignstaff) | [Принять партию](#receivedrug) | [Временно закрыть](#suspend) | [Открыть снова](#resume) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| работает | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | → временно закрыт | ✗ ClinicNotSuspended |
+| временно закрыт | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ ClinicSuspended | → работает |
 
 ✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
 
@@ -8537,21 +9132,25 @@ stateDiagram-v2
    - *name* (строка; без пробелов по краям): не пусто — иначе [NameEmpty](#nameempty)
    - *address* (строка; без пробелов по краям)
    - *phone* (строка): по образцу `^\+7[0-9]{10}$` — иначе [PhoneInvalid](#phoneinvalid)
+   - *открывается, мин. от полуночи* (целое): не меньше 0 — иначе [HoursInvalid](#hoursinvalid)
+   - *закрывается, мин. от полуночи* (целое): не больше 1440 — иначе [HoursInvalid](#hoursinvalid)
 - **Создаёт:** «Филиал» в статусе «работает»; id — *code*.
-- **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*; `врачи` ← пусто; `медсёстры` ← пусто; `администраторы регистратуры` ← пусто; `управляющие` ← пусто.
+- **Проверки:**
+   1. *открывается, мин. от полуночи* < *закрывается, мин. от полуночи* — иначе [HoursInvalid](#hoursinvalid) · [Сценарии](#evidence-clinic-openclinic-guard-hoursinvalid)
+- **Меняет:** `название` ← *name*; `адрес` ← *address*; `телефон` ← *phone*; `врачи` ← пусто; `медсёстры` ← пусто; `администраторы регистратуры` ← пусто; `управляющие` ← пусто; `календарь` ← «network»; `открывается, мин. от полуночи` ← *открывается, мин. от полуночи*; `закрывается, мин. от полуночи` ← *закрывается, мин. от полуночи*; `работает в праздники` ← пусто.
 - **Где это видно:**
    - переходы: [создание → работает](#clinic-states "fsm-Clinic-create-0")
-   - колонки: [`clinic.name`](schema.md#t-clinic "erc-clinic-name"), [`clinic.address`](schema.md#t-clinic "erc-clinic-address"), [`clinic.phone`](schema.md#t-clinic "erc-clinic-phone"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic.status`](schema.md#t-clinic "erc-clinic-status")
-- **Примеры:** [Открыть филиал](scenarios.md#sc-clinic-open)
-- **Отказы:** [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid) · [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) (NameEmpty) · [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) (ClinicCodeInvalid)
+   - колонки: [`clinic.name`](schema.md#t-clinic "erc-clinic-name"), [`clinic.address`](schema.md#t-clinic "erc-clinic-address"), [`clinic.phone`](schema.md#t-clinic "erc-clinic-phone"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic_staff.staff_id`](schema.md#t-clinic_staff "erc-clinic_staff-staff_id"), [`clinic.calendar_id`](schema.md#t-clinic "erc-clinic-calendar_id"), [`clinic.opens_at`](schema.md#t-clinic "erc-clinic-opens_at"), [`clinic.closes_at`](schema.md#t-clinic "erc-clinic-closes_at"), [`clinic_work_holidays.value`](schema.md#t-clinic_work_holidays "erc-clinic_work_holidays-value"), [`clinic.status`](schema.md#t-clinic "erc-clinic-status")
+- **Примеры:** [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock) · [Открыть филиал](scenarios.md#sc-clinic-open)
+- **Отказы:** [Новый филиал: открытие и закрытие не совпадают](scenarios.md#sc-cal-open-hours-same) (HoursInvalid) · [Новый филиал: раньше полуночи не открыться](scenarios.md#sc-cal-open-hours-negative) (HoursInvalid) · [Новый филиал: после полуночи не закрыться](scenarios.md#sc-cal-open-hours-next-day) (HoursInvalid) · [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) (PhoneInvalid) · [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) (NameEmpty) · [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) (ClinicCodeInvalid)
 
-<details class="check-examples op-tables" id="op-tables-clinic-openclinic"><summary>Транзакция и таблицы · 2</summary>
+<details class="check-examples op-tables" id="op-tables-clinic-openclinic"><summary>Транзакция и таблицы · 3</summary>
 
 Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
 
 <details><summary><code>clinic</code> — пишет</summary>
 
-- пишет: [`code`](schema.md#t-clinic "erc-clinic-code"), [`status`](schema.md#t-clinic "erc-clinic-status"), [`name`](schema.md#t-clinic "erc-clinic-name"), [`address`](schema.md#t-clinic "erc-clinic-address"), [`phone`](schema.md#t-clinic "erc-clinic-phone")
+- пишет: [`code`](schema.md#t-clinic "erc-clinic-code"), [`status`](schema.md#t-clinic "erc-clinic-status"), [`name`](schema.md#t-clinic "erc-clinic-name"), [`address`](schema.md#t-clinic "erc-clinic-address"), [`phone`](schema.md#t-clinic "erc-clinic-phone"), [`calendar_id`](schema.md#t-clinic "erc-clinic-calendar_id"), [`opens_at`](schema.md#t-clinic "erc-clinic-opens_at"), [`closes_at`](schema.md#t-clinic "erc-clinic-closes_at")
 - [вся таблица](schema.md#t-clinic)
 
 </details>
@@ -8564,42 +9163,413 @@ stateDiagram-v2
 
 </details>
 
+<details><summary><code>clinic_work_holidays</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-clinic_work_holidays "erc-clinic_work_holidays-value")
+- ссылается: [`clinic_id`](schema.md#t-clinic_work_holidays "erc-clinic_work_holidays-clinic_id") → `clinic`
+- [вся таблица](schema.md#t-clinic_work_holidays)
+
 </details>
 
-<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 6</summary>
 
 Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
 
 - <a id="evidence-clinic-openclinic-guard-code-cliniccodeinvalid"></a><a id="evidence-clinic-openclinic-guard-0"></a>**code · matches → ClinicCodeInvalid**
-  - **Условие выполнено · 3**
+  - **Условие выполнено · 7**
+    - [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock)
+    - [Новый филиал: раньше полуночи не открыться](scenarios.md#sc-cal-open-hours-negative)
+    - [Новый филиал: после полуночи не закрыться](scenarios.md#sc-cal-open-hours-next-day)
+    - [Новый филиал: открытие и закрытие не совпадают](scenarios.md#sc-cal-open-hours-same)
     - [Открыть филиал](scenarios.md#sc-clinic-open)
     - [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty)
     - [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone)
   - **Отказ на этом условии · 1**
     - [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid)
 - <a id="evidence-clinic-openclinic-guard-name-nameempty"></a><a id="evidence-clinic-openclinic-guard-1"></a>**name · nonEmpty → NameEmpty**
-  - **Условие выполнено · 2**
+  - **Условие выполнено · 6**
+    - [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock)
+    - [Новый филиал: раньше полуночи не открыться](scenarios.md#sc-cal-open-hours-negative)
+    - [Новый филиал: после полуночи не закрыться](scenarios.md#sc-cal-open-hours-next-day)
+    - [Новый филиал: открытие и закрытие не совпадают](scenarios.md#sc-cal-open-hours-same)
     - [Открыть филиал](scenarios.md#sc-clinic-open)
     - [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone)
   - **Отказ на этом условии · 1**
     - [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty)
 - <a id="evidence-clinic-openclinic-guard-phone-phoneinvalid"></a><a id="evidence-clinic-openclinic-guard-2"></a>**phone · matches → PhoneInvalid**
-  - **Условие выполнено · 1**
+  - **Условие выполнено · 5**
+    - [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock)
+    - [Новый филиал: раньше полуночи не открыться](scenarios.md#sc-cal-open-hours-negative)
+    - [Новый филиал: после полуночи не закрыться](scenarios.md#sc-cal-open-hours-next-day)
+    - [Новый филиал: открытие и закрытие не совпадают](scenarios.md#sc-cal-open-hours-same)
     - [Открыть филиал](scenarios.md#sc-clinic-open)
   - **Отказ на этом условии · 1**
     - [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone)
+- <a id="evidence-clinic-openclinic-guard-opensat-hoursinvalid"></a><a id="evidence-clinic-openclinic-guard-3"></a>**opensAt · atLeast → HoursInvalid**
+  - **Условие выполнено · 4**
+    - [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock)
+    - [Новый филиал: после полуночи не закрыться](scenarios.md#sc-cal-open-hours-next-day)
+    - [Новый филиал: открытие и закрытие не совпадают](scenarios.md#sc-cal-open-hours-same)
+    - [Открыть филиал](scenarios.md#sc-clinic-open)
+  - **Отказ на этом условии · 1**
+    - [Новый филиал: раньше полуночи не открыться](scenarios.md#sc-cal-open-hours-negative)
+- <a id="evidence-clinic-openclinic-guard-closesat-hoursinvalid"></a><a id="evidence-clinic-openclinic-guard-4"></a>**closesAt · atMost → HoursInvalid**
+  - **Условие выполнено · 3**
+    - [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock)
+    - [Новый филиал: открытие и закрытие не совпадают](scenarios.md#sc-cal-open-hours-same)
+    - [Открыть филиал](scenarios.md#sc-clinic-open)
+  - **Отказ на этом условии · 1**
+    - [Новый филиал: после полуночи не закрыться](scenarios.md#sc-cal-open-hours-next-day)
+- <a id="evidence-clinic-openclinic-guard-hoursinvalid"></a><a id="evidence-clinic-openclinic-guard-5"></a>**input.opensAt &lt; input.closesAt → HoursInvalid**
+  - **Условие выполнено · 2**
+    - [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock)
+    - [Открыть филиал](scenarios.md#sc-clinic-open)
+  - **Отказ на этом условии · 1**
+    - [Новый филиал: открытие и закрытие не совпадают](scenarios.md#sc-cal-open-hours-same)
 
 </details>
 
-<details class="check-examples"><summary>Исходы условий · 3</summary>
+<details class="check-examples"><summary>Исходы условий · 6</summary>
 
 Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
 
 | Условие | Истинно | Ложно |
 | --- | --- | --- |
-| input.code.matches("^\[a-z\]\[a-z0-9\_\]\*$") | 3: [Открыть филиал](scenarios.md#sc-clinic-open); [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty); … | 1: [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) |
-| size(input.name) &gt; 0 | 2: [Открыть филиал](scenarios.md#sc-clinic-open); [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) | 1: [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) |
-| input.phone.matches("^\\\\+7\[0-9\]{10}$") | 1: [Открыть филиал](scenarios.md#sc-clinic-open) | 1: [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) |
+| input.code.matches("^\[a-z\]\[a-z0-9\_\]\*$") | 7: [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock); [Новый филиал: раньше полуночи не открыться](scenarios.md#sc-cal-open-hours-negative); … | 1: [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) |
+| size(input.name) &gt; 0 | 6: [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock); [Новый филиал: раньше полуночи не открыться](scenarios.md#sc-cal-open-hours-negative); … | 1: [Филиал без названия не открывают](scenarios.md#sc-clinic-open-name-empty) |
+| input.phone.matches("^\\\\+7\[0-9\]{10}$") | 5: [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock); [Новый филиал: раньше полуночи не открыться](scenarios.md#sc-cal-open-hours-negative); … | 1: [Телефон — в формате +7XXXXXXXXXX](scenarios.md#sc-clinic-open-phone) |
+| input.opensAt &gt;= 0 | 4: [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock); [Новый филиал: после полуночи не закрыться](scenarios.md#sc-cal-open-hours-next-day); … | 1: [Новый филиал: раньше полуночи не открыться](scenarios.md#sc-cal-open-hours-negative) |
+| input.closesAt &lt;= 1440 | 3: [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock); [Новый филиал: открытие и закрытие не совпадают](scenarios.md#sc-cal-open-hours-same); … | 1: [Новый филиал: после полуночи не закрыться](scenarios.md#sc-cal-open-hours-next-day) |
+| input.opensAt &lt; input.closesAt | 2: [Новый филиал может работать круглосуточно](scenarios.md#sc-cal-open-around-the-clock); [Открыть филиал](scenarios.md#sc-clinic-open) | 1: [Новый филиал: открытие и закрытие не совпадают](scenarios.md#sc-cal-open-hours-same) |
+
+</details>
+
+<a id="sethours"></a>
+
+#### Изменить часы работы · `SetHours`
+
+Часы работы — одни на все дни. Уже сделанные записи остаются.
+
+- **Кто:** администратор сети, управляющий филиалом.
+- **Параметры:**
+   - *открывается, мин. от полуночи* (целое): не меньше 0 — иначе [HoursInvalid](#hoursinvalid)
+   - *закрывается, мин. от полуночи* (целое): не больше 1440 — иначе [HoursInvalid](#hoursinvalid)
+- **Когда:** «работает», «временно закрыт» — статус не меняется.
+- **Проверки:**
+   1. **роль того, кто выполняет** = «администратор сети» **или** **тот, кто выполняет** ∈ `управляющие` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-clinic-sethours-guard-notclinicstaff)
+   2. *открывается, мин. от полуночи* < *закрывается, мин. от полуночи* — иначе [HoursInvalid](#hoursinvalid) · [Сценарии](#evidence-clinic-sethours-guard-hoursinvalid)
+- **Меняет:** `открывается, мин. от полуночи` ← *открывается, мин. от полуночи*; `закрывается, мин. от полуночи` ← *закрывается, мин. от полуночи*.
+- **Где это видно:**
+   - колонки: [`clinic.opens_at`](schema.md#t-clinic "erc-clinic-opens_at"), [`clinic.closes_at`](schema.md#t-clinic "erc-clinic-closes_at")
+- **Примеры:** [Управляющий меняет часы работы](scenarios.md#sc-cal-hours) · [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin)
+- **Отказы:** [Управляющий соседнего филиала часы не меняет](scenarios.md#sc-cal-hours-foreign) (NotClinicStaff) · [Открытие и закрытие не совпадают](scenarios.md#sc-cal-hours-same) (HoursInvalid) · [Раньше полуночи не открыться](scenarios.md#sc-cal-hours-negative) (HoursInvalid) · [После полуночи не закрыться](scenarios.md#sc-cal-hours-next-day) (HoursInvalid)
+
+<details class="check-examples op-tables" id="op-tables-clinic-sethours"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status"), [`opens_at`](schema.md#t-clinic "erc-clinic-opens_at"), [`closes_at`](schema.md#t-clinic "erc-clinic-closes_at")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-clinic-sethours-guard-opensat-hoursinvalid"></a><a id="evidence-clinic-sethours-guard-0"></a>**opensAt · atLeast → HoursInvalid**
+  - **Условие выполнено · 5**
+    - [Управляющий меняет часы работы](scenarios.md#sc-cal-hours)
+    - [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin)
+    - [Управляющий соседнего филиала часы не меняет](scenarios.md#sc-cal-hours-foreign)
+    - [После полуночи не закрыться](scenarios.md#sc-cal-hours-next-day)
+    - [Открытие и закрытие не совпадают](scenarios.md#sc-cal-hours-same)
+  - **Отказ на этом условии · 1**
+    - [Раньше полуночи не открыться](scenarios.md#sc-cal-hours-negative)
+- <a id="evidence-clinic-sethours-guard-closesat-hoursinvalid"></a><a id="evidence-clinic-sethours-guard-1"></a>**closesAt · atMost → HoursInvalid**
+  - **Условие выполнено · 4**
+    - [Управляющий меняет часы работы](scenarios.md#sc-cal-hours)
+    - [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin)
+    - [Управляющий соседнего филиала часы не меняет](scenarios.md#sc-cal-hours-foreign)
+    - [Открытие и закрытие не совпадают](scenarios.md#sc-cal-hours-same)
+  - **Отказ на этом условии · 1**
+    - [После полуночи не закрыться](scenarios.md#sc-cal-hours-next-day)
+- <a id="evidence-clinic-sethours-guard-notclinicstaff"></a><a id="evidence-clinic-sethours-guard-2"></a>**actor.role == 'Admin' \|\| actor.id in self.managerIds → NotClinicStaff**
+  - **Условие выполнено · 3**
+    - [Управляющий меняет часы работы](scenarios.md#sc-cal-hours)
+    - [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin)
+    - [Открытие и закрытие не совпадают](scenarios.md#sc-cal-hours-same)
+  - **Отказ на этом условии · 1**
+    - [Управляющий соседнего филиала часы не меняет](scenarios.md#sc-cal-hours-foreign)
+- <a id="evidence-clinic-sethours-guard-hoursinvalid"></a><a id="evidence-clinic-sethours-guard-3"></a>**input.opensAt &lt; input.closesAt → HoursInvalid**
+  - **Условие выполнено · 2**
+    - [Управляющий меняет часы работы](scenarios.md#sc-cal-hours)
+    - [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin)
+  - **Отказ на этом условии · 1**
+    - [Открытие и закрытие не совпадают](scenarios.md#sc-cal-hours-same)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 6</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.opensAt &gt;= 0 | 5: [Управляющий меняет часы работы](scenarios.md#sc-cal-hours); [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin); … | 1: [Раньше полуночи не открыться](scenarios.md#sc-cal-hours-negative) |
+| input.closesAt &lt;= 1440 | 4: [Управляющий меняет часы работы](scenarios.md#sc-cal-hours); [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin); … | 1: [После полуночи не закрыться](scenarios.md#sc-cal-hours-next-day) |
+| actor.role == 'Admin' \|\| actor.id in self.managerIds | 3: [Управляющий меняет часы работы](scenarios.md#sc-cal-hours); [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin); … | 1: [Управляющий соседнего филиала часы не меняет](scenarios.md#sc-cal-hours-foreign) |
+| ↳ actor.role == 'Admin' | 1: [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin) | 3: [Управляющий меняет часы работы](scenarios.md#sc-cal-hours); [Управляющий соседнего филиала часы не меняет](scenarios.md#sc-cal-hours-foreign); … |
+| ↳ actor.id in self.managerIds | 2: [Управляющий меняет часы работы](scenarios.md#sc-cal-hours); [Открытие и закрытие не совпадают](scenarios.md#sc-cal-hours-same) | 1: [Управляющий соседнего филиала часы не меняет](scenarios.md#sc-cal-hours-foreign) |
+| input.opensAt &lt; input.closesAt | 2: [Управляющий меняет часы работы](scenarios.md#sc-cal-hours); [Администратор сети меняет часы любого филиала; круглосуточно — тоже часы](scenarios.md#sc-cal-hours-admin) | 1: [Открытие и закрытие не совпадают](scenarios.md#sc-cal-hours-same) |
+
+</details>
+
+<a id="workonholiday"></a>
+
+#### Работать в праздник · `WorkOnHoliday`
+
+Филиал работает в праздник: в этот день снова можно записывать.
+
+- **Кто:** управляющий филиалом.
+- **Параметры:** *день* (дата).
+- **Когда:** «работает», «временно закрыт» — статус не меняется.
+- **Проверки:**
+   1. **тот, кто выполняет** ∈ `управляющие` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-clinic-workonholiday-guard-notclinicstaff)
+   2. *день* ∈ `календарь.праздники` — иначе [NotHoliday](#notholiday) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-workonholiday-guard-notholiday)
+   3. *день* ≥ date(now) — иначе [DayInPast](#dayinpast) · [Сценарии](#evidence-clinic-workonholiday-guard-dayinpast)
+   4. не (*день* ∈ `работает в праздники`) — иначе [AlreadyWorkingHoliday](#alreadyworkingholiday) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-workonholiday-guard-alreadyworkingholiday)
+- **Меняет:** `работает в праздники` ← `работает в праздники` + {*день*}.
+- **Где это видно:**
+   - колонки: [`clinic_work_holidays.value`](schema.md#t-clinic_work_holidays "erc-clinic_work_holidays-value")
+- **Примеры:** [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday) · [Отметить можно и в сам праздник](scenarios.md#sc-cal-work-holiday-today)
+- **Отказы:** [Управляющий соседнего филиала отметку не ставит](scenarios.md#sc-cal-work-holiday-foreign) (NotClinicStaff) · [День не праздник — отмечать нечего](scenarios.md#sc-cal-work-not-holiday) (NotHoliday) · [Отметка уже стоит](scenarios.md#sc-cal-work-holiday-twice) (AlreadyWorkingHoliday) · [Прошедший праздник не отмечают](scenarios.md#sc-cal-work-holiday-past) (DayInPast)
+
+<details class="check-examples op-tables" id="op-tables-clinic-workonholiday"><summary>Транзакция и таблицы · 3</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>clinic_work_holidays</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-clinic_work_holidays "erc-clinic_work_holidays-value")
+- ссылается: [`clinic_id`](schema.md#t-clinic_work_holidays "erc-clinic_work_holidays-clinic_id") → `clinic`
+- [вся таблица](schema.md#t-clinic_work_holidays)
+
+</details>
+
+<details><summary><code>calendar_holidays</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_holidays "erc-calendar_holidays-value")
+- [вся таблица](schema.md#t-calendar_holidays)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-clinic-workonholiday-guard-notclinicstaff"></a><a id="evidence-clinic-workonholiday-guard-0"></a>**actor.id in self.managerIds → NotClinicStaff**
+  - **Условие выполнено · 5**
+    - [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday)
+    - [Прошедший праздник не отмечают](scenarios.md#sc-cal-work-holiday-past)
+    - [Отметить можно и в сам праздник](scenarios.md#sc-cal-work-holiday-today)
+    - [Отметка уже стоит](scenarios.md#sc-cal-work-holiday-twice)
+    - [День не праздник — отмечать нечего](scenarios.md#sc-cal-work-not-holiday)
+  - **Отказ на этом условии · 1**
+    - [Управляющий соседнего филиала отметку не ставит](scenarios.md#sc-cal-work-holiday-foreign)
+- <a id="evidence-clinic-workonholiday-guard-notholiday"></a><a id="evidence-clinic-workonholiday-guard-1"></a>**input.day in calendar.holidays → NotHoliday**
+  - **Условие выполнено · 4**
+    - [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday)
+    - [Прошедший праздник не отмечают](scenarios.md#sc-cal-work-holiday-past)
+    - [Отметить можно и в сам праздник](scenarios.md#sc-cal-work-holiday-today)
+    - [Отметка уже стоит](scenarios.md#sc-cal-work-holiday-twice)
+  - **Отказ на этом условии · 1**
+    - [День не праздник — отмечать нечего](scenarios.md#sc-cal-work-not-holiday)
+- <a id="evidence-clinic-workonholiday-guard-dayinpast"></a><a id="evidence-clinic-workonholiday-guard-2"></a>**input.day &gt;= date(now) → DayInPast**
+  - **Условие выполнено · 3**
+    - [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday)
+    - [Отметить можно и в сам праздник](scenarios.md#sc-cal-work-holiday-today)
+    - [Отметка уже стоит](scenarios.md#sc-cal-work-holiday-twice)
+  - **Отказ на этом условии · 1**
+    - [Прошедший праздник не отмечают](scenarios.md#sc-cal-work-holiday-past)
+- <a id="evidence-clinic-workonholiday-guard-alreadyworkingholiday"></a><a id="evidence-clinic-workonholiday-guard-3"></a>**\!(input.day in self.workHolidays) → AlreadyWorkingHoliday**
+  - **Условие выполнено · 2**
+    - [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday)
+    - [Отметить можно и в сам праздник](scenarios.md#sc-cal-work-holiday-today)
+  - **Отказ на этом условии · 1**
+    - [Отметка уже стоит](scenarios.md#sc-cal-work-holiday-twice)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 5</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.id in self.managerIds | 5: [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday); [Прошедший праздник не отмечают](scenarios.md#sc-cal-work-holiday-past); … | 1: [Управляющий соседнего филиала отметку не ставит](scenarios.md#sc-cal-work-holiday-foreign) |
+| input.day in calendar.holidays | 4: [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday); [Прошедший праздник не отмечают](scenarios.md#sc-cal-work-holiday-past); … | 1: [День не праздник — отмечать нечего](scenarios.md#sc-cal-work-not-holiday) |
+| input.day &gt;= date(now) | 3: [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday); [Отметить можно и в сам праздник](scenarios.md#sc-cal-work-holiday-today); … | 1: [Прошедший праздник не отмечают](scenarios.md#sc-cal-work-holiday-past) |
+| \!(input.day in self.workHolidays | 2: [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday); [Отметить можно и в сам праздник](scenarios.md#sc-cal-work-holiday-today) | 1: [Отметка уже стоит](scenarios.md#sc-cal-work-holiday-twice) |
+| ↳ input.day in self.workHolidays | 1: [Отметка уже стоит](scenarios.md#sc-cal-work-holiday-twice) | 2: [Управляющий отмечает: филиал в праздник работает](scenarios.md#sc-cal-work-holiday); [Отметить можно и в сам праздник](scenarios.md#sc-cal-work-holiday-today) |
+
+</details>
+
+<a id="closeonholiday"></a>
+
+#### Не работать в праздник · `CloseOnHoliday`
+
+Снять отметку «работаем в праздник». Записи на этот день остаются, регистратура получает уведомление.
+
+- **Кто:** управляющий филиалом.
+- **Параметры:** *день* (дата).
+- **Когда:** «работает», «временно закрыт».
+- **Проверки:**
+   1. **тот, кто выполняет** ∈ `управляющие` — иначе [NotClinicStaff](#notclinicstaff) · [Сценарии](#evidence-clinic-closeonholiday-guard-notclinicstaff)
+   2. *день* ∈ `работает в праздники` — иначе [NotWorkingHoliday](#notworkingholiday) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-clinic-closeonholiday-guard-notworkingholiday)
+   3. *день* ≥ date(now) — иначе [DayInPast](#dayinpast) · [Сценарии](#evidence-clinic-closeonholiday-guard-dayinpast)
+- **Варианты** (первый подходящий):
+   1. если *день* ∈ `календарь.праздники` **и** хотя бы для одного из `appointments`: `статус` ∈ {«заявка», «подтверждена»} **и** date(`начало`) = *день* → статус не меняется: `работает в праздники` ← `работает в праздники` без *день*; события: [На закрытый день есть записи](#clinicdayclosed)
+   2. иначе → статус не меняется: `работает в праздники` ← `работает в праздники` без *день*
+- **Где это видно:**
+   - колонки: [`clinic_work_holidays.value`](schema.md#t-clinic_work_holidays "erc-clinic_work_holidays-value")
+- **Примеры:** [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday) · [Записей на этот день нет — сообщать не о чем](scenarios.md#sc-cal-close-holiday-empty) · [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled) · [Праздник отменили — отметку снимают без уведомления](scenarios.md#sc-cal-close-not-holiday-anymore) · [Снять можно и в сам праздник](scenarios.md#sc-cal-close-holiday-today)
+- **Отказы:** [Управляющий соседнего филиала отметку не снимает](scenarios.md#sc-cal-close-holiday-foreign) (NotClinicStaff) · [Отметки нет — снимать нечего](scenarios.md#sc-cal-close-holiday-none) (NotWorkingHoliday) · [Прошедший праздник не меняют](scenarios.md#sc-cal-close-holiday-past) (DayInPast)
+
+<details class="check-examples op-tables" id="op-tables-clinic-closeonholiday"><summary>Транзакция и таблицы · 4</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>clinic_work_holidays</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-clinic_work_holidays "erc-clinic_work_holidays-value")
+- ссылается: [`clinic_id`](schema.md#t-clinic_work_holidays "erc-clinic_work_holidays-clinic_id") → `clinic`
+- [вся таблица](schema.md#t-clinic_work_holidays)
+
+</details>
+
+<details><summary><code>appointment</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id"), [`status`](schema.md#t-appointment "erc-appointment-status"), [`starts_at`](schema.md#t-appointment "erc-appointment-starts_at")
+- ссылается: [`clinic_id`](schema.md#t-appointment "erc-appointment-clinic_id") → `clinic`
+- [вся таблица](schema.md#t-appointment)
+
+</details>
+
+<details><summary><code>calendar_holidays</code> — читает без блокировки</summary>
+
+- читает без блокировки: [`value`](schema.md#t-calendar_holidays "erc-calendar_holidays-value")
+- [вся таблица](schema.md#t-calendar_holidays)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 3</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-clinic-closeonholiday-guard-notclinicstaff"></a><a id="evidence-clinic-closeonholiday-guard-0"></a>**actor.id in self.managerIds → NotClinicStaff**
+  - **Условие выполнено · 7**
+    - [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday)
+    - [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled)
+    - [Записей на этот день нет — сообщать не о чем](scenarios.md#sc-cal-close-holiday-empty)
+    - [Отметки нет — снимать нечего](scenarios.md#sc-cal-close-holiday-none)
+    - [Прошедший праздник не меняют](scenarios.md#sc-cal-close-holiday-past)
+    - [Снять можно и в сам праздник](scenarios.md#sc-cal-close-holiday-today)
+    - [Праздник отменили — отметку снимают без уведомления](scenarios.md#sc-cal-close-not-holiday-anymore)
+  - **Отказ на этом условии · 1**
+    - [Управляющий соседнего филиала отметку не снимает](scenarios.md#sc-cal-close-holiday-foreign)
+- <a id="evidence-clinic-closeonholiday-guard-notworkingholiday"></a><a id="evidence-clinic-closeonholiday-guard-1"></a>**input.day in self.workHolidays → NotWorkingHoliday**
+  - **Условие выполнено · 6**
+    - [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday)
+    - [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled)
+    - [Записей на этот день нет — сообщать не о чем](scenarios.md#sc-cal-close-holiday-empty)
+    - [Прошедший праздник не меняют](scenarios.md#sc-cal-close-holiday-past)
+    - [Снять можно и в сам праздник](scenarios.md#sc-cal-close-holiday-today)
+    - [Праздник отменили — отметку снимают без уведомления](scenarios.md#sc-cal-close-not-holiday-anymore)
+  - **Отказ на этом условии · 1**
+    - [Отметки нет — снимать нечего](scenarios.md#sc-cal-close-holiday-none)
+- <a id="evidence-clinic-closeonholiday-guard-dayinpast"></a><a id="evidence-clinic-closeonholiday-guard-2"></a>**input.day &gt;= date(now) → DayInPast**
+  - **Условие выполнено · 5**
+    - [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday)
+    - [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled)
+    - [Записей на этот день нет — сообщать не о чем](scenarios.md#sc-cal-close-holiday-empty)
+    - [Снять можно и в сам праздник](scenarios.md#sc-cal-close-holiday-today)
+    - [Праздник отменили — отметку снимают без уведомления](scenarios.md#sc-cal-close-not-holiday-anymore)
+  - **Отказ на этом условии · 1**
+    - [Прошедший праздник не меняют](scenarios.md#sc-cal-close-holiday-past)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 7</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| actor.id in self.managerIds | 7: [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday); [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled); … | 1: [Управляющий соседнего филиала отметку не снимает](scenarios.md#sc-cal-close-holiday-foreign) |
+| input.day in self.workHolidays | 6: [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday); [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled); … | 1: [Отметки нет — снимать нечего](scenarios.md#sc-cal-close-holiday-none) |
+| input.day &gt;= date(now) | 5: [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday); [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled); … | 1: [Прошедший праздник не меняют](scenarios.md#sc-cal-close-holiday-past) |
+| input.day in calendar.holidays && appointments.exists(a, a.status in \['Requested', 'Confirmed'\] && date(a.startsAt) == input.day) | 1: [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday) | 4: [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled); [Записей на этот день нет — сообщать не о чем](scenarios.md#sc-cal-close-holiday-empty); … |
+| ↳ input.day in calendar.holidays | 4: [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday); [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled); … | 1: [Праздник отменили — отметку снимают без уведомления](scenarios.md#sc-cal-close-not-holiday-anymore) |
+| ↳ appointments.exists(a, a.status in \['Requested', 'Confirmed'\] && date(a.startsAt) == input.day) | 1: [Отметку сняли — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-close-holiday) | 3: [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled); [Записей на этот день нет — сообщать не о чем](scenarios.md#sc-cal-close-holiday-empty); … |
+| иначе | 4: [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-close-holiday-cancelled); [Записей на этот день нет — сообщать не о чем](scenarios.md#sc-cal-close-holiday-empty); … | не требуется |
+
+</details>
+
+<a id="noticeclosedday"></a>
+
+#### Сообщить о закрытом дне · `NoticeClosedDay`
+
+На этот день есть записи, а он стал праздником (вызывает «Изменить день»).
+
+- **Кто:** система (только из других команд).
+- **Параметры:** *day* (дата).
+- **Когда:** «работает», «временно закрыт» — статус не меняется.
+- **События:** [На закрытый день есть записи](#clinicdayclosed).
+- **Примеры:** [Филиалу сообщают о закрытом дне](scenarios.md#sc-cal-notice)
+
+<details class="check-examples op-tables" id="op-tables-clinic-noticeclosedday"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Филиал
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status")
+- [вся таблица](schema.md#t-clinic)
+
+</details>
 
 </details>
 
@@ -9097,9 +10067,17 @@ stateDiagram-v2
 - **Порядок:** `название`, `код филиала`.
 - **Примеры:** [Филиалы, где работает сотрудник](scenarios.md#sc-clinic-of-staff)
 
+<a id="clinic-invariants"></a>
+
+### 16.6. Инварианты
+
+| Всегда верно | В коде |
+| --- | --- |
+| `открывается, мин. от полуночи` < `закрывается, мин. от полуночи` | `clinic-hours` |
+
 <a id="clinic-fields"></a>
 
-### 16.6. Поля
+### 16.7. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -9111,12 +10089,345 @@ stateDiagram-v2
 | медсёстры | `nurseIds` | список: ссылка: сотрудник |  |
 | администраторы регистратуры | `receptionistIds` | список: ссылка: сотрудник |  |
 | управляющие | `managerIds` | список: ссылка: сотрудник |  |
+| календарь | `calendarId` | ссылка: календарь сети |  |
+| открывается, мин. от полуночи | `opensAt` | целое | Часы работы — одни на все дни, минуты от полуночи: 540 — 09:00. |
+| закрывается, мин. от полуночи | `closesAt` | целое |  |
+| работает в праздники | `workHolidays` | список: дата | Праздники, в которые филиал всё-таки работает. |
+
+[↑ к содержанию](#содержание)
+
+<a id="calendar"></a>
+
+## 17. Календарь сети · `Calendar`
+
+Календарь — один на всю сеть, ведёт администратор сети. День, которого нет ни в одном списке, — обычный. Года в календаре нет — записывать на него нельзя: лучше отказать, чем молча принять запись на 1 января.
+
+**Хранение** — [`calendar`](schema.md#t-calendar) · [`calendar_years`](schema.md#t-calendar_years) (заполненные годы) · [`calendar_holidays`](schema.md#t-calendar_holidays) (праздники) · [`calendar_short_days`](schema.md#t-calendar_short_days) (короткие дни) · [`calendar_moved_workdays`](schema.md#t-calendar_moved_workdays) (рабочие по переносу)
+
+Статус — `статус`: начальный «действует».
+
+<a id="read-calendar"></a>
+
+**Кто видит по id:** администратор регистратуры, управляющий филиалом, администратор сети. **Примеры:** [Регистратура видит календарь сети](scenarios.md#sc-cal-read) · [Владельцу питомца календарь сети не показывают](scenarios.md#sc-cal-read-owner) (ActorNotAllowed)
+
+**Записи не удаляются** (@noDelete): удаление запрещено и в базе.
+
+**Связанные (только чтение):** `clinics` — филиал, у которых `календарь` = id.
+
+<a id="calendar-states"></a>
+
+### 17.1. Статусы
+
+**Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status Calendar
+  state "действует" as Active
+  [*] --> Active
+```
+
+Не меняют статус: [Заполнить год](#planyear).
+
+<a id="calendar-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «действует».
+- От создания достижимы все статусы: «действует».
+- Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
+- Условия зависят от данных и разобраны не полностью у [Заполнить год](#planyear), [Изменить день](#setday): их ветки остаются в графе, переход возможен, но не доказан.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="calendar-matrix"></a>
+
+### 17.2. Что можно в каждом статусе
+
+| Статус | [Заполнить год](#planyear) | [Изменить день](#setday) |
+| --- | --- | --- |
+| действует | ✓ | ✓ |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.
+
+<a id="calendar-rules"></a>
+
+### 17.3. Правила
+
+Именованные условия: в проверках и вариантах команд — по названию.
+
+| Правило | В коде | Условие | Где применяется |
+| --- | --- | --- | --- |
+| <a id="rule-calendar-yearplanned"></a>год дня заполнен | `yearPlanned` | хотя бы для одного из `заполненные годы`: *day* начинается с y | [Изменить день](#setday) |
+
+<a id="calendar-commands"></a>
+
+### 17.4. Команды
+
+<a id="planyear"></a>
+
+#### Заполнить год · `PlanYear`
+
+Заполнить год: праздники, короткие дни и рабочие дни по переносу.
+
+- **Кто:** администратор сети.
+- **Параметры:**
+   - *год* (строка): по образцу `^20[0-9]{2}$` — иначе [YearInvalid](#yearinvalid)
+   - *праздники* (список: дата)
+   - *короткие дни* (список: дата)
+   - *рабочие по переносу* (список: дата)
+- **Когда:** «действует» — статус не меняется.
+- **Проверки:**
+   1. не (*год* ∈ `заполненные годы`) — иначе [YearAlreadyPlanned](#yearalreadyplanned) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-calendar-planyear-guard-yearalreadyplanned)
+   2. для каждого *d* из *праздники*: *d* начинается с *год* **и** для каждого *d* из *короткие дни*: *d* начинается с *год* **и** для каждого *d* из *рабочие по переносу*: *d* начинается с *год* — иначе [DayOutOfYear](#dayoutofyear) · [Сценарии](#evidence-calendar-planyear-guard-dayoutofyear)
+   3. не хотя бы для одного *d* из *праздники*: *d* ∈ *короткие дни* **или** *d* ∈ *рабочие по переносу* **и** не хотя бы для одного *d* из *короткие дни*: *d* ∈ *рабочие по переносу* — иначе [DayKindConflict](#daykindconflict) · [Сценарии](#evidence-calendar-planyear-guard-daykindconflict)
+- **Меняет:** `заполненные годы` ← `заполненные годы` + {*год*}; `праздники` ← `праздники` + *праздники*; `короткие дни` ← `короткие дни` + *короткие дни*; `рабочие по переносу` ← `рабочие по переносу` + *рабочие по переносу*.
+- **Где это видно:**
+   - колонки: [`calendar_years.value`](schema.md#t-calendar_years "erc-calendar_years-value"), [`calendar_holidays.value`](schema.md#t-calendar_holidays "erc-calendar_holidays-value"), [`calendar_short_days.value`](schema.md#t-calendar_short_days "erc-calendar_short_days-value"), [`calendar_moved_workdays.value`](schema.md#t-calendar_moved_workdays "erc-calendar_moved_workdays-value")
+- **Примеры:** [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year)
+- **Отказы:** [Заполненный год второй раз не заполняют](scenarios.md#sc-cal-plan-again) (YearAlreadyPlanned) · [Год — четыре цифры](scenarios.md#sc-cal-plan-year-invalid) (YearInvalid) · [Праздник не из этого года](scenarios.md#sc-cal-plan-other-year-holiday) (DayOutOfYear) · [Короткий день не из этого года](scenarios.md#sc-cal-plan-other-year-short) (DayOutOfYear) · [Рабочий по переносу не из этого года](scenarios.md#sc-cal-plan-other-year-moved) (DayOutOfYear) · [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short) (DayKindConflict) · [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved) (DayKindConflict) · [Короткий день не бывает рабочим по переносу](scenarios.md#sc-cal-plan-short-moved) (DayKindConflict)
+
+<details class="check-examples op-tables" id="op-tables-calendar-planyear"><summary>Транзакция и таблицы · 5</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Календарь сети
+
+<details><summary><code>calendar</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-calendar "erc-calendar-status")
+- [вся таблица](schema.md#t-calendar)
+
+</details>
+
+<details><summary><code>calendar_years</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-calendar_years "erc-calendar_years-value")
+- ссылается: [`calendar_id`](schema.md#t-calendar_years "erc-calendar_years-calendar_id") → `calendar`
+- [вся таблица](schema.md#t-calendar_years)
+
+</details>
+
+<details><summary><code>calendar_holidays</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-calendar_holidays "erc-calendar_holidays-value")
+- ссылается: [`calendar_id`](schema.md#t-calendar_holidays "erc-calendar_holidays-calendar_id") → `calendar`
+- [вся таблица](schema.md#t-calendar_holidays)
+
+</details>
+
+<details><summary><code>calendar_short_days</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-calendar_short_days "erc-calendar_short_days-value")
+- ссылается: [`calendar_id`](schema.md#t-calendar_short_days "erc-calendar_short_days-calendar_id") → `calendar`
+- [вся таблица](schema.md#t-calendar_short_days)
+
+</details>
+
+<details><summary><code>calendar_moved_workdays</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-calendar_moved_workdays "erc-calendar_moved_workdays-value")
+- ссылается: [`calendar_id`](schema.md#t-calendar_moved_workdays "erc-calendar_moved_workdays-calendar_id") → `calendar`
+- [вся таблица](schema.md#t-calendar_moved_workdays)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 4</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-calendar-planyear-guard-year-yearinvalid"></a><a id="evidence-calendar-planyear-guard-0"></a>**year · matches → YearInvalid**
+  - **Условие выполнено · 8**
+    - [Заполненный год второй раз не заполняют](scenarios.md#sc-cal-plan-again)
+    - [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved)
+    - [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short)
+    - [Праздник не из этого года](scenarios.md#sc-cal-plan-other-year-holiday)
+    - [Рабочий по переносу не из этого года](scenarios.md#sc-cal-plan-other-year-moved)
+    - [Короткий день не из этого года](scenarios.md#sc-cal-plan-other-year-short)
+    - [Короткий день не бывает рабочим по переносу](scenarios.md#sc-cal-plan-short-moved)
+    - [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year)
+  - **Отказ на этом условии · 1**
+    - [Год — четыре цифры](scenarios.md#sc-cal-plan-year-invalid)
+- <a id="evidence-calendar-planyear-guard-yearalreadyplanned"></a><a id="evidence-calendar-planyear-guard-1"></a>**\!(input.year in self.years) → YearAlreadyPlanned**
+  - **Условие выполнено · 7**
+    - [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved)
+    - [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short)
+    - [Праздник не из этого года](scenarios.md#sc-cal-plan-other-year-holiday)
+    - [Рабочий по переносу не из этого года](scenarios.md#sc-cal-plan-other-year-moved)
+    - [Короткий день не из этого года](scenarios.md#sc-cal-plan-other-year-short)
+    - [Короткий день не бывает рабочим по переносу](scenarios.md#sc-cal-plan-short-moved)
+    - [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year)
+  - **Отказ на этом условии · 1**
+    - [Заполненный год второй раз не заполняют](scenarios.md#sc-cal-plan-again)
+- <a id="evidence-calendar-planyear-guard-dayoutofyear"></a><a id="evidence-calendar-planyear-guard-2"></a>**input.holidays.all(d, d.startsWith(input.year)) && input.shortDays.all(d, d.startsWith(input.year)) && input.movedWorkdays.all(d, d.startsWith(input.year)) → DayOutOfYear**
+  - **Условие выполнено · 4**
+    - [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved)
+    - [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short)
+    - [Короткий день не бывает рабочим по переносу](scenarios.md#sc-cal-plan-short-moved)
+    - [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year)
+  - **Отказ на этом условии · 3**
+    - [Праздник не из этого года](scenarios.md#sc-cal-plan-other-year-holiday)
+    - [Рабочий по переносу не из этого года](scenarios.md#sc-cal-plan-other-year-moved)
+    - [Короткий день не из этого года](scenarios.md#sc-cal-plan-other-year-short)
+- <a id="evidence-calendar-planyear-guard-daykindconflict"></a><a id="evidence-calendar-planyear-guard-3"></a>**\!input.holidays.exists(d, d in input.shortDays \|\| d in input.movedWorkdays) && \!input.shortDays.exists(d, d in input.movedWorkdays) → DayKindConflict**
+  - **Условие выполнено · 1**
+    - [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year)
+  - **Отказ на этом условии · 3**
+    - [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved)
+    - [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short)
+    - [Короткий день не бывает рабочим по переносу](scenarios.md#sc-cal-plan-short-moved)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 12</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.year.matches("^20\[0-9\]{2}$") | 8: [Заполненный год второй раз не заполняют](scenarios.md#sc-cal-plan-again); [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); … | 1: [Год — четыре цифры](scenarios.md#sc-cal-plan-year-invalid) |
+| \!(input.year in self.years | 7: [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short); … | 1: [Заполненный год второй раз не заполняют](scenarios.md#sc-cal-plan-again) |
+| ↳ input.year in self.years | 1: [Заполненный год второй раз не заполняют](scenarios.md#sc-cal-plan-again) | 7: [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short); … |
+| input.holidays.all(d, d.startsWith(input.year)) && input.shortDays.all(d, d.startsWith(input.year)) && input.movedWorkdays.all(d, d.startsWith(input.year)) | 4: [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short); … | 3: [Праздник не из этого года](scenarios.md#sc-cal-plan-other-year-holiday); [Рабочий по переносу не из этого года](scenarios.md#sc-cal-plan-other-year-moved); … |
+| ↳ input.holidays.all(d, d.startsWith(input.year)) | 6: [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short); … | 1: [Праздник не из этого года](scenarios.md#sc-cal-plan-other-year-holiday) |
+| ↳ input.shortDays.all(d, d.startsWith(input.year)) | 5: [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short); … | 1: [Короткий день не из этого года](scenarios.md#sc-cal-plan-other-year-short) |
+| ↳ input.movedWorkdays.all(d, d.startsWith(input.year)) | 4: [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short); … | 1: [Рабочий по переносу не из этого года](scenarios.md#sc-cal-plan-other-year-moved) |
+| \!input.holidays.exists(d, d in input.shortDays \|\| d in input.movedWorkdays) && \!input.shortDays.exists(d, d in input.movedWorkdays) | 1: [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year) | 3: [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short); … |
+| ↳ \!input.holidays.exists(d, d in input.shortDays \|\| d in input.movedWorkdays) | 2: [Короткий день не бывает рабочим по переносу](scenarios.md#sc-cal-plan-short-moved); [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year) | 2: [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short) |
+| ↳ ↳ input.holidays.exists(d, d in input.shortDays \|\| d in input.movedWorkdays) | 2: [Праздник не бывает рабочим по переносу](scenarios.md#sc-cal-plan-holiday-moved); [Праздник не бывает коротким днём](scenarios.md#sc-cal-plan-holiday-short) | 2: [Короткий день не бывает рабочим по переносу](scenarios.md#sc-cal-plan-short-moved); [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year) |
+| ↳ \!input.shortDays.exists(d, d in input.movedWorkdays) | 1: [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year) | 1: [Короткий день не бывает рабочим по переносу](scenarios.md#sc-cal-plan-short-moved) |
+| ↳ ↳ input.shortDays.exists(d, d in input.movedWorkdays) | 1: [Короткий день не бывает рабочим по переносу](scenarios.md#sc-cal-plan-short-moved) | 1: [Администратор сети заполняет следующий год](scenarios.md#sc-cal-plan-year) |
+
+</details>
+
+<a id="setday"></a>
+
+#### Изменить день · `SetDay`
+
+Изменить один день. День стал праздником — записи на него остаются, а регистратура филиалов, где они есть, получает уведомление.
+
+- **Кто:** администратор сети.
+- **Параметры:** *день* (дата), *вид дня* ([Вид дня](#daykind)).
+- **Когда:** «действует» — статус не меняется.
+- **Проверки:**
+   1. [год дня заполнен](#rule-calendar-yearplanned) — иначе [YearNotPlanned](#yearnotplanned) *(только при вызове: кнопка может показаться, а команда — отказать)* · [Сценарии](#evidence-calendar-setday-guard-yearnotplanned)
+   2. *день* ≥ date(now) — иначе [DayInPast](#dayinpast) · [Сценарии](#evidence-calendar-setday-guard-dayinpast)
+- **Меняет:** `праздники` ← `праздники` без *день* + (если *вид дня* = «праздник», то {*день*}, иначе пусто); `короткие дни` ← `короткие дни` без *день* + (если *вид дня* = «короткий», то {*день*}, иначе пусто); `рабочие по переносу` ← `рабочие по переносу` без *день* + (если *вид дня* = «рабочий по переносу», то {*день*}, иначе пусто); для каждого из `clinics`, где *вид дня* = «праздник» **и** не (*день* ∈ `праздники`) **и** не (*день* ∈ `филиал.работает в праздники`) **и** хотя бы для одного из `филиал.appointments`: `status` ∈ {«Requested», «Confirmed»} **и** date(`startsAt`) = *день*: [Сообщить о закрытом дне](#noticeclosedday).
+- **Где это видно:**
+   - колонки: [`calendar_holidays.value`](schema.md#t-calendar_holidays "erc-calendar_holidays-value"), [`calendar_short_days.value`](schema.md#t-calendar_short_days "erc-calendar_short_days-value"), [`calendar_moved_workdays.value`](schema.md#t-calendar_moved_workdays "erc-calendar_moved_workdays-value")
+- **Примеры:** [День стал праздником — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-day-holiday) · [Записи только на другой день — сообщать не о чем](scenarios.md#sc-cal-day-holiday-other-day) · [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-day-holiday-cancelled) · [Филиал в этот праздник работает — сообщать не о чем](scenarios.md#sc-cal-day-holiday-working) · [День уже праздник — второй раз не сообщаем](scenarios.md#sc-cal-day-holiday-again) · [Праздник отменили](scenarios.md#sc-cal-day-ordinary) · [Праздник стал коротким днём](scenarios.md#sc-cal-day-short) · [Короткий день стал рабочим по переносу](scenarios.md#sc-cal-day-moved) · [Перенос отменили — день снова обычный](scenarios.md#sc-cal-day-moved-ordinary) · [Сегодняшний день ещё можно изменить](scenarios.md#sc-cal-day-today)
+- **Отказы:** [Вчерашний день не меняют](scenarios.md#sc-cal-day-past) (DayInPast) · [Дня из незаполненного года не изменить](scenarios.md#sc-cal-day-no-year) (YearNotPlanned) · [Управляющий календарь сети не меняет](scenarios.md#sc-cal-day-manager) (ActorNotAllowed)
+
+<details class="check-examples op-tables" id="op-tables-calendar-setday"><summary>Транзакция и таблицы · 5</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Календарь сети → Филиал (`clinics`, каждая из списка)
+
+<details><summary><code>calendar</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-calendar "erc-calendar-status")
+- [вся таблица](schema.md#t-calendar)
+
+</details>
+
+<details><summary><code>clinic</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-clinic "erc-clinic-status")
+- ссылается: [`calendar_id`](schema.md#t-clinic "erc-clinic-calendar_id") → `calendar`
+- [вся таблица](schema.md#t-clinic)
+
+</details>
+
+<details><summary><code>calendar_holidays</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-calendar_holidays "erc-calendar_holidays-value")
+- ссылается: [`calendar_id`](schema.md#t-calendar_holidays "erc-calendar_holidays-calendar_id") → `calendar`
+- [вся таблица](schema.md#t-calendar_holidays)
+
+</details>
+
+<details><summary><code>calendar_short_days</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-calendar_short_days "erc-calendar_short_days-value")
+- ссылается: [`calendar_id`](schema.md#t-calendar_short_days "erc-calendar_short_days-calendar_id") → `calendar`
+- [вся таблица](schema.md#t-calendar_short_days)
+
+</details>
+
+<details><summary><code>calendar_moved_workdays</code> — пишет</summary>
+
+- пишет: [`value`](schema.md#t-calendar_moved_workdays "erc-calendar_moved_workdays-value")
+- ссылается: [`calendar_id`](schema.md#t-calendar_moved_workdays "erc-calendar_moved_workdays-calendar_id") → `calendar`
+- [вся таблица](schema.md#t-calendar_moved_workdays)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 2</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-calendar-setday-guard-yearnotplanned"></a><a id="evidence-calendar-setday-guard-0"></a>**yearPlanned → YearNotPlanned**
+  - **Условие выполнено · 11**
+    - [День стал праздником — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-day-holiday)
+    - [День уже праздник — второй раз не сообщаем](scenarios.md#sc-cal-day-holiday-again)
+    - [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-day-holiday-cancelled)
+    - [Записи только на другой день — сообщать не о чем](scenarios.md#sc-cal-day-holiday-other-day)
+    - [Филиал в этот праздник работает — сообщать не о чем](scenarios.md#sc-cal-day-holiday-working)
+    - [Короткий день стал рабочим по переносу](scenarios.md#sc-cal-day-moved)
+    - [Перенос отменили — день снова обычный](scenarios.md#sc-cal-day-moved-ordinary)
+    - [Праздник отменили](scenarios.md#sc-cal-day-ordinary)
+    - [Вчерашний день не меняют](scenarios.md#sc-cal-day-past)
+    - [Праздник стал коротким днём](scenarios.md#sc-cal-day-short)
+    - [Сегодняшний день ещё можно изменить](scenarios.md#sc-cal-day-today)
+  - **Отказ на этом условии · 1**
+    - [Дня из незаполненного года не изменить](scenarios.md#sc-cal-day-no-year)
+- <a id="evidence-calendar-setday-guard-dayinpast"></a><a id="evidence-calendar-setday-guard-1"></a>**input.day &gt;= date(now) → DayInPast**
+  - **Условие выполнено · 10**
+    - [День стал праздником — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-day-holiday)
+    - [День уже праздник — второй раз не сообщаем](scenarios.md#sc-cal-day-holiday-again)
+    - [Запись на этот день отменена — сообщать не о чем](scenarios.md#sc-cal-day-holiday-cancelled)
+    - [Записи только на другой день — сообщать не о чем](scenarios.md#sc-cal-day-holiday-other-day)
+    - [Филиал в этот праздник работает — сообщать не о чем](scenarios.md#sc-cal-day-holiday-working)
+    - [Короткий день стал рабочим по переносу](scenarios.md#sc-cal-day-moved)
+    - [Перенос отменили — день снова обычный](scenarios.md#sc-cal-day-moved-ordinary)
+    - [Праздник отменили](scenarios.md#sc-cal-day-ordinary)
+    - [Праздник стал коротким днём](scenarios.md#sc-cal-day-short)
+    - [Сегодняшний день ещё можно изменить](scenarios.md#sc-cal-day-today)
+  - **Отказ на этом условии · 1**
+    - [Вчерашний день не меняют](scenarios.md#sc-cal-day-past)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 2</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| yearPlanned | 11: [День стал праздником — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-day-holiday); [День уже праздник — второй раз не сообщаем](scenarios.md#sc-cal-day-holiday-again); … | 1: [Дня из незаполненного года не изменить](scenarios.md#sc-cal-day-no-year) |
+| input.day &gt;= date(now) | 10: [День стал праздником — записи остались, регистратура получила уведомление](scenarios.md#sc-cal-day-holiday); [День уже праздник — второй раз не сообщаем](scenarios.md#sc-cal-day-holiday-again); … | 1: [Вчерашний день не меняют](scenarios.md#sc-cal-day-past) |
+
+</details>
+
+<a id="calendar-fields"></a>
+
+### 17.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| код | `id` | строка |  |
+| заполненные годы | `years` | список: строка |  |
+| праздники | `holidays` | список: дата |  |
+| короткие дни | `shortDays` | список: дата |  |
+| рабочие по переносу | `movedWorkdays` | список: дата |  |
 
 [↑ к содержанию](#содержание)
 
 <a id="laborder"></a>
 
-## 17. Направление на анализ · `LabOrder`
+## 18. Направление на анализ · `LabOrder`
 
 Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.
 
@@ -9172,7 +10483,7 @@ stateDiagram-v2
 
 <a id="laborder-states"></a>
 
-### 17.1. Статусы
+### 18.1. Статусы
 
 **Создание:** [Приём: Направить на анализ](#orderlabtest) (создаёт другой агрегат) → «ждёт отправки». Объявленный начальный статус (`@initial`) — «ждёт отправки».
 
@@ -9260,7 +10571,7 @@ stateDiagram-v2
 
 <a id="laborder-matrix"></a>
 
-### 17.2. Что можно в каждом статусе
+### 18.2. Что можно в каждом статусе
 
 | Статус | [Заявка принята](#acceptlaborder) | [Лаборатория отказала](#rejectlaborder) | [Исход неизвестен](#marklaborderunclear) | [Отправить снова](#resendlaborder) | [Отменить направление](#cancellaborder) | [Пришёл результат](#receivelabresult) | [Сохранить результат](#savelabresult) | [Отметить просмотр](#reviewlabresult) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -9277,7 +10588,7 @@ stateDiagram-v2
 
 <a id="laborder-rules"></a>
 
-### 17.3. Правила
+### 18.3. Правила
 
 Именованные условия: в проверках и вариантах команд — по названию.
 
@@ -9290,7 +10601,7 @@ stateDiagram-v2
 
 <a id="laborder-commands"></a>
 
-### 17.4. Команды
+### 18.4. Команды
 
 <a id="acceptlaborder"></a>
 
@@ -9734,7 +11045,7 @@ stateDiagram-v2
 
 <a id="laborder-views"></a>
 
-### 17.5. Представления
+### 18.5. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -9784,7 +11095,7 @@ stateDiagram-v2
 
 <a id="laborder-invariants"></a>
 
-### 17.6. Инварианты
+### 18.6. Инварианты
 
 | Всегда верно | В коде |
 | --- | --- |
@@ -9795,7 +11106,7 @@ stateDiagram-v2
 
 <a id="laborder-fields"></a>
 
-### 17.7. Поля
+### 18.7. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -9819,7 +11130,7 @@ stateDiagram-v2
 
 <a id="dictspecies"></a>
 
-## 18. Вид животного · `DictSpecies`
+## 19. Вид животного · `DictSpecies`
 
 Свойства вида животного.
 
@@ -9837,7 +11148,7 @@ stateDiagram-v2
 
 <a id="dictspecies-states"></a>
 
-### 18.1. Статусы
+### 19.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -9880,7 +11191,7 @@ stateDiagram-v2
 
 <a id="dictspecies-matrix"></a>
 
-### 18.2. Что можно в каждом статусе
+### 19.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictspecies) | [Действует / не действует](#setdictspeciesactive) |
 | --- | --- | --- |
@@ -9891,7 +11202,7 @@ stateDiagram-v2
 
 <a id="dictspecies-commands"></a>
 
-### 18.3. Команды
+### 19.3. Команды
 
 <a id="updatedictspecies"></a>
 
@@ -9999,7 +11310,7 @@ stateDiagram-v2
 
 <a id="dictspecies-views"></a>
 
-### 18.4. Представления
+### 19.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -10016,7 +11327,7 @@ stateDiagram-v2
 
 <a id="dictspecies-fields"></a>
 
-### 18.5. Поля
+### 19.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -10032,7 +11343,7 @@ stateDiagram-v2
 
 <a id="события"></a>
 
-## 19. События
+## 20. События
 
 <a id="staffdismissed"></a>
 
@@ -10048,6 +11359,14 @@ stateDiagram-v2
 
 - **Поля:** сотрудник — `staffId` (строка), ФИО — `name` (строка), должность — `position` ([Должность](#position)).
 - **Публикуют:** [Принять на работу](#hire).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
+<a id="clinicdayclosed"></a>
+
+### На закрытый день есть записи · `ClinicDayClosed`
+
+- **Поля:** филиал — `clinicId` (строка), день — `day` (дата).
+- **Публикуют:** [Не работать в праздник](#closeonholiday), [Сообщить о закрытом дне](#noticeclosedday).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
 <a id="ownerregistered"></a>
@@ -10276,12 +11595,13 @@ stateDiagram-v2
 
 <a id="уведомления"></a>
 
-## 20. Уведомления
+## 21. Уведомления
 
 Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом `GET /notifications?after=<курсор>`.
 
 | Событие | Когда | Кому | Текст | Куда ведёт | Ключ |
 | --- | --- | --- | --- | --- | --- |
+| [На закрытый день есть записи](#clinicdayclosed) | всегда | `Филиал.администраторы регистратуры` | «{Филиал.название}: {день} филиал закрыт, а записи на этот день есть — перенесите их или отмените» | «/closed-days» | — |
 | [Запись подтверждена](#appointmentconfirmed) | всегда | `владелец` | «Запись {номер} подтверждена: {Филиал.название}, {Питомец.кличка}» | «/appointments/{запись}» | «appt:{запись}» |
 | [Запись отменена](#appointmentcancelled) | всегда | `владелец` | «Запись {номер} отменена: {причина отмены}» | «/appointments/{запись}» | — |
 | [Напоминание о приёме](#appointmentreminder) | всегда | `владелец` | «Напоминание: приём по записи {номер} — в течение суток, {Филиал.название}» | «/appointments/{запись}» | «appt:{запись}» |
@@ -10307,7 +11627,7 @@ stateDiagram-v2
 
 <a id="ошибки"></a>
 
-## 21. Ошибки
+## 22. Ошибки
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
@@ -10327,6 +11647,12 @@ stateDiagram-v2
 | <a id="vaccinationrenewed"></a>VaccinationRenewed | `VaccinationRenewed` | Прививку заменила новая — она больше не меняется. | [Напомнить за неделю](#remindsoon), [Напомнить в срок](#reminddue), [Отметить просрочку](#markoverdue), [Заменить новой](#renew) |
 | <a id="appointmentclosed"></a>AppointmentClosed | `AppointmentClosed` | Запись завершена, отменена или питомец не пришёл — она больше не меняется. | [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Напомнить](#remind), [Отметить неявку](#marknoshow), [Отменить неподтверждённую](#expirerequest), [Начать приём](#startvisit), [Завершить: приём окончен](#completevisit), [Отменить: питомец умер](#cancelfordeceased) |
 | <a id="slottaken"></a>SlotTaken | `SlotTaken` | У врача на это время уже есть запись. |  |
+| <a id="yearinvalid"></a>YearInvalid | `YearInvalid` | *пример:* [Год — четыре цифры](scenarios.md#sc-cal-plan-year-invalid) | [Заполнить год](#planyear) |
+| <a id="yearalreadyplanned"></a>YearAlreadyPlanned | `YearAlreadyPlanned` | Год в календаре уже заполнен — меняйте отдельные дни. | [Заполнить год](#planyear) |
+| <a id="yearnotplanned"></a>YearNotPlanned | `YearNotPlanned` | Календаря на этот год ещё нет: его заполняет администратор сети. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule), [Изменить день](#setday) |
+| <a id="dayoutofyear"></a>DayOutOfYear | `DayOutOfYear` | День не из этого года. | [Заполнить год](#planyear) |
+| <a id="daykindconflict"></a>DayKindConflict | `DayKindConflict` | День указан дважды: он либо праздник, либо короткий, либо рабочий по переносу. | [Заполнить год](#planyear) |
+| <a id="dayinpast"></a>DayInPast | `DayInPast` | Прошедший день не меняют. | [Работать в праздник](#workonholiday), [Не работать в праздник](#closeonholiday), [Изменить день](#setday) |
 | <a id="cliniccodeinvalid"></a>ClinicCodeInvalid | `ClinicCodeInvalid` | *пример:* [Код филиала — строчные латинские буквы, цифры и подчёркивание](scenarios.md#sc-clinic-open-code-invalid) | [Открыть филиал](#openclinic) |
 | <a id="staffnotactive"></a>StaffNotActive | `StaffNotActive` | *пример:* [Уволенного в персонал не включить](scenarios.md#sc-clinic-assign-dismissed) | [Включить в персонал](#assignstaff) |
 | <a id="alreadyonstaff"></a>AlreadyOnStaff | `AlreadyOnStaff` | *пример:* [Сотрудник уже в персонале](scenarios.md#sc-clinic-assign-twice) | [Включить в персонал](#assignstaff) |
@@ -10334,10 +11660,14 @@ stateDiagram-v2
 | <a id="phoneinvalid"></a>PhoneInvalid | `PhoneInvalid` | Телефон — в формате +7 и 10 цифр. | [Зарегистрировать владельца](#register), [Изменить контакты](#updatecontacts), [Открыть филиал](#openclinic), [Изменить сведения](#updateinfo) |
 | <a id="clinicsuspended"></a>ClinicSuspended | `ClinicSuspended` | Филиал временно закрыт — записи не принимаются. | [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Временно закрыть](#suspend) |
 | <a id="clinicnotsuspended"></a>ClinicNotSuspended | `ClinicNotSuspended` | *пример:* [Работающий не открыть снова](scenarios.md#sc-clinic-resume-open) | [Открыть снова](#resume) |
+| <a id="hoursinvalid"></a>HoursInvalid | `HoursInvalid` | Филиал открывается раньше, чем закрывается, в пределах одних суток. | [Открыть филиал](#openclinic), [Изменить часы работы](#sethours) |
+| <a id="notholiday"></a>NotHoliday | `NotHoliday` | Этот день в календаре сети не праздник. | [Работать в праздник](#workonholiday) |
+| <a id="alreadyworkingholiday"></a>AlreadyWorkingHoliday | `AlreadyWorkingHoliday` | Филиал уже работает в этот праздник. | [Работать в праздник](#workonholiday) |
+| <a id="notworkingholiday"></a>NotWorkingHoliday | `NotWorkingHoliday` | Филиал и так не работает в этот праздник. | [Не работать в праздник](#closeonholiday) |
+| <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Дать препарат](#givedrug), [Убрать препарат](#removedrug), [Сделать прививку](#vaccinate), [Приложить согласие](#attachconsent), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Изменить часы работы](#sethours), [Работать в праздник](#workonholiday), [Не работать в праздник](#closeonholiday), [Принять партию](#receivedrug), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday), [Записи на закрытые дни](#appointmentsoncloseddays) |
 | <a id="batchnumberempty"></a>BatchNumberEmpty | `BatchNumberEmpty` | *пример:* [Без номера партию не принять](scenarios.md#sc-stock-receive-no-number) | [Принять партию](#receivedrug) |
 | <a id="quantityinvalid"></a>QuantityInvalid | `QuantityInvalid` | Количество — больше нуля. | [Взять из партии](#dispensedrug), [Дать препарат](#givedrug), [Принять партию](#receivedrug) |
 | <a id="quantitytoobig"></a>QuantityTooBig | `QuantityTooBig` | Больше миллиона единиц за раз — опечатка: и стоимость такого количества не посчитать. | [Дать препарат](#givedrug), [Принять партию](#receivedrug) |
-| <a id="notclinicstaff"></a>NotClinicStaff | `NotClinicStaff` | Сотрудник не в персонале этого филиала. | [Принять оплату](#pay), [Оплатить страховкой](#paybyinsurance), [Отменить счёт](#cancelinvoice), [Вернуть оплату](#refund), [Добавить услугу](#addservice), [Убрать услугу](#removeservice), [Дать препарат](#givedrug), [Убрать препарат](#removedrug), [Сделать прививку](#vaccinate), [Приложить согласие](#attachconsent), [Записать](#book), [Принять без записи](#walkin), [Подтвердить](#confirm), [Отменить](#cancel), [Отметить приход](#checkin), [Перенести](#reschedule), [Принять партию](#receivedrug), [К оплате](#unpaidinvoices), [Выручка филиала по месяцам](#clinicrevenue), [Расписание филиала на день](#clinicday) |
 | <a id="druginactive"></a>DrugInactive | `DrugInactive` | *пример:* [Недействующий препарат не принять](scenarios.md#sc-stock-receive-inactive) | [Принять партию](#receivedrug) |
 | <a id="batchtooold"></a>BatchTooOld | `BatchTooOld` | Срок годности уже прошёл. | [Принять партию](#receivedrug) |
 | <a id="hasfutureappointments"></a>HasFutureAppointments | `HasFutureAppointments` | *пример:* [Филиал с будущими записями не закрыть](scenarios.md#sc-appt-suspend-with-future) | [Временно закрыть](#suspend) |
@@ -10353,6 +11683,10 @@ stateDiagram-v2
 | <a id="allergyknown"></a>AllergyKnown | `AllergyKnown` | *пример:* [Аллергия уже записана](scenarios.md#sc-pet-allergy-known) | [Добавить аллергию](#addallergy) |
 | <a id="allergyunknown"></a>AllergyUnknown | `AllergyUnknown` | *пример:* [Убрать можно только записанную аллергию](scenarios.md#sc-pet-allergy-remove-unknown) | [Убрать аллергию](#removeallergy) |
 | <a id="startsinpast"></a>StartsInPast | `StartsInPast` | Время приёма уже прошло — выберите будущее время. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
+| <a id="clinicclosedthatday"></a>ClinicClosedThatDay | `ClinicClosedThatDay` | В этот праздник филиал закрыт — выберите другой день. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
+| <a id="beforeopening"></a>BeforeOpening | `BeforeOpening` | Филиал в это время ещё закрыт. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
+| <a id="afterclosing"></a>AfterClosing | `AfterClosing` | Филиал в это время уже закрыт. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
+| <a id="shortdaytoolate"></a>ShortDayTooLate | `ShortDayTooLate` | День короткий: последний приём начинается не позже чем за час до закрытия, а закрывается филиал на час раньше. | [Записаться](#request), [Записать](#book), [Перенести](#reschedule) |
 | <a id="notclinicvet"></a>NotClinicVet | `NotClinicVet` | Врач не работает в этом филиале. | [Записать осмотр](#recordexam), [Назначить лечение](#prescribe), [Направить на анализ](#orderlabtest), [Приложить файл](#attachfile), [Убрать файл](#removefile), [Завершить приём](#complete), [Записаться](#request), [Записать](#book), [Принять без записи](#walkin), [Перенести](#reschedule), [Начать приём](#startvisit), [Отметить просмотр](#reviewlabresult) |
 | <a id="notyourappointment"></a>NotYourAppointment | `NotYourAppointment` | *пример:* [Чужую запись владелец не отменяет](scenarios.md#sc-appt-cancel-owner-other) | [Отменить](#cancel) |
 | <a id="alreadyconfirmed"></a>AlreadyConfirmed | `AlreadyConfirmed` | Запись уже подтверждена. | [Подтвердить](#confirm), [Отменить неподтверждённую](#expirerequest) |
@@ -10426,7 +11760,7 @@ stateDiagram-v2
 
 <a id="перечисления"></a>
 
-## 22. Перечисления
+## 23. Перечисления
 
 <a id="breedstatus"></a>
 
@@ -10615,6 +11949,12 @@ stateDiagram-v2
 - «работает» — `Open`
 - «временно закрыт» — `Suspended`
 
+<a id="calendarstatus"></a>
+
+### Статус календаря · `CalendarStatus`
+
+- «действует» — `Active`
+
 <a id="laborderstatus"></a>
 
 ### Статус направления · `LabOrderStatus`
@@ -10638,5 +11978,16 @@ stateDiagram-v2
 
 - «действует» — `Active`
 - «не действует» — `Inactive`
+
+<a id="daykind"></a>
+
+### Вид дня · `DayKind`
+
+Каким бывает день. Обычные выходные клиника работает, поэтому закрыта она только в праздник.
+
+- «обычный» — `Ordinary`
+- «праздник» — `Holiday`
+- «короткий» — `Short`
+- «рабочий по переносу» — `MovedWorkday`
 
 [↑ к содержанию](#содержание)

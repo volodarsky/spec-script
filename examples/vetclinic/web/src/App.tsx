@@ -3,6 +3,7 @@ import { hooks } from './api'
 import { today } from './format'
 import { Appointment } from './pages/Appointment'
 import { Book } from './pages/Book'
+import { ClosedDays } from './pages/ClosedDays'
 import { Invoices } from './pages/Invoices'
 import { Login } from './pages/Login'
 import { Owner } from './pages/Owner'
@@ -28,6 +29,7 @@ function Shell({ me, onLogout }: { me: Desk; onLogout: () => void }) {
   const clinic = hooks.useGetClinic(me.clinicId)
   const staff = hooks.useGetStaff(me.staffId)
   const unpaid = hooks.useUnpaidInvoicesCount({ clinicId: me.clinicId })
+  const closed = hooks.useAppointmentsOnClosedDays({ clinicId: me.clinicId })
   const tab = (p: string, title: string, extra?: string) => (
     <a href={href(p)} className={page === p || (!page && p === 'schedule') ? 'active' : ''}>
       {title}
@@ -43,6 +45,7 @@ function Shell({ me, onLogout }: { me: Desk; onLogout: () => void }) {
         </div>
         <nav>
           {tab('schedule', 'Расписание')}
+          {tab('closed-days', 'Закрытые дни', closed.data?.items.length ? String(closed.data.items.length) : undefined)}
           {tab('owners', 'Владельцы')}
           {tab('stock', 'Склад')}
           {tab('invoices', 'Счета к оплате', unpaid.data?.count ? String(unpaid.data.count) : undefined)}
@@ -55,6 +58,7 @@ function Shell({ me, onLogout }: { me: Desk; onLogout: () => void }) {
       <main>
         {(!page || page === 'schedule') && <Schedule clinicId={me.clinicId} day={route.query.get('day') ?? today()} />}
         {page === 'appointment' && id && <Appointment id={id} clinicId={me.clinicId} />}
+        {page === 'closed-days' && <ClosedDays clinicId={me.clinicId} />}
         {page === 'owners' && <Owners q={route.query.get('q') ?? ''} />}
         {page === 'owner' && id && <Owner id={id} />}
         {page === 'book' && route.query.get('owner') && <Book clinicId={me.clinicId} ownerId={route.query.get('owner')!} petId={route.query.get('pet') ?? undefined} />}

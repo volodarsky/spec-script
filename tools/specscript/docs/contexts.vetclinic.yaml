@@ -24,7 +24,7 @@ contexts:
       Visits: [ref]
       Registry: [ref, read]
   Registry:
-    aggregates: [Clinic, Staff, Owner, Pet, Breed, DictSpecies, PriceItem, Diagnosis, Vaccine]
+    aggregates: [Clinic, Calendar, Staff, Owner, Pet, Breed, DictSpecies, PriceItem, Diagnosis, Vaccine]
     allow:
       Booking: [read, call]
       Stock: [ref, read, create]

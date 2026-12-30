@@ -44,6 +44,21 @@ enum AppointmentStatus {
   "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicStaff",
   "своя запись или персонал филиала"
 )
+@rule(
+  "yearPlanned",
+  "clinic.calendar.years.exists(y, date(input.startsAt).startsWith(y))",
+  "год приёма есть в календаре сети"
+)
+@rule(
+  "clinicClosed",
+  "date(input.startsAt) in clinic.calendar.holidays && !(date(input.startsAt) in clinic.workHolidays)",
+  "филиал закрыт в день приёма"
+)
+@rule(
+  "inShortDay",
+  "!(date(input.startsAt) in clinic.calendar.shortDays) || minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) <= clinic.closesAt - 120",
+  "в короткий день (филиал закрывается на час раньше) приём начинается не позже чем за час до закрытия"
+)
 @readBy(Actor.Owner, Actor.Receptionist, Actor.Vet, Actor.Nurse, Actor.Manager, Actor.Admin)
 @readGuard("canSee")
 @sample(#{
@@ -105,6 +120,18 @@ model AppointmentNumberTaken {}
 /** Время приёма уже прошло — выберите будущее время. */
 @error
 model StartsInPast {}
+/** В этот праздник филиал закрыт — выберите другой день. */
+@error
+model ClinicClosedThatDay {}
+/** Филиал в это время ещё закрыт. */
+@error
+model BeforeOpening {}
+/** Филиал в это время уже закрыт. */
+@error
+model AfterClosing {}
+/** День короткий: последний приём начинается не позже чем за час до закрытия, а закрывается филиал на час раньше. */
+@error
+model ShortDayTooLate {}
 /** Врач не работает в этом филиале. */
 @error
 model NotClinicVet {}
@@ -151,6 +178,11 @@ interface AppointmentCommands {
   @hold("clinic")
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
   @guard("input.startsAt > now", StartsInPast)
+  @guard("yearPlanned", YearNotPlanned)
+  @guard("!clinicClosed", ClinicClosedThatDay)
+  @guard("minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt", BeforeOpening)
+  @guard("minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt", AfterClosing)
+  @guard("inShortDay", ShortDayTooLate)
   @branch(#{
     to: AppointmentStatus.Requested,
     set: #{
@@ -184,6 +216,11 @@ interface AppointmentCommands {
   @hold("clinic")
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
   @guard("input.startsAt > now", StartsInPast)
+  @guard("yearPlanned", YearNotPlanned)
+  @guard("!clinicClosed", ClinicClosedThatDay)
+  @guard("minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt", BeforeOpening)
+  @guard("minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt", AfterClosing)
+  @guard("inShortDay", ShortDayTooLate)
   @branch(#{
     to: AppointmentStatus.Confirmed,
     set: #{
@@ -278,8 +315,14 @@ interface AppointmentCommands {
   @forbidden(AppointmentStatus.CheckedIn, AlreadyCheckedIn)
   @keepStatus
   @guard("clinicDesk", NotClinicStaff)
+  @hold("clinic")
   @guard("input.vetId in clinic.vetIds", NotClinicVet)
   @guard("input.startsAt > now", StartsInPast)
+  @guard("yearPlanned", YearNotPlanned)
+  @guard("!clinicClosed", ClinicClosedThatDay)
+  @guard("minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt", BeforeOpening)
+  @guard("minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt", AfterClosing)
+  @guard("inShortDay", ShortDayTooLate)
   @effect("startsAt", "input.startsAt")
   @effect("vetId", "input.vetId")
   @effect("remindedAt", "null")
@@ -398,6 +441,23 @@ interface AppointmentViews {
     ownerPhone: "owner.phone",
   })
   ClinicDay(@ref(Clinic, "clinic") clinicId: string, day: plainDate): AppointmentSlot[];
+
+  /** Будущие записи филиала на дни, в которые он закрыт: их переносят или отменяют. */
+  @label("Записи на закрытые дни")
+  @by(Actor.Receptionist, Actor.Manager)
+  @guard("clinicDesk", NotClinicStaff)
+  @filter("self.clinicId == input.clinicId && self.status in ['Requested', 'Confirmed'] && self.startsAt > now && date(self.startsAt) in clinic.calendar.holidays && !(date(self.startsAt) in clinic.workHolidays)")
+  @orderBy("startsAt")
+  @project(#{
+    id: "self.id",
+    number: "self.number",
+    startsAt: "self.startsAt",
+    status: "self.status",
+    petName: "pet.name",
+    vetName: "vet.name",
+    ownerPhone: "owner.phone",
+  })
+  AppointmentsOnClosedDays(@ref(Clinic, "clinic") clinicId: string): AppointmentSlot[];
 
   /** Кому пора напомнить: подтверждённые записи, до начала которых меньше суток. */
   @label("Пора напомнить")

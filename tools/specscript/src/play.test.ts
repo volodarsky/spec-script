@@ -63,7 +63,7 @@ for (const dir of ['../../../examples/vetclinic', '../../lab']) test(`play: бе
     const args = Object.fromEntries(d.params.map(p => [p.key, p.value]));
     assert.deepEqual(play.run(item, { args }).outcome, r.outcome, where);
   }
-  assert.deepEqual(idle, dir.endsWith('lab') ? [] : ['clinic/receptionist-cannot: ActorNotAllowed', 'lab/review-nurse: ActorNotAllowed', 'stock/receive-vet: ActorNotAllowed', 'stock/write-off-vet: ActorNotAllowed']);
+  assert.deepEqual(idle, dir.endsWith('lab') ? [] : ['cal/day-manager: ActorNotAllowed', 'clinic/receptionist-cannot: ActorNotAllowed', 'lab/review-nurse: ActorNotAllowed', 'stock/receive-vet: ActorNotAllowed', 'stock/write-off-vet: ActorNotAllowed']);
   // проверки команд, которых страница не показала, — нет: набор тот же, что у check (чтения и запросы — не действия)
   const commands = evidence.checks.filter(c => c.command).flatMap(c => [...c.passed.map(s => `${c.id}|true|${s}`), ...c.refused.map(s => `${c.id}|false|${s}`)]);
   assert.deepEqual(commands.filter(k => !seen.has(k)), []);

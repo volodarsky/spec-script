@@ -167,6 +167,8 @@ func (t *txStore) Appointments() domain.AppointmentRepo { return appointmentRepo
 
 func (t *txStore) Clinics() domain.ClinicRepo { return clinicRepo{t} }
 
+func (t *txStore) Calendars() domain.CalendarRepo { return calendarRepo{t} }
+
 func (t *txStore) LabOrders() domain.LabOrderRepo { return labOrderRepo{t} }
 
 func (t *txStore) DictSpeciess() domain.DictSpeciesRepo { return dictSpeciesRepo{t} }
@@ -231,6 +233,8 @@ func pgErr(err error) error {
 	case "appointment_vet_id_starts_at_key_partial":
 		return domain.ErrSlotTaken
 	case "clinic_pkey":
+		return specrt.ErrAlreadyExists
+	case "calendar_pkey":
 		return specrt.ErrAlreadyExists
 	case "lab_order_pkey":
 		return specrt.ErrAlreadyExists

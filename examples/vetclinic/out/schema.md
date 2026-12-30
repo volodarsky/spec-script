@@ -31,13 +31,19 @@
 - [21. pet](#t-pet) — Питомец — `Pet`
 - [22. appointment](#t-appointment) — Запись на приём — `Appointment`
 - [23. clinic](#t-clinic) — Филиал — `Clinic`
-- [24. clinic_staff](#t-clinic_staff) — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
-- [25. clinic_staff_role](#t-clinic_staff_role) — Филиал: роли членов
-- [26. lab_order](#t-lab_order) — Направление на анализ — `LabOrder`
-- [27. dict_species](#t-dict_species) — Вид животного — `DictSpecies`
-- [28. outbox](#t-outbox) — служебная: события до отправки
+- [24. clinic_work_holidays](#t-clinic_work_holidays) — Филиал: список «работает в праздники» — `Clinic.workHolidays`
+- [25. clinic_staff](#t-clinic_staff) — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
+- [26. clinic_staff_role](#t-clinic_staff_role) — Филиал: роли членов
+- [27. calendar](#t-calendar) — Календарь сети — `Calendar`
+- [28. calendar_years](#t-calendar_years) — Календарь сети: список «заполненные годы» — `Calendar.years`
+- [29. calendar_holidays](#t-calendar_holidays) — Календарь сети: список «праздники» — `Calendar.holidays`
+- [30. calendar_short_days](#t-calendar_short_days) — Календарь сети: список «короткие дни» — `Calendar.shortDays`
+- [31. calendar_moved_workdays](#t-calendar_moved_workdays) — Календарь сети: список «рабочие по переносу» — `Calendar.movedWorkdays`
+- [32. lab_order](#t-lab_order) — Направление на анализ — `LabOrder`
+- [33. dict_species](#t-dict_species) — Вид животного — `DictSpecies`
+- [34. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
-- [29. notifications](#t-notifications) — служебная: уведомления участникам
+- [35. notifications](#t-notifications) — служебная: уведомления участникам
 - [auth_session](#t-auth_session) — служебная таблица сессий
 
 **Связи:**
@@ -86,9 +92,15 @@ erDiagram
   owner ||--o{ appointment : "owner_id"
   staff ||--o{ appointment : "vet_id"
   visit |o--o{ appointment : "visit_id"
+  calendar ||--o{ clinic : "calendar_id"
+  clinic ||--o{ clinic_work_holidays : "работает в праздники"
   clinic ||--o{ clinic_staff : "члены"
   staff ||--o{ clinic_staff : "staff_id"
   clinic_staff ||--o{ clinic_staff_role : "роли"
+  calendar ||--o{ calendar_years : "заполненные годы"
+  calendar ||--o{ calendar_holidays : "праздники"
+  calendar ||--o{ calendar_short_days : "короткие дни"
+  calendar ||--o{ calendar_moved_workdays : "рабочие по переносу"
   visit ||--o{ lab_order : "visit_id"
   clinic ||--o{ lab_order : "clinic_id"
   pet ||--o{ lab_order : "pet_id"
@@ -386,7 +398,17 @@ erDiagram
     text name
     text address
     text phone
+    text calendar_id FK
+    integer opens_at
+    integer closes_at
     bigint version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  clinic_work_holidays {
+    text clinic_id PK, FK
+    integer pos PK
+    date value
     timestamptz created_at
     timestamptz updated_at
   }
@@ -400,6 +422,41 @@ erDiagram
   clinic_staff_role {
     bigint clinic_staff_id PK, FK
     text role_code PK
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  calendar {
+    text code PK
+    text status
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  calendar_years {
+    text calendar_id PK, FK
+    integer pos PK
+    text value
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  calendar_holidays {
+    text calendar_id PK, FK
+    integer pos PK
+    date value
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  calendar_short_days {
+    text calendar_id PK, FK
+    integer pos PK
+    date value
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  calendar_moved_workdays {
+    text calendar_id PK, FK
+    integer pos PK
+    date value
     timestamptz created_at
     timestamptz updated_at
   }
@@ -1071,15 +1128,37 @@ erDiagram
 | `name` | text | нет | название `name` |  |
 | `address` | text | нет | адрес `address` |  |
 | `phone` | text | нет | телефон `phone` |  |
+| `calendar_id` | text | нет | календарь `calendarId` | ссылка → [calendar](#t-calendar) — `clinic_calendar_id_fk` |
+| `opens_at` | integer | нет | открывается, мин. от полуночи `opensAt` |  |
+| `closes_at` | integer | нет | закрывается, мин. от полуночи `closesAt` |  |
 | `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Индексы:**
+- `clinic_calendar_id_idx` — поиск по `calendar_id`
 
 **Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
 
 [↑ к содержанию](#содержание)
 
+<a id="t-clinic_work_holidays"></a>
+
+## 24. `clinic_work_holidays` — Филиал: список «работает в праздники» — `Clinic.workHolidays`
+
+Агрегат — [Филиал · `Clinic`](model.md#clinic)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([clinic](#t-clinic)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `value` | date | нет | работает в праздники (значение) |  |
+| `clinic_id` | text | нет | — | ссылка → [clinic](#t-clinic), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
 <a id="t-clinic_staff"></a>
 
-## 24. `clinic_staff` — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
+## 25. `clinic_staff` — Филиал: члены — списки «врачи», «медсёстры», «администраторы регистратуры», «управляющие»
 
 Агрегат — [Филиал · `Clinic`](model.md#clinic)
 
@@ -1093,7 +1172,7 @@ erDiagram
 
 <a id="t-clinic_staff_role"></a>
 
-## 25. `clinic_staff_role` — Филиал: роли членов
+## 26. `clinic_staff_role` — Филиал: роли членов
 
 Агрегат — [Филиал · `Clinic`](model.md#clinic)
 
@@ -1104,9 +1183,91 @@ erDiagram
 | `clinic_staff_id` | bigint | нет | — | **первичный ключ**, ссылка → [clinic_staff](#t-clinic_staff), удаление каскадом |
 | `role_code` | text | нет | какой список | **первичный ключ** |
 
+<a id="t-calendar"></a>
+
+## 27. `calendar` — Календарь сети — `Calendar`
+
+Агрегат — [Календарь сети · `Calendar`](model.md#calendar)
+
+`version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `code` | text | нет | код `id` | **первичный ключ** |
+| `status` | text | нет | статус `status` | одно из: «действует» `Active` — `calendar_status_check` |
+| `version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.
+
+[↑ к содержанию](#содержание)
+
+<a id="t-calendar_years"></a>
+
+## 28. `calendar_years` — Календарь сети: список «заполненные годы» — `Calendar.years`
+
+Агрегат — [Календарь сети · `Calendar`](model.md#calendar)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([calendar](#t-calendar)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `value` | text | нет | заполненные годы (значение) |  |
+| `calendar_id` | text | нет | — | ссылка → [calendar](#t-calendar), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
+<a id="t-calendar_holidays"></a>
+
+## 29. `calendar_holidays` — Календарь сети: список «праздники» — `Calendar.holidays`
+
+Агрегат — [Календарь сети · `Calendar`](model.md#calendar)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([calendar](#t-calendar)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `value` | date | нет | праздники (значение) |  |
+| `calendar_id` | text | нет | — | ссылка → [calendar](#t-calendar), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
+<a id="t-calendar_short_days"></a>
+
+## 30. `calendar_short_days` — Календарь сети: список «короткие дни» — `Calendar.shortDays`
+
+Агрегат — [Календарь сети · `Calendar`](model.md#calendar)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([calendar](#t-calendar)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `value` | date | нет | короткие дни (значение) |  |
+| `calendar_id` | text | нет | — | ссылка → [calendar](#t-calendar), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
+<a id="t-calendar_moved_workdays"></a>
+
+## 31. `calendar_moved_workdays` — Календарь сети: список «рабочие по переносу» — `Calendar.movedWorkdays`
+
+Агрегат — [Календарь сети · `Calendar`](model.md#calendar)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([calendar](#t-calendar)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `value` | date | нет | рабочие по переносу (значение) |  |
+| `calendar_id` | text | нет | — | ссылка → [calendar](#t-calendar), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
 <a id="t-lab_order"></a>
 
-## 26. `lab_order` — Направление на анализ — `LabOrder`
+## 32. `lab_order` — Направление на анализ — `LabOrder`
 
 Агрегат — [Направление на анализ · `LabOrder`](model.md#laborder)
 
@@ -1151,7 +1312,7 @@ erDiagram
 
 <a id="t-dict_species"></a>
 
-## 27. `dict_species` — Вид животного — `DictSpecies`
+## 33. `dict_species` — Вид животного — `DictSpecies`
 
 Агрегат — [Вид животного · `DictSpecies`](model.md#dictspecies)
 
@@ -1183,7 +1344,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-outbox"></a>
 
-## 28. `outbox` — служебная
+## 34. `outbox` — служебная
 
 События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: `id` bigserial, `name` — имя события, `aggregate`, `aggregate_id`, `data` jsonb, `created_at`. Ещё одна служебная — `schema_migrations` (применённые миграции). Таблицы `impl/` — в миграциях с `-- impl:`, модель их не описывает.
 
@@ -1199,7 +1360,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 29. `notification` — служебная
+## 35. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

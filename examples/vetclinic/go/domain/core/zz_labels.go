@@ -252,6 +252,15 @@ func (v ClinicStatus) Label() string {
 	return string(v)
 }
 
+// Label — подпись значения CalendarStatus из модели (@label); нет — само значение.
+func (v CalendarStatus) Label() string {
+	switch v {
+	case CalendarStatusActive:
+		return "действует"
+	}
+	return string(v)
+}
+
 // Label — подпись значения LabOrderStatus из модели (@label); нет — само значение.
 func (v LabOrderStatus) Label() string {
 	switch v {
@@ -282,6 +291,21 @@ func (v DictSpeciesStatus) Label() string {
 		return "действует"
 	case DictSpeciesStatusInactive:
 		return "не действует"
+	}
+	return string(v)
+}
+
+// Label — подпись значения DayKind из модели (@label); нет — само значение.
+func (v DayKind) Label() string {
+	switch v {
+	case DayKindOrdinary:
+		return "обычный"
+	case DayKindHoliday:
+		return "праздник"
+	case DayKindShort:
+		return "короткий"
+	case DayKindMovedWorkday:
+		return "рабочий по переносу"
 	}
 	return string(v)
 }
@@ -325,6 +349,7 @@ var aggregateLabels = map[string]string{
 	"Pet":         "Питомец",
 	"Appointment": "Запись на приём",
 	"Clinic":      "Филиал",
+	"Calendar":    "Календарь сети",
 	"LabOrder":    "Направление на анализ",
 	"DictSpecies": "Вид животного",
 }
@@ -402,12 +427,18 @@ var commandLabels = map[string]string{
 	"CompleteVisit":        "Завершить: приём окончен",
 	"CancelForDeceased":    "Отменить: питомец умер",
 	"OpenClinic":           "Открыть филиал",
+	"SetHours":             "Изменить часы работы",
+	"WorkOnHoliday":        "Работать в праздник",
+	"CloseOnHoliday":       "Не работать в праздник",
+	"NoticeClosedDay":      "Сообщить о закрытом дне",
 	"UpdateInfo":           "Изменить сведения",
 	"AssignStaff":          "Включить в персонал",
 	"UnassignStaff":        "Исключить из персонала",
 	"ReceiveDrug":          "Принять партию",
 	"Suspend":              "Временно закрыть",
 	"Resume":               "Открыть снова",
+	"PlanYear":             "Заполнить год",
+	"SetDay":               "Изменить день",
 	"AcceptLabOrder":       "Заявка принята",
 	"RejectLabOrder":       "Лаборатория отказала",
 	"MarkLabOrderUnclear":  "Исход неизвестен",
@@ -422,41 +453,42 @@ var commandLabels = map[string]string{
 
 // подписи представлений
 var viewLabels = map[string]string{
-	"BreedList":           "BreedList",
-	"PriceItemList":       "PriceItemList",
-	"DiagnosisList":       "DiagnosisList",
-	"VaccineList":         "VaccineList",
-	"DrugList":            "DrugList",
-	"StaffByPosition":     "Сотрудники по должности",
-	"OwnerByPhone":        "Владелец по телефону",
-	"FindOwners":          "Поиск владельца",
-	"InvoicesOfOwner":     "Мои счета",
-	"UnpaidInvoices":      "К оплате",
-	"ClinicRevenue":       "Выручка филиала по месяцам",
-	"DrugsExpiringSoon":   "Скоро истекает срок",
-	"ExpiredBatches":      "Списать",
-	"DrugBatchesToExpire": "Прошёл срок годности",
-	"DrugsLeft":           "Остатки филиала",
-	"VisitsOfPet":         "Приёмы питомца",
-	"VisitWithFile":       "Приём с файлом",
-	"VaccinationsOfPet":   "Прививки питомца",
-	"DueSoonVaccinations": "Скоро срок прививки",
-	"DueVaccinations":     "Срок прививки",
-	"OverdueVaccinations": "Просроченные прививки",
-	"PetsOfOwner":         "Питомцы владельца",
-	"PetByChip":           "Питомец по чипу",
-	"AppointmentsOfOwner": "Мои записи",
-	"ClinicDay":           "Расписание филиала на день",
-	"DueReminders":        "Пора напомнить",
-	"NoShowCandidates":    "Кандидаты в неявку",
-	"ExpiredRequests":     "Просроченные заявки",
-	"OpenClinics":         "Работающие филиалы",
-	"ClinicsOfStaff":      "Филиалы сотрудника",
-	"LabOrdersOfVisit":    "Анализы приёма",
-	"LabOrderWithResult":  "Направление с результатом",
-	"LabOrdersToSend":     "Ждут отправки",
-	"LabResultsToFetch":   "Ждут файла результата",
-	"DictSpeciesList":     "DictSpeciesList",
+	"BreedList":                "BreedList",
+	"PriceItemList":            "PriceItemList",
+	"DiagnosisList":            "DiagnosisList",
+	"VaccineList":              "VaccineList",
+	"DrugList":                 "DrugList",
+	"StaffByPosition":          "Сотрудники по должности",
+	"OwnerByPhone":             "Владелец по телефону",
+	"FindOwners":               "Поиск владельца",
+	"InvoicesOfOwner":          "Мои счета",
+	"UnpaidInvoices":           "К оплате",
+	"ClinicRevenue":            "Выручка филиала по месяцам",
+	"DrugsExpiringSoon":        "Скоро истекает срок",
+	"ExpiredBatches":           "Списать",
+	"DrugBatchesToExpire":      "Прошёл срок годности",
+	"DrugsLeft":                "Остатки филиала",
+	"VisitsOfPet":              "Приёмы питомца",
+	"VisitWithFile":            "Приём с файлом",
+	"VaccinationsOfPet":        "Прививки питомца",
+	"DueSoonVaccinations":      "Скоро срок прививки",
+	"DueVaccinations":          "Срок прививки",
+	"OverdueVaccinations":      "Просроченные прививки",
+	"PetsOfOwner":              "Питомцы владельца",
+	"PetByChip":                "Питомец по чипу",
+	"AppointmentsOfOwner":      "Мои записи",
+	"ClinicDay":                "Расписание филиала на день",
+	"AppointmentsOnClosedDays": "Записи на закрытые дни",
+	"DueReminders":             "Пора напомнить",
+	"NoShowCandidates":         "Кандидаты в неявку",
+	"ExpiredRequests":          "Просроченные заявки",
+	"OpenClinics":              "Работающие филиалы",
+	"ClinicsOfStaff":           "Филиалы сотрудника",
+	"LabOrdersOfVisit":         "Анализы приёма",
+	"LabOrderWithResult":       "Направление с результатом",
+	"LabOrdersToSend":          "Ждут отправки",
+	"LabResultsToFetch":        "Ждут файла результата",
+	"DictSpeciesList":          "DictSpeciesList",
 }
 
 // подписи ошибок модели (@label; нет — код)
@@ -477,6 +509,12 @@ var errorLabels = map[string]string{
 	"VaccinationRenewed":      "VaccinationRenewed",
 	"AppointmentClosed":       "AppointmentClosed",
 	"SlotTaken":               "SlotTaken",
+	"YearInvalid":             "YearInvalid",
+	"YearAlreadyPlanned":      "YearAlreadyPlanned",
+	"YearNotPlanned":          "YearNotPlanned",
+	"DayOutOfYear":            "DayOutOfYear",
+	"DayKindConflict":         "DayKindConflict",
+	"DayInPast":               "DayInPast",
 	"ClinicCodeInvalid":       "ClinicCodeInvalid",
 	"StaffNotActive":          "StaffNotActive",
 	"AlreadyOnStaff":          "AlreadyOnStaff",
@@ -484,10 +522,14 @@ var errorLabels = map[string]string{
 	"PhoneInvalid":            "PhoneInvalid",
 	"ClinicSuspended":         "ClinicSuspended",
 	"ClinicNotSuspended":      "ClinicNotSuspended",
+	"HoursInvalid":            "HoursInvalid",
+	"NotHoliday":              "NotHoliday",
+	"AlreadyWorkingHoliday":   "AlreadyWorkingHoliday",
+	"NotWorkingHoliday":       "NotWorkingHoliday",
+	"NotClinicStaff":          "NotClinicStaff",
 	"BatchNumberEmpty":        "BatchNumberEmpty",
 	"QuantityInvalid":         "QuantityInvalid",
 	"QuantityTooBig":          "QuantityTooBig",
-	"NotClinicStaff":          "NotClinicStaff",
 	"DrugInactive":            "DrugInactive",
 	"BatchTooOld":             "BatchTooOld",
 	"HasFutureAppointments":   "HasFutureAppointments",
@@ -503,6 +545,10 @@ var errorLabels = map[string]string{
 	"AllergyKnown":            "AllergyKnown",
 	"AllergyUnknown":          "AllergyUnknown",
 	"StartsInPast":            "StartsInPast",
+	"ClinicClosedThatDay":     "ClinicClosedThatDay",
+	"BeforeOpening":           "BeforeOpening",
+	"AfterClosing":            "AfterClosing",
+	"ShortDayTooLate":         "ShortDayTooLate",
 	"NotClinicVet":            "NotClinicVet",
 	"NotYourAppointment":      "NotYourAppointment",
 	"AlreadyConfirmed":        "AlreadyConfirmed",
@@ -587,11 +633,20 @@ var errorDocs = map[string]string{
 	"VaccinationRenewed":      "Прививку заменила новая — она больше не меняется.",
 	"AppointmentClosed":       "Запись завершена, отменена или питомец не пришёл — она больше не меняется.",
 	"SlotTaken":               "У врача на это время уже есть запись.",
+	"YearAlreadyPlanned":      "Год в календаре уже заполнен — меняйте отдельные дни.",
+	"YearNotPlanned":          "Календаря на этот год ещё нет: его заполняет администратор сети.",
+	"DayOutOfYear":            "День не из этого года.",
+	"DayKindConflict":         "День указан дважды: он либо праздник, либо короткий, либо рабочий по переносу.",
+	"DayInPast":               "Прошедший день не меняют.",
 	"PhoneInvalid":            "Телефон — в формате +7 и 10 цифр.",
 	"ClinicSuspended":         "Филиал временно закрыт — записи не принимаются.",
+	"HoursInvalid":            "Филиал открывается раньше, чем закрывается, в пределах одних суток.",
+	"NotHoliday":              "Этот день в календаре сети не праздник.",
+	"AlreadyWorkingHoliday":   "Филиал уже работает в этот праздник.",
+	"NotWorkingHoliday":       "Филиал и так не работает в этот праздник.",
+	"NotClinicStaff":          "Сотрудник не в персонале этого филиала.",
 	"QuantityInvalid":         "Количество — больше нуля.",
 	"QuantityTooBig":          "Больше миллиона единиц за раз — опечатка: и стоимость такого количества не посчитать.",
-	"NotClinicStaff":          "Сотрудник не в персонале этого филиала.",
 	"BatchTooOld":             "Срок годности уже прошёл.",
 	"EmailInvalid":            "Некорректный e-mail.",
 	"ReasonEmpty":             "Причина не указана.",
@@ -600,6 +655,10 @@ var errorDocs = map[string]string{
 	"OwnerBlocked":            "Владелец заблокирован — записать на приём нельзя.",
 	"NotYourPet":              "Это питомец другого владельца.",
 	"StartsInPast":            "Время приёма уже прошло — выберите будущее время.",
+	"ClinicClosedThatDay":     "В этот праздник филиал закрыт — выберите другой день.",
+	"BeforeOpening":           "Филиал в это время ещё закрыт.",
+	"AfterClosing":            "Филиал в это время уже закрыт.",
+	"ShortDayTooLate":         "День короткий: последний приём начинается не позже чем за час до закрытия, а закрывается филиал на час раньше.",
 	"NotClinicVet":            "Врач не работает в этом филиале.",
 	"AlreadyConfirmed":        "Запись уже подтверждена.",
 	"NotConfirmed":            "Запись ещё не подтверждена.",
@@ -704,10 +763,14 @@ func EnumLabel(enum, value string) string {
 		return AppointmentStatus(value).Label()
 	case "ClinicStatus":
 		return ClinicStatus(value).Label()
+	case "CalendarStatus":
+		return CalendarStatus(value).Label()
 	case "LabOrderStatus":
 		return LabOrderStatus(value).Label()
 	case "DictSpeciesStatus":
 		return DictSpeciesStatus(value).Label()
+	case "DayKind":
+		return DayKind(value).Label()
 	case "Actor":
 		return Role(value).Label()
 	}
@@ -910,6 +973,18 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "nurseIds", Label: "медсёстры"},
 		{Name: "receptionistIds", Label: "администраторы регистратуры"},
 		{Name: "managerIds", Label: "управляющие"},
+		{Name: "calendarId", Label: "календарь"},
+		{Name: "opensAt", Label: "открывается, мин. от полуночи"},
+		{Name: "closesAt", Label: "закрывается, мин. от полуночи"},
+		{Name: "workHolidays", Label: "работает в праздники"},
+	},
+	"Calendar": {
+		{Name: "id", Label: "код"},
+		{Name: "status", Label: "статус"},
+		{Name: "years", Label: "заполненные годы"},
+		{Name: "holidays", Label: "праздники"},
+		{Name: "shortDays", Label: "короткие дни"},
+		{Name: "movedWorkdays", Label: "рабочие по переносу"},
 	},
 	"LabOrder": {
 		{Name: "id", Label: "направление"},

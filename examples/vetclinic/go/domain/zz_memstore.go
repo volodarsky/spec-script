@@ -29,6 +29,7 @@ type memData struct {
 	Pets         map[string]*Pet
 	Appointments map[string]*Appointment
 	Clinics      map[string]*Clinic
+	Calendars    map[string]*Calendar
 	LabOrders    map[string]*LabOrder
 	DictSpeciess map[string]*DictSpecies
 	Events_      []specrt.Event
@@ -43,7 +44,7 @@ type MemStore struct{ d memData }
 
 // NewMemStore создаёт хранилище в памяти для тестов и прототипов.
 func NewMemStore() *MemStore {
-	m := &MemStore{d: memData{Breeds: map[string]*Breed{}, PriceItems: map[string]*PriceItem{}, Diagnosiss: map[string]*Diagnosis{}, Vaccines: map[string]*Vaccine{}, Drugs: map[string]*Drug{}, Staffs: map[string]*Staff{}, Owners: map[string]*Owner{}, Invoices: map[string]*Invoice{}, DrugBatchs: map[string]*DrugBatch{}, DrugStocks: map[string]*DrugStock{}, DrugIssues: map[string]*DrugIssue{}, Visits: map[string]*Visit{}, Vaccinations: map[string]*Vaccination{}, Pets: map[string]*Pet{}, Appointments: map[string]*Appointment{}, Clinics: map[string]*Clinic{}, LabOrders: map[string]*LabOrder{}, DictSpeciess: map[string]*DictSpecies{}}}
+	m := &MemStore{d: memData{Breeds: map[string]*Breed{}, PriceItems: map[string]*PriceItem{}, Diagnosiss: map[string]*Diagnosis{}, Vaccines: map[string]*Vaccine{}, Drugs: map[string]*Drug{}, Staffs: map[string]*Staff{}, Owners: map[string]*Owner{}, Invoices: map[string]*Invoice{}, DrugBatchs: map[string]*DrugBatch{}, DrugStocks: map[string]*DrugStock{}, DrugIssues: map[string]*DrugIssue{}, Visits: map[string]*Visit{}, Vaccinations: map[string]*Vaccination{}, Pets: map[string]*Pet{}, Appointments: map[string]*Appointment{}, Clinics: map[string]*Clinic{}, Calendars: map[string]*Calendar{}, LabOrders: map[string]*LabOrder{}, DictSpeciess: map[string]*DictSpecies{}}}
 	m.d.DictSpeciess["Dog"] = &DictSpecies{ID: "Dog", Status: DictSpeciesStatusActive, Title: "собака", SortOrder: 1, VaccinationIntervalDays: 365}
 	m.d.DictSpeciess["Cat"] = &DictSpecies{ID: "Cat", Status: DictSpeciesStatusActive, Title: "кошка", SortOrder: 2, VaccinationIntervalDays: 365}
 	m.d.DictSpeciess["Bird"] = &DictSpecies{ID: "Bird", Status: DictSpeciesStatusActive, Title: "птица", SortOrder: 3, VaccinationIntervalDays: 180}
@@ -868,6 +869,11 @@ func (r memAppointmentRepo) ClinicDay(_ context.Context, _ ClinicDayQuery) ([]*A
 	return r.all(), false, nil
 }
 
+// AppointmentsOnClosedDays: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memAppointmentRepo) AppointmentsOnClosedDays(_ context.Context, _ AppointmentsOnClosedDaysQuery) ([]*Appointment, bool, error) {
+	return r.all(), false, nil
+}
+
 // DueReminders: в памяти — все (фильтр, порядок и страница — в Service).
 func (r memAppointmentRepo) DueReminders(_ context.Context, _ DueRemindersQuery) ([]*Appointment, bool, error) {
 	return r.all(), false, nil
@@ -948,11 +954,47 @@ func (r memClinicRepo) ClinicsOfStaff(_ context.Context, _ ClinicsOfStaffQuery) 
 	return r.all(), false, nil
 }
 
+func (r memClinicRepo) ByCalendarIDMany(ctx context.Context, ids []string) ([]Clinic, error) {
+	out := []Clinic{}
+	for _, id := range ids {
+		xs, _ := r.ByCalendarID(ctx, id)
+		out = append(out, xs...)
+	}
+	return out, nil
+}
+
+func (r memClinicRepo) ByCalendarID(_ context.Context, id string) ([]Clinic, error) {
+	out := []Clinic{}
+	for _, x := range r.all() {
+		if x.CalendarID == id {
+			out = append(out, *x)
+		}
+	}
+	return out, nil
+}
+
 // PutClinic кладёт агрегат напрямую для тестов.
 func (m *MemStore) PutClinic(x *Clinic) { m.d.Clinics[x.ID] = specrt.Clone(x) }
 
 // Clinic возвращает запись по id для проверки результата в тестах.
 func (m *MemStore) Clinic(id string) *Clinic { return m.d.Clinics[id] }
+
+type memCalendarRepo struct{ memRows[Calendar] }
+
+func (t *memTx) Calendars() CalendarRepo {
+	return memCalendarRepo{memRows[Calendar]{
+		rows:     t.d.Calendars,
+		seen:     t.seen,
+		prefix:   "Calendar:",
+		identity: func(x *Calendar) (string, *int64) { return x.ID, &x.Version },
+	}}
+}
+
+// PutCalendar кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutCalendar(x *Calendar) { m.d.Calendars[x.ID] = specrt.Clone(x) }
+
+// Calendar возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) Calendar(id string) *Calendar { return m.d.Calendars[id] }
 
 type memLabOrderRepo struct{ memRows[LabOrder] }
 
@@ -1048,6 +1090,8 @@ func (m *MemStore) IDs(aggregate string) []string {
 		return slices.Sorted(maps.Keys(m.d.Appointments))
 	case "Clinic":
 		return slices.Sorted(maps.Keys(m.d.Clinics))
+	case "Calendar":
+		return slices.Sorted(maps.Keys(m.d.Calendars))
 	case "LabOrder":
 		return slices.Sorted(maps.Keys(m.d.LabOrders))
 	case "DictSpecies":

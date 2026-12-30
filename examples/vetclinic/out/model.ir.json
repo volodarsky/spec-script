@@ -5290,6 +5290,15 @@
         },
         "canSee": {
           "expr": "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || clinicStaff"
+        },
+        "yearPlanned": {
+          "expr": "clinic.calendar.years.exists(y, date(input.startsAt).startsWith(y))"
+        },
+        "clinicClosed": {
+          "expr": "date(input.startsAt) in clinic.calendar.holidays && !(date(input.startsAt) in clinic.workHolidays)"
+        },
+        "inShortDay": {
+          "expr": "!(date(input.startsAt) in clinic.calendar.shortDays) || minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) <= clinic.closesAt - 120"
         }
       },
       "examples": {
@@ -5394,6 +5403,26 @@
             {
               "expr": "input.startsAt > now",
               "error": "StartsInPast"
+            },
+            {
+              "expr": "clinic.calendar.years.exists(y, date(input.startsAt).startsWith(y))",
+              "error": "YearNotPlanned"
+            },
+            {
+              "expr": "!(date(input.startsAt) in clinic.calendar.holidays && !(date(input.startsAt) in clinic.workHolidays))",
+              "error": "ClinicClosedThatDay"
+            },
+            {
+              "expr": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt",
+              "error": "BeforeOpening"
+            },
+            {
+              "expr": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt",
+              "error": "AfterClosing"
+            },
+            {
+              "expr": "!(date(input.startsAt) in clinic.calendar.shortDays) || minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) <= clinic.closesAt - 120",
+              "error": "ShortDayTooLate"
             }
           ],
           "factory": {},
@@ -5505,6 +5534,26 @@
             {
               "expr": "input.startsAt > now",
               "error": "StartsInPast"
+            },
+            {
+              "expr": "clinic.calendar.years.exists(y, date(input.startsAt).startsWith(y))",
+              "error": "YearNotPlanned"
+            },
+            {
+              "expr": "!(date(input.startsAt) in clinic.calendar.holidays && !(date(input.startsAt) in clinic.workHolidays))",
+              "error": "ClinicClosedThatDay"
+            },
+            {
+              "expr": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt",
+              "error": "BeforeOpening"
+            },
+            {
+              "expr": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt",
+              "error": "AfterClosing"
+            },
+            {
+              "expr": "!(date(input.startsAt) in clinic.calendar.shortDays) || minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) <= clinic.closesAt - 120",
+              "error": "ShortDayTooLate"
             }
           ],
           "factory": {},
@@ -5795,6 +5844,9 @@
             }
           },
           "keepStatus": true,
+          "hold": [
+            "clinic"
+          ],
           "forbidden": {
             "CheckedIn": "AlreadyCheckedIn"
           },
@@ -5810,6 +5862,26 @@
             {
               "expr": "input.startsAt > now",
               "error": "StartsInPast"
+            },
+            {
+              "expr": "clinic.calendar.years.exists(y, date(input.startsAt).startsWith(y))",
+              "error": "YearNotPlanned"
+            },
+            {
+              "expr": "!(date(input.startsAt) in clinic.calendar.holidays && !(date(input.startsAt) in clinic.workHolidays))",
+              "error": "ClinicClosedThatDay"
+            },
+            {
+              "expr": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt",
+              "error": "BeforeOpening"
+            },
+            {
+              "expr": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt",
+              "error": "AfterClosing"
+            },
+            {
+              "expr": "!(date(input.startsAt) in clinic.calendar.shortDays) || minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) <= clinic.closesAt - 120",
+              "error": "ShortDayTooLate"
             }
           ],
           "branches": [
@@ -6157,6 +6229,47 @@
             }
           }
         },
+        "AppointmentsOnClosedDays": {
+          "actors": [
+            "Receptionist",
+            "Manager"
+          ],
+          "params": {
+            "clinicId": {
+              "type": "ref:Clinic"
+            }
+          },
+          "relations": {
+            "clinic": {
+              "aggregate": "Clinic",
+              "param": "clinicId"
+            }
+          },
+          "guards": [
+            {
+              "expr": "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds",
+              "error": "NotClinicStaff"
+            }
+          ],
+          "filter": "self.clinicId == input.clinicId && self.status in ['Requested', 'Confirmed'] && self.startsAt > now && date(self.startsAt) in clinic.calendar.holidays && !(date(self.startsAt) in clinic.workHolidays)",
+          "order": [
+            {
+              "field": "startsAt"
+            }
+          ],
+          "projection": {
+            "model": "AppointmentSlot",
+            "fields": {
+              "id": "self.id",
+              "number": "self.number",
+              "startsAt": "self.startsAt",
+              "status": "self.status",
+              "petName": "pet.name",
+              "vetName": "vet.name",
+              "ownerPhone": "owner.phone"
+            }
+          }
+        },
         "DueReminders": {
           "actors": [
             "System"
@@ -6240,6 +6353,23 @@
           "of": {
             "type": "ref:Staff"
           }
+        },
+        "calendarId": {
+          "type": "ref:Calendar"
+        },
+        "opensAt": {
+          "type": "int",
+          "bits": 32
+        },
+        "closesAt": {
+          "type": "int",
+          "bits": 32
+        },
+        "workHolidays": {
+          "type": "list",
+          "of": {
+            "type": "plainDate"
+          }
         }
       },
       "stateField": "status",
@@ -6265,6 +6395,10 @@
           "aggregate": "Staff",
           "field": "managerIds",
           "many": true
+        },
+        "calendar": {
+          "aggregate": "Calendar",
+          "field": "calendarId"
         }
       },
       "rules": {
@@ -6283,10 +6417,19 @@
           ],
           "nurseIds": [],
           "receptionistIds": [],
-          "managerIds": []
+          "managerIds": [],
+          "calendarId": "network",
+          "opensAt": 540,
+          "closesAt": 1260,
+          "workHolidays": []
         }
       },
-      "invariants": [],
+      "invariants": [
+        {
+          "id": "clinic-hours",
+          "expr": "self.opensAt < self.closesAt"
+        }
+      ],
       "commands": {
         "OpenClinic": {
           "actors": [
@@ -6331,10 +6474,29 @@
                   "error": "PhoneInvalid"
                 }
               ]
+            },
+            "opensAt": {
+              "type": "int",
+              "bits": 32,
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 0,
+                  "error": "HoursInvalid"
+                }
+              ]
+            },
+            "closesAt": {
+              "type": "int",
+              "bits": 32,
+              "checks": [
+                {
+                  "kind": "atMost",
+                  "value": 1440,
+                  "error": "HoursInvalid"
+                }
+              ]
             }
-          },
-          "factory": {
-            "id": "input.code"
           },
           "guards": [
             {
@@ -6351,8 +6513,25 @@
               "expr": "input.phone.matches(\"^\\\\+7[0-9]{10}$\")",
               "error": "PhoneInvalid",
               "param": "phone"
+            },
+            {
+              "expr": "input.opensAt >= 0",
+              "error": "HoursInvalid",
+              "param": "opensAt"
+            },
+            {
+              "expr": "input.closesAt <= 1440",
+              "error": "HoursInvalid",
+              "param": "closesAt"
+            },
+            {
+              "expr": "input.opensAt < input.closesAt",
+              "error": "HoursInvalid"
             }
           ],
+          "factory": {
+            "id": "input.code"
+          },
           "branches": [
             {
               "to": "Open",
@@ -6363,13 +6542,211 @@
                 "vetIds": "[]",
                 "nurseIds": "[]",
                 "receptionistIds": "[]",
-                "managerIds": "[]"
+                "managerIds": "[]",
+                "calendarId": "'network'",
+                "opensAt": "input.opensAt",
+                "closesAt": "input.closesAt",
+                "workHolidays": "[]"
               },
               "emits": [],
               "creates": [],
               "invokes": [],
               "invokesEach": []
             }
+          ]
+        },
+        "SetHours": {
+          "actors": [
+            "Admin",
+            "Manager"
+          ],
+          "from": [
+            "Open",
+            "Suspended"
+          ],
+          "params": {
+            "opensAt": {
+              "type": "int",
+              "bits": 32,
+              "checks": [
+                {
+                  "kind": "atLeast",
+                  "value": 0,
+                  "error": "HoursInvalid"
+                }
+              ]
+            },
+            "closesAt": {
+              "type": "int",
+              "bits": 32,
+              "checks": [
+                {
+                  "kind": "atMost",
+                  "value": 1440,
+                  "error": "HoursInvalid"
+                }
+              ]
+            }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "input.opensAt >= 0",
+              "error": "HoursInvalid",
+              "param": "opensAt"
+            },
+            {
+              "expr": "input.closesAt <= 1440",
+              "error": "HoursInvalid",
+              "param": "closesAt"
+            },
+            {
+              "expr": "actor.role == 'Admin' || actor.id in self.managerIds",
+              "error": "NotClinicStaff"
+            },
+            {
+              "expr": "input.opensAt < input.closesAt",
+              "error": "HoursInvalid"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "opensAt": "input.opensAt",
+                "closesAt": "input.closesAt"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "WorkOnHoliday": {
+          "actors": [
+            "Manager"
+          ],
+          "from": [
+            "Open",
+            "Suspended"
+          ],
+          "params": {
+            "day": {
+              "type": "plainDate"
+            }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "actor.id in self.managerIds",
+              "error": "NotClinicStaff"
+            },
+            {
+              "expr": "input.day in calendar.holidays",
+              "error": "NotHoliday"
+            },
+            {
+              "expr": "input.day >= date(now)",
+              "error": "DayInPast"
+            },
+            {
+              "expr": "!(input.day in self.workHolidays)",
+              "error": "AlreadyWorkingHoliday"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "workHolidays": "self.workHolidays + [input.day]"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "CloseOnHoliday": {
+          "actors": [
+            "Manager"
+          ],
+          "from": [
+            "Open",
+            "Suspended"
+          ],
+          "params": {
+            "day": {
+              "type": "plainDate"
+            }
+          },
+          "guards": [
+            {
+              "expr": "actor.id in self.managerIds",
+              "error": "NotClinicStaff"
+            },
+            {
+              "expr": "input.day in self.workHolidays",
+              "error": "NotWorkingHoliday"
+            },
+            {
+              "expr": "input.day >= date(now)",
+              "error": "DayInPast"
+            }
+          ],
+          "branches": [
+            {
+              "when": "input.day in calendar.holidays && appointments.exists(a, a.status in ['Requested', 'Confirmed'] && date(a.startsAt) == input.day)",
+              "set": {
+                "workHolidays": "self.workHolidays.filter(d, d != input.day)"
+              },
+              "emits": [
+                "ClinicDayClosed"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            },
+            {
+              "set": {
+                "workHolidays": "self.workHolidays.filter(d, d != input.day)"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ],
+          "eventParams": [
+            "day"
+          ]
+        },
+        "NoticeClosedDay": {
+          "actors": [
+            "System"
+          ],
+          "from": [
+            "Open",
+            "Suspended"
+          ],
+          "params": {
+            "day": {
+              "type": "plainDate"
+            }
+          },
+          "keepStatus": true,
+          "internal": true,
+          "branches": [
+            {
+              "emits": [
+                "ClinicDayClosed"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ],
+          "eventParams": [
+            "day"
           ]
         },
         "UpdateInfo": {
@@ -6735,6 +7112,212 @@
               "field": "name"
             }
           ]
+        }
+      }
+    },
+    "Calendar": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "CalendarStatus",
+          "values": [
+            "Active"
+          ]
+        },
+        "years": {
+          "type": "list",
+          "of": {
+            "type": "string"
+          }
+        },
+        "holidays": {
+          "type": "list",
+          "of": {
+            "type": "plainDate"
+          }
+        },
+        "shortDays": {
+          "type": "list",
+          "of": {
+            "type": "plainDate"
+          }
+        },
+        "movedWorkdays": {
+          "type": "list",
+          "of": {
+            "type": "plainDate"
+          }
+        }
+      },
+      "stateField": "status",
+      "initial": "Active",
+      "terminal": [],
+      "rules": {
+        "yearPlanned": {
+          "expr": "self.years.exists(y, input.day.startsWith(y))"
+        }
+      },
+      "examples": {
+        "base": {
+          "id": "network",
+          "years": [
+            "2026",
+            "2027"
+          ],
+          "holidays": [],
+          "shortDays": [],
+          "movedWorkdays": []
+        }
+      },
+      "invariants": [],
+      "commands": {
+        "PlanYear": {
+          "actors": [
+            "Admin"
+          ],
+          "from": [
+            "Active"
+          ],
+          "params": {
+            "year": {
+              "type": "string",
+              "checks": [
+                {
+                  "kind": "matches",
+                  "value": "^20[0-9]{2}$",
+                  "error": "YearInvalid"
+                }
+              ]
+            },
+            "holidays": {
+              "type": "list",
+              "of": {
+                "type": "plainDate"
+              }
+            },
+            "shortDays": {
+              "type": "list",
+              "of": {
+                "type": "plainDate"
+              }
+            },
+            "movedWorkdays": {
+              "type": "list",
+              "of": {
+                "type": "plainDate"
+              }
+            }
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "input.year.matches(\"^20[0-9]{2}$\")",
+              "error": "YearInvalid",
+              "param": "year"
+            },
+            {
+              "expr": "!(input.year in self.years)",
+              "error": "YearAlreadyPlanned"
+            },
+            {
+              "expr": "input.holidays.all(d, d.startsWith(input.year)) && input.shortDays.all(d, d.startsWith(input.year)) && input.movedWorkdays.all(d, d.startsWith(input.year))",
+              "error": "DayOutOfYear"
+            },
+            {
+              "expr": "!input.holidays.exists(d, d in input.shortDays || d in input.movedWorkdays) && !input.shortDays.exists(d, d in input.movedWorkdays)",
+              "error": "DayKindConflict"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "years": "self.years + [input.year]",
+                "holidays": "self.holidays + input.holidays",
+                "shortDays": "self.shortDays + input.shortDays",
+                "movedWorkdays": "self.movedWorkdays + input.movedWorkdays"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "SetDay": {
+          "actors": [
+            "Admin"
+          ],
+          "from": [
+            "Active"
+          ],
+          "params": {
+            "day": {
+              "type": "plainDate"
+            },
+            "kind": {
+              "type": "enum",
+              "enum": "DayKind",
+              "values": [
+                "Ordinary",
+                "Holiday",
+                "Short",
+                "MovedWorkday"
+              ]
+            }
+          },
+          "guards": [
+            {
+              "expr": "self.years.exists(y, input.day.startsWith(y))",
+              "error": "YearNotPlanned"
+            },
+            {
+              "expr": "input.day >= date(now)",
+              "error": "DayInPast"
+            }
+          ],
+          "branches": [
+            {
+              "set": {
+                "holidays": "self.holidays.filter(d, d != input.day) + (input.kind == 'Holiday' ? [input.day] : [])",
+                "shortDays": "self.shortDays.filter(d, d != input.day) + (input.kind == 'Short' ? [input.day] : [])",
+                "movedWorkdays": "self.movedWorkdays.filter(d, d != input.day) + (input.kind == 'MovedWorkday' ? [input.day] : [])"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": [
+                {
+                  "relation": "clinics",
+                  "command": "NoticeClosedDay",
+                  "args": {
+                    "day": "input.day"
+                  },
+                  "when": "input.kind == 'Holiday' && !(input.day in self.holidays) && !(input.day in item.workHolidays) && item.appointments.exists(a, a.status in ['Requested', 'Confirmed'] && date(a.startsAt) == input.day)"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "read": {
+        "actors": [
+          "Receptionist",
+          "Manager",
+          "Admin"
+        ]
+      },
+      "noDelete": true,
+      "key": {
+        "kind": "text",
+        "column": "code"
+      },
+      "hasMany": {
+        "clinics": {
+          "aggregate": "Clinic",
+          "field": "calendarId"
         }
       }
     },
@@ -7796,6 +8379,9 @@
       "Open",
       "Suspended"
     ],
+    "CalendarStatus": [
+      "Active"
+    ],
     "LabOrderStatus": [
       "Waiting",
       "Unclear",
@@ -7809,6 +8395,12 @@
     "DictSpeciesStatus": [
       "Active",
       "Inactive"
+    ],
+    "DayKind": [
+      "Ordinary",
+      "Holiday",
+      "Short",
+      "MovedWorkday"
     ]
   },
   "events": {
@@ -7833,6 +8425,14 @@
           "Receptionist",
           "Manager"
         ]
+      }
+    },
+    "ClinicDayClosed": {
+      "clinicId": {
+        "type": "string"
+      },
+      "day": {
+        "type": "plainDate"
       }
     },
     "OwnerRegistered": {
@@ -8319,6 +8919,12 @@
     "VaccinationRenewed",
     "AppointmentClosed",
     "SlotTaken",
+    "YearInvalid",
+    "YearAlreadyPlanned",
+    "YearNotPlanned",
+    "DayOutOfYear",
+    "DayKindConflict",
+    "DayInPast",
     "ClinicCodeInvalid",
     "StaffNotActive",
     "AlreadyOnStaff",
@@ -8326,10 +8932,14 @@
     "PhoneInvalid",
     "ClinicSuspended",
     "ClinicNotSuspended",
+    "HoursInvalid",
+    "NotHoliday",
+    "AlreadyWorkingHoliday",
+    "NotWorkingHoliday",
+    "NotClinicStaff",
     "BatchNumberEmpty",
     "QuantityInvalid",
     "QuantityTooBig",
-    "NotClinicStaff",
     "DrugInactive",
     "BatchTooOld",
     "HasFutureAppointments",
@@ -8345,6 +8955,10 @@
     "AllergyKnown",
     "AllergyUnknown",
     "StartsInPast",
+    "ClinicClosedThatDay",
+    "BeforeOpening",
+    "AfterClosing",
+    "ShortDayTooLate",
     "NotClinicVet",
     "NotYourAppointment",
     "AlreadyConfirmed",
@@ -8459,7 +9073,7 @@
     },
     "Appointment.@readGuard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 48,
+      "line": 63,
       "column": 1
     },
     "LabOrder.@readGuard#0": {
@@ -8477,79 +9091,179 @@
       "line": 65,
       "column": 11
     },
+    "Calendar.PlanYear.@guard#0": {
+      "file": "tsp/calendar.tsp",
+      "line": 85,
+      "column": 19
+    },
+    "Calendar.PlanYear.@guard#1": {
+      "file": "tsp/calendar.tsp",
+      "line": 71,
+      "column": 3
+    },
+    "Calendar.PlanYear.@guard#2": {
+      "file": "tsp/calendar.tsp",
+      "line": 72,
+      "column": 3
+    },
+    "Calendar.PlanYear.@guard#3": {
+      "file": "tsp/calendar.tsp",
+      "line": 76,
+      "column": 3
+    },
+    "Calendar.SetDay.@guard#0": {
+      "file": "tsp/calendar.tsp",
+      "line": 95,
+      "column": 3
+    },
+    "Calendar.SetDay.@guard#1": {
+      "file": "tsp/calendar.tsp",
+      "line": 96,
+      "column": 3
+    },
     "Clinic.OpenClinic.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 87,
+      "line": 118,
       "column": 5
     },
     "Clinic.OpenClinic.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 88,
+      "line": 119,
       "column": 11
     },
     "Clinic.OpenClinic.@guard#2": {
       "file": "tsp/clinic.tsp",
-      "line": 90,
+      "line": 121,
       "column": 5
+    },
+    "Clinic.OpenClinic.@guard#3": {
+      "file": "tsp/clinic.tsp",
+      "line": 122,
+      "column": 45
+    },
+    "Clinic.OpenClinic.@guard#4": {
+      "file": "tsp/clinic.tsp",
+      "line": 123,
+      "column": 45
+    },
+    "Clinic.OpenClinic.@guard#5": {
+      "file": "tsp/clinic.tsp",
+      "line": 100,
+      "column": 3
+    },
+    "Clinic.SetHours.@guard#0": {
+      "file": "tsp/clinic.tsp",
+      "line": 136,
+      "column": 45
+    },
+    "Clinic.SetHours.@guard#1": {
+      "file": "tsp/clinic.tsp",
+      "line": 137,
+      "column": 45
+    },
+    "Clinic.SetHours.@guard#2": {
+      "file": "tsp/clinic.tsp",
+      "line": 131,
+      "column": 3
+    },
+    "Clinic.SetHours.@guard#3": {
+      "file": "tsp/clinic.tsp",
+      "line": 132,
+      "column": 3
+    },
+    "Clinic.WorkOnHoliday.@guard#0": {
+      "file": "tsp/clinic.tsp",
+      "line": 145,
+      "column": 3
+    },
+    "Clinic.WorkOnHoliday.@guard#1": {
+      "file": "tsp/clinic.tsp",
+      "line": 146,
+      "column": 3
+    },
+    "Clinic.WorkOnHoliday.@guard#2": {
+      "file": "tsp/clinic.tsp",
+      "line": 147,
+      "column": 3
+    },
+    "Clinic.WorkOnHoliday.@guard#3": {
+      "file": "tsp/clinic.tsp",
+      "line": 148,
+      "column": 3
+    },
+    "Clinic.CloseOnHoliday.@guard#0": {
+      "file": "tsp/clinic.tsp",
+      "line": 156,
+      "column": 3
+    },
+    "Clinic.CloseOnHoliday.@guard#1": {
+      "file": "tsp/clinic.tsp",
+      "line": 157,
+      "column": 3
+    },
+    "Clinic.CloseOnHoliday.@guard#2": {
+      "file": "tsp/clinic.tsp",
+      "line": 158,
+      "column": 3
     },
     "Clinic.UpdateInfo.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 101,
+      "line": 184,
       "column": 11
     },
     "Clinic.UpdateInfo.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 103,
+      "line": 186,
       "column": 5
     },
     "Clinic.AssignStaff.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 111,
+      "line": 194,
       "column": 3
     },
     "Clinic.AssignStaff.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 112,
+      "line": 195,
       "column": 3
     },
     "Clinic.UnassignStaff.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 126,
+      "line": 209,
       "column": 3
     },
     "Clinic.ReceiveDrug.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 170,
+      "line": 253,
       "column": 5
     },
     "Clinic.ReceiveDrug.@guard#1": {
       "file": "tsp/clinic.tsp",
-      "line": 176,
+      "line": 259,
       "column": 5
     },
     "Clinic.ReceiveDrug.@guard#2": {
       "file": "tsp/clinic.tsp",
-      "line": 177,
+      "line": 260,
       "column": 5
     },
     "Clinic.ReceiveDrug.@guard#3": {
       "file": "tsp/clinic.tsp",
-      "line": 137,
+      "line": 220,
       "column": 3
     },
     "Clinic.ReceiveDrug.@guard#4": {
       "file": "tsp/clinic.tsp",
-      "line": 138,
+      "line": 221,
       "column": 3
     },
     "Clinic.ReceiveDrug.@guard#5": {
       "file": "tsp/clinic.tsp",
-      "line": 139,
+      "line": 222,
       "column": 3
     },
     "Clinic.Suspend.@guard#0": {
       "file": "tsp/clinic.tsp",
-      "line": 186,
+      "line": 269,
       "column": 3
     },
     "Owner.Register.@guard#0": {
@@ -8639,192 +9353,267 @@
     },
     "Appointment.Request.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 172,
+      "line": 204,
       "column": 11
     },
     "Appointment.Request.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 146,
+      "line": 173,
       "column": 3
     },
     "Appointment.Request.@guard#2": {
       "file": "tsp/appointment.tsp",
-      "line": 147,
+      "line": 174,
       "column": 3
     },
     "Appointment.Request.@guard#3": {
       "file": "tsp/appointment.tsp",
-      "line": 148,
+      "line": 175,
       "column": 3
     },
     "Appointment.Request.@guard#4": {
       "file": "tsp/appointment.tsp",
-      "line": 149,
+      "line": 176,
       "column": 3
     },
     "Appointment.Request.@guard#5": {
       "file": "tsp/appointment.tsp",
-      "line": 150,
+      "line": 177,
       "column": 3
     },
     "Appointment.Request.@guard#6": {
       "file": "tsp/appointment.tsp",
-      "line": 152,
+      "line": 179,
       "column": 3
     },
     "Appointment.Request.@guard#7": {
       "file": "tsp/appointment.tsp",
-      "line": 153,
-      "column": 3
-    },
-    "Appointment.Book.@guard#0": {
-      "file": "tsp/appointment.tsp",
-      "line": 205,
-      "column": 11
-    },
-    "Appointment.Book.@guard#1": {
-      "file": "tsp/appointment.tsp",
-      "line": 179,
-      "column": 3
-    },
-    "Appointment.Book.@guard#2": {
-      "file": "tsp/appointment.tsp",
       "line": 180,
       "column": 3
     },
-    "Appointment.Book.@guard#3": {
+    "Appointment.Request.@guard#8": {
       "file": "tsp/appointment.tsp",
       "line": 181,
       "column": 3
     },
-    "Appointment.Book.@guard#4": {
+    "Appointment.Request.@guard#9": {
       "file": "tsp/appointment.tsp",
       "line": 182,
       "column": 3
     },
-    "Appointment.Book.@guard#5": {
+    "Appointment.Request.@guard#10": {
       "file": "tsp/appointment.tsp",
       "line": 183,
       "column": 3
     },
-    "Appointment.Book.@guard#6": {
+    "Appointment.Request.@guard#11": {
+      "file": "tsp/appointment.tsp",
+      "line": 184,
+      "column": 3
+    },
+    "Appointment.Request.@guard#12": {
       "file": "tsp/appointment.tsp",
       "line": 185,
       "column": 3
     },
-    "Appointment.Book.@guard#7": {
+    "Appointment.Book.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 186,
-      "column": 3
-    },
-    "Appointment.WalkIn.@guard#0": {
-      "file": "tsp/appointment.tsp",
-      "line": 237,
+      "line": 242,
       "column": 11
     },
-    "Appointment.WalkIn.@guard#1": {
+    "Appointment.Book.@guard#1": {
+      "file": "tsp/appointment.tsp",
+      "line": 211,
+      "column": 3
+    },
+    "Appointment.Book.@guard#2": {
       "file": "tsp/appointment.tsp",
       "line": 212,
       "column": 3
     },
-    "Appointment.WalkIn.@guard#2": {
+    "Appointment.Book.@guard#3": {
       "file": "tsp/appointment.tsp",
       "line": 213,
       "column": 3
     },
-    "Appointment.WalkIn.@guard#3": {
+    "Appointment.Book.@guard#4": {
       "file": "tsp/appointment.tsp",
       "line": 214,
       "column": 3
     },
-    "Appointment.WalkIn.@guard#4": {
+    "Appointment.Book.@guard#5": {
       "file": "tsp/appointment.tsp",
       "line": 215,
       "column": 3
     },
-    "Appointment.WalkIn.@guard#5": {
+    "Appointment.Book.@guard#6": {
       "file": "tsp/appointment.tsp",
-      "line": 216,
+      "line": 217,
       "column": 3
     },
-    "Appointment.WalkIn.@guard#6": {
+    "Appointment.Book.@guard#7": {
       "file": "tsp/appointment.tsp",
       "line": 218,
       "column": 3
     },
-    "Appointment.Confirm.@guard#0": {
+    "Appointment.Book.@guard#8": {
       "file": "tsp/appointment.tsp",
-      "line": 245,
+      "line": 219,
       "column": 3
     },
-    "Appointment.Cancel.@guard#0": {
+    "Appointment.Book.@guard#9": {
       "file": "tsp/appointment.tsp",
-      "line": 261,
-      "column": 16
+      "line": 220,
+      "column": 3
     },
-    "Appointment.Cancel.@guard#1": {
+    "Appointment.Book.@guard#10": {
+      "file": "tsp/appointment.tsp",
+      "line": 221,
+      "column": 3
+    },
+    "Appointment.Book.@guard#11": {
+      "file": "tsp/appointment.tsp",
+      "line": 222,
+      "column": 3
+    },
+    "Appointment.Book.@guard#12": {
+      "file": "tsp/appointment.tsp",
+      "line": 223,
+      "column": 3
+    },
+    "Appointment.WalkIn.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 274,
+      "column": 11
+    },
+    "Appointment.WalkIn.@guard#1": {
+      "file": "tsp/appointment.tsp",
+      "line": 249,
+      "column": 3
+    },
+    "Appointment.WalkIn.@guard#2": {
+      "file": "tsp/appointment.tsp",
+      "line": 250,
+      "column": 3
+    },
+    "Appointment.WalkIn.@guard#3": {
+      "file": "tsp/appointment.tsp",
+      "line": 251,
+      "column": 3
+    },
+    "Appointment.WalkIn.@guard#4": {
+      "file": "tsp/appointment.tsp",
+      "line": 252,
+      "column": 3
+    },
+    "Appointment.WalkIn.@guard#5": {
+      "file": "tsp/appointment.tsp",
+      "line": 253,
+      "column": 3
+    },
+    "Appointment.WalkIn.@guard#6": {
       "file": "tsp/appointment.tsp",
       "line": 255,
       "column": 3
     },
-    "Appointment.Cancel.@guard#2": {
-      "file": "tsp/appointment.tsp",
-      "line": 256,
-      "column": 3
-    },
-    "Appointment.Cancel.@guard#3": {
-      "file": "tsp/appointment.tsp",
-      "line": 257,
-      "column": 3
-    },
-    "Appointment.CheckIn.@guard#0": {
-      "file": "tsp/appointment.tsp",
-      "line": 268,
-      "column": 3
-    },
-    "Appointment.Reschedule.@guard#0": {
-      "file": "tsp/appointment.tsp",
-      "line": 280,
-      "column": 3
-    },
-    "Appointment.Reschedule.@guard#1": {
-      "file": "tsp/appointment.tsp",
-      "line": 281,
-      "column": 3
-    },
-    "Appointment.Reschedule.@guard#2": {
+    "Appointment.Confirm.@guard#0": {
       "file": "tsp/appointment.tsp",
       "line": 282,
       "column": 3
     },
-    "Appointment.Remind.@guard#0": {
+    "Appointment.Cancel.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 296,
+      "line": 298,
+      "column": 16
+    },
+    "Appointment.Cancel.@guard#1": {
+      "file": "tsp/appointment.tsp",
+      "line": 292,
       "column": 3
     },
-    "Appointment.Remind.@guard#1": {
+    "Appointment.Cancel.@guard#2": {
       "file": "tsp/appointment.tsp",
-      "line": 297,
+      "line": 293,
       "column": 3
     },
-    "Appointment.MarkNoShow.@guard#0": {
+    "Appointment.Cancel.@guard#3": {
       "file": "tsp/appointment.tsp",
-      "line": 308,
+      "line": 294,
       "column": 3
     },
-    "Appointment.ExpireRequest.@guard#0": {
+    "Appointment.CheckIn.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 305,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 317,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#1": {
+      "file": "tsp/appointment.tsp",
+      "line": 319,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#2": {
       "file": "tsp/appointment.tsp",
       "line": 320,
       "column": 3
     },
+    "Appointment.Reschedule.@guard#3": {
+      "file": "tsp/appointment.tsp",
+      "line": 321,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#4": {
+      "file": "tsp/appointment.tsp",
+      "line": 322,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#5": {
+      "file": "tsp/appointment.tsp",
+      "line": 323,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#6": {
+      "file": "tsp/appointment.tsp",
+      "line": 324,
+      "column": 3
+    },
+    "Appointment.Reschedule.@guard#7": {
+      "file": "tsp/appointment.tsp",
+      "line": 325,
+      "column": 3
+    },
+    "Appointment.Remind.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 339,
+      "column": 3
+    },
+    "Appointment.Remind.@guard#1": {
+      "file": "tsp/appointment.tsp",
+      "line": 340,
+      "column": 3
+    },
+    "Appointment.MarkNoShow.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 351,
+      "column": 3
+    },
+    "Appointment.ExpireRequest.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 363,
+      "column": 3
+    },
     "Appointment.StartVisit.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 333,
+      "line": 376,
       "column": 3
     },
     "Appointment.StartVisit.@guard#1": {
       "file": "tsp/appointment.tsp",
-      "line": 334,
+      "line": 377,
       "column": 3
     },
     "Visit.RecordExam.@guard#0": {
@@ -9204,12 +9993,17 @@
     },
     "Appointment.AppointmentsOfOwner.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 380,
+      "line": 423,
       "column": 3
     },
     "Appointment.ClinicDay.@guard#0": {
       "file": "tsp/appointment.tsp",
-      "line": 388,
+      "line": 431,
+      "column": 3
+    },
+    "Appointment.AppointmentsOnClosedDays.@guard#0": {
+      "file": "tsp/appointment.tsp",
+      "line": 448,
       "column": 3
     },
     "Visit.VisitsOfPet.@guard#0": {
@@ -9251,9 +10045,29 @@
     "LabOrder.@readGuard#0": "canSee",
     "Staff.Hire.@guard#0": "input.employeeId.matches(\"^[0-9]{4,8}$\")",
     "Staff.Hire.@guard#1": "size(input.name) > 0",
+    "Calendar.PlanYear.@guard#0": "input.year.matches(\"^20[0-9]{2}$\")",
+    "Calendar.PlanYear.@guard#1": "!(input.year in self.years)",
+    "Calendar.PlanYear.@guard#2": "input.holidays.all(d, d.startsWith(input.year)) && input.shortDays.all(d, d.startsWith(input.year)) && input.movedWorkdays.all(d, d.startsWith(input.year))",
+    "Calendar.PlanYear.@guard#3": "!input.holidays.exists(d, d in input.shortDays || d in input.movedWorkdays) && !input.shortDays.exists(d, d in input.movedWorkdays)",
+    "Calendar.SetDay.@guard#0": "yearPlanned",
+    "Calendar.SetDay.@guard#1": "input.day >= date(now)",
     "Clinic.OpenClinic.@guard#0": "input.code.matches(\"^[a-z][a-z0-9_]*$\")",
     "Clinic.OpenClinic.@guard#1": "size(input.name) > 0",
     "Clinic.OpenClinic.@guard#2": "input.phone.matches(\"^\\\\+7[0-9]{10}$\")",
+    "Clinic.OpenClinic.@guard#3": "input.opensAt >= 0",
+    "Clinic.OpenClinic.@guard#4": "input.closesAt <= 1440",
+    "Clinic.OpenClinic.@guard#5": "input.opensAt < input.closesAt",
+    "Clinic.SetHours.@guard#0": "input.opensAt >= 0",
+    "Clinic.SetHours.@guard#1": "input.closesAt <= 1440",
+    "Clinic.SetHours.@guard#2": "actor.role == 'Admin' || actor.id in self.managerIds",
+    "Clinic.SetHours.@guard#3": "input.opensAt < input.closesAt",
+    "Clinic.WorkOnHoliday.@guard#0": "actor.id in self.managerIds",
+    "Clinic.WorkOnHoliday.@guard#1": "input.day in calendar.holidays",
+    "Clinic.WorkOnHoliday.@guard#2": "input.day >= date(now)",
+    "Clinic.WorkOnHoliday.@guard#3": "!(input.day in self.workHolidays)",
+    "Clinic.CloseOnHoliday.@guard#0": "actor.id in self.managerIds",
+    "Clinic.CloseOnHoliday.@guard#1": "input.day in self.workHolidays",
+    "Clinic.CloseOnHoliday.@guard#2": "input.day >= date(now)",
     "Clinic.UpdateInfo.@guard#0": "size(input.name) > 0",
     "Clinic.UpdateInfo.@guard#1": "input.phone.matches(\"^\\\\+7[0-9]{10}$\")",
     "Clinic.AssignStaff.@guard#0": "staff.status == 'Active'",
@@ -9291,6 +10105,11 @@
     "Appointment.Request.@guard#5": "clinic.status == 'Open'",
     "Appointment.Request.@guard#6": "input.vetId in clinic.vetIds",
     "Appointment.Request.@guard#7": "input.startsAt > now",
+    "Appointment.Request.@guard#8": "yearPlanned",
+    "Appointment.Request.@guard#9": "!clinicClosed",
+    "Appointment.Request.@guard#10": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt",
+    "Appointment.Request.@guard#11": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt",
+    "Appointment.Request.@guard#12": "inShortDay",
     "Appointment.Book.@guard#0": "size(input.reason) > 0",
     "Appointment.Book.@guard#1": "actor.id in clinic.receptionistIds",
     "Appointment.Book.@guard#2": "pet.ownerId == input.ownerId",
@@ -9299,6 +10118,11 @@
     "Appointment.Book.@guard#5": "clinic.status == 'Open'",
     "Appointment.Book.@guard#6": "input.vetId in clinic.vetIds",
     "Appointment.Book.@guard#7": "input.startsAt > now",
+    "Appointment.Book.@guard#8": "yearPlanned",
+    "Appointment.Book.@guard#9": "!clinicClosed",
+    "Appointment.Book.@guard#10": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt",
+    "Appointment.Book.@guard#11": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt",
+    "Appointment.Book.@guard#12": "inShortDay",
     "Appointment.WalkIn.@guard#0": "size(input.reason) > 0",
     "Appointment.WalkIn.@guard#1": "actor.id in clinic.receptionistIds",
     "Appointment.WalkIn.@guard#2": "pet.ownerId == input.ownerId",
@@ -9315,6 +10139,11 @@
     "Appointment.Reschedule.@guard#0": "clinicDesk",
     "Appointment.Reschedule.@guard#1": "input.vetId in clinic.vetIds",
     "Appointment.Reschedule.@guard#2": "input.startsAt > now",
+    "Appointment.Reschedule.@guard#3": "yearPlanned",
+    "Appointment.Reschedule.@guard#4": "!clinicClosed",
+    "Appointment.Reschedule.@guard#5": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt",
+    "Appointment.Reschedule.@guard#6": "minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt",
+    "Appointment.Reschedule.@guard#7": "inShortDay",
     "Appointment.Remind.@guard#0": "!has(self.remindedAt)",
     "Appointment.Remind.@guard#1": "minutesBetween(now, self.startsAt) <= 1440",
     "Appointment.MarkNoShow.@guard#0": "minutesBetween(self.startsAt, now) >= 30",
@@ -9398,6 +10227,7 @@
     "Pet.PetsOfOwner.@guard#0": "actor.role != 'Owner' || input.ownerId == actor.id",
     "Appointment.AppointmentsOfOwner.@guard#0": "actor.role != 'Owner' || input.ownerId == actor.id",
     "Appointment.ClinicDay.@guard#0": "clinicStaff",
+    "Appointment.AppointmentsOnClosedDays.@guard#0": "clinicDesk",
     "Visit.VisitsOfPet.@guard#0": "actor.role != 'Owner' || pet.ownerId == actor.id",
     "Vaccination.VaccinationsOfPet.@guard#0": "actor.role != 'Owner' || pet.ownerId == actor.id",
     "Invoice.InvoicesOfOwner.@guard#0": "actor.role != 'Owner' || input.ownerId == actor.id",
@@ -9455,106 +10285,100 @@
         "column": 3
       }
     },
+    "Calendar.PlanYear": {
+      "declaration": {
+        "file": "tsp/calendar.tsp",
+        "line": 84,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "years": {
+          "file": "tsp/calendar.tsp",
+          "line": 80,
+          "column": 3
+        },
+        "holidays": {
+          "file": "tsp/calendar.tsp",
+          "line": 81,
+          "column": 3
+        },
+        "shortDays": {
+          "file": "tsp/calendar.tsp",
+          "line": 82,
+          "column": 3
+        },
+        "movedWorkdays": {
+          "file": "tsp/calendar.tsp",
+          "line": 83,
+          "column": 3
+        }
+      }
+    },
+    "Calendar.SetDay": {
+      "declaration": {
+        "file": "tsp/calendar.tsp",
+        "line": 109,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/calendar.tsp",
+          "line": 97,
+          "column": 3
+        }
+      ]
+    },
     "Clinic.OpenClinic": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 86,
+        "line": 117,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/clinic.tsp",
-          "line": 74,
+          "line": 101,
           "column": 3
         }
       ]
     },
-    "Clinic.UpdateInfo": {
+    "Clinic.SetHours": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 100,
+        "line": 135,
         "column": 3
       },
       "branches": [],
       "effects": {
-        "name": {
+        "opensAt": {
           "file": "tsp/clinic.tsp",
-          "line": 97,
+          "line": 133,
           "column": 3
         },
-        "address": {
+        "closesAt": {
           "file": "tsp/clinic.tsp",
-          "line": 98,
-          "column": 3
-        },
-        "phone": {
-          "file": "tsp/clinic.tsp",
-          "line": 99,
+          "line": 134,
           "column": 3
         }
       }
     },
-    "Clinic.AssignStaff": {
+    "Clinic.WorkOnHoliday": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 120,
+        "line": 150,
         "column": 3
       },
       "branches": [],
       "effects": {
-        "vetIds": {
+        "workHolidays": {
           "file": "tsp/clinic.tsp",
-          "line": 113,
-          "column": 3
-        },
-        "nurseIds": {
-          "file": "tsp/clinic.tsp",
-          "line": 114,
-          "column": 3
-        },
-        "receptionistIds": {
-          "file": "tsp/clinic.tsp",
-          "line": 115,
-          "column": 3
-        },
-        "managerIds": {
-          "file": "tsp/clinic.tsp",
-          "line": 119,
+          "line": 149,
           "column": 3
         }
       }
     },
-    "Clinic.UnassignStaff": {
-      "declaration": {
-        "file": "tsp/clinic.tsp",
-        "line": 131,
-        "column": 3
-      },
-      "branches": [],
-      "effects": {
-        "vetIds": {
-          "file": "tsp/clinic.tsp",
-          "line": 127,
-          "column": 3
-        },
-        "nurseIds": {
-          "file": "tsp/clinic.tsp",
-          "line": 128,
-          "column": 3
-        },
-        "receptionistIds": {
-          "file": "tsp/clinic.tsp",
-          "line": 129,
-          "column": 3
-        },
-        "managerIds": {
-          "file": "tsp/clinic.tsp",
-          "line": 130,
-          "column": 3
-        }
-      }
-    },
-    "Clinic.ReceiveDrug": {
+    "Clinic.CloseOnHoliday": {
       "declaration": {
         "file": "tsp/clinic.tsp",
         "line": 165,
@@ -9563,7 +10387,124 @@
       "branches": [
         {
           "file": "tsp/clinic.tsp",
-          "line": 140,
+          "line": 159,
+          "column": 3
+        },
+        {
+          "file": "tsp/clinic.tsp",
+          "line": 164,
+          "column": 3
+        }
+      ]
+    },
+    "Clinic.NoticeClosedDay": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 174,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/clinic.tsp",
+        "line": 173,
+        "column": 3
+      }
+    },
+    "Clinic.UpdateInfo": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 183,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "name": {
+          "file": "tsp/clinic.tsp",
+          "line": 180,
+          "column": 3
+        },
+        "address": {
+          "file": "tsp/clinic.tsp",
+          "line": 181,
+          "column": 3
+        },
+        "phone": {
+          "file": "tsp/clinic.tsp",
+          "line": 182,
+          "column": 3
+        }
+      }
+    },
+    "Clinic.AssignStaff": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 203,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "vetIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 196,
+          "column": 3
+        },
+        "nurseIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 197,
+          "column": 3
+        },
+        "receptionistIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 198,
+          "column": 3
+        },
+        "managerIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 202,
+          "column": 3
+        }
+      }
+    },
+    "Clinic.UnassignStaff": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 214,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "vetIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 210,
+          "column": 3
+        },
+        "nurseIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 211,
+          "column": 3
+        },
+        "receptionistIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 212,
+          "column": 3
+        },
+        "managerIds": {
+          "file": "tsp/clinic.tsp",
+          "line": 213,
+          "column": 3
+        }
+      }
+    },
+    "Clinic.ReceiveDrug": {
+      "declaration": {
+        "file": "tsp/clinic.tsp",
+        "line": 248,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/clinic.tsp",
+          "line": 223,
           "column": 3
         }
       ]
@@ -9571,7 +10512,7 @@
     "Clinic.Suspend": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 188,
+        "line": 271,
         "column": 3
       },
       "branches": []
@@ -9579,7 +10520,7 @@
     "Clinic.Resume": {
       "declaration": {
         "file": "tsp/clinic.tsp",
-        "line": 195,
+        "line": 278,
         "column": 3
       },
       "branches": []
@@ -9789,13 +10730,13 @@
     "Appointment.Request": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 166,
+        "line": 198,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 154,
+          "line": 186,
           "column": 3
         }
       ]
@@ -9803,13 +10744,13 @@
     "Appointment.Book": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 199,
+        "line": 236,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 187,
+          "line": 224,
           "column": 3
         }
       ]
@@ -9817,13 +10758,13 @@
     "Appointment.WalkIn": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 232,
+        "line": 269,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 219,
+          "line": 256,
           "column": 3
         }
       ]
@@ -9831,77 +10772,77 @@
     "Appointment.Confirm": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 248,
+        "line": 285,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 247,
+        "line": 284,
         "column": 3
       }
     },
     "Appointment.Cancel": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 261,
+        "line": 298,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/appointment.tsp",
-          "line": 259,
+          "line": 296,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 260,
+        "line": 297,
         "column": 3
       }
     },
     "Appointment.CheckIn": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 272,
+        "line": 309,
         "column": 3
       },
       "branches": [],
       "effects": {
         "checkedInAt": {
           "file": "tsp/appointment.tsp",
-          "line": 270,
+          "line": 307,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 271,
+        "line": 308,
         "column": 3
       }
     },
     "Appointment.Reschedule": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 286,
+        "line": 329,
         "column": 3
       },
       "branches": [],
       "effects": {
         "startsAt": {
           "file": "tsp/appointment.tsp",
-          "line": 283,
+          "line": 326,
           "column": 3
         },
         "vetId": {
           "file": "tsp/appointment.tsp",
-          "line": 284,
+          "line": 327,
           "column": 3
         },
         "remindedAt": {
           "file": "tsp/appointment.tsp",
-          "line": 285,
+          "line": 328,
           "column": 3
         }
       }
@@ -9909,67 +10850,67 @@
     "Appointment.Remind": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 300,
+        "line": 343,
         "column": 3
       },
       "branches": [],
       "effects": {
         "remindedAt": {
           "file": "tsp/appointment.tsp",
-          "line": 298,
+          "line": 341,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 299,
+        "line": 342,
         "column": 3
       }
     },
     "Appointment.MarkNoShow": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 311,
+        "line": 354,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 310,
+        "line": 353,
         "column": 3
       }
     },
     "Appointment.ExpireRequest": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 324,
+        "line": 367,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/appointment.tsp",
-          "line": 322,
+          "line": 365,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 323,
+        "line": 366,
         "column": 3
       }
     },
     "Appointment.StartVisit": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 351,
+        "line": 394,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/appointment.tsp",
-          "line": 335,
+          "line": 378,
           "column": 3
         }
       ]
@@ -9977,7 +10918,7 @@
     "Appointment.CompleteVisit": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 361,
+        "line": 404,
         "column": 3
       },
       "branches": []
@@ -9985,20 +10926,20 @@
     "Appointment.CancelForDeceased": {
       "declaration": {
         "file": "tsp/appointment.tsp",
-        "line": 372,
+        "line": 415,
         "column": 3
       },
       "branches": [],
       "effects": {
         "cancelReason": {
           "file": "tsp/appointment.tsp",
-          "line": 370,
+          "line": 413,
           "column": 3
         }
       },
       "emits": {
         "file": "tsp/appointment.tsp",
-        "line": 371,
+        "line": 414,
         "column": 3
       }
     },
@@ -10746,6 +11687,12 @@
     }
   },
   "eventRelations": {
+    "ClinicDayClosed": {
+      "clinic": {
+        "aggregate": "Clinic",
+        "field": "clinicId"
+      }
+    },
     "AppointmentConfirmed": {
       "clinic": {
         "aggregate": "Clinic",
@@ -10850,6 +11797,13 @@
     }
   },
   "notify": [
+    {
+      "event": "ClinicDayClosed",
+      "to": "clinic.receptionistIds",
+      "text": "clinic.name + ': ' + event.day + ' филиал закрыт, а записи на этот день есть — перенесите их или отмените'",
+      "link": "'/closed-days'",
+      "many": true
+    },
     {
       "event": "AppointmentConfirmed",
       "to": "event.ownerId",
@@ -11016,6 +11970,9 @@
     },
     "Appointment": {
       "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "canSee",
+      "clinic.calendar.years.exists(y, date(input.startsAt).startsWith(y))": "yearPlanned",
+      "!(date(input.startsAt) in clinic.calendar.holidays && !(date(input.startsAt) in clinic.workHolidays))": "!clinicClosed",
+      "!(date(input.startsAt) in clinic.calendar.shortDays) || minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) <= clinic.closesAt - 120": "inShortDay",
       "actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "clinicDesk",
       "actor.role == 'Owner' || (actor.id in clinic.receptionistIds || actor.id in clinic.managerIds)": "actor.role == 'Owner' || clinicDesk",
       "self.ownerId == input.ownerId && (actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || (actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds))": "self.ownerId == input.ownerId && canSee",
@@ -11024,6 +11981,9 @@
     "Clinic": {
       "!(input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds)": "!onStaff",
       "input.staffId in self.vetIds || input.staffId in self.nurseIds || input.staffId in self.receptionistIds || input.staffId in self.managerIds": "onStaff"
+    },
+    "Calendar": {
+      "self.years.exists(y, input.day.startsWith(y))": "yearPlanned"
     },
     "LabOrder": {
       "actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds": "canSee",
@@ -11084,7 +12044,10 @@
     "Appointment": "Запись питомца на приём к врачу филиала. Номер — «ПР-год-номер». У врача на одно время — одна действующая запись. Владелец видит свои записи, персонал — записи своего филиала.",
     "AppointmentStatus": "Запись: заявка владельца → подтверждена регистратурой → питомец пришёл → приём завершён; или отменена, или не пришёл.",
     "Clinic": "Филиал сети: адрес, телефон и персонал по ролям. Код филиала задаёт администратор сети: msk_center.",
+    "Clinic.opensAt": "Часы работы — одни на все дни, минуты от полуночи: 540 — 09:00.",
+    "Clinic.workHolidays": "Праздники, в которые филиал всё-таки работает.",
     "ClinicStatus": "Филиал работает или временно закрыт (ремонт, санитарный день): в закрытый не записывают.",
+    "Calendar": "Календарь — один на всю сеть, ведёт администратор сети. День, которого нет ни в одном списке, — обычный. Года в календаре нет — записывать на него нельзя: лучше отказать, чем молча принять запись на 1 января.",
     "LabOrder": "Направление на анализ, который делает внешняя лаборатория: заявка, её номер там и результат — PDF.",
     "LabOrder.vetId": "Врач, который ведёт приём: ему сообщают об отказе, неизвестном исходе и результате.",
     "LabOrder.submittedAt": "Когда заявку решили отправить: направление врача или «отправить снова».",
@@ -11094,6 +12057,13 @@
     "Staff.Hire": "Принять на работу: табельный номер — из кадровой системы.",
     "Staff.ChangePosition": "Перевести на другую должность. В списках персонала филиала сотрудник остаётся прежним — его переназначает управляющий.",
     "Staff.Dismiss": "Уволить: дата увольнения — сегодня.",
+    "Calendar.PlanYear": "Заполнить год: праздники, короткие дни и рабочие дни по переносу.",
+    "Calendar.SetDay": "Изменить один день. День стал праздником — записи на него остаются, а регистратура филиалов, где они есть, получает уведомление.",
+    "DayKind": "Каким бывает день. Обычные выходные клиника работает, поэтому закрыта она только в праздник.",
+    "Clinic.SetHours": "Часы работы — одни на все дни. Уже сделанные записи остаются.",
+    "Clinic.WorkOnHoliday": "Филиал работает в праздник: в этот день снова можно записывать.",
+    "Clinic.CloseOnHoliday": "Снять отметку «работаем в праздник». Записи на этот день остаются, регистратура получает уведомление.",
+    "Clinic.NoticeClosedDay": "На этот день есть записи, а он стал праздником (вызывает «Изменить день»).",
     "Clinic.AssignStaff": "Включить сотрудника в персонал: список — по его должности.",
     "Clinic.ReceiveDrug": "Принять партию препарата на склад филиала. Первая партия препарата заводит его на складе.",
     "Clinic.Suspend": "Временно закрыть: только если на будущее нет записей — их сначала переносят или отменяют.",
@@ -11158,6 +12128,7 @@
     "Appointment.AppointmentsOfOwner": "Записи владельца: ему в приложении — все, регистратуре — записи своего филиала.",
     "Appointment.ClinicDay": "Расписание филиала на день: по врачам (ФИО), у врача — по времени; питомец, врач, телефон владельца. Видит персонал филиала.",
     "AppointmentSlot": "Строка расписания филиала на день.",
+    "Appointment.AppointmentsOnClosedDays": "Будущие записи филиала на дни, в которые он закрыт: их переносят или отменяют.",
     "Appointment.DueReminders": "Кому пора напомнить: подтверждённые записи, до начала которых меньше суток.",
     "Appointment.NoShowCandidates": "Подтверждённые записи, по которым питомец не пришёл за 30 минут.",
     "Appointment.ExpiredRequests": "Заявки, время которых наступило, а их не подтвердили.",
@@ -11217,11 +12188,20 @@
     "VaccinationRenewed": "Прививку заменила новая — она больше не меняется.",
     "AppointmentClosed": "Запись завершена, отменена или питомец не пришёл — она больше не меняется.",
     "SlotTaken": "У врача на это время уже есть запись.",
+    "YearAlreadyPlanned": "Год в календаре уже заполнен — меняйте отдельные дни.",
+    "YearNotPlanned": "Календаря на этот год ещё нет: его заполняет администратор сети.",
+    "DayOutOfYear": "День не из этого года.",
+    "DayKindConflict": "День указан дважды: он либо праздник, либо короткий, либо рабочий по переносу.",
+    "DayInPast": "Прошедший день не меняют.",
     "PhoneInvalid": "Телефон — в формате +7 и 10 цифр.",
     "ClinicSuspended": "Филиал временно закрыт — записи не принимаются.",
+    "HoursInvalid": "Филиал открывается раньше, чем закрывается, в пределах одних суток.",
+    "NotHoliday": "Этот день в календаре сети не праздник.",
+    "AlreadyWorkingHoliday": "Филиал уже работает в этот праздник.",
+    "NotWorkingHoliday": "Филиал и так не работает в этот праздник.",
+    "NotClinicStaff": "Сотрудник не в персонале этого филиала.",
     "QuantityInvalid": "Количество — больше нуля.",
     "QuantityTooBig": "Больше миллиона единиц за раз — опечатка: и стоимость такого количества не посчитать.",
-    "NotClinicStaff": "Сотрудник не в персонале этого филиала.",
     "BatchTooOld": "Срок годности уже прошёл.",
     "EmailInvalid": "Некорректный e-mail.",
     "ReasonEmpty": "Причина не указана.",
@@ -11230,6 +12210,10 @@
     "OwnerBlocked": "Владелец заблокирован — записать на приём нельзя.",
     "NotYourPet": "Это питомец другого владельца.",
     "StartsInPast": "Время приёма уже прошло — выберите будущее время.",
+    "ClinicClosedThatDay": "В этот праздник филиал закрыт — выберите другой день.",
+    "BeforeOpening": "Филиал в это время ещё закрыт.",
+    "AfterClosing": "Филиал в это время уже закрыт.",
+    "ShortDayTooLate": "День короткий: последний приём начинается не позже чем за час до закрытия, а закрывается филиал на час раньше.",
     "NotClinicVet": "Врач не работает в этом филиале.",
     "AlreadyConfirmed": "Запись уже подтверждена.",
     "NotConfirmed": "Запись ещё не подтверждена.",
@@ -11548,6 +12532,9 @@
     "Appointment.clinicStaff": "сотрудник филиала",
     "Appointment.clinicDesk": "регистратура или управляющий филиала",
     "Appointment.canSee": "своя запись или персонал филиала",
+    "Appointment.yearPlanned": "год приёма есть в календаре сети",
+    "Appointment.clinicClosed": "филиал закрыт в день приёма",
+    "Appointment.inShortDay": "в короткий день (филиал закрывается на час раньше) приём начинается не позже чем за час до закрытия",
     "Clinic": "Филиал",
     "Clinic.id": "код филиала",
     "Clinic.status": "статус",
@@ -11558,10 +12545,24 @@
     "Clinic.nurseIds": "медсёстры",
     "Clinic.receptionistIds": "администраторы регистратуры",
     "Clinic.managerIds": "управляющие",
+    "Clinic.calendarId": "календарь",
+    "Clinic.opensAt": "открывается, мин. от полуночи",
+    "Clinic.closesAt": "закрывается, мин. от полуночи",
+    "Clinic.workHolidays": "работает в праздники",
     "ClinicStatus": "Статус филиала",
     "ClinicStatus.Open": "работает",
     "ClinicStatus.Suspended": "временно закрыт",
     "Clinic.onStaff": "сотрудник в персонале филиала",
+    "Calendar": "Календарь сети",
+    "Calendar.id": "код",
+    "Calendar.status": "статус",
+    "Calendar.years": "заполненные годы",
+    "Calendar.holidays": "праздники",
+    "Calendar.shortDays": "короткие дни",
+    "Calendar.movedWorkdays": "рабочие по переносу",
+    "CalendarStatus": "Статус календаря",
+    "CalendarStatus.Active": "действует",
+    "Calendar.yearPlanned": "год дня заполнен",
     "LabOrder": "Направление на анализ",
     "LabOrder.id": "направление",
     "LabOrder.status": "статус",
@@ -11606,7 +12607,31 @@
     "Staff.Hire": "Принять на работу",
     "Staff.ChangePosition": "Сменить должность",
     "Staff.Dismiss": "Уволить",
+    "Calendar.PlanYear": "Заполнить год",
+    "Calendar.PlanYear.year": "год",
+    "Calendar.PlanYear.holidays": "праздники",
+    "Calendar.PlanYear.shortDays": "короткие дни",
+    "Calendar.PlanYear.movedWorkdays": "рабочие по переносу",
+    "Calendar.SetDay": "Изменить день",
+    "DayKind": "Вид дня",
+    "DayKind.Ordinary": "обычный",
+    "DayKind.Holiday": "праздник",
+    "DayKind.Short": "короткий",
+    "DayKind.MovedWorkday": "рабочий по переносу",
+    "Calendar.SetDay.day": "день",
+    "Calendar.SetDay.kind": "вид дня",
     "Clinic.OpenClinic": "Открыть филиал",
+    "Clinic.OpenClinic.opensAt": "открывается, мин. от полуночи",
+    "Clinic.OpenClinic.closesAt": "закрывается, мин. от полуночи",
+    "Clinic.SetHours": "Изменить часы работы",
+    "Clinic.SetHours.opensAt": "открывается, мин. от полуночи",
+    "Clinic.SetHours.closesAt": "закрывается, мин. от полуночи",
+    "Clinic.WorkOnHoliday": "Работать в праздник",
+    "Clinic.WorkOnHoliday.day": "день",
+    "Clinic.CloseOnHoliday": "Не работать в праздник",
+    "Clinic.CloseOnHoliday.day": "день",
+    "Clinic.NoticeClosedDay": "Сообщить о закрытом дне",
+    "Actor.System": "система",
     "Clinic.UpdateInfo": "Изменить сведения",
     "Clinic.AssignStaff": "Включить в персонал",
     "Clinic.UnassignStaff": "Исключить из персонала",
@@ -11618,7 +12643,6 @@
     "Clinic.Suspend": "Временно закрыть",
     "Clinic.Resume": "Открыть снова",
     "Owner.Register": "Зарегистрировать владельца",
-    "Actor.System": "система",
     "Owner.UpdateContacts": "Изменить контакты",
     "Owner.AddPet": "Завести питомца",
     "Owner.Block": "Заблокировать",
@@ -11728,6 +12752,7 @@
     "AppointmentSlot.petName": "питомец",
     "AppointmentSlot.vetName": "врач",
     "AppointmentSlot.ownerPhone": "телефон владельца",
+    "Appointment.AppointmentsOnClosedDays": "Записи на закрытые дни",
     "Appointment.DueReminders": "Пора напомнить",
     "Appointment.NoShowCandidates": "Кандидаты в неявку",
     "Appointment.ExpiredRequests": "Просроченные заявки",
@@ -11781,6 +12806,7 @@
     "DictSpecies.SetDictSpeciesActive": "Действует / не действует",
     "StaffDismissed": "Сотрудник уволен",
     "StaffHired": "Сотрудник принят",
+    "ClinicDayClosed": "На закрытый день есть записи",
     "OwnerRegistered": "Владелец зарегистрирован",
     "PetRegistered": "Питомец заведён",
     "PetDied": "Питомец умер",

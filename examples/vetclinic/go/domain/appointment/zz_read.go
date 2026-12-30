@@ -54,6 +54,11 @@ func (s *AppointmentService) ReadAppointment(ctx context.Context, actor Actor, i
 // Проверки ввода (input.*) — только при вызове. Так же — проверки состояния с параметрами (команда из списка может отказать):
 //
 //	Reschedule: input.vetId in clinic.vetIds (NotClinicVet)
+//	Reschedule: yearPlanned (YearNotPlanned)
+//	Reschedule: !clinicClosed (ClinicClosedThatDay)
+//	Reschedule: minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) >= clinic.opensAt (BeforeOpening)
+//	Reschedule: minutesBetween(startOfDay(date(input.startsAt)), input.startsAt) < clinic.closesAt (AfterClosing)
+//	Reschedule: inShortDay (ShortDayTooLate)
 func (s *AppointmentService) AllowedAppointment(ctx context.Context, actor Actor, xs ...*Appointment) ([][]string, error) {
 	res := make([][]string, len(xs))
 	now := s.NowMoment() // время запроса

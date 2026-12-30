@@ -175,9 +175,17 @@ scenarios:
   - id: clinic/open
     section: clinic
     title: Открыть филиал
-    given: {}
+    given: { Calendar: { status: Active } }
     when:
-      OpenClinic: { code: spb_nevsky, name: Невский, address: "СПб, Невский пр., 10", phone: "+78120000002" }
+      OpenClinic:
+        {
+          code: spb_nevsky,
+          name: Невский,
+          address: "СПб, Невский пр., 10",
+          phone: "+78120000002",
+          opensAt: 540,
+          closesAt: 1260,
+        }
       by: Admin
     then:
       created:
@@ -189,7 +197,15 @@ scenarios:
     title: Телефон — в формате +7XXXXXXXXXX
     given: {}
     when:
-      OpenClinic: { code: spb_nevsky, name: Невский, address: "СПб, Невский пр., 10", phone: "8 812 000-00-02" }
+      OpenClinic:
+        {
+          code: spb_nevsky,
+          name: Невский,
+          address: "СПб, Невский пр., 10",
+          phone: "8 812 000-00-02",
+          opensAt: 540,
+          closesAt: 1260,
+        }
       by: Admin
     then: { error: PhoneInvalid }
 
@@ -406,7 +422,15 @@ scenarios:
     title: Филиал без названия не открывают
     given: {}
     when:
-      OpenClinic: { code: spb_nevsky, name: "", address: "СПб, Невский пр., 10", phone: "+78120000002" }
+      OpenClinic:
+        {
+          code: spb_nevsky,
+          name: "",
+          address: "СПб, Невский пр., 10",
+          phone: "+78120000002",
+          opensAt: 540,
+          closesAt: 1260,
+        }
       by: Admin
     then: { error: NameEmpty }
 
@@ -506,7 +530,15 @@ scenarios:
     title: Код филиала — строчные латинские буквы, цифры и подчёркивание
     given: {}
     when:
-      OpenClinic: { code: "spb_nevsky~", name: Невский, address: "СПб, Невский пр., 10", phone: "+78120000002" }
+      OpenClinic:
+        {
+          code: "spb_nevsky~",
+          name: Невский,
+          address: "СПб, Невский пр., 10",
+          phone: "+78120000002",
+          opensAt: 540,
+          closesAt: 1260,
+        }
       by: Admin
     then: { error: ClinicCodeInvalid }
 

@@ -21,6 +21,10 @@ type ClinicView struct {
 	NurseIds        []string `json:"nurseIds"`
 	ReceptionistIds []string `json:"receptionistIds"`
 	ManagerIds      []string `json:"managerIds"`
+	CalendarID      string   `json:"calendarId"`
+	OpensAt         int64    `json:"opensAt"`
+	ClosesAt        int64    `json:"closesAt"`
+	WorkHolidays    []string `json:"workHolidays"`
 
 	Allowed []string `json:"allowed"` // команды, которые участник может вызвать сейчас (Service.AllowedClinic); заполняет обработчик
 }
@@ -36,15 +40,21 @@ func clinicView(x *domain.Clinic) ClinicView {
 		NurseIds:        specrt.Map(x.NurseIds, func(e string) string { return e }),
 		ReceptionistIds: specrt.Map(x.ReceptionistIds, func(e string) string { return e }),
 		ManagerIds:      specrt.Map(x.ManagerIds, func(e string) string { return e }),
+		CalendarID:      x.CalendarID,
+		OpensAt:         x.OpensAt,
+		ClosesAt:        x.ClosesAt,
+		WorkHolidays:    specrt.Map(x.WorkHolidays, func(e string) string { return e }),
 	}
 }
 
 // OpenClinicRequest — тело POST /clinics.
 type OpenClinicRequest struct {
-	Code    *string `json:"code"`
-	Name    *string `json:"name"`
-	Address *string `json:"address"`
-	Phone   *string `json:"phone"`
+	Code     *string `json:"code"`
+	Name     *string `json:"name"`
+	Address  *string `json:"address"`
+	Phone    *string `json:"phone"`
+	OpensAt  *int64  `json:"opensAt"`
+	ClosesAt *int64  `json:"closesAt"`
 }
 
 func (r OpenClinicRequest) input() (in domain.OpenClinicInput, err error) {
@@ -58,6 +68,58 @@ func (r OpenClinicRequest) input() (in domain.OpenClinicInput, err error) {
 		return in, err
 	}
 	if in.Phone, err = specrt.Required("phone", r.Phone); err != nil {
+		return in, err
+	}
+	if in.OpensAt, err = specrt.Required("opensAt", r.OpensAt); err != nil {
+		return in, err
+	}
+	if in.ClosesAt, err = specrt.Required("closesAt", r.ClosesAt); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
+// SetHoursRequest — тело POST /clinics/{id}/set-hours.
+type SetHoursRequest struct {
+	OpensAt  *int64 `json:"opensAt"`
+	ClosesAt *int64 `json:"closesAt"`
+}
+
+func (r SetHoursRequest) input() (in domain.SetHoursInput, err error) {
+	if in.OpensAt, err = specrt.Required("opensAt", r.OpensAt); err != nil {
+		return in, err
+	}
+	if in.ClosesAt, err = specrt.Required("closesAt", r.ClosesAt); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
+// WorkOnHolidayRequest — тело POST /clinics/{id}/work-on-holiday.
+type WorkOnHolidayRequest struct {
+	Day *string `json:"day"`
+}
+
+func (r WorkOnHolidayRequest) input() (in domain.WorkOnHolidayInput, err error) {
+	if in.Day, err = specrt.Required("day", r.Day); err != nil {
+		return in, err
+	}
+	if err = specrt.Date("day", in.Day); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
+// CloseOnHolidayRequest — тело POST /clinics/{id}/close-on-holiday.
+type CloseOnHolidayRequest struct {
+	Day *string `json:"day"`
+}
+
+func (r CloseOnHolidayRequest) input() (in domain.CloseOnHolidayInput, err error) {
+	if in.Day, err = specrt.Required("day", r.Day); err != nil {
+		return in, err
+	}
+	if err = specrt.Date("day", in.Day); err != nil {
 		return in, err
 	}
 	return in, nil
@@ -280,6 +342,105 @@ func cmdOpenClinic(svc *domain.Service, c config) http.HandlerFunc {
 		id := out.Created[0].ID
 		w.Header().Set("Location", "/api/v1/clinics/"+id)
 		writeClinic(w, r, svc, actor, http.StatusCreated, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
+	}
+}
+
+// cmdSetHours: POST /clinics/{id}/set-hours -> SetHours.
+func cmdSetHours(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleAdmin, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req SetHoursRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.SetHours(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
+	}
+}
+
+// cmdWorkOnHoliday: POST /clinics/{id}/work-on-holiday -> WorkOnHoliday.
+func cmdWorkOnHoliday(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req WorkOnHolidayRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.WorkOnHoliday(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
+	}
+}
+
+// cmdCloseOnHoliday: POST /clinics/{id}/close-on-holiday -> CloseOnHoliday.
+func cmdCloseOnHoliday(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		opts, err := specrt.IfMatch(r)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		var req CloseOnHolidayRequest
+		if err := specrt.DecodeJSON(r, &req); err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := req.input()
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		id := r.PathValue("id")
+		_, err = svc.CloseOnHoliday(r.Context(), actor, id, in, opts...)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		writeClinic(w, r, svc, actor, http.StatusOK, func(ctx context.Context) (*domain.Clinic, error) { return svc.GetClinic(ctx, id) })
 	}
 }
 

@@ -17,6 +17,7 @@ var Topics = map[string]string{
 	"Vaccination": "vetclinic.vaccination", // VaccinationDueSoon, VaccinationDue, VaccinationOverdue, VaccinationReplaced, VaccinationGiven
 	"Pet":         "vetclinic.pet",         // PetRegistered, PetDied
 	"Appointment": "vetclinic.appointment", // AppointmentRequested, AppointmentConfirmed, AppointmentCheckedIn, AppointmentCancelled, AppointmentReminder, AppointmentMissed
+	"Clinic":      "vetclinic.clinic",      // ClinicDayClosed
 	"LabOrder":    "vetclinic.lab_order",   // LabTestOrdered, LabOrderRejected, LabOrderUnclear, LabResultReady, LabResultReviewed
 }
 

@@ -386,6 +386,8 @@ func TestScenario_clinic_open(t *testing.T) {
 	h := newHarness(t)
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
+	calendar := domain.SampleCalendar(domain.CalendarStatusActive)
+	h.st.PutCalendar(calendar)
 	h.ensure("Breed", "code-1")
 	h.ensure("PriceItem", "blood", "code-1")
 	h.ensure("Diagnosis", "code-1")
@@ -394,8 +396,8 @@ func TestScenario_clinic_open(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.OpenClinicInput
-	h.patch(&in, `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002"}`)
-	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002"}`, func() error {
+	h.patch(&in, `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002","opensAt":540,"closesAt":1260}`)
+	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002","opensAt":540,"closesAt":1260}`, func() error {
 		_, err := h.svc.OpenClinic(h.ctx, domain.ActorAdmin, in)
 		return err
 	})
@@ -424,9 +426,9 @@ func TestScenario_clinic_open_phone(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.OpenClinicInput
-	h.patch(&in, `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"8 812 000-00-02"}`)
+	h.patch(&in, `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"8 812 000-00-02","opensAt":540,"closesAt":1260}`)
 	before := h.frozen()
-	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"8 812 000-00-02"}`, func() error {
+	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky","name":"Невский","address":"СПб, Невский пр., 10","phone":"8 812 000-00-02","opensAt":540,"closesAt":1260}`, func() error {
 		_, err := h.svc.OpenClinic(h.ctx, domain.ActorAdmin, in)
 		return err
 	})
@@ -995,9 +997,9 @@ func TestScenario_clinic_open_name_empty(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.OpenClinicInput
-	h.patch(&in, `{"code":"spb_nevsky","name":"","address":"СПб, Невский пр., 10","phone":"+78120000002"}`)
+	h.patch(&in, `{"code":"spb_nevsky","name":"","address":"СПб, Невский пр., 10","phone":"+78120000002","opensAt":540,"closesAt":1260}`)
 	before := h.frozen()
-	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky","name":"","address":"СПб, Невский пр., 10","phone":"+78120000002"}`, func() error {
+	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky","name":"","address":"СПб, Невский пр., 10","phone":"+78120000002","opensAt":540,"closesAt":1260}`, func() error {
 		_, err := h.svc.OpenClinic(h.ctx, domain.ActorAdmin, in)
 		return err
 	})
@@ -1237,9 +1239,9 @@ func TestScenario_clinic_open_code_invalid(t *testing.T) {
 	h.ensure("Staff", "1001")
 	testIDs.Start(nil)
 	var in domain.OpenClinicInput
-	h.patch(&in, `{"code":"spb_nevsky~","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002"}`)
+	h.patch(&in, `{"code":"spb_nevsky~","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002","opensAt":540,"closesAt":1260}`)
 	before := h.frozen()
-	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky~","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002"}`, func() error {
+	err := h.call(domain.ActorAdmin, "/clinics", `{"code":"spb_nevsky~","name":"Невский","address":"СПб, Невский пр., 10","phone":"+78120000002","opensAt":540,"closesAt":1260}`, func() error {
 		_, err := h.svc.OpenClinic(h.ctx, domain.ActorAdmin, in)
 		return err
 	})

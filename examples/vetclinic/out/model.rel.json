@@ -2285,10 +2285,64 @@
           "nullable": false,
           "kind": "text",
           "comment": "телефон"
+        },
+        {
+          "name": "calendar_id",
+          "path": [
+            "calendarId"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "references": "calendar",
+          "referencesColumn": "code",
+          "comment": "календарь"
+        },
+        {
+          "name": "opens_at",
+          "path": [
+            "opensAt"
+          ],
+          "nullable": false,
+          "kind": "int",
+          "comment": "открывается, мин. от полуночи. Часы работы — одни на все дни, минуты от полуночи: 540 — 09:00."
+        },
+        {
+          "name": "closes_at",
+          "path": [
+            "closesAt"
+          ],
+          "nullable": false,
+          "kind": "int",
+          "comment": "закрывается, мин. от полуночи"
+        }
+      ],
+      "indexes": [
+        [
+          "calendar_id"
+        ]
+      ],
+      "noDelete": true
+    },
+    {
+      "name": "clinic_work_holidays",
+      "aggregate": "Clinic",
+      "role": "list",
+      "field": "workHolidays",
+      "elem": {
+        "scalar": "date"
+      },
+      "parentColumn": "clinic_id",
+      "columns": [
+        {
+          "name": "value",
+          "path": [],
+          "nullable": false,
+          "kind": "date",
+          "comment": "работает в праздники. Праздники, в которые филиал всё-таки работает."
         }
       ],
       "indexes": [],
-      "noDelete": true
+      "comment": "Филиал: работает в праздники"
     },
     {
       "name": "clinic_staff",
@@ -2338,6 +2392,127 @@
         }
       ],
       "comment": "Филиал: роли членов"
+    },
+    {
+      "name": "calendar",
+      "comment": "Календарь сети. Календарь — один на всю сеть, ведёт администратор сети. День, которого нет ни в одном списке, — обычный. Года в календаре нет — записывать на него нельзя: лучше отказать, чем молча принять запись на 1 января.",
+      "aggregate": "Calendar",
+      "role": "root",
+      "id": {
+        "sql": "text",
+        "column": "code",
+        "issued": "model"
+      },
+      "columns": [
+        {
+          "name": "code",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "код"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Active"
+          ],
+          "enum": "CalendarStatus",
+          "comment": "статус"
+        }
+      ],
+      "indexes": [],
+      "noDelete": true
+    },
+    {
+      "name": "calendar_years",
+      "aggregate": "Calendar",
+      "role": "list",
+      "field": "years",
+      "elem": {
+        "scalar": "text"
+      },
+      "parentColumn": "calendar_id",
+      "columns": [
+        {
+          "name": "value",
+          "path": [],
+          "nullable": false,
+          "kind": "text",
+          "comment": "заполненные годы"
+        }
+      ],
+      "indexes": [],
+      "comment": "Календарь сети: заполненные годы"
+    },
+    {
+      "name": "calendar_holidays",
+      "aggregate": "Calendar",
+      "role": "list",
+      "field": "holidays",
+      "elem": {
+        "scalar": "date"
+      },
+      "parentColumn": "calendar_id",
+      "columns": [
+        {
+          "name": "value",
+          "path": [],
+          "nullable": false,
+          "kind": "date",
+          "comment": "праздники"
+        }
+      ],
+      "indexes": [],
+      "comment": "Календарь сети: праздники"
+    },
+    {
+      "name": "calendar_short_days",
+      "aggregate": "Calendar",
+      "role": "list",
+      "field": "shortDays",
+      "elem": {
+        "scalar": "date"
+      },
+      "parentColumn": "calendar_id",
+      "columns": [
+        {
+          "name": "value",
+          "path": [],
+          "nullable": false,
+          "kind": "date",
+          "comment": "короткие дни"
+        }
+      ],
+      "indexes": [],
+      "comment": "Календарь сети: короткие дни"
+    },
+    {
+      "name": "calendar_moved_workdays",
+      "aggregate": "Calendar",
+      "role": "list",
+      "field": "movedWorkdays",
+      "elem": {
+        "scalar": "date"
+      },
+      "parentColumn": "calendar_id",
+      "columns": [
+        {
+          "name": "value",
+          "path": [],
+          "nullable": false,
+          "kind": "date",
+          "comment": "рабочие по переносу"
+        }
+      ],
+      "indexes": [],
+      "comment": "Календарь сети: рабочие по переносу"
     },
     {
       "name": "lab_order",

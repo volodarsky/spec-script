@@ -14,6 +14,7 @@ type Internal interface {
 	CompleteVisitTx(ctx context.Context, st Store, actor Actor, x *Appointment, in CompleteVisitInput) (*specrt.Outcome, error)
 	DispenseDrugTx(ctx context.Context, st Store, actor Actor, x *DrugBatch, in DispenseDrugInput) (*specrt.Outcome, error)
 	DropLabTestTx(ctx context.Context, st Store, actor Actor, x *Visit, in DropLabTestInput) (*specrt.Outcome, error)
+	NoticeClosedDayTx(ctx context.Context, st Store, actor Actor, x *Clinic, in NoticeClosedDayInput) (*specrt.Outcome, error)
 	RecordVaccinationTx(ctx context.Context, st Store, actor Actor, x *Pet, in RecordVaccinationInput) (*specrt.Outcome, error)
 	RenewTx(ctx context.Context, st Store, actor Actor, x *Vaccination, in RenewInput) (*specrt.Outcome, error)
 	ReturnDrugTx(ctx context.Context, st Store, actor Actor, x *DrugIssue, in ReturnDrugInput) (*specrt.Outcome, error)

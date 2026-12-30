@@ -49,10 +49,7 @@ func (s *ClinicService) OpenClinics(ctx context.Context, actor Actor, in OpenCli
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Clinic{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckClinicIntegers)
 }
 
 // ClinicsOfStaff — представление: onStaff; порядок: name.
@@ -93,8 +90,5 @@ func (s *ClinicService) ClinicsOfStaff(ctx context.Context, actor Actor, in Clin
 		res = picked
 		return nil
 	})
-	if res == nil {
-		res = []*Clinic{}
-	}
-	return res, err
+	return specrt.CheckedRows(res, err, CheckClinicIntegers)
 }

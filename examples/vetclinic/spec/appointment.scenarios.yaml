@@ -41,6 +41,7 @@ scenarios:
     section: request
     title: Владелец оставляет заявку в приложении
     given:
+      Calendar: { status: Active }
       Clinic: { status: Open, vetIds: ["1001"] }
       Owner: { id: owner_1, status: Active }
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
@@ -262,6 +263,7 @@ scenarios:
     section: request
     title: У врача на это время уже есть запись
     given:
+      Calendar: { status: Active }
       Clinic: { status: Open, vetIds: ["1001"] }
       Owner: { id: owner_1, status: Active }
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
@@ -286,6 +288,7 @@ scenarios:
     section: request
     title: Время отменённой записи снова свободно
     given:
+      Calendar: { status: Active }
       Clinic: { status: Open, vetIds: ["1001"] }
       Owner: { id: owner_1, status: Active }
       Pet: { id: pet_1, ownerId: owner_1, status: Alive }
@@ -313,6 +316,7 @@ scenarios:
     section: request
     title: Регистратура записывает — запись сразу подтверждена, владельцу уведомление
     given:
+      Calendar: { status: Active }
       Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
       Owner: { id: owner_1, status: Active }
       Pet: { id: pet_1, ownerId: owner_1, status: Alive, name: Рекс }
@@ -592,6 +596,7 @@ scenarios:
     section: cancel
     title: Перенос к другому врачу — напоминание придёт заново
     given:
+      Calendar: { status: Active }
       Appointment: { status: Confirmed, remindedAt: 2026-11-09T08:00:00Z }
       Clinic: { status: Open, vetIds: ["1001", "1002"], receptionistIds: ["1003"] }
     when:
@@ -1112,6 +1117,7 @@ scenarios:
     section: cancel
     title: Заявку тоже можно перенести — она остаётся заявкой
     given:
+      Calendar: { status: Active }
       Appointment: { status: Requested }
       Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["1003"] }
     when:
@@ -1403,6 +1409,7 @@ scenarios:
     section: cancel
     title: Управляющий филиала переносит запись
     given:
+      Calendar: { status: Active }
       Appointment: { status: Confirmed, remindedAt: 2026-11-09T08:00:00Z }
       Clinic: { status: Open, vetIds: ["1001", "1002"], receptionistIds: ["1003"], managerIds: ["1004"] }
     when:

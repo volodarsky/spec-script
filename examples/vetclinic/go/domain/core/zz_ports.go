@@ -281,6 +281,9 @@ type AppointmentRepo interface {
 	// ClinicDay — кандидаты для представления ClinicDay: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	ClinicDay(ctx context.Context, q ClinicDayQuery) ([]*Appointment, bool, error)
+	// AppointmentsOnClosedDays — кандидаты для представления AppointmentsOnClosedDays: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	AppointmentsOnClosedDays(ctx context.Context, q AppointmentsOnClosedDaysQuery) ([]*Appointment, bool, error)
 	// DueReminders — кандидаты для представления DueReminders: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	DueReminders(ctx context.Context, q DueRemindersQuery) ([]*Appointment, bool, error)
@@ -303,12 +306,27 @@ type ClinicRepo interface {
 	PeekMany(ctx context.Context, ids []string) ([]*Clinic, error)
 	Save(ctx context.Context, x *Clinic) error
 	Create(ctx context.Context, x *Clinic) error
+	// ByCalendarID — агрегаты, у которых calendarId = id (@hasMany; только чтение).
+	ByCalendarID(ctx context.Context, id string) ([]Clinic, error)
+	// ByCalendarIDMany — то же для нескольких id одним запросом (представления: обратная связь у всех кандидатов).
+	ByCalendarIDMany(ctx context.Context, ids []string) ([]Clinic, error)
 	// OpenClinics — кандидаты для представления OpenClinics: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	OpenClinics(ctx context.Context, q OpenClinicsQuery) ([]*Clinic, bool, error)
 	// ClinicsOfStaff — кандидаты для представления ClinicsOfStaff: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
 	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
 	ClinicsOfStaff(ctx context.Context, q ClinicsOfStaffQuery) ([]*Clinic, bool, error)
+}
+
+type CalendarRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*Calendar, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*Calendar, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*Calendar, error)
+	Save(ctx context.Context, x *Calendar) error
+	Create(ctx context.Context, x *Calendar) error
 }
 
 type LabOrderRepo interface {
@@ -403,6 +421,7 @@ type Store interface {
 	Pets() PetRepo
 	Appointments() AppointmentRepo
 	Clinics() ClinicRepo
+	Calendars() CalendarRepo
 	LabOrders() LabOrderRepo
 	DictSpeciess() DictSpeciesRepo
 	Outbox() Outbox
@@ -712,6 +731,22 @@ func (s *Base) GetClinic(ctx context.Context, id string) (*Clinic, error) {
 	err := s.ReadTx(ctx, func(st Store) error {
 		var err error
 		x, err = st.Clinics().Peek(ctx, id)
+		return err
+	})
+	if err == nil {
+		if err := CheckClinicIntegers(x); err != nil {
+			return nil, err
+		}
+	}
+	return x, err
+}
+
+// GetCalendar читает агрегат (для API).
+func (s *Base) GetCalendar(ctx context.Context, id string) (*Calendar, error) {
+	var x *Calendar
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.Calendars().Peek(ctx, id)
 		return err
 	})
 	return x, err

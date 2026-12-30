@@ -62,6 +62,9 @@ export function apiHooks(api: Api) {
     /** GET /clinics/{id} */
     useGetClinic: (id: string, options?: QOpts<A.ClinicView>) =>
       useQuery({ queryKey: ['api', "getClinic", id], queryFn: ({ signal }) => api.getClinic(id, { signal }), structuralSharing: false, ...options }),
+    /** GET /calendars/{id} */
+    useGetCalendar: (id: string, options?: QOpts<A.CalendarView>) =>
+      useQuery({ queryKey: ['api', "getCalendar", id], queryFn: ({ signal }) => api.getCalendar(id, { signal }), structuralSharing: false, ...options }),
     /** GET /lab-orders/{id} */
     useGetLabOrder: (id: string, options?: QOpts<A.LabOrderView>) =>
       useQuery({ queryKey: ['api', "getLabOrder", id], queryFn: ({ signal }) => api.getLabOrder(id, { signal }), structuralSharing: false, ...options }),
@@ -146,6 +149,9 @@ export function apiHooks(api: Api) {
     /** GET /appointments/views/clinic-day */
     useClinicDay: (query: { clinicId: string; day: string }, options?: QOpts<A.AppointmentSlotList>) =>
       useQuery({ queryKey: ['api', "clinicDay", query], queryFn: ({ signal }) => api.clinicDay(query, { signal }), structuralSharing: false, ...options }),
+    /** GET /appointments/views/appointments-on-closed-days */
+    useAppointmentsOnClosedDays: (query: { clinicId: string }, options?: QOpts<A.AppointmentSlotList>) =>
+      useQuery({ queryKey: ['api', "appointmentsOnClosedDays", query], queryFn: ({ signal }) => api.appointmentsOnClosedDays(query, { signal }), structuralSharing: false, ...options }),
     /** GET /clinics/views/open-clinics */
     useOpenClinics: (options?: QOpts<A.ClinicList>) =>
       useQuery({ queryKey: ['api', "openClinics", ], queryFn: ({ signal }) => api.openClinics({ signal }), structuralSharing: false, ...options }),
@@ -479,6 +485,24 @@ export function apiHooks(api: Api) {
       return useMutation({ ...options, mutationFn: (v: { body: A.OpenClinicRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.openClinic(v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
+    /** POST /clinics/{id}/set-hours */
+    useSetHours: (options?: MOpts<A.ClinicView, { id: string; body: A.SetHoursRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.SetHoursRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.setHours(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /clinics/{id}/work-on-holiday */
+    useWorkOnHoliday: (options?: MOpts<A.ClinicView, { id: string; body: A.WorkOnHolidayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.WorkOnHolidayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.workOnHoliday(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /clinics/{id}/close-on-holiday */
+    useCloseOnHoliday: (options?: MOpts<A.ClinicView, { id: string; body: A.CloseOnHolidayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.CloseOnHolidayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.closeOnHoliday(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
     /** POST /clinics/{id}/update-info */
     useUpdateInfo: (options?: MOpts<A.ClinicView, { id: string; body: A.UpdateInfoRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
@@ -513,6 +537,18 @@ export function apiHooks(api: Api) {
     useResume: (options?: MOpts<A.ClinicView, { id: string; body?: A.ResumeRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
       const qc = useQueryClient()
       return useMutation({ ...options, mutationFn: (v: { id: string; body?: A.ResumeRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.resume(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /calendars/{id}/plan-year */
+    usePlanYear: (options?: MOpts<A.CalendarView, { id: string; body: A.PlanYearRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.PlanYearRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.planYear(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
+        onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
+    },
+    /** POST /calendars/{id}/set-day */
+    useSetDay: (options?: MOpts<A.CalendarView, { id: string; body: A.SetDayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }>) => {
+      const qc = useQueryClient()
+      return useMutation({ ...options, mutationFn: (v: { id: string; body: A.SetDayRequest; ifMatch?: string; actorRole?: CallOptions['actorRole'] }) => api.setDay(v.id, v.body, { ifMatch: v.ifMatch, actorRole: v.actorRole }),
         onSuccess: async (...a) => { await qc.invalidateQueries({ queryKey: apiKeys.all }); await options?.onSuccess?.(...a) } })
     },
     /** POST /lab-orders/{id}/resend */

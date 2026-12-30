@@ -21,7 +21,9 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	svc := domain.NewService(domain.NewMemStore(), specrt.UUIDs{}, impl.Effects())
+	store := domain.NewMemStore()
+	store.PutCalendar(&domain.Calendar{ID: "network", Status: domain.CalendarStatusActive}) // в базе его заводит миграция 0020
+	svc := domain.NewService(store, specrt.UUIDs{}, impl.Effects())
 	mux := http.NewServeMux()
 	api.Routes(mux, svc) // участник — заголовки (api.HeaderActor): без проверки, только для разработки
 	if dir := os.Getenv("VET_WEB_DIR"); dir != "" {

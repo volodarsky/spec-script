@@ -2098,6 +2098,115 @@
         "phone": {
           "type": "string",
           "source": "client"
+        },
+        "opensAt": {
+          "type": "int",
+          "source": "client"
+        },
+        "closesAt": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Clinic.SetHours": {
+      "label": "Изменить часы работы",
+      "model": "model.html#sethours",
+      "actors": [
+        "Admin",
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics/{id}/set-hours",
+          "operationId": "setHours",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "opensAt": {
+          "type": "int",
+          "source": "client"
+        },
+        "closesAt": {
+          "type": "int",
+          "source": "client"
+        }
+      }
+    },
+    "Clinic.WorkOnHoliday": {
+      "label": "Работать в праздник",
+      "model": "model.html#workonholiday",
+      "actors": [
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics/{id}/work-on-holiday",
+          "operationId": "workOnHoliday",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "day": {
+          "type": "plainDate",
+          "source": "client"
+        }
+      }
+    },
+    "Clinic.CloseOnHoliday": {
+      "label": "Не работать в праздник",
+      "model": "model.html#closeonholiday",
+      "actors": [
+        "Manager"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/clinics/{id}/close-on-holiday",
+          "operationId": "closeOnHoliday",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "day": {
+          "type": "plainDate",
+          "source": "client"
+        }
+      }
+    },
+    "Clinic.NoticeClosedDay": {
+      "label": "Сообщить о закрытом дне",
+      "model": "model.html#noticeclosedday",
+      "actors": [
+        "System"
+      ],
+      "creates": false,
+      "public": false,
+      "inputs": [
+        {
+          "kind": "call",
+          "from": "Calendar.SetDay"
+        }
+      ],
+      "params": {
+        "day": {
+          "type": "plainDate",
+          "source": "none"
         }
       }
     },
@@ -2266,6 +2375,72 @@
         }
       ],
       "params": {}
+    },
+    "Calendar.PlanYear": {
+      "label": "Заполнить год",
+      "model": "model.html#planyear",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/calendars/{id}/plan-year",
+          "operationId": "planYear",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "year": {
+          "type": "string",
+          "source": "client"
+        },
+        "holidays": {
+          "type": "plainDate[]",
+          "source": "client"
+        },
+        "shortDays": {
+          "type": "plainDate[]",
+          "source": "client"
+        },
+        "movedWorkdays": {
+          "type": "plainDate[]",
+          "source": "client"
+        }
+      }
+    },
+    "Calendar.SetDay": {
+      "label": "Изменить день",
+      "model": "model.html#setday",
+      "actors": [
+        "Admin"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/api/v1/calendars/{id}/set-day",
+          "operationId": "setDay",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "day": {
+          "type": "plainDate",
+          "source": "client"
+        },
+        "kind": {
+          "type": "DayKind",
+          "source": "client"
+        }
+      }
     },
     "LabOrder.AcceptLabOrder": {
       "label": "Заявка принята",

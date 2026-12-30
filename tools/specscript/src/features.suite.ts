@@ -1646,6 +1646,44 @@ contexts:
   assert.deepEqual(run(`@filter("owner.name != ''") @guard("owner.name != ''", HasUsers)`), ['Partners', 'Users']);
 });
 
+// Связь параметра и связь записи с одним именем: симулятор подставлял в @filter и @project запись параметра, Go — запись строки (1.107)
+test('представление: в @filter и @project связь записи, а не одноимённая связь параметра, — и в симуляторе, и в Go', () => {
+  const dir = project(COMMON + `
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "c-1", name: "C" })
+model City { id: string; @status status: S; name: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "u-1", name: "A", cityId: "c-1" })
+model User { id: string; @status status: S; name: string; @ref(City, "city") cityId: string; }
+@aggregate @initial(S.Active) @terminal()
+@sample(#{ id: "i-1", ownerId: "u-1" })
+model Item { id: string; @status status: S; @ref(User, "owner") ownerId: string; }
+model ItemRow { id: string; owner: string; }
+@views(Item)
+interface Items {
+  @by(Actor.Clerk) @guard("owner.name != ''", HasUsers) @filter("owner.city.name == 'Тула' && owner.id != input.ownerId")
+  @project(#{ id: "self.id", owner: "owner.name" })
+  Others(@ref(User, "owner") ownerId: string): ItemRow[];
+}
+`, SCEN(`
+  - id: others
+    section: s
+    title: Записи других владельцев из Тулы
+    given:
+      City: [{ id: c-1, status: Active, name: Тула }, { id: c-2, status: Active, name: Орёл }]
+      User: [{ id: u-1, status: Active, name: Аня, cityId: c-2 }, { id: u-2, status: Active, name: Боря, cityId: c-1 }]
+      Item: [{ id: i-1, status: Active, ownerId: u-1 }, { id: i-2, status: Active, ownerId: u-2 }]
+    query: { Others: { ownerId: u-1 }, by: Clerk }
+    then: { items: [{ id: i-2, owner: Боря }] }`));
+  const checked = specscript(dir, 'check');
+  assert.equal(checked.status, 0, checked.out);
+  const gen = specscript(dir, 'gen');
+  assert.equal(gen.status, 0, gen.out);
+  assert.ok(sh(join(dir, 'go'), 'go', ['mod', 'tidy']).ok);
+  const go = specscript(dir, 'parity', '--include-reads');
+  assert.equal(go.status, 0, go.out);
+});
+
 test('contexts: чтение через правило, сортировку и обратную связь отличается от проверки своего ключа', () => {
   const dir = project(COMMON + `
 @aggregate @initial(S.Active) @terminal()

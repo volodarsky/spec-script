@@ -1,6 +1,7 @@
 import "@specdev/specscript";
 import "./dictionaries.tsp";
 import "./staff.tsp";
+import "./calendar.tsp";
 import "./clinic.tsp";
 import "./owner.tsp";
 import "./pet.tsp";

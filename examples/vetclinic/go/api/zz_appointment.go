@@ -327,6 +327,25 @@ func (r ResumeRequest) input() (in domain.ResumeInput, err error) {
 	return in, nil
 }
 
+// SetDayRequest — тело POST /calendars/{id}/set-day.
+type SetDayRequest struct {
+	Day  *string `json:"day"`
+	Kind *string `json:"kind"`
+}
+
+func (r SetDayRequest) input() (in domain.SetDayInput, err error) {
+	if in.Day, err = specrt.Required("day", r.Day); err != nil {
+		return in, err
+	}
+	if err = specrt.Date("day", in.Day); err != nil {
+		return in, err
+	}
+	if in.Kind, err = specrt.Required("kind", (*domain.DayKind)(r.Kind)); err != nil {
+		return in, err
+	}
+	return in, nil
+}
+
 // AppointmentList — ответ представления: агрегаты по порядку.
 type AppointmentList struct {
 	Items []AppointmentView `json:"items"`
@@ -354,6 +373,14 @@ func viewClinicDayInput(q *specrt.QueryParams) (in domain.ClinicDayInput, err er
 		return in, err
 	}
 	if err = specrt.Date("day", in.Day); err != nil {
+		return in, err
+	}
+	return in, q.Done()
+}
+
+// viewAppointmentsOnClosedDaysInput — параметры GET /appointments/views/appointments-on-closed-days.
+func viewAppointmentsOnClosedDaysInput(q *specrt.QueryParams) (in domain.AppointmentsOnClosedDaysInput, err error) {
+	if in.ClinicID, err = specrt.RequiredParam("clinicId", q.String); err != nil {
 		return in, err
 	}
 	return in, q.Done()
@@ -441,6 +468,28 @@ func viewClinicDay(svc *domain.Service, c config) http.HandlerFunc {
 			return
 		}
 		xs, err := svc.ClinicDay(r.Context(), actor, in)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		specrt.WriteJSON(w, http.StatusOK, AppointmentSlotList{Items: specrt.Map(xs, appointmentSlotView)})
+	}
+}
+
+// viewAppointmentsOnClosedDays: GET /appointments/views/appointments-on-closed-days -> AppointmentsOnClosedDays.
+func viewAppointmentsOnClosedDays(svc *domain.Service, c config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := c.who(r, domain.RoleReceptionist, domain.RoleManager)
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		in, err := viewAppointmentsOnClosedDaysInput(specrt.Query(r))
+		if err != nil {
+			specrt.WriteError(w, err)
+			return
+		}
+		xs, err := svc.AppointmentsOnClosedDays(r.Context(), actor, in)
 		if err != nil {
 			specrt.WriteError(w, err)
 			return

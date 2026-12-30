@@ -5,6 +5,7 @@ package pg
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"specdev/specscript/specrt"
@@ -54,20 +55,35 @@ func (r clinicRepo) Hold(ctx context.Context, id string) (*domain.Clinic, error)
 
 func (r clinicRepo) load(ctx context.Context, id string, lock bool) (*domain.Clinic, error) {
 	var x ClinicRow
-	query := "SELECT code, status, name, address, phone, version FROM clinic WHERE code = $1"
+	query := "SELECT code, status, name, address, phone, calendar_id, opens_at, closes_at, version FROM clinic WHERE code = $1"
 	if lock {
 		query += " FOR UPDATE"
 	}
-	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.Code, &x.Status, &x.Name, &x.Address, &x.Phone, &x.Version)
+	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.Code, &x.Status, &x.Name, &x.Address, &x.Phone, &x.CalendarID, &x.OpensAt, &x.ClosesAt, &x.Version)
 	if errors.Is(err, pgx.ErrNoRows) || badKey(err) {
 		return nil, specrt.ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	out := clinicFromRows(x)
+	workHolidaysListRows, err := r.t.tx.Query(ctx, "SELECT clinic_id, pos, value FROM clinic_work_holidays WHERE clinic_id = $1 ORDER BY pos", id)
+	if err != nil {
+		return nil, err
+	}
+	workHolidaysList, err := pgx.CollectRows(workHolidaysListRows, func(row pgx.CollectableRow) (e ClinicWorkHolidaysRow, err error) {
+		err = row.Scan(&e.ClinicID, &e.Pos, &e.Value)
+		return
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := clinicFromRows(x, workHolidaysList)
 	if err := r.loadMembers(ctx, id, out); err != nil {
 		return nil, err
+	}
+	if lock && (len(workHolidaysList) == 0 || int(workHolidaysList[len(workHolidaysList)-1].Pos) == len(workHolidaysList)-1) {
+		_, workHolidaysList := clinicToRows(out)
+		r.t.rows[out] = [][]string{specrt.RowKeys(workHolidaysList)}
 	}
 	return out, nil
 }
@@ -135,7 +151,7 @@ func (r clinicRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Clini
 	if len(ids) == 0 {
 		return []*domain.Clinic{}, nil
 	}
-	rows, err := r.t.tx.Query(ctx, "SELECT code, status, name, address, phone, version, code FROM clinic WHERE code = ANY($1::text[])", ids)
+	rows, err := r.t.tx.Query(ctx, "SELECT code, status, name, address, phone, calendar_id, opens_at, closes_at, version, code FROM clinic WHERE code = ANY($1::text[])", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +159,7 @@ func (r clinicRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Clini
 	for rows.Next() {
 		var x ClinicRow
 		var id string
-		if err := rows.Scan(&x.Code, &x.Status, &x.Name, &x.Address, &x.Phone, &x.Version, &id); err != nil {
+		if err := rows.Scan(&x.Code, &x.Status, &x.Name, &x.Address, &x.Phone, &x.CalendarID, &x.OpensAt, &x.ClosesAt, &x.Version, &id); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -153,6 +169,21 @@ func (r clinicRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Clini
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	workHolidaysListRows, err := r.t.tx.Query(ctx, "SELECT clinic_id, pos, value FROM clinic_work_holidays WHERE clinic_id IN (SELECT code FROM clinic WHERE code = ANY($1::text[])) ORDER BY clinic_id, pos", ids)
+	if err != nil {
+		return nil, err
+	}
+	workHolidaysListAll, err := pgx.CollectRows(workHolidaysListRows, func(row pgx.CollectableRow) (e ClinicWorkHolidaysRow, err error) {
+		err = row.Scan(&e.ClinicID, &e.Pos, &e.Value)
+		return
+	})
+	if err != nil {
+		return nil, err
+	}
+	workHolidaysList := map[string][]ClinicWorkHolidaysRow{}
+	for _, e := range workHolidaysListAll {
+		workHolidaysList[e.ClinicID] = append(workHolidaysList[e.ClinicID], e)
+	}
 	out := make([]*domain.Clinic, 0, len(byID))
 	found := map[string]*domain.Clinic{}
 	for _, id := range ids {
@@ -160,7 +191,7 @@ func (r clinicRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Clini
 		if x == nil || found[id] != nil {
 			continue
 		}
-		a := clinicFromRows(*x)
+		a := clinicFromRows(*x, workHolidaysList[id])
 		found[id] = a
 		out = append(out, a)
 	}
@@ -215,6 +246,30 @@ func (r clinicRepo) ClinicsOfStaff(ctx context.Context, q domain.ClinicsOfStaffQ
 	return xs, false, err
 }
 
+func (r clinicRepo) ByCalendarIDMany(ctx context.Context, ids []string) ([]domain.Clinic, error) {
+	xs, err := r.list(ctx, "SELECT code FROM clinic WHERE calendar_id = ANY ($1::text[]) ORDER BY code", ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]domain.Clinic, 0, len(xs))
+	for _, x := range xs {
+		out = append(out, *x)
+	}
+	return out, nil
+}
+
+func (r clinicRepo) ByCalendarID(ctx context.Context, id string) ([]domain.Clinic, error) {
+	xs, err := r.list(ctx, "SELECT code FROM clinic WHERE calendar_id = $1 ORDER BY code", id)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]domain.Clinic, 0, len(xs))
+	for _, x := range xs {
+		out = append(out, *x)
+	}
+	return out, nil
+}
+
 func (r clinicRepo) list(ctx context.Context, query string, args ...any) ([]*domain.Clinic, error) {
 	rows, err := r.t.tx.Query(ctx, query, args...)
 	if err != nil {
@@ -229,8 +284,8 @@ func (r clinicRepo) list(ctx context.Context, query string, args ...any) ([]*dom
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r clinicRepo) Save(ctx context.Context, x *domain.Clinic) error {
-	row := clinicToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE clinic SET status = $2, name = $3, address = $4, phone = $5, version = version + 1, updated_at = now() WHERE code = $1 AND version = $6", x.ID, row.Status, row.Name, row.Address, row.Phone, x.Version)
+	row, workHolidaysList := clinicToRows(x)
+	tag, err := r.t.tx.Exec(ctx, "UPDATE clinic SET status = $2, name = $3, address = $4, phone = $5, calendar_id = $6, opens_at = $7, closes_at = $8, version = version + 1, updated_at = now() WHERE code = $1 AND version = $9", x.ID, row.Status, row.Name, row.Address, row.Phone, row.CalendarID, row.OpensAt, row.ClosesAt, x.Version)
 	if err != nil {
 		return pgErr(err)
 	}
@@ -241,46 +296,80 @@ func (r clinicRepo) Save(ctx context.Context, x *domain.Clinic) error {
 	if err := r.saveMembers(ctx, x); err != nil {
 		return err
 	}
-	return insertClinicLists(ctx, r.t.tx)
+	was, now := r.t.rows[x], [][]string{specrt.RowKeys(workHolidaysList)}
+	keep, stale := specrt.KeptRows(was, now, 0)
+	if stale {
+		if _, err := r.t.tx.Exec(ctx, "DELETE FROM clinic_work_holidays WHERE clinic_id = $1 AND pos >= $2", x.ID, keep); err != nil {
+			return err
+		}
+	}
+	workHolidaysList = workHolidaysList[keep:]
+	r.t.rows[x] = now
+	return insertClinicLists(ctx, r.t.tx, workHolidaysList)
 }
 
 func (r clinicRepo) Create(ctx context.Context, x *domain.Clinic) error {
-	row := clinicToRows(x)
-	if _, err := r.t.tx.Exec(ctx, "INSERT INTO clinic (code, status, name, address, phone, version) VALUES ($1, $2, $3, $4, $5, $6)", row.Code, row.Status, row.Name, row.Address, row.Phone, row.Version); err != nil {
+	row, workHolidaysList := clinicToRows(x)
+	if _, err := r.t.tx.Exec(ctx, "INSERT INTO clinic (code, status, name, address, phone, calendar_id, opens_at, closes_at, version) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)", row.Code, row.Status, row.Name, row.Address, row.Phone, row.CalendarID, row.OpensAt, row.ClosesAt, row.Version); err != nil {
 		return pgErr(err)
 	}
-	if err := insertClinicLists(ctx, r.t.tx); err != nil {
+	if err := insertClinicLists(ctx, r.t.tx, workHolidaysList); err != nil {
 		return err
 	}
 	return r.saveMembers(ctx, x)
 }
 
-func insertClinicLists(ctx context.Context, tx pgx.Tx) error {
+func insertClinicLists(ctx context.Context, tx pgx.Tx, workHolidaysList []ClinicWorkHolidaysRow) error {
+	if len(workHolidaysList) > 0 {
+		if _, err := tx.Exec(ctx, "INSERT INTO clinic_work_holidays (clinic_id, pos, value) SELECT $1, e.pos, e.c1 FROM unnest($2::int[], $3::date[]) AS e(pos, c1)", workHolidaysList[0].ClinicID, specrt.Map(workHolidaysList, func(e ClinicWorkHolidaysRow) int32 { return e.Pos }), specrt.Map(workHolidaysList, func(e ClinicWorkHolidaysRow) time.Time { return e.Value })); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
 // ClinicRow — строка таблицы clinic.
 type ClinicRow struct {
-	Code    string
-	Status  string
-	Name    string
-	Address string
-	Phone   string
-	Version int64
+	Code       string
+	Status     string
+	Name       string
+	Address    string
+	Phone      string
+	CalendarID string
+	OpensAt    int32
+	ClosesAt   int32
+	Version    int64
 }
 
-func clinicToRows(x *domain.Clinic) (r ClinicRow) {
-	r = ClinicRow{Code: x.ID, Status: string(x.Status), Name: x.Name, Address: x.Address, Phone: x.Phone, Version: x.Version}
+// ClinicWorkHolidaysRow — строка таблицы clinic_work_holidays.
+type ClinicWorkHolidaysRow struct {
+	ClinicID string
+	Pos      int32
+	Value    time.Time
+}
+
+func clinicToRows(x *domain.Clinic) (r ClinicRow, workHolidaysList []ClinicWorkHolidaysRow) {
+	r = ClinicRow{Code: x.ID, Status: string(x.Status), Name: x.Name, Address: x.Address, Phone: x.Phone, CalendarID: x.CalendarID, OpensAt: int32(x.OpensAt), ClosesAt: int32(x.ClosesAt), Version: x.Version}
+	for i, e := range x.WorkHolidays {
+		workHolidaysList = append(workHolidaysList, ClinicWorkHolidaysRow{ClinicID: x.ID, Pos: int32(i), Value: date(e)})
+	}
 	return
 }
 
-func clinicFromRows(r ClinicRow) *domain.Clinic {
+func clinicFromRows(r ClinicRow, workHolidaysList []ClinicWorkHolidaysRow) *domain.Clinic {
 	x := &domain.Clinic{}
 	x.ID = r.Code
 	x.Status = domain.ClinicStatus(r.Status)
 	x.Name = r.Name
 	x.Address = r.Address
 	x.Phone = r.Phone
+	x.CalendarID = r.CalendarID
+	x.OpensAt = int64(r.OpensAt)
+	x.ClosesAt = int64(r.ClosesAt)
 	x.Version = r.Version
+	x.WorkHolidays = make([]string, 0, len(workHolidaysList))
+	for _, e := range workHolidaysList {
+		x.WorkHolidays = append(x.WorkHolidays, dateStr(e.Value))
+	}
 	return x
 }

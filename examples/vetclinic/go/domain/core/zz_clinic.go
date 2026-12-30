@@ -7,8 +7,21 @@ import (
 )
 
 func CheckClinic(x *Clinic) error {
+	if err := CheckClinicIntegers(x); err != nil {
+		return err
+	}
+	if x.OpensAt < -2147483648 || x.OpensAt > 2147483647 {
+		return &specrt.InvariantError{Aggregate: "Clinic", ID: "range-opensAt"}
+	}
+	if x.ClosesAt < -2147483648 || x.ClosesAt > 2147483647 {
+		return &specrt.InvariantError{Aggregate: "Clinic", ID: "range-closesAt"}
+	}
 	if !(specrt.OneOf(x.Status, ClinicStatusOpen, ClinicStatusSuspended)) {
 		return &specrt.InvariantError{Aggregate: "Clinic", ID: "enum-status"}
+	}
+	// self.opensAt < self.closesAt
+	if !(x.OpensAt < x.ClosesAt) {
+		return &specrt.InvariantError{Aggregate: "Clinic", ID: "clinic-hours"}
 	}
 	return nil
 }
@@ -16,7 +29,7 @@ func CheckClinic(x *Clinic) error {
 // SampleClinic — образец агрегата в нужном статусе (база + отличия для статуса).
 func SampleClinic(status ClinicStatus) *Clinic {
 	x := &Clinic{}
-	mustJSON(x, `{"id":"msk_center","name":"Центральный","address":"Москва, ул. Лесная, 1","phone":"+74950000001","vetIds":["1001"],"nurseIds":[],"receptionistIds":[],"managerIds":[]}`)
+	mustJSON(x, `{"id":"msk_center","name":"Центральный","address":"Москва, ул. Лесная, 1","phone":"+74950000001","vetIds":["1001"],"nurseIds":[],"receptionistIds":[],"managerIds":[],"calendarId":"network","opensAt":540,"closesAt":1260,"workHolidays":[]}`)
 	switch status {
 	}
 	x.Status = status
@@ -24,10 +37,29 @@ func SampleClinic(status ClinicStatus) *Clinic {
 }
 
 type OpenClinicInput struct {
-	Code    string `json:"code"`
-	Name    string `json:"name"`
-	Address string `json:"address"`
-	Phone   string `json:"phone"`
+	Code     string `json:"code"`
+	Name     string `json:"name"`
+	Address  string `json:"address"`
+	Phone    string `json:"phone"`
+	OpensAt  int64  `json:"opensAt"`
+	ClosesAt int64  `json:"closesAt"`
+}
+
+type SetHoursInput struct {
+	OpensAt  int64 `json:"opensAt"`
+	ClosesAt int64 `json:"closesAt"`
+}
+
+type WorkOnHolidayInput struct {
+	Day string `json:"day"`
+}
+
+type CloseOnHolidayInput struct {
+	Day string `json:"day"`
+}
+
+type NoticeClosedDayInput struct {
+	Day string `json:"day"`
 }
 
 type UpdateInfoInput struct {

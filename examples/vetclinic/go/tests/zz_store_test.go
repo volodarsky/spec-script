@@ -50,6 +50,8 @@ type store interface {
 	Appointment(id string) *domain.Appointment
 	PutClinic(*domain.Clinic)
 	Clinic(id string) *domain.Clinic
+	PutCalendar(*domain.Calendar)
+	Calendar(id string) *domain.Calendar
 	PutLabOrder(*domain.LabOrder)
 	LabOrder(id string) *domain.LabOrder
 	PutDictSpecies(*domain.DictSpecies)
@@ -112,6 +114,9 @@ func (h *harness) snapshot() snapshot {
 	}
 	for _, id := range h.st.IDs("Clinic") {
 		w.put("Clinic", id, h.st.Clinic(id))
+	}
+	for _, id := range h.st.IDs("Calendar") {
+		w.put("Calendar", id, h.st.Calendar(id))
 	}
 	for _, id := range h.st.IDs("LabOrder") {
 		w.put("LabOrder", id, h.st.LabOrder(id))

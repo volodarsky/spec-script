@@ -129,6 +129,22 @@ type ClinicDayQuery struct {
 	Sort  []specrt.SortKey // @sortable: порядок из запроса (последний ключ — id)
 }
 
+type AppointmentsOnClosedDaysInput struct {
+	ClinicID string `json:"clinicId"`
+}
+
+// AppointmentsOnClosedDaysQuery — запрос кандидатов AppointmentsOnClosedDays у хранилища: In — параметры; Args — значения условий SQL ($1, $2, …), их считает Service;
+// After — только после этой записи (по порядку представления), Limit — сколько прочитать (0 — все).
+// Exact — условие хранилища для этого запроса точное (SQL отбирает ровно то, что Go): счётчик можно считать в базе.
+type AppointmentsOnClosedDaysQuery struct {
+	In    AppointmentsOnClosedDaysInput
+	Args  []any
+	After *Appointment
+	Limit int
+	Exact bool
+	Sort  []specrt.SortKey // @sortable: порядок из запроса (последний ключ — id)
+}
+
 type DueRemindersInput struct {
 }
 

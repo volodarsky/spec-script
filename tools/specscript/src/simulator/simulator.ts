@@ -956,7 +956,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     for (const self of picked) {
       const rc = readCtx(type, self, world, exprs);
       if ('error' in rc) return rc;
-      const c = { ...rc.ctx, ...base };
+      const c = { ...base, ...rc.ctx };
       const kv = S.keys.map(k => keyOf(k, self, c)), gk = JSON.stringify(kv);
       let row = groups.get(gk);
       if (!row) {
@@ -1040,12 +1040,13 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       base[name] = r.many ? got : got[0];
     }
     for (const [gi, g] of (v.guards ?? []).entries()) if (!hit(`${type}.${view}.@guard#${gi}`, watched(`${type}.${view}.@guard#${gi}`, base, c => cel(g.expr, c)))) return { error: g.error };
+    // дальше связь записи важнее связи параметра с тем же именем, как в Go: clinic в @filter — филиал записи, а не input.clinicId
     const picked: Dict[] = [];
     for (const self of Object.values(world[type] ?? {})) {
       if (v.filter) {
         const rc = readCtx(type, self, world, idx.site(`${type}.${view}.@filter`));
         if ('error' in rc) return rc;
-        if (!cel(v.filter, { ...rc.ctx, ...base })) continue;
+        if (!cel(v.filter, { ...base, ...rc.ctx })) continue;
       }
       picked.push(self);
     }
@@ -1085,7 +1086,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     for (const self of sorted) {
       const rc = readCtx(type, self, world, pexprs);
       if ('error' in rc) return rc;
-      const c = { ...rc.ctx, ...base }, call = v.projection.call ? ruleCall(ir, v.projection.call) : undefined;
+      const c = { ...base, ...rc.ctx }, call = v.projection.call ? ruleCall(ir, v.projection.call) : undefined;
       // расчёт impl/: аргументы вычисляются, как в Go, ответ — из сценария
       for (const a of call?.args ?? []) celValue(a, c);
       const item = call ? calcAnswer(ir, RULES, call.name) : Object.fromEntries(Object.entries(v.projection.fields).map(([f, e]) => [f, celValue(e, c)]));

@@ -5,6 +5,7 @@ package domain
 import (
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain/appointment"
+	"specdev/vetclinic/domain/calendar"
 	"specdev/vetclinic/domain/clinic"
 	"specdev/vetclinic/domain/core"
 	"specdev/vetclinic/domain/dict"
@@ -24,6 +25,7 @@ import (
 type Service struct {
 	*core.Base
 	appointment.AppointmentService
+	calendar.CalendarService
 	clinic.ClinicService
 	dict.DictService
 	drugbatch.DrugBatchService
@@ -40,7 +42,7 @@ type Service struct {
 
 func NewService(uow UnitOfWork, ids specrt.IDs, fx Effects) *Service {
 	b := core.NewBase(uow, ids, fx)
-	s := &Service{Base: b, AppointmentService: appointment.AppointmentService{Base: b}, ClinicService: clinic.ClinicService{Base: b}, DictService: dict.DictService{Base: b}, DrugBatchService: drugbatch.DrugBatchService{Base: b}, DrugIssueService: drugissue.DrugIssueService{Base: b}, DrugStockService: drugstock.DrugStockService{Base: b}, InvoiceService: invoice.InvoiceService{Base: b}, LabOrderService: laborder.LabOrderService{Base: b}, OwnerService: owner.OwnerService{Base: b}, PetService: pet.PetService{Base: b}, StaffService: staff.StaffService{Base: b}, VaccinationService: vaccination.VaccinationService{Base: b}, VisitService: visit.VisitService{Base: b}}
+	s := &Service{Base: b, AppointmentService: appointment.AppointmentService{Base: b}, CalendarService: calendar.CalendarService{Base: b}, ClinicService: clinic.ClinicService{Base: b}, DictService: dict.DictService{Base: b}, DrugBatchService: drugbatch.DrugBatchService{Base: b}, DrugIssueService: drugissue.DrugIssueService{Base: b}, DrugStockService: drugstock.DrugStockService{Base: b}, InvoiceService: invoice.InvoiceService{Base: b}, LabOrderService: laborder.LabOrderService{Base: b}, OwnerService: owner.OwnerService{Base: b}, PetService: pet.PetService{Base: b}, StaffService: staff.StaffService{Base: b}, VaccinationService: vaccination.VaccinationService{Base: b}, VisitService: visit.VisitService{Base: b}}
 	b.In = s
 	return s
 }

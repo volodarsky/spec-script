@@ -55,7 +55,7 @@ func ForTest(t testing.TB, url string) *Fixtures {
 		}
 		pools[url] = db
 	}
-	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_breed; DELETE FROM dict_service; DELETE FROM dict_diagnosis; DELETE FROM dict_vaccine; DELETE FROM dict_drug; DELETE FROM staff; DELETE FROM owner; DELETE FROM invoice; DELETE FROM invoice_lines; DELETE FROM invoice_payments; DELETE FROM drug_batch; DELETE FROM drug_stock; DELETE FROM drug_issue; DELETE FROM visit; DELETE FROM visit_prescriptions; DELETE FROM visit_service_codes; DELETE FROM visit_drugs; DELETE FROM visit_vaccine_codes; DELETE FROM visit_files; DELETE FROM vaccination; DELETE FROM pet; DELETE FROM appointment; DELETE FROM clinic; DELETE FROM clinic_staff; DELETE FROM clinic_staff_role; DELETE FROM lab_order; DELETE FROM dict_species; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; DELETE FROM file_uploads; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_breed', 'dict_service', 'dict_diagnosis', 'dict_vaccine', 'dict_drug', 'staff', 'owner', 'invoice', 'invoice_lines', 'invoice_payments', 'drug_batch', 'drug_stock', 'drug_issue', 'visit', 'visit_prescriptions', 'visit_service_codes', 'visit_drugs', 'visit_vaccine_codes', 'visit_files', 'vaccination', 'pet', 'appointment', 'clinic', 'clinic_staff', 'clinic_staff_role', 'lab_order', 'dict_species', 'outbox', 'notification', 'journal', 'file_uploads'); INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES\n  ('Dog', 'собака', 1, TRUE, 365),\n  ('Cat', 'кошка', 2, TRUE, 365),\n  ('Bird', 'птица', 3, TRUE, 180),\n  ('Rodent', 'грызун', 4, TRUE, 180)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
+	if _, err := db.Exec(ctx, "BEGIN; SET LOCAL session_replication_role = replica; DELETE FROM dict_breed; DELETE FROM dict_service; DELETE FROM dict_diagnosis; DELETE FROM dict_vaccine; DELETE FROM dict_drug; DELETE FROM staff; DELETE FROM owner; DELETE FROM invoice; DELETE FROM invoice_lines; DELETE FROM invoice_payments; DELETE FROM drug_batch; DELETE FROM drug_stock; DELETE FROM drug_issue; DELETE FROM visit; DELETE FROM visit_prescriptions; DELETE FROM visit_service_codes; DELETE FROM visit_drugs; DELETE FROM visit_vaccine_codes; DELETE FROM visit_files; DELETE FROM vaccination; DELETE FROM pet; DELETE FROM appointment; DELETE FROM clinic; DELETE FROM clinic_work_holidays; DELETE FROM clinic_staff; DELETE FROM clinic_staff_role; DELETE FROM calendar; DELETE FROM calendar_years; DELETE FROM calendar_holidays; DELETE FROM calendar_short_days; DELETE FROM calendar_moved_workdays; DELETE FROM lab_order; DELETE FROM dict_species; DELETE FROM outbox; DELETE FROM notification; DELETE FROM journal; DELETE FROM file_uploads; SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN ('dict_breed', 'dict_service', 'dict_diagnosis', 'dict_vaccine', 'dict_drug', 'staff', 'owner', 'invoice', 'invoice_lines', 'invoice_payments', 'drug_batch', 'drug_stock', 'drug_issue', 'visit', 'visit_prescriptions', 'visit_service_codes', 'visit_drugs', 'visit_vaccine_codes', 'visit_files', 'vaccination', 'pet', 'appointment', 'clinic', 'clinic_work_holidays', 'clinic_staff', 'clinic_staff_role', 'calendar', 'calendar_years', 'calendar_holidays', 'calendar_short_days', 'calendar_moved_workdays', 'lab_order', 'dict_species', 'outbox', 'notification', 'journal', 'file_uploads'); INSERT INTO dict_species (code, title, sort_order, is_active, vaccination_interval_days) VALUES\n  ('Dog', 'собака', 1, TRUE, 365),\n  ('Cat', 'кошка', 2, TRUE, 365),\n  ('Bird', 'птица', 3, TRUE, 180),\n  ('Rodent', 'грызун', 4, TRUE, 180)\nON CONFLICT (code) DO NOTHING; COMMIT"); err != nil {
 		t.Fatal(err)
 	}
 	return &Fixtures{Store: New(db), t: t, stubs: map[string]bool{}}
@@ -738,6 +738,28 @@ func (f *Fixtures) Clinic(id string) *domain.Clinic {
 	return x
 }
 
+func (f *Fixtures) PutCalendar(x *domain.Calendar) {
+	f.t.Helper()
+	f.put(func(ctx context.Context, st domain.Store) error { return st.Calendars().Create(ctx, x) })
+}
+
+// Calendar читает агрегат; nil, если его нет.
+func (f *Fixtures) Calendar(id string) *domain.Calendar {
+	f.t.Helper()
+	var x *domain.Calendar
+	err := f.Do(context.Background(), func(st domain.Store) (err error) {
+		x, err = st.Calendars().Get(context.Background(), id)
+		return err
+	})
+	if errors.Is(err, specrt.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return x
+}
+
 func (f *Fixtures) PutLabOrder(x *domain.LabOrder) {
 	f.t.Helper()
 	f.refsLabOrder(x)
@@ -855,6 +877,8 @@ func (f *Fixtures) IDs(aggregate string) []string {
 		sql = "SELECT id::text FROM appointment ORDER BY 1"
 	case "Clinic":
 		sql = "SELECT code FROM clinic ORDER BY 1"
+	case "Calendar":
+		sql = "SELECT code FROM calendar ORDER BY 1"
 	case "LabOrder":
 		sql = "SELECT id::text FROM lab_order ORDER BY 1"
 	case "DictSpecies":
@@ -913,8 +937,14 @@ UNION ALL SELECT 'Vaccination', id::text, to_jsonb(row_)::text FROM vaccination 
 UNION ALL SELECT 'Pet', id::text, to_jsonb(row_)::text FROM pet AS row_
 UNION ALL SELECT 'Appointment', id::text, to_jsonb(row_)::text FROM appointment AS row_
 UNION ALL SELECT 'Clinic', code, to_jsonb(row_)::text FROM clinic AS row_
+UNION ALL SELECT 'clinic_work_holidays', concat(clinic_id, '/', pos), to_jsonb(row_)::text FROM clinic_work_holidays AS row_
 UNION ALL SELECT 'clinic_staff', to_jsonb(row_)::text, to_jsonb(row_)::text FROM clinic_staff AS row_
 UNION ALL SELECT 'clinic_staff_role', to_jsonb(row_)::text, to_jsonb(row_)::text FROM clinic_staff_role AS row_
+UNION ALL SELECT 'Calendar', code, to_jsonb(row_)::text FROM calendar AS row_
+UNION ALL SELECT 'calendar_years', concat(calendar_id, '/', pos), to_jsonb(row_)::text FROM calendar_years AS row_
+UNION ALL SELECT 'calendar_holidays', concat(calendar_id, '/', pos), to_jsonb(row_)::text FROM calendar_holidays AS row_
+UNION ALL SELECT 'calendar_short_days', concat(calendar_id, '/', pos), to_jsonb(row_)::text FROM calendar_short_days AS row_
+UNION ALL SELECT 'calendar_moved_workdays', concat(calendar_id, '/', pos), to_jsonb(row_)::text FROM calendar_moved_workdays AS row_
 UNION ALL SELECT 'LabOrder', id::text, to_jsonb(row_)::text FROM lab_order AS row_
 UNION ALL SELECT 'DictSpecies', code, to_jsonb(row_)::text FROM dict_species AS row_`
 

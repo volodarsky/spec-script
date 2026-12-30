@@ -98,6 +98,12 @@ func (r appointmentRepo) ClinicDay(ctx context.Context, q domain.ClinicDayQuery)
 	return xs, false, err
 }
 
+// AppointmentsOnClosedDays: в SQL — часть условия; условие целиком — в Service.
+func (r appointmentRepo) AppointmentsOnClosedDays(ctx context.Context, q domain.AppointmentsOnClosedDaysQuery) ([]*domain.Appointment, bool, error) {
+	xs, err := r.list(ctx, "SELECT id::text FROM appointment WHERE clinic_id = $1::text AND status IN ('Requested', 'Confirmed') AND starts_at > $2::text::timestamptz ORDER BY id", q.Args...)
+	return xs, false, err
+}
+
 // DueReminders: в SQL — часть условия; условие целиком — в Service.
 func (r appointmentRepo) DueReminders(ctx context.Context, q domain.DueRemindersQuery) ([]*domain.Appointment, bool, error) {
 	xs, err := r.list(ctx, "SELECT id::text FROM appointment WHERE status = 'Confirmed' AND NOT (reminded_at IS NOT NULL) ORDER BY id", q.Args...)

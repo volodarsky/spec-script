@@ -1,0 +1,983 @@
+title: "Календарь: праздники и часы работы"
+intro: >
+  Календарь один на сеть, его ведёт администратор: праздники, короткие дни, рабочие дни по переносу. По обычным выходным
+  клиника работает, в праздник закрыта. Управляющий может отметить, что его филиал в праздник работает.
+
+sections:
+  book:
+    title: Запись по календарю
+    text: >
+      Записать можно на рабочий день филиала и в часы его работы. В короткий день филиал закрывается на час раньше, а
+      последний приём начинается не позже чем за час до закрытия. На год, которого в календаре нет, записи нет.
+  move:
+    title: Перенос
+    text: На праздник запись не перенести — правила те же, что при записи.
+  calendar:
+    title: Календарь сети
+    text: >
+      Год заполняют целиком, потом меняют отдельные дни. День стал праздником — записи на него остаются, регистратура
+      филиала получает уведомление и переносит их сама.
+  holiday:
+    title: Филиал работает в праздник
+    text: >
+      Отметку ставит и снимает управляющий своего филиала. Сняли отметку — записи на этот день остаются, регистратура
+      получает уведомление.
+  hours:
+    title: Часы работы
+    text: Часы одни на все дни; их меняет администратор сети или управляющий филиала.
+  closed:
+    title: Записи на закрытые дни
+    text: Список будущих записей на дни, в которые филиал закрыт, видят регистратура и управляющий филиала.
+
+fixtures:
+  desk:
+    Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+    Calendar:
+      {
+        status: Active,
+        holidays: [2026-11-04, 2027-01-01],
+        shortDays: [2026-11-03, 2026-12-31],
+        movedWorkdays: [2026-11-14],
+      }
+    Owner: { id: owner_1, status: Active }
+    Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+    Staff: { id: "1001", status: Active }
+  working:
+    Clinic:
+      { status: Open, vetIds: ["1001"], receptionistIds: ["3001"], managerIds: ["4001"], workHolidays: [2026-11-04] }
+    Calendar:
+      {
+        status: Active,
+        holidays: [2026-11-04, 2027-01-01],
+        shortDays: [2026-11-03, 2026-12-31],
+        movedWorkdays: [2026-11-14],
+      }
+    Owner: { id: owner_1, status: Active }
+    Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+    Staff: { id: "1001", status: Active }
+  network:
+    Calendar:
+      {
+        status: Active,
+        holidays: [2026-11-04, 2027-01-01],
+        shortDays: [2026-11-03, 2026-12-31],
+        movedWorkdays: [2026-11-14],
+      }
+
+scenarios:
+  - section: book
+    given: { use: desk }
+    when:
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: { $: startsAt },
+          reason: осмотр,
+        }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { created: { Appointment: { startsAt: { $: startsAt } } }, events: [AppointmentConfirmed] }
+    examples:
+      - { id: cal/book-weekday, title: "Обычный день", startsAt: 2026-11-10T10:00:00+03:00 }
+      - { id: cal/book-weekend, title: "По обычным выходным клиника работает", startsAt: 2026-11-08T10:00:00+03:00 }
+      - { id: cal/book-moved, title: "Рабочий день по переносу — как обычный", startsAt: 2026-11-14T20:59:00+03:00 }
+      - { id: cal/book-opening, title: "Ровно в открытие", startsAt: 2026-11-10T09:00:00+03:00 }
+      - { id: cal/book-last-minute, title: "За минуту до закрытия", startsAt: 2026-11-10T20:59:00+03:00 }
+      - { id: cal/book-short, title: "Короткий день — за час до закрытия", startsAt: 2026-11-03T19:00:00+03:00 }
+
+  - section: book
+    given: { use: desk }
+    when:
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: { $: startsAt },
+          reason: осмотр,
+        }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: { $: error } }
+    examples:
+      - {
+          id: cal/book-holiday,
+          title: "В праздник филиал закрыт",
+          startsAt: 2026-11-04T10:00:00+03:00,
+          error: ClinicClosedThatDay,
+        }
+      - {
+          id: cal/book-holiday-local,
+          title: "Праздник — по времени филиала: по UTC это ещё предыдущий день",
+          startsAt: 2026-11-04T00:30:00+03:00,
+          error: ClinicClosedThatDay,
+        }
+      - { id: cal/book-early, title: "Филиал ещё закрыт", startsAt: 2026-11-10T08:59:00+03:00, error: BeforeOpening }
+      - {
+          id: cal/book-late,
+          title: "Ровно в закрытие уже поздно",
+          startsAt: 2026-11-10T21:00:00+03:00,
+          error: AfterClosing,
+        }
+      - {
+          id: cal/book-short-late,
+          title: "Короткий день — позже чем за час до закрытия",
+          startsAt: 2026-11-03T19:01:00+03:00,
+          error: ShortDayTooLate,
+        }
+      - {
+          id: cal/book-no-year,
+          title: "Года нет в календаре",
+          startsAt: 2028-01-10T10:00:00+03:00,
+          error: YearNotPlanned,
+        }
+
+  - section: book
+    given: { use: desk }
+    when:
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: { $: startsAt },
+          reason: осмотр,
+        }
+      by: Owner
+      as: owner_1
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: { $: error } }
+    examples:
+      - {
+          id: cal/request-holiday,
+          title: "Владельцу на праздник не записаться",
+          startsAt: 2026-11-04T10:00:00+03:00,
+          error: ClinicClosedThatDay,
+        }
+      - {
+          id: cal/request-early,
+          title: "Владелец — до открытия",
+          startsAt: 2026-11-10T08:59:00+03:00,
+          error: BeforeOpening,
+        }
+      - {
+          id: cal/request-late,
+          title: "Владелец — в закрытие",
+          startsAt: 2026-11-10T21:00:00+03:00,
+          error: AfterClosing,
+        }
+      - {
+          id: cal/request-short-late,
+          title: "Владелец — поздно в короткий день",
+          startsAt: 2026-11-03T19:01:00+03:00,
+          error: ShortDayTooLate,
+        }
+      - {
+          id: cal/request-no-year,
+          title: "Владелец — на год, которого в календаре нет",
+          startsAt: 2028-01-10T10:00:00+03:00,
+          error: YearNotPlanned,
+        }
+
+  - id: cal/book-working-holiday
+    section: book
+    title: Филиал работает в праздник — записать можно
+    given: { use: working }
+    when:
+      Book:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-04T10:00:00+03:00,
+          reason: осмотр,
+        }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { created: { Appointment: { clinicId: msk_center } }, events: [AppointmentConfirmed] }
+
+  - id: cal/book-neighbour
+    section: book
+    title: Соседний филиал в тот же праздник закрыт
+    given:
+      Calendar:
+        {
+          status: Active,
+          holidays: [2026-11-04, 2027-01-01],
+          shortDays: [2026-11-03, 2026-12-31],
+          movedWorkdays: [2026-11-14],
+        }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+      Clinic:
+        - { id: msk_center, status: Open, workHolidays: [2026-11-04] }
+        - { id: spb_nevsky, status: Open, name: Невский, vetIds: ["1001"], receptionistIds: ["3001"] }
+    when:
+      Book:
+        {
+          clinicId: spb_nevsky,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: 2026-11-04T10:00:00+03:00,
+          reason: осмотр,
+        }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: ClinicClosedThatDay }
+
+  - section: move
+    given: { use: desk, Appointment: { status: Confirmed, startsAt: 2026-11-10T10:00:00+03:00 } }
+    when:
+      Reschedule: { startsAt: { $: startsAt }, vetId: "1001" }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: { $: error } }
+    examples:
+      - {
+          id: cal/move-holiday,
+          title: "На праздник не перенести",
+          startsAt: 2026-11-04T10:00:00+03:00,
+          error: ClinicClosedThatDay,
+        }
+      - {
+          id: cal/move-early,
+          title: "До открытия не перенести",
+          startsAt: 2026-11-10T08:59:00+03:00,
+          error: BeforeOpening,
+        }
+      - {
+          id: cal/move-late,
+          title: "На время закрытия не перенести",
+          startsAt: 2026-11-10T21:00:00+03:00,
+          error: AfterClosing,
+        }
+      - {
+          id: cal/move-short-late,
+          title: "Поздно в короткий день не перенести",
+          startsAt: 2026-11-03T19:01:00+03:00,
+          error: ShortDayTooLate,
+        }
+      - {
+          id: cal/move-no-year,
+          title: "На год, которого в календаре нет, не перенести",
+          startsAt: 2028-01-10T10:00:00+03:00,
+          error: YearNotPlanned,
+        }
+
+  - id: cal/move-workday
+    section: move
+    title: С праздника на рабочий день
+    given: { use: desk, Appointment: { status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00 } }
+    when:
+      Reschedule: { startsAt: 2026-11-05T10:00:00+03:00, vetId: "1001" }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { Appointment: { status: Confirmed, startsAt: 2026-11-05T10:00:00+03:00 } }
+
+  - id: cal/plan-year
+    section: calendar
+    title: Администратор сети заполняет следующий год
+    given: { use: network }
+    when:
+      PlanYear:
+        { year: "2028", holidays: [2028-01-01, 2028-01-02], shortDays: [2028-02-22], movedWorkdays: [2028-01-08] }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then:
+      Calendar:
+        years: ["2026", "2027", "2028"]
+        holidays: [2026-11-04, 2027-01-01, 2028-01-01, 2028-01-02]
+        shortDays: [2026-11-03, 2026-12-31, 2028-02-22]
+        movedWorkdays: [2026-11-14, 2028-01-08]
+      events: []
+
+  - id: cal/plan-again
+    section: calendar
+    title: Заполненный год второй раз не заполняют
+    given: { use: network }
+    when:
+      PlanYear: { year: "2027", holidays: [], shortDays: [], movedWorkdays: [] }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: YearAlreadyPlanned }
+
+  - id: cal/plan-year-invalid
+    section: calendar
+    title: Год — четыре цифры
+    given: { use: network }
+    when:
+      PlanYear: { year: "28", holidays: [], shortDays: [], movedWorkdays: [] }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: YearInvalid }
+
+  - id: cal/plan-other-year-holiday
+    section: calendar
+    title: Праздник не из этого года
+    given: { use: network }
+    when:
+      PlanYear: { year: "2028", holidays: [2027-12-31], shortDays: [], movedWorkdays: [] }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: DayOutOfYear }
+
+  - id: cal/plan-other-year-short
+    section: calendar
+    title: Короткий день не из этого года
+    given: { use: network }
+    when:
+      PlanYear: { year: "2028", holidays: [], shortDays: [2027-12-31], movedWorkdays: [] }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: DayOutOfYear }
+
+  - id: cal/plan-other-year-moved
+    section: calendar
+    title: Рабочий по переносу не из этого года
+    given: { use: network }
+    when:
+      PlanYear: { year: "2028", holidays: [], shortDays: [], movedWorkdays: [2027-12-31] }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: DayOutOfYear }
+
+  - id: cal/plan-holiday-short
+    section: calendar
+    title: Праздник не бывает коротким днём
+    given: { use: network }
+    when:
+      PlanYear: { year: "2028", holidays: [2028-01-01], shortDays: [2028-01-01], movedWorkdays: [] }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: DayKindConflict }
+
+  - id: cal/plan-holiday-moved
+    section: calendar
+    title: Праздник не бывает рабочим по переносу
+    given: { use: network }
+    when:
+      PlanYear: { year: "2028", holidays: [2028-01-01], shortDays: [], movedWorkdays: [2028-01-01] }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: DayKindConflict }
+
+  - id: cal/plan-short-moved
+    section: calendar
+    title: Короткий день не бывает рабочим по переносу
+    given: { use: network }
+    when:
+      PlanYear: { year: "2028", holidays: [], shortDays: [2028-01-08], movedWorkdays: [2028-01-08] }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: DayKindConflict }
+
+  - id: cal/day-holiday
+    section: calendar
+    title: День стал праздником — записи остались, регистратура получила уведомление
+    given: { use: desk, Appointment: { status: Confirmed, startsAt: 2026-11-10T10:00:00+03:00 } }
+    when:
+      SetDay: { day: 2026-11-10, kind: Holiday }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then:
+      Calendar: { holidays: [2026-11-04, 2027-01-01, 2026-11-10] }
+      Appointment: { status: Confirmed }
+      events: [{ ClinicDayClosed: { clinicId: msk_center, day: 2026-11-10 } }]
+      notified:
+        - {
+            to: "3001",
+            text: "Центральный: 2026-11-10 филиал закрыт, а записи на этот день есть — перенесите их или отмените",
+            link: "/closed-days",
+          }
+
+  - section: calendar
+    given:
+      use: desk
+      Appointment: { status: { $: status }, startsAt: { $: startsAt } }
+    when:
+      SetDay: { day: 2026-11-10, kind: Holiday }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { Calendar: { holidays: [2026-11-04, 2027-01-01, 2026-11-10] }, events: [], notified: [] }
+    examples:
+      - {
+          id: cal/day-holiday-other-day,
+          title: "Записи только на другой день — сообщать не о чем",
+          status: Confirmed,
+          startsAt: 2026-11-11T10:00:00+03:00,
+        }
+      - {
+          id: cal/day-holiday-cancelled,
+          title: "Запись на этот день отменена — сообщать не о чем",
+          status: Cancelled,
+          startsAt: 2026-11-10T10:00:00+03:00,
+        }
+
+  - id: cal/day-holiday-working
+    section: calendar
+    title: Филиал в этот праздник работает — сообщать не о чем
+    given:
+      Calendar:
+        {
+          status: Active,
+          holidays: [2026-11-04, 2027-01-01],
+          shortDays: [2026-11-03, 2026-12-31],
+          movedWorkdays: [2026-11-14],
+        }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+      Clinic:
+        { status: Open, vetIds: ["1001"], receptionistIds: ["3001"], managerIds: ["4001"], workHolidays: [2026-11-10] }
+      Appointment: { status: Confirmed, startsAt: 2026-11-10T10:00:00+03:00 }
+    when:
+      SetDay: { day: 2026-11-10, kind: Holiday }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { Calendar: { holidays: [2026-11-04, 2027-01-01, 2026-11-10] }, events: [], notified: [] }
+
+  - id: cal/day-holiday-again
+    section: calendar
+    title: День уже праздник — второй раз не сообщаем
+    given: { use: desk, Appointment: { status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00 } }
+    when:
+      SetDay: { day: 2026-11-04, kind: Holiday }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { Calendar: { holidays: [2027-01-01, 2026-11-04] }, events: [], notified: [] }
+
+  - id: cal/day-ordinary
+    section: calendar
+    title: Праздник отменили
+    given: { use: desk, Appointment: { status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00 } }
+    when:
+      SetDay: { day: 2026-11-04, kind: Ordinary }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { Calendar: { holidays: [2027-01-01] }, events: [], notified: [] }
+
+  - id: cal/day-short
+    section: calendar
+    title: Праздник стал коротким днём
+    given: { use: network }
+    when:
+      SetDay: { day: 2026-11-04, kind: Short }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { Calendar: { holidays: [2027-01-01], shortDays: [2026-11-03, 2026-12-31, 2026-11-04] }, events: [] }
+
+  - id: cal/day-moved
+    section: calendar
+    title: Короткий день стал рабочим по переносу
+    given: { use: network }
+    when:
+      SetDay: { day: 2026-11-03, kind: MovedWorkday }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { Calendar: { shortDays: [2026-12-31], movedWorkdays: [2026-11-14, 2026-11-03] }, events: [] }
+
+  - id: cal/day-moved-ordinary
+    section: calendar
+    title: Перенос отменили — день снова обычный
+    given: { use: network }
+    when:
+      SetDay: { day: 2026-11-14, kind: Ordinary }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { Calendar: { movedWorkdays: [] }, events: [] }
+
+  - id: cal/day-today
+    section: calendar
+    title: Сегодняшний день ещё можно изменить
+    given: { use: network }
+    when:
+      SetDay: { day: 2026-11-01, kind: Holiday }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { Calendar: { holidays: [2026-11-04, 2027-01-01, 2026-11-01] } }
+
+  - id: cal/day-past
+    section: calendar
+    title: Вчерашний день не меняют
+    given: { use: network }
+    when:
+      SetDay: { day: 2026-10-31, kind: Holiday }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: DayInPast }
+
+  - id: cal/day-no-year
+    section: calendar
+    title: Дня из незаполненного года не изменить
+    given: { use: network }
+    when:
+      SetDay: { day: 2028-01-01, kind: Holiday }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: YearNotPlanned }
+
+  - id: cal/day-manager
+    section: calendar
+    title: Управляющий календарь сети не меняет
+    given: { use: network }
+    when:
+      SetDay: { day: 2026-11-10, kind: Holiday }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: ActorNotAllowed }
+
+  - id: cal/check-in-closed-day
+    section: calendar
+    title: В закрытый день пациента по старой записи принимают как обычно
+    given: { use: desk, Appointment: { status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00 } }
+    when:
+      CheckIn: {}
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-04T09:55:00+03:00
+    then: { Appointment: { status: CheckedIn }, events: [AppointmentCheckedIn] }
+
+  - id: cal/work-holiday
+    section: holiday
+    title: "Управляющий отмечает: филиал в праздник работает"
+    given: { use: desk }
+    when:
+      WorkOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { Clinic: { workHolidays: [2026-11-04] }, events: [] }
+
+  - id: cal/work-holiday-foreign
+    section: holiday
+    title: Управляющий соседнего филиала отметку не ставит
+    given: { use: desk }
+    when:
+      WorkOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4002"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: cal/work-not-holiday
+    section: holiday
+    title: День не праздник — отмечать нечего
+    given: { use: desk }
+    when:
+      WorkOnHoliday: { day: 2026-11-10 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: NotHoliday }
+
+  - id: cal/work-holiday-twice
+    section: holiday
+    title: Отметка уже стоит
+    given: { use: working }
+    when:
+      WorkOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: AlreadyWorkingHoliday }
+
+  - id: cal/work-holiday-today
+    section: holiday
+    title: Отметить можно и в сам праздник
+    given: { use: desk }
+    when:
+      WorkOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-04T08:00:00+03:00
+    then: { Clinic: { workHolidays: [2026-11-04] } }
+
+  - id: cal/work-holiday-past
+    section: holiday
+    title: Прошедший праздник не отмечают
+    given: { use: desk }
+    when:
+      WorkOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-05T08:00:00+03:00
+    then: { error: DayInPast }
+
+  - id: cal/close-holiday
+    section: holiday
+    title: Отметку сняли — записи остались, регистратура получила уведомление
+    given: { use: working, Appointment: { status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00 } }
+    when:
+      CloseOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then:
+      Clinic: { workHolidays: [] }
+      Appointment: { status: Confirmed }
+      events: [{ ClinicDayClosed: { clinicId: msk_center, day: 2026-11-04 } }]
+      notified:
+        - {
+            to: "3001",
+            text: "Центральный: 2026-11-04 филиал закрыт, а записи на этот день есть — перенесите их или отмените",
+            link: "/closed-days",
+          }
+
+  - id: cal/close-holiday-empty
+    section: holiday
+    title: Записей на этот день нет — сообщать не о чем
+    given: { use: working, Appointment: { status: Confirmed, startsAt: 2026-11-05T10:00:00+03:00 } }
+    when:
+      CloseOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { Clinic: { workHolidays: [] }, events: [], notified: [] }
+
+  - id: cal/close-holiday-cancelled
+    section: holiday
+    title: Запись на этот день отменена — сообщать не о чем
+    given: { use: working, Appointment: { status: Cancelled, startsAt: 2026-11-04T10:00:00+03:00 } }
+    when:
+      CloseOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { Clinic: { workHolidays: [] }, events: [], notified: [] }
+
+  - id: cal/close-not-holiday-anymore
+    section: holiday
+    title: Праздник отменили — отметку снимают без уведомления
+    given:
+      Calendar:
+        {
+          status: Active,
+          holidays: [2026-11-04, 2027-01-01],
+          shortDays: [2026-11-03, 2026-12-31],
+          movedWorkdays: [2026-11-14],
+        }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+      Clinic:
+        { status: Open, vetIds: ["1001"], receptionistIds: ["3001"], managerIds: ["4001"], workHolidays: [2026-11-10] }
+      Appointment: { status: Confirmed, startsAt: 2026-11-10T10:00:00+03:00 }
+    when:
+      CloseOnHoliday: { day: 2026-11-10 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { Clinic: { workHolidays: [] }, events: [], notified: [] }
+
+  - id: cal/close-holiday-foreign
+    section: holiday
+    title: Управляющий соседнего филиала отметку не снимает
+    given: { use: working }
+    when:
+      CloseOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4002"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: cal/close-holiday-none
+    section: holiday
+    title: Отметки нет — снимать нечего
+    given: { use: desk }
+    when:
+      CloseOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: NotWorkingHoliday }
+
+  - id: cal/close-holiday-today
+    section: holiday
+    title: Снять можно и в сам праздник
+    given: { use: working }
+    when:
+      CloseOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-04T08:00:00+03:00
+    then: { Clinic: { workHolidays: [] } }
+
+  - id: cal/close-holiday-past
+    section: holiday
+    title: Прошедший праздник не меняют
+    given: { use: working }
+    when:
+      CloseOnHoliday: { day: 2026-11-04 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-05T08:00:00+03:00
+    then: { error: DayInPast }
+
+  - id: cal/notice
+    section: holiday
+    title: Филиалу сообщают о закрытом дне
+    given: { use: desk }
+    when:
+      NoticeClosedDay: { day: 2026-11-10 }
+      by: System
+      at: 2026-11-01T12:00:00+03:00
+    then: { Clinic: { status: Open }, events: [{ ClinicDayClosed: { clinicId: msk_center, day: 2026-11-10 } }] }
+
+  - id: cal/hours
+    section: hours
+    title: Управляющий меняет часы работы
+    given: { use: desk }
+    when:
+      SetHours: { opensAt: 480, closesAt: 1200 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { Clinic: { opensAt: 480, closesAt: 1200 }, events: [] }
+
+  - id: cal/hours-admin
+    section: hours
+    title: Администратор сети меняет часы любого филиала; круглосуточно — тоже часы
+    given: { use: desk }
+    when:
+      SetHours: { opensAt: 0, closesAt: 1440 }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { Clinic: { opensAt: 0, closesAt: 1440 } }
+
+  - id: cal/hours-foreign
+    section: hours
+    title: Управляющий соседнего филиала часы не меняет
+    given: { use: desk }
+    when:
+      SetHours: { opensAt: 480, closesAt: 1200 }
+      by: Manager
+      as: "4002"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: cal/hours-same
+    section: hours
+    title: Открытие и закрытие не совпадают
+    given: { use: desk }
+    when:
+      SetHours: { opensAt: 540, closesAt: 540 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: HoursInvalid }
+
+  - id: cal/open-hours-same
+    section: hours
+    title: "Новый филиал: открытие и закрытие не совпадают"
+    given: {}
+    when:
+      OpenClinic:
+        { code: spb_nevsky, name: Невский, address: "СПб", phone: "+78120000002", opensAt: 540, closesAt: 540 }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: HoursInvalid }
+
+  - id: cal/hours-negative
+    section: hours
+    title: Раньше полуночи не открыться
+    given: { use: desk }
+    when:
+      SetHours: { opensAt: -1, closesAt: 540 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: HoursInvalid }
+
+  - id: cal/open-hours-negative
+    section: hours
+    title: "Новый филиал: раньше полуночи не открыться"
+    given: {}
+    when:
+      OpenClinic: { code: spb_nevsky, name: Невский, address: "СПб", phone: "+78120000002", opensAt: -1, closesAt: 540 }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: HoursInvalid }
+
+  - id: cal/hours-next-day
+    section: hours
+    title: После полуночи не закрыться
+    given: { use: desk }
+    when:
+      SetHours: { opensAt: 540, closesAt: 1441 }
+      by: Manager
+      as: "4001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: HoursInvalid }
+
+  - id: cal/open-hours-next-day
+    section: hours
+    title: "Новый филиал: после полуночи не закрыться"
+    given: {}
+    when:
+      OpenClinic:
+        { code: spb_nevsky, name: Невский, address: "СПб", phone: "+78120000002", opensAt: 540, closesAt: 1441 }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: HoursInvalid }
+
+  - id: cal/closed-list
+    section: closed
+    title: Регистратура видит будущие записи на закрытые дни
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Calendar:
+        {
+          status: Active,
+          holidays: [2026-11-04, 2027-01-01],
+          shortDays: [2026-11-03, 2026-12-31],
+          movedWorkdays: [2026-11-14],
+        }
+      Owner: { id: owner_1, status: Active }
+      Staff: { id: "1001", status: Active }
+      Pet: { id: pet_1, name: Барсик, ownerId: owner_1, status: Alive }
+      Appointment:
+        - { id: appointment_2, number: ПР-2026-00002, status: Requested, startsAt: 2027-01-01T10:00:00+03:00 }
+        - { id: appointment_1, number: ПР-2026-00001, status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00 }
+        - { id: appointment_3, number: ПР-2026-00003, status: Confirmed, startsAt: 2026-11-10T10:00:00+03:00 }
+        - { id: appointment_4, number: ПР-2026-00004, status: Cancelled, startsAt: 2026-11-04T11:00:00+03:00 }
+    query:
+      AppointmentsOnClosedDays: { clinicId: msk_center }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then:
+      items:
+        - { id: appointment_1, status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00, petName: Барсик }
+        - { id: appointment_2, status: Requested, startsAt: 2027-01-01T10:00:00+03:00 }
+
+  - id: cal/closed-list-past
+    section: closed
+    title: Прошедшие записи в список не попадают
+    given: { use: desk, Appointment: { status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00 } }
+    query:
+      AppointmentsOnClosedDays: { clinicId: msk_center }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-04T10:00:00+03:00
+    then: { items: [] }
+
+  - id: cal/closed-list-working
+    section: closed
+    title: Филиал в праздник работает — список пуст
+    given: { use: working, Appointment: { status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00 } }
+    query:
+      AppointmentsOnClosedDays: { clinicId: msk_center }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { items: [] }
+
+  - id: cal/closed-list-cancelled-holiday
+    section: closed
+    title: Праздник отменили — запись снова обычная, список пуст
+    given:
+      Clinic: { status: Open, vetIds: ["1001"], receptionistIds: ["3001"], managerIds: ["4001"] }
+      Owner: { id: owner_1, status: Active }
+      Pet: { id: pet_1, ownerId: owner_1, status: Alive }
+      Staff: { id: "1001", status: Active }
+      Calendar: { status: Active, holidays: [] }
+      Appointment: { status: Confirmed, startsAt: 2026-11-04T10:00:00+03:00 }
+    query:
+      AppointmentsOnClosedDays: { clinicId: msk_center }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { items: [] }
+
+  - id: cal/closed-list-foreign
+    section: closed
+    title: Чужой филиал списка не видит
+    given: { use: desk }
+    query:
+      AppointmentsOnClosedDays: { clinicId: msk_center }
+      by: Receptionist
+      as: "3002"
+      at: 2026-11-01T12:00:00+03:00
+    then: { error: NotClinicStaff }
+
+  - id: cal/read
+    section: calendar
+    title: Регистратура видит календарь сети
+    given: { use: network }
+    read: { Calendar: network, by: Receptionist, as: "3001" }
+    then:
+      Calendar: { years: ["2026", "2027"], holidays: [2026-11-04, 2027-01-01] }
+
+  - id: cal/read-owner
+    section: calendar
+    title: Владельцу питомца календарь сети не показывают
+    given: { use: network }
+    read: { Calendar: network, by: Owner, as: owner_1 }
+    then: { error: ActorNotAllowed }
+
+  - section: book
+    given: { use: desk }
+    when:
+      Request:
+        {
+          clinicId: msk_center,
+          petId: pet_1,
+          ownerId: owner_1,
+          vetId: "1001",
+          startsAt: { $: startsAt },
+          reason: осмотр,
+        }
+      by: Owner
+      as: owner_1
+      at: 2026-11-01T12:00:00+03:00
+    then: { created: { Appointment: { startsAt: { $: startsAt } } }, events: [AppointmentRequested] }
+    examples:
+      - { id: cal/request-opening, title: "Владелец — ровно в открытие", startsAt: 2026-11-10T09:00:00+03:00 }
+      - { id: cal/request-last-minute, title: "Владелец — за минуту до закрытия", startsAt: 2026-11-10T20:59:00+03:00 }
+      - {
+          id: cal/request-short,
+          title: "Владелец — в короткий день за час до закрытия",
+          startsAt: 2026-11-03T19:00:00+03:00,
+        }
+
+  - section: move
+    given: { use: desk, Appointment: { status: Confirmed, startsAt: 2026-11-12T10:00:00+03:00 } }
+    when:
+      Reschedule: { startsAt: { $: startsAt }, vetId: "1001" }
+      by: Receptionist
+      as: "3001"
+      at: 2026-11-01T12:00:00+03:00
+    then: { Appointment: { startsAt: { $: startsAt } } }
+    examples:
+      - { id: cal/move-opening, title: "Перенести — ровно в открытие", startsAt: 2026-11-10T09:00:00+03:00 }
+      - { id: cal/move-last-minute, title: "Перенести — за минуту до закрытия", startsAt: 2026-11-10T20:59:00+03:00 }
+      - {
+          id: cal/move-short,
+          title: "Перенести — в короткий день за час до закрытия",
+          startsAt: 2026-11-03T19:00:00+03:00,
+        }
+
+  - id: cal/open-around-the-clock
+    section: hours
+    title: Новый филиал может работать круглосуточно
+    given: { Calendar: { status: Active } }
+    when:
+      OpenClinic: { code: spb_nevsky, name: Невский, address: "СПб", phone: "+78120000002", opensAt: 0, closesAt: 1440 }
+      by: Admin
+      at: 2026-11-01T12:00:00+03:00
+    then: { created: { Clinic: { opensAt: 0, closesAt: 1440 } } }

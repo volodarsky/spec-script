@@ -62,6 +62,12 @@ func (s *ClinicService) openClinic(ctx context.Context, st Store, actor Actor, i
 	}
 	in.Name = strings.TrimSpace(in.Name)
 	in.Address = strings.TrimSpace(in.Address)
+	if in.OpensAt < -2147483648 || in.OpensAt > 2147483647 {
+		return nil, specrt.ErrInvalidInput.With("opensAt: вне диапазона int32")
+	}
+	if in.ClosesAt < -2147483648 || in.ClosesAt > 2147483647 {
+		return nil, specrt.ErrInvalidInput.With("closesAt: вне диапазона int32")
+	}
 	// Clinic.OpenClinic.@guard.code.ClinicCodeInvalid: input.code.matches("^[a-z][a-z0-9_]*$")
 	if !(specrt.Matches(in.Code, "^[a-z][a-z0-9_]*$")) {
 		return nil, ErrClinicCodeInvalid
@@ -74,6 +80,18 @@ func (s *ClinicService) openClinic(ctx context.Context, st Store, actor Actor, i
 	if !(specrt.Matches(in.Phone, "^\\+7[0-9]{10}$")) {
 		return nil, ErrPhoneInvalid
 	}
+	// Clinic.OpenClinic.@guard.opensAt.HoursInvalid: input.opensAt >= 0
+	if !(in.OpensAt >= 0) {
+		return nil, ErrHoursInvalid
+	}
+	// Clinic.OpenClinic.@guard.closesAt.HoursInvalid: input.closesAt <= 1440
+	if !(in.ClosesAt <= 1440) {
+		return nil, ErrHoursInvalid
+	}
+	// Clinic.OpenClinic.@guard.HoursInvalid: input.opensAt < input.closesAt
+	if !(in.OpensAt < in.ClosesAt) {
+		return nil, ErrHoursInvalid
+	}
 	out := &specrt.Outcome{}
 	var created []func() error
 	x := &Clinic{}
@@ -82,6 +100,7 @@ func (s *ClinicService) openClinic(ctx context.Context, st Store, actor Actor, i
 	x.NurseIds = []string{}
 	x.ReceptionistIds = []string{}
 	x.ManagerIds = []string{}
+	x.WorkHolidays = []string{}
 	out.Created = append(out.Created, specrt.Ref{Aggregate: "Clinic", ID: x.ID})
 
 	switch {
@@ -93,6 +112,10 @@ func (s *ClinicService) openClinic(ctx context.Context, st Store, actor Actor, i
 		var setNurseIds []string = []string{}        // nurseIds = []
 		var setReceptionistIds []string = []string{} // receptionistIds = []
 		var setManagerIds []string = []string{}      // managerIds = []
+		var setCalendarID string = "network"         // calendarId = 'network'
+		var setOpensAt int64 = in.OpensAt            // opensAt = input.opensAt
+		var setClosesAt int64 = in.ClosesAt          // closesAt = input.closesAt
+		var setWorkHolidays []string = []string{}    // workHolidays = []
 		x.Name = setName
 		x.Address = setAddress
 		x.Phone = setPhone
@@ -100,6 +123,10 @@ func (s *ClinicService) openClinic(ctx context.Context, st Store, actor Actor, i
 		x.NurseIds = setNurseIds
 		x.ReceptionistIds = setReceptionistIds
 		x.ManagerIds = setManagerIds
+		x.CalendarID = setCalendarID
+		x.OpensAt = setOpensAt
+		x.ClosesAt = setClosesAt
+		x.WorkHolidays = setWorkHolidays
 		x.Status = ClinicStatusOpen
 	}
 
@@ -107,6 +134,361 @@ func (s *ClinicService) openClinic(ctx context.Context, st Store, actor Actor, i
 		return nil, err
 	}
 	if err := st.Clinics().Create(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// SetHours: Open, Suspended → статус не меняется.
+func (s *ClinicService) SetHours(ctx context.Context, actor Actor, id string, in SetHoursInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "SetHours", "Clinic", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Clinics().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.setHours(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "SetHours", "Clinic", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "SetHours", "Clinic", id, err)
+	}
+	return res, err
+}
+
+func (s *ClinicService) setHours(ctx context.Context, st Store, actor Actor, x *Clinic, in SetHoursInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleAdmin, RoleManager) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	if in.OpensAt < -2147483648 || in.OpensAt > 2147483647 {
+		return nil, specrt.ErrInvalidInput.With("opensAt: вне диапазона int32")
+	}
+	if in.ClosesAt < -2147483648 || in.ClosesAt > 2147483647 {
+		return nil, specrt.ErrInvalidInput.With("closesAt: вне диапазона int32")
+	}
+	switch x.Status {
+	case ClinicStatusOpen, ClinicStatusSuspended:
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	// Clinic.SetHours.@guard.opensAt.HoursInvalid: input.opensAt >= 0
+	if !(in.OpensAt >= 0) {
+		return nil, ErrHoursInvalid
+	}
+	// Clinic.SetHours.@guard.closesAt.HoursInvalid: input.closesAt <= 1440
+	if !(in.ClosesAt <= 1440) {
+		return nil, ErrHoursInvalid
+	}
+	// Clinic.SetHours.@guard.NotClinicStaff: actor.role == 'Admin' || actor.id in self.managerIds
+	if !((actor.Role == RoleAdmin) || slices.Contains(x.ManagerIds, actor.ID)) {
+		return nil, ErrNotClinicStaff
+	}
+	// Clinic.SetHours.@guard.HoursInvalid: input.opensAt < input.closesAt
+	if !(in.OpensAt < in.ClosesAt) {
+		return nil, ErrHoursInvalid
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setOpensAt int64 = in.OpensAt   // opensAt = input.opensAt
+	var setClosesAt int64 = in.ClosesAt // closesAt = input.closesAt
+	x.OpensAt = setOpensAt
+	x.ClosesAt = setClosesAt
+
+	if err := CheckClinic(x); err != nil {
+		return nil, err
+	}
+	if err := st.Clinics().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// WorkOnHoliday: Open, Suspended → статус не меняется.
+func (s *ClinicService) WorkOnHoliday(ctx context.Context, actor Actor, id string, in WorkOnHolidayInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "WorkOnHoliday", "Clinic", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Clinics().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.workOnHoliday(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "WorkOnHoliday", "Clinic", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "WorkOnHoliday", "Clinic", id, err)
+	}
+	return res, err
+}
+
+func (s *ClinicService) workOnHoliday(ctx context.Context, st Store, actor Actor, x *Clinic, in WorkOnHolidayInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
+	now := s.NowMoment() // время команды
+	if !specrt.OneOf(actor.Role, RoleManager) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	switch x.Status {
+	case ClinicStatusOpen, ClinicStatusSuspended:
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	calendar := specrt.Lazy(func() (*Calendar, error) { return st.Calendars().Peek(ctx, x.CalendarID) }) // @ref calendar
+	// Clinic.WorkOnHoliday.@guard.NotClinicStaff: actor.id in self.managerIds
+	if !(slices.Contains(x.ManagerIds, actor.ID)) {
+		return nil, ErrNotClinicStaff
+	}
+	// Clinic.WorkOnHoliday.@guard.NotHoliday: input.day in calendar.holidays
+	if !(slices.Contains(calendar().Holidays, in.Day)) {
+		return nil, ErrNotHoliday
+	}
+	// Clinic.WorkOnHoliday.@guard.DayInPast: input.day >= date(now)
+	if !(in.Day >= specrt.DateOf(now, TimeZone)) {
+		return nil, ErrDayInPast
+	}
+	// Clinic.WorkOnHoliday.@guard.AlreadyWorkingHoliday: !(input.day in self.workHolidays)
+	if slices.Contains(x.WorkHolidays, in.Day) {
+		return nil, ErrAlreadyWorkingHoliday
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	var setWorkHolidays []string = specrt.Concat(x.WorkHolidays, []string{in.Day}) // workHolidays = self.workHolidays + [input.day]
+	x.WorkHolidays = setWorkHolidays
+
+	if err := CheckClinic(x); err != nil {
+		return nil, err
+	}
+	if err := st.Clinics().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// CloseOnHoliday: Open, Suspended →  | .
+func (s *ClinicService) CloseOnHoliday(ctx context.Context, actor Actor, id string, in CloseOnHolidayInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "CloseOnHoliday", "Clinic", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Clinics().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.closeOnHoliday(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "CloseOnHoliday", "Clinic", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "CloseOnHoliday", "Clinic", id, err)
+	}
+	return res, err
+}
+
+func (s *ClinicService) closeOnHoliday(ctx context.Context, st Store, actor Actor, x *Clinic, in CloseOnHolidayInput) (res_ *specrt.Outcome, err_ error) {
+	defer specrt.Recover(&err_)
+	now := s.NowMoment() // время команды
+	if !specrt.OneOf(actor.Role, RoleManager) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	switch x.Status {
+	case ClinicStatusOpen, ClinicStatusSuspended:
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	calendar := specrt.Lazy(func() (*Calendar, error) { return st.Calendars().Peek(ctx, x.CalendarID) })          // @ref calendar
+	appointments := specrt.Lazy(func() ([]Appointment, error) { return st.Appointments().ByClinicID(ctx, x.ID) }) // @hasMany: Appointment.clinicId
+	// Clinic.CloseOnHoliday.@guard.NotClinicStaff: actor.id in self.managerIds
+	if !(slices.Contains(x.ManagerIds, actor.ID)) {
+		return nil, ErrNotClinicStaff
+	}
+	// Clinic.CloseOnHoliday.@guard.NotWorkingHoliday: input.day in self.workHolidays
+	if !(slices.Contains(x.WorkHolidays, in.Day)) {
+		return nil, ErrNotWorkingHoliday
+	}
+	// Clinic.CloseOnHoliday.@guard.DayInPast: input.day >= date(now)
+	if !(in.Day >= specrt.DateOf(now, TimeZone)) {
+		return nil, ErrDayInPast
+	}
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	switch {
+	case slices.Contains(calendar().Holidays, in.Day) && specrt.Exists(appointments(), func(a Appointment) bool {
+		return (a.Status == AppointmentStatusRequested || a.Status == AppointmentStatusConfirmed) && (specrt.DateOf(a.StartsAt, TimeZone) == in.Day)
+	}): // input.day in calendar.holidays && appointments.exists(a, a.status in ['Requested', 'Confirmed'] && date(a.startsAt) == input.day)
+		var setWorkHolidays []string = specrt.Filter(x.WorkHolidays, func(d string) bool { return d != in.Day }) // workHolidays = self.workHolidays.filter(d, d != input.day)
+		x.WorkHolidays = setWorkHolidays
+		out.Events = append(out.Events, specrt.Event{Name: "ClinicDayClosed", Aggregate: "Clinic", ID: x.ID, Data: ClinicDayClosed{ClinicID: x.ID, Day: in.Day}})
+	default:
+		var setWorkHolidays []string = specrt.Filter(x.WorkHolidays, func(d string) bool { return d != in.Day }) // workHolidays = self.workHolidays.filter(d, d != input.day)
+		x.WorkHolidays = setWorkHolidays
+	}
+
+	if err := CheckClinic(x); err != nil {
+		return nil, err
+	}
+	if err := st.Clinics().Save(ctx, x); err != nil {
+		return nil, err
+	}
+	for _, create := range created {
+		if err := create(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// NoticeClosedDay: Open, Suspended → статус не меняется. Внутренняя команда.
+func (s *ClinicService) NoticeClosedDay(ctx context.Context, actor Actor, id string, in NoticeClosedDayInput, opts ...specrt.CallOpt) (specrt.Outcome, error) {
+	var res specrt.Outcome
+	err := s.UOW.Do(ctx, func(st Store) error {
+		if done, err := st.Journal().Done(ctx, specrt.RequestKey(ctx)); err != nil {
+			return err
+		} else if again, err := specrt.Repeated(ctx, done, "NoticeClosedDay", "Clinic", id); err != nil {
+			return err
+		} else if again {
+			res = specrt.Replayed(*done)
+			return nil
+		}
+		x, err := st.Clinics().Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+			return err
+		}
+		before := specrt.Snapshot(x)
+		out, err := s.NoticeClosedDayTx(ctx, st, actor, x, in)
+		if err != nil {
+			return err
+		}
+		if err := st.Journal().Add(ctx, specrt.Journaled(actor.ID, string(actor.Role), "NoticeClosedDay", "Clinic", x.ID, specrt.Changes(before, x), out).About(x.JournalRefs())); err != nil {
+			return err
+		}
+		res = *out
+		if err := s.Notify(ctx, st, out.Events); err != nil {
+			return err
+		}
+		if err := s.Within(ctx, st, out); err != nil {
+			return err
+		}
+		return st.Outbox().Add(ctx, out.Events)
+	})
+	if err != nil {
+		s.Refused(ctx, actor, "NoticeClosedDay", "Clinic", id, err)
+	}
+	return res, err
+}
+
+func (s *ClinicService) NoticeClosedDayTx(ctx context.Context, st Store, actor Actor, x *Clinic, in NoticeClosedDayInput) (*specrt.Outcome, error) {
+	if !specrt.OneOf(actor.Role, RoleSystem) {
+		return nil, specrt.ErrActorNotAllowed
+	}
+	switch x.Status {
+	case ClinicStatusOpen, ClinicStatusSuspended:
+	default:
+		return nil, specrt.ErrNotDecided // все статусы решены; сюда попадает только мусор в данных
+	}
+
+	out := &specrt.Outcome{}
+	var created []func() error
+
+	out.Events = append(out.Events, specrt.Event{Name: "ClinicDayClosed", Aggregate: "Clinic", ID: x.ID, Data: ClinicDayClosed{ClinicID: x.ID, Day: in.Day}})
+
+	if err := CheckClinic(x); err != nil {
+		return nil, err
+	}
+	if err := st.Clinics().Save(ctx, x); err != nil {
 		return nil, err
 	}
 	for _, create := range created {

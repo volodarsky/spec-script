@@ -350,8 +350,24 @@ export interface ClinicView {
   nurseIds: string[]
   receptionistIds: string[]
   managerIds: string[]
+  /** ID: Calendar */
+  calendarId: string
+  opensAt: number
+  closesAt: number
+  workHolidays: string[]
   /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
-  readonly allowed: ("UpdateInfo" | "AssignStaff" | "UnassignStaff" | "ReceiveDrug" | "Suspend" | "Resume")[]
+  readonly allowed: ("SetHours" | "WorkOnHoliday" | "CloseOnHoliday" | "UpdateInfo" | "AssignStaff" | "UnassignStaff" | "ReceiveDrug" | "Suspend" | "Resume")[]
+}
+
+export interface CalendarView {
+  id: string
+  status: "Active"
+  years: string[]
+  holidays: string[]
+  shortDays: string[]
+  movedWorkdays: string[]
+  /** команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове) */
+  readonly allowed: ("PlanYear" | "SetDay")[]
 }
 
 export interface LabOrderView {
@@ -741,6 +757,21 @@ export interface OpenClinicRequest {
   /** сервер нормализует: убирает пробелы по краям */
   address: string
   phone: string
+  opensAt: number
+  closesAt: number
+}
+
+export interface SetHoursRequest {
+  opensAt: number
+  closesAt: number
+}
+
+export interface WorkOnHolidayRequest {
+  day: string
+}
+
+export interface CloseOnHolidayRequest {
+  day: string
 }
 
 export interface UpdateInfoRequest {
@@ -773,6 +804,18 @@ export interface ReceiveDrugRequest {
 export type SuspendRequest = Record<string, never>
 
 export type ResumeRequest = Record<string, never>
+
+export interface PlanYearRequest {
+  year: string
+  holidays: string[]
+  shortDays: string[]
+  movedWorkdays: string[]
+}
+
+export interface SetDayRequest {
+  day: string
+  kind: "Ordinary" | "Holiday" | "Short" | "MovedWorkday"
+}
 
 export type ResendLabOrderRequest = Record<string, never>
 
@@ -1085,6 +1128,9 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /clinics/{id} — Кто видит: Admin, Owner, Receptionist, Vet, Nurse, Manager. */
     getClinic: (id: string, x?: CallOptions): Promise<ClinicView> =>
       call<ClinicView>(o, "GET", `/clinics/${enc(id)}`, undefined, undefined, x),
+    /** GET /calendars/{id} — Кто видит: Receptionist, Manager, Admin. */
+    getCalendar: (id: string, x?: CallOptions): Promise<CalendarView> =>
+      call<CalendarView>(o, "GET", `/calendars/${enc(id)}`, undefined, undefined, x),
     /** GET /lab-orders/{id} — Кто видит: Owner, Receptionist, Vet, Nurse, Manager, Admin; условие: actor.role == 'Owner' ? self.ownerId == actor.id : actor.role == 'Admin' || actor.id in clinic.vetIds || actor.id in clinic.nurseIds || actor.id in clinic.receptionistIds || actor.id in clinic.managerIds. */
     getLabOrder: (id: string, x?: CallOptions): Promise<LabOrderView> =>
       call<LabOrderView>(o, "GET", `/lab-orders/${enc(id)}`, undefined, undefined, x),
@@ -1161,6 +1207,9 @@ export function createApi(o: ApiOptions = {}) {
     /** GET /appointments/views/clinic-day — ClinicDay: self.clinicId == input.clinicId && date(self.startsAt) == input.day && self.status != 'Cancelled'. Кто может: Receptionist, Vet, Nurse, Manager. Порядок: vet.name, startsAt, id. */
     clinicDay: (query: { clinicId: string; day: string }, x?: CallOptions): Promise<AppointmentSlotList> =>
       call<AppointmentSlotList>(o, "GET", `/appointments/views/clinic-day`, query, undefined, x),
+    /** GET /appointments/views/appointments-on-closed-days — AppointmentsOnClosedDays: self.clinicId == input.clinicId && self.status in ['Requested', 'Confirmed'] && self.startsAt > now && date(self.startsAt) in clinic.calendar.holidays && !(date(self.startsAt) in clinic.workHolidays). Кто может: Receptionist, Manager. Порядок: startsAt, id. */
+    appointmentsOnClosedDays: (query: { clinicId: string }, x?: CallOptions): Promise<AppointmentSlotList> =>
+      call<AppointmentSlotList>(o, "GET", `/appointments/views/appointments-on-closed-days`, query, undefined, x),
     /** GET /clinics/views/open-clinics — OpenClinics: self.status == 'Open'. Кто может: Owner, Receptionist, Vet, Nurse, Manager, Admin. Порядок: name, id. */
     openClinics: (x?: CallOptions): Promise<ClinicList> =>
       call<ClinicList>(o, "GET", `/clinics/views/open-clinics`, undefined, undefined, x),
@@ -1335,6 +1384,15 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /clinics — OpenClinic: создаёт Clinic → Open. Кто может: Admin. */
     openClinic: (body: OpenClinicRequest, x?: CallOptions): Promise<ClinicView> =>
       call<ClinicView>(o, "POST", `/clinics`, undefined, body, x),
+    /** POST /clinics/{id}/set-hours — SetHours: Open, Suspended → статус не меняется. Кто может: Admin, Manager. */
+    setHours: (id: string, body: SetHoursRequest, x?: CallOptions): Promise<ClinicView> =>
+      call<ClinicView>(o, "POST", `/clinics/${enc(id)}/set-hours`, undefined, body, x),
+    /** POST /clinics/{id}/work-on-holiday — WorkOnHoliday: Open, Suspended → статус не меняется. Кто может: Manager. */
+    workOnHoliday: (id: string, body: WorkOnHolidayRequest, x?: CallOptions): Promise<ClinicView> =>
+      call<ClinicView>(o, "POST", `/clinics/${enc(id)}/work-on-holiday`, undefined, body, x),
+    /** POST /clinics/{id}/close-on-holiday — CloseOnHoliday: Open, Suspended → . Кто может: Manager. */
+    closeOnHoliday: (id: string, body: CloseOnHolidayRequest, x?: CallOptions): Promise<ClinicView> =>
+      call<ClinicView>(o, "POST", `/clinics/${enc(id)}/close-on-holiday`, undefined, body, x),
     /** POST /clinics/{id}/update-info — UpdateInfo: Open, Suspended → статус не меняется. Кто может: Admin, Manager. */
     updateInfo: (id: string, body: UpdateInfoRequest, x?: CallOptions): Promise<ClinicView> =>
       call<ClinicView>(o, "POST", `/clinics/${enc(id)}/update-info`, undefined, body, x),
@@ -1353,6 +1411,12 @@ export function createApi(o: ApiOptions = {}) {
     /** POST /clinics/{id}/resume — Resume: Suspended → Open. Кто может: Admin, Manager. */
     resume: (id: string, body?: ResumeRequest, x?: CallOptions): Promise<ClinicView> =>
       call<ClinicView>(o, "POST", `/clinics/${enc(id)}/resume`, undefined, body ?? {}, x),
+    /** POST /calendars/{id}/plan-year — PlanYear: Active → статус не меняется. Кто может: Admin. */
+    planYear: (id: string, body: PlanYearRequest, x?: CallOptions): Promise<CalendarView> =>
+      call<CalendarView>(o, "POST", `/calendars/${enc(id)}/plan-year`, undefined, body, x),
+    /** POST /calendars/{id}/set-day — SetDay: Active → . Кто может: Admin. */
+    setDay: (id: string, body: SetDayRequest, x?: CallOptions): Promise<CalendarView> =>
+      call<CalendarView>(o, "POST", `/calendars/${enc(id)}/set-day`, undefined, body, x),
     /** POST /lab-orders/{id}/resend — ResendLabOrder: Unclear → Waiting. Кто может: Vet, Manager. */
     resendLabOrder: (id: string, body?: ResendLabOrderRequest, x?: CallOptions): Promise<LabOrderView> =>
       call<LabOrderView>(o, "POST", `/lab-orders/${enc(id)}/resend`, undefined, body ?? {}, x),

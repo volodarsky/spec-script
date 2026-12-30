@@ -245,6 +245,17 @@ func CheckVisitIntegers(x *Visit) error {
 	return nil
 }
 
+// CheckClinicIntegers проверяет точность целых в Clinic.
+func CheckClinicIntegers(x *Clinic) error {
+	if !specrt.SafeInteger(x.OpensAt) {
+		return &specrt.InvariantError{Aggregate: "Clinic", ID: "range-opensAt"}
+	}
+	if !specrt.SafeInteger(x.ClosesAt) {
+		return &specrt.InvariantError{Aggregate: "Clinic", ID: "range-closesAt"}
+	}
+	return nil
+}
+
 // CheckLabOrderIntegers проверяет точность целых в LabOrder.
 func CheckLabOrderIntegers(x *LabOrder) error {
 	if x.Result != nil {

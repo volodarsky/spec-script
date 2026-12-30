@@ -34,6 +34,23 @@
 
 - **Тема Kafka** `vetclinic.staff` — сообщение `StaffHired`. Получателей в других системах показывает `specscript routes`
 
+<a id="process-clinicdayclosed"></a>
+
+## На закрытый день есть записи · `ClinicDayClosed`
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [Не работать в праздник · `Clinic.CloseOnHoliday`](model.md#closeonholiday)
+  - роли: управляющий филиалом
+  - пишет в таблицы: [`clinic_work_holidays`](schema.md#t-clinic_work_holidays "step-process-clinicdayclosed|clinic_work_holidays|er-map")
+- [Сообщить о закрытом дне · `Clinic.NoticeClosedDay`](model.md#noticeclosedday)
+  - вызывается из [Изменить день · `Calendar.SetDay`](model.md#setday)
+  - роли: система
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `vetclinic.clinic` — сообщение `ClinicDayClosed`. Получателей в других системах показывает `specscript routes`
+
 <a id="process-ownerregistered"></a>
 
 ## Владелец зарегистрирован · `OwnerRegistered`
