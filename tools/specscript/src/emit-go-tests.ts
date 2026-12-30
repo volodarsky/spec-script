@@ -293,7 +293,8 @@ export function emitTests(): void {
       const direct = `h.svc.${sc.when.command}(h.ctx, ${actorLit}, ${F ? '' : `${tid}, `}in)`;
       const route = http && viaHTTP(sc.when.actor) ? routeOf(routes, sc.when.command) : undefined;
       // allowed до команды: успех — команда была в списке; отказ по роли или статусу — не было
-      const ap = ALLOWED && !F ? allowedPlan(ir, ROUTES, type).find(p => p.cmd === sc.when.command) : undefined;
+      const removed = !!st && !F && !st.world[type]?.[sc.when.on ?? tv?.id ?? ''];   // запись удалена прошлым шагом: спросить её команды нельзя
+      const ap = ALLOWED && !F && !removed ? allowedPlan(ir, ROUTES, type).find(p => p.cmd === sc.when.command) : undefined;
       if (ap) {
         s += `\tallowed := h.allowedOf(func() ([][]string, error) { return h.svc.Allowed${type}(h.ctx, ${actorLit}, ${tget}) })\n`;
         if (st) {
@@ -339,7 +340,8 @@ export function emitTests(): void {
       else {
         s += `\th.ok(err)\n` + journal;
         // ответ по HTTP: созданная запись, если маршрут отвечает ею, иначе — запись команды
-        if (route) {
+        const gone = !!(cmdIR as any).delete;   // ответ на удаление — 204, записи в нём нет
+        if (route && !(gone && !sc.then.created.some(c => c.type === route.creates))) {
           const made = F ? type : route.creates && sc.then.created.some(c => c.type === route.creates) ? route.creates : undefined;
           const answer = made ?? type, first = made && sc.then.created.find(c => c.type === made)!;
           const id = !first ? tid : q(first.data.id ? String(first.data.id) : createdIdOf(ir, sc, type, made!, first.nth, st?.world));
@@ -350,6 +352,7 @@ export function emitTests(): void {
           s += expectGo(t, `h.st.${t}(${ref})`, data);
           if (http) s += `\th.view(h.st.${t}(${ref}), ${bq(JSON.stringify(data))})\n`;
         });
+        for (const d of sc.then.deleted ?? []) s += `\tif h.st.${d.type}(${q(d.id)}) != nil {\n\t\tt.Errorf(${q(`${d.type} ${d.id} не удалён`)})\n\t}\n`;
         // id созданных — по тем же правилам, что в модели (DerivedIDs, id: CEL); указан в then.created — он
         for (const cr of sc.then.created) {
           let cid: string;
@@ -374,6 +377,7 @@ export function emitTests(): void {
             if (r.fields === 'all' || plain.length) s += `\th.same(before, ${q(r.type)}, ${idExpr}${plain.map(f => `, ${q(f)}`).join('')})\n`;
             listed.push(`${q(r.type + '|')}+${idExpr}`);
           }
+          for (const d of sc.then.deleted ?? []) listed.push(q(`${d.type}|${d.id}`));
           for (const d of derivedCaptures) s += `\th.sameDerived(${q(d.name)}, ${d.v}, ${d.get})\n`;
           if (U.others) s += `\th.sameExcept(before${listed.map(x => `, ${x}`).join('')})\n`;
         }

@@ -430,10 +430,11 @@ export function createIndexer(ir0: any, sources: Sources) {
     const then = (n: any, view?: string) => {
       const a = view && ownerOf(view, 'views'), v = a ? ir.aggregates[a].views[view] : undefined, row = v?.projection?.model ?? v?.summary?.model ?? a;
       const ks: Record<string, string> = view ? { ids: 'id записей по порядку', items: 'записи с полями', rows: 'строки сводки', result: 'поля одного результата', count: 'сколько записей', more: 'есть ли следующая страница', error: 'отказ' }
-        : { events: 'события', created: 'новые записи', notified: 'уведомления', withdrawn: 'снятые уведомления', unchanged: 'что не изменилось', eventsInOrder: 'порядок событий важен', error: 'отказ' };
+        : { events: 'события', created: 'новые записи', deleted: 'удалённые записи: Вид: id или [id, id]', notified: 'уведомления', withdrawn: 'снятые уведомления', unchanged: 'что не изменилось', eventsInOrder: 'порядок событий важен', error: 'отказ' };
       object(n, () => [...(view ? [] : aggregates()), ...plain(ks)()], (k, x, key) => {
         if (aggregate(k)) { emit(`type:${k}`, key); each(x, y => record(y, k)); }
         if (k === 'created') object(x, aggregates, (t, y, tk) => { if (aggregate(t)) { emit(`type:${t}`, tk); each(y, z => record(z, t)); } });
+        if (k === 'deleted') object(x, aggregates, (t, _y, tk) => { if (aggregate(t)) emit(`type:${t}`, tk); });
         if (k === 'events') { if (isSeq(x)) x.items.forEach(event); else if (isMap(x)) event(x); }
         if (k === 'error') { if (isScalar(x)) emit(`type:${x.value}`, x); else if (isMap(x)) each(rows, r => { const c = get(r, get(x, '$')?.value); if (c) emit(`type:${c.value}`, c); }); suggest(x, () => (ir.errors ?? []).map((e: any) => (typeof e === 'string' ? e : e.name)).map((l: string): Option => ({ label: l, kind: 'type', detail: label(l), symbol: `type:${l}` }))); }
         if (k === 'unchanged') object(x, () => [...aggregates(), ...plain({ others: 'true — все остальные записи' })()], (t, y, tk) => {   // Вид: [поля] | { id: [поля] }

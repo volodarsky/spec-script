@@ -70,6 +70,19 @@ type PaymentTried struct {
 	Attempt   *Attempt `json:"attempt,omitempty"`
 }
 
+// ShelfDeleted — данные события (поле Data у Event).
+type ShelfDeleted struct {
+	ShelfID string `json:"shelfId"`
+	Name    string `json:"name"`
+	Reason  string `json:"reason"`
+}
+
+// BoxDeleted — данные события (поле Data у Event).
+type BoxDeleted struct {
+	BoxID string `json:"boxId"`
+	Label string `json:"label"`
+}
+
 // Subscribers — обработчики событий внутри процесса (без брокера): поле на каждое событие модели.
 // Publish — specrt.Publisher для Relay (outbox): доставка «хотя бы один раз», обработчик идемпотентен,
 // ошибку возвращает, только если повтор может помочь (подробнее — specrt.Deliver).
@@ -84,6 +97,8 @@ type Subscribers struct {
 	LotShipped    []func(context.Context, LotShipped) error
 	MeterRead     []func(context.Context, MeterRead) error
 	PaymentTried  []func(context.Context, PaymentTried) error
+	ShelfDeleted  []func(context.Context, ShelfDeleted) error
+	BoxDeleted    []func(context.Context, BoxDeleted) error
 	// Bad — данные события не разобрать (повтор не поможет) или событие этой версии неизвестно (specrt.ErrUnknownEvent): оно пропускается. По умолчанию — молча.
 	Bad func(e specrt.Envelope, err error)
 }
@@ -113,6 +128,10 @@ func (s *Subscribers) Publish(ctx context.Context, events []specrt.Envelope) err
 			err = specrt.Deliver(ctx, e, s.MeterRead, s.Bad)
 		case "PaymentTried":
 			err = specrt.Deliver(ctx, e, s.PaymentTried, s.Bad)
+		case "ShelfDeleted":
+			err = specrt.Deliver(ctx, e, s.ShelfDeleted, s.Bad)
+		case "BoxDeleted":
+			err = specrt.Deliver(ctx, e, s.BoxDeleted, s.Bad)
 		default:
 			if s.Bad != nil {
 				s.Bad(e, specrt.ErrUnknownEvent)

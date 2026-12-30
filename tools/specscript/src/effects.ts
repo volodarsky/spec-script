@@ -13,6 +13,7 @@ export type What =
   | { kind: 'create'; aggregate: string; status: string }
   | { kind: 'write'; aggregate: string; field: string; created?: true; by?: 'impl' }   // created — поле новой записи
   | { kind: 'event'; event: string; about: string; created?: true }                // about — о какой записи; пишет — command
+  | { kind: 'delete'; aggregate: string }                                          // @delete: записи больше нет
   | { kind: 'call'; target: string; relation: string };
 export type Effect = What & { command: string; branch: number; times: Times; path: string[]; location?: SourcePoint };
 
@@ -43,6 +44,7 @@ export function directEffects(ir: IR, op: string): Effect[] {
       const by = e.created ? createsOf(b).filter(c => c.aggregate === e.about && (c.emits ?? []).includes(e.event)) : [];
       add({ kind: 'event', event: e.event, about: e.about, ...(e.created ? { created: true as const } : {}) }, by.some(c => c.items) ? 'each' : by.length && by.every(c => c.when) ? 'maybe' : 'once');
     }
+    if (cmd.delete) add({ kind: 'delete', aggregate: type });
     for (const [list, each] of [[b.invokes, false], [eachesOf(b), true]] as const) for (const i of list) {
       const rel = relOrMany(agg, cmd, i.relation);
       if (rel) add({ kind: 'call', target: `${rel.aggregate}.${i.command}`, relation: i.relation }, each ? 'each' : i.when ? 'maybe' : 'once');

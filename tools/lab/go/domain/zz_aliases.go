@@ -5,6 +5,7 @@ package domain
 import (
 	"specdev/lab/domain/cases"
 	"specdev/lab/domain/core"
+	"specdev/lab/domain/shelf"
 )
 
 // Имена core и пакетов агрегатов — в пакете domain: impl/, pg, api и тесты пишут их, как раньше, без core.
@@ -34,6 +35,16 @@ type BoardsOfExpertQuery = core.BoardsOfExpertQuery
 type BoardStatus = core.BoardStatus
 
 const BoardStatusOpen = core.BoardStatusOpen
+
+type Box = core.Box
+type BoxDeleted = core.BoxDeleted
+type BoxesOfInput = core.BoxesOfInput
+type BoxesOfQuery = core.BoxesOfQuery
+type BoxItem = core.BoxItem
+type BoxRepo = core.BoxRepo
+type BoxStatus = core.BoxStatus
+
+const BoxStatusPlaced = core.BoxStatusPlaced
 
 type ByArchivedInput = core.ByArchivedInput
 type ByArchivedQuery = core.ByArchivedQuery
@@ -80,6 +91,7 @@ const CaseTypeStatusActive = core.CaseTypeStatusActive
 const CaseTypeStatusInactive = core.CaseTypeStatusInactive
 
 var CheckBoard = core.CheckBoard
+var CheckBox = core.CheckBox
 var CheckCase = core.CheckCase
 var CheckCaseType = core.CheckCaseType
 var CheckDeal = core.CheckDeal
@@ -95,15 +107,18 @@ var CheckPeriod = core.CheckPeriod
 var CheckPool = core.CheckPool
 var CheckRegion = core.CheckRegion
 var CheckReview = core.CheckReview
+var CheckShelf = core.CheckShelf
 var CheckStaff = core.CheckStaff
 var CheckTask = core.CheckTask
 var CheckTicket = core.CheckTicket
 var CheckUnit = core.CheckUnit
 var CheckWorkCalendar = core.CheckWorkCalendar
 
+type ClearShelfInput = core.ClearShelfInput
 type ClosedSinceInput = core.ClosedSinceInput
 type ClosedSinceQuery = core.ClosedSinceQuery
 type CloseInput = core.CloseInput
+type CloseShelfInput = core.CloseShelfInput
 type CloseTicketInput = core.CloseTicketInput
 type CreateBoardInput = core.CreateBoardInput
 type CreateCaseTypeInput = core.CreateCaseTypeInput
@@ -127,6 +142,8 @@ const DealStatusOpen = core.DealStatusOpen
 type DealYearInput = core.DealYearInput
 type DealYearQuery = core.DealYearQuery
 type DealYearRow = core.DealYearRow
+type DeleteBoxInput = core.DeleteBoxInput
+type DeleteShelfInput = core.DeleteShelfInput
 type DictCaseKind = core.DictCaseKind
 type DictCaseKindListInput = core.DictCaseKindListInput
 type DictCaseKindListQuery = core.DictCaseKindListQuery
@@ -152,6 +169,7 @@ type Effects = core.Effects
 var ErrAlreadyAllocated = core.ErrAlreadyAllocated
 var ErrAmountNotPositive = core.ErrAmountNotPositive
 var ErrAttemptExists = core.ErrAttemptExists
+var ErrBoxInUse = core.ErrBoxInUse
 var ErrCaseNotClosed = core.ErrCaseNotClosed
 var ErrCaseNotOpen = core.ErrCaseNotOpen
 var ErrDelayInvalid = core.ErrDelayInvalid
@@ -184,6 +202,11 @@ var ErrQuietHours = core.ErrQuietHours
 var ErrReadingWentBack = core.ErrReadingWentBack
 var ErrRecordClosed = core.ErrRecordClosed
 var ErrReviewExists = core.ErrReviewExists
+var ErrRoomPlaceTaken = core.ErrRoomPlaceTaken
+var ErrShelfClosed = core.ErrShelfClosed
+var ErrShelfInUse = core.ErrShelfInUse
+var ErrShelfKept = core.ErrShelfKept
+var ErrShelfNameTaken = core.ErrShelfNameTaken
 var ErrTooEarlyToArchive = core.ErrTooEarlyToArchive
 var ErrTooEarlyToRemind = core.ErrTooEarlyToRemind
 var ErrTooLight = core.ErrTooLight
@@ -265,6 +288,7 @@ type MeterStatus = core.MeterStatus
 const MeterStatusActive = core.MeterStatusActive
 const MeterStatusSealed = core.MeterStatusSealed
 
+type MoveBoxInput = core.MoveBoxInput
 type Notifications = core.Notifications
 type NotOwnedByInput = core.NotOwnedByInput
 type NotOwnedByQuery = core.NotOwnedByQuery
@@ -378,6 +402,8 @@ const ProbeStatusActive = core.ProbeStatusActive
 
 type ProbeWeeks = core.ProbeWeeks
 type PublishYearInput = core.PublishYearInput
+type PutBoxInput = core.PutBoxInput
+type PutShelfInput = core.PutShelfInput
 type QuoteFeeInput = core.QuoteFeeInput
 type QuoteFeeQuery = core.QuoteFeeQuery
 type ReadInput = core.ReadInput
@@ -434,6 +460,7 @@ type S05OwnersInput = core.S05OwnersInput
 type S05OwnersQuery = core.S05OwnersQuery
 
 var SampleBoard = core.SampleBoard
+var SampleBox = core.SampleBox
 var SampleCase = core.SampleCase
 var SampleCaseType = core.SampleCaseType
 var SampleDeal = core.SampleDeal
@@ -451,6 +478,7 @@ var SamplePool = core.SamplePool
 var SampleProbe = core.SampleProbe
 var SampleRegion = core.SampleRegion
 var SampleReview = core.SampleReview
+var SampleShelf = core.SampleShelf
 var SampleStaff = core.SampleStaff
 var SampleTask = core.SampleTask
 var SampleTicket = core.SampleTicket
@@ -469,6 +497,16 @@ type SetKindInput = core.SetKindInput
 type SetMoistureInput = core.SetMoistureInput
 type SetPreviewInput = core.SetPreviewInput
 type SettleInput = core.SettleInput
+type Shelf = core.Shelf
+type ShelfDeleted = core.ShelfDeleted
+type ShelfRepo = core.ShelfRepo
+type ShelfStatus = core.ShelfStatus
+
+const ShelfStatusActive = core.ShelfStatusActive
+const ShelfStatusClosed = core.ShelfStatusClosed
+
+type ShelvesInput = core.ShelvesInput
+type ShelvesQuery = core.ShelvesQuery
 type ShiftDeadlineInput = core.ShiftDeadlineInput
 type ShipInput = core.ShipInput
 type SignPaperInput = core.SignPaperInput
@@ -540,3 +578,5 @@ var RegistryCursor = cases.RegistryCursor
 var RegistrySortValue = cases.RegistrySortValue
 var SearchCursor = cases.SearchCursor
 var SearchSortValue = cases.SearchSortValue
+var ShelvesCursor = shelf.ShelvesCursor
+var ShelvesSortValue = shelf.ShelvesSortValue

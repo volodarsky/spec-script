@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
 import { parseYamlExact } from './exact.ts';
 import { loadProfile, migrationsOf, sqlDirOf, upgradeRel, keyOf, pkColumn, type Column, type Rel, type Table, goPath } from './rel.ts';
-import { JOURNAL_PRINT_COLUMN, JOURNAL_PRINT_OFF, JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
+import { JOURNAL_PRINT_COLUMN, JOURNAL_PRINT_OFF, JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, DELETED, deletedDDL, LIVE, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
 import { shortInputErrors } from './diagnostics.ts';
 import { localEvents } from './events-contract.ts';
 import { RERUN_MARK, colExists, doIf, formatSQL, goose, groupByTable, rerunnable, splitSQL, tableExists } from './migration-sql.ts';
@@ -64,7 +64,7 @@ function constraints(rel: Rel): { checks: Named; fks: Named; indexes: Named; uni
       if (c.references) fks.set(fkName(t.name, c.name), { table: t.name, def: `${c.name}->${c.references}${rel.onDelete ?? ''}` });
     }
     for (const ix of t.indexes) indexes.set(indexName(t.name, ix), { table: t.name, def: ix.join(',') });
-    for (const u of t.unique ?? []) uniques.set(uniqueName(t.name, u.columns), { table: t.name, def: u.columns.join(',') });
+    for (const u of t.unique ?? []) uniques.set(uniqueName(t.name, u.columns), { table: t.name, def: u.columns.join(',') + (t.softDelete ? ` WHERE ${LIVE}` : '') });
     if (t.role === 'root' && keyOf(t).surrogate) uniques.set(uniqueName(t.name, [keyOf(t).column]), { table: t.name, def: keyOf(t).column });
   }
   return { checks, fks, indexes, uniques };
@@ -229,6 +229,11 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
     const ot = oldBy.get(tableKey(t));
     if (!ot) continue;
     if (ov !== nv && t.role === 'root') B.rename.push(`ALTER TABLE ${ot.name} RENAME COLUMN ${ov} TO ${nv};`);
+    if (t.softDelete && !ot.softDelete) B.add.push(deletedDDL(t.name));
+    if (ot.softDelete && !t.softDelete) {
+      if (allowDrop(`${t.aggregate}.${DELETED}`)) B.removeCols.push(`ALTER TABLE ${t.name} DROP COLUMN ${DELETED};`);
+      else problems.push(`${t.aggregate}: команды с @delete больше нет — колонка ${t.name}.${DELETED} пропадёт, и удалённые записи снова станут обычными; если они не нужны, уберите их раньше (sql), затем → drop: [${t.aggregate}.${DELETED}]`);
+    }
     if (cur.audit && !old.audit && !t.hosted) B.add.push(...AUDIT_COLS.map(c => `ALTER TABLE ${t.name} ADD COLUMN ${c};`));
     if (old.audit && !cur.audit && !t.hosted) {
       if (allowDrop('audit')) B.removeCols.push(`ALTER TABLE ${t.name} DROP COLUMN created_at, DROP COLUMN updated_at;`);
@@ -560,19 +565,19 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
   for (const [n, v] of nc.uniques) {
     const was = oc.uniques.get(n);
     if (was && was.def === v.def && renamedTable(was.table) === v.table) continue;
-    const cols = v.def.split(',');
+    const [list, where] = v.def.split(' WHERE '), cols = list.split(',');
     const t = cur.tables.find(x => x.name === v.table && cols.every((c: string) => x.columns.some(y => y.name === c))) ?? cur.tables.find(x => x.name === v.table)!;
     // гость перешёл в колонки хозяина: его id уникален (был первичным ключом) — сразу после колонок, раньше ссылок на него
     if (t.hosted && cols.length === 1 && cols[0] === keyOf(t).column && !oldBy.get(tableKey(t))?.hosted) { B.add.push(createUnique(t.name, cols)); continue; }
     // гость перешёл в свою таблицу: строки — по одной на хозяина, повторов нет
     if (!t.hosted && oldBy.get(tableKey(t))?.hosted) { B.add2.push(createUnique(t.name, cols)); continue; }
-    const existed = [...oc.uniques.values()].some(o => o.def === v.def && renamedTable(o.table) === v.table);   // таблицу переименовали
+    const existed = [...oc.uniques.values()].some(o => (o.def === v.def || o.def === list) && renamedTable(o.table) === v.table);   // таблицу переименовали
     if (oldBy.has(tableKey(t)) && !existed) {
       const key = `${tableKey(t)}.${cols.map(c => colKey(t.columns.find(x => x.name === c)!)).join(',')}`;
       if (!(d.unique ?? []).includes(key)) { problems.push(`${key} стало уникальным: в существующих записях могут быть повторы — проверьте (и уберите их в sql) → unique: [${key}]`); continue; }
       used.add(`unique:${key}`);
     }
-    B.add2.push(createUnique(t.name, cols));
+    B.add2.push(createUnique(t.name, cols, where));
   }
   for (const k of d.unique ?? []) if (!used.has(`unique:${k}`)) problems.push(`next.yaml: unique ${k} — такого изменения нет`);
 

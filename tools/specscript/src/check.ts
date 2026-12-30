@@ -18,7 +18,7 @@ import { ruleCall } from './cel-go.ts';
 import { expressionIndex } from './expr-scope.ts';
 import { difference } from './parity-cases.ts';
 import { unknownExpectationKeys, unchangedProblems } from './expectations.ts';
-import { createSimulator, settle, violationText, violationGo, type CheckHit, type Fact, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
+import { createSimulator, goneOf, isGone, settle, violationText, violationGo, type CheckHit, type Fact, type Outcome, type Step, type Trace, type World } from './simulator/simulator.ts';
 import { coverage } from './coverage/coverage.ts';
 import { remarks } from './coverage/remarks.ts';
 import { closed, type TraceNode } from './trace.ts';
@@ -281,6 +281,7 @@ function unchangedBroken(ir: IR, sc: CommandScenario, world: World, after: World
   for (const r of recs) {
     const a = ir.aggregates[r.type], name = Object.keys(world[r.type]).length > 1 ? `${r.type} ${r.id}` : r.type;
     const was = withDerived(a, world[r.type][r.id]), now = after[r.type]?.[r.id];
+    if (!now && !sc.then.unchanged.records.some(x => x.type === r.type && (x.id === undefined || x.id === r.id))) continue;   // others: удалённые сверяет then.deleted
     if (!now) { out.push(`then.unchanged: ${name} — запись удалена`); continue; }
     const got = withDerived(a, now);
     // все поля — в порядке модели, затем вычисляемые
@@ -697,7 +698,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
       // при числовом ключе запись упадёт — invalid input syntax for type bigint: ""
       if (hit.length) earlyRemarks.push(`${sc.id}: ${sc.when.command} пишет actor.id в ссылку на участника ${ir.participant} (${[...new Set(hit)].join(', ')}), а as: нет — id пустой; при числовом ключе участника запись в Postgres не пройдёт: задайте as:`);
     }
-    if (!factory && !(STEP.world ? Object.keys(STEP.world[type] ?? {}).length : sc.given[type])) { fail(sc.id, `${sc.when.command} — команда ${type}, но в given нет ${type}`); return; }
+    if (!factory && !(STEP.world ? Object.keys(STEP.world[type] ?? {}).length || Object.keys(goneOf(STEP.world)).some(k => k.startsWith(`${type}|`)) : sc.given[type])) { fail(sc.id, `${sc.when.command} — команда ${type}, но в given нет ${type}`); return; }
     if (factory && sc.when.on) fail(sc.id, `when.on у фабрики не нужен: агрегат создаётся`);
     for (const [k, v] of Object.entries(sc.when.args)) {
       const p = cmd.params[k];
@@ -734,12 +735,13 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
     // записи вида в порядке given: ключи объекта с числовыми id JS упорядочивает по возрастанию
     const givenOrder = (t: string) => givenIds(ir, sc.given, t);
     const targetId = world && !factory ? (sc.when.on ?? givenOrder(type)[0]) : undefined;
-    if (world && !factory && !world[type][targetId!]) fail(sc.id, `when.on: ${STEP.world ? 'ни в given, ни среди созданных прошлыми шагами' : 'в given'} нет ${type} ${sc.when.on}`);
+    const gone = !!world && !factory && isGone(world, type, targetId);   // удалена прошлым шагом — NotFound до проверки роли, как в Go
+    if (world && !factory && !world[type]?.[targetId!] && !gone) fail(sc.id, `when.on: ${STEP.world ? 'ни в given, ни среди созданных прошлыми шагами' : 'в given'} нет ${type} ${sc.when.on}`);
     // гарантии (F02): форма по модели и данным перед действием — до исполнения
     else if (world && sc.then.unchanged && unchangedProblems(ir, sc.then.unchanged, world, 'states' in sc.then ? sc.then.states : {},
       t => 'states' in sc.then ? thenIds(ir, sc.given, t, sc.then.states[t] ?? []) as string[] : []).map(m => fail(sc.id, m)).length) { /* ошибки — выше */ }
     else if (world) {
-      const execute = (w: World, args: Dict): Outcome => denied ? { error: 'ActorNotAllowed' }
+      const execute = (w: World, args: Dict): Outcome => denied && !gone ? { error: 'ActorNotAllowed' }
         : sim.run(w, type, targetId, sc.when.command, args, { id: sc.when.as ?? '', role: sc.when.actor });
       const trace = traceOf ?? STEP.trace;
       if (trace) {
@@ -748,7 +750,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           const a = ir.aggregates[t];
           return { t, id: String(data.id ?? a.examples?.[data[a.stateField]]?.id ?? a.examples?.base?.id) };
         }));
-        if (targetId) trace.initial = withDerived(agg, world[type][targetId]);
+        if (targetId && !gone) trace.initial = withDerived(agg, world[type][targetId]);
         for (const args of trace.args) {
           const mark = sim.issueMark(), was = current, known = [...refs];
           sim.takeChecks(); sim.takeTrace();
@@ -779,10 +781,11 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           }
           // При отказе проверяем и откат: сравниваем всё исходное состояние.
           for (const { t, id } of refs)
-            (step.states[t] ??= {})[id] = withDerived(ir.aggregates[t], current[t][id]);
+            (step.states[t] ??= {})[id] = current[t]?.[id] ? withDerived(ir.aggregates[t], current[t][id]) : null;
           if (out.kind === 'done') {
             for (const { type: t, state } of out.created) refs.push({ t, id: state.id });
             for (const { t, id } of refs) {
+              if (!current[t]?.[id]) continue;   // удалена
               const bad = violated(ir.aggregates[t], current[t][id]);
               if (bad.length) step.violation = `${t}.${bad[0].id}`;
             }
@@ -835,7 +838,8 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
               (states[t] ??= {})[id] = withDerived(ir.aggregates[t], state);
           }
           const created = out.created.map(({ type, state }) => ({ type, state: withDerived(ir.aggregates[type], state) }));
-          observe(sc, world, { states, created, events: out.events, notified: nt.notes, withdrawn: nt.withdrawn });
+          const deleted = out.deleted.map(x => ({ type: x.type, id: x.state.id }));
+          observe(sc, world, { states, created, ...(deleted.length ? { deleted } : {}), events: out.events, notified: nt.notes, withdrawn: nt.withdrawn });
           // гарантии (F02) — к наблюдению: diff отличает изменение, нарушающее then.unchanged или eventsInOrder
           if (!('error' in sc.then)) {
             const order = orderBroken(sc, out.events);
@@ -874,6 +878,7 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
           // агрегат в then — по id, иначе по порядку в given (thenIds — то же правило в книге)
           const tid = thenIds(ir, sc.given, t, list)[i] as string;
           const raw = out.world[t]?.[tid];
+          if (!raw && out.deleted.some(x => x.type === t && String(x.state.id) === tid)) { fail(sc.id, `then: ${t} ${tid} — запись удалена этой командой: проверяйте then.deleted`); return; }
           if (!raw) { fail(sc.id, `then: ${t} ${tid ?? `#${i + 1}`} нет в сценарии`); return; }
           const got = withDerived(ir.aggregates[t], raw);   // вычисляемые поля (@derived) — тоже проверяются
           const name = Object.keys(world[t]).length > 1 ? `${t} ${tid}` : t;
@@ -887,6 +892,10 @@ function check(report: Report, files: LoadedScenarios[], targets: CompiledModel[
         });
         // then.unchanged (F02) — unchangedBroken
         for (const m of unchangedBroken(ir, sc, world, out.world, withDerived)) fail(sc.id, m);
+        // удалённые: названы все и только они
+        const wanted = new Set((sc.then.deleted ?? []).map(x => `${x.type} ${x.id}`)), removed = new Set(out.deleted.map(x => `${x.type} ${x.state.id}`));
+        for (const x of removed) if (!wanted.has(x)) fail(sc.id, `команда удаляет ${x}, но в then.deleted его нет`);
+        for (const x of wanted) if (!removed.has(x)) fail(sc.id, `в then.deleted есть ${x}, но команда его не удаляет`);
         // созданные одного вида — по порядку: then.created: Вид: [ … ]
         const nthOf = (t: string, n: number) => out.created.filter(y => y.type === t)[n];
         for (const t of new Set(out.created.map(m => m.type))) {

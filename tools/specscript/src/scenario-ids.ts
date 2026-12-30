@@ -141,6 +141,7 @@ export function idWalker<N>(ir: any, A: Access<N>, visit: Visit<N>) {
       let nth = 0;
       each(data, x => fields(x, agg(t).fields, c(`then.created: ${t}`, { ...thenCtx, nth: nth++ }), t));
     }
+    for (const [t, ids] of typed(get(then, 'deleted'))) if (agg(t)) each(ids, x => scalar(x, c(`then.deleted: ${t}`, thenCtx), t));
     each(get(then, 'events'), e => { for (const [en, data] of A.map(e) ?? []) fields(data, ir.events?.[en] ?? {}, c(`then.events: ${en}`, thenCtx)); });
     for (const k of ['notified', 'withdrawn']) untyped(get(then, k), c(`then.${k}`, thenCtx));
   }

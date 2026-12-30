@@ -10,6 +10,7 @@ import { siteAddresses } from './addresses.ts';
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, POLICY, WITHIN, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { fileAggregates, goFileIDs } from './files.ts';
+import { deletable, deleteCommands, goRefs, refPaths } from './deletes.ts';
 import { branchesOf, createsOf, eachesOf, heldAggregates, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
@@ -67,7 +68,7 @@ domain.add('domain/core/zz_integers.go', emitIntegerChecks());
   s += `// Участники без идентификатора — когда правила модели не смотрят, кто именно выполняет.\nvar (\n${ir.actors.map((a: string) => `\t${define('var', `Actor${a}`)} = Actor{Role: Role${a}}`).join('\n')}\n)\n\n`;
   for (const [name, values] of Object.entries<string[]>(ir.enums).filter(([n]) => n !== ir.roleEnum))
     s += `type ${define('type', name)} string\n\nconst (\n${values.map(v => `\t${define('const', enumConst(name, v))} ${name} = ${q(v)}`).join('\n')}\n)\n\n`;
-  const FILES = fileAggregates(ir);
+  const FILES = fileAggregates(ir), DELETABLE = deletable(ir);
   for (const [name, fields] of Object.entries<any>(ir.types))
     s += `type ${define('type', name)} struct {\n${structFields(fields)}\n}\n\n`;
   for (const [name, a] of aggs) {
@@ -78,6 +79,9 @@ domain.add('domain/core/zz_integers.go', emitIntegerChecks());
       `\tVersion int64 \`json:"version"\`\n` +
       `}\n\n`;
     if (FILES.includes(name)) s += `// FileIDs — номера файлов записи (File): по ним сервис выдаёт файл и убирает его из хранилища вслед за записью.\nfunc (x *${name}) FileIDs() []string {\n\tvar ids []string\n${goFileIDs(ir, a.fields, 'x')}\treturn ids\n}\n\n`;
+    const gone = refPaths(ir, name, DELETABLE);
+    if (gone.length) s += `// DeletableRefs — ссылки ${name} на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.\n` +
+      `func (x *${name}) DeletableRefs() []${RT}.Ref {\n\tvar out []${RT}.Ref\n${goRefs(gone, 'x', `${RT}.Ref`)}\treturn out\n}\n\n`;
     // журнал: ссылки агрегата (@ref, @refs) — по ним JournalOf находит действия над дочерними объектами (расход сделки)
     if (JOURNAL) {
       const rs = Object.values<any>(a.relations ?? {}).filter((r: any) => r.field && !r.enum && !ir.aggregates[r.aggregate]?.dictionary);
@@ -184,7 +188,9 @@ domain.add('domain/core/zz_errors.go', `var (\n` +
       `\t// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.\n` +
       `\tPeekMany(ctx context.Context, ids []string) ([]*${name}, error)\n` +
       `\tSave(ctx context.Context, x *${name}) error\n` +
-      `\tCreate(ctx context.Context, x *${name}) error\n`;
+      `\tCreate(ctx context.Context, x *${name}) error\n` +
+      (deletable(ir).has(name) ? `\t// Delete — последняя запись и удаление (@delete): дальше её нет ни для чтения, ни для ссылок.\n\tDelete(ctx context.Context, x *${name}) error\n` : '') +
+      (deleteCommands(ir).some(d => d.aggregate === name && d.inUse) ? `\t// InUse — ссылается ли на запись другая.\n\tInUse(ctx context.Context, id string) (bool, error)\n` : '');
     for (const f of backFields(name))
       s += `\t// By${pascal(f)} — агрегаты, у которых ${f} ${a.fields[f].type === 'list' ? 'содержит' : '='} id (@hasMany; только чтение).\n` +
         `\tBy${pascal(f)}(ctx context.Context, id string) ([]${name}, error)\n` +
@@ -486,7 +492,7 @@ for (const [name, a] of aggs) {
     core += `type ${define('type', `${cn}Input`)} struct {\n${structFields(c.params)}\n}\n\n`;
 
     // публичный метод: транзакция; события — в outbox той же транзакции
-    const doc = c.keepStatus ? 'статус не меняется' : branchesOf(c).map((b: any) => b.to).join(' | ');
+    const doc = c.delete ? 'запись удаляется' : c.keepStatus ? 'статус не меняется' : branchesOf(c).map((b: any) => b.to).join(' | ');
     const F = !!c.factory;
     s += `// ${cn}: ${F ? 'создаёт ' + name : c.from.join(', ')} → ${doc}.${c.internal ? ' Внутренняя команда.' : ''}${c.timer ? ' Запускается таймером.' : ''}${F ? ' Созданный — первый в Outcome.Created.' : ''}\n`;
     // журнал действий: запись — в транзакции команды (было → стало по её агрегату); отказ — отдельной записью после отката
@@ -975,7 +981,8 @@ for (const [name, a] of aggs) {
     s = s.slice(0, guardAt) + cg.takeNames([s.slice(guardAt, bodyAt), s.slice(bodyAt)], '\t');
 
     // завершение — по плану: инвариант, постусловия, запись своей, отложенные вызовы фабрики, запись созданных
-    const saveSelf = `\tif err := ${repo(name)}.${F ? 'Create' : 'Save'}(ctx, x); err != nil {\n\t\treturn nil, err\n\t}\n`;
+    const saveSelf = (c.delete?.inUse ? `\tif used, err := ${repo(name)}.InUse(ctx, x.ID); err != nil {\n\t\treturn nil, err\n\t} else if used {\n\t\treturn nil, Err${c.delete.inUse}\n\t}\n` : '') +
+      `\tif err := ${repo(name)}.${F ? 'Create' : c.delete ? 'Delete' : 'Save'}(ctx, x); err != nil {\n\t\treturn nil, err\n\t}\n`;
     let invokedDone = false;
     for (const p of cplan.finish) switch (p.kind) {
       case 'check-self': s += `\n\tif err := ${plan.check(name)}(x); err != nil {\n\t\treturn nil, err\n\t}\n`; break;

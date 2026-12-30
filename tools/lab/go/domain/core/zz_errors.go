@@ -43,6 +43,12 @@ var (
 	ErrPaperSigned             = &specrt.DomainError{Code: "PaperSigned"}
 	ErrPaperTitleEmpty         = &specrt.DomainError{Code: "PaperTitleEmpty"}
 	ErrDraftTooLarge           = &specrt.DomainError{Code: "DraftTooLarge"}
+	ErrShelfNameTaken          = &specrt.DomainError{Code: "ShelfNameTaken"}
+	ErrShelfClosed             = &specrt.DomainError{Code: "ShelfClosed"}
+	ErrRoomPlaceTaken          = &specrt.DomainError{Code: "RoomPlaceTaken"}
+	ErrShelfInUse              = &specrt.DomainError{Code: "ShelfInUse"}
+	ErrBoxInUse                = &specrt.DomainError{Code: "BoxInUse"}
+	ErrShelfKept               = &specrt.DomainError{Code: "ShelfKept"}
 	ErrDictionaryPeriodInvalid = &specrt.DomainError{Code: "DictionaryPeriodInvalid"}
 	ErrDictionaryCodeInvalid   = &specrt.DomainError{Code: "DictionaryCodeInvalid"}
 	ErrFileTypeNotAllowed      = &specrt.DomainError{Code: "FileTypeNotAllowed"}

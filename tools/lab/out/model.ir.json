@@ -5444,6 +5444,405 @@
         ]
       }
     },
+    "Box": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "BoxStatus",
+          "values": [
+            "Placed"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "shelfId": {
+          "type": "ref:Shelf"
+        },
+        "spareId": {
+          "type": "ref:Shelf",
+          "optional": true
+        },
+        "nearIds": {
+          "type": "list",
+          "of": {
+            "type": "ref:Shelf"
+          }
+        },
+        "outerId": {
+          "type": "ref:Box",
+          "optional": true
+        },
+        "items": {
+          "type": "list",
+          "of": {
+            "type": "model",
+            "model": "BoxItem"
+          }
+        }
+      },
+      "stateField": "status",
+      "initial": "Placed",
+      "terminal": [],
+      "relations": {
+        "shelf": {
+          "aggregate": "Shelf",
+          "field": "shelfId"
+        },
+        "spare": {
+          "aggregate": "Shelf",
+          "field": "spareId",
+          "optional": true
+        },
+        "near": {
+          "aggregate": "Shelf",
+          "field": "nearIds",
+          "many": true
+        },
+        "outer": {
+          "aggregate": "Box",
+          "field": "outerId",
+          "optional": true
+        }
+      },
+      "examples": {
+        "base": {
+          "id": "1",
+          "label": "Договоры",
+          "shelfId": "1",
+          "nearIds": [],
+          "items": []
+        }
+      },
+      "invariants": [],
+      "commands": {
+        "PutBox": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [],
+          "params": {
+            "label": {
+              "type": "string"
+            },
+            "shelfId": {
+              "type": "ref:Shelf"
+            }
+          },
+          "factory": {},
+          "relations": {
+            "shelf": {
+              "aggregate": "Shelf",
+              "param": "shelfId"
+            }
+          },
+          "branches": [
+            {
+              "to": "Placed",
+              "set": {
+                "label": "input.label",
+                "shelfId": "input.shelfId"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "MoveBox": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Placed"
+          ],
+          "params": {
+            "shelfId": {
+              "type": "ref:Shelf"
+            }
+          },
+          "keepStatus": true,
+          "relations": {
+            "to": {
+              "aggregate": "Shelf",
+              "param": "shelfId"
+            }
+          },
+          "branches": [
+            {
+              "set": {
+                "shelfId": "input.shelfId"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "DeleteBox": {
+          "actors": [
+            "Clerk",
+            "System"
+          ],
+          "from": [
+            "Placed"
+          ],
+          "params": {},
+          "delete": {
+            "mode": "soft",
+            "inUse": "BoxInUse"
+          },
+          "keepStatus": true,
+          "branches": [
+            {
+              "emits": [
+                "BoxDeleted"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        }
+      },
+      "views": {
+        "BoxesOf": {
+          "actors": [
+            "Clerk"
+          ],
+          "params": {
+            "shelfId": {
+              "type": "ref:Shelf"
+            }
+          },
+          "relations": {
+            "shelf": {
+              "aggregate": "Shelf",
+              "param": "shelfId"
+            }
+          },
+          "filter": "self.shelfId == input.shelfId",
+          "order": [
+            {
+              "field": "label"
+            }
+          ]
+        }
+      }
+    },
+    "Shelf": {
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": "ShelfStatus",
+          "values": [
+            "Active",
+            "Closed"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
+        },
+        "place": {
+          "type": "string"
+        }
+      },
+      "stateField": "status",
+      "initial": "Active",
+      "terminal": [
+        "Closed"
+      ],
+      "terminalError": "ShelfClosed",
+      "unique": [
+        {
+          "field": "name",
+          "error": "ShelfNameTaken"
+        }
+      ],
+      "examples": {
+        "base": {
+          "id": "1",
+          "name": "А-1",
+          "room": "101",
+          "place": ""
+        }
+      },
+      "invariants": [],
+      "commands": {
+        "PutShelf": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [],
+          "params": {
+            "name": {
+              "type": "string"
+            },
+            "room": {
+              "type": "string"
+            },
+            "place": {
+              "type": "string"
+            }
+          },
+          "factory": {},
+          "branches": [
+            {
+              "to": "Active",
+              "set": {
+                "name": "input.name",
+                "room": "input.room",
+                "place": "input.place"
+              },
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        },
+        "DeleteShelf": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Active",
+            "Closed"
+          ],
+          "params": {
+            "reason": {
+              "type": "string"
+            }
+          },
+          "delete": {
+            "mode": "soft",
+            "inUse": "ShelfInUse"
+          },
+          "keepStatus": true,
+          "guards": [
+            {
+              "expr": "input.reason != ''",
+              "error": "ShelfKept"
+            }
+          ],
+          "branches": [
+            {
+              "emits": [
+                "ShelfDeleted"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ],
+          "eventParams": [
+            "reason"
+          ]
+        },
+        "ClearShelf": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Active"
+          ],
+          "params": {
+            "reason": {
+              "type": "string"
+            }
+          },
+          "delete": {
+            "mode": "soft",
+            "inUse": "ShelfInUse"
+          },
+          "forbidden": {
+            "Closed": "ShelfClosed"
+          },
+          "branches": [
+            {
+              "emits": [
+                "ShelfDeleted"
+              ],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": [
+                {
+                  "relation": "boxes",
+                  "command": "DeleteBox",
+                  "args": {}
+                }
+              ]
+            }
+          ],
+          "eventParams": [
+            "reason"
+          ]
+        },
+        "CloseShelf": {
+          "actors": [
+            "Clerk"
+          ],
+          "from": [
+            "Active"
+          ],
+          "params": {},
+          "branches": [
+            {
+              "to": "Closed",
+              "emits": [],
+              "creates": [],
+              "invokes": [],
+              "invokesEach": []
+            }
+          ]
+        }
+      },
+      "uniqueBy": [
+        {
+          "fields": [
+            "room",
+            "place"
+          ],
+          "error": "RoomPlaceTaken",
+          "when": "self.place != ''"
+        }
+      ],
+      "hasMany": {
+        "boxes": {
+          "aggregate": "Box",
+          "field": "shelfId"
+        }
+      },
+      "views": {
+        "Shelves": {
+          "actors": [
+            "Clerk"
+          ],
+          "params": {},
+          "order": [
+            {
+              "field": "name"
+            }
+          ],
+          "page": {
+            "size": 2,
+            "max": 10
+          },
+          "count": true
+        }
+      }
+    },
     "DictCaseKind": {
       "fields": {
         "id": {
@@ -5933,6 +6332,16 @@
         "type": "utcDateTime"
       }
     },
+    "BoxItem": {
+      "title": {
+        "type": "string"
+      },
+      "copyShelfId": {
+        "type": "string",
+        "optional": true,
+        "refTo": "Shelf"
+      }
+    },
     "PlannedTask": {
       "note": {
         "type": "string"
@@ -6349,6 +6758,13 @@
       "Draft",
       "Signed"
     ],
+    "BoxStatus": [
+      "Placed"
+    ],
+    "ShelfStatus": [
+      "Active",
+      "Closed"
+    ],
     "DictCaseKindStatus": [
       "Active",
       "Inactive"
@@ -6455,6 +6871,25 @@
         "model": "Attempt",
         "optional": true
       }
+    },
+    "ShelfDeleted": {
+      "shelfId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "BoxDeleted": {
+      "boxId": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      }
     }
   },
   "errors": [
@@ -6494,6 +6929,12 @@
     "PaperSigned",
     "PaperTitleEmpty",
     "DraftTooLarge",
+    "ShelfNameTaken",
+    "ShelfClosed",
+    "RoomPlaceTaken",
+    "ShelfInUse",
+    "BoxInUse",
+    "ShelfKept",
     "DictionaryPeriodInvalid",
     "DictionaryCodeInvalid",
     "FileTypeNotAllowed",
@@ -6508,52 +6949,52 @@
     },
     "Case.Close.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 336,
+      "line": 337,
       "column": 3
     },
     "Case.RequestExtension.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 367,
+      "line": 368,
       "column": 3
     },
     "Case.SetKind.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 375,
+      "line": 376,
       "column": 3
     },
     "Case.SetChannels.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 383,
+      "line": 384,
       "column": 3
     },
     "Case.Archive.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 409,
+      "line": 410,
       "column": 3
     },
     "Case.UpdateExtra.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 423,
+      "line": 424,
       "column": 3
     },
     "Case.ReleaseCase.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 465,
+      "line": 466,
       "column": 3
     },
     "Case.AttachUnit.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 477,
+      "line": 478,
       "column": 3
     },
     "Task.Finish.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 501,
+      "line": 502,
       "column": 3
     },
     "Period.RenamePeriod.@guard#0": {
       "file": "tsp/main.tsp",
-      "line": 555,
+      "line": 556,
       "column": 3
     },
     "Label.CreateLabel.@guard#0": {
@@ -6721,6 +7162,11 @@
       "line": 95,
       "column": 14
     },
+    "Shelf.DeleteShelf.@guard#0": {
+      "file": "tsp/shelf.tsp",
+      "line": 70,
+      "column": 3
+    },
     "Payment.QuoteFee.@guard#0": {
       "file": "tsp/payment.tsp",
       "line": 169,
@@ -6777,6 +7223,7 @@
     "Paper.SetPreview.@guard#0": "input.contentType in ['image/png']",
     "Paper.SetPreview.@guard#1": "input.size >= 1",
     "Paper.SetPreview.@guard#2": "input.size <= 16384",
+    "Shelf.DeleteShelf.@guard#0": "input.reason != ''",
     "Payment.QuoteFee.@guard#0": "input.amount > 0",
     "Payment.InstallmentOf.@guard#0": "input.months in [3, 6, 12]"
   },
@@ -6786,14 +7233,14 @@
     "Review.FinishReview": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 167,
+        "line": 168,
         "column": 3
       },
       "branches": [],
       "effects": {
         "note": {
           "file": "tsp/main.tsp",
-          "line": 166,
+          "line": 167,
           "column": 3
         }
       }
@@ -6801,14 +7248,14 @@
     "Review.Rescore": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 173,
+        "line": 174,
         "column": 3
       },
       "branches": [],
       "effects": {
         "score": {
           "file": "tsp/main.tsp",
-          "line": 172,
+          "line": 173,
           "column": 3
         }
       }
@@ -6816,13 +7263,13 @@
     "WorkCalendar.PublishYear": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 212,
+        "line": 213,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 211,
+          "line": 212,
           "column": 3
         }
       ]
@@ -6830,13 +7277,13 @@
     "Staff.CreateStaff": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 253,
+        "line": 254,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 252,
+          "line": 253,
           "column": 3
         }
       ]
@@ -6844,13 +7291,13 @@
     "Board.CreateBoard": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 261,
+        "line": 262,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 260,
+          "line": 261,
           "column": 3
         }
       ]
@@ -6858,13 +7305,13 @@
     "Board.AddExpert": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 266,
+        "line": 267,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 265,
+          "line": 266,
           "column": 3
         }
       ]
@@ -6872,13 +7319,13 @@
     "Case.Open": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 313,
+        "line": 314,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 311,
+          "line": 312,
           "column": 3
         }
       ]
@@ -6886,14 +7333,14 @@
     "Case.AddTask": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 319,
+        "line": 320,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 318,
+          "line": 319,
           "column": 3
         }
       ]
@@ -6901,14 +7348,14 @@
     "Case.AddTaskTaken": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 326,
+        "line": 327,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 325,
+          "line": 326,
           "column": 3
         }
       ]
@@ -6916,18 +7363,18 @@
     "Case.Remark": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 332,
+        "line": 333,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 330,
+          "line": 331,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 331,
+          "line": 332,
           "column": 3
         }
       ]
@@ -6935,13 +7382,13 @@
     "Case.Close": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 338,
+        "line": 339,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 337,
+          "line": 338,
           "column": 3
         }
       ]
@@ -6949,13 +7396,13 @@
     "Case.Plan": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 347,
+        "line": 348,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 343,
+          "line": 344,
           "column": 3
         }
       ]
@@ -6963,19 +7410,19 @@
     "Case.Fork": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 355,
+        "line": 356,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 353,
+          "line": 354,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 354,
+          "line": 355,
           "column": 3
         }
       ]
@@ -6983,14 +7430,14 @@
     "Case.StartReview": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 362,
+        "line": 363,
         "column": 3
       },
       "branches": [],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 361,
+          "line": 362,
           "column": 3
         }
       ]
@@ -6998,13 +7445,13 @@
     "Case.RequestExtension": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 369,
+        "line": 370,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 368,
+          "line": 369,
           "column": 3
         }
       ]
@@ -7012,14 +7459,14 @@
     "Case.SetKind": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 377,
+        "line": 378,
         "column": 3
       },
       "branches": [],
       "effects": {
         "kind": {
           "file": "tsp/main.tsp",
-          "line": 376,
+          "line": 377,
           "column": 3
         }
       }
@@ -7027,14 +7474,14 @@
     "Case.SetChannels": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 385,
+        "line": 386,
         "column": 3
       },
       "branches": [],
       "effects": {
         "outChannels": {
           "file": "tsp/main.tsp",
-          "line": 384,
+          "line": 385,
           "column": 3
         }
       }
@@ -7042,25 +7489,25 @@
     "Case.Escalate": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 393,
+        "line": 394,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 391,
+          "line": 392,
           "column": 3
         },
         {
           "file": "tsp/main.tsp",
-          "line": 392,
+          "line": 393,
           "column": 3
         }
       ],
       "creates": [
         {
           "file": "tsp/main.tsp",
-          "line": 390,
+          "line": 391,
           "column": 3
         }
       ]
@@ -7068,13 +7515,13 @@
     "Case.Split": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 402,
+        "line": 403,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 398,
+          "line": 399,
           "column": 3
         }
       ]
@@ -7082,19 +7529,19 @@
     "Case.Archive": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 412,
+        "line": 413,
         "column": 3
       },
       "branches": [],
       "effects": {
         "archivedAt": {
           "file": "tsp/main.tsp",
-          "line": 410,
+          "line": 411,
           "column": 3
         },
         "closedMinutes": {
           "file": "tsp/main.tsp",
-          "line": 411,
+          "line": 412,
           "column": 3
         }
       }
@@ -7102,14 +7549,14 @@
     "Case.SetDeadline": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 418,
+        "line": 419,
         "column": 3
       },
       "branches": [],
       "effects": {
         "deadlineAt": {
           "file": "tsp/main.tsp",
-          "line": 417,
+          "line": 418,
           "column": 3
         }
       }
@@ -7117,14 +7564,14 @@
     "Case.UpdateExtra": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 425,
+        "line": 426,
         "column": 3
       },
       "branches": [],
       "effects": {
         "extra": {
           "file": "tsp/main.tsp",
-          "line": 424,
+          "line": 425,
           "column": 3
         }
       }
@@ -7132,13 +7579,13 @@
     "Case.Retitle": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 431,
+        "line": 432,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 430,
+          "line": 431,
           "column": 3
         }
       ]
@@ -7146,14 +7593,14 @@
     "Case.TakeCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 437,
+        "line": 438,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 436,
+          "line": 437,
           "column": 3
         }
       }
@@ -7161,13 +7608,13 @@
     "Case.OpenWithTasks": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 445,
+        "line": 446,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 442,
+          "line": 443,
           "column": 3
         }
       ]
@@ -7175,13 +7622,13 @@
     "Case.PlanTasks": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 453,
+        "line": 454,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 451,
+          "line": 452,
           "column": 3
         }
       ]
@@ -7189,13 +7636,13 @@
     "Case.RepeatTasks": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 461,
+        "line": 462,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 459,
+          "line": 460,
           "column": 3
         }
       ]
@@ -7203,14 +7650,14 @@
     "Case.ReleaseCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 470,
+        "line": 471,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 469,
+          "line": 470,
           "column": 3
         }
       }
@@ -7218,13 +7665,13 @@
     "Case.AttachUnit": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 480,
+        "line": 481,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 479,
+          "line": 480,
           "column": 3
         }
       ]
@@ -7232,14 +7679,14 @@
     "Case.GiveCase": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 486,
+        "line": 487,
         "column": 3
       },
       "branches": [],
       "effects": {
         "ownerId": {
           "file": "tsp/main.tsp",
-          "line": 485,
+          "line": 486,
           "column": 3
         }
       }
@@ -7247,14 +7694,14 @@
     "Task.Annotate": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 497,
+        "line": 498,
         "column": 3
       },
       "branches": [],
       "effects": {
         "note": {
           "file": "tsp/main.tsp",
-          "line": 496,
+          "line": 497,
           "column": 3
         }
       }
@@ -7262,7 +7709,7 @@
     "Task.Finish": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 503,
+        "line": 504,
         "column": 3
       },
       "branches": []
@@ -7270,26 +7717,26 @@
     "Task.Cancel": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 509,
+        "line": 510,
         "column": 3
       },
       "branches": [],
       "emits": {
         "file": "tsp/main.tsp",
-        "line": 508,
+        "line": 509,
         "column": 3
       }
     },
     "Region.CreateRegion": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 543,
+        "line": 544,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 542,
+          "line": 543,
           "column": 3
         }
       ]
@@ -7297,13 +7744,13 @@
     "Period.OpenPeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 551,
+        "line": 552,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 550,
+          "line": 551,
           "column": 3
         }
       ]
@@ -7311,13 +7758,13 @@
     "Period.RenamePeriod": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 557,
+        "line": 558,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 556,
+          "line": 557,
           "column": 3
         }
       ]
@@ -7325,13 +7772,13 @@
     "Unit.CreateUnit": {
       "declaration": {
         "file": "tsp/main.tsp",
-        "line": 574,
+        "line": 575,
         "column": 3
       },
       "branches": [
         {
           "file": "tsp/main.tsp",
-          "line": 572,
+          "line": 573,
           "column": 3
         }
       ]
@@ -7863,6 +8310,97 @@
           "column": 3
         }
       }
+    },
+    "Shelf.PutShelf": {
+      "declaration": {
+        "file": "tsp/shelf.tsp",
+        "line": 65,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/shelf.tsp",
+          "line": 64,
+          "column": 3
+        }
+      ]
+    },
+    "Shelf.DeleteShelf": {
+      "declaration": {
+        "file": "tsp/shelf.tsp",
+        "line": 73,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/shelf.tsp",
+        "line": 72,
+        "column": 3
+      }
+    },
+    "Shelf.ClearShelf": {
+      "declaration": {
+        "file": "tsp/shelf.tsp",
+        "line": 81,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/shelf.tsp",
+          "line": 80,
+          "column": 3
+        }
+      ]
+    },
+    "Shelf.CloseShelf": {
+      "declaration": {
+        "file": "tsp/shelf.tsp",
+        "line": 86,
+        "column": 3
+      },
+      "branches": []
+    },
+    "Box.PutBox": {
+      "declaration": {
+        "file": "tsp/shelf.tsp",
+        "line": 94,
+        "column": 3
+      },
+      "branches": [
+        {
+          "file": "tsp/shelf.tsp",
+          "line": 93,
+          "column": 3
+        }
+      ]
+    },
+    "Box.MoveBox": {
+      "declaration": {
+        "file": "tsp/shelf.tsp",
+        "line": 100,
+        "column": 3
+      },
+      "branches": [],
+      "effects": {
+        "shelfId": {
+          "file": "tsp/shelf.tsp",
+          "line": 99,
+          "column": 3
+        }
+      }
+    },
+    "Box.DeleteBox": {
+      "declaration": {
+        "file": "tsp/shelf.tsp",
+        "line": 106,
+        "column": 3
+      },
+      "branches": [],
+      "emits": {
+        "file": "tsp/shelf.tsp",
+        "line": 105,
+        "column": 3
+      }
     }
   },
   "rules": {
@@ -8030,6 +8568,9 @@
     "File": "Файл: сведения о нём. Содержимое — в хранилище (resources в profile.yaml), ссылок на скачивание в записи и событиях нет. В записи — сам File или своя модель с ним: model VisitFile { ...File; addedAt: utcDateTime; }. Убранный из записи файл сервис удаляет из хранилища, если его не держит срок хранения. Файл принадлежит одной записи.",
     "File.size": "В байтах.",
     "PaperCopy.size": "В байтах.",
+    "Box": "Коробка: ссылается на полки обычной, необязательной ссылкой, списком и из вложения; на другую коробку — внутри которой стоит.",
+    "BoxItem": "Вложение коробки: где лежит копия.",
+    "Shelf": "Полка архива: её можно удалить, пока на ней не стоят коробки.",
     "DictCaseKind": "Виды заявок — системный справочник.",
     "DictChannel": "Каналы связи с заявителем.",
     "Case.OpenWithTasks": "Заявка сразу с подзадачами: по одной на строку списка, в той же транзакции (createsEach у фабрики; без маршрута).",
@@ -8045,6 +8586,8 @@
     "Paper.SetPreview.size": "В байтах.",
     "Paper.AddCopy": "Копию делает сам сервис: файл кладёт и привязывает impl/.",
     "Paper.AddCopy.size": "В байтах.",
+    "Shelf.DeleteShelf": "Удалить полку, на которой ничего нет.",
+    "Shelf.ClearShelf": "Удалить полку вместе с её коробками: каждая — своей командой, до проверки ссылок.",
     "ReviewStatsRow": "L-74: строка сводки проверок — по статусу.",
     "TaskDue": "Подзадача заявки.",
     "CaseOwnerRow": "L-74: строка сводки заявок — вид и месяц архива.0.17: заявка и её ответственный (проекция через связь).",
@@ -8080,7 +8623,9 @@
     "ReadingArrived": "Показание от шлюза: сообщение другого сервиса.",
     "MeterRegistered": "Прибор появился в реестре: событие другого сервиса в конверте.",
     "NotYourCase": "Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).",
-    "ExtraInvalid": "Настраиваемые поля не соответствуют профилю своей версии."
+    "ExtraInvalid": "Настраиваемые поля не соответствуют профилю своей версии.",
+    "ShelfInUse": "На полке стоят коробки, или она у них запасная либо соседняя.",
+    "BoxInUse": "В коробке стоит другая."
   },
   "labels": {
     "CaseType.region": "регион",
@@ -8149,6 +8694,17 @@
     "PaperCopy.fileName": "имя файла",
     "PaperCopy.contentType": "вид",
     "PaperCopy.size": "размер",
+    "Box.label": "надпись",
+    "Box.shelfId": "полка",
+    "Box.spareId": "запасная полка",
+    "Box.nearIds": "соседние полки",
+    "Box.outerId": "внутри коробки",
+    "Box.items": "вложения",
+    "BoxItem.title": "что",
+    "BoxItem.copyShelfId": "полка с копией",
+    "Shelf.name": "название",
+    "Shelf.room": "комната",
+    "Shelf.place": "место",
     "DictCaseKind.isExternal": "внешний контроль",
     "DictCaseKind.id": "код",
     "DictCaseKind.status": "действует",

@@ -175,6 +175,9 @@ export function analyzeModel(ir: IR): Analysis {
         continue;
       }
       if (agg.terminal.includes(state) || states.length === 1) continue;
+      // удаление — тоже выход: у записи, которую можно удалить, тупика нет
+      const leaves = (s: string) => Object.entries(agg.commands).some(([n, c]) => c.delete && c.from.includes(s) && decide(agg, s, n).kind === 'transition');
+      if (leaves(state)) continue;
       const next = transitions.get(key);
       if (!next?.size) {
         warn({ aggregate: type, code: 'dead-end', state, path });
@@ -187,7 +190,7 @@ export function analyzeModel(ir: IR): Analysis {
       const forward = closure(transitions, key), back = closure(reverse, key);
       const group = [...forward].filter(s => back.has(s));
       group.forEach(s => checked.add(s));
-      if (group.length !== forward.size) continue;
+      if (group.length !== forward.size || group.some(s => leaves(s.slice(type.length + 1)))) continue;
       warn({ aggregate: type, code: 'closed-cycle', state, path, group });
     }
   }

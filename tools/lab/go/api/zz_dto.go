@@ -3,6 +3,8 @@
 package api
 
 import (
+	"reflect"
+
 	"specdev/lab/domain"
 	"specdev/specscript/specrt"
 )
@@ -149,103 +151,63 @@ func installmentPartView(x domain.InstallmentPart) InstallmentPartView {
 	}
 }
 
+var modelViews = map[reflect.Type]func(any) any{
+	reflect.TypeFor[*domain.CaseType]():       func(x any) any { return caseTypeView(x.(*domain.CaseType)) },
+	reflect.TypeFor[*domain.Unit]():           func(x any) any { return unitView(x.(*domain.Unit)) },
+	reflect.TypeFor[*domain.Staff]():          func(x any) any { return staffView(x.(*domain.Staff)) },
+	reflect.TypeFor[*domain.Board]():          func(x any) any { return boardView(x.(*domain.Board)) },
+	reflect.TypeFor[*domain.Review]():         func(x any) any { return reviewView(x.(*domain.Review)) },
+	reflect.TypeFor[*domain.Task]():           func(x any) any { return taskView(x.(*domain.Task)) },
+	reflect.TypeFor[*domain.Case]():           func(x any) any { return caseView(x.(*domain.Case)) },
+	reflect.TypeFor[*domain.WorkCalendar]():   func(x any) any { return workCalendarView(x.(*domain.WorkCalendar)) },
+	reflect.TypeFor[*domain.Link]():           func(x any) any { return linkView(x.(*domain.Link)) },
+	reflect.TypeFor[*domain.Region]():         func(x any) any { return regionView(x.(*domain.Region)) },
+	reflect.TypeFor[*domain.Period]():         func(x any) any { return periodView(x.(*domain.Period)) },
+	reflect.TypeFor[*domain.Probe]():          func(x any) any { return probeView(x.(*domain.Probe)) },
+	reflect.TypeFor[*domain.Label]():          func(x any) any { return labelView(x.(*domain.Label)) },
+	reflect.TypeFor[*domain.Pool]():           func(x any) any { return poolView(x.(*domain.Pool)) },
+	reflect.TypeFor[*domain.DealExtra]():      func(x any) any { return dealExtraView(x.(*domain.DealExtra)) },
+	reflect.TypeFor[*domain.Deal]():           func(x any) any { return dealView(x.(*domain.Deal)) },
+	reflect.TypeFor[*domain.Ticket]():         func(x any) any { return ticketView(x.(*domain.Ticket)) },
+	reflect.TypeFor[*domain.Lot]():            func(x any) any { return lotView(x.(*domain.Lot)) },
+	reflect.TypeFor[*domain.Meter]():          func(x any) any { return meterView(x.(*domain.Meter)) },
+	reflect.TypeFor[*domain.Payment]():        func(x any) any { return paymentView(x.(*domain.Payment)) },
+	reflect.TypeFor[*domain.Paper]():          func(x any) any { return paperView(x.(*domain.Paper)) },
+	reflect.TypeFor[*domain.Box]():            func(x any) any { return boxView(x.(*domain.Box)) },
+	reflect.TypeFor[*domain.Shelf]():          func(x any) any { return shelfView(x.(*domain.Shelf)) },
+	reflect.TypeFor[*domain.DictCaseKind]():   func(x any) any { return dictCaseKindView(x.(*domain.DictCaseKind)) },
+	reflect.TypeFor[*domain.DictChannel]():    func(x any) any { return dictChannelView(x.(*domain.DictChannel)) },
+	reflect.TypeFor[domain.Attempt]():         func(x any) any { return attemptView(x.(domain.Attempt)) },
+	reflect.TypeFor[domain.Fee]():             func(x any) any { return feeView(x.(domain.Fee)) },
+	reflect.TypeFor[domain.BankReply]():       func(x any) any { return bankReplyView(x.(domain.BankReply)) },
+	reflect.TypeFor[domain.AttemptLine]():     func(x any) any { return attemptLineView(x.(domain.AttemptLine)) },
+	reflect.TypeFor[domain.File]():            func(x any) any { return fileView(x.(domain.File)) },
+	reflect.TypeFor[domain.PaperCopy]():       func(x any) any { return paperCopyView(x.(domain.PaperCopy)) },
+	reflect.TypeFor[domain.BoxItem]():         func(x any) any { return boxItemView(x.(domain.BoxItem)) },
+	reflect.TypeFor[domain.PlannedTask]():     func(x any) any { return plannedTaskView(x.(domain.PlannedTask)) },
+	reflect.TypeFor[domain.ReviewStatsRow]():  func(x any) any { return reviewStatsRowView(x.(domain.ReviewStatsRow)) },
+	reflect.TypeFor[domain.TaskDue]():         func(x any) any { return taskDueView(x.(domain.TaskDue)) },
+	reflect.TypeFor[domain.CaseFlowRow]():     func(x any) any { return caseFlowRowView(x.(domain.CaseFlowRow)) },
+	reflect.TypeFor[domain.CaseOwnerRow]():    func(x any) any { return caseOwnerRowView(x.(domain.CaseOwnerRow)) },
+	reflect.TypeFor[domain.ProbeStats]():      func(x any) any { return probeStatsView(x.(domain.ProbeStats)) },
+	reflect.TypeFor[domain.ProbeWeeks]():      func(x any) any { return probeWeeksView(x.(domain.ProbeWeeks)) },
+	reflect.TypeFor[domain.ProbeDays]():       func(x any) any { return probeDaysView(x.(domain.ProbeDays)) },
+	reflect.TypeFor[domain.ProbeNotes]():      func(x any) any { return probeNotesView(x.(domain.ProbeNotes)) },
+	reflect.TypeFor[domain.ProbeOwners]():     func(x any) any { return probeOwnersView(x.(domain.ProbeOwners)) },
+	reflect.TypeFor[domain.DealStats]():       func(x any) any { return dealStatsView(x.(domain.DealStats)) },
+	reflect.TypeFor[domain.DealYearRow]():     func(x any) any { return dealYearRowView(x.(domain.DealYearRow)) },
+	reflect.TypeFor[domain.LotWeight]():       func(x any) any { return lotWeightView(x.(domain.LotWeight)) },
+	reflect.TypeFor[domain.LotTotalsRow]():    func(x any) any { return lotTotalsRowView(x.(domain.LotTotalsRow)) },
+	reflect.TypeFor[domain.MeterReading]():    func(x any) any { return meterReadingView(x.(domain.MeterReading)) },
+	reflect.TypeFor[domain.FeeQuote]():        func(x any) any { return feeQuoteView(x.(domain.FeeQuote)) },
+	reflect.TypeFor[domain.Installment]():     func(x any) any { return installmentView(x.(domain.Installment)) },
+	reflect.TypeFor[domain.InstallmentPart](): func(x any) any { return installmentPartView(x.(domain.InstallmentPart)) },
+}
+
 // View — представление значения домена в API (агрегат — с вычисляемыми полями). Для тестов.
 func View(x any) any {
-	switch v := x.(type) {
-	case *domain.CaseType:
-		return caseTypeView(v)
-	case *domain.Unit:
-		return unitView(v)
-	case *domain.Staff:
-		return staffView(v)
-	case *domain.Board:
-		return boardView(v)
-	case *domain.Review:
-		return reviewView(v)
-	case *domain.Task:
-		return taskView(v)
-	case *domain.Case:
-		return caseView(v)
-	case *domain.WorkCalendar:
-		return workCalendarView(v)
-	case *domain.Link:
-		return linkView(v)
-	case *domain.Region:
-		return regionView(v)
-	case *domain.Period:
-		return periodView(v)
-	case *domain.Probe:
-		return probeView(v)
-	case *domain.Label:
-		return labelView(v)
-	case *domain.Pool:
-		return poolView(v)
-	case *domain.DealExtra:
-		return dealExtraView(v)
-	case *domain.Deal:
-		return dealView(v)
-	case *domain.Ticket:
-		return ticketView(v)
-	case *domain.Lot:
-		return lotView(v)
-	case *domain.Meter:
-		return meterView(v)
-	case *domain.Payment:
-		return paymentView(v)
-	case *domain.Paper:
-		return paperView(v)
-	case *domain.DictCaseKind:
-		return dictCaseKindView(v)
-	case *domain.DictChannel:
-		return dictChannelView(v)
-	case domain.Attempt:
-		return attemptView(v)
-	case domain.Fee:
-		return feeView(v)
-	case domain.BankReply:
-		return bankReplyView(v)
-	case domain.AttemptLine:
-		return attemptLineView(v)
-	case domain.File:
-		return fileView(v)
-	case domain.PaperCopy:
-		return paperCopyView(v)
-	case domain.PlannedTask:
-		return plannedTaskView(v)
-	case domain.ReviewStatsRow:
-		return reviewStatsRowView(v)
-	case domain.TaskDue:
-		return taskDueView(v)
-	case domain.CaseFlowRow:
-		return caseFlowRowView(v)
-	case domain.CaseOwnerRow:
-		return caseOwnerRowView(v)
-	case domain.ProbeStats:
-		return probeStatsView(v)
-	case domain.ProbeWeeks:
-		return probeWeeksView(v)
-	case domain.ProbeDays:
-		return probeDaysView(v)
-	case domain.ProbeNotes:
-		return probeNotesView(v)
-	case domain.ProbeOwners:
-		return probeOwnersView(v)
-	case domain.DealStats:
-		return dealStatsView(v)
-	case domain.DealYearRow:
-		return dealYearRowView(v)
-	case domain.LotWeight:
-		return lotWeightView(v)
-	case domain.LotTotalsRow:
-		return lotTotalsRowView(v)
-	case domain.MeterReading:
-		return meterReadingView(v)
-	case domain.FeeQuote:
-		return feeQuoteView(v)
-	case domain.Installment:
-		return installmentView(v)
-	case domain.InstallmentPart:
-		return installmentPartView(v)
+	if view, ok := modelViews[reflect.TypeOf(x)]; ok {
+		return view(x)
 	}
 	return x
 }

@@ -13,11 +13,12 @@ import { relative, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pascal, goEnum } from './cel-go.ts';
 import { writeTemplates } from './templates.ts';
-import { buildRel, loadProfile, migrationsOf, projectOf, RUNTIME, keyOf, stubPlan, pkColumn, type Column, type Table, type KeySpec, type SqlKind, optionalStructs, type OptionalStruct, goPath } from './rel.ts';
+import { buildRel, loadProfile, migrationsOf, projectOf, RUNTIME, keyOf, refPlace, stubPlan, pkColumn, type Column, type Table, type KeySpec, type SqlKind, optionalStructs, type OptionalStruct, goPath } from './rel.ts';
 const MOD = projectOf().module;
 import { goPlural } from './cel-go.ts';
-import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, flagRd, notesTable, sqlName, sqlType, qid } from './ddl.ts';
+import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, DELETED, LIVE, flagRd, notesTable, sqlName, sqlType, qid } from './ddl.ts';
 import { filePlan } from './files.ts';
+import { deletable, deleteCommands, refPaths, refsTo, type RefPath } from './deletes.ts';
 import { sqlFilter, sqlCondition, type SqlKeys } from './sql-filter.ts';
 import { goType, failingParts } from './go-ctx.ts';
 import { splitByAggregate } from './go-split.ts';
@@ -54,6 +55,9 @@ const roots = rel.tables.filter(t => t.role === 'root');
 // статус образца в тестах: начальный; у вида без @initial (записи создают только другие команды) — первый из перечня
 const startOf = (a: any) => `domain.${goEnum(ir, a.fields[a.stateField].enum!)}${a.initial ?? a.fields[a.stateField].values[0]}`;
 const HELD = heldAggregates(ir);   // @hold
+// @delete: удалённая строка остаётся с отметкой; её не видит ни одно чтение
+const GONE = deletable(ir), REFS = new Set(roots.map(t => t.aggregate).filter(A => refPaths(ir, A, GONE).length)), INUSE = new Set(deleteCommands(ir).filter(d => d.inUse).map(d => d.aggregate));
+const andLive = (t: Table, q = '') => (t.softDelete ? ` AND ${q}${LIVE}` : '');
 const listsOf = (agg: string) => rel.tables.filter(t => t.role === 'list' && t.aggregate === agg);
 // членство: поля-списки агрегата в паре таблиц «член + роли»
 const memberOf = (agg: string) => rel.tables.find(t => t.role === 'member' && t.aggregate === agg);
@@ -338,7 +342,7 @@ function loadManyGo(t: Table): string {
   const fail = `\t\treturn nil, err\n\t}\n`;
   let o = `func (r ${R}) loadMany(ctx context.Context, ids []string) ([]*domain.${A}, error) {\n` +
     `\tif len(ids) == 0 {\n\t\treturn []*domain.${A}{}, nil\n\t}\n`;
-  o += `\trows, err := r.t.tx.Query(ctx, ${q(`SELECT ${[...selCols(t), ...partRefs(t).map(c => qid(c.name)), idRd(t)].join(', ')} FROM ${t.name} WHERE ${qid(k.column)} = ANY(${ids})`)}, ids)\n\tif err != nil {\n${fail}`;
+  o += `\trows, err := r.t.tx.Query(ctx, ${q(`SELECT ${[...selCols(t), ...partRefs(t).map(c => qid(c.name)), idRd(t)].join(', ')} FROM ${t.name} WHERE ${qid(k.column)} = ANY(${ids})${andLive(t)}`)}, ids)\n\tif err != nil {\n${fail}`;
   o += `\tbyID := map[string]*${A}Row{}\n\tfor rows.Next() {\n\t\tvar x ${A}Row\n\t\tvar id string\n` +
     `\t\tif err := rows.Scan(${[...allGo(t), ...partRefs(t).map(c => goName(c.name))].map(f => `&x.${f}`).join(', ')}, &id); err != nil {\n\t\t\trows.Close()\n\t\t\treturn nil, err\n\t\t}\n` +
     `\t\tbyID[id] = &x\n\t}\n\trows.Close()\n\tif err := rows.Err(); err != nil {\n${fail}`;
@@ -538,12 +542,24 @@ const allGo = (t: Table) => [
 ];
 const params = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `$${i + from}`).join(', ');
 
+// ссылается ли запись другого вида (или другая того же) на $1: живая, по колонке, строке списка, члену, ключу набора
+function refExists(target: Table, ref: { aggregate: string; path: RefPath }): string {
+  const { table, column, key } = refPlace(rel.tables, ref.aggregate, ref.path)!, root = rootOfAgg(ref.aggregate);
+  const id = column.array ? '$1::text' : rdArg(table, column, 1), col = key ? `x.${qid(key)}->>'${column.name}'` : `x.${qid(column.name)}`;
+  const hit = column.array ? `${id} = ANY (${col})` : key ? `${col} = $1::text` : `${col} = ${id}`;
+  const others = ref.aggregate === target.aggregate ? ` AND r.${qid(keyOf(root).column)}::text <> $1::text` : '', live = andLive(root, 'r.');
+  if (table.role === 'root') return `EXISTS (SELECT 1 FROM ${table.name} x WHERE ${hit}${(others + live).replace(/\br\./g, 'x.')})`;
+  const to = table.role === 'part' ? `x.id = r.${qid(partRefs(root).find(c => c.partRef === table.name)!.name)}` : `r.${pkOf(root)} = x.${qid(table.parentColumn!)}`;
+  return `EXISTS (SELECT 1 FROM ${table.name} x${others || live ? ` JOIN ${root.name} r ON ${to}` : ''} WHERE ${hit}${others}${live})`;
+}
+
 let st = `package pg\n\n` +
   `import (\n` +
   `\t"context"\n` +
   `\t"encoding/json"\n` +
   `\t"strings"\n` +
   `\t"errors"\n` +
+  (REFS.size ? `\t"maps"\n\t"slices"\n` : '') +
   `\t"strconv"\n` +
   `\t"time"\n\n` +
   `\t"github.com/jackc/pgx/v5"\n` +
@@ -603,10 +619,36 @@ st += `// Do — транзакция; взаимная блокировка и�
   `\t\tif attempt >= specrt.RetryAttempts || !specrt.Retryable(err) {\n\t\t\treturn err\n\t\t}\n\t\tif err := specrt.RetryPause(ctx); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n}\n\n`;
 st += `func (s *Store) do(ctx context.Context, fn func(domain.Store) error) (err error) {\n` +
   `\tdefer specrt.Recover(&err) // ${KEYS ? 'сбой выдачи id, ' : ''}прерванное вычисление в коде impl/\n\treturn pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {\n` +
-  `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}${FILES.length ? ', files: map[any][]string{}' : ''}${KEYS ? ', ids: map[string][]string{}' : ''}})\n` +
+  `\t\treturn fn(&txStore{tx: tx, seen: map[string]any{}, rows: map[any][][]string{}${FILES.length ? ', files: map[any][]string{}' : ''}${KEYS ? ', ids: map[string][]string{}' : ''}${REFS.size ? ', refs: map[any][]specrt.Ref{}' : ''}})\n` +
   `\t})\n` +
   `}\n\n`;
-st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.${KEYS ? '\n// ids — id, уже взятые из базы для следующих записей (IDs.NewIn).' : ''}\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n${FILES.length ? '\tfiles map[any][]string // номера файлов записи при чтении: Save отвязывает убранные\n' : ''}${KEYS ? '\tids  map[string][]string\n' : ''}}\n\n`;
+st += `// txStore — репозитории внутри транзакции. seen — агрегаты, взятые для изменения (Get): одна запись — один объект,\n// даже если команда берёт её по двум связям (иначе второй Save — по старой версии, Conflict).\n// rows — строки списков записи, какими они лежат в базе (specrt.RowKeys): Save не трогает неизменённые.${KEYS ? '\n// ids — id, уже взятые из базы для следующих записей (IDs.NewIn).' : ''}\ntype txStore struct {\n\ttx   pgx.Tx\n\tseen map[string]any\n\trows map[any][][]string\n${FILES.length ? '\tfiles map[any][]string // номера файлов записи при чтении: Save отвязывает убранные\n' : ''}${KEYS ? '\tids  map[string][]string\n' : ''}${REFS.size ? '\trefs map[any][]specrt.Ref // ссылки записи, какими они прочитаны: новые проверяет alive\n' : ''}}\n\n`;
+if (REFS.size) st += `// alive — новые ссылки записи не ведут на удалённые (@delete): такой записи для модели нет. Строка, на которую ссылаются, берётся с
+// блокировкой: удаление, которое идёт одновременно, либо уже видно здесь, либо дождётся этой транзакции и увидит ссылку.
+func (t *txStore) alive(ctx context.Context, was, now []specrt.Ref) error {
+\tids := map[string][]string{}
+\tfor _, ref := range now {
+\t\tif !slices.Contains(was, ref) && !slices.Contains(ids[ref.Aggregate], ref.ID) {
+\t\t\tids[ref.Aggregate] = append(ids[ref.Aggregate], ref.ID)
+\t\t}
+\t}
+\tfor _, aggregate := range slices.Sorted(maps.Keys(ids)) {
+\t\tvar gone bool
+\t\tif err := t.tx.QueryRow(ctx, goneAmong[aggregate], ids[aggregate]).Scan(&gone); err != nil {
+\t\t\treturn err
+\t\t}
+\t\tif gone {
+\t\t\treturn specrt.ErrNotFound
+\t\t}
+\t}
+\treturn nil
+}
+
+// goneAmong — есть ли среди записей с этими id удалённая.
+var goneAmong = map[string]string{
+${roots.filter(t => GONE.has(t.aggregate)).map(t => `\t${q(t.aggregate)}: ${q(`SELECT COALESCE(bool_or(x.${DELETED} IS NOT NULL), false) FROM (SELECT ${DELETED} FROM ${t.name} WHERE ${qid(keyOf(t).column)} = ANY (${anyKey(keyOf(t), 1)}) ORDER BY ${qid(keyOf(t).column)} FOR KEY SHARE) x`)},\n`).join('')}}
+
+`;
 st += `// Tx — транзакция команды: свои таблицы impl/ меняются вместе с записями модели, откат — общий. Берётся в обёртке\n// UnitOfWork; сеть под ней не зовут: транзакция может повториться. nil — хранилище не Postgres.\n` +
   `func Tx(st domain.Store) pgx.Tx {\n\tif t, ok := st.(*txStore); ok {\n\t\treturn t.tx\n\t}\n\treturn nil\n}\n\n`;
 st += `func (t *txStore) Outbox() domain.Outbox { return outbox{t.tx} }\n\n`;
@@ -633,7 +675,7 @@ for (const t of roots) {
     `\tif _, err := r.t.tx.Exec(ctx, ${q(`SELECT 1 FROM ${t.name} WHERE ${keyWhere(t, 1)} FOR SHARE`)}, id); err != nil {\n` +
     (HAS_KEYS ? `\t\tif badKey(err) {\n\t\t\treturn nil, specrt.ErrNotFound\n\t\t}\n` : '') + `\t\treturn nil, err\n\t}\n\treturn r.Peek(ctx, id)\n}\n\n`;
   st += `func (r ${R}) load(ctx context.Context, id string, lock bool) (*domain.${A}, error) {\n\tvar x ${A}Row\n`;
-  st += `\tquery := ${q(`SELECT ${[...selCols(t), ...partRefs(t).map(c => qid(c.name))].join(', ')} FROM ${t.name} WHERE ${keyWhere(t, 1)}`)}\n\tif lock {\n\t\tquery += " FOR UPDATE"\n\t}\n`;
+  st += `\tquery := ${q(`SELECT ${[...selCols(t), ...partRefs(t).map(c => qid(c.name))].join(', ')} FROM ${t.name} WHERE ${keyWhere(t, 1)}${andLive(t)}`)}\n\tif lock {\n\t\tquery += " FOR UPDATE"\n\t}\n`;
   st += `\terr := r.t.tx.QueryRow(ctx, query, id).Scan(${[...allGo(t), ...partRefs(t).map(c => goName(c.name))].map(f => `&x.${f}`).join(', ')})\n`;
   // id не того вида (не число, не UUID) — такого агрегата нет
   st += `\tif errors.Is(err, pgx.ErrNoRows)${HAS_KEYS ? ' || badKey(err)' : ''} {\n\t\treturn nil, specrt.ErrNotFound\n\t}\n\tif err != nil {\n\t\treturn nil, err\n\t}\n`;
@@ -662,7 +704,7 @@ for (const t of roots) {
   // строка заперта: до Save список в базе не изменится. Номера с разрывом — список пишется заново
   const kept = lists.length ? `\tif lock${lists.map(l => ` && (len(${listVar(l)}) == 0 || int(${listVar(l)}[len(${listVar(l)})-1].Pos) == len(${listVar(l)})-1)`).join('')} {\n` +
     `\t\t_, ${lists.map(listVar).join(', ')} := ${lowerFirst(A)}ToRows(out)\n\t\tr.t.rows[out] = [][]string{${lists.map(l => `specrt.RowKeys(${listVar(l)})`).join(', ')}}\n\t}\n` : '';
-  const remember = kept + (FILES.includes(A) ? `\tif lock {\n\t\tr.t.files[out] = out.FileIDs()\n\t}\n` : '');
+  const remember = kept + (REFS.has(A) ? `\tif lock {\n\t\tr.t.refs[out] = out.DeletableRefs()\n\t}\n` : '') + (FILES.includes(A) ? `\tif lock {\n\t\tr.t.files[out] = out.FileIDs()\n\t}\n` : '');
   st += mt || remember ? `\tout := ${lowerFirst(A)}FromRows(x${lists.map(l => ', ' + listVar(l)).join('')})\n` + (mt ? '' : `${remember}\treturn out, nil\n}\n\n`) : '';
   st += mt ?
     `\tif err := r.loadMembers(ctx, id, out); err != nil {\n` +
@@ -677,7 +719,7 @@ for (const t of roots) {
   // представления: кандидаты по @filter (src/sql-filter.ts; значения условий — q.Args, их считает Service), точный фильтр — в Service
   for (const [vn, v] of views) {
     const f = sqlFilter(v.filter, A, ir, t, v, false, SQL_KEYS, failingParts(A, vn));
-    const where = [...(t.hosted ? [`${qid(keyOf(t).column)} IS NOT NULL`] : []), ...f.where];   // гость: строки хозяина, где он есть
+    const where = [...(t.hosted ? [`${qid(keyOf(t).column)} IS NOT NULL`] : []), ...(t.softDelete ? [LIVE] : []), ...f.where];   // гость: строки хозяина, где он есть
     const sql = `SELECT ${idRd(t)} FROM ${t.name}${where.length ? ' WHERE ' + where.join(' AND ') : ''} ORDER BY ${pkOf(t)}`;
     st += `// ${vn}: ${f.where.length ? `в SQL — ${f.exact ? 'всё условие' : f.exactIf ? `всё условие, когда ${f.exactIf}` : 'часть условия'}` : 'все строки'}; условие целиком — в Service.\n`;
     if (v.count) st += f.exact || f.exactIf
@@ -704,7 +746,8 @@ for (const t of roots) {
       : lt ? (KEYS || HAS_KEYS ? `SELECT DISTINCT ${parentRd(lt)} FROM ${lt.name} WHERE value = ${rdArg(lt, lt.columns[0], 1)} ORDER BY 1`
         : `SELECT DISTINCT ${lt.parentColumn} FROM ${lt.name} WHERE value = $1 ORDER BY ${lt.parentColumn}`) : undefined;
     if (!sql) throw new Error(`${A}.${f}: @hasMany по полю в jsonb не поддержан — храните его колонкой или дочерней таблицей`);
-    const sqlLive = t.hosted ? sql.replace(' WHERE ', ` WHERE ${qid(keyOf(t).column)} IS NOT NULL AND `) : sql;   // гость: только где он есть
+    const sqlLive = t.hosted ? sql.replace(' WHERE ', ` WHERE ${qid(keyOf(t).column)} IS NOT NULL AND `)
+      : t.softDelete && (pt || col || jk) ? sql.replace(' WHERE ', ` WHERE ${t.name}.${LIVE} AND `) : sql;   // гость: только где он есть; удалённые — нет (по списку их отсеет loadMany)
     // для нескольких id — один запрос: то же условие, значение — ANY по списку; часть, членство, список, ключ в jsonb и
     // гость — так же (ключ родителя по UUID / табельному номеру — подзапросом, как в одиночном запросе)
     const arg = pt ? rdArg(pt, pcol!, 1) : code !== undefined || jk ? '$1' : col ? rdArg(t, col, 1) : lt ? rdArg(lt, lt.columns[0], 1) : '';
@@ -743,7 +786,8 @@ for (const t of roots) {
       `}\n\n`;
   // Save
   st += `// Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.\nfunc (r ${R}) Save(ctx context.Context, x *domain.${A}) error {\n`;
-  st += `\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;
+  const alive = (was: string, xs: string) => (REFS.has(A) ? `\tif err := r.t.alive(ctx, ${was}, ${xs}); err != nil {\n\t\treturn err\n\t}\n` : '');
+  st += alive('r.t.refs[x]', 'x.DeletableRefs()') + `\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;
   const set = nonId.map((c, i) => `${qid(c.name)} = ${wr(t, c, i + 2)}`).join(', ');
   st += `\ttag, err := r.t.tx.Exec(ctx, ${q(`UPDATE ${t.name} SET ${set}, ${verCol(t)} = ${verCol(t)} + 1${TOUCH} WHERE ${keyWhere(t, 1)} AND ${verCol(t)} = $${nonId.length + 2}`)}, ${KEYS || t.id ? 'x.ID' : 'row.ID'}, ${nonId.map(c => `row.${goName(c.name)}`).join(', ')}, x.Version)\n`;
   st += `\tif err != nil {\n\t\treturn pgErr(err)\n\t}\n\tif tag.RowsAffected() == 0 {\n\t\treturn specrt.ErrConflict\n\t}\n\tx.Version++\n`;
@@ -762,8 +806,16 @@ for (const t of roots) {
   if (lists.length) st += `\tr.t.rows[x] = now\n`;
   if (FILES.includes(A)) st += `\tfiles := x.FileIDs()\n\tif err := filert.ReleaseGone(ctx, r.t.tx, x.ID, r.t.files[x], files); err != nil {\n\t\treturn err\n\t}\n\tr.t.files[x] = files\n`;
   st += `\treturn insert${A}Lists(ctx, r.t.tx${lists.map(l => ', ' + listVar(l)).join('')})\n}\n\n`;
+  if (t.softDelete) st += `// Delete — последняя запись и отметка удаления (@delete): строка остаётся, чтения её не видят.\n` +
+    `func (r ${R}) Delete(ctx context.Context, x *domain.${A}) error {\n\tif err := r.Save(ctx, x); err != nil {\n\t\treturn err\n\t}\n` +
+    `\tif _, err := r.t.tx.Exec(ctx, ${q(`UPDATE ${t.name} SET ${DELETED} = now() WHERE ${keyWhere(t, 1)}`)}, x.ID); err != nil {\n\t\treturn err\n\t}\n` +
+    `\tdelete(r.t.seen, ${q(A + ':')}+x.ID)\n\treturn nil\n}\n\n`;
+  if (INUSE.has(A)) st += `// InUse — ссылается ли на запись другая (удалённые и сама запись — не в счёт). Запись заперта командой, а новая ссылка на неё\n` +
+    `// сначала берёт её строку (alive): ссылка, созданная одновременно, видна здесь или получит отказ.\n` +
+    `func (r ${R}) InUse(ctx context.Context, id string) (used bool, err error) {\n` +
+    `\terr = r.t.tx.QueryRow(ctx, ${q(`SELECT ${refsTo(ir, A).map(x => refExists(t, x)).join(' OR ')}`)}, id).Scan(&used)\n\treturn used, err\n}\n\n`;
   // Create
-  st += `func (r ${R}) Create(ctx context.Context, x *domain.${A}) error {\n\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;
+  st += `func (r ${R}) Create(ctx context.Context, x *domain.${A}) error {\n${alive('nil', 'x.DeletableRefs()')}\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;
   for (const p of partsOf(A)) { const ref = partRefs(t).find(c => c.partRef === p.name)!, pc = mapped(p);
     st += `\tif err := r.t.tx.QueryRow(ctx, ${q(`INSERT INTO ${p.name} (${pc.map(c => qid(c.name)).join(', ')}) VALUES (${insVals(p)}) RETURNING id`)}, ${pc.map(c => `row.${goName(c.name)}`).join(', ')}).Scan(&row.${goName(ref.name)}); err != nil {\n` +
       `\t\treturn pgErr(err)\n` +
@@ -782,6 +834,7 @@ for (const t of roots) {
   if (createsMany(t)) st += `// CreateMany — новые записи одним запросом (specrt.CreateAll). Строки вставляются по порядку, и проверяет их база так же:\n` +
     `// отказ тот же, что при записи по одной.\n` +
     `func (r ${R}) CreateMany(ctx context.Context, xs []*domain.${A}) error {\n` +
+    (REFS.has(A) ? `\tvar refs []specrt.Ref\n\tfor _, x := range xs {\n\t\trefs = append(refs, x.DeletableRefs()...)\n\t}\n${alive('nil', 'refs')}` : '') +
     `\trows := specrt.Map(xs, ${lowerFirst(A)}ToRows)\n` +
     `\tif _, err := r.t.tx.Exec(ctx, ${q(insMany(t))}, ${[...mapped(t).map(c => [goName(c.name), rowGo(c)]), [VG, 'int64']].map(([f, T]) => `specrt.Map(rows, func(e ${A}Row) ${T} { return e.${f} })`).join(', ')}); err != nil {\n` +
     `\t\treturn pgErr(err)\n\t}\n\treturn nil\n}\n\n`;
@@ -1163,7 +1216,7 @@ fx += `// Events — события из outbox в порядке записи.\
 
 // IDs — снимок хранилища в тестах (гарантии F02): id всех записей вида; гость (hostedIn) — строки хозяина, где он есть
 fx += `\n// IDs — id всех записей вида по возрастанию (тесты: снимок хранилища до и после действия).\nfunc (f *Fixtures) IDs(aggregate string) []string {\n\tf.t.Helper()\n\tvar sql string\n\tswitch aggregate {\n` +
-  roots.map(t => `\tcase ${q(t.aggregate)}:\n\t\tsql = ${q(`SELECT ${idRd(t)} FROM ${t.name}${t.hosted ? ` WHERE ${qid(keyOf(t).column)} IS NOT NULL` : ''} ORDER BY 1`)}\n`).join('') +
+  roots.map(t => `\tcase ${q(t.aggregate)}:\n\t\tsql = ${q(`SELECT ${idRd(t)} FROM ${t.name}${t.hosted ? ` WHERE ${qid(keyOf(t).column)} IS NOT NULL` : t.softDelete ? ` WHERE ${LIVE}` : ''} ORDER BY 1`)}\n`).join('') +
   `\tdefault:\n\t\treturn nil\n\t}\n\trows, err := f.db.Query(context.Background(), sql)\n\tif err != nil {\n\t\tf.t.Fatal(err)\n\t}\n` +
   `\tout, err := pgx.CollectRows(rows, pgx.RowTo[string])\n\tif err != nil {\n\t\tf.t.Fatal(err)\n\t}\n\treturn out\n}\n`;
 // строки всех таблиц модели одним запросом: проверка «отказ ничего не изменил» стоит два запроса, а не чтение по записи.

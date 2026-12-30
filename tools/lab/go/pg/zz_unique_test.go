@@ -84,3 +84,39 @@ func TestUnique_Case_number(t *testing.T) {
 		t.Fatalf("успешно %d, CaseNotOpen %d — ожидалось 1 и 1", ok, taken)
 	}
 }
+
+func TestUnique_Shelf_name(t *testing.T) {
+	url := os.Getenv("SPEC_PG_URL")
+	if url == "" {
+		t.Skip("нет SPEC_PG_URL")
+	}
+	f := ForTest(t, url)
+	ctx := context.Background()
+	errs := make(chan error, 2)
+	for _, id := range []string{"901", "902"} {
+		go func() {
+			x := domain.SampleShelf(domain.ShelfStatusActive) // одно значение name у обоих
+			x.ID = id
+			errs <- f.Do(ctx, func(st domain.Store) error {
+				if _, err := st.(*txStore).tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
+					return err
+				}
+				return st.Shelfs().Create(ctx, x)
+			})
+		}()
+	}
+	ok, taken := 0, 0
+	for range 2 {
+		switch err := <-errs; {
+		case err == nil:
+			ok++
+		case errors.Is(err, domain.ErrShelfNameTaken):
+			taken++
+		default:
+			t.Fatal(err)
+		}
+	}
+	if ok != 1 || taken != 1 {
+		t.Fatalf("успешно %d, ShelfNameTaken %d — ожидалось 1 и 1", ok, taken)
+	}
+}

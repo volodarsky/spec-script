@@ -79,7 +79,7 @@ export function explain(ir: IR, key: string, examples: Examples, checks?: CheckC
   const decisions = c.factory ? [] : states.map(state => ({ state, ...decide(a, state, name) }));
   return {
     command: key, label: ir.labels?.[key], description: ir.docs?.[key], source: ir.commandSources?.[key],
-    actors: c.actors, params: c.params, from: c.from, factory: c.factory, ...(c.timer ? { timer: c.timerRun ?? {} } : {}), ...(c.hold ? { hold: c.hold } : {}), decisions, guards: c.guards ?? [],
+    actors: c.actors, params: c.params, from: c.from, factory: c.factory, ...(c.timer ? { timer: c.timerRun ?? {} } : {}), ...(c.hold ? { hold: c.hold } : {}), ...(c.delete ? { delete: c.delete } : {}), decisions, guards: c.guards ?? [],
     lets: commandLets(ir, type, name), ensures: commandEnsures(ir, type, name), ...splitEffects(c.branches), eventFields: eventFieldSources(ir, type, name), agentParams: agentParams(c), operation: operation(ir, key), scenarios: examples.get(key) ?? [],
     // explain --checks: проверки команды по порядку (как guards) — проходы и отказы по сценариям
     ...(checks ? { checks: checks.filter(k => k.aggregate === type && k.command === name) } : {}),
@@ -105,6 +105,7 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   const run: Partial<NonNullable<Command['timerRun']>> | undefined = x.timer;   // без настроек — запуск пишет код проекта
   if (run) lines.push(run.view ? `Запускает таймер: записи из выборки ${run.view}, ${EVERY[run.every!]}${run.at ? ` в ${run.at}` : ''}` : 'Запускает таймер: расписание — в коде проекта');
   if (x.hold) lines.push(`До конца команды не меняются (@hold): ${x.hold.join(', ')}`);
+  if (x.delete) lines.push(`Удаляет запись${x.delete.inUse ? `; если на неё ссылаются другие — отказ ${x.delete.inUse}` : ''}`);
   // значения (@let): в проверках и эффектах ниже — по названию
   if (x.lets.length) lines.push('Расчёт (по состоянию до команды):',
     ...x.lets.map(l => `  ${l.label} (${l.name}) = ${celText(l.written, { ir, agg, cmd, raw: true, def: true })}  ${where(l.location)}`.trimEnd()));
@@ -130,7 +131,7 @@ export function explainText(x: ReturnType<typeof explain>, ir: IR) {
   if (common.length) lines.push('Общие эффекты при успехе:', ...common);
   lines.push('Ветки по порядку:');
   x.branches.forEach((b, i) => {
-    lines.push(`  ${i + 1}. ${b.when ? expr(b.when) : i ? 'иначе' : 'всегда'} → ${b.to ?? 'статус сохраняется'}  ${where(x.source?.branches[i])}`.trimEnd());
+    lines.push(`  ${i + 1}. ${b.when ? expr(b.when) : i ? 'иначе' : 'всегда'} → ${b.to ?? (x.delete ? 'записи больше нет' : 'статус сохраняется')}  ${where(x.source?.branches[i])}`.trimEnd());
     lines.push(...effects(b).map(line => `  ${line}`));
   });
   // поля событий — та же структура, что в JSON (eventFields): одинаковые по веткам — один раз

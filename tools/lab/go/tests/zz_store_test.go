@@ -62,6 +62,10 @@ type store interface {
 	Payment(id string) *domain.Payment
 	PutPaper(*domain.Paper)
 	Paper(id string) *domain.Paper
+	PutBox(*domain.Box)
+	Box(id string) *domain.Box
+	PutShelf(*domain.Shelf)
+	Shelf(id string) *domain.Shelf
 	PutDictCaseKind(*domain.DictCaseKind)
 	DictCaseKind(id string) *domain.DictCaseKind
 	PutDictChannel(*domain.DictChannel)
@@ -140,6 +144,12 @@ func (h *harness) snapshot() snapshot {
 	for _, id := range h.st.IDs("Paper") {
 		w.put("Paper", id, h.st.Paper(id))
 	}
+	for _, id := range h.st.IDs("Box") {
+		w.put("Box", id, h.st.Box(id))
+	}
+	for _, id := range h.st.IDs("Shelf") {
+		w.put("Shelf", id, h.st.Shelf(id))
+	}
 	for _, id := range h.st.IDs("DictCaseKind") {
 		w.put("DictCaseKind", id, h.st.DictCaseKind(id))
 	}
@@ -189,7 +199,7 @@ func (h *harness) journaled(command, outcome, actorID, role string) {
 	}
 }
 
-var testIDs = specrt.NewScenarioIDs(map[string]string{"Unit": specrt.IDNumber, "Board": specrt.IDUUID, "Review": specrt.IDNumber, "Task": specrt.IDNumber, "Case": specrt.IDUUID, "Link": specrt.IDNumber, "Period": specrt.IDNumber, "Probe": specrt.IDNumber, "Label": specrt.IDNumber, "Pool": specrt.IDNumber, "DealExtra": specrt.IDNumber, "Deal": specrt.IDNumber, "Ticket": specrt.IDNumber, "Lot": specrt.IDNumber, "Meter": specrt.IDNumber, "Payment": specrt.IDNumber, "Paper": specrt.IDNumber})
+var testIDs = specrt.NewScenarioIDs(map[string]string{"Unit": specrt.IDNumber, "Board": specrt.IDUUID, "Review": specrt.IDNumber, "Task": specrt.IDNumber, "Case": specrt.IDUUID, "Link": specrt.IDNumber, "Period": specrt.IDNumber, "Probe": specrt.IDNumber, "Label": specrt.IDNumber, "Pool": specrt.IDNumber, "DealExtra": specrt.IDNumber, "Deal": specrt.IDNumber, "Ticket": specrt.IDNumber, "Lot": specrt.IDNumber, "Meter": specrt.IDNumber, "Payment": specrt.IDNumber, "Paper": specrt.IDNumber, "Box": specrt.IDNumber, "Shelf": specrt.IDNumber})
 
 // testRules — заглушка внешних правил: результат из сценария (given.rules), по умолчанию выполнено.
 // Ответ расчёта — JSON его модели.

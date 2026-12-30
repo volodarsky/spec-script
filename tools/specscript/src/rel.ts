@@ -9,7 +9,8 @@ import { parse as parseYaml } from 'yaml';
 import { snake, type SqlKind, type StorageTable } from './storage-ir.ts';
 import { hasNotify } from './cel-go.ts';
 import { idempotentCommands } from './idempotency.ts';
-import { isReserved, useRel, uniqueName, checkName, indexName, qid, partialUniqueName, partialIndexName, sqlName } from './ddl.ts';
+import { isReserved, useRel, uniqueName, checkName, indexName, qid, partialUniqueName, partialIndexName, sqlName, DELETED, LIVE } from './ddl.ts';
+import { deletable, refsTo, refText, type RefPath } from './deletes.ts';
 import { sqlCondition } from './sql-filter.ts';
 
 export { snake, type SqlKind };
@@ -94,6 +95,25 @@ export function upgradeRel<R extends Rel | undefined>(rel: R): R {
   return r;
 }
 
+/** Где в базе лежит ссылка записи: таблица и колонка (или ключ набора полей). undefined — внутри jsonb. */
+export function refPlace(tables: Table[], aggregate: string, p: RefPath): { table: Table; column: Column; key?: string } | undefined {
+  const own = tables.filter(t => t.aggregate === aggregate), [first, ...rest] = p.steps, path = p.steps.map(s => s.field).join('.');
+  const find = (t: Table, what: string) => t.columns.find(c => !c.json && c.path.join('.') === what);
+  if (!p.steps.some(s => s.many)) {
+    for (const t of own.filter(t => t.role === 'root' || t.role === 'part')) { const column = find(t, path); if (column) return { table: t, column }; }
+    const root = own.find(t => t.role === 'root'), key = root?.jsonKeys?.keys.find(k => k.path.join('.') === path);
+    return key && { table: root!, column: key, key: root!.jsonKeys!.column };
+  }
+  if (!first.many || rest.some(s => s.many)) return;
+  const list = own.find(t => t.role === 'list' && t.field === first.field);
+  if (list) { const column = rest.length ? find(list, rest.map(s => s.field).join('.')) : list.columns[0]; return column && { table: list, column }; }
+  if (rest.length) return;
+  const member = own.find(t => t.role === 'member' && t.members!.fields[first.field] !== undefined);
+  if (member) return { table: member, column: member.columns.find(c => c.name === member.members!.memberColumn)! };
+  const array = own.flatMap(t => t.columns.filter(c => c.array && c.kind === 'text' && c.path.join('.') === path).map(column => ({ table: t, column })))[0];
+  return array;
+}
+
 export type Table = {
   name: string;
   comment?: string;             // COMMENT ON TABLE (storage.comments)
@@ -114,6 +134,7 @@ export type Table = {
   hosted?: { host: string; prefix: string; by: string; status: string; version: string; seq?: string; uniqueError?: string };
   unique?: { columns: string[]; error: string }[];  // @unique: уникальный индекс; нарушение — эта ошибка модели
   noDelete?: true;              // @noDelete: строки не удаляются (триггеры на DELETE и TRUNCATE)
+  softDelete?: true;            // @delete: удалённая строка остаётся с отметкой в deleted_at
   seed?: string;                // системный справочник: SQL со строками значений (повторяемый) — в схеме и после очистки в тестах
   // ключ корня (нет — строка id, которую выдаёт IDs проекта); старые снимки (key, manualKey, pk) приводит upgradeRel
   id?: KeySpec;
@@ -289,6 +310,7 @@ export function optionalStructs(ir: any, fields: Record<string, any>, cols: Colu
 }
 
 export function buildRel(ir: any, profile: Profile): Rel {
+  const DELETABLE = deletable(ir);
   const over = profile.storage?.tables ?? {};
   const problems: string[] = [];
   const st = profile.storage ?? {}, naming = st.naming ?? {};
@@ -542,7 +564,7 @@ export function buildRel(ir: any, profile: Profile): Rel {
     tables.push({
       name: x?.name ?? tableOf(agg), ...(st.comments ? { comment: o.comment ?? about(agg, agg) } : {}), aggregate: agg, role: 'root',
       ...(plainKey(agg) ? {} : { id: keySpec(agg) }), columns: cols, indexes,
-      ...(unique.length ? { unique } : {}), ...(a.noDelete ? { noDelete: true as const } : {}), ...(jsonKeys ? { jsonKeys } : {}),
+      ...(unique.length ? { unique } : {}), ...(a.noDelete ? { noDelete: true as const } : {}), ...(DELETABLE.has(agg) ? { softDelete: true as const } : {}), ...(jsonKeys ? { jsonKeys } : {}),
     });
 
     tables.push(...partTables);
@@ -688,7 +710,8 @@ export function buildRel(ir: any, profile: Profile): Rel {
     for (const u of a.uniqueBy ?? []) {
       if (!here(u.fields, '@uniqueBy')) continue;
       if (t.hosted && u.fields.includes(t.hosted.by)) continue;   // гость: по ссылке на хозяина — одна строка, уникально само
-      const cols = u.fields.map(colOf), where = cond(u.when, '@uniqueBy'), name = where ? partialUniqueName(t.name, cols) : uniqueName(t.name, cols);
+      const cols = u.fields.map(colOf), own = cond(u.when, '@uniqueBy'), name = own ? partialUniqueName(t.name, cols) : uniqueName(t.name, cols);
+      const where = t.softDelete ? [...(own ? [`(${own})`] : []), LIVE].join(' AND ') : own;   // удалённая запись значения не занимает
       extras.push({ kind: 'unique', name, def: `${cols.join(',')}|${where ?? ''}`, error: u.error,
         create: `CREATE UNIQUE INDEX ${name} ON ${t.name} (${cols.map(qid).join(', ')})${where ? ` WHERE ${where}` : ''};`, drop: `DROP INDEX IF EXISTS ${name};` });
     }
@@ -782,6 +805,7 @@ export function buildRel(ir: any, profile: Profile): Rel {
   const service = (t: Table): Record<string, string> => ({
     ...(t.role === 'root' ? { [st.versionColumn ?? 'version']: 'номер изменения строки (storage.versionColumn)' } : {}),
     ...(t.role === 'list' ? { pos: 'порядок в списке', ...(t.parentColumn ? { [t.parentColumn]: 'ссылка на агрегат' } : {}) } : {}),
+    ...(t.softDelete ? { [DELETED]: 'когда запись удалена (@delete)' } : {}),
     ...(st.audit ? { created_at: 'когда создана строка (storage.audit)', updated_at: 'когда изменена строка (storage.audit)' } : {}),
   });
   for (const t of tables) {
@@ -789,6 +813,16 @@ export function buildRel(ir: any, profile: Profile): Rel {
     for (const c of t.columns) if (srv[c.name])
       throw new Error(`${t.aggregate}${c.path.length ? '.' + c.path.join('.') : ''}: колонка ${t.name}.${c.name} — служебная (${srv[c.name]}); переименуйте поле или задайте имя колонки в storage.tables.${t.aggregate}.columns`);
   }
+  // удаление (@delete): ссылки, по которым база проверяет «запись используется»
+  for (const A of DELETABLE) {
+    const t = tables.find(x => x.role === 'root' && x.aggregate === A);
+    if (!t) continue;
+    const at = `${A}: @delete`;
+    if (t.hosted || tables.some(x => x.hosted?.host === A)) problems.push(`${at} — вместе с hostedIn (одна строка на два агрегата) пока не поддержано`);
+    if (tables.some(x => x.role === 'part' && x.aggregate === A && (x.unique?.length || x.extras?.some(e => e.kind === 'unique')))) problems.push(`${at} — уникальное поле в части (storage.tables.${A}.part): удалённая запись значение не освободила бы — храните поле в таблице агрегата`);
+    for (const r of refsTo(ir, A)) if (!refPlace(tables, r.aggregate, r.path)) problems.push(`${at} — ссылка ${r.aggregate}.${refText(r.path)} хранится внутри jsonb или массива не строк: проверить, что запись используется, нечем — храните её колонкой или строками таблицы`);
+  }
+  if (problems.length) throw new Error(problems.join('\n'));
   return {
     tables,
     ...(st.schema ? { schema: st.schema } : {}),

@@ -30,7 +30,7 @@ import { relatedCommands } from './impact.ts';
 import { agentParams, parseIR } from './lib.ts';
 import { loadProperties, PROPERTIES } from './properties.ts';
 import { crossSequences, propertyCheck, scenariosOf, worldAfter, type PropertyCheck, type PropertyResult } from './explore-properties.ts';
-import { ARITHMETIC, type Step, type World } from './simulator/simulator.ts';
+import { ARITHMETIC, live, type Step, type World } from './simulator/simulator.ts';
 import type { ExploreRun, ExploreStep, Fixture } from './parity-go.ts';
 import { execFileSync } from 'node:child_process';
 import { canonInt, parseJsonExact } from './bigint.ts';
@@ -321,6 +321,8 @@ export function sequencesOf(ir: IR, files: LoadedScenarios[], sc: CommandScenari
   for (const v of random) push({ sequence: [{ ...action, ...v.action }], changed: v.changed });
   return out.slice(0, Math.max(opt.budget, fixed.length));
 }
+// записи мира без удалённых
+const alive = (states: Step['states']): Dict => Object.fromEntries(Object.entries(states).map(([t, r]) => [t, Object.fromEntries(live(r))]));
 // запись и мир после последовательности (для следующего шага цепочки)
 function afterOf(ir: IR, sc: CommandScenario, seq: Move[], type: string) {
   try {
@@ -329,7 +331,7 @@ function afterOf(ir: IR, sc: CommandScenario, seq: Move[], type: string) {
     if (!st || st.error || st.violation || st.ensures) return;
     const id = seq.at(-1)!.on ?? sc.when.on ?? Object.keys(st.states[type] ?? {})[0];
     const self = st.states[type]?.[id];
-    return self ? { self, world: st.states as Dict, status: self[ir.aggregates[type].stateField] as string } : undefined;
+    return self ? { self, world: alive(st.states), status: self[ir.aggregates[type].stateField] as string } : undefined;
   } catch { return; }
 }
 
@@ -360,13 +362,13 @@ export function explore(ir: IR, files: LoadedScenarios[], opt: Options, tz = 'UT
       if (!prefix.length) {
         const trace = traceCommand(ir, sc, [sc.when.args], point), st = trace.steps[0];
         initial = trace.initial;
-        for (const [t, recs] of Object.entries(st.states)) world[t] = recs;
+        Object.assign(world, alive(st.states));
         base = { outcome: [st.error ? `отказ ${st.error}` : 'выполнена'],
           status: initial && !st.error ? st.states[type]?.[initial.id]?.[t0.stateField] : initial?.[t0.stateField] };
       } else {
         // мир перед шагом — после шагов до него; запись — when.on шага или первая этого вида
         const last = (traceFlow(ir, flowOf(ir, sc, prefix), point).at(-1) as any).step as Step;
-        world = last.states;
+        world = alive(last.states);
         initial = world[type]?.[sc.when.on ?? Object.keys(world[type] ?? {})[0]];
         const r = runSequence(ir, sc, point, [...prefix, { command: sc.when.command, args: sc.when.args, actor: sc.when.actor, as: sc.when.as, at: sc.when.at ?? DEFAULT_AT }]);
         if (r.skipped) throw new Error(r.skipped);

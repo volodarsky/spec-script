@@ -2320,6 +2320,239 @@
       "comment": "Документ: copies"
     },
     {
+      "name": "box",
+      "comment": "Коробка: ссылается на полки обычной, необязательной ссылкой, списком и из вложения; на другую коробку — внутри которой стоит.",
+      "aggregate": "Box",
+      "role": "root",
+      "id": {
+        "sql": "bigint",
+        "column": "id",
+        "issued": "db"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "idOf": "Box",
+          "comment": "id"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Placed"
+          ],
+          "enum": "BoxStatus",
+          "comment": "status"
+        },
+        {
+          "name": "label",
+          "path": [
+            "label"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "надпись"
+        },
+        {
+          "name": "shelf_id",
+          "path": [
+            "shelfId"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "references": "shelf",
+          "idOf": "Shelf",
+          "comment": "полка"
+        },
+        {
+          "name": "spare_id",
+          "path": [
+            "spareId"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "references": "shelf",
+          "idOf": "Shelf",
+          "comment": "запасная полка"
+        },
+        {
+          "name": "outer_id",
+          "path": [
+            "outerId"
+          ],
+          "nullable": true,
+          "kind": "bigint",
+          "references": "box",
+          "idOf": "Box",
+          "comment": "внутри коробки"
+        }
+      ],
+      "indexes": [
+        [
+          "shelf_id"
+        ],
+        [
+          "spare_id"
+        ],
+        [
+          "outer_id"
+        ]
+      ],
+      "softDelete": true
+    },
+    {
+      "name": "box_near_ids",
+      "aggregate": "Box",
+      "role": "list",
+      "field": "nearIds",
+      "elem": {
+        "scalar": "bigint"
+      },
+      "parentColumn": "box_id",
+      "columns": [
+        {
+          "name": "value",
+          "path": [],
+          "nullable": false,
+          "kind": "bigint",
+          "references": "shelf",
+          "idOf": "Shelf",
+          "comment": "соседние полки"
+        }
+      ],
+      "indexes": [
+        [
+          "value"
+        ]
+      ],
+      "comment": "Box: соседние полки"
+    },
+    {
+      "name": "box_items",
+      "aggregate": "Box",
+      "role": "list",
+      "field": "items",
+      "elem": {
+        "model": "BoxItem"
+      },
+      "parentColumn": "box_id",
+      "columns": [
+        {
+          "name": "title",
+          "path": [
+            "title"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "что"
+        },
+        {
+          "name": "copy_shelf_id",
+          "path": [
+            "copyShelfId"
+          ],
+          "nullable": true,
+          "kind": "text",
+          "comment": "полка с копией"
+        }
+      ],
+      "indexes": [],
+      "comment": "Box: вложения"
+    },
+    {
+      "name": "shelf",
+      "comment": "Полка архива: её можно удалить, пока на ней не стоят коробки.",
+      "aggregate": "Shelf",
+      "role": "root",
+      "id": {
+        "sql": "bigint",
+        "column": "id",
+        "issued": "db"
+      },
+      "columns": [
+        {
+          "name": "id",
+          "path": [
+            "id"
+          ],
+          "nullable": false,
+          "kind": "bigint",
+          "idOf": "Shelf",
+          "comment": "id"
+        },
+        {
+          "name": "status",
+          "path": [
+            "status"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "check": [
+            "Active",
+            "Closed"
+          ],
+          "enum": "ShelfStatus",
+          "comment": "status"
+        },
+        {
+          "name": "name",
+          "path": [
+            "name"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "название"
+        },
+        {
+          "name": "room",
+          "path": [
+            "room"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "комната"
+        },
+        {
+          "name": "place",
+          "path": [
+            "place"
+          ],
+          "nullable": false,
+          "kind": "text",
+          "comment": "место"
+        }
+      ],
+      "indexes": [],
+      "unique": [
+        {
+          "columns": [
+            "name"
+          ],
+          "error": "ShelfNameTaken"
+        }
+      ],
+      "softDelete": true,
+      "extras": [
+        {
+          "kind": "unique",
+          "name": "unique_partial_index_of_the_table_shelf_on_room_place",
+          "def": "room,place|(place <> '') AND deleted_at IS NULL",
+          "error": "RoomPlaceTaken",
+          "create": "CREATE UNIQUE INDEX unique_partial_index_of_the_table_shelf_on_room_place ON shelf (room, place) WHERE (place <> '') AND deleted_at IS NULL;",
+          "drop": "DROP INDEX IF EXISTS unique_partial_index_of_the_table_shelf_on_room_place;"
+        }
+      ]
+    },
+    {
       "name": "dict_case_kind",
       "comment": "Виды заявок — системный справочник.",
       "aggregate": "DictCaseKind",

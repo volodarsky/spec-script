@@ -1,7 +1,7 @@
 {
   "_comment": "Состояние модели после последней миграции. Пишет specscript evolve --write.",
   "format": 1,
-  "migration": 36,
+  "migration": 37,
   "rel": {
     "tables": [
       {
@@ -2323,6 +2323,239 @@
         "comment": "Документ: copies"
       },
       {
+        "name": "box",
+        "comment": "Коробка: ссылается на полки обычной, необязательной ссылкой, списком и из вложения; на другую коробку — внутри которой стоит.",
+        "aggregate": "Box",
+        "role": "root",
+        "id": {
+          "sql": "bigint",
+          "column": "id",
+          "issued": "db"
+        },
+        "columns": [
+          {
+            "name": "id",
+            "path": [
+              "id"
+            ],
+            "nullable": false,
+            "kind": "bigint",
+            "idOf": "Box",
+            "comment": "id"
+          },
+          {
+            "name": "status",
+            "path": [
+              "status"
+            ],
+            "nullable": false,
+            "kind": "text",
+            "check": [
+              "Placed"
+            ],
+            "enum": "BoxStatus",
+            "comment": "status"
+          },
+          {
+            "name": "label",
+            "path": [
+              "label"
+            ],
+            "nullable": false,
+            "kind": "text",
+            "comment": "надпись"
+          },
+          {
+            "name": "shelf_id",
+            "path": [
+              "shelfId"
+            ],
+            "nullable": false,
+            "kind": "bigint",
+            "references": "shelf",
+            "idOf": "Shelf",
+            "comment": "полка"
+          },
+          {
+            "name": "spare_id",
+            "path": [
+              "spareId"
+            ],
+            "nullable": true,
+            "kind": "bigint",
+            "references": "shelf",
+            "idOf": "Shelf",
+            "comment": "запасная полка"
+          },
+          {
+            "name": "outer_id",
+            "path": [
+              "outerId"
+            ],
+            "nullable": true,
+            "kind": "bigint",
+            "references": "box",
+            "idOf": "Box",
+            "comment": "внутри коробки"
+          }
+        ],
+        "indexes": [
+          [
+            "shelf_id"
+          ],
+          [
+            "spare_id"
+          ],
+          [
+            "outer_id"
+          ]
+        ],
+        "softDelete": true
+      },
+      {
+        "name": "box_near_ids",
+        "aggregate": "Box",
+        "role": "list",
+        "field": "nearIds",
+        "elem": {
+          "scalar": "bigint"
+        },
+        "parentColumn": "box_id",
+        "columns": [
+          {
+            "name": "value",
+            "path": [],
+            "nullable": false,
+            "kind": "bigint",
+            "references": "shelf",
+            "idOf": "Shelf",
+            "comment": "соседние полки"
+          }
+        ],
+        "indexes": [
+          [
+            "value"
+          ]
+        ],
+        "comment": "Box: соседние полки"
+      },
+      {
+        "name": "box_items",
+        "aggregate": "Box",
+        "role": "list",
+        "field": "items",
+        "elem": {
+          "model": "BoxItem"
+        },
+        "parentColumn": "box_id",
+        "columns": [
+          {
+            "name": "title",
+            "path": [
+              "title"
+            ],
+            "nullable": false,
+            "kind": "text",
+            "comment": "что"
+          },
+          {
+            "name": "copy_shelf_id",
+            "path": [
+              "copyShelfId"
+            ],
+            "nullable": true,
+            "kind": "text",
+            "comment": "полка с копией"
+          }
+        ],
+        "indexes": [],
+        "comment": "Box: вложения"
+      },
+      {
+        "name": "shelf",
+        "comment": "Полка архива: её можно удалить, пока на ней не стоят коробки.",
+        "aggregate": "Shelf",
+        "role": "root",
+        "id": {
+          "sql": "bigint",
+          "column": "id",
+          "issued": "db"
+        },
+        "columns": [
+          {
+            "name": "id",
+            "path": [
+              "id"
+            ],
+            "nullable": false,
+            "kind": "bigint",
+            "idOf": "Shelf",
+            "comment": "id"
+          },
+          {
+            "name": "status",
+            "path": [
+              "status"
+            ],
+            "nullable": false,
+            "kind": "text",
+            "check": [
+              "Active",
+              "Closed"
+            ],
+            "enum": "ShelfStatus",
+            "comment": "status"
+          },
+          {
+            "name": "name",
+            "path": [
+              "name"
+            ],
+            "nullable": false,
+            "kind": "text",
+            "comment": "название"
+          },
+          {
+            "name": "room",
+            "path": [
+              "room"
+            ],
+            "nullable": false,
+            "kind": "text",
+            "comment": "комната"
+          },
+          {
+            "name": "place",
+            "path": [
+              "place"
+            ],
+            "nullable": false,
+            "kind": "text",
+            "comment": "место"
+          }
+        ],
+        "indexes": [],
+        "unique": [
+          {
+            "columns": [
+              "name"
+            ],
+            "error": "ShelfNameTaken"
+          }
+        ],
+        "softDelete": true,
+        "extras": [
+          {
+            "kind": "unique",
+            "name": "unique_partial_index_of_the_table_shelf_on_room_place",
+            "def": "room,place|(place <> '') AND deleted_at IS NULL",
+            "error": "RoomPlaceTaken",
+            "create": "CREATE UNIQUE INDEX unique_partial_index_of_the_table_shelf_on_room_place ON shelf (room, place) WHERE (place <> '') AND deleted_at IS NULL;",
+            "drop": "DROP INDEX IF EXISTS unique_partial_index_of_the_table_shelf_on_room_place;"
+          }
+        ]
+      },
+      {
         "name": "dict_case_kind",
         "comment": "Виды заявок — системный справочник.",
         "aggregate": "DictCaseKind",
@@ -4345,6 +4578,188 @@
                 "application/json": {
                   "schema": {
                     "$ref": "#/components/schemas/PaperView"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "роль не читает этот агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден или не виден участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/boxes/{id}": {
+        "get": {
+          "operationId": "getBox",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "description": "Кто видит: Clerk.",
+          "x-read": {
+            "roles": [
+              "Clerk"
+            ]
+          },
+          "responses": {
+            "200": {
+              "description": "Box",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/BoxView"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "роль не читает этот агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден или не виден участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/shelfs/{id}": {
+        "get": {
+          "operationId": "getShelf",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "description": "Кто видит: Clerk.",
+          "x-read": {
+            "roles": [
+              "Clerk"
+            ]
+          },
+          "responses": {
+            "200": {
+              "description": "Shelf",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ShelfView"
                   }
                 }
               }
@@ -10523,6 +10938,285 @@
                         }
                       }
                     ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/boxes/views/boxes-of": {
+        "get": {
+          "operationId": "boxesOf",
+          "summary": "BoxesOf: self.shelfId == input.shelfId",
+          "description": "Кто может: Clerk. Порядок: label, id.",
+          "parameters": [
+            {
+              "name": "shelfId",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Box по порядку",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/BoxList"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "параметр не соответствует типу или неизвестен",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "представление не разрешено участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден связанный агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/shelfs/views/shelves": {
+        "get": {
+          "operationId": "shelves",
+          "summary": "Shelves: все",
+          "description": "Кто может: Clerk. Порядок: name, id.",
+          "parameters": [
+            {
+              "name": "after",
+              "in": "query",
+              "required": false,
+              "description": "курсор: после какой записи (cursor прошлого ответа)",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "description": "сколько записей (по умолчанию 2, больше 10 — 10)",
+              "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 2
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Shelf по порядку",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ShelfList"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "параметр не соответствует типу или неизвестен",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "представление не разрешено участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден связанный агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/shelfs/views/shelves/count": {
+        "get": {
+          "operationId": "shelvesCount",
+          "summary": "ShelvesCount: сколько записей (@count)",
+          "description": "Те же параметры и права, что у /shelfs/views/shelves; без страниц.",
+          "parameters": [
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "сколько записей",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "count"
+                    ],
+                    "properties": {
+                      "count": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "параметр не соответствует типу или неизвестен",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "представление не разрешено участнику",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден связанный агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
                   }
                 }
               }
@@ -19920,6 +20614,1096 @@
           }
         }
       },
+      "/boxes": {
+        "post": {
+          "operationId": "putBox",
+          "summary": "PutBox: создаёт Box → Placed",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PutBoxRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "создан Box",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Location": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/BoxView"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику или отключена настройкой (OperationDisabled)",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден связанный агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "агрегат с таким id уже есть",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "ключ запроса уже использован с другими данными",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "IdempotencyKeyReused"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/boxes/{id}/move": {
+        "post": {
+          "operationId": "moveBox",
+          "summary": "MoveBox: Placed → статус не меняется",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": false,
+              "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+              "schema": {
+                "type": "string",
+                "maxLength": 255
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveBoxRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Box после команды",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/BoxView"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику или отключена настройкой (OperationDisabled)",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "ключ запроса уже использован с другими данными",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "IdempotencyKeyReused"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/boxes/{id}/delete": {
+        "post": {
+          "operationId": "deleteBox",
+          "summary": "DeleteBox: Placed → запись удаляется",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": false,
+              "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+              "schema": {
+                "type": "string",
+                "maxLength": 255
+              }
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteBoxRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "204": {
+              "description": "Box удалён: записи больше нет"
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику или отключена настройкой (OperationDisabled)",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "BoxInUse",
+                              "IdempotencyKeyReused"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/shelfs": {
+        "post": {
+          "operationId": "putShelf",
+          "summary": "PutShelf: создаёт Shelf → Active",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PutShelfRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "создан Shelf",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Location": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ShelfView"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику или отключена настройкой (OperationDisabled)",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден связанный агрегат",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "агрегат с таким id уже есть",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "RoomPlaceTaken",
+                              "ShelfClosed",
+                              "ShelfNameTaken",
+                              "IdempotencyKeyReused"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/shelfs/{id}/delete": {
+        "post": {
+          "operationId": "deleteShelf",
+          "summary": "DeleteShelf: Active, Closed → запись удаляется",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": false,
+              "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+              "schema": {
+                "type": "string",
+                "maxLength": 255
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteShelfRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "204": {
+              "description": "Shelf удалён: записи больше нет"
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику или отключена настройкой (OperationDisabled)",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "RoomPlaceTaken",
+                              "ShelfInUse",
+                              "ShelfKept",
+                              "ShelfNameTaken",
+                              "IdempotencyKeyReused"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/shelfs/{id}/clear": {
+        "post": {
+          "operationId": "clearShelf",
+          "summary": "ClearShelf: Active → запись удаляется",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": false,
+              "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+              "schema": {
+                "type": "string",
+                "maxLength": 255
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearShelfRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "204": {
+              "description": "Shelf удалён: записи больше нет"
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику или отключена настройкой (OperationDisabled)",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "BoxInUse",
+                              "RoomPlaceTaken",
+                              "ShelfClosed",
+                              "ShelfInUse",
+                              "ShelfNameTaken",
+                              "IdempotencyKeyReused"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/shelfs/{id}/close": {
+        "post": {
+          "operationId": "closeShelf",
+          "summary": "CloseShelf: Active → Closed",
+          "description": "Кто может: Clerk.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "X-Actor",
+              "in": "header",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "Clerk"
+                ]
+              }
+            },
+            {
+              "name": "X-Actor-Id",
+              "in": "header",
+              "required": false,
+              "schema": {
+                "type": "string"
+              },
+              "description": "кто именно выполняет команду (actor.id в модели)"
+            },
+            {
+              "name": "If-Match",
+              "in": "header",
+              "required": false,
+              "description": "ETag из GET: выполнить, только если агрегат не менялся",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": false,
+              "description": "ключ запроса: повтор с теми же данными второй раз команду не выполнит и вернёт запись, какой она стала (Idempotency-Replayed: true), с другими — 422 IdempotencyKeyReused",
+              "schema": {
+                "type": "string",
+                "maxLength": 255
+              }
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloseShelfRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Shelf после команды",
+              "headers": {
+                "ETag": {
+                  "description": "версия агрегата",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ShelfView"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "запрос не соответствует DTO или значение вне типа",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "401": {
+              "description": "нет участника",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "403": {
+              "description": "команда не разрешена участнику или отключена настройкой (OperationDisabled)",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "не найден",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "изменён одновременно другим запросом",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "412": {
+              "description": "If-Match не совпал с версией",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "422": {
+              "description": "отказ по правилу модели",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Error"
+                      },
+                      {
+                        "properties": {
+                          "error": {
+                            "enum": [
+                              "RoomPlaceTaken",
+                              "ShelfClosed",
+                              "ShelfNameTaken",
+                              "IdempotencyKeyReused"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "/dict-case-kinds/{id}/update": {
         "post": {
           "operationId": "updateDictCaseKind",
@@ -21962,6 +23746,25 @@
             }
           }
         },
+        "BoxItemView": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "copyShelfId"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "copyShelfId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
         "PlannedTaskView": {
           "type": "object",
           "additionalProperties": false,
@@ -23932,6 +25735,126 @@
             }
           }
         },
+        "BoxView": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "status",
+            "label",
+            "shelfId",
+            "spareId",
+            "nearIds",
+            "outerId",
+            "items",
+            "allowed"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "Placed"
+              ]
+            },
+            "label": {
+              "type": "string"
+            },
+            "shelfId": {
+              "type": "string",
+              "description": "ID: Shelf"
+            },
+            "spareId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ID: Shelf"
+            },
+            "nearIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "ID: Shelf"
+              }
+            },
+            "outerId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "ID: Box"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/BoxItemView"
+              }
+            },
+            "allowed": {
+              "type": "array",
+              "readOnly": true,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "MoveBox",
+                  "DeleteBox"
+                ]
+              },
+              "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
+            }
+          }
+        },
+        "ShelfView": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "status",
+            "name",
+            "room",
+            "place",
+            "allowed"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "Active",
+                "Closed"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "room": {
+              "type": "string"
+            },
+            "place": {
+              "type": "string"
+            },
+            "allowed": {
+              "type": "array",
+              "readOnly": true,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "DeleteShelf",
+                  "ClearShelf",
+                  "CloseShelf"
+                ]
+              },
+              "description": "команды, которые участник запроса может вызвать сейчас: роль, статус и проверки без параметров команды (проверки с параметрами — только при вызове)"
+            }
+          }
+        },
         "DictCaseKindView": {
           "type": "object",
           "additionalProperties": false,
@@ -24980,6 +26903,92 @@
           "required": [],
           "properties": {}
         },
+        "PutBoxRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label",
+            "shelfId"
+          ],
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "shelfId": {
+              "type": "string",
+              "description": "ID: Shelf"
+            }
+          }
+        },
+        "MoveBoxRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "shelfId"
+          ],
+          "properties": {
+            "shelfId": {
+              "type": "string",
+              "description": "ID: Shelf"
+            }
+          }
+        },
+        "DeleteBoxRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "PutShelfRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "room",
+            "place"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "room": {
+              "type": "string"
+            },
+            "place": {
+              "type": "string"
+            }
+          }
+        },
+        "DeleteShelfRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "ClearShelfRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "CloseShelfRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
         "UpdateDictCaseKindRequest": {
           "type": "object",
           "additionalProperties": false,
@@ -25455,6 +27464,38 @@
             }
           }
         },
+        "BoxList": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/BoxView"
+              }
+            }
+          }
+        },
+        "ShelfList": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ShelfView"
+              }
+            },
+            "cursor": {
+              "type": "string",
+              "description": "следующая страница (@page): передать в after; нет — дальше записей нет"
+            }
+          }
+        },
         "DictCaseKindList": {
           "type": "object",
           "required": [
@@ -25696,6 +27737,24 @@
           }
         }
       },
+      "box": {
+        "address": "lab.box",
+        "description": "события Box; ключ — ID агрегата",
+        "messages": {
+          "BoxDeleted": {
+            "$ref": "#/components/messages/BoxDeleted"
+          }
+        }
+      },
+      "shelf": {
+        "address": "lab.shelf",
+        "description": "события Shelf; ключ — ID агрегата",
+        "messages": {
+          "ShelfDeleted": {
+            "$ref": "#/components/messages/ShelfDeleted"
+          }
+        }
+      },
       "consume_meter_readings": {
         "address": "gateway.readings",
         "description": "приём: ReadingArrived вызывает Meter.Report",
@@ -25832,6 +27891,28 @@
         "messages": [
           {
             "$ref": "#/channels/payment/messages/PaymentTried"
+          }
+        ]
+      },
+      "sendBoxEvents": {
+        "action": "send",
+        "channel": {
+          "$ref": "#/channels/box"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/box/messages/BoxDeleted"
+          }
+        ]
+      },
+      "sendShelfEvents": {
+        "action": "send",
+        "channel": {
+          "$ref": "#/channels/shelf"
+        },
+        "messages": [
+          {
+            "$ref": "#/channels/shelf/messages/ShelfDeleted"
           }
         ]
       },
@@ -26181,6 +28262,66 @@
               }
             ]
           }
+        },
+        "ShelfDeleted": {
+          "name": "ShelfDeleted",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ShelfDeleted"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "ShelfDeleted"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/ShelfDeleted"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "BoxDeleted": {
+          "name": "BoxDeleted",
+          "contentType": "application/json",
+          "headers": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "BoxDeleted"
+              }
+            }
+          },
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "BoxDeleted"
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/BoxDeleted"
+                  }
+                }
+              }
+            ]
+          }
         }
       },
       "schemas": {
@@ -26409,6 +28550,42 @@
                   "type": "null"
                 }
               ]
+            }
+          }
+        },
+        "ShelfDeleted": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "shelfId",
+            "name",
+            "reason"
+          ],
+          "properties": {
+            "shelfId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "BoxDeleted": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "boxId",
+            "label"
+          ],
+          "properties": {
+            "boxId": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
             }
           }
         },

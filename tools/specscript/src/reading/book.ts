@@ -152,6 +152,7 @@ function afterStep(ir: IR, given: Record<string, Dict[]>, then: any, before: Rec
     const ids = thenIds(ir, given, t, list), have = givenIds(ir, given, t);
     list.forEach((d, i) => { const j = ids[i] === undefined ? -1 : have.indexOf(String(ids[i])); if (j >= 0) next[t][j] = { ...next[t][j], ...d }; });
   }
+  for (const x of then.deleted ?? []) next[x.type] = (next[x.type] ?? []).filter((_, i) => givenIds(ir, given, x.type)[i] !== String(x.id));
   const fresh: Record<string, string[]> = {};
   for (const [t, recs] of Object.entries(after ?? {})) fresh[t] = Object.keys(recs).filter(id => !before[t]?.[id]);
   for (const x of then.created ?? []) {

@@ -204,6 +204,7 @@ export function createPlay(ir: IR, files: LoadedScenarios[], tz = 'UTC') {
     res.branches = d.facts.map(branchOf);
     res.trace = traceOf(d.trace);
     for (const [t, byId] of Object.entries(before)) for (const [id, was] of Object.entries(byId)) {
+      if (st.states[t]?.[id] === null) { res.changes.push({ record: `${recordName(t, id)} — удалена`, lines: [] }); continue; }
       const diff = lines(t, st.states[t]?.[id] ?? was, was);
       if (diff.length) res.changes.push({ record: recordName(t, id), lines: diff });
     }

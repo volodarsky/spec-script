@@ -239,6 +239,26 @@ func (v PaperStatus) Label() string {
 	return string(v)
 }
 
+// Label — подпись значения BoxStatus из модели (@label); нет — само значение.
+func (v BoxStatus) Label() string {
+	switch v {
+	case BoxStatusPlaced:
+		return "Placed"
+	}
+	return string(v)
+}
+
+// Label — подпись значения ShelfStatus из модели (@label); нет — само значение.
+func (v ShelfStatus) Label() string {
+	switch v {
+	case ShelfStatusActive:
+		return "Active"
+	case ShelfStatusClosed:
+		return "Closed"
+	}
+	return string(v)
+}
+
 // Label — подпись значения DictCaseKindStatus из модели (@label); нет — само значение.
 func (v DictCaseKindStatus) Label() string {
 	switch v {
@@ -306,6 +326,8 @@ var aggregateLabels = map[string]string{
 	"Meter":        "Meter",
 	"Payment":      "Payment",
 	"Paper":        "Документ",
+	"Box":          "Box",
+	"Shelf":        "Shelf",
 	"DictCaseKind": "DictCaseKind",
 	"DictChannel":  "Канал связи",
 }
@@ -382,6 +404,13 @@ var commandLabels = map[string]string{
 	"SetPreview":            "SetPreview",
 	"AddCopy":               "AddCopy",
 	"SignPaper":             "SignPaper",
+	"PutBox":                "PutBox",
+	"MoveBox":               "MoveBox",
+	"DeleteBox":             "DeleteBox",
+	"PutShelf":              "PutShelf",
+	"DeleteShelf":           "DeleteShelf",
+	"ClearShelf":            "ClearShelf",
+	"CloseShelf":            "CloseShelf",
 	"UpdateDictCaseKind":    "Исправить значение",
 	"SetDictCaseKindActive": "Действует / не действует",
 	"UpdateDictChannel":     "Исправить значение",
@@ -450,6 +479,8 @@ var viewLabels = map[string]string{
 	"PaymentsFrom":          "PaymentsFrom",
 	"QuoteFee":              "QuoteFee",
 	"InstallmentOf":         "InstallmentOf",
+	"BoxesOf":               "BoxesOf",
+	"Shelves":               "Shelves",
 	"DictCaseKindList":      "DictCaseKindList",
 	"DictChannelList":       "DictChannelList",
 }
@@ -492,6 +523,12 @@ var errorLabels = map[string]string{
 	"PaperSigned":             "PaperSigned",
 	"PaperTitleEmpty":         "PaperTitleEmpty",
 	"DraftTooLarge":           "Черновик — не больше килобайта",
+	"ShelfNameTaken":          "ShelfNameTaken",
+	"ShelfClosed":             "ShelfClosed",
+	"RoomPlaceTaken":          "RoomPlaceTaken",
+	"ShelfInUse":              "ShelfInUse",
+	"BoxInUse":                "BoxInUse",
+	"ShelfKept":               "ShelfKept",
 	"DictionaryPeriodInvalid": "DictionaryPeriodInvalid",
 	"DictionaryCodeInvalid":   "DictionaryCodeInvalid",
 	"FileTypeNotAllowed":      "Файлы такого вида не принимаются",
@@ -503,6 +540,8 @@ var errorLabels = map[string]string{
 var errorDocs = map[string]string{
 	"NotYourCase":             "Запись в конечном статусе больше не меняется (общая ошибка конечного статуса lab).",
 	"ExtraInvalid":            "Настраиваемые поля не соответствуют профилю своей версии.",
+	"ShelfInUse":              "На полке стоят коробки, или она у них запасная либо соседняя.",
+	"BoxInUse":                "В коробке стоит другая.",
 	"DictionaryPeriodInvalid": "У значения справочника «действует по» раньше, чем «действует с».",
 	"DictionaryCodeInvalid":   "Код значения справочника не подходит под формат.",
 }
@@ -579,6 +618,10 @@ func EnumLabel(enum, value string) string {
 		return PayMethod(value).Label()
 	case "PaperStatus":
 		return PaperStatus(value).Label()
+	case "BoxStatus":
+		return BoxStatus(value).Label()
+	case "ShelfStatus":
+		return ShelfStatus(value).Label()
 	case "DictCaseKindStatus":
 		return DictCaseKindStatus(value).Label()
 	case "DictChannelStatus":
@@ -785,6 +828,23 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "copies", Label: "copies"},
 		{Name: "preview", Label: "preview", Optional: true},
 	},
+	"Box": {
+		{Name: "id", Label: "id"},
+		{Name: "status", Label: "status"},
+		{Name: "label", Label: "надпись"},
+		{Name: "shelfId", Label: "полка"},
+		{Name: "spareId", Label: "запасная полка", Optional: true},
+		{Name: "nearIds", Label: "соседние полки"},
+		{Name: "outerId", Label: "внутри коробки", Optional: true},
+		{Name: "items", Label: "вложения"},
+	},
+	"Shelf": {
+		{Name: "id", Label: "id"},
+		{Name: "status", Label: "status"},
+		{Name: "name", Label: "название"},
+		{Name: "room", Label: "комната"},
+		{Name: "place", Label: "место"},
+	},
 	"DictCaseKind": {
 		{Name: "id", Label: "код"},
 		{Name: "status", Label: "действует"},
@@ -841,6 +901,10 @@ var fieldsOf = map[string][]FieldMeta{
 		{Name: "contentType", Label: "вид"},
 		{Name: "size", Label: "размер"},
 		{Name: "madeAt", Label: "madeAt"},
+	},
+	"BoxItem": {
+		{Name: "title", Label: "что"},
+		{Name: "copyShelfId", Label: "полка с копией", Optional: true},
 	},
 	"PlannedTask": {
 		{Name: "note", Label: "note"},

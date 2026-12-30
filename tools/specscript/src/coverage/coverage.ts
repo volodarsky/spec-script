@@ -38,14 +38,14 @@ export function coverage(report: Report, ir: IR, targets: CompiledModel['targets
     const factories = Object.entries(agg.commands).filter(([, c]) => c.factory);
     const cell = (s: string, c: string) => {
       const d = decide(agg, s, c);
-      return d.kind === 'transition' ? `→ ${d.to.join(' | ')}`
+      return d.kind === 'transition' ? (agg.commands[c].delete ? '✕ удалена' : `→ ${d.to.join(' | ')}`)
         : d.kind === 'forbidden' ? `✗ ${d.error}`
         : d.kind === 'terminal' ? '✗ (правило)'
         : d.kind === 'otherwise' ? `✗ ${d.error} (по умолчанию)`
         : '?';
     };
 
-    log(`\nМатрица ${name}  (→ переход, ✗ ошибка,${agg.terminalError ? ` ✗ (правило) — ${agg.terminalError} для конечных,` : ''} ? не решено, * есть сценарий)\n`);
+    log(`\nМатрица ${name}  (→ переход, ✗ ошибка,${cmds.some(c => agg.commands[c].delete) ? ' ✕ запись удаляется,' : ''}${agg.terminalError ? ` ✗ (правило) — ${agg.terminalError} для конечных,` : ''} ? не решено, * есть сценарий)\n`);
     const w = Math.max(...states.flatMap(s => cmds.map(c => cell(s, c).length)), ...cmds.map(c => c.length)) + 4;
     const sw = Math.max(...states.map(x => x.length)) + 2;
     log(''.padEnd(sw) + cmds.map(c => c.padEnd(w)).join(''));

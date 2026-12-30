@@ -6,7 +6,7 @@ import { parse, stringify } from 'yaml';
 import { loadScenarioSet, scenarioFailures, type LoadedScenarios } from './check.ts';
 import { reportFor } from './diagnostics.ts';
 import type { Dict, IR } from './lib.ts';
-import type { Step } from './simulator/simulator.ts';
+import { live, removedIn, type Step } from './simulator/simulator.ts';
 
 /** Черновик верен, но мутация его тоже проходит: различие есть, а then его не видит. */
 export const UNSEEN = 'различие не выражается ожиданиями сценария';
@@ -23,19 +23,22 @@ const differing = (fields: Dict, a: Dict, b: Dict | undefined) => Object.fromEnt
 // ответ модели как then сценария: отказ или статус записи и события
 export function answer(ir: IR, type: string, step: Step, target?: string): Dict {
   if (step.error) return { error: step.error };
-  const records = Object.entries<Dict>(step.states[type] ?? {}), self = records.find(([id]) => id === target) ?? records.at(-1);
+  const records = live(step.states[type]), self = records.find(([id]) => id === target) ?? records.at(-1);
   const field = ir.aggregates[type].stateField, events = step.events.map((e: any) => e.name ?? e);
   // созданное: вид и статус (сколько и чего), поля — решение человека
   const created: Dict = {};
   for (const c of step.created) (created[c.type] ??= []).push({ [ir.aggregates[c.type].stateField]: c.state[ir.aggregates[c.type].stateField] });
-  return { ...(self && field && !step.created.some(c => c.type === type && c.state.id === self[0]) ? { [type]: { ...(records.length > 1 ? { id: self[0] } : {}), [field]: self[1][field] } } : {}), ...(step.created.length ? { created } : {}), ...(events.length ? { events } : {}) };
+  // удалённое: вид и id
+  const gone = removedIn(step.states), deleted: Dict = {};
+  for (const x of gone) deleted[x.type] = deleted[x.type] === undefined ? x.id : [deleted[x.type], x.id].flat();
+  return { ...(self && field && !gone.some(x => x.type === type && x.id === target) && !step.created.some(c => c.type === type && c.state.id === self[0]) ? { [type]: { ...(records.length > 1 ? { id: self[0] } : {}), [field]: self[1][field] } } : {}), ...(step.created.length ? { created } : {}), ...(gone.length ? { deleted } : {}), ...(events.length ? { events } : {}) };
 }
 
 /** Ожидание шага: ответ модели и всё, чем ответ мутации от него отличается. */
 export function expectation(ir: IR, type: string, a: Step, b: Step | undefined, target?: string): Dict {
   const then = answer(ir, type, a, target);
   if (a.error || !b || b.error) return then;
-  for (const [t, records] of Object.entries<Dict>(a.states)) for (const [id, r] of Object.entries<Dict>(records)) {
+  for (const [t, records] of Object.entries(a.states)) for (const [id, r] of live(records)) {
     const d = differing({ ...ir.aggregates[t].fields, ...ir.aggregates[t].derived }, r, (b.states[t] as any)?.[id]);
     if (!Object.keys(d).length) continue;
     const list = then[t] === undefined ? [] : [then[t]].flat() as Dict[], several = Object.keys(records).length > 1, own = list.find(x => x.id === undefined || x.id === id);

@@ -203,7 +203,7 @@ extern dec indexBy(target: Model, fields: valueof string[], when?: valueof strin
 
 /**
  * Записи агрегата не удаляются (например, медицинские записи приёмов): в Postgres — триггеры, запрещающие DELETE и TRUNCATE таблицы
- * агрегата (и из impl/, и вручную). Команды удаления в модели и так нет; запрет — в самой базе.
+ * агрегата (и из impl/, и вручную). Мягкое удаление (@delete) строку не удаляет — с @noDelete совместимо.
  * specscript evolve: добавление — миграция с триггерами; снятие — только по решению (next.yaml: allowDelete: [Агрегат]).
  */
 extern dec noDelete(target: Model);
@@ -376,6 +376,21 @@ extern dec hold(target: Operation, ...relations: valueof string[]);
 
 /** Команда не меняет статус (вместо @to): в каждом статусе из @from он остаётся прежним. */
 extern dec keepStatus(target: Operation);
+
+/**
+ * Команда удаляет запись. Роли, статусы (@from), проверки, события и журнал — как у любой команды; @to или @keepStatus не нужны.
+ *
+ *   @by(Role.Admin) @from(OwnerStatus.Active) @delete("soft", OwnerInUse) @emits(OwnerDeleted)
+ *   DeleteOwner(): void;
+ *
+ * Удалённой записи для модели больше нет: чтение, команда, ссылка на неё и повторное удаление — NotFound; из представлений и
+ * связей она пропадает, значения @unique и @uniqueBy свободны, id и номер (@number) второй раз не выдаются.
+ * inUse — отказ, когда на запись ссылаются другие; обязателен, если такие ссылки есть в модели. Связанные записи сами не
+ * удаляются: их удаляют своей командой — invokesEach: "pets.DeletePet" (вызовы идут до проверки ссылок).
+ * mode: "soft" (так и без аргумента) — строка остаётся в базе с отметкой времени в колонке deleted_at.
+ * В сценарии — then: { deleted: { Owner: owner_1 } }. По HTTP успешный ответ — 204 без тела.
+ */
+extern dec delete(target: Operation, mode?: valueof "soft" | "hard", inUse?: Model);
 
 /**
  * Команду запускает таймер. С opts проход генерируется (domain.RunTimers): #{ view: "<представление этого агрегата>",

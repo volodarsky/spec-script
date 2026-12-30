@@ -179,6 +179,19 @@ const (
 	PaperStatusSigned PaperStatus = "Signed"
 )
 
+type BoxStatus string
+
+const (
+	BoxStatusPlaced BoxStatus = "Placed"
+)
+
+type ShelfStatus string
+
+const (
+	ShelfStatusActive ShelfStatus = "Active"
+	ShelfStatusClosed ShelfStatus = "Closed"
+)
+
 type DictCaseKindStatus string
 
 const (
@@ -241,6 +254,11 @@ type PaperCopy struct {
 	ContentType string `json:"contentType"`
 	Size        int64  `json:"size"`
 	MadeAt      string `json:"madeAt"`
+}
+
+type BoxItem struct {
+	Title       string  `json:"title"`
+	CopyShelfID *string `json:"copyShelfId,omitempty"`
 }
 
 type PlannedTask struct {
@@ -824,6 +842,84 @@ func (x *Paper) FileIDs() []string {
 
 // JournalRefs — ссылки Paper на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
 func (x *Paper) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	return out
+}
+
+// Box — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type Box struct {
+	ID      string    `json:"id"`
+	Status  BoxStatus `json:"status"`
+	Label   string    `json:"label"`
+	ShelfID string    `json:"shelfId"`
+	SpareID *string   `json:"spareId,omitempty"`
+	NearIds []string  `json:"nearIds"`
+	OuterID *string   `json:"outerId,omitempty"`
+	Items   []BoxItem `json:"items"`
+	Version int64     `json:"version"`
+}
+
+// DeletableRefs — ссылки Box на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
+func (x *Box) DeletableRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.ShelfID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Shelf", ID: x.ShelfID})
+	}
+	if x.SpareID != nil {
+		if *x.SpareID != "" {
+			out = append(out, specrt.Ref{Aggregate: "Shelf", ID: *x.SpareID})
+		}
+	}
+	for _, e := range x.NearIds {
+		if e != "" {
+			out = append(out, specrt.Ref{Aggregate: "Shelf", ID: e})
+		}
+	}
+	if x.OuterID != nil {
+		if *x.OuterID != "" {
+			out = append(out, specrt.Ref{Aggregate: "Box", ID: *x.OuterID})
+		}
+	}
+	for _, e := range x.Items {
+		if e.CopyShelfID != nil {
+			if *e.CopyShelfID != "" {
+				out = append(out, specrt.Ref{Aggregate: "Shelf", ID: *e.CopyShelfID})
+			}
+		}
+	}
+	return out
+}
+
+// JournalRefs — ссылки Box на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *Box) JournalRefs() []specrt.Ref {
+	var out []specrt.Ref
+	if x.ShelfID != "" {
+		out = append(out, specrt.Ref{Aggregate: "Shelf", ID: x.ShelfID})
+	}
+	if x.SpareID != nil {
+		out = append(out, specrt.Ref{Aggregate: "Shelf", ID: *x.SpareID})
+	}
+	for _, id := range x.NearIds {
+		out = append(out, specrt.Ref{Aggregate: "Shelf", ID: id})
+	}
+	if x.OuterID != nil {
+		out = append(out, specrt.Ref{Aggregate: "Box", ID: *x.OuterID})
+	}
+	return out
+}
+
+// Shelf — агрегат. Version — номер изменения (хранилище проверяет его при записи; ETag в HTTP).
+type Shelf struct {
+	ID      string      `json:"id"`
+	Status  ShelfStatus `json:"status"`
+	Name    string      `json:"name"`
+	Room    string      `json:"room"`
+	Place   string      `json:"place"`
+	Version int64       `json:"version"`
+}
+
+// JournalRefs — ссылки Shelf на другие агрегаты (поля @ref, @refs; справочники — нет): в записи журнала, для хронологии объекта.
+func (x *Shelf) JournalRefs() []specrt.Ref {
 	var out []specrt.Ref
 	return out
 }

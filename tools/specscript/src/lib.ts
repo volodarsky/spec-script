@@ -402,6 +402,7 @@ export function stepWorlds(ir: IR, f: StepsScenario): Record<string, Record<stri
       if (id === undefined) try { id = createdIdOf(ir, sc, type, x.type, x.nth, w); } catch { continue; }
       (w[x.type] ??= {})[String(id)] = { ...x.data, id: String(id) };
     }
+    for (const x of st.then.deleted ?? []) delete w[x.type]?.[x.id];
   }
   return out;
 }
@@ -441,7 +442,7 @@ export function createdIdOf(ir: IR, sc: CommandScenario, type: string, crType: s
 export type When = { command: string; args: Dict; actor: string; as?: string; on?: string; at?: string };
 export type Then =
   | { error: string; unchanged?: Unchanged }
-  | { states: Record<string, Dict[]>; created: { type: string; data: Dict; nth: number }[]; events: EventExpect[];   // nth — какой по счёту этого вида
+  | { states: Record<string, Dict[]>; created: { type: string; data: Dict; nth: number }[]; deleted?: { type: string; id: string }[]; events: EventExpect[];   // nth — какой по счёту этого вида
       notified?: Dict[];       // уведомления (@notify) по порядку: { to, text, link?, key? }; нет ключа — не проверяются
       withdrawn?: string[];    // ключи снятых уведомлений (@unnotify)
       unchanged?: Unchanged;   // что осталось как до действия (F02)
@@ -550,7 +551,9 @@ function parseThen(o: Dict): Then {
     const k = Object.keys(e);
     return { name: k[0], data: e[k[0]] ?? {} };
   });
-  return { states: typedList(o), created, events, ...(o.notified ? { notified: o.notified } : {}), ...(o.withdrawn ? { withdrawn: o.withdrawn.map(String) } : {}),
+  // deleted: { Owner: id } или { Owner: [id, id] } — записи, которые команда удалила (@delete)
+  const deleted = Object.entries((o.deleted ?? {}) as Dict).flatMap(([type, ids]) => [ids].flat().map(id => ({ type, id: String(id) })));
+  return { states: typedList(o), created, ...(deleted.length ? { deleted } : {}), events, ...(o.notified ? { notified: o.notified } : {}), ...(o.withdrawn ? { withdrawn: o.withdrawn.map(String) } : {}),
     ...unchanged, ...(o.eventsInOrder === true ? { eventsInOrder: true as const } : {}) };
 }
 

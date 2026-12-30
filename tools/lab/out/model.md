@@ -36,8 +36,10 @@ flowchart LR
   a18["Meter"]
   a19["Payment"]
   a20["Paper"]
-  a21["DictCaseKind"]
-  a22["DictChannel"]
+  a21["Box"]
+  a22["Shelf"]
+  a23["DictCaseKind"]
+  a24["DictChannel"]
   a3 -->|"×2"| a2
   a4 -->|"1"| a6
   a4 -->|"0..1"| a2
@@ -51,16 +53,18 @@ flowchart LR
   a6 -->|"0..1"| a2
   a6 -->|"0..1"| a0
   a6 -->|"0..1"| a5
-  a6 -->|"1"| a21
+  a6 -->|"1"| a23
   a8 -->|"×2"| a6
   a10 -->|"0..1"| a9
   a10 -->|"0..1"| a10
   a11 -->|"0..1"| a2
   a11 -->|"0..1"| a6
   a11 -->|"0..1"| a11
-  a13 -->|"1"| a21
+  a13 -->|"1"| a23
   a14 -->|"1"| a15
   a15 -->|"×2"| a13
+  a21 -->|"×3"| a22
+  a21 -->|"0..1"| a21
 ```
 
 <details class="concept-list"><summary>Поля связей, статусы и хранение</summary>
@@ -119,6 +123,11 @@ flowchart LR
 - <a id="links-payment"></a>**[Payment](#payment)** · [Статусы](#payment-states) · [`payment`](schema.md#t-payment) · [`payment_history`](schema.md#t-payment_history) (прежние попытки)
   - Нет исходящих ссылок
 - <a id="links-paper"></a>**[Документ](#paper)** · [Статусы](#paper-states) · [`paper`](schema.md#t-paper) · [`paper_copies`](schema.md#t-paper_copies) (copies)
+  - Нет исходящих ссылок
+- <a id="links-box"></a>**[Box](#box)** · [Статусы](#box-states) · [`box`](schema.md#t-box) · [`box_near_ids`](schema.md#t-box_near_ids) (соседние полки) · [`box_items`](schema.md#t-box_items) (вложения)
+  - [Shelf](#shelf) — полка · shelfId (1), запасная полка · spareId (0..1), соседние полки · nearIds (0..\*)
+  - [Box](#box) — внутри коробки · outerId (0..1)
+- <a id="links-shelf"></a>**[Shelf](#shelf)** · [Статусы](#shelf-states) · [`shelf`](schema.md#t-shelf)
   - Нет исходящих ссылок
 - <a id="links-dictcasekind"></a>**[DictCaseKind](#dictcasekind)** · [Статусы](#dictcasekind-states) · [`dict_case_kind`](schema.md#t-dict_case_kind)
   - Нет исходящих ссылок
@@ -254,22 +263,34 @@ flowchart LR
    - [21.2. Что можно в каждом статусе](#paper-matrix)
    - [21.3. Команды](#paper-commands): [AddPaper](#addpaper) · [ReplaceOriginal](#replaceoriginal) · [SetPreview](#setpreview) · [AddCopy](#addcopy) · [SignPaper](#signpaper)
    - [21.4. Поля](#paper-fields)
-- [22. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
-   - [22.1. Статусы](#dictcasekind-states)
-   - [22.2. Что можно в каждом статусе](#dictcasekind-matrix)
-   - [22.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
-   - [22.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
-   - [22.5. Поля](#dictcasekind-fields)
-- [23. Канал связи](#dictchannel) — Каналы связи с заявителем.
-   - [23.1. Статусы](#dictchannel-states)
-   - [23.2. Что можно в каждом статусе](#dictchannel-matrix)
-   - [23.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
-   - [23.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
-   - [23.5. Поля](#dictchannel-fields)
-- [24. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread) · [PaymentTried](#paymenttried)
-- [25. Уведомления](#уведомления)
-- [26. Ошибки](#ошибки)
-- [27. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [PaymentStatus](#paymentstatus) · [PayMethod](#paymethod) · [PaperStatus](#paperstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus) · [MeterKind](#meterkind)
+- [22. Box](#box) — Коробка: ссылается на полки обычной, необязательной ссылкой, списком и из вложения; на другую коробку — внутри которой стоит.
+   - [22.1. Статусы](#box-states)
+   - [22.2. Что можно в каждом статусе](#box-matrix)
+   - [22.3. Команды](#box-commands): [PutBox](#putbox) · [MoveBox](#movebox) · [DeleteBox](#deletebox)
+   - [22.4. Представления](#box-views): [BoxesOf](#boxesof)
+   - [22.5. Поля](#box-fields)
+- [23. Shelf](#shelf) — Полка архива: её можно удалить, пока на ней не стоят коробки.
+   - [23.1. Статусы](#shelf-states)
+   - [23.2. Что можно в каждом статусе](#shelf-matrix)
+   - [23.3. Команды](#shelf-commands): [PutShelf](#putshelf) · [DeleteShelf](#deleteshelf) · [ClearShelf](#clearshelf) · [CloseShelf](#closeshelf)
+   - [23.4. Представления](#shelf-views): [Shelves](#shelves)
+   - [23.5. Поля](#shelf-fields)
+- [24. DictCaseKind](#dictcasekind) — Виды заявок — системный справочник.
+   - [24.1. Статусы](#dictcasekind-states)
+   - [24.2. Что можно в каждом статусе](#dictcasekind-matrix)
+   - [24.3. Команды](#dictcasekind-commands): [Исправить значение](#updatedictcasekind) · [Действует / не действует](#setdictcasekindactive)
+   - [24.4. Представления](#dictcasekind-views): [DictCaseKindList](#dictcasekindlist)
+   - [24.5. Поля](#dictcasekind-fields)
+- [25. Канал связи](#dictchannel) — Каналы связи с заявителем.
+   - [25.1. Статусы](#dictchannel-states)
+   - [25.2. Что можно в каждом статусе](#dictchannel-matrix)
+   - [25.3. Команды](#dictchannel-commands): [Исправить значение](#updatedictchannel) · [Используется / не используется](#setdictchannelactive)
+   - [25.4. Представления](#dictchannel-views): [DictChannelList](#dictchannellist)
+   - [25.5. Поля](#dictchannel-fields)
+- [26. События](#события): [CaseOpened](#caseopened) · [TaskAdded](#taskadded) · [TaskCancelled](#taskcancelled) · [TaskTaken](#tasktaken) · [CaseClosed](#caseclosed) · [UnitCreated](#unitcreated) · [UnitAttached](#unitattached) · [LotShipped](#lotshipped) · [MeterRead](#meterread) · [PaymentTried](#paymenttried) · [ShelfDeleted](#shelfdeleted) · [BoxDeleted](#boxdeleted)
+- [27. Уведомления](#уведомления)
+- [28. Ошибки](#ошибки)
+- [29. Перечисления](#перечисления): [CaseTypeStatus](#casetypestatus) · [UnitStatus](#unitstatus) · [StaffStatus](#staffstatus) · [BoardStatus](#boardstatus) · [ReviewStatus](#reviewstatus) · [TaskStatus](#taskstatus) · [CaseStatus](#casestatus) · [OutChannel](#outchannel) · [CaseKind](#casekind) · [InChannel](#inchannel) · [CalendarStatus](#calendarstatus) · [LinkStatus](#linkstatus) · [ProbeStatus](#probestatus) · [LabelStatus](#labelstatus) · [PoolStatus](#poolstatus) · [ExtraStatus](#extrastatus) · [DealStatus](#dealstatus) · [TicketStatus](#ticketstatus) · [LotStatus](#lotstatus) · [MeterStatus](#meterstatus) · [PaymentStatus](#paymentstatus) · [PayMethod](#paymethod) · [PaperStatus](#paperstatus) · [BoxStatus](#boxstatus) · [ShelfStatus](#shelfstatus) · [DictCaseKindStatus](#dictcasekindstatus) · [DictChannelStatus](#dictchannelstatus) · [MeterKind](#meterkind)
 
 <a id="casetype"></a>
 
@@ -6285,9 +6306,459 @@ stateDiagram-v2
 
 [↑ к содержанию](#содержание)
 
+<a id="box"></a>
+
+## 22. Box
+
+Коробка: ссылается на полки обычной, необязательной ссылкой, списком и из вложения; на другую коробку — внутри которой стоит.
+
+**Хранение** — [`box`](schema.md#t-box) · [`box_near_ids`](schema.md#t-box_near_ids) (соседние полки) · [`box_items`](schema.md#t-box_items) (вложения)
+
+Статус — `status`: начальный «Placed».
+
+<a id="read-box"></a>
+
+**Кто видит по id:** Clerk (правила чтения нет).
+
+<a id="box-states"></a>
+
+### 22.1. Статусы
+
+**Создание:** [PutBox](#putbox) → «Placed». Объявленный начальный статус (`@initial`) — «Placed».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status Box
+  state "Placed" as Placed
+  [*] --> Placed: PutBox
+```
+
+Удаляют запись: [DeleteBox](#deletebox).
+
+Не меняют статус: [MoveBox](#movebox).
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [PutBox](#putbox) | — | Placed | сценариев: 1 · [примеры](#transition-box-create-box-putbox-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-box-create-box-putbox-else"></a><a id="transition-box-create-0"></a>Создание → [PutBox](#putbox) → «Placed»: [Поставить коробку на полку](scenarios.md#sc-box-put): Clerk
+
+</details>
+
+<a id="box-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «Placed»; [PutBox](#putbox) → «Placed».
+- От создания достижимы все статусы: «Placed».
+- Тупиков нет; конечных статусов не объявлено, поэтому замкнутые группы не проверяются.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="box-matrix"></a>
+
+### 22.2. Что можно в каждом статусе
+
+| Статус | [MoveBox](#movebox) | [DeleteBox](#deletebox) |
+| --- | --- | --- |
+| Placed | ✓ | ✕ запись удаляется |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено. ✕ — записи после команды нет.
+
+<a id="box-commands"></a>
+
+### 22.3. Команды
+
+<a id="putbox"></a>
+
+#### PutBox
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /boxes`](api.md#op-putbox).
+- **Параметры:** *label* (строка), *shelfId* (ссылка: shelf).
+- **Создаёт:** «Box» в статусе «Placed»; id — новый.
+- **Меняет:** `надпись` ← *label*; `полка` ← *shelfId*.
+- **Где это видно:**
+   - переходы: [создание → Placed](#box-states "fsm-Box-create-0")
+   - колонки: [`box.label`](schema.md#t-box "erc-box-label"), [`box.shelf_id`](schema.md#t-box "erc-box-shelf_id"), [`box.status`](schema.md#t-box "erc-box-status")
+- **Примеры:** [Поставить коробку на полку](scenarios.md#sc-box-put)
+- **Отказы:** [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 7](scenarios.md#sc-shelf-after.7) (NotFound)
+
+<details class="check-examples op-tables" id="op-tables-box-putbox"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+<details><summary><code>box</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-box "erc-box-id"), [`status`](schema.md#t-box "erc-box-status"), [`label`](schema.md#t-box "erc-box-label"), [`shelf_id`](schema.md#t-box "erc-box-shelf_id")
+- [вся таблица](schema.md#t-box)
+
+</details>
+
+</details>
+
+<a id="movebox"></a>
+
+#### MoveBox
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /boxes/{id}/move`](api.md#op-movebox).
+- **Параметры:** *shelfId* (ссылка: shelf).
+- **Когда:** «Placed» — статус не меняется.
+- **Меняет:** `полка` ← *shelfId*.
+- **Где это видно:**
+   - колонки: [`box.shelf_id`](schema.md#t-box "erc-box-shelf_id")
+- **Примеры:** [Переставить коробку — прежнюю полку можно удалить — шаг 1](scenarios.md#sc-box-move.1)
+- **Отказы:** [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 6](scenarios.md#sc-shelf-after.6) (NotFound)
+
+<details class="check-examples op-tables" id="op-tables-box-movebox"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Box
+
+<details><summary><code>box</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-box "erc-box-status"), [`shelf_id`](schema.md#t-box "erc-box-shelf_id")
+- [вся таблица](schema.md#t-box)
+
+</details>
+
+</details>
+
+<a id="deletebox"></a>
+
+#### DeleteBox
+
+- **Кто:** Clerk, система.
+- **Откуда вызывается:**
+   - HTTP: [`POST /boxes/{id}/delete`](api.md#op-deletebox)
+   - другая команда: [Shelf: ClearShelf](#clearshelf)
+- **Когда:** «Placed» — запись удаляется; если на неё ссылаются другие — [BoxInUse](#boxinuse).
+- **События:** [BoxDeleted](#boxdeleted).
+- **Примеры:** [Удалить коробку — на полке остаётся другая — шаг 1](scenarios.md#sc-box-delete.1) · [В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 2](scenarios.md#sc-box-delete-outer.2) · [В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 3](scenarios.md#sc-box-delete-outer.3)
+- **Отказы:** [В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 1](scenarios.md#sc-box-delete-outer.1) (BoxInUse)
+
+<details class="check-examples op-tables" id="op-tables-box-deletebox"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Box
+
+<details><summary><code>box</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-box "erc-box-status")
+- [вся таблица](schema.md#t-box)
+
+</details>
+
+</details>
+
+<a id="box-views"></a>
+
+### 22.4. Представления
+
+Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
+
+<a id="boxesof"></a>
+
+#### BoxesOf
+
+- **Кто:** Clerk.
+- **Параметры:** *shelfId* (ссылка: shelf).
+- **Показывает:** box, где `полка` = *shelfId*.
+- **Порядок:** `надпись`, `id`.
+- **Примеры:** [Удалить коробку — на полке остаётся другая — шаг 2](scenarios.md#sc-box-delete.2)
+
+<a id="box-fields"></a>
+
+### 22.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| надпись | `label` | строка |  |
+| полка | `shelfId` | ссылка: shelf |  |
+| запасная полка | `spareId` | ссылка: shelf, необязательное |  |
+| соседние полки | `nearIds` | список: ссылка: shelf |  |
+| внутри коробки | `outerId` | ссылка: box, необязательное |  |
+| вложения | `items` | список: BoxItem |  |
+
+[↑ к содержанию](#содержание)
+
+<a id="shelf"></a>
+
+## 23. Shelf
+
+Полка архива: её можно удалить, пока на ней не стоят коробки.
+
+**Хранение** — [`shelf`](schema.md#t-shelf)
+
+Статус — `status`: начальный «Active», конечные «Closed».
+
+<a id="read-shelf"></a>
+
+**Кто видит по id:** Clerk (правила чтения нет). **Примеры:** [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 3](scenarios.md#sc-shelf-after.3) (NotFound)
+
+**Не повторяется:** `комната` + `место` — среди тех, где `место` ≠ пусто; иначе — [RoomPlaceTaken](#roomplacetaken).
+
+**Связанные (только чтение):** `boxes` — box, у которых `полка` = id.
+
+<a id="shelf-states"></a>
+
+### 23.1. Статусы
+
+**Создание:** [PutShelf](#putshelf) → «Active». Объявленный начальный статус (`@initial`) — «Active».
+
+```mermaid
+stateDiagram-v2
+  %% specscript:status Shelf
+  state "Active" as Active
+  state "Closed" as Closed
+  [*] --> Active: PutShelf
+  Active --> Closed: CloseShelf
+  Closed --> [*]
+```
+
+Удаляют запись: [DeleteShelf](#deleteshelf), [ClearShelf](#clearshelf).
+
+<details><summary>Переходы списком</summary>
+
+**Создание**
+
+| Действие | Условие | В статус | Подтверждено |
+| --- | --- | --- | --- |
+| [PutShelf](#putshelf) | — | Active | сценариев: 2 · [примеры](#transition-shelf-create-shelf-putshelf-else) |
+
+**Переходы**
+
+| Из статуса | Действие | Условие ветки | В статус | Подтверждено |
+| --- | --- | --- | --- | --- |
+| Active | [CloseShelf](#closeshelf) | — | Closed | сценариев: 1 · [примеры](#transition-shelf-active-closeshelf-else) |
+
+Подтверждено — сценарии, в которых симулятор прошёл именно по этой ветке из этого статуса и ожидания сценария совпали. Отказ и другая ветка той же команды переход не подтверждают.
+
+- <a id="transition-shelf-create-shelf-putshelf-else"></a><a id="transition-shelf-create-0"></a>Создание → [PutShelf](#putshelf) → «Active»: [Поставить полку](scenarios.md#sc-shelf-put): Clerk; [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет](scenarios.md#sc-shelf-after): [шаг 8](scenarios.md#sc-shelf-after.8) — Clerk
+- <a id="transition-shelf-active-closeshelf-else"></a><a id="transition-shelf-0"></a>«Active» → [CloseShelf](#closeshelf) → «Closed»: [Закрыть полку](scenarios.md#sc-shelf-close): Clerk
+
+</details>
+
+<a id="shelf-reach"></a>**Достижимость** — по модели, как `specscript analyze`; сценарии здесь не учитываются:
+
+- Точки анализа: объявленный начальный «Active»; [PutShelf](#putshelf) → «Active».
+- От создания достижимы все статусы: «Active», «Closed».
+- Тупиков и замкнутых групп нет: из каждого достижимого статуса есть путь дальше или он конечный.
+- Нет подтверждённого примера у перехода — пробел сценариев, а не довод о недостижимости.
+
+<a id="shelf-matrix"></a>
+
+### 23.2. Что можно в каждом статусе
+
+| Статус | [DeleteShelf](#deleteshelf) | [ClearShelf](#clearshelf) | [CloseShelf](#closeshelf) |
+| --- | --- | --- | --- |
+| Active | ✕ запись удаляется | ✕ запись удаляется | → Closed |
+| Closed | ✕ запись удаляется | ✗ ShelfClosed | ✗ ShelfClosed (конечный) |
+
+✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено. ✕ — записи после команды нет.
+
+<a id="shelf-commands"></a>
+
+### 23.3. Команды
+
+<a id="putshelf"></a>
+
+#### PutShelf
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /shelfs`](api.md#op-putshelf).
+- **Параметры:** *name* (строка), *room* (строка), *place* (строка).
+- **Создаёт:** «Shelf» в статусе «Active»; id — новый.
+- **Меняет:** `название` ← *name*; `комната` ← *room*; `место` ← *place*.
+- **Где это видно:**
+   - переходы: [создание → Active](#shelf-states "fsm-Shelf-create-0")
+   - колонки: [`shelf.name`](schema.md#t-shelf "erc-shelf-name"), [`shelf.room`](schema.md#t-shelf "erc-shelf-room"), [`shelf.place`](schema.md#t-shelf "erc-shelf-place"), [`shelf.status`](schema.md#t-shelf "erc-shelf-status")
+- **Примеры:** [Поставить полку](scenarios.md#sc-shelf-put) · [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 8](scenarios.md#sc-shelf-after.8)
+- **Отказы:** [Название занято другой полкой — отказ](scenarios.md#sc-shelf-put-taken) (ShelfNameTaken) · [Место в комнате занято — отказ](scenarios.md#sc-shelf-put-place-taken) (RoomPlaceTaken)
+
+<details class="check-examples op-tables" id="op-tables-shelf-putshelf"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Не повторяется:** `name` у «Shelf» — иначе `ShelfNameTaken`
+- **Не повторяется:** `room` + `place` у «Shelf» — иначе `RoomPlaceTaken`
+
+<details><summary><code>shelf</code> — пишет</summary>
+
+- пишет: [`id`](schema.md#t-shelf "erc-shelf-id"), [`status`](schema.md#t-shelf "erc-shelf-status"), [`name`](schema.md#t-shelf "erc-shelf-name"), [`room`](schema.md#t-shelf "erc-shelf-room"), [`place`](schema.md#t-shelf "erc-shelf-place")
+- [вся таблица](schema.md#t-shelf)
+
+</details>
+
+</details>
+
+<a id="deleteshelf"></a>
+
+#### DeleteShelf
+
+Удалить полку, на которой ничего нет.
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /shelfs/{id}/delete`](api.md#op-deleteshelf).
+- **Параметры:** *reason* (строка).
+- **Когда:** «Active», «Closed» — запись удаляется; если на неё ссылаются другие — [ShelfInUse](#shelfinuse).
+- **Проверки:**
+   1. *reason* ≠ пусто — иначе [ShelfKept](#shelfkept) · [Сценарии](#evidence-shelf-deleteshelf-guard-shelfkept)
+- **События:** [ShelfDeleted](#shelfdeleted).
+- **Примеры:** [Удалить пустую полку — соседняя остаётся](scenarios.md#sc-shelf-delete) · [Закрытую полку тоже удаляют](scenarios.md#sc-shelf-delete-closed) · [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1](scenarios.md#sc-shelf-after.1) · [Переставить коробку — прежнюю полку можно удалить — шаг 2](scenarios.md#sc-box-move.2)
+- **Отказы:** [Без причины полка не удаляется](scenarios.md#sc-shelf-delete-without-reason) (ShelfKept) · [На полке стоит коробка — отказ](scenarios.md#sc-shelf-delete-with-box) (ShelfInUse) · [Полка — запасная у коробки — отказ](scenarios.md#sc-shelf-delete-spare) (ShelfInUse) · [Полка — среди соседних у коробки — отказ](scenarios.md#sc-shelf-delete-near) (ShelfInUse) · [На полке лежит копия вложения — отказ](scenarios.md#sc-shelf-delete-copy) (ShelfInUse) · [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2](scenarios.md#sc-shelf-after.2) (NotFound)
+
+<details class="check-examples op-tables" id="op-tables-shelf-deleteshelf"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Shelf
+
+<details><summary><code>shelf</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-shelf "erc-shelf-status")
+- [вся таблица](schema.md#t-shelf)
+
+</details>
+
+</details>
+
+<details class="check-examples"><summary>Сценарии по проверкам · 1</summary>
+
+Симулятор подтвердил ожидания этих сценариев. Если условие выполнено, операция всё ещё может завершиться отказом на следующей проверке.
+
+- <a id="evidence-shelf-deleteshelf-guard-shelfkept"></a><a id="evidence-shelf-deleteshelf-guard-0"></a>**input.reason \!= '' → ShelfKept**
+  - **Условие выполнено · 8**
+    - [Переставить коробку — прежнюю полку можно удалить](scenarios.md#sc-box-move) · [шаг 2](scenarios.md#sc-box-move.2)
+    - [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет](scenarios.md#sc-shelf-after) · [шаг 1](scenarios.md#sc-shelf-after.1)
+    - [Удалить пустую полку — соседняя остаётся](scenarios.md#sc-shelf-delete)
+    - [Закрытую полку тоже удаляют](scenarios.md#sc-shelf-delete-closed)
+    - [На полке лежит копия вложения — отказ](scenarios.md#sc-shelf-delete-copy)
+    - [Полка — среди соседних у коробки — отказ](scenarios.md#sc-shelf-delete-near)
+    - [Полка — запасная у коробки — отказ](scenarios.md#sc-shelf-delete-spare)
+    - [На полке стоит коробка — отказ](scenarios.md#sc-shelf-delete-with-box)
+  - **Отказ на этом условии · 1**
+    - [Без причины полка не удаляется](scenarios.md#sc-shelf-delete-without-reason)
+
+</details>
+
+<details class="check-examples"><summary>Исходы условий · 1</summary>
+
+Что показал симулятор: было ли условие и каждая его часть истинно и ложно. Часть, до которой вычисление не дошло, исхода не получает.
+
+| Условие | Истинно | Ложно |
+| --- | --- | --- |
+| input.reason \!= '' | 8: [Переставить коробку — прежнюю полку можно удалить, шаг 2](scenarios.md#sc-box-move.2); [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет, шаг 1](scenarios.md#sc-shelf-after.1); … | 1: [Без причины полка не удаляется](scenarios.md#sc-shelf-delete-without-reason) |
+
+</details>
+
+<a id="clearshelf"></a>
+
+#### ClearShelf
+
+Удалить полку вместе с её коробками: каждая — своей командой, до проверки ссылок.
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /shelfs/{id}/clear`](api.md#op-clearshelf).
+- **Параметры:** *reason* (строка).
+- **Когда:** «Active» — запись удаляется; если на неё ссылаются другие — [ShelfInUse](#shelfinuse).
+- **Отказ по статусу:** «Closed» — [ShelfClosed](#shelfclosed).
+- **Меняет:** для каждого из `boxes`: [DeleteBox](#deletebox).
+- **События:** [ShelfDeleted](#shelfdeleted).
+- **Примеры:** [Удалить полку вместе с коробками](scenarios.md#sc-shelf-clear)
+- **Отказы:** [Коробки удалены, но полка — запасная у чужой коробки — отказ целиком](scenarios.md#sc-shelf-clear-spare) (ShelfInUse) · [Закрытую полку с коробками разом не удаляют](scenarios.md#sc-shelf-clear-closed) (ShelfClosed)
+
+<details class="check-examples op-tables" id="op-tables-shelf-clearshelf"><summary>Транзакция и таблицы · 2</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Shelf → Box (`boxes`, каждая из списка)
+
+<details><summary><code>shelf</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-shelf "erc-shelf-status")
+- [вся таблица](schema.md#t-shelf)
+
+</details>
+
+<details><summary><code>box</code> — запирает, удаляет запись, пишет</summary>
+
+- пишет: [`status`](schema.md#t-box "erc-box-status")
+- ссылается: [`shelf_id`](schema.md#t-box "erc-box-shelf_id") → `shelf`, [`spare_id`](schema.md#t-box "erc-box-spare_id") → `shelf`
+- [вся таблица](schema.md#t-box)
+
+</details>
+
+</details>
+
+<a id="closeshelf"></a>
+
+#### CloseShelf
+
+- **Кто:** Clerk.
+- **Откуда вызывается:** HTTP: [`POST /shelfs/{id}/close`](api.md#op-closeshelf).
+- **Когда:** «Active» → «Closed».
+- **Отказ по статусу:** «Closed» — [ShelfClosed](#shelfclosed) (конечные).
+- **Где это видно:**
+   - переходы: [Active → Closed](#shelf-states "fsm-Shelf-edge-0")
+   - колонки: [`shelf.status`](schema.md#t-shelf "erc-shelf-status")
+- **Примеры:** [Закрыть полку](scenarios.md#sc-shelf-close)
+
+<details class="check-examples op-tables" id="op-tables-shelf-closeshelf"><summary>Транзакция и таблицы · 1</summary>
+
+Возможное по модели, вместе с вызванными командами. Журнал, события и уведомления — служебные таблицы, их здесь нет.
+
+- **Запирает до конца, по порядку:** Shelf
+
+<details><summary><code>shelf</code> — запирает, пишет</summary>
+
+- пишет: [`status`](schema.md#t-shelf "erc-shelf-status")
+- [вся таблица](schema.md#t-shelf)
+
+</details>
+
+</details>
+
+<a id="shelf-views"></a>
+
+### 23.4. Представления
+
+Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
+
+<a id="shelves"></a>
+
+#### Shelves
+
+- **Кто:** Clerk.
+- **Показывает:** shelf — все.
+- **Порядок:** `название`, `id`.
+- **Страницами:** по 2 (не больше 10), следующая — после последней записи.
+- **Счётчик:** сколько записей подходит.
+- **Примеры:** [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 4](scenarios.md#sc-shelf-after.4) · [Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 5](scenarios.md#sc-shelf-after.5)
+
+<a id="shelf-fields"></a>
+
+### 23.5. Поля
+
+| Поле | В коде | Тип | Описание |
+| --- | --- | --- | --- |
+| id | `id` | строка |  |
+| название | `name` | строка, **уникально** (иначе [ShelfNameTaken](#shelfnametaken)) |  |
+| комната | `room` | строка |  |
+| место | `place` | строка |  |
+
+[↑ к содержанию](#содержание)
+
 <a id="dictcasekind"></a>
 
-## 22. DictCaseKind
+## 24. DictCaseKind
 
 Виды заявок — системный справочник.
 
@@ -6305,7 +6776,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-states"></a>
 
-### 22.1. Статусы
+### 24.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -6350,7 +6821,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-matrix"></a>
 
-### 22.2. Что можно в каждом статусе
+### 24.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictcasekind) | [Действует / не действует](#setdictcasekindactive) |
 | --- | --- | --- |
@@ -6361,7 +6832,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-commands"></a>
 
-### 22.3. Команды
+### 24.3. Команды
 
 <a id="updatedictcasekind"></a>
 
@@ -6469,7 +6940,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-views"></a>
 
-### 22.4. Представления
+### 24.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -6486,7 +6957,7 @@ stateDiagram-v2
 
 <a id="dictcasekind-fields"></a>
 
-### 22.5. Поля
+### 24.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -6503,7 +6974,7 @@ stateDiagram-v2
 
 <a id="dictchannel"></a>
 
-## 23. Канал связи · `DictChannel`
+## 25. Канал связи · `DictChannel`
 
 Каналы связи с заявителем.
 
@@ -6521,7 +6992,7 @@ stateDiagram-v2
 
 <a id="dictchannel-states"></a>
 
-### 23.1. Статусы
+### 25.1. Статусы
 
 **Создание:** команд создания нет. Объявленный начальный статус (`@initial`) — «действует».
 
@@ -6564,7 +7035,7 @@ stateDiagram-v2
 
 <a id="dictchannel-matrix"></a>
 
-### 23.2. Что можно в каждом статусе
+### 25.2. Что можно в каждом статусе
 
 | Статус | [Исправить значение](#updatedictchannel) | [Используется / не используется](#setdictchannelactive) |
 | --- | --- | --- |
@@ -6575,7 +7046,7 @@ stateDiagram-v2
 
 <a id="dictchannel-commands"></a>
 
-### 23.3. Команды
+### 25.3. Команды
 
 <a id="updatedictchannel"></a>
 
@@ -6681,7 +7152,7 @@ stateDiagram-v2
 
 <a id="dictchannel-views"></a>
 
-### 23.4. Представления
+### 25.4. Представления
 
 Списки только для чтения: кто смотрит, что проверяется до выборки, какие записи показываются и в каком порядке.
 
@@ -6698,7 +7169,7 @@ stateDiagram-v2
 
 <a id="dictchannel-fields"></a>
 
-### 23.5. Поля
+### 25.5. Поля
 
 | Поле | В коде | Тип | Описание |
 | --- | --- | --- | --- |
@@ -6713,7 +7184,7 @@ stateDiagram-v2
 
 <a id="события"></a>
 
-## 24. События
+## 26. События
 
 <a id="caseopened"></a>
 
@@ -6799,9 +7270,25 @@ stateDiagram-v2
 - **Публикуют:** [Try](#try), [Reject](#reject).
 - **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
 
+<a id="shelfdeleted"></a>
+
+### ShelfDeleted
+
+- **Поля:** полка — `shelfId` (строка), наименование — `name` (строка), reason — `reason` (строка).
+- **Публикуют:** [DeleteShelf](#deleteshelf), [ClearShelf](#clearshelf).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
+<a id="boxdeleted"></a>
+
+### BoxDeleted
+
+- **Поля:** box — `boxId` (строка), надпись — `label` (строка).
+- **Публикуют:** [DeleteBox](#deletebox).
+- **Обрабатывает:** не указано (по списку `handlers` в `profile.yaml`; код инструменты не проверяют).
+
 <a id="уведомления"></a>
 
-## 25. Уведомления
+## 27. Уведомления
 
 Кому и о чём сообщить, когда произошло событие. Уведомление записывается вместе с изменениями команды (та же транзакция); значения — по состоянию после команды. Участник получает свои уведомления запросом `GET /notifications?after=<курсор>`.
 
@@ -6817,7 +7304,7 @@ stateDiagram-v2
 
 <a id="ошибки"></a>
 
-## 26. Ошибки
+## 28. Ошибки
 
 | Ошибка | В коде | Описание | Где |
 | --- | --- | --- | --- |
@@ -6857,6 +7344,12 @@ stateDiagram-v2
 | <a id="papersigned"></a>PaperSigned | `PaperSigned` | *пример:* [В подписанном файл не заменить](scenarios.md#sc-paper-replace-signed) | [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview), [AddCopy](#addcopy), [SignPaper](#signpaper) |
 | <a id="papertitleempty"></a>PaperTitleEmpty | `PaperTitleEmpty` | *пример:* [Без названия не принять](scenarios.md#sc-paper-add-untitled) | [AddPaper](#addpaper) |
 | <a id="drafttoolarge"></a>Черновик — не больше килобайта | `DraftTooLarge` | *пример:* [Черновик — не больше килобайта](scenarios.md#sc-paper-add-draft-large) | [AddPaper](#addpaper) |
+| <a id="shelfnametaken"></a>ShelfNameTaken | `ShelfNameTaken` | *пример:* [Название занято другой полкой — отказ](scenarios.md#sc-shelf-put-taken) |  |
+| <a id="shelfclosed"></a>ShelfClosed | `ShelfClosed` | *пример:* [Закрытую полку с коробками разом не удаляют](scenarios.md#sc-shelf-clear-closed) | [ClearShelf](#clearshelf), [CloseShelf](#closeshelf) |
+| <a id="roomplacetaken"></a>RoomPlaceTaken | `RoomPlaceTaken` | *пример:* [Место в комнате занято — отказ](scenarios.md#sc-shelf-put-place-taken) |  |
+| <a id="shelfinuse"></a>ShelfInUse | `ShelfInUse` | На полке стоят коробки, или она у них запасная либо соседняя. | [DeleteShelf](#deleteshelf), [ClearShelf](#clearshelf) |
+| <a id="boxinuse"></a>BoxInUse | `BoxInUse` | В коробке стоит другая. | [DeleteBox](#deletebox) |
+| <a id="shelfkept"></a>ShelfKept | `ShelfKept` | *пример:* [Без причины полка не удаляется](scenarios.md#sc-shelf-delete-without-reason) | [DeleteShelf](#deleteshelf) |
 | <a id="dictionaryperiodinvalid"></a>DictionaryPeriodInvalid | `DictionaryPeriodInvalid` | У значения справочника «действует по» раньше, чем «действует с». | [Добавить значение](#createcasetype), [Исправить значение](#updatecasetype), [Исправить значение](#updatedictcasekind), [Исправить значение](#updatedictchannel) |
 | <a id="dictionarycodeinvalid"></a>DictionaryCodeInvalid | `DictionaryCodeInvalid` | Код значения справочника не подходит под формат. | [Добавить значение](#createcasetype) |
 | <a id="filetypenotallowed"></a>Файлы такого вида не принимаются | `FileTypeNotAllowed` | *пример:* [Картинка вместо документа](scenarios.md#sc-paper-add-type) | [AddPaper](#addpaper), [ReplaceOriginal](#replaceoriginal), [SetPreview](#setpreview) |
@@ -6865,7 +7358,7 @@ stateDiagram-v2
 
 <a id="перечисления"></a>
 
-## 27. Перечисления
+## 29. Перечисления
 
 <a id="casetypestatus"></a>
 
@@ -7035,6 +7528,19 @@ stateDiagram-v2
 
 - «Draft» — `Draft`
 - «Signed» — `Signed`
+
+<a id="boxstatus"></a>
+
+### BoxStatus
+
+- «Placed» — `Placed`
+
+<a id="shelfstatus"></a>
+
+### ShelfStatus
+
+- «Active» — `Active`
+- «Closed» — `Closed`
 
 <a id="dictcasekindstatus"></a>
 

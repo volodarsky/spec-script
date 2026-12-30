@@ -155,13 +155,13 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <aside>
 <nav class="docs"><a class="doc" href="index.html">lab: документация</a><a class="doc" href="api.html">HTTP API</a><a class="doc" href="model.html">Модель системы</a><a class="doc" href="processes.html">Процессы через события</a><a class="doc cur" href="scenarios.html">Сценарии</a><a class="doc" href="schema.html">Реляционная схема (PostgreSQL)</a></nav><div class="theme" role="group" aria-label="Тема" hidden><button type="button" data-theme-set="system">Как в системе</button><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button></div>
 
-<details class="toc" open><summary>Разделы</summary><ol><li><a href="#ch-case">1. Заявки с числовыми ключами</a><ol><li><a href="#ch-case-main">1.1. Основное</a></li></ol></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a><ol><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a></li></ol></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a><ol><li><a href="#ch-label-label">3.1. Метки</a></li></ol></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a><ol><li><a href="#ch-lot-lot">4.1. Партия груза</a></li></ol></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a><ol><li><a href="#ch-meter-meter">5.1. Счётчик</a></li></ol></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a><ol><li><a href="#ch-paper-paper">6.1. Документы</a></li></ol></li><li><a href="#ch-payment">7. Необязательная структура</a><ol><li><a href="#ch-payment-payment">7.1. Платёж</a></li></ol></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a><ol><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a></li></ol></li><li><a href="#ch-sim">9. Сверка симулятора и Go — вызовы и параметры</a><ol><li><a href="#ch-sim-sim">9.1. Параметры, которые читает модель, и вызовы фабрики</a></li></ol></li></ol></details>
+<details class="toc" open><summary>Разделы</summary><ol><li><a href="#ch-case">1. Заявки с числовыми ключами</a><ol><li><a href="#ch-case-main">1.1. Основное</a></li></ol></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a><ol><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a></li></ol></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a><ol><li><a href="#ch-label-label">3.1. Метки</a></li></ol></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a><ol><li><a href="#ch-lot-lot">4.1. Партия груза</a></li></ol></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a><ol><li><a href="#ch-meter-meter">5.1. Счётчик</a></li></ol></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a><ol><li><a href="#ch-paper-paper">6.1. Документы</a></li></ol></li><li><a href="#ch-payment">7. Необязательная структура</a><ol><li><a href="#ch-payment-payment">7.1. Платёж</a></li></ol></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a><ol><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a></li></ol></li><li><a href="#ch-shelf">9. Удаление записей (@delete)</a><ol><li><a href="#ch-shelf-shelf">9.1. Полка</a></li><li><a href="#ch-shelf-box">9.2. Коробка</a></li></ol></li><li><a href="#ch-sim">10. Сверка симулятора и Go — вызовы и параметры</a><ol><li><a href="#ch-sim-sim">10.1. Параметры, которые читает модель, и вызовы фабрики</a></li></ol></li></ol></details>
 </aside>
 <main>
 <h1 id="сценарии">Сценарии</h1>
-<p>Бизнес-сценарии — источник истины для поведения: 273, из них отказов 76. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
+<p>Бизнес-сценарии — источник истины для поведения: 292, из них отказов 85. Каждый пример — ситуация, действие и ожидаемый результат (успех или отказ); по ним проверяются симулятор модели и сгенерированный код. Ожидания — из сценария, а не результат запуска. Описание модели — <a href="model.html">model.html</a>.</p>
 <div class="search" hidden><input type="search" aria-label="Поиск примера по названию, коду или действию" placeholder="Поиск примера…"><p class="none" hidden>Совпадений нет.</p></div>
-<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (126, из них отказов 24)<ul><li><a href="#ch-case-main">1.1. Основное</a> (126, из них отказов 24)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a> (26, из них отказов 16)<ul><li><a href="#ch-paper-paper">6.1. Документы</a> (26, из них отказов 16)</li></ul></li><li><a href="#ch-payment">7. Необязательная структура</a> (18, из них отказов 9)<ul><li><a href="#ch-payment-payment">7.1. Платёж</a> (18, из них отказов 9)</li></ul></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-sim">9. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">9.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
+<details id="содержание"><summary>Содержание и число примеров</summary><ul class="toc-list"><li><a href="#ch-case">1. Заявки с числовыми ключами</a> (126, из них отказов 24)<ul><li><a href="#ch-case-main">1.1. Основное</a> (126, из них отказов 24)</li></ul></li><li><a href="#ch-hours">2. Рабочие часы и замена по выражению</a> (27, из них отказов 10)<ul><li><a href="#ch-hours-hours">2.1. Срок, сигнал и напоминание в рабочих часах; краткое наименование</a> (27, из них отказов 10)</li></ul></li><li><a href="#ch-label">3. Метки — проверки параметров, @noRead, @httpImpl, @derived</a> (6, из них отказов 3)<ul><li><a href="#ch-label-label">3.1. Метки</a> (6, из них отказов 3)</li></ul></li><li><a href="#ch-lot">4. Числа с фиксированной точкой (@scale)</a> (9, из них отказов 3)<ul><li><a href="#ch-lot-lot">4.1. Партия груза</a> (9, из них отказов 3)</li></ul></li><li><a href="#ch-meter">5. Целые во весь int64 (@bigint)</a> (21, из них отказов 9)<ul><li><a href="#ch-meter-meter">5.1. Счётчик</a> (21, из них отказов 9)</li></ul></li><li><a href="#ch-paper">6. Документы — файл в модели (File, @file)</a> (26, из них отказов 16)<ul><li><a href="#ch-paper-paper">6.1. Документы</a> (26, из них отказов 16)</li></ul></li><li><a href="#ch-payment">7. Необязательная структура</a> (18, из них отказов 9)<ul><li><a href="#ch-payment-payment">7.1. Платёж</a> (18, из них отказов 9)</li></ul></li><li><a href="#ch-probe">8. Сверка условий — симулятор, Go в памяти, Postgres</a> (33)<ul><li><a href="#ch-probe-probe">8.1. Условия представлений на пустых значениях, отрицаниях, ключах и связях</a> (33)</li></ul></li><li><a href="#ch-shelf">9. Удаление записей (@delete)</a> (19, из них отказов 9)<ul><li><a href="#ch-shelf-shelf">9.1. Полка</a> (15, из них отказов 9)</li><li><a href="#ch-shelf-box">9.2. Коробка</a> (4)</li></ul></li><li><a href="#ch-sim">10. Сверка симулятора и Go — вызовы и параметры</a> (7, из них отказов 2)<ul><li><a href="#ch-sim-sim">10.1. Параметры, которые читает модель, и вызовы фабрики</a> (7, из них отказов 2)</li></ul></li></ul></details>
 <section class="chapter"><h2 id="ch-case">1. Заявки с числовыми ключами</h2><p class="note">Источник: <code>spec/case.scenarios.yaml</code></p>
 <section class="sec"><h3 id="ch-case-main">1.1. Основное</h3>
 <article class="card" id="sc-open-ok" data-search="open/ok открыть заявку — id выдаёт код (uuid) open open заявка">
@@ -15149,10 +15149,1213 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 </article>
 <p><a href="#содержание">↑ к содержанию</a></p></section>
 </section>
-<section class="chapter"><h2 id="ch-sim">9. Сверка симулятора и Go — вызовы и параметры</h2><p class="note">Источник: <code>spec/sim.scenarios.yaml</code></p>
-<section class="sec"><h3 id="ch-sim-sim">9.1. Параметры, которые читает модель, и вызовы фабрики</h3>
+<section class="chapter"><h2 id="ch-shelf">9. Удаление записей (@delete)</h2><p class="note">Источник: <code>spec/shelf.scenarios.yaml</code></p>
+<div class="intro"><p>Удалённой записи для модели больше нет: ни прочитать, ни сослаться, ни удалить второй раз. Пока на запись ссылаются другие, удаление отклоняется.</p>
+</div>
+<section class="sec"><h3 id="ch-shelf-shelf">9.1. Полка</h3>
+<article class="card" id="sc-shelf-put" data-search="shelf/put поставить полку putshelf putshelf shelf">
+<h4><span class="num">9.1.1.</span> Поставить полку</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#putshelf">PutShelf</a> · <code>shelf/put</code></p>
+<p class="lead">Clerk выбирает действие «PutShelf». Название: Б-1; комната: 102; место: у окна. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-put-t"><title id="flow-sc-shelf-put-t">Кто: Clerk → Создание: PutShelf → Новая запись: Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">PutShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption>Кто: Clerk → Создание: PutShelf → Новая запись: Active</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Shelf»</h6><dl class="kv"><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Название</dt><dd><b>Б-1</b></dd></div><div><dt>Комната</dt><dd><b>102</b></dd></div><div><dt>Место</dt><dd><b>у окна</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · shelf/put</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/put&quot;,
+  &quot;title&quot;: &quot;Поставить полку&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {},
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;name&quot;: &quot;Б-1&quot;,
+      &quot;place&quot;: &quot;у окна&quot;,
+      &quot;room&quot;: &quot;102&quot;
+    },
+    &quot;command&quot;: &quot;PutShelf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;name&quot;: &quot;Б-1&quot;,
+          &quot;place&quot;: &quot;у окна&quot;,
+          &quot;room&quot;: &quot;102&quot;,
+          &quot;status&quot;: &quot;Active&quot;
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Shelf&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-put-taken"><i class="no" aria-hidden="true"></i>Название занято другой полкой — отказ <span class="note">отказ</span></a><a href="#sc-shelf-put-place-taken"><i class="no" aria-hidden="true"></i>Место в комнате занято — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.8"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 8</a></nav>
+</article>
+<article class="card" id="sc-shelf-put-taken" data-search="shelf/put-taken название занято другой полкой — отказ putshelf putshelf shelf">
+<h4><span class="num">9.1.2.</span> Название занято другой полкой — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#putshelf">PutShelf</a> · <code>shelf/put-taken</code></p>
+<p class="lead">Clerk пытается выполнить действие «PutShelf». Название: А-1; комната: 102; место: пустая строка («»). Ожидается отказ: ShelfNameTaken.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-put-taken-t"><title id="flow-sc-shelf-put-taken-t">Кто: Clerk → Создание: PutShelf → Ожидается отказ: ShelfNameTaken</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">PutShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ShelfNameTaken</text></svg><figcaption>Кто: Clerk → Создание: PutShelf → Ожидается отказ: ShelfNameTaken</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> ShelfNameTaken <code>ShelfNameTaken</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · shelf/put-taken</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/put-taken&quot;,
+  &quot;title&quot;: &quot;Название занято другой полкой — отказ&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;name&quot;: &quot;А-1&quot;,
+      &quot;place&quot;: &quot;&quot;,
+      &quot;room&quot;: &quot;102&quot;
+    },
+    &quot;command&quot;: &quot;PutShelf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;ShelfNameTaken&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-put"><i class="yes" aria-hidden="true"></i>Поставить полку</a><a href="#sc-shelf-put-place-taken"><i class="no" aria-hidden="true"></i>Место в комнате занято — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.8"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 8</a></nav>
+</article>
+<article class="card" id="sc-shelf-put-place-taken" data-search="shelf/put-place-taken место в комнате занято — отказ putshelf putshelf shelf">
+<h4><span class="num">9.1.3.</span> Место в комнате занято — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#putshelf">PutShelf</a> · <code>shelf/put-place-taken</code></p>
+<p class="lead">Clerk пытается выполнить действие «PutShelf». Название: Б-1; комната: 101; место: у окна. Ожидается отказ: RoomPlaceTaken.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-put-place-taken-t"><title id="flow-sc-shelf-put-place-taken-t">Кто: Clerk → Создание: PutShelf → Ожидается отказ: RoomPlaceTaken</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">PutShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">RoomPlaceTaken</text></svg><figcaption>Кто: Clerk → Создание: PutShelf → Ожидается отказ: RoomPlaceTaken</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> RoomPlaceTaken <code>RoomPlaceTaken</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Место</dt><dd><b>у окна</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · shelf/put-place-taken</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/put-place-taken&quot;,
+  &quot;title&quot;: &quot;Место в комнате занято — отказ&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;place&quot;: &quot;у окна&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;name&quot;: &quot;Б-1&quot;,
+      &quot;place&quot;: &quot;у окна&quot;,
+      &quot;room&quot;: &quot;101&quot;
+    },
+    &quot;command&quot;: &quot;PutShelf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;RoomPlaceTaken&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-put"><i class="yes" aria-hidden="true"></i>Поставить полку</a><a href="#sc-shelf-put-taken"><i class="no" aria-hidden="true"></i>Название занято другой полкой — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.8"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 8</a></nav>
+</article>
+<article class="card" id="sc-shelf-delete" data-search="shelf/delete удалить пустую полку — соседняя остаётся deleteshelf deleteshelf shelf">
+<h4><span class="num">9.1.4.</span> Удалить пустую полку — соседняя остаётся</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a> · <code>shelf/delete</code></p>
+<p class="lead">Shelf shelf_1: Active. Clerk выбирает действие «DeleteShelf». Reason: сломана. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-delete-t"><title id="flow-sc-shelf-delete-t">До действия: Active → Действие: DeleteShelf → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Active → Действие: DeleteShelf → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: shelf_1</li></ul></details>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Shelf shelf_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_2</b></dd></div><div><dt>Название</dt><dd><b>А-2</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Shelf</dt><dd><b>shelf_1</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>ShelfDeleted</dt><dd><b>Shelf: shelf_1 · название: А-1 · reason: сломана</b> <span class="note">ShelfDeleted</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section><section class="part"><h6>Не меняется</h6><dl class="kv"><div><dt>Остальные записи</dt><dd><b>не меняются (кроме записей, перечисленных выше)</b></dd></div></dl><p>Проверяется, что значения остались такими, как до действия.</p></section></section>
+<details class="exact"><summary>Точные данные · shelf/delete</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/delete&quot;,
+  &quot;title&quot;: &quot;Удалить пустую полку — соседняя остаётся&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;shelf_2&quot;,
+        &quot;name&quot;: &quot;А-2&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;сломана&quot;
+    },
+    &quot;command&quot;: &quot;DeleteShelf&quot;,
+    &quot;on&quot;: &quot;shelf_1&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;deleted&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;type&quot;: &quot;Shelf&quot;
+      }
+    ],
+    &quot;events&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;name&quot;: &quot;А-1&quot;,
+          &quot;reason&quot;: &quot;сломана&quot;,
+          &quot;shelfId&quot;: &quot;shelf_1&quot;
+        },
+        &quot;name&quot;: &quot;ShelfDeleted&quot;
+      }
+    ],
+    &quot;states&quot;: {},
+    &quot;unchanged&quot;: {
+      &quot;others&quot;: true,
+      &quot;records&quot;: []
+    }
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete-closed"><i class="yes" aria-hidden="true"></i>Закрытую полку тоже удаляют</a><a href="#sc-shelf-delete-without-reason"><i class="no" aria-hidden="true"></i>Без причины полка не удаляется <span class="note">отказ</span></a><a href="#sc-shelf-delete-with-box"><i class="no" aria-hidden="true"></i>На полке стоит коробка — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-spare"><i class="no" aria-hidden="true"></i>Полка — запасная у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-near"><i class="no" aria-hidden="true"></i>Полка — среди соседних у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-copy"><i class="no" aria-hidden="true"></i>На полке лежит копия вложения — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.1"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1</a><a href="#sc-shelf-after.2"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2 <span class="note">отказ</span></a><a href="#sc-box-move.2"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-shelf-delete-closed" data-search="shelf/delete-closed закрытую полку тоже удаляют deleteshelf deleteshelf shelf">
+<h4><span class="num">9.1.5.</span> Закрытую полку тоже удаляют</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a> · <code>shelf/delete-closed</code></p>
+<p class="lead">Shelf shelf_1: Closed. Clerk выбирает действие «DeleteShelf». Reason: ремонт. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-delete-closed-t"><title id="flow-sc-shelf-delete-closed-t">До действия: Closed → Действие: DeleteShelf → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Closed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Closed → Действие: DeleteShelf → Ожидается: запись удалена</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Closed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Shelf</dt><dd><b>shelf_1</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>ShelfDeleted</dt><dd><b>поля не проверяются</b> <span class="note">ShelfDeleted</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · shelf/delete-closed</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/delete-closed&quot;,
+  &quot;title&quot;: &quot;Закрытую полку тоже удаляют&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Closed&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;ремонт&quot;
+    },
+    &quot;command&quot;: &quot;DeleteShelf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;deleted&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;type&quot;: &quot;Shelf&quot;
+      }
+    ],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;ShelfDeleted&quot;
+      }
+    ],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete"><i class="yes" aria-hidden="true"></i>Удалить пустую полку — соседняя остаётся</a><a href="#sc-shelf-delete-without-reason"><i class="no" aria-hidden="true"></i>Без причины полка не удаляется <span class="note">отказ</span></a><a href="#sc-shelf-delete-with-box"><i class="no" aria-hidden="true"></i>На полке стоит коробка — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-spare"><i class="no" aria-hidden="true"></i>Полка — запасная у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-near"><i class="no" aria-hidden="true"></i>Полка — среди соседних у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-copy"><i class="no" aria-hidden="true"></i>На полке лежит копия вложения — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.1"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1</a><a href="#sc-shelf-after.2"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2 <span class="note">отказ</span></a><a href="#sc-box-move.2"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-shelf-delete-without-reason" data-search="shelf/delete-without-reason без причины полка не удаляется deleteshelf deleteshelf shelf">
+<h4><span class="num">9.1.6.</span> Без причины полка не удаляется</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a> · <code>shelf/delete-without-reason</code></p>
+<p class="lead">Shelf shelf_1: Active. Clerk пытается выполнить действие «DeleteShelf». Reason: пустая строка («»). Ожидается отказ: ShelfKept.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-delete-without-reason-t"><title id="flow-sc-shelf-delete-without-reason-t">До действия: Active → Действие: DeleteShelf → Ожидается отказ: ShelfKept</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ShelfKept</text></svg><figcaption>До действия: Active → Действие: DeleteShelf → Ожидается отказ: ShelfKept</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> ShelfKept <code>ShelfKept</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li><em>reason</em> ≠ пусто</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · shelf/delete-without-reason</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/delete-without-reason&quot;,
+  &quot;title&quot;: &quot;Без причины полка не удаляется&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;&quot;
+    },
+    &quot;command&quot;: &quot;DeleteShelf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;ShelfKept&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete"><i class="yes" aria-hidden="true"></i>Удалить пустую полку — соседняя остаётся</a><a href="#sc-shelf-delete-closed"><i class="yes" aria-hidden="true"></i>Закрытую полку тоже удаляют</a><a href="#sc-shelf-delete-with-box"><i class="no" aria-hidden="true"></i>На полке стоит коробка — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-spare"><i class="no" aria-hidden="true"></i>Полка — запасная у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-near"><i class="no" aria-hidden="true"></i>Полка — среди соседних у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-copy"><i class="no" aria-hidden="true"></i>На полке лежит копия вложения — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.1"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1</a><a href="#sc-shelf-after.2"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2 <span class="note">отказ</span></a><a href="#sc-box-move.2"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-shelf-delete-with-box" data-search="shelf/delete-with-box на полке стоит коробка — отказ deleteshelf deleteshelf shelf">
+<h4><span class="num">9.1.7.</span> На полке стоит коробка — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a> · <code>shelf/delete-with-box</code></p>
+<p class="lead">Shelf shelf_1: Active. Clerk пытается выполнить действие «DeleteShelf». Reason: сломана. Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</p>
+<figure class="flow"><svg viewBox="0 0 612 106" role="img" aria-labelledby="flow-sc-shelf-delete-with-box-t"><title id="flow-sc-shelf-delete-with-box-t">До действия: Active → Действие: DeleteShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</title><rect class="node" x="0" y="1" width="180" height="104" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 53H210M204 48L210 53L204 58"/><rect class="act" x="216" y="1" width="180" height="104" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 53H426M420 48L426 53L420 58"/><rect class="bad" x="432" y="1" width="180" height="104" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">На полке стоят</text><text x="522" y="59" text-anchor="middle">коробки, или она у</text><text x="522" y="76" text-anchor="middle">них запасная либо</text><text x="522" y="93" text-anchor="middle">соседняя.</text></svg><figcaption>До действия: Active → Действие: DeleteShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> На полке стоят коробки, или она у них запасная либо соседняя. <code>ShelfInUse</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · shelf/delete-with-box</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/delete-with-box&quot;,
+  &quot;title&quot;: &quot;На полке стоит коробка — отказ&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;сломана&quot;
+    },
+    &quot;command&quot;: &quot;DeleteShelf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;ShelfInUse&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete"><i class="yes" aria-hidden="true"></i>Удалить пустую полку — соседняя остаётся</a><a href="#sc-shelf-delete-closed"><i class="yes" aria-hidden="true"></i>Закрытую полку тоже удаляют</a><a href="#sc-shelf-delete-without-reason"><i class="no" aria-hidden="true"></i>Без причины полка не удаляется <span class="note">отказ</span></a><a href="#sc-shelf-delete-spare"><i class="no" aria-hidden="true"></i>Полка — запасная у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-near"><i class="no" aria-hidden="true"></i>Полка — среди соседних у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-copy"><i class="no" aria-hidden="true"></i>На полке лежит копия вложения — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.1"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1</a><a href="#sc-shelf-after.2"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2 <span class="note">отказ</span></a><a href="#sc-box-move.2"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-shelf-delete-spare" data-search="shelf/delete-spare полка — запасная у коробки — отказ deleteshelf deleteshelf shelf">
+<h4><span class="num">9.1.8.</span> Полка — запасная у коробки — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a> · <code>shelf/delete-spare</code></p>
+<p class="lead">Shelf shelf_2: Active. Clerk пытается выполнить действие «DeleteShelf». Reason: сломана. Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</p>
+<figure class="flow"><svg viewBox="0 0 612 106" role="img" aria-labelledby="flow-sc-shelf-delete-spare-t"><title id="flow-sc-shelf-delete-spare-t">До действия: Active → Действие: DeleteShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</title><rect class="node" x="0" y="1" width="180" height="104" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 53H210M204 48L210 53L204 58"/><rect class="act" x="216" y="1" width="180" height="104" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 53H426M420 48L426 53L420 58"/><rect class="bad" x="432" y="1" width="180" height="104" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">На полке стоят</text><text x="522" y="59" text-anchor="middle">коробки, или она у</text><text x="522" y="76" text-anchor="middle">них запасная либо</text><text x="522" y="93" text-anchor="middle">соседняя.</text></svg><figcaption>До действия: Active → Действие: DeleteShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: shelf_2</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> На полке стоят коробки, или она у них запасная либо соседняя. <code>ShelfInUse</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Shelf shelf_2 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_2</b></dd></div><div><dt>Название</dt><dd><b>А-2</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div><div><dt>Запасная полка</dt><dd><b>shelf_2</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · shelf/delete-spare</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/delete-spare&quot;,
+  &quot;title&quot;: &quot;Полка — запасная у коробки — отказ&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;spareId&quot;: &quot;shelf_2&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;shelf_2&quot;,
+        &quot;name&quot;: &quot;А-2&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;сломана&quot;
+    },
+    &quot;command&quot;: &quot;DeleteShelf&quot;,
+    &quot;on&quot;: &quot;shelf_2&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;ShelfInUse&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete"><i class="yes" aria-hidden="true"></i>Удалить пустую полку — соседняя остаётся</a><a href="#sc-shelf-delete-closed"><i class="yes" aria-hidden="true"></i>Закрытую полку тоже удаляют</a><a href="#sc-shelf-delete-without-reason"><i class="no" aria-hidden="true"></i>Без причины полка не удаляется <span class="note">отказ</span></a><a href="#sc-shelf-delete-with-box"><i class="no" aria-hidden="true"></i>На полке стоит коробка — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-near"><i class="no" aria-hidden="true"></i>Полка — среди соседних у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-copy"><i class="no" aria-hidden="true"></i>На полке лежит копия вложения — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.1"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1</a><a href="#sc-shelf-after.2"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2 <span class="note">отказ</span></a><a href="#sc-box-move.2"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-shelf-delete-near" data-search="shelf/delete-near полка — среди соседних у коробки — отказ deleteshelf deleteshelf shelf">
+<h4><span class="num">9.1.9.</span> Полка — среди соседних у коробки — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a> · <code>shelf/delete-near</code></p>
+<p class="lead">Shelf shelf_2: Active. Clerk пытается выполнить действие «DeleteShelf». Reason: сломана. Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</p>
+<figure class="flow"><svg viewBox="0 0 612 106" role="img" aria-labelledby="flow-sc-shelf-delete-near-t"><title id="flow-sc-shelf-delete-near-t">До действия: Active → Действие: DeleteShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</title><rect class="node" x="0" y="1" width="180" height="104" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 53H210M204 48L210 53L204 58"/><rect class="act" x="216" y="1" width="180" height="104" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 53H426M420 48L426 53L420 58"/><rect class="bad" x="432" y="1" width="180" height="104" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">На полке стоят</text><text x="522" y="59" text-anchor="middle">коробки, или она у</text><text x="522" y="76" text-anchor="middle">них запасная либо</text><text x="522" y="93" text-anchor="middle">соседняя.</text></svg><figcaption>До действия: Active → Действие: DeleteShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: shelf_2</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> На полке стоят коробки, или она у них запасная либо соседняя. <code>ShelfInUse</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Shelf shelf_2 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_2</b></dd></div><div><dt>Название</dt><dd><b>А-2</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Соседние полки</dt><dd><b>shelf_2</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · shelf/delete-near</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/delete-near&quot;,
+  &quot;title&quot;: &quot;Полка — среди соседних у коробки — отказ&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;nearIds&quot;: [
+          &quot;shelf_2&quot;
+        ],
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;shelf_2&quot;,
+        &quot;name&quot;: &quot;А-2&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;сломана&quot;
+    },
+    &quot;command&quot;: &quot;DeleteShelf&quot;,
+    &quot;on&quot;: &quot;shelf_2&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;ShelfInUse&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete"><i class="yes" aria-hidden="true"></i>Удалить пустую полку — соседняя остаётся</a><a href="#sc-shelf-delete-closed"><i class="yes" aria-hidden="true"></i>Закрытую полку тоже удаляют</a><a href="#sc-shelf-delete-without-reason"><i class="no" aria-hidden="true"></i>Без причины полка не удаляется <span class="note">отказ</span></a><a href="#sc-shelf-delete-with-box"><i class="no" aria-hidden="true"></i>На полке стоит коробка — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-spare"><i class="no" aria-hidden="true"></i>Полка — запасная у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-copy"><i class="no" aria-hidden="true"></i>На полке лежит копия вложения — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.1"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1</a><a href="#sc-shelf-after.2"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2 <span class="note">отказ</span></a><a href="#sc-box-move.2"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-shelf-delete-copy" data-search="shelf/delete-copy на полке лежит копия вложения — отказ deleteshelf deleteshelf shelf">
+<h4><span class="num">9.1.10.</span> На полке лежит копия вложения — отказ</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a> · <code>shelf/delete-copy</code></p>
+<p class="lead">Shelf shelf_2: Active. Clerk пытается выполнить действие «DeleteShelf». Reason: сломана. Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</p>
+<figure class="flow"><svg viewBox="0 0 612 106" role="img" aria-labelledby="flow-sc-shelf-delete-copy-t"><title id="flow-sc-shelf-delete-copy-t">До действия: Active → Действие: DeleteShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</title><rect class="node" x="0" y="1" width="180" height="104" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 53H210M204 48L210 53L204 58"/><rect class="act" x="216" y="1" width="180" height="104" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 53H426M420 48L426 53L420 58"/><rect class="bad" x="432" y="1" width="180" height="104" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">На полке стоят</text><text x="522" y="59" text-anchor="middle">коробки, или она у</text><text x="522" y="76" text-anchor="middle">них запасная либо</text><text x="522" y="93" text-anchor="middle">соседняя.</text></svg><figcaption>До действия: Active → Действие: DeleteShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: shelf_2</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> На полке стоят коробки, или она у них запасная либо соседняя. <code>ShelfInUse</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Shelf shelf_2 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_2</b></dd></div><div><dt>Название</dt><dd><b>А-2</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Вложения</dt><dd><b>что: Акт; что: Счёт · полка с копией: shelf_2</b><div class="table"><table><thead><tr><th scope="col">что</th><th scope="col">полка с копией</th></tr></thead><tbody><tr><td>Акт</td><td class="missing">не задано</td></tr><tr><td>Счёт</td><td>shelf_2</td></tr></tbody></table></div></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · shelf/delete-copy</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/delete-copy&quot;,
+  &quot;title&quot;: &quot;На полке лежит копия вложения — отказ&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;items&quot;: [
+          {
+            &quot;title&quot;: &quot;Акт&quot;
+          },
+          {
+            &quot;copyShelfId&quot;: &quot;shelf_2&quot;,
+            &quot;title&quot;: &quot;Счёт&quot;
+          }
+        ],
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;shelf_2&quot;,
+        &quot;name&quot;: &quot;А-2&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;сломана&quot;
+    },
+    &quot;command&quot;: &quot;DeleteShelf&quot;,
+    &quot;on&quot;: &quot;shelf_2&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;ShelfInUse&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete"><i class="yes" aria-hidden="true"></i>Удалить пустую полку — соседняя остаётся</a><a href="#sc-shelf-delete-closed"><i class="yes" aria-hidden="true"></i>Закрытую полку тоже удаляют</a><a href="#sc-shelf-delete-without-reason"><i class="no" aria-hidden="true"></i>Без причины полка не удаляется <span class="note">отказ</span></a><a href="#sc-shelf-delete-with-box"><i class="no" aria-hidden="true"></i>На полке стоит коробка — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-spare"><i class="no" aria-hidden="true"></i>Полка — запасная у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-near"><i class="no" aria-hidden="true"></i>Полка — среди соседних у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.1"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1</a><a href="#sc-shelf-after.2"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2 <span class="note">отказ</span></a><a href="#sc-box-move.2"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 2</a></nav>
+</article>
+<article class="card" id="sc-shelf-clear" data-search="shelf/clear удалить полку вместе с коробками clearshelf clearshelf shelf">
+<h4><span class="num">9.1.11.</span> Удалить полку вместе с коробками</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#clearshelf">ClearShelf</a> · <code>shelf/clear</code></p>
+<p class="lead">Shelf shelf_1: Active. Clerk выбирает действие «ClearShelf». Reason: переезд. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-clear-t"><title id="flow-sc-shelf-clear-t">До действия: Active → Действие: ClearShelf → Ожидается: удалено записей: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">ClearShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">удалено записей: 3</text></svg><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-clear-ev1-t"><title id="flow-sc-shelf-clear-ev1-t">События в записи сценария (очерёдность не проверяется): BoxDeleted, BoxDeleted, ShelfDeleted</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Событие</text><text x="90" y="42" text-anchor="middle">BoxDeleted</text><rect class="node" x="216" y="1" width="180" height="53" rx="8"/><text class="small" x="306" y="22" text-anchor="middle">Событие</text><text x="306" y="42" text-anchor="middle">BoxDeleted</text><rect class="node" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Событие</text><text x="522" y="42" text-anchor="middle">ShelfDeleted</text></svg><figcaption>До действия: Active → Действие: ClearShelf → Ожидается: удалено записей: 3<br>События в записи сценария (очерёдность не проверяется): BoxDeleted, BoxDeleted, ShelfDeleted</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_2</b></dd></div><div><dt>Надпись</dt><dd><b>Счета</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Shelf</dt><dd><b>shelf_1</b></dd></div><div><dt>Box</dt><dd><b>box_1, box_2</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>BoxDeleted</dt><dd><b>поля не проверяются</b> <span class="note">BoxDeleted</span></dd></div><div><dt>BoxDeleted</dt><dd><b>поля не проверяются</b> <span class="note">BoxDeleted</span></dd></div><div><dt>ShelfDeleted</dt><dd><b>поля не проверяются</b> <span class="note">ShelfDeleted</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<details class="exact"><summary>Точные данные · shelf/clear</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/clear&quot;,
+  &quot;title&quot;: &quot;Удалить полку вместе с коробками&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      },
+      {
+        &quot;id&quot;: &quot;box_2&quot;,
+        &quot;label&quot;: &quot;Счета&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;переезд&quot;
+    },
+    &quot;command&quot;: &quot;ClearShelf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;deleted&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;type&quot;: &quot;Shelf&quot;
+      },
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;type&quot;: &quot;Box&quot;
+      },
+      {
+        &quot;id&quot;: &quot;box_2&quot;,
+        &quot;type&quot;: &quot;Box&quot;
+      }
+    ],
+    &quot;events&quot;: [
+      {
+        &quot;name&quot;: &quot;BoxDeleted&quot;
+      },
+      {
+        &quot;name&quot;: &quot;BoxDeleted&quot;
+      },
+      {
+        &quot;name&quot;: &quot;ShelfDeleted&quot;
+      }
+    ],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-clear-spare"><i class="no" aria-hidden="true"></i>Коробки удалены, но полка — запасная у чужой коробки — отказ целиком <span class="note">отказ</span></a><a href="#sc-shelf-clear-closed"><i class="no" aria-hidden="true"></i>Закрытую полку с коробками разом не удаляют <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-shelf-clear-spare" data-search="shelf/clear-spare коробки удалены, но полка — запасная у чужой коробки — отказ целиком clearshelf clearshelf shelf">
+<h4><span class="num">9.1.12.</span> Коробки удалены, но полка — запасная у чужой коробки — отказ целиком</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#clearshelf">ClearShelf</a> · <code>shelf/clear-spare</code></p>
+<p class="lead">Shelf shelf_1: Active. Clerk пытается выполнить действие «ClearShelf». Reason: переезд. Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</p>
+<figure class="flow"><svg viewBox="0 0 612 106" role="img" aria-labelledby="flow-sc-shelf-clear-spare-t"><title id="flow-sc-shelf-clear-spare-t">До действия: Active → Действие: ClearShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</title><rect class="node" x="0" y="1" width="180" height="104" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 53H210M204 48L210 53L204 58"/><rect class="act" x="216" y="1" width="180" height="104" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">ClearShelf</text><path class="arrow" d="M400 53H426M420 48L426 53L420 58"/><rect class="bad" x="432" y="1" width="180" height="104" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">На полке стоят</text><text x="522" y="59" text-anchor="middle">коробки, или она у</text><text x="522" y="76" text-anchor="middle">них запасная либо</text><text x="522" y="93" text-anchor="middle">соседняя.</text></svg><figcaption>До действия: Active → Действие: ClearShelf → Ожидается отказ: На полке стоят коробки, или она у них запасная либо соседняя.</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: shelf_1</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> На полке стоят коробки, или она у них запасная либо соседняя. <code>ShelfInUse</code></p></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Shelf shelf_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_2</b></dd></div><div><dt>Название</dt><dd><b>А-2</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_2</b></dd></div><div><dt>Полка</dt><dd><b>shelf_2</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div><div><dt>Запасная полка</dt><dd><b>shelf_1</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · shelf/clear-spare</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/clear-spare&quot;,
+  &quot;title&quot;: &quot;Коробки удалены, но полка — запасная у чужой коробки — отказ целиком&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      },
+      {
+        &quot;id&quot;: &quot;box_2&quot;,
+        &quot;shelfId&quot;: &quot;shelf_2&quot;,
+        &quot;spareId&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;shelf_2&quot;,
+        &quot;name&quot;: &quot;А-2&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;переезд&quot;
+    },
+    &quot;command&quot;: &quot;ClearShelf&quot;,
+    &quot;on&quot;: &quot;shelf_1&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;ShelfInUse&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-clear"><i class="yes" aria-hidden="true"></i>Удалить полку вместе с коробками</a><a href="#sc-shelf-clear-closed"><i class="no" aria-hidden="true"></i>Закрытую полку с коробками разом не удаляют <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-shelf-clear-closed" data-search="shelf/clear-closed закрытую полку с коробками разом не удаляют clearshelf clearshelf shelf">
+<h4><span class="num">9.1.13.</span> Закрытую полку с коробками разом не удаляют</h4>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#clearshelf">ClearShelf</a> · <code>shelf/clear-closed</code></p>
+<p class="lead">Shelf shelf_1: Closed. Clerk пытается выполнить действие «ClearShelf». Reason: переезд. Ожидается отказ: ShelfClosed.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-clear-closed-t"><title id="flow-sc-shelf-clear-closed-t">До действия: Closed → Действие: ClearShelf → Ожидается отказ: ShelfClosed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Closed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">ClearShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">ShelfClosed</text></svg><figcaption>До действия: Closed → Действие: ClearShelf → Ожидается отказ: ShelfClosed</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> ShelfClosed <code>ShelfClosed</code></p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>статус «Closed»</li><li>конечный статус (Closed)</li></ul></div>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Closed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<details class="exact"><summary>Точные данные · shelf/clear-closed</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/clear-closed&quot;,
+  &quot;title&quot;: &quot;Закрытую полку с коробками разом не удаляют&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Closed&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;reason&quot;: &quot;переезд&quot;
+    },
+    &quot;command&quot;: &quot;ClearShelf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;error&quot;: &quot;ShelfClosed&quot;
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-clear"><i class="yes" aria-hidden="true"></i>Удалить полку вместе с коробками</a><a href="#sc-shelf-clear-spare"><i class="no" aria-hidden="true"></i>Коробки удалены, но полка — запасная у чужой коробки — отказ целиком <span class="note">отказ</span></a></nav>
+</article>
+<article class="card" id="sc-shelf-close" data-search="shelf/close закрыть полку closeshelf closeshelf shelf">
+<h4><span class="num">9.1.14.</span> Закрыть полку</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#closeshelf">CloseShelf</a> · <code>shelf/close</code></p>
+<p class="lead">Shelf shelf_1: Active. Clerk выбирает действие «CloseShelf». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-close-t"><title id="flow-sc-shelf-close-t">До действия: Active → Действие: CloseShelf → Ожидается: Closed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">CloseShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">Closed</text></svg><figcaption>До действия: Active → Действие: CloseShelf → Ожидается: Closed</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Shelf shelf_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Status</dt><dd><b>Closed</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · shelf/close</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/close&quot;,
+  &quot;title&quot;: &quot;Закрыть полку&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {},
+    &quot;command&quot;: &quot;CloseShelf&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {
+      &quot;Shelf&quot;: [
+        {
+          &quot;status&quot;: &quot;Closed&quot;
+        }
+      ]
+    }
+  }
+}</pre></details>
+</article>
+<article class="card flow" id="sc-shelf-after" data-search="shelf/after удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет deleteshelf deleteshelf read shelves shelves movebox putbox putshelf">
+<h4><span class="num">9.1.15.</span> Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет</h4>
+<p class="meta"><span class="tag ok">Шагов: 8</span> <span class="tag warn">ожидаемых отказов: 4</span> <code>shelf/after</code></p>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-shelf-after.1"><b>1</b>Подробности шага</a><a class="operation" href="model.html#deleteshelf">Shelf · DeleteShelf</a></div><div class="outcome ok">Ожидается: запись удалена</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-shelf-after.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#deleteshelf">Shelf · DeleteShelf</a></div><div class="outcome warn">отказ «запись не найдена»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-shelf-after.3"><b>3</b>Подробности шага</a><a class="operation" href="model.html#read-shelf">Shelf · Открыть по id</a></div><div class="outcome warn">отказ «запись не найдена»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-shelf-after.4"><b>4</b>Подробности шага</a><a class="operation" href="model.html#shelves">Shelf · Shelves</a></div><div class="outcome ok">Ожидается: строк: 1</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-shelf-after.5"><b>5</b>Подробности шага</a><a class="operation" href="model.html#shelves">Shelf · Shelves</a></div><div class="outcome ok">Ожидается: записей: 1</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-shelf-after.6"><b>6</b>Подробности шага</a><a class="operation" href="model.html#movebox">Box · MoveBox</a></div><div class="outcome warn">отказ «запись не найдена»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-shelf-after.7"><b>7</b>Подробности шага</a><a class="operation" href="model.html#putbox">Box · PutBox</a></div><div class="outcome warn">отказ «запись не найдена»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-shelf-after.8"><b>8</b>Подробности шага</a><a class="operation" href="model.html#putshelf">Shelf · PutShelf</a></div><div class="outcome ok">Новая запись: Active</div></li></ol>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Место</dt><dd><b>у окна</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Shelf shelf_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_2</b></dd></div><div><dt>Название</dt><dd><b>А-2</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Полка</dt><dd><b>shelf_2</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<ol class="steps"><li><article class="card step" id="sc-shelf-after.1">
+<h5>Шаг 1</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a></p>
+<p class="lead">Shelf shelf_1: Active. Clerk выбирает действие «DeleteShelf». Reason: сломана. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-after-1-t"><title id="flow-sc-shelf-after-1-t">До действия: Active → Действие: DeleteShelf → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Active → Действие: DeleteShelf → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: shelf_1</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Shelf</dt><dd><b>shelf_1</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>ShelfDeleted</dt><dd><b>поля не проверяются</b> <span class="note">ShelfDeleted</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete"><i class="yes" aria-hidden="true"></i>Удалить пустую полку — соседняя остаётся</a><a href="#sc-shelf-delete-closed"><i class="yes" aria-hidden="true"></i>Закрытую полку тоже удаляют</a><a href="#sc-shelf-delete-without-reason"><i class="no" aria-hidden="true"></i>Без причины полка не удаляется <span class="note">отказ</span></a><a href="#sc-shelf-delete-with-box"><i class="no" aria-hidden="true"></i>На полке стоит коробка — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-spare"><i class="no" aria-hidden="true"></i>Полка — запасная у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-near"><i class="no" aria-hidden="true"></i>Полка — среди соседних у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-copy"><i class="no" aria-hidden="true"></i>На полке лежит копия вложения — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.2"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2 <span class="note">отказ</span></a><a href="#sc-box-move.2"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 2</a></nav>
+</article></li>
+<li><article class="card step" id="sc-shelf-after.2">
+<h5>Шаг 2</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a></p>
+<p class="lead">Clerk пытается выполнить действие «DeleteShelf». Reason: сломана. Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-after-2-t"><title id="flow-sc-shelf-after-2-t">Кто: Clerk → Действие: DeleteShelf → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Действие: DeleteShelf → Ожидается отказ: запись не найдена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: shelf_1</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code> Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete"><i class="yes" aria-hidden="true"></i>Удалить пустую полку — соседняя остаётся</a><a href="#sc-shelf-delete-closed"><i class="yes" aria-hidden="true"></i>Закрытую полку тоже удаляют</a><a href="#sc-shelf-delete-without-reason"><i class="no" aria-hidden="true"></i>Без причины полка не удаляется <span class="note">отказ</span></a><a href="#sc-shelf-delete-with-box"><i class="no" aria-hidden="true"></i>На полке стоит коробка — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-spare"><i class="no" aria-hidden="true"></i>Полка — запасная у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-near"><i class="no" aria-hidden="true"></i>Полка — среди соседних у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-copy"><i class="no" aria-hidden="true"></i>На полке лежит копия вложения — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.1"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1</a><a href="#sc-box-move.2"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 2</a></nav>
+</article></li>
+<li><article class="card step" id="sc-shelf-after.3">
+<h5>Шаг 3</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Shelf · <a href="model.html#read-shelf">Открыть по id</a></p>
+<p class="lead">Clerk пытается открыть запись «Shelf» shelf_1. Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-after-3-t"><title id="flow-sc-shelf-after-3-t">Кто: Clerk → Запись: Shelf shelf_1 → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Запись</text><text x="306" y="42" text-anchor="middle" class="on-act">Shelf shelf_1</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Запись: Shelf shelf_1 → Ожидается отказ: запись не найдена</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code> Запись не раскрывается: для участника её как будто нет. Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+</article></li>
+<li><article class="card step" id="sc-shelf-after.4">
+<h5>Шаг 4</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#shelves">Shelves</a></p>
+<p class="lead">Clerk запрашивает список «Shelves». Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-after-4-t"><title id="flow-sc-shelf-after-4-t">Кто: Clerk → Выборка: Shelves → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Shelves</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: Shelves → Ожидается: строк: 1</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Записи по порядку</h6><p>shelf_2</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-after.5"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 5</a></nav>
+</article></li>
+<li><article class="card step" id="sc-shelf-after.5">
+<h5>Шаг 5</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#shelves">Shelves</a></p>
+<p class="lead">Clerk запрашивает число записей «Shelves». Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-after-5-t"><title id="flow-sc-shelf-after-5-t">Кто: Clerk → Выборка: Shelves → Ожидается: записей: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">Shelves</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">записей: 1</text></svg><figcaption>Кто: Clerk → Выборка: Shelves → Ожидается: записей: 1</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Число записей</h6><p>1</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-after.4"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 4</a></nav>
+</article></li>
+<li><article class="card step" id="sc-shelf-after.6">
+<h5>Шаг 6</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Box · <a href="model.html#movebox">MoveBox</a></p>
+<p class="lead">Box box_1: Placed. Clerk пытается выполнить действие «MoveBox». Shelf: shelf_1. Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-after-6-t"><title id="flow-sc-shelf-after-6-t">До действия: Placed → Действие: MoveBox → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Placed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">MoveBox</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>До действия: Placed → Действие: MoveBox → Ожидается отказ: запись не найдена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: box_1</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code> Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-box-move.1"><i class="yes" aria-hidden="true"></i>Переставить коробку — прежнюю полку можно удалить — шаг 1</a></nav>
+</article></li>
+<li><article class="card step" id="sc-shelf-after.7">
+<h5>Шаг 7</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Box · <a href="model.html#putbox">PutBox</a></p>
+<p class="lead">Clerk пытается выполнить действие «PutBox». Надпись: Акты; shelf: shelf_1. Ожидается отказ: Запись не найдена.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-after-7-t"><title id="flow-sc-shelf-after-7-t">Кто: Clerk → Создание: PutBox → Ожидается отказ: запись не найдена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">PutBox</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">запись не найдена</text></svg><figcaption>Кто: Clerk → Создание: PutBox → Ожидается отказ: запись не найдена</figcaption></figure>
+<div class="reason"><p><b>Причина отказа:</b> запись не найдена <code>NotFound</code> Данные не меняются: следующий шаг — с прежними.</p><p class="note">Этот код дают проверки модели (какая сработала — не утверждается):</p><ul><li>правило инструментов (проверка ввода, доступа или наличия записи)</li></ul></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-box-put"><i class="yes" aria-hidden="true"></i>Поставить коробку на полку</a></nav>
+</article></li>
+<li><article class="card step" id="sc-shelf-after.8">
+<h5>Шаг 8</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#putshelf">PutShelf</a></p>
+<p class="lead">Clerk выбирает действие «PutShelf». Название: А-1; комната: 101; место: у окна. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-shelf-after-8-t"><title id="flow-sc-shelf-after-8-t">Кто: Clerk → Создание: PutShelf → Новая запись: Active</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">PutShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Active</text></svg><figcaption>Кто: Clerk → Создание: PutShelf → Новая запись: Active</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Shelf»</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_3</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div><div><dt>Название</dt><dd><b>А-1</b></dd></div></dl></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-put"><i class="yes" aria-hidden="true"></i>Поставить полку</a><a href="#sc-shelf-put-taken"><i class="no" aria-hidden="true"></i>Название занято другой полкой — отказ <span class="note">отказ</span></a><a href="#sc-shelf-put-place-taken"><i class="no" aria-hidden="true"></i>Место в комнате занято — отказ <span class="note">отказ</span></a></nav>
+</article></li></ol>
+<details class="exact"><summary>Точные данные · shelf/after</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;shelf/after&quot;,
+  &quot;title&quot;: &quot;Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет&quot;,
+  &quot;section&quot;: &quot;shelf&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;shelfId&quot;: &quot;shelf_2&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;place&quot;: &quot;у окна&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;shelf_2&quot;,
+        &quot;name&quot;: &quot;А-2&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;index&quot;: 14,
+  &quot;steps&quot;: [
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;deleted&quot;: [
+          {
+            &quot;id&quot;: &quot;shelf_1&quot;,
+            &quot;type&quot;: &quot;Shelf&quot;
+          }
+        ],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;ShelfDeleted&quot;
+          }
+        ],
+        &quot;states&quot;: {}
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;reason&quot;: &quot;сломана&quot;
+        },
+        &quot;command&quot;: &quot;DeleteShelf&quot;,
+        &quot;on&quot;: &quot;shelf_1&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;NotFound&quot;
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;reason&quot;: &quot;сломана&quot;
+        },
+        &quot;command&quot;: &quot;DeleteShelf&quot;,
+        &quot;on&quot;: &quot;shelf_1&quot;
+      }
+    },
+    {
+      &quot;read&quot;: {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;type&quot;: &quot;Shelf&quot;
+      },
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;NotFound&quot;
+      }
+    },
+    {
+      &quot;query&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;view&quot;: &quot;Shelves&quot;
+      },
+      &quot;then&quot;: {
+        &quot;ids&quot;: [
+          &quot;shelf_2&quot;
+        ]
+      }
+    },
+    {
+      &quot;query&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;count&quot;: true,
+        &quot;view&quot;: &quot;Shelves&quot;
+      },
+      &quot;then&quot;: {
+        &quot;count&quot;: 1
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;NotFound&quot;
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;shelfId&quot;: &quot;shelf_1&quot;
+        },
+        &quot;command&quot;: &quot;MoveBox&quot;,
+        &quot;on&quot;: &quot;box_1&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;NotFound&quot;
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;label&quot;: &quot;Акты&quot;,
+          &quot;shelfId&quot;: &quot;shelf_1&quot;
+        },
+        &quot;command&quot;: &quot;PutBox&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [
+          {
+            &quot;data&quot;: {
+              &quot;id&quot;: &quot;shelf_3&quot;,
+              &quot;name&quot;: &quot;А-1&quot;,
+              &quot;status&quot;: &quot;Active&quot;
+            },
+            &quot;nth&quot;: 0,
+            &quot;type&quot;: &quot;Shelf&quot;
+          }
+        ],
+        &quot;events&quot;: [],
+        &quot;states&quot;: {}
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;name&quot;: &quot;А-1&quot;,
+          &quot;place&quot;: &quot;у окна&quot;,
+          &quot;room&quot;: &quot;101&quot;
+        },
+        &quot;command&quot;: &quot;PutShelf&quot;
+      }
+    }
+  ]
+}</pre></details>
+</article>
+<p><a href="#содержание">↑ к содержанию</a></p></section>
+<section class="sec"><h3 id="ch-shelf-box">9.2. Коробка</h3>
+<article class="card" id="sc-box-put" data-search="box/put поставить коробку на полку putbox putbox box">
+<h4><span class="num">9.2.1.</span> Поставить коробку на полку</h4>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Box · <a href="model.html#putbox">PutBox</a> · <code>box/put</code></p>
+<p class="lead">Clerk выбирает действие «PutBox». Надпись: Акты; shelf: shelf_1. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-box-put-t"><title id="flow-sc-box-put-t">Кто: Clerk → Создание: PutBox → Новая запись: Placed</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">PutBox</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">Placed</text></svg><figcaption>Кто: Clerk → Создание: PutBox → Новая запись: Placed</figcaption></figure>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Новая запись «Box»</h6><dl class="kv"><div><dt>Status</dt><dd><b>Placed</b></dd></div><div><dt>Надпись</dt><dd><b>Акты</b></dd></div><div><dt>Полка</dt><dd><b>shelf_1</b></dd></div></dl></section></section>
+<details class="exact"><summary>Точные данные · box/put</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;box/put&quot;,
+  &quot;title&quot;: &quot;Поставить коробку на полку&quot;,
+  &quot;section&quot;: &quot;box&quot;,
+  &quot;given&quot;: {
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;when&quot;: {
+    &quot;actor&quot;: &quot;Clerk&quot;,
+    &quot;args&quot;: {
+      &quot;label&quot;: &quot;Акты&quot;,
+      &quot;shelfId&quot;: &quot;shelf_1&quot;
+    },
+    &quot;command&quot;: &quot;PutBox&quot;
+  },
+  &quot;then&quot;: {
+    &quot;created&quot;: [
+      {
+        &quot;data&quot;: {
+          &quot;label&quot;: &quot;Акты&quot;,
+          &quot;shelfId&quot;: &quot;shelf_1&quot;,
+          &quot;status&quot;: &quot;Placed&quot;
+        },
+        &quot;nth&quot;: 0,
+        &quot;type&quot;: &quot;Box&quot;
+      }
+    ],
+    &quot;events&quot;: [],
+    &quot;states&quot;: {}
+  }
+}</pre></details>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-after.7"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 7 <span class="note">отказ</span></a></nav>
+</article>
+<article class="card flow" id="sc-box-move" data-search="box/move переставить коробку — прежнюю полку можно удалить movebox deleteshelf">
+<h4><span class="num">9.2.2.</span> Переставить коробку — прежнюю полку можно удалить</h4>
+<p class="meta"><span class="tag ok">Шагов: 2</span> <code>box/move</code></p>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-box-move.1"><b>1</b>Подробности шага</a><a class="operation" href="model.html#movebox">Box · MoveBox</a></div><div class="outcome ok">Ожидается: изменено: полка</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-box-move.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#deleteshelf">Shelf · DeleteShelf</a></div><div class="outcome ok">Ожидается: запись удалена</div></li></ol>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Shelf shelf_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_2</b></dd></div><div><dt>Название</dt><dd><b>А-2</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<ol class="steps"><li><article class="card step" id="sc-box-move.1">
+<h5>Шаг 1</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Box · <a href="model.html#movebox">MoveBox</a></p>
+<p class="lead">Box box_1: Placed. Clerk выбирает действие «MoveBox». Shelf: shelf_2. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-box-move-1-t"><title id="flow-sc-box-move-1-t">До действия: Placed → Действие: MoveBox → Ожидается: изменено: полка</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Placed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">MoveBox</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">изменено: полка</text></svg><figcaption>До действия: Placed → Действие: MoveBox → Ожидается: изменено: полка</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Box box_1 (цель действия) после действия</h6><dl class="kv"><div><dt>Полка</dt><dd><b>shelf_2</b></dd></div></dl></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-after.6"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 6 <span class="note">отказ</span></a></nav>
+</article></li>
+<li><article class="card step" id="sc-box-move.2">
+<h5>Шаг 2</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Shelf · <a href="model.html#deleteshelf">DeleteShelf</a></p>
+<p class="lead">Shelf shelf_1: Active. Clerk выбирает действие «DeleteShelf». Reason: сломана. Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-box-move-2-t"><title id="flow-sc-box-move-2-t">До действия: Active → Действие: DeleteShelf → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Active</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteShelf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Active → Действие: DeleteShelf → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: shelf_1</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Shelf</dt><dd><b>shelf_1</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>ShelfDeleted</dt><dd><b>поля не проверяются</b> <span class="note">ShelfDeleted</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-shelf-delete"><i class="yes" aria-hidden="true"></i>Удалить пустую полку — соседняя остаётся</a><a href="#sc-shelf-delete-closed"><i class="yes" aria-hidden="true"></i>Закрытую полку тоже удаляют</a><a href="#sc-shelf-delete-without-reason"><i class="no" aria-hidden="true"></i>Без причины полка не удаляется <span class="note">отказ</span></a><a href="#sc-shelf-delete-with-box"><i class="no" aria-hidden="true"></i>На полке стоит коробка — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-spare"><i class="no" aria-hidden="true"></i>Полка — запасная у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-near"><i class="no" aria-hidden="true"></i>Полка — среди соседних у коробки — отказ <span class="note">отказ</span></a><a href="#sc-shelf-delete-copy"><i class="no" aria-hidden="true"></i>На полке лежит копия вложения — отказ <span class="note">отказ</span></a><a href="#sc-shelf-after.1"><i class="yes" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 1</a><a href="#sc-shelf-after.2"><i class="no" aria-hidden="true"></i>Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет — шаг 2 <span class="note">отказ</span></a></nav>
+</article></li></ol>
+<details class="exact"><summary>Точные данные · box/move</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;box/move&quot;,
+  &quot;title&quot;: &quot;Переставить коробку — прежнюю полку можно удалить&quot;,
+  &quot;section&quot;: &quot;box&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      },
+      {
+        &quot;id&quot;: &quot;shelf_2&quot;,
+        &quot;name&quot;: &quot;А-2&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;index&quot;: 16,
+  &quot;steps&quot;: [
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;events&quot;: [],
+        &quot;states&quot;: {
+          &quot;Box&quot;: [
+            {
+              &quot;shelfId&quot;: &quot;shelf_2&quot;
+            }
+          ]
+        }
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;shelfId&quot;: &quot;shelf_2&quot;
+        },
+        &quot;command&quot;: &quot;MoveBox&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;deleted&quot;: [
+          {
+            &quot;id&quot;: &quot;shelf_1&quot;,
+            &quot;type&quot;: &quot;Shelf&quot;
+          }
+        ],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;ShelfDeleted&quot;
+          }
+        ],
+        &quot;states&quot;: {}
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;reason&quot;: &quot;сломана&quot;
+        },
+        &quot;command&quot;: &quot;DeleteShelf&quot;,
+        &quot;on&quot;: &quot;shelf_1&quot;
+      }
+    }
+  ]
+}</pre></details>
+</article>
+<article class="card flow" id="sc-box-delete" data-search="box/delete удалить коробку — на полке остаётся другая deletebox boxesof">
+<h4><span class="num">9.2.3.</span> Удалить коробку — на полке остаётся другая</h4>
+<p class="meta"><span class="tag ok">Шагов: 2</span> <code>box/delete</code></p>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-box-delete.1"><b>1</b>Подробности шага</a><a class="operation" href="model.html#deletebox">Box · DeleteBox</a></div><div class="outcome ok">Ожидается: запись удалена</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-box-delete.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#boxesof">Box · BoxesOf</a></div><div class="outcome ok">Ожидается: строк: 1</div></li></ol>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_2</b></dd></div><div><dt>Надпись</dt><dd><b>Счета</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<ol class="steps"><li><article class="card step" id="sc-box-delete.1">
+<h5>Шаг 1</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Box · <a href="model.html#deletebox">DeleteBox</a></p>
+<p class="lead">Box box_1: Placed. Clerk выбирает действие «DeleteBox». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-box-delete-1-t"><title id="flow-sc-box-delete-1-t">До действия: Placed → Действие: DeleteBox → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Placed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteBox</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Placed → Действие: DeleteBox → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: box_1</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Box</dt><dd><b>box_1</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>BoxDeleted</dt><dd><b>Box: box_1 · надпись: Договоры</b> <span class="note">BoxDeleted</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-box-delete-outer.1"><i class="no" aria-hidden="true"></i>В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 1 <span class="note">отказ</span></a><a href="#sc-box-delete-outer.2"><i class="yes" aria-hidden="true"></i>В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 2</a><a href="#sc-box-delete-outer.3"><i class="yes" aria-hidden="true"></i>В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 3</a></nav>
+</article></li>
+<li><article class="card step" id="sc-box-delete.2">
+<h5>Шаг 2</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Box · <a href="model.html#boxesof">BoxesOf</a></p>
+<p class="lead">Clerk запрашивает список «BoxesOf». Shelf: shelf_1. Ожидается результат ниже.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-box-delete-2-t"><title id="flow-sc-box-delete-2-t">Кто: Clerk → Выборка: BoxesOf → Ожидается: строк: 1</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">BoxesOf</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 1</text></svg><figcaption>Кто: Clerk → Выборка: BoxesOf → Ожидается: строк: 1</figcaption></figure>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Записи по порядку</h6><p>box_2</p></section></section>
+</article></li></ol>
+<details class="exact"><summary>Точные данные · box/delete</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;box/delete&quot;,
+  &quot;title&quot;: &quot;Удалить коробку — на полке остаётся другая&quot;,
+  &quot;section&quot;: &quot;box&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      },
+      {
+        &quot;id&quot;: &quot;box_2&quot;,
+        &quot;label&quot;: &quot;Счета&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;index&quot;: 17,
+  &quot;steps&quot;: [
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;deleted&quot;: [
+          {
+            &quot;id&quot;: &quot;box_1&quot;,
+            &quot;type&quot;: &quot;Box&quot;
+          }
+        ],
+        &quot;events&quot;: [
+          {
+            &quot;data&quot;: {
+              &quot;boxId&quot;: &quot;box_1&quot;,
+              &quot;label&quot;: &quot;Договоры&quot;
+            },
+            &quot;name&quot;: &quot;BoxDeleted&quot;
+          }
+        ],
+        &quot;states&quot;: {}
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;DeleteBox&quot;,
+        &quot;on&quot;: &quot;box_1&quot;
+      }
+    },
+    {
+      &quot;query&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {
+          &quot;shelfId&quot;: &quot;shelf_1&quot;
+        },
+        &quot;view&quot;: &quot;BoxesOf&quot;
+      },
+      &quot;then&quot;: {
+        &quot;ids&quot;: [
+          &quot;box_2&quot;
+        ]
+      }
+    }
+  ]
+}</pre></details>
+</article>
+<article class="card flow" id="sc-box-delete-outer" data-search="box/delete-outer в коробке стоит другая — отказ; сама на себя коробка не мешает deletebox deletebox deletebox">
+<h4><span class="num">9.2.4.</span> В коробке стоит другая — отказ; сама на себя коробка не мешает</h4>
+<p class="meta"><span class="tag ok">Шагов: 3</span> <span class="tag warn">ожидаемых отказов: 1</span> <code>box/delete-outer</code></p>
+<p class="lead">Схема показывает ожидаемый ход этого сценария. Следующий шаг использует данные предыдущего. При отказе данные сохраняются без изменений.</p>
+<ol class="timeline" aria-label="Ход сценария"><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-box-delete-outer.1"><b>1</b>Подробности шага</a><a class="operation" href="model.html#deletebox">Box · DeleteBox</a></div><div class="outcome warn">отказ «В коробке стоит другая.»</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-box-delete-outer.2"><b>2</b>Подробности шага</a><a class="operation" href="model.html#deletebox">Box · DeleteBox</a></div><div class="outcome ok">Ожидается: запись удалена</div></li><li><div><span class="note">Clerk</span><a class="step-link" href="#sc-box-delete-outer.3"><b>3</b>Подробности шага</a><a class="operation" href="model.html#deletebox">Box · DeleteBox</a></div><div class="outcome ok">Ожидается: запись удалена</div></li></ol>
+<details class="given"><summary>Исходные условия</summary><section class="part"><h6>Shelf shelf_1</h6><dl class="kv"><div><dt>Id</dt><dd><b>shelf_1</b></dd></div><div><dt>Status</dt><dd><b>Active</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_1 — цель действия</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_1</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div><div><dt>Внутри коробки</dt><dd><b>box_1</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section><section class="part"><h6>Box box_2</h6><dl class="kv"><div><dt>Id</dt><dd><b>box_2</b></dd></div><div><dt>Status</dt><dd><b>Placed</b></dd></div><div><dt>Внутри коробки</dt><dd><b>box_1</b></dd></div></dl><p>Остальные поля — из образца модели.</p></section></details>
+<ol class="steps"><li><article class="card step" id="sc-box-delete-outer.1">
+<h5>Шаг 1</h5>
+<p class="meta"><span class="tag warn">Ожидаемый отказ</span> Box · <a href="model.html#deletebox">DeleteBox</a></p>
+<p class="lead">Box box_1: Placed. Clerk пытается выполнить действие «DeleteBox». Ожидается отказ: В коробке стоит другая.</p>
+<figure class="flow"><svg viewBox="0 0 612 72" role="img" aria-labelledby="flow-sc-box-delete-outer-1-t"><title id="flow-sc-box-delete-outer-1-t">До действия: Placed → Действие: DeleteBox → Ожидается отказ: В коробке стоит другая.</title><rect class="node" x="0" y="1" width="180" height="70" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Placed</text><path class="arrow" d="M184 36H210M204 31L210 36L204 41"/><rect class="act" x="216" y="1" width="180" height="70" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteBox</text><path class="arrow" d="M400 36H426M420 31L426 36L420 41"/><rect class="bad" x="432" y="1" width="180" height="70" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">В коробке стоит</text><text x="522" y="59" text-anchor="middle">другая.</text></svg><figcaption>До действия: Placed → Действие: DeleteBox → Ожидается отказ: В коробке стоит другая.</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: box_1</li></ul></details>
+<div class="reason"><p><b>Причина отказа:</b> В коробке стоит другая. <code>BoxInUse</code> Данные не меняются: следующий шаг — с прежними.</p></div>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-box-delete.1"><i class="yes" aria-hidden="true"></i>Удалить коробку — на полке остаётся другая — шаг 1</a><a href="#sc-box-delete-outer.2"><i class="yes" aria-hidden="true"></i>В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 2</a><a href="#sc-box-delete-outer.3"><i class="yes" aria-hidden="true"></i>В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 3</a></nav>
+</article></li>
+<li><article class="card step" id="sc-box-delete-outer.2">
+<h5>Шаг 2</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Box · <a href="model.html#deletebox">DeleteBox</a></p>
+<p class="lead">Box box_2: Placed. Clerk выбирает действие «DeleteBox». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-box-delete-outer-2-t"><title id="flow-sc-box-delete-outer-2-t">До действия: Placed → Действие: DeleteBox → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Placed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteBox</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Placed → Действие: DeleteBox → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: box_2</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Box</dt><dd><b>box_2</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>BoxDeleted</dt><dd><b>поля не проверяются</b> <span class="note">BoxDeleted</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-box-delete.1"><i class="yes" aria-hidden="true"></i>Удалить коробку — на полке остаётся другая — шаг 1</a><a href="#sc-box-delete-outer.1"><i class="no" aria-hidden="true"></i>В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 1 <span class="note">отказ</span></a><a href="#sc-box-delete-outer.3"><i class="yes" aria-hidden="true"></i>В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 3</a></nav>
+</article></li>
+<li><article class="card step" id="sc-box-delete-outer.3">
+<h5>Шаг 3</h5>
+<p class="meta"><span class="tag ok">Ожидаемый успех</span> Box · <a href="model.html#deletebox">DeleteBox</a></p>
+<p class="lead">Box box_1: Placed. Clerk выбирает действие «DeleteBox». Ожидается успех.</p>
+<figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-box-delete-outer-3-t"><title id="flow-sc-box-delete-outer-3-t">До действия: Placed → Действие: DeleteBox → Ожидается: запись удалена</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Placed</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">DeleteBox</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">запись удалена</text></svg><figcaption>До действия: Placed → Действие: DeleteBox → Ожидается: запись удалена</figcaption></figure>
+<details><summary>Контекст действия</summary><ul class="context"><li>Цель: box_1</li></ul></details>
+<section class="expect"><h5>Что ожидается</h5><section class="part"><h6>Удалены</h6><dl class="kv"><div><dt>Box</dt><dd><b>box_1</b></dd></div></dl><p>После действия этих записей нет; проверяется, что удалены только они.</p></section><section class="part"><h6>События в записи сценария</h6><dl class="kv"><div><dt>BoxDeleted</dt><dd><b>поля не проверяются</b> <span class="note">BoxDeleted</span></dd></div></dl><p>Проверяются имена и количество событий; поля одноимённых событий сопоставляются по их порядку. Общая очерёдность разных событий не проверяется.</p></section></section>
+<nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-box-delete.1"><i class="yes" aria-hidden="true"></i>Удалить коробку — на полке остаётся другая — шаг 1</a><a href="#sc-box-delete-outer.1"><i class="no" aria-hidden="true"></i>В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 1 <span class="note">отказ</span></a><a href="#sc-box-delete-outer.2"><i class="yes" aria-hidden="true"></i>В коробке стоит другая — отказ; сама на себя коробка не мешает — шаг 2</a></nav>
+</article></li></ol>
+<details class="exact"><summary>Точные данные · box/delete-outer</summary><p class="note">spec/shelf.scenarios.yaml</p><pre>{
+  &quot;id&quot;: &quot;box/delete-outer&quot;,
+  &quot;title&quot;: &quot;В коробке стоит другая — отказ; сама на себя коробка не мешает&quot;,
+  &quot;section&quot;: &quot;box&quot;,
+  &quot;given&quot;: {
+    &quot;Box&quot;: [
+      {
+        &quot;id&quot;: &quot;box_1&quot;,
+        &quot;outerId&quot;: &quot;box_1&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      },
+      {
+        &quot;id&quot;: &quot;box_2&quot;,
+        &quot;outerId&quot;: &quot;box_1&quot;,
+        &quot;status&quot;: &quot;Placed&quot;
+      }
+    ],
+    &quot;Shelf&quot;: [
+      {
+        &quot;id&quot;: &quot;shelf_1&quot;,
+        &quot;status&quot;: &quot;Active&quot;
+      }
+    ]
+  },
+  &quot;index&quot;: 18,
+  &quot;steps&quot;: [
+    {
+      &quot;then&quot;: {
+        &quot;error&quot;: &quot;BoxInUse&quot;
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;DeleteBox&quot;,
+        &quot;on&quot;: &quot;box_1&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;deleted&quot;: [
+          {
+            &quot;id&quot;: &quot;box_2&quot;,
+            &quot;type&quot;: &quot;Box&quot;
+          }
+        ],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;BoxDeleted&quot;
+          }
+        ],
+        &quot;states&quot;: {}
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;DeleteBox&quot;,
+        &quot;on&quot;: &quot;box_2&quot;
+      }
+    },
+    {
+      &quot;then&quot;: {
+        &quot;created&quot;: [],
+        &quot;deleted&quot;: [
+          {
+            &quot;id&quot;: &quot;box_1&quot;,
+            &quot;type&quot;: &quot;Box&quot;
+          }
+        ],
+        &quot;events&quot;: [
+          {
+            &quot;name&quot;: &quot;BoxDeleted&quot;
+          }
+        ],
+        &quot;states&quot;: {}
+      },
+      &quot;when&quot;: {
+        &quot;actor&quot;: &quot;Clerk&quot;,
+        &quot;args&quot;: {},
+        &quot;command&quot;: &quot;DeleteBox&quot;,
+        &quot;on&quot;: &quot;box_1&quot;
+      }
+    }
+  ]
+}</pre></details>
+</article>
+<p><a href="#содержание">↑ к содержанию</a></p></section>
+</section>
+<section class="chapter"><h2 id="ch-sim">10. Сверка симулятора и Go — вызовы и параметры</h2><p class="note">Источник: <code>spec/sim.scenarios.yaml</code></p>
+<section class="sec"><h3 id="ch-sim-sim">10.1. Параметры, которые читает модель, и вызовы фабрики</h3>
 <article class="card" id="sc-sim-param-read" data-search="sim/param-read параметр wagons, который читает эффект, не перезаписывает поле wagons load load pool">
-<h4><span class="num">9.1.1.</span> Параметр wagons, который читает эффект, не перезаписывает поле wagons</h4>
+<h4><span class="num">10.1.1.</span> Параметр wagons, который читает эффект, не перезаписывает поле wagons</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Pool · <a href="model.html#load">Load</a> · <code>sim/param-read</code></p>
 <p class="lead">Pool pool_1: Open. Clerk выбирает действие «Load». Wagons: 3. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-param-read-t"><title id="flow-sc-sim-param-read-t">До действия: Open → Действие: Load → Ожидается: изменено: free</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Load</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">изменено: free</text></svg><figcaption>До действия: Open → Действие: Load → Ожидается: изменено: free</figcaption></figure>
@@ -15195,7 +16398,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-sim-factory-two-invokes" data-search="sim/factory-two-invokes фабрика вызывает две команды — args второй по состоянию до команды createdeal createdeal deal">
-<h4><span class="num">9.1.2.</span> Фабрика вызывает две команды — args второй по состоянию до команды</h4>
+<h4><span class="num">10.1.2.</span> Фабрика вызывает две команды — args второй по состоянию до команды</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Deal · <a href="model.html#createdeal">CreateDeal</a> · <code>sim/factory-two-invokes</code></p>
 <p class="lead">Clerk выбирает действие «CreateDeal». Pool: pool_1; pool: pool_2; tag: срочно. Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-factory-two-invokes-t"><title id="flow-sc-sim-factory-two-invokes-t">Кто: Clerk → Создание: CreateDeal → Новая запись: создана</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateDeal</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Новая запись</text><text x="522" y="42" text-anchor="middle">создана</text></svg><figcaption>Кто: Clerk → Создание: CreateDeal → Новая запись: создана</figcaption></figure>
@@ -15265,7 +16468,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-sim-factory-invoke-refused"><i class="no" aria-hidden="true"></i>Вызванная отказала — сделки нет, склады не тронуты <span class="note">отказ</span></a><a href="#sc-sim-factory-same-pool"><i class="no" aria-hidden="true"></i>Один склад в обеих ролях — второй вызов видит изменения первого и отказывает <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-sim-factory-invoke-refused" data-search="sim/factory-invoke-refused вызванная отказала — сделки нет, склады не тронуты createdeal createdeal deal">
-<h4><span class="num">9.1.3.</span> Вызванная отказала — сделки нет, склады не тронуты</h4>
+<h4><span class="num">10.1.3.</span> Вызванная отказала — сделки нет, склады не тронуты</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Deal · <a href="model.html#createdeal">CreateDeal</a> · <code>sim/factory-invoke-refused</code></p>
 <p class="lead">Clerk пытается выполнить действие «CreateDeal». Pool: pool_1; pool: pool_2; tag: срочно. Ожидается отказ: NothingFree.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-factory-invoke-refused-t"><title id="flow-sc-sim-factory-invoke-refused-t">Кто: Clerk → Создание: CreateDeal → Ожидается отказ: NothingFree</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateDeal</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">NothingFree</text></svg><figcaption>Кто: Clerk → Создание: CreateDeal → Ожидается отказ: NothingFree</figcaption></figure>
@@ -15307,7 +16510,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-sim-factory-two-invokes"><i class="yes" aria-hidden="true"></i>Фабрика вызывает две команды — args второй по состоянию до команды</a><a href="#sc-sim-factory-same-pool"><i class="no" aria-hidden="true"></i>Один склад в обеих ролях — второй вызов видит изменения первого и отказывает <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-sim-invoke-optional-param" data-search="sim/invoke-optional-param обычная команда передаёт id сделки в необязательный параметр вызванной touch touch deal">
-<h4><span class="num">9.1.4.</span> Обычная команда передаёт id сделки в необязательный параметр вызванной</h4>
+<h4><span class="num">10.1.4.</span> Обычная команда передаёт id сделки в необязательный параметр вызванной</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Deal · <a href="model.html#touch">Touch</a> · <code>sim/invoke-optional-param</code></p>
 <p class="lead">Deal deal_1: Open. Clerk выбирает действие «Touch». Ожидается успех.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-invoke-optional-param-t"><title id="flow-sc-sim-invoke-optional-param-t">До действия: Open → Действие: Touch → Ожидается: успех</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">До действия</text><text x="90" y="42" text-anchor="middle">Open</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Действие</text><text x="306" y="42" text-anchor="middle" class="on-act">Touch</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">успех</text></svg><figcaption>До действия: Open → Действие: Touch → Ожидается: успех</figcaption></figure>
@@ -15357,7 +16560,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-sim-factory-same-pool" data-search="sim/factory-same-pool один склад в обеих ролях — второй вызов видит изменения первого и отказывает createdeal createdeal deal">
-<h4><span class="num">9.1.5.</span> Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</h4>
+<h4><span class="num">10.1.5.</span> Один склад в обеих ролях — второй вызов видит изменения первого и отказывает</h4>
 <p class="meta"><span class="tag warn">Ожидаемый отказ</span> Deal · <a href="model.html#createdeal">CreateDeal</a> · <code>sim/factory-same-pool</code></p>
 <p class="lead">Clerk пытается выполнить действие «CreateDeal». Pool: pool_1; pool: pool_1; tag: срочно. Ожидается отказ: NotEnough.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-factory-same-pool-t"><title id="flow-sc-sim-factory-same-pool-t">Кто: Clerk → Создание: CreateDeal → Ожидается отказ: NotEnough</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Создание</text><text x="306" y="42" text-anchor="middle" class="on-act">CreateDeal</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="bad" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается отказ</text><text x="522" y="42" text-anchor="middle">NotEnough</text></svg><figcaption>Кто: Clerk → Создание: CreateDeal → Ожидается отказ: NotEnough</figcaption></figure>
@@ -15394,7 +16597,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 <nav class="examples" aria-label="Другие примеры этого действия"><h5>Другие примеры этого действия</h5><a href="#sc-sim-factory-two-invokes"><i class="yes" aria-hidden="true"></i>Фабрика вызывает две команды — args второй по состоянию до команды</a><a href="#sc-sim-factory-invoke-refused"><i class="no" aria-hidden="true"></i>Вызванная отказала — сделки нет, склады не тронуты <span class="note">отказ</span></a></nav>
 </article>
 <article class="card" id="sc-sim-deal-stats" data-search="sim/deal-stats сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки dealstatsbylevel dealstatsbylevel deal">
-<h4><span class="num">9.1.6.</span> Сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки</h4>
+<h4><span class="num">10.1.6.</span> Сводка по правилу и цепочке связей — уровень вида склада, остаток после сделки</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Deal · <a href="model.html#dealstatsbylevel">DealStatsByLevel</a> · <code>sim/deal-stats</code></p>
 <p class="lead">Clerk запрашивает сводку «DealStatsByLevel». MinQty: 1. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-deal-stats-t"><title id="flow-sc-sim-deal-stats-t">Кто: Clerk → Выборка: DealStatsByLevel → Ожидается: строк: 3</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">Clerk</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">DealStatsByLevel</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 3</text></svg><figcaption>Кто: Clerk → Выборка: DealStatsByLevel → Ожидается: строк: 3</figcaption></figure>
@@ -15504,7 +16707,7 @@ summary{cursor:pointer;color:var(--book-link)}pre{white-space:pre-wrap;overflow-
 }</pre></details>
 </article>
 <article class="card" id="sc-sim-deal-year" data-search="sim/deal-year сводка за период — по кварталам dealyear dealyear deal">
-<h4><span class="num">9.1.7.</span> Сводка за период — по кварталам</h4>
+<h4><span class="num">10.1.7.</span> Сводка за период — по кварталам</h4>
 <p class="meta"><span class="tag ok">Ожидаемый успех</span> Deal · <a href="model.html#dealyear">DealYear</a> · <code>sim/deal-year</code></p>
 <p class="lead">System запрашивает сводку «DealYear». From: 01.01.2026; to: 31.12.2026. Ожидается результат ниже.</p>
 <figure class="flow"><svg viewBox="0 0 612 55" role="img" aria-labelledby="flow-sc-sim-deal-year-t"><title id="flow-sc-sim-deal-year-t">Кто: System → Выборка: DealYear → Ожидается: строк: 2</title><rect class="node" x="0" y="1" width="180" height="53" rx="8"/><text class="small" x="90" y="22" text-anchor="middle">Кто</text><text x="90" y="42" text-anchor="middle">System</text><path class="arrow" d="M184 27.5H210M204 22.5L210 27.5L204 32.5"/><rect class="act" x="216" y="1" width="180" height="53" rx="8"/><text class="small on-act" x="306" y="22" text-anchor="middle">Выборка</text><text x="306" y="42" text-anchor="middle" class="on-act">DealYear</text><path class="arrow" d="M400 27.5H426M420 22.5L426 27.5L420 32.5"/><rect class="good" x="432" y="1" width="180" height="53" rx="8"/><text class="small" x="522" y="22" text-anchor="middle">Ожидается</text><text x="522" y="42" text-anchor="middle">строк: 2</text></svg><figcaption>Кто: System → Выборка: DealYear → Ожидается: строк: 2</figcaption></figure>

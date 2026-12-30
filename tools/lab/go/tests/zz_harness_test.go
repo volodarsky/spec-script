@@ -63,7 +63,7 @@ func (h *harness) call(actor domain.Actor, path, body string, direct func() erro
 	}
 	rec := h.http(actor, http.MethodPost, path, body)
 	h.last = rec
-	if rec.Code == http.StatusOK || rec.Code == http.StatusCreated {
+	if rec.Code == http.StatusOK || rec.Code == http.StatusCreated || rec.Code == http.StatusNoContent {
 		return nil
 	}
 	var b specrt.ErrorBody

@@ -13,6 +13,7 @@ type Internal interface {
 	AnnotateTx(ctx context.Context, st Store, actor Actor, x *Task, in AnnotateInput) (*specrt.Outcome, error)
 	AttachUnitTx(ctx context.Context, st Store, actor Actor, x *Case, in AttachUnitInput) (*specrt.Outcome, error)
 	CancelTx(ctx context.Context, st Store, actor Actor, x *Task, in CancelInput) (*specrt.Outcome, error)
+	DeleteBoxTx(ctx context.Context, st Store, actor Actor, x *Box, in DeleteBoxInput) (*specrt.Outcome, error)
 	MarkTx(ctx context.Context, st Store, actor Actor, x *Pool, in MarkInput) (*specrt.Outcome, error)
 	TakeTx(ctx context.Context, st Store, actor Actor, x *Pool, in TakeInput) (*specrt.Outcome, error)
 }

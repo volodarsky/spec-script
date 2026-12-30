@@ -34,6 +34,8 @@ type memData struct {
 	Meters        map[string]*Meter
 	Payments      map[string]*Payment
 	Papers        map[string]*Paper
+	Boxs          map[string]*Box
+	Shelfs        map[string]*Shelf
 	DictCaseKinds map[string]*DictCaseKind
 	DictChannels  map[string]*DictChannel
 	Events_       []specrt.Event
@@ -41,6 +43,7 @@ type memData struct {
 	NoteSeq_      int64
 	Journal_      []specrt.JournalEntry
 	Numbers_      map[string]int64
+	Gone_         map[string]bool // удалённые записи (@delete): Агрегат:id
 }
 
 // MemStore — UnitOfWork в памяти: транзакция работает с копией и применяется только без ошибок.
@@ -48,7 +51,7 @@ type MemStore struct{ d memData }
 
 // NewMemStore создаёт хранилище в памяти для тестов и прототипов.
 func NewMemStore() *MemStore {
-	m := &MemStore{d: memData{CaseTypes: map[string]*CaseType{}, Units: map[string]*Unit{}, Staffs: map[string]*Staff{}, Boards: map[string]*Board{}, Reviews: map[string]*Review{}, Tasks: map[string]*Task{}, Cases: map[string]*Case{}, WorkCalendars: map[string]*WorkCalendar{}, Links: map[string]*Link{}, Regions: map[string]*Region{}, Periods: map[string]*Period{}, Probes: map[string]*Probe{}, Labels: map[string]*Label{}, Pools: map[string]*Pool{}, DealExtras: map[string]*DealExtra{}, Deals: map[string]*Deal{}, Tickets: map[string]*Ticket{}, Lots: map[string]*Lot{}, Meters: map[string]*Meter{}, Payments: map[string]*Payment{}, Papers: map[string]*Paper{}, DictCaseKinds: map[string]*DictCaseKind{}, DictChannels: map[string]*DictChannel{}}}
+	m := &MemStore{d: memData{CaseTypes: map[string]*CaseType{}, Units: map[string]*Unit{}, Staffs: map[string]*Staff{}, Boards: map[string]*Board{}, Reviews: map[string]*Review{}, Tasks: map[string]*Task{}, Cases: map[string]*Case{}, WorkCalendars: map[string]*WorkCalendar{}, Links: map[string]*Link{}, Regions: map[string]*Region{}, Periods: map[string]*Period{}, Probes: map[string]*Probe{}, Labels: map[string]*Label{}, Pools: map[string]*Pool{}, DealExtras: map[string]*DealExtra{}, Deals: map[string]*Deal{}, Tickets: map[string]*Ticket{}, Lots: map[string]*Lot{}, Meters: map[string]*Meter{}, Payments: map[string]*Payment{}, Papers: map[string]*Paper{}, Boxs: map[string]*Box{}, Shelfs: map[string]*Shelf{}, DictCaseKinds: map[string]*DictCaseKind{}, DictChannels: map[string]*DictChannel{}, Gone_: map[string]bool{}}}
 	m.d.DictCaseKinds["Complaint"] = &DictCaseKind{ID: "Complaint", Status: DictCaseKindStatusActive, Title: "Жалоба", SortOrder: 1, IsExternal: true, Level: 2}
 	m.d.DictCaseKinds["Request"] = &DictCaseKind{ID: "Request", Status: DictCaseKindStatusActive, Title: "Запрос", SortOrder: 2, IsExternal: false, Level: 1}
 	m.d.DictChannels["Mail"] = &DictChannel{ID: "Mail", Status: DictChannelStatusActive, Title: "Почта", SortOrder: 1}
@@ -234,6 +237,8 @@ type memRows[T any] struct {
 	prefix   string
 	identity func(*T) (string, *int64)
 	unique   func(map[string]*T, *T) error
+	gone     map[string]bool       // удалённые записи всех видов
+	refs     func(*T) []specrt.Ref // ссылки на удаляемые виды
 }
 
 // Peek возвращает независимую копию последней сохранённой записи.
@@ -272,6 +277,31 @@ func (r memRows[T]) Get(ctx context.Context, id string) (*T, error) {
 	return x, err
 }
 
+// alive: запись не ссылается на удалённую — для модели такой записи нет.
+func (r memRows[T]) alive(x *T) error {
+	if r.refs == nil {
+		return nil
+	}
+	for _, ref := range r.refs(x) {
+		if r.gone[ref.Aggregate+":"+ref.ID] {
+			return specrt.ErrNotFound
+		}
+	}
+	return nil
+}
+
+// remove — последняя запись и удаление: id занят навсегда.
+func (r memRows[T]) remove(ctx context.Context, x *T) error {
+	if err := r.Save(ctx, x); err != nil {
+		return err
+	}
+	id, _ := r.identity(x)
+	delete(r.rows, id)
+	delete(r.seen, r.prefix+id)
+	r.gone[r.prefix+id] = true
+	return nil
+}
+
 // Save увеличивает версию только после проверки конфликта и уникальности.
 func (r memRows[T]) Save(_ context.Context, x *T) error {
 	id, version := r.identity(x)
@@ -282,6 +312,9 @@ func (r memRows[T]) Save(_ context.Context, x *T) error {
 	_, stored := r.identity(current)
 	if *stored != *version {
 		return specrt.ErrConflict
+	}
+	if err := r.alive(x); err != nil {
+		return err
 	}
 	if r.unique != nil {
 		if err := r.unique(r.rows, x); err != nil {
@@ -295,8 +328,11 @@ func (r memRows[T]) Save(_ context.Context, x *T) error {
 
 // Create сохраняет начальную версию записи.
 func (r memRows[T]) Create(_ context.Context, x *T) error {
+	if err := r.alive(x); err != nil {
+		return err
+	}
 	id, _ := r.identity(x)
-	if _, ok := r.rows[id]; ok {
+	if _, ok := r.rows[id]; ok || r.gone[r.prefix+id] {
 		return specrt.ErrAlreadyExists
 	}
 	if r.unique != nil {
@@ -324,6 +360,7 @@ func (t *memTx) CaseTypes() CaseTypeRepo {
 		seen:     t.seen,
 		prefix:   "CaseType:",
 		identity: func(x *CaseType) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -346,6 +383,7 @@ func (t *memTx) Units() UnitRepo {
 		seen:     t.seen,
 		prefix:   "Unit:",
 		identity: func(x *Unit) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -363,6 +401,7 @@ func (t *memTx) Staffs() StaffRepo {
 		seen:     t.seen,
 		prefix:   "Staff:",
 		identity: func(x *Staff) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -380,6 +419,7 @@ func (t *memTx) Boards() BoardRepo {
 		seen:     t.seen,
 		prefix:   "Board:",
 		identity: func(x *Board) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -422,6 +462,7 @@ func (t *memTx) Reviews() ReviewRepo {
 		prefix:   "Review:",
 		identity: func(x *Review) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueReview,
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -484,6 +525,7 @@ func (t *memTx) Tasks() TaskRepo {
 		seen:     t.seen,
 		prefix:   "Task:",
 		identity: func(x *Task) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -540,6 +582,7 @@ func (t *memTx) Cases() CaseRepo {
 		prefix:   "Case:",
 		identity: func(x *Case) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueCase,
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -671,6 +714,7 @@ func (t *memTx) WorkCalendars() WorkCalendarRepo {
 		seen:     t.seen,
 		prefix:   "WorkCalendar:",
 		identity: func(x *WorkCalendar) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -689,6 +733,7 @@ func (t *memTx) Links() LinkRepo {
 		prefix:   "Link:",
 		identity: func(x *Link) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueLink,
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -718,6 +763,7 @@ func (t *memTx) Regions() RegionRepo {
 		seen:     t.seen,
 		prefix:   "Region:",
 		identity: func(x *Region) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -735,6 +781,7 @@ func (t *memTx) Periods() PeriodRepo {
 		seen:     t.seen,
 		prefix:   "Period:",
 		identity: func(x *Period) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -757,6 +804,7 @@ func (t *memTx) Probes() ProbeRepo {
 		seen:     t.seen,
 		prefix:   "Probe:",
 		identity: func(x *Probe) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -953,6 +1001,7 @@ func (t *memTx) Labels() LabelRepo {
 		seen:     t.seen,
 		prefix:   "Label:",
 		identity: func(x *Label) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -975,6 +1024,7 @@ func (t *memTx) Pools() PoolRepo {
 		seen:     t.seen,
 		prefix:   "Pool:",
 		identity: func(x *Pool) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -992,6 +1042,7 @@ func (t *memTx) DealExtras() DealExtraRepo {
 		seen:     t.seen,
 		prefix:   "DealExtra:",
 		identity: func(x *DealExtra) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1028,6 +1079,7 @@ func (t *memTx) Deals() DealRepo {
 		seen:     t.seen,
 		prefix:   "Deal:",
 		identity: func(x *Deal) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1063,6 +1115,7 @@ func (t *memTx) Tickets() TicketRepo {
 		seen:     t.seen,
 		prefix:   "Ticket:",
 		identity: func(x *Ticket) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1095,6 +1148,7 @@ func (t *memTx) Lots() LotRepo {
 		seen:     t.seen,
 		prefix:   "Lot:",
 		identity: func(x *Lot) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1126,6 +1180,7 @@ func (t *memTx) Meters() MeterRepo {
 		seen:     t.seen,
 		prefix:   "Meter:",
 		identity: func(x *Meter) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1148,6 +1203,7 @@ func (t *memTx) Payments() PaymentRepo {
 		seen:     t.seen,
 		prefix:   "Payment:",
 		identity: func(x *Payment) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1180,6 +1236,7 @@ func (t *memTx) Papers() PaperRepo {
 		seen:     t.seen,
 		prefix:   "Paper:",
 		identity: func(x *Paper) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1189,6 +1246,124 @@ func (m *MemStore) PutPaper(x *Paper) { m.d.Papers[x.ID] = specrt.Clone(x) }
 // Paper возвращает запись по id для проверки результата в тестах.
 func (m *MemStore) Paper(id string) *Paper { return m.d.Papers[id] }
 
+type memBoxRepo struct {
+	memRows[Box]
+	d *memData
+}
+
+func (t *memTx) Boxs() BoxRepo {
+	return memBoxRepo{memRows[Box]{
+		rows:     t.d.Boxs,
+		seen:     t.seen,
+		prefix:   "Box:",
+		identity: func(x *Box) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
+		refs:     (*Box).DeletableRefs,
+	}, t.d}
+}
+
+func (r memBoxRepo) Delete(ctx context.Context, x *Box) error { return r.remove(ctx, x) }
+
+// InUse: ссылка записи на саму себя — не в счёт.
+func (r memBoxRepo) InUse(_ context.Context, id string) (bool, error) {
+	ref := specrt.Ref{Aggregate: "Box", ID: id}
+	for own, x := range r.d.Boxs {
+		if own != id && slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// BoxesOf: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memBoxRepo) BoxesOf(_ context.Context, _ BoxesOfQuery) ([]*Box, bool, error) {
+	return r.all(), false, nil
+}
+
+func (r memBoxRepo) ByShelfIDMany(ctx context.Context, ids []string) ([]Box, error) {
+	out := []Box{}
+	for _, id := range ids {
+		xs, _ := r.ByShelfID(ctx, id)
+		out = append(out, xs...)
+	}
+	return out, nil
+}
+
+func (r memBoxRepo) ByShelfID(_ context.Context, id string) ([]Box, error) {
+	out := []Box{}
+	for _, x := range r.all() {
+		if x.ShelfID == id {
+			out = append(out, *x)
+		}
+	}
+	return out, nil
+}
+
+// PutBox кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutBox(x *Box) { m.d.Boxs[x.ID] = specrt.Clone(x) }
+
+// Box возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) Box(id string) *Box { return m.d.Boxs[id] }
+
+type memShelfRepo struct {
+	memRows[Shelf]
+	d *memData
+}
+
+func (t *memTx) Shelfs() ShelfRepo {
+	return memShelfRepo{memRows[Shelf]{
+		rows:     t.d.Shelfs,
+		seen:     t.seen,
+		prefix:   "Shelf:",
+		identity: func(x *Shelf) (string, *int64) { return x.ID, &x.Version },
+		unique:   uniqueShelf,
+		gone:     t.d.Gone_,
+	}, t.d}
+}
+
+func (r memShelfRepo) Delete(ctx context.Context, x *Shelf) error { return r.remove(ctx, x) }
+
+// InUse: ссылка записи на саму себя — не в счёт.
+func (r memShelfRepo) InUse(_ context.Context, id string) (bool, error) {
+	ref := specrt.Ref{Aggregate: "Shelf", ID: id}
+	for _, x := range r.d.Boxs {
+		if slices.Contains(x.DeletableRefs(), ref) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func uniqueShelf(rows map[string]*Shelf, x *Shelf) error {
+	for id, o := range rows {
+		if id == x.ID {
+			continue
+		}
+		if x.Name == o.Name {
+			return ErrShelfNameTaken
+		}
+		if x.Room == o.Room && x.Place == o.Place && (x.Place != "") && (o.Place != "") { // room, place, если self.place != ''
+			return ErrRoomPlaceTaken
+		}
+	}
+	return nil
+}
+
+// Shelves: в памяти — все (фильтр, порядок и страница — в Service).
+func (r memShelfRepo) Shelves(_ context.Context, _ ShelvesQuery) ([]*Shelf, bool, error) {
+	return r.all(), false, nil
+}
+
+func (r memShelfRepo) ShelvesCount(_ context.Context, _ ShelvesQuery) (int, bool, error) {
+	return 0, false, nil // считает Service
+}
+
+// PutShelf кладёт агрегат напрямую для тестов.
+func (m *MemStore) PutShelf(x *Shelf) { m.d.Shelfs[x.ID] = specrt.Clone(x) }
+
+// Shelf возвращает запись по id для проверки результата в тестах.
+func (m *MemStore) Shelf(id string) *Shelf { return m.d.Shelfs[id] }
+
 type memDictCaseKindRepo struct{ memRows[DictCaseKind] }
 
 func (t *memTx) DictCaseKinds() DictCaseKindRepo {
@@ -1197,6 +1372,7 @@ func (t *memTx) DictCaseKinds() DictCaseKindRepo {
 		seen:     t.seen,
 		prefix:   "DictCaseKind:",
 		identity: func(x *DictCaseKind) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1219,6 +1395,7 @@ func (t *memTx) DictChannels() DictChannelRepo {
 		seen:     t.seen,
 		prefix:   "DictChannel:",
 		identity: func(x *DictChannel) (string, *int64) { return x.ID, &x.Version },
+		gone:     t.d.Gone_,
 	}}
 }
 
@@ -1278,6 +1455,10 @@ func (m *MemStore) IDs(aggregate string) []string {
 		return slices.Sorted(maps.Keys(m.d.Payments))
 	case "Paper":
 		return slices.Sorted(maps.Keys(m.d.Papers))
+	case "Box":
+		return slices.Sorted(maps.Keys(m.d.Boxs))
+	case "Shelf":
+		return slices.Sorted(maps.Keys(m.d.Shelfs))
 	case "DictCaseKind":
 		return slices.Sorted(maps.Keys(m.d.DictCaseKinds))
 	case "DictChannel":

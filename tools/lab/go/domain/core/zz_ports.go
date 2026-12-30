@@ -476,6 +476,48 @@ type PaperRepo interface {
 	Create(ctx context.Context, x *Paper) error
 }
 
+type BoxRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*Box, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*Box, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*Box, error)
+	Save(ctx context.Context, x *Box) error
+	Create(ctx context.Context, x *Box) error
+	// Delete — последняя запись и удаление (@delete): дальше её нет ни для чтения, ни для ссылок.
+	Delete(ctx context.Context, x *Box) error
+	// InUse — ссылается ли на запись другая.
+	InUse(ctx context.Context, id string) (bool, error)
+	// ByShelfID — агрегаты, у которых shelfId = id (@hasMany; только чтение).
+	ByShelfID(ctx context.Context, id string) ([]Box, error)
+	// ByShelfIDMany — то же для нескольких id одним запросом (представления: обратная связь у всех кандидатов).
+	ByShelfIDMany(ctx context.Context, ids []string) ([]Box, error)
+	// BoxesOf — кандидаты для представления BoxesOf: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	BoxesOf(ctx context.Context, q BoxesOfQuery) ([]*Box, bool, error)
+}
+
+type ShelfRepo interface {
+	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
+	Get(ctx context.Context, id string) (*Shelf, error)
+	// Peek — как Get, но без блокировки: чтение (API, представления, правила по связанным агрегатам)
+	Peek(ctx context.Context, id string) (*Shelf, error)
+	// PeekMany — несколько по id без блокировки (связанные для представлений); каких нет — пропущены.
+	PeekMany(ctx context.Context, ids []string) ([]*Shelf, error)
+	Save(ctx context.Context, x *Shelf) error
+	Create(ctx context.Context, x *Shelf) error
+	// Delete — последняя запись и удаление (@delete): дальше её нет ни для чтения, ни для ссылок.
+	Delete(ctx context.Context, x *Shelf) error
+	// InUse — ссылается ли на запись другая.
+	InUse(ctx context.Context, id string) (bool, error)
+	// Shelves — кандидаты для представления Shelves: все, что подходят под @filter (можно больше); точный фильтр и порядок — в Service.
+	// Второй результат — могут быть ещё (прочитано q.Limit): Service читает дальше с последней прочитанной.
+	Shelves(ctx context.Context, q ShelvesQuery) ([]*Shelf, bool, error)
+	// ShelvesCount — сколько подходит, если условие целиком считает хранилище (второй результат — true); иначе считает Service.
+	ShelvesCount(ctx context.Context, q ShelvesQuery) (int, bool, error)
+}
+
 type DictCaseKindRepo interface {
 	// Get — для команды, которая агрегат меняет: строка блокируется до конца транзакции (Postgres: FOR UPDATE)
 	Get(ctx context.Context, id string) (*DictCaseKind, error)
@@ -564,6 +606,8 @@ type Store interface {
 	Meters() MeterRepo
 	Payments() PaymentRepo
 	Papers() PaperRepo
+	Boxs() BoxRepo
+	Shelfs() ShelfRepo
 	DictCaseKinds() DictCaseKindRepo
 	DictChannels() DictChannelRepo
 	Outbox() Outbox
@@ -1018,6 +1062,28 @@ func (s *Base) GetPaper(ctx context.Context, id string) (*Paper, error) {
 			return nil, err
 		}
 	}
+	return x, err
+}
+
+// GetBox читает агрегат (для API).
+func (s *Base) GetBox(ctx context.Context, id string) (*Box, error) {
+	var x *Box
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.Boxs().Peek(ctx, id)
+		return err
+	})
+	return x, err
+}
+
+// GetShelf читает агрегат (для API).
+func (s *Base) GetShelf(ctx context.Context, id string) (*Shelf, error) {
+	var x *Shelf
+	err := s.ReadTx(ctx, func(st Store) error {
+		var err error
+		x, err = st.Shelfs().Peek(ctx, id)
+		return err
+	})
 	return x, err
 }
 

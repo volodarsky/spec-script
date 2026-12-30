@@ -11,7 +11,7 @@ import { givenVariations, OUTSIDER, patchGiven, stepVariations, type Change } fr
 import { ownerOf, thenIds, idKind, type CommandScenario, type Dict, type IR } from './lib.ts';
 import type { Analysis } from './analyze-model.ts';
 import type { E2EScenario } from './e2e-plan.ts';
-import { createSimulator, type Step } from './simulator/simulator.ts';
+import { createSimulator, live, type Step } from './simulator/simulator.ts';
 import type { Profile } from './rel.ts';
 import { testName } from './scenario-names.ts';
 
@@ -39,7 +39,7 @@ export function refusalsOf(ir: IR, legends: ReadonlyMap<string, Map<string, Set<
   const skip = (scenario: string, what: string, reason: string) => { if (!skipped.some(s => s.what === what)) skipped.push({ scenario, what, reason }); };
   // исходное состояние невозможно: запись нарушает свой инвариант или до статуса нет пути
   const impossible = (step: Step, type: string, status?: string) => {
-    for (const [t, by] of Object.entries(step.states)) for (const s of Object.values<Dict>(by)) { const bad = violated(ir.aggregates[t], s); if (bad.length) return `${t} нарушает ${bad[0].id}`; }
+    for (const [t, by] of Object.entries(step.states)) for (const [, s] of live(by)) { const bad = violated(ir.aggregates[t], s); if (bad.length) return `${t} нарушает ${bad[0].id}`; }
     return status && !analysis.paths.has(`${type}.${status}`) ? `статус ${type}.${status} недостижим` : undefined;
   };
 

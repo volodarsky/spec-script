@@ -163,7 +163,8 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
       const before = gi >= 0 ? recordFacts(ir, agg, sc.given[agg][gi]).state : undefined;
       for (const k of Object.keys(d).filter(k => k !== 'id')) (before && !same(k, before[k], d[k]) ? changed : checked).push(labelOf(ir, `${agg}.${k}`, k).toLowerCase());
     });
-    return created ? `создано записей: ${created}` : events.length ? `события: ${events.join(', ')}` : changed.length ? `изменено: ${[...new Set(changed)].join(', ')}`
+    const removed = (sc.then.deleted ?? []).length;
+    return created ? `создано записей: ${created}` : removed ? (removed === 1 ? 'запись удалена' : `удалено записей: ${removed}`) : events.length ? `события: ${events.join(', ')}` : changed.length ? `изменено: ${[...new Set(changed)].join(', ')}`
       : checked.length ? `проверяются поля: ${[...new Set(checked)].join(', ')}` : page.written.includes('events') ? 'событий нет' : 'успех';
   };
   const flow: Card['flow'] = {
@@ -227,6 +228,9 @@ export function buildCard(book: Book, page: ScenarioPage): Card {
     }
     for (const c of sc.then.created ?? [])
       expect.push({ title: `Новая запись «${labelOf(ir, c.type, c.type)}»${c.nth ? ` №${c.nth + 1}` : ''}`, rows: recordRows(c.type, c.data, typesOf(ir, c.type)) });
+    const removed = [...new Set<string>((sc.then.deleted ?? []).map((x: any) => x.type))];
+    if (removed.length) expect.push({ title: 'Удалены', text: 'После действия этих записей нет; проверяется, что удалены только они.',
+      rows: removed.map(t => ({ label: labelOf(ir, t, t), value: sc.then.deleted.filter((x: any) => x.type === t).map((x: any) => String(scenarioId(ir, t, x.id))).join(', ') })) });
     // подписи полей события — по их источнику в этой команде (eventFieldSources), не по первому одноимённому полю модели
     const evLabels = eventLabels(ir, agg, page.operation);
     // как сравнивают check и Go (R62): имена с кратностью, поля повторений одного имени — по порядку; очерёдность разных — нет

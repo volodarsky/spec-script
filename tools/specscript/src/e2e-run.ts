@@ -175,7 +175,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         const route = routeFor(sc.when.command)!, made = created.find(c => c.type === route.creates);
         if (answer.status >= 400) { add('команда выполнена', 'response', 'успех', `${answer.status} ${answer.body?.error ?? ''}`.trim()); }
         else {
-          add('код ответа', 'response', made ? 201 : route.creates ? 'успех' : 200, answer.status, made ? answer.status === 201 : answer.status === 200 || (!!route.creates && answer.status === 201));
+          const usual = (ir.aggregates[target].commands[sc.when.command] as any).delete ? 204 : 200;   // после удаления отвечать записью нечем
+          add('код ответа', 'response', made ? 201 : route.creates ? 'успех' : usual, answer.status, made ? answer.status === 201 : answer.status === usual || (!!route.creates && answer.status === 201));
           if (made) add(`адрес созданной записи ${made.type}`, 'response', `${prefix}${routes.bases[made.type]}/${made.id}`, answer.location);
         }
       } else add('команда выполнена', 'database', null, got.error);
@@ -190,6 +191,8 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
             for (const [k, v] of Object.entries(data)) add(`then.${name}.${k}`, 'response', v, answer.body?.[k]);
         });
       }
+      const removed = (got.changes as Dict[]).filter(c => c.kind === 'removed').map(c => `${c.type} ${c.id}`).sort(), wantRemoved = (then.deleted ?? []).map(d => `${d.type} ${d.id}`).sort();
+      if (removed.length || wantRemoved.length) add('then.deleted', 'database', wantRemoved, removed);
       const nth: Record<string, number> = {};
       for (const c of created) {
         const k = nth[c.type] = (nth[c.type] ?? -1) + 1, name = k ? `${c.type}[${k}]` : c.type;
@@ -210,6 +213,7 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
         const changes = got.changes as Dict[];
         const known = (type: string) => Object.keys(got.before[type] ?? {});
         const listed = new Set(Object.entries(then.states).flatMap(([t, l]) => thenIds(ir, sc.given, t, l).map(id => `${t}|${id}`)));
+        for (const d of then.deleted ?? []) listed.add(`${d.type}|${d.id}`);
         for (const r of then.unchanged.records) {
           const id = r.id ?? known(r.type)[0], fields = r.fields === 'all' ? undefined : r.fields;
           listed.add(`${r.type}|${id}`);
@@ -344,6 +348,14 @@ export function runner(ir: IR, env: Env, repeat = (id: string) => `npx specscrip
     if ('error' in sc.then) return [];
     const list = [...Object.entries(sc.then.states).flatMap(([type, l]) => { const ids = thenIds(ir, sc.given, type, l); return l.map((data, i) => ({ type, id: String(ids[i]), data })); }), ...created];
     const out: Observation[] = [];
+    for (const { type, id } of sc.then.deleted ?? []) {
+      if ((ir.aggregates[type] as any).read?.none) continue;
+      const r: Request = { method: 'GET', path: `${prefix}${routes.bases[type]}/{id}` };
+      requests.push(r);
+      r.status = (await send(env.base, 'GET', `${prefix}${routes.bases[type]}/${encodeURIComponent(id)}`, who)).status;
+      if (r.status === 401 || r.status === 403) continue;   // этот участник запись и прежде не читал
+      out.push({ expectation: `then.deleted.${type}`, source: 'api', status: r.status === 404 ? 'passed' : 'failed', ...(r.status === 404 ? {} : { expected: 404, actual: r.status }) });
+    }
     for (const { type, id, data } of list) {
       if ((ir.aggregates[type] as any).read?.none || !Object.keys(data).length) continue;
       const r: Request = { method: 'GET', path: `${prefix}${routes.bases[type]}/{id}` };

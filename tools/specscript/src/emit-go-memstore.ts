@@ -5,23 +5,28 @@ import { pascal } from './cel-go.ts';
 import { heldAggregates } from './lib.ts';
 import { consumers } from './events-contract.ts';
 import { loadProfile } from './rel.ts';
+import { deletable, deleteCommands, refPaths, refsTo } from './deletes.ts';
 
 const CONSUMES = consumers(ir, loadProfile()).length > 0;   // нужен Journal.Found
 
 
 export function emitMemstore(): void {
+  const GONE = deletable(ir), REFS = new Set(aggs.map(([n]) => n).filter(n => refPaths(ir, n, GONE).length));
+  const ALIVE = GONE.size ? '\tif err := r.alive(x); err != nil {\n\t\treturn err\n\t}\n' : '';
+  const USED = new Set(deleteCommands(ir).filter(d => d.inUse).map(d => d.aggregate));
+  const gone0 = GONE.size ? ', Gone_: map[string]bool{}' : '';
   let s = `package domain\n\n`;
   s += `type memData struct {\n` +
     `${aggs.map(([n]) => `\t${plural(n)} map[string]*${n}`).join('\n')}\n` +
     `\tEvents_ []${RT}.Event\n` +
-    `${NOTIFY ? `\tNotes_  []${RT}.Notification\n\tNoteSeq_ int64\n` : ''}${JOURNAL ? `\tJournal_ []${RT}.JournalEntry\n` : ''}${NUMBERS.length ? '\tNumbers_ map[string]int64\n' : ''}}\n\n`;
+    `${NOTIFY ? `\tNotes_  []${RT}.Notification\n\tNoteSeq_ int64\n` : ''}${JOURNAL ? `\tJournal_ []${RT}.JournalEntry\n` : ''}${NUMBERS.length ? '\tNumbers_ map[string]int64\n' : ''}${GONE.size ? '\tGone_ map[string]bool // удалённые записи (@delete): Агрегат:id\n' : ''}}\n\n`;
   s += `// MemStore — UnitOfWork в памяти: транзакция работает с копией и применяется только без ошибок.\ntype MemStore struct{ d memData }\n\n`;
   // системные справочники (@dictionary на enum): значения есть сразу — как строки, которые создаёт схема базы
   const seeds = aggs.filter(([, a]) => a.dictionary?.enum).flatMap(([n, a]) => a.dictionary.values.map((v: any) =>
     `\tm.d.${plural(n)}[${JSON.stringify(v.id)}] = &${n}{ID: ${JSON.stringify(v.id)}, Status: ${n}StatusActive, Title: ${JSON.stringify(v.title)}, SortOrder: ${v.sortOrder}${[...(a.dictionary.system ?? []), ...(a.dictionary.editable ?? [])].map((f: string) => `, ${pascal(f)}: ${JSON.stringify(v[f])}`).join('')}}\n`));
   s += `// NewMemStore создаёт хранилище в памяти для тестов и прототипов.\n`;
-  s += seeds.length ? `func NewMemStore() *MemStore {\n\tm := &MemStore{d: memData{${aggs.map(([n]) => `${plural(n)}: map[string]*${n}{}`).join(', ')}}}\n${seeds.join('')}\treturn m\n}\n\n`
-    : `func NewMemStore() *MemStore {\n\treturn &MemStore{d: memData{${aggs.map(([n]) => `${plural(n)}: map[string]*${n}{}`).join(', ')}}}\n}\n\n`;
+  s += seeds.length ? `func NewMemStore() *MemStore {\n\tm := &MemStore{d: memData{${aggs.map(([n]) => `${plural(n)}: map[string]*${n}{}`).join(', ')}${gone0}}}\n${seeds.join('')}\treturn m\n}\n\n`
+    : `func NewMemStore() *MemStore {\n\treturn &MemStore{d: memData{${aggs.map(([n]) => `${plural(n)}: map[string]*${n}{}`).join(', ')}${gone0}}}\n}\n\n`;
   s += `// Do фиксирует изменения только при успешном завершении fn.\nfunc (m *MemStore) Do(_ context.Context, fn func(Store) error) (err error) {\n` +
     `\tdefer ${RT}.Recover(&err) // прерванное вычисление в коде impl/\n` +
     `\ttx := *${RT}.Clone(&m.d)\n` +
@@ -138,7 +143,9 @@ type memRows[T any] struct {
 	prefix string
 	identity func(*T) (string, *int64)
 	unique func(map[string]*T, *T) error
-}
+${GONE.size ? `	gone map[string]bool // удалённые записи всех видов
+	refs func(*T) []${RT}.Ref // ссылки на удаляемые виды
+` : ''}}
 
 // Peek возвращает независимую копию последней сохранённой записи.
 func (r memRows[T]) Peek(_ context.Context, id string) (*T, error) {
@@ -176,7 +183,32 @@ func (r memRows[T]) Get(ctx context.Context, id string) (*T, error) {
 	return x, err
 }
 
-// Save увеличивает версию только после проверки конфликта и уникальности.
+${GONE.size ? `// alive: запись не ссылается на удалённую — для модели такой записи нет.
+func (r memRows[T]) alive(x *T) error {
+	if r.refs == nil {
+		return nil
+	}
+	for _, ref := range r.refs(x) {
+		if r.gone[ref.Aggregate+":"+ref.ID] {
+			return ${RT}.ErrNotFound
+		}
+	}
+	return nil
+}
+
+// remove — последняя запись и удаление: id занят навсегда.
+func (r memRows[T]) remove(ctx context.Context, x *T) error {
+	if err := r.Save(ctx, x); err != nil {
+		return err
+	}
+	id, _ := r.identity(x)
+	delete(r.rows, id)
+	delete(r.seen, r.prefix+id)
+	r.gone[r.prefix+id] = true
+	return nil
+}
+
+` : ''}// Save увеличивает версию только после проверки конфликта и уникальности.
 func (r memRows[T]) Save(_ context.Context, x *T) error {
 	id, version := r.identity(x)
 	current, ok := r.rows[id]
@@ -187,7 +219,7 @@ func (r memRows[T]) Save(_ context.Context, x *T) error {
 	if *stored != *version {
 		return ${RT}.ErrConflict
 	}
-	if r.unique != nil {
+${ALIVE}	if r.unique != nil {
 		if err := r.unique(r.rows, x); err != nil {
 			return err
 		}
@@ -199,8 +231,8 @@ func (r memRows[T]) Save(_ context.Context, x *T) error {
 
 // Create сохраняет начальную версию записи.
 func (r memRows[T]) Create(_ context.Context, x *T) error {
-	id, _ := r.identity(x)
-	if _, ok := r.rows[id]; ok {
+${ALIVE}	id, _ := r.identity(x)
+	if _, ok := r.rows[id]; ok${GONE.size ? ' || r.gone[r.prefix+id]' : ''} {
 		return ${RT}.ErrAlreadyExists
 	}
 	if r.unique != nil {
@@ -225,7 +257,7 @@ func (r memRows[T]) Create(_ context.Context, x *T) error {
 `;
   for (const [n] of aggs) {
     const uq = ir.aggregates[n].unique ?? [], ub = ir.aggregates[n].uniqueBy ?? [];
-    s += `type mem${n}Repo struct { memRows[${n}] }
+    s += `type mem${n}Repo struct {${USED.has(n) ? `\n\tmemRows[${n}]\n\td *memData\n` : ` memRows[${n}] `}}
 
 func (t *memTx) ${plural(n)}() ${n}Repo {
 	return mem${n}Repo{memRows[${n}]{
@@ -233,10 +265,14 @@ func (t *memTx) ${plural(n)}() ${n}Repo {
 		seen: t.seen,
 		prefix: ${q(n + ':')},
 		identity: func(x *${n}) (string, *int64) { return x.ID, &x.Version },
-${uq.length || ub.length ? `\t\tunique: unique${n},\n` : ''}	}}
+${uq.length || ub.length ? `\t\tunique: unique${n},\n` : ''}${GONE.size ? `\t\tgone: t.d.Gone_,\n` : ''}${REFS.has(n) ? `\t\trefs: (*${n}).DeletableRefs,\n` : ''}	}${USED.has(n) ? ', t.d' : ''}}
 }
 
 `;
+    if (GONE.has(n)) s += `func (r mem${n}Repo) Delete(ctx context.Context, x *${n}) error { return r.remove(ctx, x) }\n\n`;
+    if (USED.has(n)) s += `// InUse: ссылка записи на саму себя — не в счёт.\nfunc (r mem${n}Repo) InUse(_ context.Context, id string) (bool, error) {\n\tref := ${RT}.Ref{Aggregate: ${q(n)}, ID: id}\n` +
+      [...new Set(refsTo(ir, n).map(x => x.aggregate))].map(A => `\tfor ${A === n ? 'own' : '_'}, x := range r.d.${plural(A)} {\n\t\tif ${A === n ? 'own != id && ' : ''}slices.Contains(x.DeletableRefs(), ref) {\n\t\t\treturn true, nil\n\t\t}\n\t}\n`).join('') +
+      `\treturn false, nil\n}\n\n`;
     if (uq.length || ub.length) {
       // @unique, @uniqueBy — как уникальный индекс в Postgres: среди остальных агрегатов вида значение не повторяется
       s += `func unique${n}(rows map[string]*${n}, x *${n}) error {\n\tfor id, o := range rows {\n\t\tif id == x.ID {\n\t\t\tcontinue\n\t\t}\n`;

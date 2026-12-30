@@ -1,0 +1,191 @@
+// node --test: удаление записей (@delete) — правила модели, сценарии, миграция, симулятор против Go и гонка «ссылка × удаление».
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { planSchema } from './evolve.ts';
+import { loadIR } from './lib.ts';
+import { buildRel } from './rel.ts';
+import { project as write } from './support/matrix.ts';
+
+const TOOLS = join(import.meta.dirname, '..'), BIN = join(TOOLS, 'bin/specscript.ts'), root = mkdtempSync(join(tmpdir(), 'specscript-del-'));
+if (!process.env.SPEC_KEEP) after(() => rmSync(root, { recursive: true, force: true }));
+const run = (cwd: string, cmd: string, args: string[], env: NodeJS.ProcessEnv = {}) => new Promise<{ ok: boolean; out: string }>(done => {
+  const p = spawn(cmd, args, { cwd, env: { ...process.env, ...env } });
+  let out = '';
+  for (const s of [p.stdout, p.stderr]) s.setEncoding('utf8').on('data', x => { out += x; });
+  p.on('close', code => done({ ok: code === 0, out }));
+});
+const cli = (dir: string, ...args: string[]) => run(dir, process.execPath, [BIN, ...args]);
+
+const MODEL = `enum Actor { Clerk, System }
+enum OS { Active }
+enum PS { Active }
+@error model OwnerInUse {}
+@error model PhoneTaken {}
+@event model OwnerDeleted { ownerId: string; name: string; }
+@aggregate @hasMany("pets", Pet, "ownerId") @initial(OS.Active) @terminal() @sample(#{ id: "owner_1", name: "Анна", phone: "1" })
+model Owner { id: string; @status status: OS; name: string; @unique(PhoneTaken) phone: string; }
+@aggregate @initial(PS.Active) @terminal() @sample(#{ id: "pet_1", name: "Рекс", ownerId: "owner_1" })
+model Pet { id: string; @status status: PS; name: string; @ref(Owner, "owner") ownerId: string; }
+@commands(Owner) interface OwnerCommands {
+  @by(Actor.Clerk) @factory(#{}) @branch(#{ set: #{ name: "input.name", phone: "input.phone" }, emits: #[] }) AddOwner(name: string, phone: string): void;
+  @by(Actor.Clerk) @from(OS.Active) @delete("soft", OwnerInUse) @emits(OwnerDeleted) DeleteOwner(): void;
+}
+@commands(Pet) interface PetCommands {
+  @by(Actor.Clerk) @factory(#{}) @branch(#{ set: #{ name: "input.name", ownerId: "input.ownerId" }, emits: #[] }) AddPet(name: string, @ref(Owner, "owner") ownerId: string): void;
+  @by(Actor.Clerk) @from(PS.Active) @keepStatus @effect("ownerId", "input.ownerId") GivePet(@ref(Owner, "to") ownerId: string): void;
+}
+@views(Owner) interface OwnerViews { @by(Actor.Clerk) @orderBy("name") Owners(): Owner[]; }
+`;
+const SCENARIOS = `title: t
+sections: { s: { title: Раздел } }
+scenarios:
+ - { id: s/delete, section: s, title: a, given: { Owner: { id: owner_1, status: Active } }, when: { DeleteOwner: {}, by: Clerk }, then: { deleted: { Owner: owner_1 }, events: [OwnerDeleted] } }
+ - { id: s/used, section: s, title: b, given: { Owner: { id: owner_1, status: Active }, Pet: { id: pet_1, status: Active } }, when: { DeleteOwner: {}, by: Clerk }, then: { error: OwnerInUse } }
+ - id: s/after
+   section: s
+   title: c
+   given: { Owner: [{ id: owner_1, status: Active }, { id: owner_2, status: Active, phone: "2" }], Pet: { id: pet_1, status: Active, ownerId: owner_2 } }
+   steps:
+    - { when: { DeleteOwner: {}, on: owner_1, by: Clerk }, then: { deleted: { Owner: owner_1 }, events: [OwnerDeleted] } }
+    - { query: { Owners: {}, by: Clerk }, then: { ids: [owner_2] } }
+    - { when: { GivePet: { ownerId: owner_1 }, by: Clerk }, then: { error: NotFound } }
+    - { when: { AddOwner: { name: Б, phone: "1" }, by: Clerk }, then: { created: { Owner: { phone: "1" } } } }
+`;
+let n = 0;
+const make = (model = MODEL, scenarios = SCENARIOS, storage = 'kind: memory') => {
+  const id = `d${n++}`, dir = join(root, id);
+  write(dir, { id, model, scenarios, op: '', kind: 'command' } as any, storage);
+  return dir;
+};
+const swap = (from: string, to: string, text = MODEL) => { assert.equal(text.split(from).length, 2, from); return text.replace(from, () => to); };
+
+test('правила модели: отказ при ссылках назван ровно тогда, когда ссылки есть; остальные запреты — с местом', async () => {
+  const cases: [string, string, RegExp][] = [
+    ['ссылки есть, отказа нет', swap('@delete("soft", OwnerInUse)', '@delete'), /DeleteOwner: @delete — на Owner ссылаются Pet\.ownerId/],
+    ['ссылок нет, отказ назван', swap('@ref(Owner, "owner") ownerId: string; }', 'ownerId: string; }').replace('@hasMany("pets", Pet, "ownerId") ', ''), /на Owner никто не ссылается: отказ OwnerInUse не наступит/],
+    ['физически', swap('@delete("soft", OwnerInUse)', '@delete("hard", OwnerInUse)'), /физическое удаление пока не поддержано/],
+    ['у создания', swap('@factory(#{}) @branch(#{ set: #{ name: "input.name", phone', '@factory(#{}) @delete("soft", OwnerInUse) @branch(#{ set: #{ name: "input.name", phone'), /AddOwner.*@delete/],
+    ['уведомление об удалённой', swap('@event model OwnerDeleted { ownerId: string; name: string; }',
+      '@event @notify(#{ to: "owner.phone", text: "\'x\'" }) model OwnerDeleted { @ref(Owner, "owner") ownerId: string; name: string; }'), /уведомление читает Owner, а Owner\.DeleteOwner эту запись удаляет/],
+  ];
+  await Promise.all(cases.map(async ([name, model, why]) => {
+    const r = await cli(make(model), 'check');
+    assert.equal(r.ok, false, name);
+    assert.match(r.out, why, name);
+    assert.doesNotMatch(r.out, /\n\s+at .*\.ts:/, name);
+  }));
+  const kept = await cli(make(swap('@aggregate @hasMany', '@aggregate @noDelete @hasMany')), 'check');
+  assert.ok(kept.ok, kept.out);
+});
+
+test('ссылка из вложенной структуры — тоже ссылка', async () => {
+  const model = swap('model Pet { id: string;', 'model Pet { id: string; notes: Note[];').replace('enum PS', 'model Note { text: string; @ref(Owner, "by") byId?: string; }\nenum PS').replace('ownerId: "owner_1" })', 'ownerId: "owner_1", notes: #[] })');
+  const used = SCENARIOS.replace('Pet: { id: pet_1, status: Active } }, when: { DeleteOwner: {}, by: Clerk }',
+    'Pet: { id: pet_1, status: Active, ownerId: owner_2, notes: [{ text: x, byId: owner_1 }] } }, when: { DeleteOwner: {}, on: owner_1, by: Clerk }')
+    .replace('title: b, given: { Owner: { id: owner_1, status: Active }', 'title: b, given: { Owner: [{ id: owner_1, status: Active }, { id: owner_2, status: Active, phone: "2" }]');
+  const r = await cli(make(model, used), 'check');
+  assert.ok(r.ok, r.out);
+});
+
+test('then.deleted: названы все удалённые и только они', async () => {
+  const cases: [string, RegExp][] = [
+    [SCENARIOS.replace('then: { deleted: { Owner: owner_1 }, events: [OwnerDeleted] } }\n - { id: s/used', 'then: { events: [OwnerDeleted] } }\n - { id: s/used'), /s\/delete.*Owner owner_1|s\/delete.*удал/],
+    [SCENARIOS.replace('then: { deleted: { Owner: owner_1 }, events: [OwnerDeleted] } }\n - { id: s/used', 'then: { deleted: { Owner: [owner_1, owner_9] }, events: [OwnerDeleted] } }\n - { id: s/used'), /s\/delete.*owner_9/],
+    [SCENARIOS.replace('then: { deleted: { Owner: owner_1 }, events: [OwnerDeleted] } }\n - { id: s/used', 'then: { Owner: { status: Active }, deleted: { Owner: owner_1 }, events: [OwnerDeleted] } }\n - { id: s/used'), /s\/delete.*Owner/],
+  ];
+  await Promise.all(cases.map(async ([scenarios, why]) => {
+    const r = await cli(make(MODEL, scenarios), 'check');
+    assert.equal(r.ok, false, String(why));
+    assert.match(r.out, why);
+  }));
+});
+
+test('evolve: @delete добавлен — колонка и частичный индекс; убран — только по решению', async () => {
+  const pg = 'kind: postgres', plain = swap('@delete("soft", OwnerInUse)', '@keepStatus'), dirs = [make(plain, SCENARIOS, pg), make(MODEL, SCENARIOS, pg)];
+  const [was, now] = await Promise.all(dirs.map(async dir => {
+    const r = await cli(dir, 'ir');
+    assert.ok(r.ok, r.out);
+    return buildRel(loadIR(join(dir, 'out/model.ir.json')), { project: { name: 't', module: 'specdev/t' }, storage: { kind: 'postgres' } } as any);
+  }));
+  const add = planSchema(was, now, {});
+  assert.deepEqual(add.problems, []);
+  const sql = add.sql.join('\n');
+  assert.match(sql, /ALTER TABLE owners ADD COLUMN deleted_at timestamptz;/);
+  assert.match(sql, /DROP INDEX IF EXISTS (\w+);[\s\S]*CREATE UNIQUE INDEX \1 ON owners \(phone\) WHERE deleted_at IS NULL;/);
+  assert.doesNotMatch(sql, /pets/);
+  assert.match(planSchema(now, was, {}).problems.join('\n'), /drop: \[Owner\.deleted_at\]/);
+  const back = planSchema(now, was, { drop: ['Owner.deleted_at'] });
+  assert.match(back.sql.join('\n'), /ALTER TABLE owners DROP COLUMN deleted_at;/);
+  assert.deepEqual(planSchema(now, now, {}), { sql: [], problems: [] });
+});
+
+// Много пар «отдать питомца хозяину × удалить хозяина» сразу: проходит ровно одна, и живой питомец не ссылается на удалённого
+const RACE = `package tests
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"sync"
+	"testing"
+
+	"specdev/specscript/specrt"
+	"specdev/t/domain"
+)
+
+func TestRace(t *testing.T) {
+	if os.Getenv("SPEC_PG_URL") == "" {
+		t.Skip("нет SPEC_PG_URL")
+	}
+	h, ctx := newHarness(t), context.Background()
+	home := domain.SampleOwner(domain.OSActive)
+	home.ID, home.Phone = "owner_1", "home"
+	h.st.PutOwner(home)
+	linked, removed := 0, 0
+	for i := range 60 {
+		o := domain.SampleOwner(domain.OSActive)
+		o.ID, o.Phone = fmt.Sprintf("owner_%d", 100+i), fmt.Sprint(i)
+		h.st.PutOwner(o)
+		p := domain.SamplePet(domain.PSActive)
+		p.ID = fmt.Sprintf("pet_%d", 100+i)
+		h.st.PutPet(p)
+		var add, del error
+		var wg sync.WaitGroup
+		wg.Go(func() { _, add = h.svc.GivePet(ctx, domain.ActorClerk, p.ID, domain.GivePetInput{OwnerID: o.ID}) })
+		wg.Go(func() { _, del = h.svc.DeleteOwner(ctx, domain.ActorClerk, o.ID, domain.DeleteOwnerInput{}) })
+		wg.Wait()
+		switch {
+		case add == nil && errors.Is(del, domain.ErrOwnerInUse) && h.st.Owner(o.ID) != nil:
+			linked++
+		case errors.Is(add, specrt.ErrNotFound) && del == nil && h.st.Owner(o.ID) == nil:
+			removed++
+		default:
+			t.Fatalf("%s: питомец=%v удаление=%v", o.ID, add, del)
+		}
+	}
+	t.Logf("ИТОГ питомец=%d удаление=%d", linked, removed)
+}
+`;
+const skip = spawnSync('go', ['version']).status !== 0 ? 'нет Go' : !process.env.SPEC_PG_URL ? 'нет SPEC_PG_URL' : false;
+test('Postgres: сценарии, симулятор против Go и одновременные «сослаться» и «удалить»', { skip }, async () => {
+  const dir = make(MODEL, SCENARIOS, 'kind: postgres, schema: del_race'), go = join(dir, 'go');
+  for (const step of ['check', 'gen']) { const r = await cli(dir, step); assert.ok(r.ok, r.out); }
+  assert.match(readFileSync(join(dir, 'go/pg/zz_schema.sql'), 'utf8'), /deleted_at timestamptz/);
+  writeFileSync(join(go, 'tests/race_test.go'), RACE);
+  const tidy = await run(go, 'go', ['mod', 'tidy']);
+  assert.ok(tidy.ok, tidy.out);
+  for (const via of ['', 'http']) { const r = await run(go, 'go', ['test', '-count=1', '-v', './tests'], { SPEC_VIA: via }); assert.ok(r.ok, r.out); if (!via) assert.match(r.out, /ИТОГ/); }
+  // по сети: ход исполнения сервера — как в модели; повтор и вторая правка той же версии — записи уже нет
+  for (const extra of [['--trace'], ['--races']]) {
+    const e = await cli(dir, 'e2e', '--http', '--strict', '--scenario', 's/delete', ...extra);
+    assert.ok(e.ok, e.out);
+  }
+  const p = await cli(dir, 'parity', '--include-reads', '--postgres', '--cases', '5', '--seed', '1');
+  assert.ok(p.ok, p.out);
+  assert.match(p.out, /расхождений: 0/);
+});

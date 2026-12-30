@@ -3,10 +3,10 @@
 import type { MutationResult } from './mutate.ts';
 import type { SourcePoint } from './command-ir.ts';
 
-export type Reason = 'refusal' | 'event' | 'event-data' | 'order' | 'part' | 'variant' | 'comparison' | 'boundary';
+export type Reason = 'refusal' | 'delete' | 'event' | 'event-data' | 'order' | 'part' | 'variant' | 'comparison' | 'boundary';
 // порядок — по риску: сначала то, что сценарии не проверяют вовсе
 export const REASONS: Record<Reason, string> = {
-  refusal: 'отказ не проверен', event: 'событие не проверено', 'event-data': 'данные события не проверены', order: 'порядок веток не различён',
+  refusal: 'отказ не проверен', delete: 'удаление не проверено', event: 'событие не проверено', 'event-data': 'данные события не проверены', order: 'порядок веток не различён',
   part: 'часть условия не проверена', variant: 'вариант ?: не проверен', comparison: 'сравнение не проверено', boundary: 'граница не проверена',
 };
 export type Gap = { at: string; reason: Reason; new: number; mutations: string[] };
@@ -21,7 +21,7 @@ export function placeOf(id: string): { owner: string; at: string } {
   return !second || second.startsWith('@') ? { owner: aggregate, at: [second, ...at].filter(Boolean).join('.') || aggregate } : { owner: `${aggregate}.${second}`, at: at.join('.') || second };
 }
 export const reasonOf = (m: Pick<MutationResult, 'operator' | 'description'>): Reason =>
-  m.operator === 'true' ? 'refusal' : m.operator.endsWith('drop-event') ? 'event' : m.operator === 'event-input' ? 'event-data' : m.operator === 'swap' ? 'order'
+  m.operator === 'true' || m.operator === 'in-use' ? 'refusal' : m.operator === 'keep-record' ? 'delete' : m.operator.endsWith('drop-event') ? 'event' : m.operator === 'event-input' ? 'event-data' : m.operator === 'swap' ? 'order'
   : m.operator === 'logic' ? 'part' : m.operator === 'then' || m.operator === 'else' ? 'variant' : /(==|!=) → (==|!=)/.test(m.description) ? 'comparison' : 'boundary';
 
 export function groupSurvivors(results: MutationResult[]): Group[] {

@@ -260,7 +260,7 @@ func (o *observer) command(fn *ast.FuncDecl, c command) error {
 				o.wrap(x, fmt.Sprintf("zzspectrace.Creates(ctx, %q, len(%s), ", agg, o.src[o.pos(x.Args[2].Pos()):o.pos(x.Args[2].End())]), ")")
 				return true
 			}
-			if !ok || sel.Sel.Name != "Save" && sel.Sel.Name != "Create" {
+			if !ok || sel.Sel.Name != "Save" && sel.Sel.Name != "Create" && sel.Sel.Name != "Delete" {
 				return true
 			}
 			repo, ok := sel.X.(*ast.CallExpr)
@@ -276,7 +276,7 @@ func (o *observer) command(fn *ast.FuncDecl, c command) error {
 				failed = fmt.Errorf("%s: хранилище %s", c.Op, name)
 				return false
 			}
-			kind := map[string]string{"Save": "write", "Create": "create"}[sel.Sel.Name]
+			kind := map[string]string{"Save": "write", "Create": "create", "Delete": "write"}[sel.Sel.Name]
 			o.wrap(x, fmt.Sprintf("zzspectrace.Write(ctx, %q, %q, ", kind, agg), ")")
 		}
 		return true

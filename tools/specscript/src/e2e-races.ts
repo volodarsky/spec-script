@@ -89,7 +89,8 @@ export function racesOf(ir: IR, catalog: E2EScenario[], profile: Profile, opaque
       if (foreign) skip(`повтор отклоняет правило, которое читает ${foreign} без блокировки: одновременно могут пройти оба`);
       else add(x, 'twice', 'twice', [op, op], [{ errors: errorsOf(two), want: merged(two) }, ...(target === undefined && !two[1].error ? [{ errors: errorsOf(two), want: merged(two, [two[1], two[0]]) }] : [])], target);
     }
-    if (target !== undefined) add(x, 'version', 'version', [op, op], [{ errors: [null, 'PreconditionFailed'], want: alone }], target);
+    // удалённой записи уже нет — до сравнения версий дело не дойдёт
+    if (target !== undefined) add(x, 'version', 'version', [op, op], [{ errors: [null, cmd.delete ? 'NotFound' : 'PreconditionFailed'], want: alone }], target);
     if ((profile as any).journal) add(x, 'key', 'key', [op, op], [{ errors: [null, null], want: alone }], target);
 
     // другая команда над той же записью: обе допустимы, порядок решает исход

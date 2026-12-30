@@ -12,7 +12,7 @@ import { propertyScope } from './expr-scope.ts';
 import { createsOf, DEFAULT_AT, eachesOf, ownerOf, refParams, type CommandScenario, type Dict, type IR, type Scenario } from './lib.ts';
 import type { LoadedScenarios } from './check.ts';
 import { expandRules } from './rules.ts';
-import { createSimulator, type Step, type World } from './simulator/simulator.ts';
+import { createSimulator, live, type Step, type World } from './simulator/simulator.ts';
 
 export type Property = { id: string; aggregate: string; expr: string };
 export type PropertyResult = { property: string; checked: number; unverified: number; reasons: string[];
@@ -25,7 +25,7 @@ const bad = (message: string): never => { throw new InputError({ code: 'cli.opti
 
 // мир после шага: записи до него и созданные им (step.states — без созданных)
 export function worldAfter(step: Step): World {
-  const w: World = Object.fromEntries(Object.entries(step.states).map(([t, r]) => [t, { ...r }]));
+  const w: World = Object.fromEntries(Object.entries(step.states).map(([t, r]) => [t, Object.fromEntries(live(r))]));
   for (const { type, state } of step.created) (w[type] ??= {})[state.id] = state;
   return w;
 }

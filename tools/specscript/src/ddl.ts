@@ -46,7 +46,10 @@ export const partialUniqueName = (t: string, cols: string[]) => (N.uniqueIndex ?
 export const partialIndexName = (t: string, cols: string[]) => tpl(N.index + '_partial', t, cols);
 // служебные колонки (storage.audit): когда создана и когда изменена строка
 export const AUDIT_COLS = ['created_at timestamptz NOT NULL DEFAULT now()', 'updated_at timestamptz NOT NULL DEFAULT now()'];
-export const createUnique = (t: string, cols: string[]) => `CREATE UNIQUE INDEX ${uniqueName(t, cols)} ON ${t} (${cols.map(qid).join(', ')});`;
+export const createUnique = (t: string, cols: string[], where?: string) => `CREATE UNIQUE INDEX ${uniqueName(t, cols)} ON ${t} (${cols.map(qid).join(', ')})${where ? ` WHERE ${where}` : ''};`;
+// мягкое удаление (@delete): отметка времени; живая запись — без неё
+export const DELETED = 'deleted_at', LIVE = `${DELETED} IS NULL`;
+export const deletedDDL = (t: string) => `ALTER TABLE ${t} ADD COLUMN ${DELETED} timestamptz;`;
 // значение enum — одно из; массив значений — все из (<@)
 export const checkExpr = (c: Column) => c.array
   ? `${qid(c.name)} <@ ARRAY[${c.check!.map(v => `'${v}'`).join(', ')}]::text[]`
@@ -86,6 +89,7 @@ export function createTable(rel: Rel, t: Table): string {
     if (k.surrogate) lines.push(IDENTITY(t.name));
     for (const c of t.columns) lines.push(!k.surrogate && c.name === k.column && k.issued === 'db' ? IDENTITY(t.name) : colDDL(t.name, c, !k.surrogate && c.name === k.column));
     lines.push(`${VERSION} bigint NOT NULL DEFAULT 0`);
+    if (t.softDelete) lines.push(`${DELETED} timestamptz`);
     for (const g of guests) lines.push(...g.columns.filter(c => !c.hostKey).map(c => colDDL(t.name, { ...c, nullable: true })), `${g.hosted!.version} bigint NOT NULL DEFAULT 0`);
     if (AUDIT) lines.push(...AUDIT_COLS);
   } else if (t.role === 'part') {
@@ -125,7 +129,7 @@ export const commentOnTable = (t: string, text: string) => `COMMENT ON TABLE ${t
 export const commentOnColumn = (t: string, c: string, text: string) => `COMMENT ON COLUMN ${t}.${qid(c)} IS ${lit(text)};`;
 export function serviceComments(t: Table): [string, string][] {
   if (!t.comment) return [];
-  return [...(t.role === 'root' ? [[VERSION, 'номер изменения строки (оптимистичная блокировка)']]
+  return [...(t.role === 'root' ? [[VERSION, 'номер изменения строки (оптимистичная блокировка)'], ...(t.softDelete ? [[DELETED, 'когда запись удалена; пусто — не удалена']] : [])]
     : t.role === 'part' ? [['id', 'номер строки части']]
     : t.role === 'member' ? [['id', 'номер члена'], [t.parentColumn!, 'агрегат, членом которого является']]
     : t.role === 'memberRole' ? [[t.parentColumn!, 'член']]
@@ -223,7 +227,7 @@ export function schemaSQL(rel: Rel): string {
     if (ct) sql += ct + '\n';
     for (const ix of t.indexes) sql += createIndex(t.name, ix) + '\n';
     if (t.role === 'root' && keyOf(t).surrogate) sql += createUnique(t.name, [keyOf(t).column]) + '\n';
-    for (const u of t.unique ?? []) sql += createUnique(t.name, u.columns) + '\n';
+    for (const u of t.unique ?? []) sql += createUnique(t.name, u.columns, t.softDelete ? LIVE : undefined) + '\n';
     for (const x of t.extras ?? []) sql += x.create + '\n';
     for (const c of t.columns) if (c.references) fks.push(addFK(t.name, c));
     sql += '\n';

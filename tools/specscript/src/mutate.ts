@@ -142,6 +142,11 @@ export function modelMutations(ir: IR): Mutation[] {
           out.push({ id: `drop-event:${at(`${op}#${bi}`)}.${ev}`, operator: 'drop-event', by: 'check', description: `${op} ветка ${bi + 1}: событие ${ev} не публикуется`, location: src?.emits ?? src?.branches[bi] ?? src?.declaration,
             apply: x => { const br = (x.aggregates[an] as any).commands[cn].branches[bi]; br.emits = br.emits.filter((e: string) => e !== ev); } });
       });
+      if (c.delete) {
+        out.push({ id: `keep-record:${op}`, operator: 'keep-record', by: 'check', description: `${op}: запись не удаляется`, location: src?.declaration, apply: x => { delete (x.aggregates[an] as any).commands[cn].delete; } });
+        if (c.delete.inUse) out.push({ id: `in-use:${op}`, operator: 'in-use', by: 'check', description: `${op}: удаляется, даже если на запись ссылаются (без отказа ${c.delete.inUse})`, location: src?.declaration,
+          apply: x => { delete (x.aggregates[an] as any).commands[cn].delete.inUse; } });
+      }
       // поле события: своё выражение и подмена одноимённым параметром (сумма события — внесённая, а не принятая)
       for (const [ev, fs] of Object.entries<Record<string, string>>(c.eventSet ?? {})) for (const [f, expr] of Object.entries(fs)) {
         const id = `${op}.@eventField.${ev}.${f}`, loc = src?.eventFields?.[`${ev}.${f}`] ?? src?.declaration;

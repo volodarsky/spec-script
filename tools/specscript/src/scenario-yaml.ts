@@ -77,7 +77,16 @@ function expectations(then: Dict, op: string, input: Dict, fail: Fail) {
     if (!object(then[name])) fail('', `ожидались поля ${name} или error`);
     return;
   }
-  keys(then, ['created', 'events', 'notified', 'withdrawn', 'unchanged', 'eventsInOrder'], fail, true);
+  keys(then, ['created', 'deleted', 'events', 'notified', 'withdrawn', 'unchanged', 'eventsInOrder'], fail, true);
+  if ('deleted' in then) {
+    if (!object(then.deleted) || !Object.keys(then.deleted).length) fail('deleted', 'удалённые записи — { Вид: id } или { Вид: [id, id] }');
+    for (const [k, v] of Object.entries(then.deleted as Dict)) {
+      if (!domainKey(k)) fail(`deleted.${k}`, `неизвестный ключ «${k}»: вид записи (с большой буквы)`);
+      const ids = Array.isArray(v) ? v : [v];
+      if (!ids.length || !ids.every(identifier)) fail(`deleted.${k}`, 'id или непустой список id');
+      if (new Set(ids.map(String)).size !== ids.length) fail(`deleted.${k}`, 'id повторяется');
+    }
+  }
   if ('unchanged' in then) unchangedForm(then.unchanged, fail);
   if ('eventsInOrder' in then) {
     if (then.eventsInOrder !== true) fail('eventsInOrder', 'eventsInOrder: true — события в порядке записи в events');

@@ -267,11 +267,13 @@ for (const agg of listAggs)
     `${pagedOf(agg) ? '\tCursor string `json:"cursor,omitempty"`\n' : ''}}\n\n`;
 // View — то же представление, что отдаёт API (для тестов: сравнить поля без запроса GET)
 {
-  const cases = Object.keys(ir.aggregates).map(n => `\tcase *domain.${n}:\n\t\treturn ${viewFn(n)}(v)\n`).join('') +
-    Object.keys(ir.types).map(n => `\tcase domain.${n}:\n\t\treturn ${viewFn(n)}(v)\n`).join('');
-  // модель пустая (новый проект) — без switch: переменная без веток не компилируется
+  // таблицей, а не перебором видов: функция не растёт вместе с моделью
+  const types = [...Object.keys(ir.aggregates).map(n => [n, `*domain.${n}`]), ...Object.keys(ir.types).map(n => [n, `domain.${n}`])];
+  // модель пустая (новый проект) — таблицы нет
+  if (types.length) dto += `var modelViews = map[reflect.Type]func(any) any{\n` +
+    types.map(([n, t]) => `\treflect.TypeFor[${t}](): func(x any) any { return ${viewFn(n)}(x.(${t})) },\n`).join('') + `}\n\n`;
   dto += `// View — представление значения домена в API (агрегат — с вычисляемыми полями). Для тестов.\nfunc View(x any) any {\n` +
-    (cases ? `\tswitch v := x.(type) {\n${cases}\t}\n` : '') + `\treturn x\n}\n\n`;
+    (types.length ? `\tif view, ok := modelViews[reflect.TypeOf(x)]; ok {\n\t\treturn view(x)\n\t}\n` : '') + `\treturn x\n}\n\n`;
 }
 for (const r of routes.views) {
   const v = ir.aggregates[r.agg].views[r.view];
@@ -434,6 +436,7 @@ const loadBy = (agg: string, id: string) => `func(ctx context.Context) (*domain.
 const isKeyed = (r: { agg: string; cmd: string }) => KEYED.has(`${r.agg}.${r.cmd}`);
 const keyed = (r: { agg: string; cmd: string; factory?: boolean }) => isKeyed(r)
   ? `\t\tif r, err = specrt.Idempotent(r, actor.ID, string(actor.Role), ${q(`${r.agg}.${r.cmd}`)}, ${r.factory ? '""' : 'r.PathValue("id")'}); err != nil {\n\t\t\tspecrt.WriteError(w, err)\n\t\t\treturn\n\t\t}\n` : '';
+const deletes = (r: { agg: string; cmd: string }) => !!ir.aggregates[r.agg].commands[r.cmd].delete;   // @delete: ответ — 204
 const replayed = (r: { agg: string; cmd: string }) => isKeyed(r) ? `\t\tif out.Repeat {\n\t\t\tw.Header().Set(specrt.ReplayedHeader, "true")\n\t\t}\n` : '';
 const loadAgain = (agg: string, id: string) => `func(ctx context.Context) (*domain.${agg}, error) {\n\t\t\tif out.Repeat {\n\t\t\t\treturn svc.Read${agg}(ctx, actor, ${id})\n\t\t\t}\n\t\t\treturn svc.Get${agg}(ctx, ${id})\n\t\t}`;
 const reply = (agg: string, id: string, x: string, t: string, key = false) => ALLOWED ? { read: '', arg: key && readable(agg) ? loadAgain(agg, id) : loadBy(agg, id) }
@@ -517,9 +520,9 @@ for (const r of routes.commands.filter(r => !r.factory)) {
     `\t\tin, err := req.input()\n\t\t${fail}` +
     `\t\tid := r.PathValue("id")\n` +
     `\t\t${r.creates || isKeyed(r) ? 'out' : '_'}, err ${r.creates || isKeyed(r) ? ':=' : '='} svc.${r.cmd}(r.Context(), actor, id, in, opts...)\n\t\t${fail}` +
-    replayed(r) + answer +
-    reply(r.agg, 'id', 'x', '\t\t', isKeyed(r)).read +
-    `\t\twrite${r.agg}(w, ${W}http.StatusOK, ${reply(r.agg, 'id', 'x', '\t\t', isKeyed(r)).arg})\n\t}\n}\n\n`;
+    replayed(r) + answer + (deletes(r) ? `\t\tw.WriteHeader(http.StatusNoContent) // записи больше нет\n\t}\n}\n\n`
+    : reply(r.agg, 'id', 'x', '\t\t', isKeyed(r)).read +
+      `\t\twrite${r.agg}(w, ${W}http.StatusOK, ${reply(r.agg, 'id', 'x', '\t\t', isKeyed(r)).arg})\n\t}\n}\n\n`);
 }
 
 for (const r of routes.files) h += fileCommand(r);
@@ -662,7 +665,7 @@ const refusal = (r: { agg: string; cmd: string }, model: string[]) => { const al
   return all.length ? { 422: err(model.length ? 'отказ по правилу модели' : 'ключ запроса уже использован с другими данными', all) } : {}; };
 for (const r of routes.commands) {
   const c = ir.aggregates[r.agg].commands[r.cmd];
-  const to = c.keepStatus ? 'статус не меняется' : [...new Set(branchesOf(c).map((b: any) => b.to))].join(' | ');
+  const to = c.delete ? 'запись удаляется' : c.keepStatus ? 'статус не меняется' : [...new Set(branchesOf(c).map((b: any) => b.to))].join(' | ');
   const model = commandErrors(ir, r.agg, r.cmd);
   if (r.factory) {
     paths[r.path] = { post: {
@@ -686,7 +689,7 @@ for (const r of routes.commands) {
       { name: 'If-Match', in: 'header', required: false, description: 'ETag из GET: выполнить, только если агрегат не менялся', schema: { type: 'string' } }, ...keyParam(r)],
     requestBody: { required: bodyNeeded(r), content: { 'application/json': { schema: ref(`${r.cmd}Request`) } } },
     responses: {
-      200: ok(r.agg, `${r.agg} после команды`),
+      ...(deletes(r) ? { 204: { description: `${r.agg} удалён: записи больше нет` } } : { 200: ok(r.agg, `${r.agg} после команды`) }),
       ...(r.creates ? { 201: { ...ok(r.creates, `создан ${r.creates}`), headers: { ...etag, Location: { schema: { type: 'string' } } } } } : {}),
       400: err('запрос не соответствует DTO или значение вне типа'), 401: err('нет участника'), 403: err(FORBIDDEN),
       404: err('не найден'), 409: err('изменён одновременно другим запросом'), 412: err('If-Match не совпал с версией'),
@@ -1001,7 +1004,7 @@ mkdirSync(DIR, { recursive: true });
 for (const f of readdirSync(DIR)) if (f.startsWith('zz_')) rmSync(`${DIR}/${f}`);
 const written = writeGo(Object.fromEntries(Object.entries(files).map(([f, b]) => [`${DIR}/${f}`, b])), HEADER, {
   split: splitByAggregate(ir, ['zz_dto.go', 'zz_http.go']),
-  known: { io: 'io', pgx: 'github.com/jackc/pgx/v5', filert: `${RUNTIME}/filert`, pg: `${PROJECT.module}/pg`, bytes: 'bytes', json: 'encoding/json', errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
+  known: { io: 'io', reflect: 'reflect', pgx: 'github.com/jackc/pgx/v5', filert: `${RUNTIME}/filert`, pg: `${PROJECT.module}/pg`, bytes: 'bytes', json: 'encoding/json', errors: 'errors', fmt: 'fmt', http: 'net/http', context: 'context', strings: 'strings', time: 'time', slices: 'slices', domain: `${PROJECT.module}/domain`, specrt: `${RUNTIME}/specrt`, authrt: `${RUNTIME}/authrt` }, own: [PROJECT.module, RUNTIME] });
 writeFileSync(`${DIR}/zz_openapi.json`, openapi);
 writeFileSync(`${DIR}/zz_operations.json`, JSON.stringify(catalogOf(ir, loadProfile()), null, 2) + '\n');
 console.log(`Записано: ${[...written, `${DIR}/zz_openapi.json`, `${DIR}/zz_operations.json`].join(', ')}`);

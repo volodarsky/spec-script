@@ -113,8 +113,8 @@ export function operationText(x: Operation): string[] {
   for (const [via, reads] of group(x.reads, r => `${r.command === x.command ? '' : `${r.command}: `}${r.via.includes('.') && !r.grows ? r.via.slice(0, r.via.lastIndexOf('.')) : r.via.split('.')[0]}`))
     out.push(`  Читает без блокировки: ${via} — ${reads[0].aggregate}.${names(reads)}`);
   for (const [command, es] of group(x.nested, e => e.command)) {
-    const of = (f: (e: Effect) => string[]) => [...new Set(es.flatMap(f))], writes = of(e => (e.kind === 'write' && !e.created ? [e.field] : [])), made = of(e => (e.kind === 'create' ? [e.aggregate] : [])), events = of(e => (e.kind === 'event' ? [e.event] : []));
-    out.push(`  Через вызов ${es[0].path.join(' → ')}: ${[writes.length ? `пишет ${writes.join(', ')}` : '', made.length ? `создаёт ${made.join(', ')}` : '', events.length ? `события ${events.join(', ')}` : ''].filter(Boolean).join('; ') || 'ничего не меняет'}`);
+    const of = (f: (e: Effect) => string[]) => [...new Set(es.flatMap(f))], writes = of(e => (e.kind === 'write' && !e.created ? [e.field] : [])), made = of(e => (e.kind === 'create' ? [e.aggregate] : [])), gone = of(e => (e.kind === 'delete' ? [e.aggregate] : [])), events = of(e => (e.kind === 'event' ? [e.event] : []));
+    out.push(`  Через вызов ${es[0].path.join(' → ')}: ${[writes.length ? `пишет ${writes.join(', ')}` : '', made.length ? `создаёт ${made.join(', ')}` : '', gone.length ? `удаляет ${gone.join(', ')}` : '', events.length ? `события ${events.join(', ')}` : ''].filter(Boolean).join('; ') || 'ничего не меняет'}`);
   }
   for (const a of x.again) out.push(`  Ещё путь: ${a.path.join(' → ')} (${a.relation})${{ once: '', maybe: ' — при условии', each: ' — на каждый элемент списка' }[a.times]}`);
   if (x.againLimited) out.push('  Ещё пути: их слишком много, показаны не все');

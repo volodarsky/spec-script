@@ -33,7 +33,7 @@ export const RULES: Record<string, Rule> = {
   effect: { where: 'command', by: first, what: quoted }, emits: { where: 'command' },
   // повтор с тем же именем — ошибка в ir.ts
   eventField: { where: 'command', many: true }, let: { where: 'command', many: true }, ensures: { where: 'command', many: true },
-  hold: { where: 'command' }, keepStatus: { where: 'command' }, timer: { where: 'command' }, internalCommand: { where: 'command' }, httpImpl: { where: 'command' },
+  hold: { where: 'command' }, keepStatus: { where: 'command' }, delete: { where: 'command' }, timer: { where: 'command' }, internalCommand: { where: 'command' }, httpImpl: { where: 'command' },
   factory: { where: 'command' }, transactional: { where: 'command' }, creates: { where: 'command', many: true }, branch: { where: 'command', many: true },
   // место проверяет ir.ts (только параметр); два @matches с разными ошибками — можно
   nonEmpty: {}, atMost: { many: true }, atLeast: { many: true }, matches: { many: true }, oneOf: {}, trim: {}, lowerAscii: {}, lower: {},

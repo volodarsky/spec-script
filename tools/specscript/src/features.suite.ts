@@ -10451,7 +10451,7 @@ test('explore (F03, M4): цепочки разных команд по матр�
     const chains = (id: string) => {
       const sc: any = files.flatMap(f => f.scenarios).find(s => s.id === id);
       const tr = traceCommand(ir, sc, [sc.when.args]), st = tr.steps[0];
-      const base = { outcome: [], status: st.states.Invoice[tr.initial!.id].status };
+      const base = { outcome: [], status: st.states.Invoice[tr.initial!.id]!.status };
       return sequencesOf(ir, files, sc, base, tr.initial, st.states, { seed: 1, budget: 60, depth: 3 })
         .filter(x => new Set(x.sequence.map(m => m.command)).size > 1)
         .map(x => ({ path: x.sequence.map(m => m.command).join(' → '), outcome: runSequence(ir, sc, undefined, x.sequence).outcome }));

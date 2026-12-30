@@ -290,7 +290,9 @@ function statusSections(name: string, a: any) {
   for (const [k, cs] of pairs) { const [f, t] = k.split('|'); mm.push(`  ${f} --> ${t}: ${cs.map(c => cmdL(name, c)).join(', ')}`); }
   for (const t of g.terminal) mm.push(`  ${t} --> [*]`);
   out.push('```mermaid\n' + mm.join('\n') + '\n```');
-  if (g.keep.length) out.push(`Не меняют статус: ${g.keep.map(c => `[${cmdL(name, c)}](#${id(c)})`).join(', ')}.`);
+  const removes = g.commands.filter(c => a.commands[c].delete), keeps = g.keep.filter(c => !removes.includes(c));
+  if (removes.length) out.push(`Удаляют запись: ${removes.map(c => `[${cmdL(name, c)}](#${id(c)})`).join(', ')}.`);
+  if (keeps.length) out.push(`Не меняют статус: ${keeps.map(c => `[${cmdL(name, c)}](#${id(c)})`).join(', ')}.`);
   // те же рёбра списком: по исходному статусу, ветки в порядке модели; «зависит от данных» — условие видно
   if (g.edges.length && !witnesses) out.push('<details><summary>Переходы списком</summary>\n\n' +
     ['| Из статуса | Действие | Условие ветки | В статус |', '| --- | --- | --- | --- |',
@@ -345,6 +347,7 @@ function statusSections(name: string, a: any) {
     if (c.kind === 'undecided') return '**?**';
     if (c.kind !== 'transition') return `✗ ${errL(c.error)}${c.kind === 'terminal' ? ' (конечный)' : c.kind === 'otherwise' ? ' (по умолчанию)' : ''}`;
     if (!c.ways.length) return '— нет подходящей ветки';
+    if (a.commands[cn].delete) return '✕ запись удаляется';
     const to = outcomes(s, c);
     if (to.length === 1 && to[0] === s) return c.ways.some(w => w.to === s) ? `↻ ${stateL(a, s)}` : '✓';
     return '→ ' + to.map(t => stateL(a, t)).join(' / ');
@@ -352,7 +355,7 @@ function statusSections(name: string, a: any) {
   out.push([`| Статус | ${g.commands.map(c => `[${cmdL(name, c)}](#${id(c)})`).join(' | ')} |`, `| --- |${g.commands.map(() => ' --- |').join('')}`,
     ...g.statuses.map(s => `| ${stateL(a, s)} | ${g.commands.map(c => cellText(s, c)).join(' | ')} |`)].join('\n'));
   out.push('✓ — можно, статус не меняется; → — переход (несколько — зависит от данных, первая подходящая ветка); ↻ — переход в тот же статус; ' +
-    '✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.');
+    '✗ — отказ с ошибкой (конечный — отказ конечного статуса); **?** — не решено.' + (g.commands.some(c => a.commands[c].delete) ? ' ✕ — записи после команды нет.' : ''));
 }
 
 for (const [name, a] of Object.entries<any>(ir.aggregates)) {
@@ -426,6 +429,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     const bs = branchesOf(c);
     const one = c.branches?.length === 1 && !c.branches[0].when;   // одна ветка без условия — как простая команда
     if (c.factory) li.push(`**Создаёт:** «${L(name, name)}»${one && bs[0].to ? ` в статусе «${stateL(a, bs[0].to)}»` : ''}; id — ${c.factory.id ? celText(c.factory.id, cctx) : 'новый'}.`);
+    else if (c.delete) li.push(`**Когда:** ${states(a, c.from)} — запись удаляется${c.delete.inUse ? `; если на неё ссылаются другие — ${errLink(c.delete.inUse)}` : ''}.`);
     else if (c.keepStatus) li.push(`**Когда:** ${states(a, c.from)} — статус не меняется.`);
     else if (one) li.push(`**Когда:** ${states(a, c.from)}${bs[0].to ? ` → «${stateL(a, bs[0].to)}»` : ' — статус не меняется'}.`);
     else li.push(`**Когда:** ${states(a, c.from)}.`);
@@ -471,7 +475,7 @@ for (const [name, a] of Object.entries<any>(ir.aggregates)) {
     const eventsOf = (b: any) => branchEmissions(name, b).map(x => evLink(x.event) + (x.created ? ' (о созданном)' : ''));
     if (!one) {
       li.push('**Варианты** (первый подходящий):\n' + c.branches.map((b: any, i: number) =>
-        `   ${i + 1}. ${b.when ? `если ${celText(b.when, cctx)}` : 'иначе'} → ${b.to ? `«${stateL(a, b.to)}»` : 'статус не меняется'}` + ([...branchText(b), ...(eventsOf(b).length ? [`события: ${eventsOf(b).join(', ')}`] : [])].map(x => '; ' + x).join('').replace(/^; /, ': '))).join('\n'));
+        `   ${i + 1}. ${b.when ? `если ${celText(b.when, cctx)}` : 'иначе'} → ${c.delete ? 'запись удаляется' : b.to ? `«${stateL(a, b.to)}»` : 'статус не меняется'}` + ([...branchText(b), ...(eventsOf(b).length ? [`события: ${eventsOf(b).join(', ')}`] : [])].map(x => '; ' + x).join('').replace(/^; /, ': '))).join('\n'));
     } else {
       const parts = branchText(bs[0]);
       if (parts.length) li.push(`**Меняет:** ${parts.join('; ')}.`);
@@ -630,6 +634,7 @@ for (const [an, a] of Object.entries<any>(ir.aggregates))
     for (const e of Object.values<string>(c.forbidden ?? {})) add(e, `${an}.${cn}`);
     for (const g of c.guards ?? []) add(g.error, `${an}.${cn}`);
     for (const r of sharedRefusals(a, cn)) add(r.error, `${an}.${cn}`);
+    if (c.delete?.inUse) add(c.delete.inUse, `${an}.${cn}`);
   }
 for (const [an, a] of Object.entries<any>(ir.aggregates))
   for (const [vn, v] of Object.entries<any>(a.views ?? {}))

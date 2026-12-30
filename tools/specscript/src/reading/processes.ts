@@ -60,6 +60,7 @@ export function processesMarkdown(ir: IR, profile: Profile, list: Process[], rel
     for (const e of all as Effect[]) {
       if (e.kind === 'create') { go(e.aggregate, e.command, TIMES[e.times]); if (roots.has(e.aggregate)) tables.add(roots.get(e.aggregate)!); }
       else if (e.kind === 'transition') { const a = e.command.split('.')[0]; go(a, e.command, TIMES[e.times], e.from.length ? '' : undefined); if (e.to && roots.has(a)) tables.add(roots.get(a)!); }
+      else if (e.kind === 'delete' && roots.has(e.aggregate)) { ways.push(`${e.aggregate === op.split('.')[0] ? '' : `${mdText(L(e.aggregate))}: `}запись удаляется${TIMES[e.times]}`); tables.add(roots.get(e.aggregate)!); }
       else if (e.kind === 'write') for (const c of columns?.get(`${e.aggregate}.${e.field}`) ?? []) tables.add(c.split('.')[0]);
     }
     const calls = [...new Set(all.flatMap(e => (e.kind === 'call' ? [e.target] : [])))];

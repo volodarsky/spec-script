@@ -288,6 +288,7 @@ export function commandErrors(ir: any, agg: string, cmd: string, seen = new Set<
   const touched = new Set<string>([agg, ...branchesOf(c).flatMap(createsOf).map(cr => cr.aggregate)]);
   for (const t of touched) for (const u of [...(ir.aggregates[t].unique ?? []), ...(ir.aggregates[t].uniqueBy ?? [])]) out.add(u.error);
   for (const r of sharedRefusals(a, cmd)) out.add(r.error);
+  if (c.delete?.inUse) out.add(c.delete.inUse);
   // создание этой ошибкой закончиться не может (записи ещё нет), но в API она названа с 1.0: убрать — сменить контракт проектов
   if (c.factory && a.terminalError && a.terminal.length) out.add(a.terminalError);
   for (const b of branchesOf(c)) for (const inv of [...(b.invokes ?? []), ...eachesOf(b)]) {

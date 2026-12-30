@@ -5,7 +5,7 @@ import { resolvedExpressions, type ResolvedExpr } from './expr-scope.ts';
 import type { IR } from './lib.ts';
 import { lockPaths, projectCode, uniqueRefusals, unlockedReads } from './operation.ts';
 
-export type CallKind = 'lock' | 'read' | 'write' | 'create' | 'transition' | 'event' | 'call' | 'unique' | 'code' | 'path' | 'order';
+export type CallKind = 'lock' | 'read' | 'write' | 'create' | 'delete' | 'transition' | 'event' | 'call' | 'unique' | 'code' | 'path' | 'order';
 /** Чем факт отличается от другого: полями, а не текстом и не местом в модели. */
 export type FactId = Record<string, string | boolean | string[] | undefined>;
 type Fact = { kind: CallKind; what: string; fact: FactId; command: string; path: string[] };   // command — чьё это; path — от вызывающей до неё
@@ -19,6 +19,7 @@ function effectOf(e: Effect): [CallKind, string, FactId] {
     case 'create': return ['create', `создаёт ${e.aggregate} (${e.status})${times}`, { aggregate: e.aggregate, status: e.status, times: t }];
     case 'transition': return ['transition', `${e.aggregate}: ${e.from.join(' | ') || 'новая'} → ${e.to ?? 'статус прежний'}${times}`, { aggregate: e.aggregate, from: e.from, to: e.to, times: t }];
     case 'event': return ['event', `событие ${e.event}${times}`, { event: e.event, times: t }];
+    case 'delete': return ['delete', `удаляет ${e.aggregate}${times}`, { aggregate: e.aggregate, times: t }];
     case 'call': return ['call', `вызывает ${e.target}${times}`, { target: e.target, times: t }];
   }
 }

@@ -67,7 +67,7 @@ export type Target =
   | { to: 'backlink'; field: string; index: number }                // ссылка своей записи на созданного
   | { to: 'call'; relation: string; aggregate: string; command: string; each?: boolean }   // вызов команды связанного
   | { to: 'events'; own: string[]; about: { event: string; aggregate: string; index: number }[] }   // публикация по порядку
-  | { to: 'save-self'; aggregate: string; create: boolean }         // запись своей (фабрика — Create)
+  | { to: 'save-self'; aggregate: string; create: boolean; remove?: true }   // запись своей (фабрика — Create); remove — и удаление (@delete)
   | { to: 'save-created' };                                         // запись созданных по порядку
 
 // snapshot: что сохранить или прочитать до первого вызова (R01, 21, R28, R29)
@@ -235,7 +235,7 @@ export function commandPlan(ir: IR, aggregate: string, command: string, index: I
   finish.push(mk('check-self', { fails: [`invariant:${aggregate}`] }));
   for (const e of c.ensures ?? [])
     finish.push(mk('ensures', { name: e.id, at: src?.ensures?.[e.id], sites: [`${op}.@ensures.${e.id}`], sees: 'result', fails: [`ensures:${e.id}`] }));
-  const saveSelf = mk('save-self', { writes: { to: 'save-self', aggregate, create: F }, fails: [...(F ? ['AlreadyExists'] : []), ...(a.unique?.length || a.uniqueBy?.length ? ['unique'] : [])] });
+  const saveSelf = mk('save-self', { writes: { to: 'save-self', aggregate, create: F, ...(c.delete ? { remove: true as const } : {}) }, fails: [...(F ? ['AlreadyExists'] : []), ...(c.delete?.inUse ? [c.delete.inUse] : []), ...(a.unique?.length || a.uniqueBy?.length ? ['unique'] : [])] });
   const saveCreated = mk('save-created', { writes: { to: 'save-created' }, fails: ['AlreadyExists', 'unique'] });
   const backlinked = !F && bs.some(b => createsOf(b).some(cr => cr.backlink));
   // созданные с backlink у существующего — до него: ссылка на созданного ищется в базе при записи своей строки
@@ -273,7 +273,7 @@ const targetText = (t: Target): string => {
     case 'backlink': return `self.${t.field}`;
     case 'call': return `${t.aggregate}.${t.command}${t.each ? ' (каждый)' : ''}`;
     case 'events': return [...t.own, ...t.about.map(x => `${x.event} (${x.aggregate}#${x.index})`)].join(', ');
-    case 'save-self': return `${t.create ? 'создать' : 'сохранить'} ${t.aggregate}`;
+    case 'save-self': return `${t.create ? 'создать' : t.remove ? 'удалить' : 'сохранить'} ${t.aggregate}`;
     case 'save-created': return 'созданные по порядку';
   }
 };

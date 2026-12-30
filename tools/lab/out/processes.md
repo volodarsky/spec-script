@@ -194,6 +194,42 @@
 
 - **Тема Kafka** `lab.payment` — сообщение `PaymentTried`. Получателей в других системах показывает `specscript routes`
 
+<a id="process-shelfdeleted"></a>
+
+## ShelfDeleted
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [`Shelf.DeleteShelf`](model.md#deleteshelf)
+  - роли: Clerk
+  - переходы: запись удаляется
+  - пишет в таблицы: [`shelf`](schema.md#t-shelf "step-process-shelfdeleted|shelf|er-map")
+- [`Shelf.ClearShelf`](model.md#clearshelf)
+  - роли: Clerk
+  - вызывает в той же транзакции: [`Box.DeleteBox`](model.md#deletebox)
+  - переходы: запись удаляется, Box: запись удаляется (на каждый элемент списка)
+  - пишет в таблицы: [`shelf`, `box`](schema.md#t-shelf "step-process-shelfdeleted|shelf,box|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `lab.shelf` — сообщение `ShelfDeleted`. Получателей в других системах показывает `specscript routes`
+
+<a id="process-boxdeleted"></a>
+
+## BoxDeleted
+
+**Записывает.** Команда и событие — одна транзакция: событие есть, только если изменения сохранены.
+
+- [`Box.DeleteBox`](model.md#deletebox)
+  - вызывается из [`Shelf.ClearShelf`](model.md#clearshelf)
+  - роли: Clerk, System
+  - переходы: запись удаляется
+  - пишет в таблицы: [`box`](schema.md#t-box "step-process-boxdeleted|box|er-map")
+
+**Дальше.** Уже после сохранения, отдельно от команды; событие может прийти ещё раз.
+
+- **Тема Kafka** `lab.box` — сообщение `BoxDeleted`. Получателей в других системах показывает `specscript routes`
+
 <a id="process-incoming"></a>
 
 ## Сообщения других систем

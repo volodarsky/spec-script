@@ -1,0 +1,190 @@
+title: Удаление записей (@delete)
+intro: >
+  Удалённой записи для модели больше нет: ни прочитать, ни сослаться, ни удалить второй раз. Пока на запись ссылаются
+  другие, удаление отклоняется.
+sections:
+  shelf: { title: Полка }
+  box: { title: Коробка }
+
+scenarios:
+
+  - id: shelf/put
+    section: shelf
+    title: Поставить полку
+    given: {}
+    when: { PutShelf: { name: "Б-1", room: "102", place: "у окна" }, by: Clerk }
+    then:
+      created: { Shelf: { status: Active, name: "Б-1", room: "102", place: "у окна" } }
+
+  - id: shelf/put-taken
+    section: shelf
+    title: Название занято другой полкой — отказ
+    given: { Shelf: { id: shelf_1, status: Active } }
+    when: { PutShelf: { name: "А-1", room: "102", place: "" }, by: Clerk }
+    then: { error: ShelfNameTaken }
+
+  - id: shelf/put-place-taken
+    section: shelf
+    title: Место в комнате занято — отказ
+    given: { Shelf: { id: shelf_1, status: Active, place: "у окна" } }
+    when: { PutShelf: { name: "Б-1", room: "101", place: "у окна" }, by: Clerk }
+    then: { error: RoomPlaceTaken }
+
+  - id: shelf/delete
+    section: shelf
+    title: Удалить пустую полку — соседняя остаётся
+    given: { Shelf: [{ id: shelf_1, status: Active }, { id: shelf_2, status: Active, name: "А-2" }] }
+    when: { DeleteShelf: { reason: "сломана" }, on: shelf_1, by: Clerk }
+    then:
+      deleted: { Shelf: shelf_1 }
+      events: [{ ShelfDeleted: { shelfId: shelf_1, name: "А-1", reason: "сломана" } }]
+      unchanged: { others: true }
+
+  - id: shelf/delete-closed
+    section: shelf
+    title: Закрытую полку тоже удаляют
+    given: { Shelf: { id: shelf_1, status: Closed } }
+    when: { DeleteShelf: { reason: "ремонт" }, by: Clerk }
+    then:
+      deleted: { Shelf: shelf_1 }
+      events: [ShelfDeleted]
+
+  - id: shelf/delete-without-reason
+    section: shelf
+    title: Без причины полка не удаляется
+    given: { Shelf: { id: shelf_1, status: Active } }
+    when: { DeleteShelf: { reason: "" }, by: Clerk }
+    then: { error: ShelfKept }
+
+  - id: shelf/delete-with-box
+    section: shelf
+    title: На полке стоит коробка — отказ
+    given: { Shelf: { id: shelf_1, status: Active }, Box: { id: box_1, status: Placed } }
+    when: { DeleteShelf: { reason: "сломана" }, by: Clerk }
+    then: { error: ShelfInUse }
+
+  - id: shelf/delete-spare
+    section: shelf
+    title: Полка — запасная у коробки — отказ
+    given:
+      Shelf: [{ id: shelf_1, status: Active }, { id: shelf_2, status: Active, name: "А-2" }]
+      Box: { id: box_1, status: Placed, spareId: shelf_2 }
+    when: { DeleteShelf: { reason: "сломана" }, on: shelf_2, by: Clerk }
+    then: { error: ShelfInUse }
+
+  - id: shelf/delete-near
+    section: shelf
+    title: Полка — среди соседних у коробки — отказ
+    given:
+      Shelf: [{ id: shelf_1, status: Active }, { id: shelf_2, status: Active, name: "А-2" }]
+      Box: { id: box_1, status: Placed, nearIds: [shelf_2] }
+    when: { DeleteShelf: { reason: "сломана" }, on: shelf_2, by: Clerk }
+    then: { error: ShelfInUse }
+
+  - id: shelf/delete-copy
+    section: shelf
+    title: На полке лежит копия вложения — отказ
+    given:
+      Shelf: [{ id: shelf_1, status: Active }, { id: shelf_2, status: Active, name: "А-2" }]
+      Box: { id: box_1, status: Placed, items: [{ title: "Акт" }, { title: "Счёт", copyShelfId: shelf_2 }] }
+    when: { DeleteShelf: { reason: "сломана" }, on: shelf_2, by: Clerk }
+    then: { error: ShelfInUse }
+
+  - id: shelf/clear
+    section: shelf
+    title: Удалить полку вместе с коробками
+    given:
+      Shelf: { id: shelf_1, status: Active }
+      Box: [{ id: box_1, status: Placed }, { id: box_2, status: Placed, label: "Счета" }]
+    when: { ClearShelf: { reason: "переезд" }, by: Clerk }
+    then:
+      deleted: { Shelf: shelf_1, Box: [box_1, box_2] }
+      events: [BoxDeleted, BoxDeleted, ShelfDeleted]
+
+  - id: shelf/clear-spare
+    section: shelf
+    title: Коробки удалены, но полка — запасная у чужой коробки — отказ целиком
+    given:
+      Shelf: [{ id: shelf_1, status: Active }, { id: shelf_2, status: Active, name: "А-2" }]
+      Box: [{ id: box_1, status: Placed }, { id: box_2, status: Placed, shelfId: shelf_2, spareId: shelf_1 }]
+    when: { ClearShelf: { reason: "переезд" }, on: shelf_1, by: Clerk }
+    then: { error: ShelfInUse }
+
+  - id: shelf/clear-closed
+    section: shelf
+    title: Закрытую полку с коробками разом не удаляют
+    given: { Shelf: { id: shelf_1, status: Closed } }
+    when: { ClearShelf: { reason: "переезд" }, by: Clerk }
+    then: { error: ShelfClosed }
+
+  - id: shelf/close
+    section: shelf
+    title: Закрыть полку
+    given: { Shelf: { id: shelf_1, status: Active } }
+    when: { CloseShelf: {}, by: Clerk }
+    then: { Shelf: { status: Closed } }
+
+  - id: shelf/after
+    section: shelf
+    title: Удалённой полки нет — ни прочитать, ни удалить снова, ни сослаться; её название свободно, номер — нет
+    given: { Shelf: [{ id: shelf_1, status: Active, place: "у окна" }, { id: shelf_2, status: Active, name: "А-2" }], Box: { id: box_1, status: Placed, shelfId: shelf_2 } }
+    steps:
+      - when: { DeleteShelf: { reason: "сломана" }, on: shelf_1, by: Clerk }
+        then: { deleted: { Shelf: shelf_1 }, events: [ShelfDeleted] }
+      - when: { DeleteShelf: { reason: "сломана" }, on: shelf_1, by: Clerk }
+        then: { error: NotFound }
+      - read: { Shelf: shelf_1, by: Clerk }
+        then: { error: NotFound }
+      - query: { Shelves: {}, by: Clerk }
+        then: { ids: [shelf_2] }
+      - query: { Shelves: {}, by: Clerk, count: true }
+        then: { count: 1 }
+      - when: { MoveBox: { shelfId: shelf_1 }, on: box_1, by: Clerk }
+        then: { error: NotFound }
+      - when: { PutBox: { label: "Акты", shelfId: shelf_1 }, by: Clerk }
+        then: { error: NotFound }
+      - when: { PutShelf: { name: "А-1", room: "101", place: "у окна" }, by: Clerk }
+        then: { created: { Shelf: { id: shelf_3, status: Active, name: "А-1" } } }
+
+  - id: box/put
+    section: box
+    title: Поставить коробку на полку
+    given: { Shelf: { id: shelf_1, status: Active } }
+    when: { PutBox: { label: "Акты", shelfId: shelf_1 }, by: Clerk }
+    then: { created: { Box: { status: Placed, label: "Акты", shelfId: shelf_1 } } }
+
+  - id: box/move
+    section: box
+    title: Переставить коробку — прежнюю полку можно удалить
+    given: { Shelf: [{ id: shelf_1, status: Active }, { id: shelf_2, status: Active, name: "А-2" }], Box: { id: box_1, status: Placed } }
+    steps:
+      - when: { MoveBox: { shelfId: shelf_2 }, by: Clerk }
+        then: { Box: { shelfId: shelf_2 } }
+      - when: { DeleteShelf: { reason: "сломана" }, on: shelf_1, by: Clerk }
+        then: { deleted: { Shelf: shelf_1 }, events: [ShelfDeleted] }
+
+  - id: box/delete
+    section: box
+    title: Удалить коробку — на полке остаётся другая
+    given:
+      Shelf: { id: shelf_1, status: Active }
+      Box: [{ id: box_1, status: Placed }, { id: box_2, status: Placed, label: "Счета" }]
+    steps:
+      - when: { DeleteBox: {}, on: box_1, by: Clerk }
+        then: { deleted: { Box: box_1 }, events: [{ BoxDeleted: { boxId: box_1, label: "Договоры" } }] }
+      - query: { BoxesOf: { shelfId: shelf_1 }, by: Clerk }
+        then: { ids: [box_2] }
+
+  - id: box/delete-outer
+    section: box
+    title: В коробке стоит другая — отказ; сама на себя коробка не мешает
+    given:
+      Shelf: { id: shelf_1, status: Active }
+      Box: [{ id: box_1, status: Placed, outerId: box_1 }, { id: box_2, status: Placed, outerId: box_1 }]
+    steps:
+      - when: { DeleteBox: {}, on: box_1, by: Clerk }
+        then: { error: BoxInUse }
+      - when: { DeleteBox: {}, on: box_2, by: Clerk }
+        then: { deleted: { Box: box_2 }, events: [BoxDeleted] }
+      - when: { DeleteBox: {}, on: box_1, by: Clerk }
+        then: { deleted: { Box: box_1 }, events: [BoxDeleted] }

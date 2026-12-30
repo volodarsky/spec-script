@@ -15,6 +15,8 @@ var Topics = map[string]string{
 	"Lot":     "lab.lot",     // LotShipped
 	"Meter":   "lab.meter",   // MeterRead
 	"Payment": "lab.payment", // PaymentTried
+	"Box":     "lab.box",     // BoxDeleted
+	"Shelf":   "lab.shelf",   // ShelfDeleted
 }
 
 // Routes — сообщения отдельных событий (профиль: events.topics.<Агрегат>.<Событие>).

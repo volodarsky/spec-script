@@ -7,6 +7,7 @@ import "./lot.tsp";
 import "./meter.tsp";
 import "./payment.tsp";
 import "./paper.tsp";
+import "./shelf.tsp";
 
 using SpecScript;
 

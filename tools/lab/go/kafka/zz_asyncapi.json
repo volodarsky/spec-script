@@ -73,6 +73,24 @@
         }
       }
     },
+    "box": {
+      "address": "lab.box",
+      "description": "события Box; ключ — ID агрегата",
+      "messages": {
+        "BoxDeleted": {
+          "$ref": "#/components/messages/BoxDeleted"
+        }
+      }
+    },
+    "shelf": {
+      "address": "lab.shelf",
+      "description": "события Shelf; ключ — ID агрегата",
+      "messages": {
+        "ShelfDeleted": {
+          "$ref": "#/components/messages/ShelfDeleted"
+        }
+      }
+    },
     "consume_meter_readings": {
       "address": "gateway.readings",
       "description": "приём: ReadingArrived вызывает Meter.Report",
@@ -209,6 +227,28 @@
       "messages": [
         {
           "$ref": "#/channels/payment/messages/PaymentTried"
+        }
+      ]
+    },
+    "sendBoxEvents": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/box"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/box/messages/BoxDeleted"
+        }
+      ]
+    },
+    "sendShelfEvents": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/shelf"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/shelf/messages/ShelfDeleted"
         }
       ]
     },
@@ -558,6 +598,66 @@
             }
           ]
         }
+      },
+      "ShelfDeleted": {
+        "name": "ShelfDeleted",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "ShelfDeleted"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "ShelfDeleted"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/ShelfDeleted"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "BoxDeleted": {
+        "name": "BoxDeleted",
+        "contentType": "application/json",
+        "headers": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "BoxDeleted"
+            }
+          }
+        },
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "BoxDeleted"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/BoxDeleted"
+                }
+              }
+            }
+          ]
+        }
       }
     },
     "schemas": {
@@ -786,6 +886,42 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "ShelfDeleted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "shelfId",
+          "name",
+          "reason"
+        ],
+        "properties": {
+          "shelfId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "BoxDeleted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "boxId",
+          "label"
+        ],
+        "properties": {
+          "boxId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
           }
         }
       },

@@ -3,6 +3,8 @@
 package api
 
 import (
+	"reflect"
+
 	"specdev/specscript/specrt"
 	"specdev/vetclinic/domain"
 )
@@ -56,63 +58,40 @@ type RevenueRowList struct {
 	Items []RevenueRowView `json:"items"`
 }
 
+var modelViews = map[reflect.Type]func(any) any{
+	reflect.TypeFor[*domain.Breed]():          func(x any) any { return breedView(x.(*domain.Breed)) },
+	reflect.TypeFor[*domain.PriceItem]():      func(x any) any { return priceItemView(x.(*domain.PriceItem)) },
+	reflect.TypeFor[*domain.Diagnosis]():      func(x any) any { return diagnosisView(x.(*domain.Diagnosis)) },
+	reflect.TypeFor[*domain.Vaccine]():        func(x any) any { return vaccineView(x.(*domain.Vaccine)) },
+	reflect.TypeFor[*domain.Drug]():           func(x any) any { return drugView(x.(*domain.Drug)) },
+	reflect.TypeFor[*domain.Staff]():          func(x any) any { return staffView(x.(*domain.Staff)) },
+	reflect.TypeFor[*domain.Owner]():          func(x any) any { return ownerView(x.(*domain.Owner)) },
+	reflect.TypeFor[*domain.Invoice]():        func(x any) any { return invoiceView(x.(*domain.Invoice)) },
+	reflect.TypeFor[*domain.DrugBatch]():      func(x any) any { return drugBatchView(x.(*domain.DrugBatch)) },
+	reflect.TypeFor[*domain.DrugStock]():      func(x any) any { return drugStockView(x.(*domain.DrugStock)) },
+	reflect.TypeFor[*domain.DrugIssue]():      func(x any) any { return drugIssueView(x.(*domain.DrugIssue)) },
+	reflect.TypeFor[*domain.Visit]():          func(x any) any { return visitView(x.(*domain.Visit)) },
+	reflect.TypeFor[*domain.Vaccination]():    func(x any) any { return vaccinationView(x.(*domain.Vaccination)) },
+	reflect.TypeFor[*domain.Pet]():            func(x any) any { return petView(x.(*domain.Pet)) },
+	reflect.TypeFor[*domain.Appointment]():    func(x any) any { return appointmentView(x.(*domain.Appointment)) },
+	reflect.TypeFor[*domain.Clinic]():         func(x any) any { return clinicView(x.(*domain.Clinic)) },
+	reflect.TypeFor[*domain.Calendar]():       func(x any) any { return calendarView(x.(*domain.Calendar)) },
+	reflect.TypeFor[*domain.LabOrder]():       func(x any) any { return labOrderView(x.(*domain.LabOrder)) },
+	reflect.TypeFor[*domain.DictSpecies]():    func(x any) any { return dictSpeciesView(x.(*domain.DictSpecies)) },
+	reflect.TypeFor[domain.InvoiceLine]():     func(x any) any { return invoiceLineView(x.(domain.InvoiceLine)) },
+	reflect.TypeFor[domain.Payment]():         func(x any) any { return paymentView(x.(domain.Payment)) },
+	reflect.TypeFor[domain.Prescription]():    func(x any) any { return prescriptionView(x.(domain.Prescription)) },
+	reflect.TypeFor[domain.VisitDrug]():       func(x any) any { return visitDrugView(x.(domain.VisitDrug)) },
+	reflect.TypeFor[domain.VisitFile]():       func(x any) any { return visitFileView(x.(domain.VisitFile)) },
+	reflect.TypeFor[domain.AppointmentSlot](): func(x any) any { return appointmentSlotView(x.(domain.AppointmentSlot)) },
+	reflect.TypeFor[domain.DrugLeft]():        func(x any) any { return drugLeftView(x.(domain.DrugLeft)) },
+	reflect.TypeFor[domain.RevenueRow]():      func(x any) any { return revenueRowView(x.(domain.RevenueRow)) },
+}
+
 // View — представление значения домена в API (агрегат — с вычисляемыми полями). Для тестов.
 func View(x any) any {
-	switch v := x.(type) {
-	case *domain.Breed:
-		return breedView(v)
-	case *domain.PriceItem:
-		return priceItemView(v)
-	case *domain.Diagnosis:
-		return diagnosisView(v)
-	case *domain.Vaccine:
-		return vaccineView(v)
-	case *domain.Drug:
-		return drugView(v)
-	case *domain.Staff:
-		return staffView(v)
-	case *domain.Owner:
-		return ownerView(v)
-	case *domain.Invoice:
-		return invoiceView(v)
-	case *domain.DrugBatch:
-		return drugBatchView(v)
-	case *domain.DrugStock:
-		return drugStockView(v)
-	case *domain.DrugIssue:
-		return drugIssueView(v)
-	case *domain.Visit:
-		return visitView(v)
-	case *domain.Vaccination:
-		return vaccinationView(v)
-	case *domain.Pet:
-		return petView(v)
-	case *domain.Appointment:
-		return appointmentView(v)
-	case *domain.Clinic:
-		return clinicView(v)
-	case *domain.Calendar:
-		return calendarView(v)
-	case *domain.LabOrder:
-		return labOrderView(v)
-	case *domain.DictSpecies:
-		return dictSpeciesView(v)
-	case domain.InvoiceLine:
-		return invoiceLineView(v)
-	case domain.Payment:
-		return paymentView(v)
-	case domain.Prescription:
-		return prescriptionView(v)
-	case domain.VisitDrug:
-		return visitDrugView(v)
-	case domain.VisitFile:
-		return visitFileView(v)
-	case domain.AppointmentSlot:
-		return appointmentSlotView(v)
-	case domain.DrugLeft:
-		return drugLeftView(v)
-	case domain.RevenueRow:
-		return revenueRowView(v)
+	if view, ok := modelViews[reflect.TypeOf(x)]; ok {
+		return view(x)
 	}
 	return x
 }

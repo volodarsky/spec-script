@@ -5,7 +5,8 @@ import { getSourceLocation, isErrorModel, getDoc, type DiagnosticTarget, type Pr
 import { relative } from 'node:path';
 import { getNamespaceFullName } from '@typespec/compiler';
 import { IR_VERSION, normalizeCommand, type CommandInput, type CommandSource, type SourcePoint } from './command-ir.ts';
-import { createCelGo, pascal, withInputs, relsOf, relOrMany, guaranteedHas, type Scope, type T, ruleCall } from './cel-go.ts';
+import { deleteCommands, refsTo, refText } from './deletes.ts';
+import { createCelGo, pascal, withInputs, relsOf, relOrMany, guaranteedHas, notifyRules, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions, markEventParams } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
 import { storageIR } from './storage-ir.ts';
@@ -183,6 +184,8 @@ export function buildIR(program: Program, source = 'tsp') {
   const isFile = (t: any): boolean => t?.kind === 'Model' && t.name === 'File' && t.namespace?.name === 'SpecScript';
   const fileId = (p: any): boolean => { while (p?.sourceProperty) p = p.sourceProperty; return p?.name === 'fileId' && isFile(p.model); };
   const propType = (p: any) => ({ ...bigOf(p, { ...fieldType(p.type), ...scaleOf(p) }), ...(p.optional ? { optional: true } : {}), ...(fileId(p) ? { file: true } : {}) });
+  // @ref, @refs у поля вложенной структуры: связи нет, но удаление (@delete) обязано видеть и такую ссылку
+  const nestedRefs: { type: string; field: string; target: string }[] = [];
   function addType(m: Model) {
     if (ir.types[m.name] || has('aggregate', m)) return;
     ir.types[m.name] = {};
@@ -190,6 +193,10 @@ export function buildIR(program: Program, source = 'tsp') {
     for (const [pname, p] of m.properties) doc(`${m.name}.${pname}`, p);
     for (const [pname, p] of m.properties)
       ir.types[m.name][pname] = propType(p);
+    for (const [pname, p] of m.properties) {
+      const to = get('ref', p) ?? get('refs', p);
+      if (to?.aggregate.kind === 'Model') nestedRefs.push({ type: m.name, field: pname, target: to.aggregate.name });
+    }
   }
   const propsOf = (m: Model) => Object.fromEntries([...m.properties].map(([pname, p]) =>
     [pname, propType(p)]));
@@ -592,6 +599,16 @@ export function buildIR(program: Program, source = 'tsp') {
       const cmd: CommandInput = { actors: (get('by', op) ?? []).map(name), from: (get('from', op) ?? []).map(name), params: {} };
       if (get('to', op)) cmd.to = get('to', op).name;
       if (has('keepStatus', op)) cmd.keepStatus = true;
+      if (has('delete', op)) {
+        const d = get('delete', op), at = `${aggModel.name}.${opName}: @delete`;
+        if (d.mode !== 'soft') report(`${at}("${d.mode}") — физическое удаление пока не поддержано: удаление мягкое — @delete`, decNode(op, 'delete'));
+        if (has('factory', op)) report(`${at} — у @factory записи ещё нет: удалять нечего`, decNode(op, 'delete'));
+        if (agg.dictionary) report(`${at} — значения справочника не удаляются: их выключают (статус Inactive)`, decNode(op, 'delete'));
+        if ([...op.parameters.properties.values()].some(p => isFile(p.type))) report(`${at} вместе с @file не поддержано: файл принимает команда, которая запись меняет`, decNode(op, 'delete'));
+        cmd.delete = { mode: 'soft', ...(d.inUse ? { inUse: d.inUse.name } : {}) };
+        // статус удаляемой записи менять незачем: без @to и @branch он прежний
+        if (!cmd.to && !has('branch', op)) cmd.keepStatus = true;
+      }
       if (has('hold', op)) cmd.hold = [...get('hold', op)];
       if (has('timer', op)) {
         cmd.timer = true;
@@ -760,6 +777,17 @@ export function buildIR(program: Program, source = 'tsp') {
     }
   }
 
+  // ---------- удаление (@delete) ----------
+  // кто ссылается на удаляемую запись — известно, когда прочитаны все агрегаты
+  const gone = new Set(deleteCommands(ir).map(d => d.aggregate));
+  for (const r of nestedRefs) if (gone.has(r.target)) { const f = ir.types[r.type][r.field]; (f.type === 'list' ? f.of : f).refTo = r.target; }
+  for (const d of deleteCommands(ir)) {
+    const op = ops.get(`${d.aggregate}.${d.command}`)!, at = `${d.aggregate}.${d.command}: @delete`;
+    const refs = refsTo(ir, d.aggregate).map(r => `${r.aggregate}.${refText(r.path)}`);
+    if (refs.length && !d.inUse) report(`${at} — на ${d.aggregate} ссылаются ${refs.join(', ')}: назовите отказ, когда ссылки есть, — @delete("soft", <ошибка>)`, decNode(op, 'delete'));
+    if (!refs.length && d.inUse) report(`${at} — на ${d.aggregate} никто не ссылается: отказ ${d.inUse} не наступит, уберите его`, decNode(op, 'delete'));
+  }
+
   // ---------- представления ----------
   const viewOps = new Map<string, Operation>(); // "Agg.View" -> операция
   const allCmdNames = new Set(Object.values<any>(ir.aggregates).flatMap(a => Object.keys(a.commands)));
@@ -821,7 +849,7 @@ export function buildIR(program: Program, source = 'tsp') {
       }
       for (const p of ['after', 'limit', 'sort']) if (v.params[p] && (pg || v.count)) report(`${where}: параметр «${p}» занят постраничной выдачей (@page) — назовите иначе`, op);
       if (!v.actors.length) report(`${where}: нет @by`, op);
-      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'ensures', 'hold', 'keepStatus', 'forbidden', 'otherwise', 'creates', 'timer', 'internalCommand', 'transactional', 'factory', 'httpImpl'])
+      for (const k of ['from', 'to', 'branch', 'effect', 'emits', 'eventField', 'let', 'ensures', 'hold', 'keepStatus', 'delete', 'forbidden', 'otherwise', 'creates', 'timer', 'internalCommand', 'transactional', 'factory', 'httpImpl'])
         if (has(k, op)) report(`${where}: @${k} — у представления нет (оно только читает)`, decNode(op, k));
       // результат — список агрегатов этого вида или проекций (@project)
       const rt: any = op.returnType;
@@ -1525,6 +1553,10 @@ export function buildIR(program: Program, source = 'tsp') {
       if (!emitted.has(n.event)) report(`${n.event}: уведомление о событии, которое не публикует ни одна команда`, node);
       for (const [rn, r] of Object.entries<any>(ir.eventRelations?.[n.event] ?? {}))
         if (!ir.aggregates[r.aggregate]) report(`${n.event}.${r.field}: @ref — ${r.aggregate} не @aggregate`, node);
+      // уведомление составляется после команды: удалённую ею запись уже не прочитать, и уведомления не было бы никогда
+      const reads = new Set(notifyRules(ir, n.event).rels.map((rn: string) => ir.eventRelations[n.event][rn].aggregate));
+      for (const d of deleteCommands(ir)) if (reads.has(d.aggregate) && ir.aggregates[d.aggregate].commands[d.command].branches.some((b: any) => b.emits.includes(n.event)))
+        report(`${n.event}: уведомление читает ${d.aggregate}, а ${d.aggregate}.${d.command} эту запись удаляет — положите нужное в поля события (event.<поле>)`, node);
       // when уже проверено: has() в нём сужает необязательные значения в to, text, link, key
       const typeOf = (k: string) => {
         const s = at(`@${kind}#${ni}(${n.event}).${k}`, n[k]);

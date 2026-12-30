@@ -35,11 +35,15 @@
 - [25. payment_history](#t-payment_history) — Payment: список «прежние попытки» — `Payment.history`
 - [26. paper](#t-paper) — Документ — `Paper`
 - [27. paper_copies](#t-paper_copies) — Документ: список «copies» — `Paper.copies`
-- [28. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
-- [29. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
-- [30. outbox](#t-outbox) — служебная: события до отправки
+- [28. box](#t-box) — Box — `Box`
+- [29. box_near_ids](#t-box_near_ids) — Box: список «соседние полки» — `Box.nearIds`
+- [30. box_items](#t-box_items) — Box: список «вложения» — `Box.items`
+- [31. shelf](#t-shelf) — Shelf — `Shelf`
+- [32. dict_case_kind](#t-dict_case_kind) — DictCaseKind — `DictCaseKind`
+- [33. dict_channel](#t-dict_channel) — Канал связи — `DictChannel`
+- [34. outbox](#t-outbox) — служебная: события до отправки
 - [journal](#t-journal) — служебная: журнал действий
-- [31. notifications](#t-notifications) — служебная: уведомления участникам
+- [35. notifications](#t-notifications) — служебная: уведомления участникам
 
 **Связи:**
 
@@ -78,6 +82,12 @@ erDiagram
   meter ||--o{ meter_marks : "отметки"
   payment ||--o{ payment_history : "прежние попытки"
   paper ||--o{ paper_copies : "copies"
+  shelf ||--o{ box : "shelf_id"
+  shelf |o--o{ box : "spare_id"
+  box |o--o{ box : "outer_id"
+  box ||--o{ box_near_ids : "соседние полки"
+  shelf ||--o{ box_near_ids : "value"
+  box ||--o{ box_items : "вложения"
   dict_case_type {
     text code PK
     boolean is_active
@@ -374,6 +384,44 @@ erDiagram
     text content_type
     bigint size
     timestamptz made_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  box {
+    bigint id PK
+    text status
+    text label
+    bigint shelf_id FK
+    bigint spare_id FK
+    bigint outer_id FK
+    bigint row_version
+    timestamptz deleted_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  box_near_ids {
+    bigint box_id PK, FK
+    integer pos PK
+    bigint value FK
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  box_items {
+    bigint box_id PK, FK
+    integer pos PK
+    text title
+    text copy_shelf_id
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  shelf {
+    bigint id PK
+    text status
+    text name
+    text room
+    text place
+    bigint row_version
+    timestamptz deleted_at
     timestamptz created_at
     timestamptz updated_at
   }
@@ -1036,9 +1084,93 @@ erDiagram
 
 [↑ к содержанию](#содержание)
 
+<a id="t-box"></a>
+
+## 28. `box` — Box — `Box`
+
+Агрегат — [Box](model.md#box)
+
+`row_version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | id `id` | **первичный ключ** |
+| `status` | text | нет | status `status` | одно из: «Placed» `Placed` — `box_status_check` |
+| `label` | text | нет | надпись `label` |  |
+| `shelf_id` | bigint | нет | полка `shelfId` | ссылка → [shelf](#t-shelf) — `box_shelf_id_fkey` |
+| `spare_id` | bigint | да | запасная полка `spareId` | ссылка → [shelf](#t-shelf) — `box_spare_id_fkey` |
+| `outer_id` | bigint | да | внутри коробки `outerId` | ссылка → [box](#t-box) — `box_outer_id_fkey` |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Индексы:**
+- `idx_box_shelf_id` — поиск по `shelf_id`
+- `idx_box_spare_id` — поиск по `spare_id`
+- `idx_box_outer_id` — поиск по `outer_id`
+
+[↑ к содержанию](#содержание)
+
+<a id="t-box_near_ids"></a>
+
+## 29. `box_near_ids` — Box: список «соседние полки» — `Box.nearIds`
+
+Агрегат — [Box](model.md#box)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([box](#t-box)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `value` | bigint | нет | соседние полки (значение) | ссылка → [shelf](#t-shelf) — `box_near_ids_value_fkey` |
+| `box_id` | bigint | нет | — | ссылка → [box](#t-box), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+**Индексы:**
+- `idx_box_near_ids_value` — поиск по `value`
+
+[↑ к содержанию](#содержание)
+
+<a id="t-box_items"></a>
+
+## 30. `box_items` — Box: список «вложения» — `Box.items`
+
+Агрегат — [Box](model.md#box)
+
+Строка — элемент списка, по порядку `pos`; удаляется вместе с агрегатом ([box](#t-box)).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `title` | text | нет | что `title` |  |
+| `copy_shelf_id` | text | да | полка с копией `copyShelfId` |  |
+| `box_id` | bigint | нет | — | ссылка → [box](#t-box), удаление каскадом, **первичный ключ** вместе с `pos` |
+| `pos` | integer | нет | — | порядок в списке, **первичный ключ** |
+
+[↑ к содержанию](#содержание)
+
+<a id="t-shelf"></a>
+
+## 31. `shelf` — Shelf — `Shelf`
+
+Агрегат — [Shelf](model.md#shelf)
+
+`row_version` — версия для оптимистической блокировки (ETag в API).
+
+| Колонка | Тип | Пусто | Поле модели | Ограничения |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | нет | id `id` | **первичный ключ** |
+| `status` | text | нет | status `status` | одно из: «Active» `Active`, «Closed» `Closed` — `shelf_status_check` |
+| `name` | text | нет | название `name` | **уникально** (иначе ShelfNameTaken) |
+| `room` | text | нет | комната `room` |  |
+| `place` | text | нет | место `place` |  |
+| `row_version` | bigint | нет | — | версия записи, `DEFAULT 0` |
+
+**Индексы и ограничения:**
+- `uidx_shelf_name` — **уникально** `name`; нарушение — ошибка «ShelfNameTaken»
+- `unique_partial_index_of_the_table_shelf_on_room_place` — **уникально** (нарушение — ошибка «RoomPlaceTaken»): `(room, place) WHERE (place <> '') AND deleted_at IS NULL`
+
+[↑ к содержанию](#содержание)
+
 <a id="t-dict_case_kind"></a>
 
-## 28. `dict_case_kind` — DictCaseKind — `DictCaseKind`
+## 32. `dict_case_kind` — DictCaseKind — `DictCaseKind`
 
 Агрегат — [DictCaseKind](model.md#dictcasekind)
 
@@ -1069,7 +1201,7 @@ ON CONFLICT (code) DO UPDATE SET is_external = EXCLUDED.is_external`
 
 <a id="t-dict_channel"></a>
 
-## 29. `dict_channel` — Канал связи — `DictChannel`
+## 33. `dict_channel` — Канал связи — `DictChannel`
 
 Агрегат — [Канал связи · `DictChannel`](model.md#dictchannel)
 
@@ -1099,7 +1231,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-outbox"></a>
 
-## 30. `outbox` — служебная
+## 34. `outbox` — служебная
 
 События команд записываются в той же транзакции, что и агрегат, и потом отправляются (outbox). Колонки: `id` bigserial, `name` — имя события, `aggregate`, `aggregate_id`, `data` jsonb, `created_at`. Ещё одна служебная — `schema_migrations` (применённые миграции). Таблицы `impl/` — в миграциях с `-- impl:`, модель их не описывает.
 
@@ -1115,7 +1247,7 @@ ON CONFLICT (code) DO NOTHING`
 
 <a id="t-notifications"></a>
 
-## 31. `notification` — служебная
+## 35. `notification` — служебная
 
 Уведомления участникам ([правила](model.md#уведомления)) записываются в той же транзакции, что и изменения команды. Колонки: `id` bigserial — постоянный номер, `seq` — курсор (растёт при записи и при снятии), `recipient` — id участника, `event` — имя события, `text`, `link`, `key` — ключ для снятия, `withdrawn` — снято, `created_at`. Индексы: (`recipient`, `seq`) — «мои после курсора», (`key`) — снятие.
 

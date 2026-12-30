@@ -10,6 +10,7 @@ import {
   setWorkCalendar, agentParams, Missing, MissingRecord, ArithmeticError, INT_OVERFLOW, INT_DIV_ZERO, refParams,
   type Aggregate, type Command, type Dict, type Field, type IR, type Read, type Scenario, type View,
 } from '../lib.ts';
+import { deletable, refIds, refPaths } from '../deletes.ts';
 import { eventSource } from '../events.ts';
 import { jsonInteger, isInt } from '../bigint.ts';
 import { createCelTyped } from '../cel-typed.ts';
@@ -20,11 +21,23 @@ import { checkedPlan, type CommandPlan, type Op, type Target } from '../exec-pla
 import { cmpVal, isoWeek, quarterOf, weightedRound } from './summary.ts';
 
 export type World = Record<string, Record<string, Dict>>;
+// Удалённые записи (@delete): в мире их нет, но id занят и ссылка на них — NotFound. Ключ — символ: перебор мира по видам
+// его не видит, а {...world} переносит.
+const GONE = Symbol('deleted');
+type Gone = Record<string, true>;
+export const goneOf = (w: World): Gone => (w as { [GONE]?: Gone })[GONE] ?? {};
+const withGone = (w: World, g: Gone): World => { if (Object.keys(g).length) (w as { [GONE]?: Gone })[GONE] = g; return w; };
+export const isGone = (w: World, type: string, id: unknown): boolean => goneOf(w)[`${type}|${id}`] === true;
 export type Created = { type: string; state: Dict };
 export type Ev = { name: string; data: Dict };
 export type Note = { to: string; text: string; link: string; key: string; event: string; class: string };
 // ensures — попытка нарушила формальное постусловие («Агрегат.Команда:id»): откат, состояние — до шага
-export type Step = { error?: string; ensures?: string; states: World; created: Created[]; events: Ev[]; notified: Note[]; withdrawn: string[]; violation?: string };
+export type Step = { error?: string; ensures?: string; states: Record<string, Record<string, Dict | null>>; created: Created[]; events: Ev[]; notified: Note[]; withdrawn: string[]; violation?: string };   // null — запись удалена
+/** Записи шага, которые остались: удалённая командой — null. */
+export const live = (records: Record<string, Dict | null> | undefined): [string, Dict][] => Object.entries(records ?? {}).filter((x): x is [string, Dict] => x[1] !== null);
+/** Записи, которые шаг удалил. */
+export const removedIn = (states: Step['states']): { type: string; id: string }[] =>
+  Object.entries(states).flatMap(([type, records]) => Object.keys(records).filter(id => records[id] === null).map(id => ({ type, id })));
 export type Trace = { args: Dict[]; initial?: Dict; steps: Step[] };
 export type Outcome =
   // refusedCell — только отказ по статусу, в том числе у вложенной команды; nested — отказала вызванная команда; data — при записи: занятый id, уникальность
@@ -33,7 +46,7 @@ export type Outcome =
   // broken — нарушенные постусловия (@ensures): «Агрегат.Команда:id», в том числе у вызванных команд
   // invalid — запись нарушила инвариант (созданная — при построении, R16; своя — при завершении, R19), в том числе
   // у вызванной команды на любой глубине (R26): команда остановлена, как в Go
-  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; facts: Fact[]; broken?: string[]; invalid?: Violation };
+  | { world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; facts: Fact[]; deleted?: Created[]; broken?: string[]; invalid?: Violation };
 // Что исполнено (книга, 1.27): выбранная ветка команды — с исходным статусом своей записи; создание — фабрикой или
 // creates (index — место в creates ветки). depth — глубина вложенного вызова (0 — команда сценария). Факты приходят
 // только с успешным итогом: отказ или откат на любой глубине отменяет итог вместе с фактами вложенных вызовов.
@@ -56,7 +69,7 @@ export type Settled =
   | { kind: 'refused'; error: string; refusedCell?: string; nested?: boolean; data?: boolean; late?: boolean }
   | { kind: 'ensures'; ensures: string; skipped: string[] }
   | { kind: 'invariant'; violation: Violation; skipped: string[] }
-  | { kind: 'done'; world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; facts: Fact[]; skipped: string[] };
+  | { kind: 'done'; world: World; created: Created[]; events: Ev[]; branches: string[]; cells: string[]; facts: Fact[]; deleted: Created[]; skipped: string[] };
 export function settle(ir: IR, out: Outcome): Settled {
   if ('undecided' in out) return { kind: 'undecided', reason: `модель не определяет ${out.undecided}` };
   if ('error' in out) return { kind: 'refused', error: out.error, ...(out.refusedCell ? { refusedCell: out.refusedCell } : {}), ...(out.nested ? { nested: true } : {}), ...(out.data ? { data: true } : {}), ...(out.late ? { late: true } : {}) };
@@ -65,7 +78,7 @@ export function settle(ir: IR, out: Outcome): Settled {
   if (formal.length) return { kind: 'ensures', ensures: formal[0], skipped };
   // нарушенный инвариант — не успех: попытка откатывается, как в Go (R26)
   if (out.invalid) return { kind: 'invariant', violation: out.invalid, skipped };
-  return { kind: 'done', world: out.world, created: out.created, events: out.events, branches: out.branches, cells: out.cells, facts: out.facts, skipped };
+  return { kind: 'done', world: out.world, created: out.created, events: out.events, branches: out.branches, cells: out.cells, facts: out.facts, deleted: out.deleted ?? [], skipped };
 }
 export type CheckHit = { id: string; ok: boolean };   // проверка достигнута: ok — пройдена, иначе — отказ ею
 export type Page = { limit?: number; after?: string; all?: boolean; sort?: string };   // all — без страниц (счётчик); sort — @sortable
@@ -438,6 +451,19 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     }
   }
 
+  // Удалённые записи (@delete): ссылка на такую — NotFound (её для модели нет), как в Go и Postgres
+  const DELETABLE = once(ir, 'deletable', () => deletable(ir));
+  const refsOf = (type: string) => once(ir, `refs to deletable ${type}`, () => refPaths(ir, type, DELETABLE));
+  const goneIds = (w: World, type: string) => Object.keys(goneOf(w)).filter(k => k.startsWith(`${type}|`)).map(k => k.slice(type.length + 1));
+  const deadRef = (w: World, type: string, state: Dict) => DELETABLE.size > 0 && Object.keys(goneOf(w)).length > 0
+    && refsOf(type).some(p => refIds(state, p).some(id => isGone(w, p.target, id)));
+  // ссылается ли на запись кто-то ещё (сама на себя — не в счёт): мир и записи, созданные в этой транзакции
+  const usedBy = (target: string, id: string, [w, ...made]: [World, ...Created[]]) => {
+    const holds = (type: string, x: Dict) => !(type === target && String(x.id) === String(id))
+      && refsOf(type).some(p => p.target === target && refIds(x, p).includes(String(id)));
+    return Object.entries(w).some(([t, recs]) => Object.values(recs).some(x => holds(t, x))) || made.some(m => holds(m.type, m.state));
+  };
+
   // id — агрегат команды; у фабрики не нужен (агрегат создаётся)
   // @trim, @lowerAscii на параметре — до всего остального
   const normalized = (params: Record<string, any> | undefined, args: Dict): Dict => {
@@ -518,7 +544,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     // ---------- пролог ----------
     let bi = -1;
     for (const o of plan.prologue) switch (o.kind) {
-      case 'load': state = world[type][id!]; break;
+      case 'load': if (isGone(world, type, id)) return { error: 'NotFound' }; state = world[type][id!]; break;
       case 'actor':
         // вызванная команда (invokes, invokesEach) выполняется от имени системы и проверяет свой @by
         if (!cmd.actors.includes(actor.role)) return { error: 'ActorNotAllowed' };
@@ -549,7 +575,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       }
       case 'factory-id': {
         const cx = context();
-        id = cmd.factory!.id ? String(celValue(cmd.factory!.id, cx)) : KINDS[type] === 'text' ? derivedId(type, '') : issued(type, nextId(KINDS[type], [...Object.keys(world[type] ?? {}), ...(BURNED[type] ?? [])]));
+        id = cmd.factory!.id ? String(celValue(cmd.factory!.id, cx)) : KINDS[type] === 'text' ? derivedId(type, '') : issued(type, nextId(KINDS[type], [...Object.keys(world[type] ?? {}), ...goneIds(world, type), ...(BURNED[type] ?? [])]));
         state = numbered(type, { ...zeroState(agg), id });
         break;
       }
@@ -564,7 +590,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     at.ruled = true;
     const cx = context(), branch = branchesOf(cmd)[bi];
 
-    const next: World = structuredClone(world);
+    const next: World = withGone(structuredClone(world), { ...goneOf(world) });
+    const deleted: Created[] = [];
     const broken: string[] = [];
     (next[type] ??= {});
     // фабрика: новый агрегат — со статусом ветки сразу; обычная команда: запись до команды, set и статус — в assign
@@ -582,7 +609,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     const visible = (): World => {
       const bc = byCalls();
       if (!bc.length) return next;
-      const w: World = { ...next };
+      const w: World = { ...next };   // удалённые — тоже (символьный ключ)
       for (const m of bc) w[m.type] = { ...(w[m.type] ?? {}), [String(m.state.id)]: m.state };
       return w;
     };
@@ -617,6 +644,13 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         for (const [rid, st] of Object.entries(recs)) { const k = pre.get(`${t}|${rid}`); if (k !== undefined) created[k] = { type: t, state: st }; else keep[rid] = st; }
         next[t] = keep;
       }
+      // удалённое вызовом: и из мира, и из созданных прежними вызовами
+      for (const d of sub.deleted ?? []) {
+        const at = created.findIndex(m => m.type === d.type && m.state.id === d.state.id);
+        if (at >= 0) { created.splice(at, 1); for (const [m, i] of slots) if (i > at) slots.set(m, i - 1); }
+        deleted.push(d);
+      }
+      withGone(next, { ...goneOf(next), ...goneOf(sub.world) });
       into.push(...sub.events);
       created.push(...sub.created);
       branches.push(...sub.branches);
@@ -653,7 +687,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       const same = made.flat().filter(m => m.type === cr.aggregate);
       const nid = cr.id ? String(celValue(cr.id, ccr)) : KINDS[cr.aggregate] === 'text' ? derivedId(cr.aggregate, cr.items === undefined ? state.id : nthSource(state.id, same.length))
         : issued(cr.aggregate, nextId(KINDS[cr.aggregate], [...Object.keys(next[cr.aggregate] ?? {}), ...same.map(m => String(m.state.id)),
-          ...PENDING.filter(p => p.type === cr.aggregate).map(p => p.id), ...(BURNED[cr.aggregate] ?? [])]));
+          ...PENDING.filter(p => p.type === cr.aggregate).map(p => p.id), ...goneIds(next, cr.aggregate), ...(BURNED[cr.aggregate] ?? [])]));
       // как в Go: нулевые значения, затем копия, ссылка, set (не образец)
       const s: Dict = { ...zeroState(target), ...structuredClone(copied), id: nid, [target.stateField]: cr.status, ...(cr.link ? { [cr.link]: state.id } : {}) };
       for (const [f, e] of Object.entries(cr.set ?? {})) {
@@ -821,8 +855,11 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           break;
         case 'save-self':
           broken.push(...own);
+          // удаление: на запись не должны ссылаться другие — по записям на этот момент, вызванные команды уже выполнены
+          if (cmd.delete?.inUse && usedBy(type, id!, [visible(), ...savedNow])) return { error: cmd.delete.inUse, data: true };
+          if (deadRef(next, type, me)) return { error: 'NotFound', data: true };
           // запись нового агрегата (Create в Go): занятый id — после проверок и постусловий, до вызовов (R18)
-          if (factory && world[type]?.[id!]) return { error: 'AlreadyExists', data: true };
+          if (factory && (world[type]?.[id!] || isGone(next, type, id))) return { error: 'AlreadyExists', data: true };
           // уникальность своей записи — при её записи, в позиции плана: у фабрики — до её вызовов (R31), с backlink — после
           // созданных (они уже записаны)
           { const ue = uniqueAt(type, stored(agg, me), [...Object.values(next[type] ?? {}), ...[...savedNow, ...byCalls()].filter(m => m.type === type).map(m => m.state)]);
@@ -830,6 +867,11 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           // запись: хранится — как прочитает хранилище (R42); у фабрики новый агрегат остаётся в мире для её вызовов
           next[type][id!] = me = stored(agg, me);
           TRACE.add(factory ? 'create' : 'write', type);
+          if (cmd.delete) {
+            delete next[type][id!];
+            withGone(next, { ...goneOf(next), [`${type}|${id}`]: true });
+            deleted.push({ type, state: me });
+          }
           break;
         case 'invoke': { if (o.branch !== bi) break; const r = invoke(o); if (r) return r; break; }
         case 'save-created':
@@ -838,7 +880,8 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
           for (const m of made.flat()) {
             const st = stored(ir.aggregates[m.type], m.state), mid = String(st.id);
             const written = [...savedNow, ...byCalls()].filter(x => x.type === m.type);
-            if (next[m.type]?.[mid] || (m.type === type && String(id) === mid) || written.some(x => String(x.state.id) === mid)) return { error: 'AlreadyExists', data: true };
+            if (deadRef(next, m.type, st)) return { error: 'NotFound', data: true };
+            if (next[m.type]?.[mid] || isGone(next, m.type, mid) || (m.type === type && String(id) === mid) || written.some(x => String(x.state.id) === mid)) return { error: 'AlreadyExists', data: true };
             const ue = uniqueAt(m.type, st, [...Object.values(next[m.type] ?? {}), ...written.map(x => x.state)]);
             if (ue) return { error: ue, data: true };
             savedNow.push({ type: m.type, state: st });
@@ -851,7 +894,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
     }
     // фабрика: новый агрегат — первым в списке созданных, а не в мире; события вызванных — перед своими
     if (factory) { delete next[type][id!]; created.unshift({ type, state: me }); }
-    return { world: next, created, events: [...callEvents, ...events], branches, cells, facts, ...(broken.length ? { broken } : {}) };
+    return { world: next, created, events: [...callEvents, ...events], branches, cells, facts, ...(deleted.length ? { deleted } : {}), ...(broken.length ? { broken } : {}) };
   }
 
   // ---------- уведомления (@notify, @unnotify) ----------
@@ -859,7 +902,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   function notesOf(events: Ev[], world: World, created: Created[]): { error: string } | { notes: Note[]; withdrawn: string[]; fired: string[] } {
     const notes: Note[] = [], withdrawn: string[] = [], fired: string[] = [];
     const find = (agg: string, id: string) => created.find(c => c.type === agg && c.state.id === id)?.state ?? world[agg]?.[id];
-    for (const e of events) {
+    next: for (const e of events) {
       const R = notifyRules(ir, e.name);
       if (!R.notes.length && !R.withdraws.length) continue;
       const full = loader(world, R.fields);
@@ -868,6 +911,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
         const r = ir.eventRelations![e.name][rn], rid = e.data[r.field];
         if (rid == null) continue;   // необязательное поле без значения — связи нет (в CEL — под has)
         const s = find(r.aggregate, rid);
+        if (!s && isGone(world, r.aggregate, rid)) continue next;   // удалена этой командой: уведомления нет, как в Go
         if (!s) return { error: `в given нет ${r.aggregate} ${rid} (нужен уведомлению о ${e.name}: связь «${rn}»)` };
         c[rn] = full(r.aggregate, s);
       }

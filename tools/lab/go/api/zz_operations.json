@@ -1830,6 +1830,181 @@
       ],
       "params": {}
     },
+    "Box.PutBox": {
+      "model": "model.html#putbox",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/boxes",
+          "operationId": "putBox",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "label": {
+          "type": "string",
+          "source": "client"
+        },
+        "shelfId": {
+          "type": "ref:Shelf",
+          "source": "client"
+        }
+      }
+    },
+    "Box.MoveBox": {
+      "model": "model.html#movebox",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/boxes/{id}/move",
+          "operationId": "moveBox",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "shelfId": {
+          "type": "ref:Shelf",
+          "source": "client"
+        }
+      }
+    },
+    "Box.DeleteBox": {
+      "model": "model.html#deletebox",
+      "actors": [
+        "Clerk",
+        "System"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/boxes/{id}/delete",
+          "operationId": "deleteBox",
+          "body": "json"
+        },
+        {
+          "kind": "call",
+          "from": "Shelf.ClearShelf"
+        }
+      ],
+      "params": {}
+    },
+    "Shelf.PutShelf": {
+      "model": "model.html#putshelf",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": true,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/shelfs",
+          "operationId": "putShelf",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "name": {
+          "type": "string",
+          "source": "client"
+        },
+        "room": {
+          "type": "string",
+          "source": "client"
+        },
+        "place": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Shelf.DeleteShelf": {
+      "model": "model.html#deleteshelf",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/shelfs/{id}/delete",
+          "operationId": "deleteShelf",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Shelf.ClearShelf": {
+      "model": "model.html#clearshelf",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/shelfs/{id}/clear",
+          "operationId": "clearShelf",
+          "body": "json"
+        }
+      ],
+      "params": {
+        "reason": {
+          "type": "string",
+          "source": "client"
+        }
+      }
+    },
+    "Shelf.CloseShelf": {
+      "model": "model.html#closeshelf",
+      "actors": [
+        "Clerk"
+      ],
+      "creates": false,
+      "public": true,
+      "inputs": [
+        {
+          "kind": "http",
+          "by": "generated",
+          "method": "POST",
+          "path": "/shelfs/{id}/close",
+          "operationId": "closeShelf",
+          "body": "json"
+        }
+      ],
+      "params": {}
+    },
     "DictCaseKind.UpdateDictCaseKind": {
       "label": "Исправить значение",
       "model": "model.html#updatedictcasekind",
