@@ -30,9 +30,10 @@ export const raceInfo = ({ orders, target: _, raw: _raw, ...r }: Race): RaceInfo
 // told — в каком порядке записаны события: у независимых записей порядок не обещан
 export function merged(steps: Step[], told = steps): Dict {
   const last = steps.at(-1)!, first = steps[0], withdrawn = steps.flatMap(s => s.withdrawn);
-  const now = (type: string, state: Dict) => last.states[type]?.[state.id] ?? state;
-  return { states: Object.fromEntries(Object.entries(first.states).map(([t, by]) => [t, Object.fromEntries(Object.keys(by).map(id => [id, last.states[t]?.[id] ?? by[id]]))])),
-    created: steps.flatMap(s => s.created).map(c => ({ ...c, state: now(c.type, c.state) })), events: told.flatMap(s => s.events),
+  // null — запись удалена (@delete): созданной первым шагом и удалённой вторым нет и среди созданных
+  const now = (type: string, id: string, state: Dict | null) => { const s = last.states[type]?.[id]; return s === undefined ? state : s; };
+  return { states: Object.fromEntries(Object.entries(first.states).map(([t, by]) => [t, Object.fromEntries(Object.keys(by).map(id => [id, now(t, id, by[id])]))])),
+    created: steps.flatMap(s => s.created).flatMap(c => { const state = now(c.type, String(c.state.id), c.state); return state ? [{ ...c, state }] : []; }), events: told.flatMap(s => s.events),
     notified: told.flatMap(s => s.notified.filter(n => !n.key || !steps.slice(steps.indexOf(s) + 1).some(l => l.withdrawn.includes(n.key!)))), withdrawn };
 }
 

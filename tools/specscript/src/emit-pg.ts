@@ -790,10 +790,15 @@ for (const t of roots) {
       `}\n\n`;
   // Save
   st += `// Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.\nfunc (r ${R}) Save(ctx context.Context, x *domain.${A}) error {\n`;
+  const saveSQL = (mark = '') => `UPDATE ${t.name} SET ${nonId.map((c, i) => `${qid(c.name)} = ${wr(t, c, i + 2)}`).join(', ')}, ${verCol(t)} = ${verCol(t)} + 1${mark}${TOUCH} WHERE ${keyWhere(t, 1)} AND ${verCol(t)} = $${nonId.length + 2}`;
+  // мягкое удаление — та же запись с отметкой, одним UPDATE: после второго в той же транзакции база заново проверяла бы внешние ключи строки
+  if (t.softDelete) st += `\treturn r.save(ctx, x, ${q(saveSQL())})\n}\n\n` +
+    `// Delete — последняя запись вместе с отметкой удаления (@delete): строка остаётся, чтения её не видят.\n` +
+    `func (r ${R}) Delete(ctx context.Context, x *domain.${A}) error {\n\tif err := r.save(ctx, x, ${q(saveSQL(`, ${DELETED} = now()`))}); err != nil {\n\t\treturn err\n\t}\n` +
+    `\tdelete(r.t.seen, ${q(A + ':')}+x.ID)\n\treturn nil\n}\n\nfunc (r ${R}) save(ctx context.Context, x *domain.${A}, query string) error {\n`;
   const alive = (was: string, xs: string) => (REFS.has(A) ? `\tif err := r.t.alive(ctx, ${was}, ${xs}); err != nil {\n\t\treturn err\n\t}\n` : '');
   st += alive('r.t.refs[x]', 'x.DeletableRefs()') + `\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;
-  const set = nonId.map((c, i) => `${qid(c.name)} = ${wr(t, c, i + 2)}`).join(', ');
-  st += `\ttag, err := r.t.tx.Exec(ctx, ${q(`UPDATE ${t.name} SET ${set}, ${verCol(t)} = ${verCol(t)} + 1${TOUCH} WHERE ${keyWhere(t, 1)} AND ${verCol(t)} = $${nonId.length + 2}`)}, ${KEYS || t.id ? 'x.ID' : 'row.ID'}, ${nonId.map(c => `row.${goName(c.name)}`).join(', ')}, x.Version)\n`;
+  st += `\ttag, err := r.t.tx.Exec(ctx, ${t.softDelete ? 'query' : q(saveSQL())}, ${KEYS || t.id ? 'x.ID' : 'row.ID'}, ${nonId.map(c => `row.${goName(c.name)}`).join(', ')}, x.Version)\n`;
   st += `\tif err != nil {\n\t\treturn pgErr(err)\n\t}\n\tif tag.RowsAffected() == 0 {\n\t\treturn specrt.ErrConflict\n\t}\n\tx.Version++\n`;
   for (const p of partsOf(A)) { const ref = partRefs(t).find(c => c.partRef === p.name)!, pc = mapped(p);
     st += `\tif _, err := r.t.tx.Exec(ctx, ${q(`UPDATE ${p.name} SET ${pc.map((c, i) => `${qid(c.name)} = ${wr(p, c, i + 2)}`).join(', ')}${TOUCH} WHERE id = (SELECT ${qid(ref.name)} FROM ${t.name} WHERE ${keyWhere(t, 1)})`)}, x.ID, ${pc.map(c => `row.${goName(c.name)}`).join(', ')}); err != nil {\n` +
@@ -810,10 +815,6 @@ for (const t of roots) {
   if (lists.length) st += `\tr.t.rows[x] = now\n`;
   if (FILES.includes(A)) st += `\tfiles := x.FileIDs()\n\tif err := filert.ReleaseGone(ctx, r.t.tx, x.ID, r.t.files[x], files); err != nil {\n\t\treturn err\n\t}\n\tr.t.files[x] = files\n`;
   st += `\treturn insert${A}Lists(ctx, r.t.tx${lists.map(l => ', ' + listVar(l)).join('')})\n}\n\n`;
-  if (t.softDelete) st += `// Delete — последняя запись и отметка удаления (@delete): строка остаётся, чтения её не видят.\n` +
-    `func (r ${R}) Delete(ctx context.Context, x *domain.${A}) error {\n\tif err := r.Save(ctx, x); err != nil {\n\t\treturn err\n\t}\n` +
-    `\tif _, err := r.t.tx.Exec(ctx, ${q(`UPDATE ${t.name} SET ${DELETED} = now() WHERE ${keyWhere(t, 1)}`)}, x.ID); err != nil {\n\t\treturn err\n\t}\n` +
-    `\tdelete(r.t.seen, ${q(A + ':')}+x.ID)\n\treturn nil\n}\n\n`;
   if (ERASED.has(A)) {
     const parts = partsOf(A).map(p => ({ p, ref: partRefs(t).find(c => c.partRef === p.name)! }));
     const del = `DELETE FROM ${t.name} WHERE ${keyWhere(t, 1)}`;

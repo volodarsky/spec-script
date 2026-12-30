@@ -140,11 +140,24 @@ func (r petRepo) list(ctx context.Context, query string, args ...any) ([]*domain
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r petRepo) Save(ctx context.Context, x *domain.Pet) error {
+	return r.save(ctx, x, "UPDATE pet SET status = $2, owner_id = $3::bigint, name = $4, species = $5, breed_code = $6, birth_date = $7, sex = $8, chip_number = $9, extra = $10, died_on = $11, allergies = $12, version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $13")
+}
+
+// Delete — последняя запись вместе с отметкой удаления (@delete): строка остаётся, чтения её не видят.
+func (r petRepo) Delete(ctx context.Context, x *domain.Pet) error {
+	if err := r.save(ctx, x, "UPDATE pet SET status = $2, owner_id = $3::bigint, name = $4, species = $5, breed_code = $6, birth_date = $7, sex = $8, chip_number = $9, extra = $10, died_on = $11, allergies = $12, version = version + 1, deleted_at = now(), updated_at = now() WHERE id = $1::bigint AND version = $13"); err != nil {
+		return err
+	}
+	delete(r.t.seen, "Pet:"+x.ID)
+	return nil
+}
+
+func (r petRepo) save(ctx context.Context, x *domain.Pet, query string) error {
 	if err := r.t.alive(ctx, r.t.refs[x], x.DeletableRefs()); err != nil {
 		return err
 	}
 	row := petToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE pet SET status = $2, owner_id = $3::bigint, name = $4, species = $5, breed_code = $6, birth_date = $7, sex = $8, chip_number = $9, extra = $10, died_on = $11, allergies = $12, version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $13", x.ID, row.Status, row.OwnerID, row.Name, row.Species, row.BreedCode, row.BirthDate, row.Sex, row.ChipNumber, row.Extra, row.DiedOn, row.Allergies, x.Version)
+	tag, err := r.t.tx.Exec(ctx, query, x.ID, row.Status, row.OwnerID, row.Name, row.Species, row.BreedCode, row.BirthDate, row.Sex, row.ChipNumber, row.Extra, row.DiedOn, row.Allergies, x.Version)
 	if err != nil {
 		return pgErr(err)
 	}
@@ -153,18 +166,6 @@ func (r petRepo) Save(ctx context.Context, x *domain.Pet) error {
 	}
 	x.Version++
 	return insertPetLists(ctx, r.t.tx)
-}
-
-// Delete — последняя запись и отметка удаления (@delete): строка остаётся, чтения её не видят.
-func (r petRepo) Delete(ctx context.Context, x *domain.Pet) error {
-	if err := r.Save(ctx, x); err != nil {
-		return err
-	}
-	if _, err := r.t.tx.Exec(ctx, "UPDATE pet SET deleted_at = now() WHERE id = $1::bigint", x.ID); err != nil {
-		return err
-	}
-	delete(r.t.seen, "Pet:"+x.ID)
-	return nil
 }
 
 // InUse — ссылается ли на запись другая (удалённые и сама запись — не в счёт). Запись заперта командой, а новая ссылка на неё

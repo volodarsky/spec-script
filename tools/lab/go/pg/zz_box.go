@@ -189,11 +189,24 @@ func (r boxRepo) list(ctx context.Context, query string, args ...any) ([]*domain
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r boxRepo) Save(ctx context.Context, x *domain.Box) error {
+	return r.save(ctx, x, "UPDATE box SET status = $2, label = $3, shelf_id = $4::bigint, spare_id = $5::bigint, outer_id = $6::bigint, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $7")
+}
+
+// Delete — последняя запись вместе с отметкой удаления (@delete): строка остаётся, чтения её не видят.
+func (r boxRepo) Delete(ctx context.Context, x *domain.Box) error {
+	if err := r.save(ctx, x, "UPDATE box SET status = $2, label = $3, shelf_id = $4::bigint, spare_id = $5::bigint, outer_id = $6::bigint, row_version = row_version + 1, deleted_at = now(), updated_at = now() WHERE id = $1::bigint AND row_version = $7"); err != nil {
+		return err
+	}
+	delete(r.t.seen, "Box:"+x.ID)
+	return nil
+}
+
+func (r boxRepo) save(ctx context.Context, x *domain.Box, query string) error {
 	if err := r.t.alive(ctx, r.t.refs[x], x.DeletableRefs()); err != nil {
 		return err
 	}
 	row, nearIdsList, itemsList := boxToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE box SET status = $2, label = $3, shelf_id = $4::bigint, spare_id = $5::bigint, outer_id = $6::bigint, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $7", x.ID, row.Status, row.Label, row.ShelfID, row.SpareID, row.OuterID, x.Version)
+	tag, err := r.t.tx.Exec(ctx, query, x.ID, row.Status, row.Label, row.ShelfID, row.SpareID, row.OuterID, x.Version)
 	if err != nil {
 		return pgErr(err)
 	}
@@ -218,18 +231,6 @@ func (r boxRepo) Save(ctx context.Context, x *domain.Box) error {
 	itemsList = itemsList[keep:]
 	r.t.rows[x] = now
 	return insertBoxLists(ctx, r.t.tx, nearIdsList, itemsList)
-}
-
-// Delete — последняя запись и отметка удаления (@delete): строка остаётся, чтения её не видят.
-func (r boxRepo) Delete(ctx context.Context, x *domain.Box) error {
-	if err := r.Save(ctx, x); err != nil {
-		return err
-	}
-	if _, err := r.t.tx.Exec(ctx, "UPDATE box SET deleted_at = now() WHERE id = $1::bigint", x.ID); err != nil {
-		return err
-	}
-	delete(r.t.seen, "Box:"+x.ID)
-	return nil
 }
 
 // InUse — ссылается ли на запись другая (удалённые и сама запись — не в счёт). Запись заперта командой, а новая ссылка на неё

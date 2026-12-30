@@ -132,8 +132,21 @@ func (r shelfRepo) list(ctx context.Context, query string, args ...any) ([]*doma
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r shelfRepo) Save(ctx context.Context, x *domain.Shelf) error {
+	return r.save(ctx, x, "UPDATE shelf SET status = $2, name = $3, room = $4, place = $5, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $6")
+}
+
+// Delete — последняя запись вместе с отметкой удаления (@delete): строка остаётся, чтения её не видят.
+func (r shelfRepo) Delete(ctx context.Context, x *domain.Shelf) error {
+	if err := r.save(ctx, x, "UPDATE shelf SET status = $2, name = $3, room = $4, place = $5, row_version = row_version + 1, deleted_at = now(), updated_at = now() WHERE id = $1::bigint AND row_version = $6"); err != nil {
+		return err
+	}
+	delete(r.t.seen, "Shelf:"+x.ID)
+	return nil
+}
+
+func (r shelfRepo) save(ctx context.Context, x *domain.Shelf, query string) error {
 	row := shelfToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE shelf SET status = $2, name = $3, room = $4, place = $5, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $6", x.ID, row.Status, row.Name, row.Room, row.Place, x.Version)
+	tag, err := r.t.tx.Exec(ctx, query, x.ID, row.Status, row.Name, row.Room, row.Place, x.Version)
 	if err != nil {
 		return pgErr(err)
 	}
@@ -142,18 +155,6 @@ func (r shelfRepo) Save(ctx context.Context, x *domain.Shelf) error {
 	}
 	x.Version++
 	return insertShelfLists(ctx, r.t.tx)
-}
-
-// Delete — последняя запись и отметка удаления (@delete): строка остаётся, чтения её не видят.
-func (r shelfRepo) Delete(ctx context.Context, x *domain.Shelf) error {
-	if err := r.Save(ctx, x); err != nil {
-		return err
-	}
-	if _, err := r.t.tx.Exec(ctx, "UPDATE shelf SET deleted_at = now() WHERE id = $1::bigint", x.ID); err != nil {
-		return err
-	}
-	delete(r.t.seen, "Shelf:"+x.ID)
-	return nil
 }
 
 // InUse — ссылается ли на запись другая (удалённые и сама запись — не в счёт). Запись заперта командой, а новая ссылка на неё

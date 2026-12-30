@@ -131,8 +131,21 @@ func (r ownerRepo) list(ctx context.Context, query string, args ...any) ([]*doma
 
 // Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
 func (r ownerRepo) Save(ctx context.Context, x *domain.Owner) error {
+	return r.save(ctx, x, "UPDATE owner SET status = $2, name = $3, phone = $4, email = $5, block_reason = $6, version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $7")
+}
+
+// Delete — последняя запись вместе с отметкой удаления (@delete): строка остаётся, чтения её не видят.
+func (r ownerRepo) Delete(ctx context.Context, x *domain.Owner) error {
+	if err := r.save(ctx, x, "UPDATE owner SET status = $2, name = $3, phone = $4, email = $5, block_reason = $6, version = version + 1, deleted_at = now(), updated_at = now() WHERE id = $1::bigint AND version = $7"); err != nil {
+		return err
+	}
+	delete(r.t.seen, "Owner:"+x.ID)
+	return nil
+}
+
+func (r ownerRepo) save(ctx context.Context, x *domain.Owner, query string) error {
 	row := ownerToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE owner SET status = $2, name = $3, phone = $4, email = $5, block_reason = $6, version = version + 1, updated_at = now() WHERE id = $1::bigint AND version = $7", x.ID, row.Status, row.Name, row.Phone, row.Email, row.BlockReason, x.Version)
+	tag, err := r.t.tx.Exec(ctx, query, x.ID, row.Status, row.Name, row.Phone, row.Email, row.BlockReason, x.Version)
 	if err != nil {
 		return pgErr(err)
 	}
@@ -141,18 +154,6 @@ func (r ownerRepo) Save(ctx context.Context, x *domain.Owner) error {
 	}
 	x.Version++
 	return insertOwnerLists(ctx, r.t.tx)
-}
-
-// Delete — последняя запись и отметка удаления (@delete): строка остаётся, чтения её не видят.
-func (r ownerRepo) Delete(ctx context.Context, x *domain.Owner) error {
-	if err := r.Save(ctx, x); err != nil {
-		return err
-	}
-	if _, err := r.t.tx.Exec(ctx, "UPDATE owner SET deleted_at = now() WHERE id = $1::bigint", x.ID); err != nil {
-		return err
-	}
-	delete(r.t.seen, "Owner:"+x.ID)
-	return nil
 }
 
 // InUse — ссылается ли на запись другая (удалённые и сама запись — не в счёт). Запись заперта командой, а новая ссылка на неё

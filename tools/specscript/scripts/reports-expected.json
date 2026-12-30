@@ -78,5 +78,12 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.(generated\\.(lines|bytes|functions|complexityMax)|generatedTests\\.bytes)$",
     "why": "1.110.0: api.View — таблицей видов вместо switch; тесты принимают ответ 204 (@delete)"
+  },
+  {
+    "base": "1.110.0",
+    "project": "tools/lab",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
+    "why": "1.111.0: мягкое удаление — одним UPDATE: Save и Delete через общую запись save"
   }
 ]
