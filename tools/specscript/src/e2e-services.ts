@@ -120,7 +120,7 @@ class Stand {
       await this.start(name);
       const peer = this.peers.get(name)!;
       if (!await this.until(async () => Number((await this.helper.ask({ Op: 'waiting', Key: name })).waiting) > 0)) { await this.stop(name); return { problem: `${name}: за ${this.file.timeoutMs / 1000} с ни одна команда по сообщению не выполнена — прерывать нечего` }; }
-      peer.freeze();
+      await peer.freeze();
       await this.helper.ask({ Op: 'release', Key: name });
       await peer.kill(); this.peers.delete(name); this.crashed.add(name);
     } finally { await this.helper.ask({ Op: 'unhold', Key: name }); }

@@ -16,6 +16,15 @@ import { loadProfile, migrationsOf, projectOf, type Profile } from './rel.ts';
 
 const run = promisify(execFile);
 
+// Состояния группы процессов: на Linux — каждого потока и без ps (в урезанных образах его нет), иначе — процесса
+async function groupStates(group: number): Promise<string[]> {
+  if (process.platform !== 'linux') return (await run('ps', ['-axo', 'pgid=,stat='], { maxBuffer: 1 << 26 })).stdout.split('\n').map(l => l.trim().split(/\s+/)).filter(([g]) => Number(g) === group).map(([, s]) => s!);
+  // после имени в скобках: состояние, родитель, группа; процесс мог завершиться, пока читаем
+  const stat = (path: string) => { try { const t = readFileSync(path, 'utf8'); return t.slice(t.lastIndexOf(')') + 2).split(' '); } catch { return []; } };
+  const list = (path: string) => { try { return readdirSync(path); } catch { return []; } };
+  return list('/proc').filter(p => /^\d+$/.test(p) && Number(stat(`/proc/${p}/stat`)[2]) === group).flatMap(p => list(`/proc/${p}/task`).flatMap(t => stat(`/proc/${p}/task/${t}/stat`)[0] ?? []));
+}
+
 // Процесс с запросами и ответами строками JSON: stdin — запросы, четвёртый поток — ответы, stdout и stderr — журнал.
 export class Peer {
   readonly name: string;
@@ -67,8 +76,18 @@ export class Peer {
   gone(ms: number): Promise<boolean> { let t: NodeJS.Timeout; return Promise.race([this.done.then(() => true), new Promise<boolean>(r => { t = setTimeout(() => r(false), ms); })]).finally(() => clearTimeout(t)); }
   // как при аварии: всей группе процессов сразу, без завершения работы
   async kill() { if (!this.exited) { try { process.kill(-this.child.pid!, 'SIGKILL'); } catch { /* уже нет */ } await this.done; } }
-  /** Процесс замер: ничего больше не отправит, пока его не завершат. */
-  freeze() { if (!this.exited) process.kill(-this.child.pid!, 'SIGSTOP'); }
+  /** Процесс замер: ничего больше не отправит, пока его не завершат. Сигнал принимает один поток, остальные до этого ещё работают — ждём, пока остановятся все. */
+  async freeze(ms = 10_000) {
+    if (this.exited) return;
+    const pid = this.child.pid!;
+    process.kill(-pid, 'SIGSTOP');
+    for (const end = Date.now() + ms; ;) {
+      const states = await groupStates(pid);
+      if (states.every(s => /^[TtZX]/.test(s))) return;
+      if (Date.now() > end) throw new EnvironmentError(`${this.name}: процесс не остановился за ${ms / 1000} с (${states.join(' ')})`);
+      await new Promise(r => setTimeout(r, 5));
+    }
+  }
   // мягко — закрытым stdin, затем SIGTERM и SIGKILL; возвращает, понадобилась ли сила
   async stop(ms = 8000): Promise<boolean> {
     if (this.exited) return false;
