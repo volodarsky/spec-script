@@ -7,7 +7,7 @@ import type { Refusal } from './e2e-refusals.ts';
 import { checkOf, unmet, type Need } from './e2e-required.ts';
 import type { RouteInfo } from './e2e-routes.ts';
 import { sourceProblem, type Source } from './e2e-source.ts';
-import { scenarioStatus, stepStatus, STATUSES, summarize, type LayerSummary, type ScenarioResult, type StepResult } from './e2e-plan.ts';
+import { scenarioStatus, stepStatus, STATUSES, summarize, type LayerSummary, type Operation, type ScenarioResult, type StepResult } from './e2e-plan.ts';
 
 export type Phase = 'prepare' | 'selection' | 'scenario' | 'access' | 'delivery' | 'tests' | 'run' | 'cleanup' | 'required';   // required — список обязательных проверок профиля (с 1.104)
 export type Reason = { code: 'e2e.failed' | 'e2e.environment' | 'e2e.incomplete' | 'e2e.emptySelection' | 'e2e.required'; phase: Phase; message: string; scenario?: string; check?: string };   // check — какая общая проверка (с 1.50); message — только для людей
@@ -65,7 +65,10 @@ export function verdict(x: RunFacts): Outcome {
 
 // Отчёт формата 1 (1.34 и раньше) выборку и причину остановки не хранит: они выводятся из сценариев и условий
 export function factsOf(r: RunReport): RunFacts {
-  const { interrupted, cleanup = { status: 'done' } } = r.run, common = { required: r.required, scenarios: r.scenarios, access: r.access, delivery: r.delivery, tests: r.tests, interrupted, cleanup };
+  // до 1.112 исход операции в отчёте не записан, а узнавался по тексту наблюдения: записанный тогда итог проверяется тем же правилом
+  const old = !r.scenarios.some(s => s.operations?.some(o => o.outcome)), refused = (s: ScenarioResult) => s.steps.some(x => x.observations.some(o => o.expectation === 'then.error'));
+  const scenarios = old ? r.scenarios.map(s => ({ ...s, operations: s.operations?.map((o): Operation => ({ ...o, outcome: refused(s) ? 'refusal' : 'success' })) })) : r.scenarios;
+  const { interrupted, cleanup = { status: 'done' } } = r.run, common = { required: r.required, scenarios, access: r.access, delivery: r.delivery, tests: r.tests, interrupted, cleanup };
   if (r.schemaVersion >= 2) return { ...common, full: r.selection!.full, stopped: r.run.stopped };
   const at = r.scenarios.find(s => !interrupted && halted(s)), lost = layerOf(r).applicable > 0 && !interrupted && !at;
   const stopped: Stopped | undefined = at ? { phase: at.reason!.startsWith(HALTED.stopped) ? 'scenario' : 'prepare', message: at.reason! }

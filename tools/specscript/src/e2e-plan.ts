@@ -45,8 +45,23 @@ export type StepData = { changes: { aggregate: string; kind: 'added' | 'changed'
 export type StepSQL = { op: string; table: string; rows: number; done: boolean };   // done — транзакция закреплена
 export type ScenarioResult = { id: string; title: string; source: { file: string; line?: number }; status: Status; reason?: string; repeat: string;
   required: boolean;   // каждый шаг можно полностью проверить в этих условиях: --strict требует успеха
-  operations?: { name: string; role: string }[];   // что и от чьего имени делает сценарий
+  operations?: Operation[];   // что и от чьего имени делает сценарий
    durationMs: number; steps: StepResult[] };
+
+// Чем операция шага должна кончиться: success — выполниться, refusal — отказать, unknown — из сценария не видно (своя проверка маршрута, гонка с разными
+// исходами). Это ожидание, а не итог проверки: пройденная проверка отказа — тоже passed, но того, что операция работает, она не доказывает.
+export type Expected = 'success' | 'refusal' | 'unknown';
+export type Operation = { name: string; role: string; step: number; outcome: Expected };   // step и outcome — с 1.112.0
+export function operationsOf(x: E2EScenario): Operation[] {
+  const role = (sc: any): string => (sc?.when ?? sc?.query ?? sc?.read)?.actor ?? '';
+  // у маршрута без request проверку пишет проект: что она доказала об операции, неизвестно
+  if (x.route) return x.route.operations.map(o => { const s = x.steps[0], name = o.split('.')[1]; return { name, role: role(s?.sc), step: 1, outcome: x.route!.call && s?.operation === name ? expectedOf(s.sc) : 'unknown' }; });
+  if (x.race) { const { orders, operations } = x.race; return x.steps.map((s, i) => ({ name: s.operation, role: role(s.sc), step: 1, outcome: raced(orders.map(o => o.errors.filter((_, k) => operations[k] === operations[i]))) })); }
+  return x.steps.map((s, i) => ({ name: s.operation, role: role(s.sc), step: i + 1, outcome: expectedOf(s.sc) }));
+}
+const expectedOf = (sc: Scenario): Expected => sc.then && 'error' in sc.then ? 'refusal' : 'success';
+// исходы операции в каждом допустимом порядке двух запросов
+const raced = (orders: (string | null)[][]): Expected => orders.every(es => es.includes(null)) ? 'success' : orders.some(es => es.includes(null)) ? 'unknown' : 'refusal';
 
 const operationOf = (sc: Scenario) => sc.when?.command ?? sc.query?.view ?? `чтение ${sc.read!.type}`;
 

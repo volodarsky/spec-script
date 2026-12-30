@@ -35,7 +35,7 @@ import { authSchemes, httpEnabled } from './http.ts';
 import { loadIR, parseIR, resolveScenarioIds, type IR } from './lib.ts';
 import { goPath, loadProfile, projectOf } from './rel.ts';
 import { planDiff } from './plan-diff.ts';
-import { EnvironmentError, constructsOf, NAMES, planE2E, redact, summarize, type E2EScenario, type ScenarioResult } from './e2e-plan.ts';
+import { EnvironmentError, constructsOf, NAMES, operationsOf, planE2E, redact, summarize, type E2EScenario, type ScenarioResult } from './e2e-plan.ts';
 import { mainEnv, type Cleanup } from './e2e-process.ts';
 import { e2ePage, type Column } from './e2e-page.ts';
 import { candidateOf, revision } from './e2e-candidate.ts';
@@ -258,8 +258,6 @@ async function main() {
   if (refusals) { const by = new Map(results.map(r => [r.id, r])); for (const { refusal: y } of refusals.list) { const r = by.get(y.id), c = by.get(y.control); if (r?.status === 'passed' && c?.status !== 'passed') Object.assign(r, { status: 'partial', reason: `контроль ${y.control} не прошёл: причина отказа не подтверждена` }); } }
   const operations = new Map(catalog.map(x => [x.id, operationsOf(x)]));
   for (const r of results) r.operations = operations.get(r.id);
-  // у маршрута без проверки шагов нет: операции — из его объявления
-  for (const x of ways ?? []) { const r = results.find(y => y.id === x.id); if (r) r.operations = x.route!.operations.map(o => ({ name: o.split('.')[1], role: (x.steps[0]?.sc as any)?.when?.actor ?? '' })); }
   const summary = summarize(catalog.length, results), full = !opt.scenario;
   const required = full ? requiredOf(ir, profile).filter(n => n.layer === layerId({ environment })) : [];
   if (cleanup.reason) cleanup = { ...cleanup, reason: redact(cleanup.reason) };
@@ -388,7 +386,6 @@ function kafkaBrokers(): string {
   try { return execFileSync(join(process.env.SPEC_TOOLS!, 'scripts/kafka.sh'), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
   catch (e) { throw new Error(`Kafka не запущена: нужен Docker или SPEC_KAFKA_BROKERS (${String((e as any).stderr ?? (e as Error).message).trim()})`); }
 }
-const operationsOf = (x: E2EScenario) => x.steps.map(s => { const sc: any = s.sc; return { name: s.operation, role: (sc.when ?? sc.query ?? sc.read).actor as string }; });
 const url = (p: string) => p.split(sep).map(encodeURIComponent).join('/').replaceAll('%2E%2E', '..');
 function writePage(dir: string, columns: Column[], total: Outcome, matrix: Matrix, absent: string[] = []) {
   const to = (p: string) => url(relative(resolve(dir), resolve(p)));

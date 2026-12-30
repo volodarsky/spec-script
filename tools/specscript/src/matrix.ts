@@ -3,7 +3,7 @@
 // и наблюдения берутся из отчётов, а операция, переход и события шага — из модели и сценария. Ни файлов, ни процессов.
 import { scenarioEvidence, type LoadedScenarios, type ScenarioEvidence, type Stage } from './check.ts';
 import { branchKey } from './reading/transitions.ts';
-import { STATUSES, summarize, WAY, type E2EScenario, type ScenarioResult, type Source, type Status, type StepData, type StepResult } from './e2e-plan.ts';
+import { operationsOf, STATUSES, summarize, WAY, type E2EScenario, type ScenarioResult, type Source, type Status, type StepData, type StepResult } from './e2e-plan.ts';
 import { ownerOf, viewOwnerOf, type IR } from './lib.ts';
 import type { RaceInfo } from './e2e-races.ts';
 import type { RouteInfo } from './e2e-routes.ts';
@@ -71,7 +71,7 @@ export function modelRun(catalog: E2EScenario[], evidence: ScenarioEvidence, now
   const scenarios = catalog.map((x): ScenarioResult => {
     const why = broken.get(x.id), at = why === undefined ? 0 : Math.min(+(/шаг (\d+)/.exec(why)?.[1] ?? 1), x.steps.length);
     return { id: x.id, title: x.title, source: { file: x.file, ...(x.point && { line: x.point.line }) }, status: why === undefined ? 'passed' : 'failed', required: true, repeat: 'npx specscript check', durationMs: 0,
-      operations: x.steps.map(s => { const sc: any = s.sc; return { name: s.operation, role: (sc.when ?? sc.query ?? sc.read).actor }; }),
+      operations: operationsOf(x),
       steps: x.steps.map((s, i): StepResult => ({ step: i + 1, operation: s.operation, ...(s.title && { title: s.title }), transport: 'model', requests: [],
         ...(at && i + 1 > at ? { status: 'blocked' as const, reason: 'до шага не дошло', observations: [] } : { status: i + 1 === at ? 'failed' as const : 'passed' as const,
           observations: [{ expectation: 'ожидания сценария на модели', source: 'simulator' as const, status: i + 1 === at ? 'failed' as const : 'passed' as const, ...(i + 1 === at && { expected: 'сценарий выполнен', actual: why }) }] }) })) };
