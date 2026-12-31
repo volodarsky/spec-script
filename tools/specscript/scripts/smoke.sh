@@ -27,7 +27,7 @@ npx specscript quality --metrics --json > "$W/quality.json"
 node -e '
   const r = require(process.argv[1]);
   const ts = r.result.checks.find(c => c.name === "tsc");
-  if (!r.ok || ts?.status !== "passed" || ts.scope.length !== 4 || !ts.scope.every(f => f.endsWith(".ts"))) process.exit(1);
+  if (!r.ok || ts?.status !== "passed" || ts.scope.length !== 5 || !ts.scope.every(f => f.endsWith(".ts"))) process.exit(1);
   if (!r.result.metrics?.parts.generated?.functions) throw new Error("quality --metrics: нет измерений");
 ' "$W/quality.json"
 # то же, что в git у примера (кроме ссылок на инструменты в package.json и go.mod)
