@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "demo": "node --import ./scripts/ts-resolve.mjs scripts/demo.ts",
+    "operations": "node --import ./scripts/ts-resolve.mjs scripts/operations.ts",
     "e2e": "playwright test"
   },
   "dependencies": {

@@ -48,6 +48,23 @@ op, ok := api.FindOperation(api.OpPay)   // op.Actors, op.Public, op.Inputs, op.
 **TypeScript** (`api.ts`) — `zz_operations.ts`: тип `OperationId`, запись `OperationInfo` и список `operations` с ролями и маршрутами. Нужны
 только имена — `import type { OperationId }`: в сборку для браузера список не попадёт.
 
+Весь каталог — отдельный модуль `zz_operation_details.ts` (с 1.116.0): `operationDetails` и тип `OperationDetails`. Те же поля, что в JSON: подпись, `public`, `creates`, все входы, параметры
+с источниками. Остальные файлы клиента его не импортируют: пока не импортируете вы, в сборке его нет. Он для отчётов, скриптов и служебных экранов; что участник может сейчас, говорит сервис (`allowed`).
+
+```ts
+import { operationDetails } from './api/zz_operation_details'
+operationDetails['Invoice.Pay'].params.method.source   // 'client'
+```
+
+Пример — `examples/vetclinic/web/scripts/operations.ts`: что открыто роли и чем вызывается.
+
+| Поле JSON | Go `FindOperation` | TS `operationDetails` | TS `operations` |
+|---|---|---|---|
+| `label`, `creates`, `public`, `params` | есть; нет подписи — `""` | есть; нет подписи — поля нет | — |
+| `model` | — | есть | — |
+| `actors` | есть | есть | есть |
+| `inputs` | все; у вида нет поля — `""`; `body` нет | все | только `http`: `routes` — метод, путь, `by` |
+
 **Переход со своего разбора.** Пока прежний способ (регулярное выражение по `zz_http.go`, свой список) ещё в проекте, сравните его с
 каталогом тестом: множества имён и пар «метод + путь» должны совпасть. Разницу разберите по одной, затем прежний код удалите.
 

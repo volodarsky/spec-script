@@ -5,8 +5,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
 import { Ajv } from 'ajv';
 import { catalogDiff, catalogOf, manualRoutes, routeProblems, type Catalog } from './operations.ts';
+import { tsOperationDetails, tsOperations } from './emit-ts.ts';
 import { goRoutes } from './go-routes.ts';
 
 const TOOLS = join(import.meta.dirname, '..');
@@ -30,6 +32,36 @@ test('каталоги ветклиники и lab: по схеме, кажда�
   assert.equal(lab.operations['Task.Cancel'].public, false);
   assert.deepEqual(lab.operations['Paper.AddPaper'].params.fileId.source, 'file');
   assert.deepEqual(['kind', 'takenAt'].map(p => lab.operations['Meter.ImportMeter'].params[p].source), ['message', 'server']);
+});
+
+// чем каталог на другом языке отличается от JSON: по полному имени команды и полю
+const differences = (want: Record<string, any>, got: Record<string, any>): string[] => [...new Set([...Object.keys(want), ...Object.keys(got)])].flatMap(op =>
+  !got[op] ? [`${op}: нет`] : !want[op] ? [`${op}: лишняя`]
+    : [...new Set([...Object.keys(want[op]), ...Object.keys(got[op])])].filter(f => !isDeepStrictEqual(want[op][f], got[op][f])).map(f => `${op}: ${f}`));
+
+test('каталог TypeScript: полный равен JSON, компактный — его ролям и маршрутам; расхождение названо по команде', async () => {
+  for (const root of [LAB, VET]) {
+    const c: Catalog = json(join(root, 'go/api/zz_operations.json')), dir = temp('ts');
+    writeFileSync(join(dir, 'a.ts'), tsOperations(c));
+    writeFileSync(join(dir, 'b.ts'), tsOperationDetails(c));
+    const { operations } = await import(join(dir, 'a.ts')), { operationDetails } = await import(join(dir, 'b.ts'));
+    assert.deepEqual(differences(c.operations, operationDetails), []);
+    const brief = Object.fromEntries(Object.entries(c.operations).map(([k, o]) => [k, { actors: o.actors, routes: o.inputs.flatMap(i => (i.kind === 'http' ? [{ method: i.method, path: i.path, by: i.by }] : [])) }]));
+    assert.deepEqual(differences(brief, operations), []);
+  }
+  const c: Catalog = json(join(LAB, 'go/api/zz_operations.json')), bad = structuredClone(c.operations);
+  bad['Label.Recolor'].inputs.pop();
+  bad['Case.Open'].actors.push('Guest');
+  bad['Meter.ImportMeter'].params.kind.source = 'client';
+  delete bad['Task.Cancel'];
+  assert.deepEqual(differences(c.operations, bad).sort(), ['Case.Open: actors', 'Label.Recolor: inputs', 'Meter.ImportMeter: params', 'Task.Cancel: нет']);
+  // файлы ветклиники — из этого же каталога; полный каталог общий вход клиента не тянет
+  const web = join(VET, 'web/src/api');
+  assert.equal(readFileSync(join(web, 'zz_operation_details.ts'), 'utf8'), tsOperationDetails(json(join(VET, 'go/api/zz_operations.json'))));
+  for (const f of ['zz_api.ts', 'zz_hooks.ts', 'zz_operations.ts', 'zz_labels.ts']) assert.doesNotMatch(readFileSync(join(web, f), 'utf8'), /zz_operation_details/, f);
+  const run = (...args: string[]) => spawnSync(process.execPath, ['--import', './scripts/ts-resolve.mjs', 'scripts/operations.ts', ...args], { cwd: join(VET, 'web'), encoding: 'utf8' });
+  assert.match(run('Vet').stdout, /Visit\.\w+ .*POST \/api\/v1\/visits/);
+  assert.equal(run('Nobody').status, 1);
 });
 
 test('api.routes: неизвестная команда, занятый и повторный маршрут, неверная запись — ошибка с местом', () => {

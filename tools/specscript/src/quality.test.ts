@@ -26,7 +26,7 @@ function project(t: TestContext, sdk = false) {
   writeFileSync(join(dir, 'svc/zz_probe.go'), clean);
   if (sdk) {
     mkdirSync(join(dir, 'sdk'));
-    for (const f of ['zz_api', 'zz_labels', 'zz_operations']) writeFileSync(join(dir, 'sdk', f + '.ts'), header + 'export const ok = true\n');
+    for (const f of ['zz_api', 'zz_labels', 'zz_operations', 'zz_operation_details']) writeFileSync(join(dir, 'sdk', f + '.ts'), header + 'export const ok = true\n');
   }
   return dir;
 }
@@ -130,8 +130,8 @@ test('quality: без зависимости хуков tsc проверяет �
     assert.equal(doc.ok, !strict);
     const tsc = doc.result.checks.find((c: Check) => c.name === 'tsc');
     assert.equal(tsc.status, 'partial');
-    assert.deepEqual(tsc.scope, ['sdk/zz_api.ts', 'sdk/zz_labels.ts', 'sdk/zz_operations.ts']);
-    assert.equal(doc.result.checks.find((c: Check) => c.name === 'eslint').scope.length, 4);
+    assert.deepEqual(tsc.scope, ['sdk/zz_api.ts', 'sdk/zz_labels.ts', 'sdk/zz_operations.ts', 'sdk/zz_operation_details.ts']);
+    assert.equal(doc.result.checks.find((c: Check) => c.name === 'eslint').scope.length, 5);
   }
 });
 
@@ -143,7 +143,7 @@ test('quality --metrics: части отдельно, исходники и ка
   const first = quality(dir, ['--metrics']);
   const m = first.result.metrics;
   assert.deepEqual(Object.keys(m.parts).sort(), ['generated', 'handwritten', 'sdk']);
-  assert.deepEqual([m.parts.generated.functions, m.parts.handwritten.complexityMax, m.parts.sdk.files, m.model], [1, 2, 3, 'm1']);
+  assert.deepEqual([m.parts.generated.functions, m.parts.handwritten.complexityMax, m.parts.sdk.files, m.model], [1, 2, 4, 'm1']);
   assert.equal(m.build.runs.length, 5);
   assert.deepEqual(readdirSync(join(dir, 'svc')).sort(), ['go.mod', 'impl', 'zz_generation.json', 'zz_probe.go']);
   writeFileSync(join(dir, 'base.json'), JSON.stringify(first));

@@ -342,13 +342,54 @@ export function tsOperations(c: Catalog): string {
     entries.map(([k, o]) => `  ${JSON.stringify(k)}: { actors: ${JSON.stringify(o.actors)}, routes: ${JSON.stringify(http(o))} },\n`).join('') + `}\n`;
 }
 
+/** Полный каталог — отдельным файлом: общий вход клиента его не тянет, в сборку он попадает только по явному импорту. */
+export function tsOperationDetails(c: Catalog): string {
+  const lines = Object.entries(c.operations).map(([k, o]) => `  ${JSON.stringify(k)}: ${JSON.stringify(o)},\n`).join('');
+  return HEADER.replace('zz_openapi.json', 'zz_operations.json') + `import type { OperationId } from './zz_operations'
+
+/** Вход команды: http — by говорит, кто делает маршрут (API, @httpImpl, проект); event — сообщение; timer — срок; call — её вызывает другая команда. */
+export type OperationInput =
+  | { kind: 'http'; by: 'generated' | 'impl' | 'manual'; method: string; path: string; operationId?: string; body?: 'json' | 'form' }
+  | { kind: 'event'; name: string; topic: string }
+  | { kind: 'timer' }
+  | { kind: 'call'; from: OperationId }
+
+/** Откуда значение параметра: запрос, принятый файл, сообщение, код сервиса, обработчик проекта; none — входа для клиента нет. */
+export type OperationSource = 'client' | 'file' | 'message' | 'server' | 'project' | 'none'
+
+export type OperationDetails = {
+  /** Подпись из модели; нет — подписи нет. */
+  label?: string
+  /** Место в читаемой модели: out/html/<model>. */
+  model: string
+  actors: readonly string[]
+  /** Создаёт запись. */
+  creates: boolean
+  /** Есть HTTP-вход и роль, кроме System. */
+  public: boolean
+  /** Пусто — команду вызывает только код impl/. */
+  inputs: readonly OperationInput[]
+  params: Readonly<Record<string, { type: string; optional?: true; source: OperationSource }>>
+}
+
+/**
+ * Полный каталог операций — то же, что go/api/zz_operations.json. Для отчётов и служебных экранов; кнопкам хватает operations и allowed.
+ * Описывает модель, а не права: можно ли выполнить команду сейчас, решает сервис.
+ */
+export const operationDetails: Readonly<Record<OperationId, OperationDetails>> = {
+${lines}}
+`;
+}
+
 if (import.meta.main) {
   const dir = cfg?.dir;
   if (!dir) process.exit(0);
   const oaPath = goPath('api/zz_openapi.json');
   if (!existsSync(oaPath)) { console.log(`✖ api.ts: нет ${oaPath} — нужен api.kind: http`); process.exit(1); }
   const files = tsClient(JSON.parse(readFileSync(oaPath, 'utf8')), loadIR('out/model.ir.json'), !!cfg.reactQuery);
-  files[`zz_operations${TS}`] = tsOperations(JSON.parse(readFileSync(goPath('api/zz_operations.json'), 'utf8')));
+  const catalog: Catalog = JSON.parse(readFileSync(goPath('api/zz_operations.json'), 'utf8'));
+  files[`zz_operations${TS}`] = tsOperations(catalog);
+  files[`zz_operation_details${TS}`] = tsOperationDetails(catalog);
   mkdirSync(dir, { recursive: true });
   for (const f of readdirSync(dir)) if (/^zz_.*\.ts$/.test(f) && !files[f]) rmSync(`${dir}/${f}`);
   for (const [f, text] of Object.entries(files)) writeFileSync(`${dir}/${f}`, text);
