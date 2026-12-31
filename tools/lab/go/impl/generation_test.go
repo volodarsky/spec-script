@@ -19,6 +19,8 @@ import (
 
 	"specdev/lab/app"
 	"specdev/lab/domain"
+	"specdev/lab/impl"
+	"specdev/lab/pg"
 	"specdev/specscript/filert"
 	"specdev/specscript/s3rt"
 	"specdev/specscript/specrt"
@@ -381,4 +383,83 @@ func TestGenerations(t *testing.T) {
 	if b := p.send("/papers/"+a.ID+"/replace-original", "7", "", "", "2.pdf", contract+" 2"); b.code != 200 || b.Get("ETag") != `"4"` {
 		t.Error("запись прежнего выпуска правится как раньше:", b.code, b.body, b.Get("ETag"))
 	}
+}
+
+// Команду запретили, пока файл ждал проверки: отказ, запись прежняя, а повтор полей не раскрывает.
+func TestPolicyWhileChecked(t *testing.T) {
+	rules := &setting{}
+	p := newPapers(t, rules.ask)
+	defer func() { _ = p.stop() }()
+	a := p.send("/papers", "7", "", `{"title":"тайный"}`, "1.pdf", contract)
+	path, png := "/papers/"+a.ID+"/set-preview", "\x89PNG\r\n\x1a\nпозже"
+	b := p.send(path, "7", "k1", "", "1.png", png)
+	if b.code != 202 {
+		t.Fatal(b.code, b.body)
+	}
+	rules.set(nil, "Paper.SetPreview")
+	if err := p.up.Decide(t.Context(), b.ID, p.version(b.ID), filert.Clean()); err != nil {
+		t.Fatal(err)
+	}
+	if x := p.outcome(b.ID); x.State != filert.Refused || x.Note != "OperationDisabled" {
+		t.Error(x.body)
+	}
+	if x := p.send(path, "7", "k1", "", "1.png", png); strings.Contains(x.body, "тайный") {
+		t.Error("повтор раскрыл запись:", x.code, x.body)
+	}
+	p.count("картинки нет", "SELECT count(*) FROM paper WHERE preview_file_id IS NOT NULL", 0)
+}
+
+// Поздний итог (внешний вызов, событие, таймер) — команда с номером создания: в запись, занявшую id, он не попадёт. В памяти и в Postgres одинаково.
+func TestLateResult(t *testing.T) {
+	stores := map[string]domain.UnitOfWork{"память": domain.NewMemStore()}
+	if url := os.Getenv("SPEC_PG_URL"); url != "" {
+		stores["Postgres"] = pg.ForTest(t, url).Store
+	}
+	for name, uow := range stores {
+		svc := domain.NewService(uow, specrt.UUIDs{}, impl.Effects())
+		svc.SetPolicy(specrt.AllowAll)
+		add := func() *domain.Tag {
+			t.Helper()
+			if _, err := svc.AddTag(t.Context(), domain.ActorClerk, domain.AddTagInput{Code: "late", Title: "метка", Words: []string{"а"}, Color: "#f00"}); err != nil {
+				t.Fatal(name, err)
+			}
+			x, err := svc.GetTag(t.Context(), "late")
+			if err != nil {
+				t.Fatal(name, err)
+			}
+			return x
+		}
+		was := specrt.Generation(add().Version)
+		if _, err := svc.EraseTag(t.Context(), domain.ActorClerk, "late", domain.EraseTagInput{}, specrt.IfGeneration(was)); err != nil {
+			t.Fatal(name, "своя запись:", err)
+		}
+		add()
+		if _, err := svc.EraseTag(t.Context(), domain.ActorClerk, "late", domain.EraseTagInput{}, specrt.IfGeneration(was)); !errors.Is(err, specrt.ErrNotFound) {
+			t.Error(name, "запись под тем же id:", err)
+		}
+		if x, err := svc.GetTag(t.Context(), "late"); err != nil || len(x.Words) != 1 {
+			t.Error(name, x, err)
+		}
+	}
+}
+
+// Метка стирается вместе с заметками, а на неё ссылается другая метка: отказ в конце команды возвращает и заметки, и события.
+func TestEraseTogetherOrNotAtAll(t *testing.T) {
+	p := newPapers(t)
+	defer func() { _ = p.stop() }()
+	for _, b := range []string{`{"code":"red","title":"а","words":["x"],"color":"#f00"}`, `{"code":"sub","title":"б","words":[],"color":"#f00","parentId":"red"}`} {
+		if a := p.json("/tags", "", "", b); a.code != 201 {
+			t.Fatal(a.code, a.body)
+		}
+	}
+	for range 2 {
+		if a := p.json("/notes", "", "", `{"text":"т","tagId":"red","alsoIds":[]}`); a.code != 201 {
+			t.Fatal(a.code, a.body)
+		}
+	}
+	const facts = "SELECT (SELECT count(*) FROM note) * 100 + (SELECT count(*) FROM tag) * 10 + (SELECT count(*) FROM tag_words) + 1000 * (SELECT count(*) FROM outbox)"
+	if a := p.json("/tags/red/erase-tag-with-notes", "", "", ""); a.code != 422 || a.Error != "TagInUse" {
+		t.Error(a.code, a.body)
+	}
+	p.count("всё на месте", facts, 221)
 }
