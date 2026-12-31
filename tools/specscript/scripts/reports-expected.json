@@ -116,5 +116,12 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
     "why": "1.115.0: версия стираемых записей — от номера создания, файл — только своей записи; очистка тестовой базы сбрасывает последовательности к их началу"
+  },
+  {
+    "base": "1.115.0",
+    "project": "examples/vetclinic",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.sdk\\.(files|lines|bytes|functions)$",
+    "why": "1.116.0: полный каталог операций — zz_operation_details.ts"
   }
 ]
