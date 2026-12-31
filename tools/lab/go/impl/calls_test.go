@@ -40,6 +40,7 @@ func TestCallAnswerWithCommand(t *testing.T) {
 	st.PutWorkCalendar(domain.SampleWorkCalendar(domain.CalendarStatusActive))
 	svc := domain.NewService(st, pg.NewIDs(st.DB()), impl.Effects())
 	svc.SetPolicy(specrt.AllowAll)
+	svc.SetClock(specrt.FixedClock("2026-11-02T07:00:00Z")) // календарь образца — только на 2026 год
 	opened, err := svc.OpenTicket(ctx, domain.ActorClerk, domain.OpenTicketInput{Name: "АО «Лён»", Hours: 8})
 	if err != nil {
 		t.Fatal(err)

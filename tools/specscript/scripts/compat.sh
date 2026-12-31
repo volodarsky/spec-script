@@ -84,6 +84,10 @@ upgrade() {
   cd "$repo/$project"
 
   perl -pi -e 's{^replace specdev/specscript(/\w+|) => .*}{replace specdev/specscript$1 => ../node_modules/\@specdev/specscript/runtime$1}' go/go.mod
+  # Тест lab до 1.115 брал настоящие часы, а календарь образца — только на 2026 год: с 31.12.2026 он падает на любом коде.
+  if [ -f go/impl/calls_test.go ] && ! grep -q SetClock go/impl/calls_test.go; then
+    perl -0pi -e 's{(\tst\.PutWorkCalendar\(.*?)(\topened, err := svc\.OpenTicket\()}{$1\tsvc.SetClock(specrt.FixedClock("2026-11-02T07:00:00Z"))\n$2}s' go/impl/calls_test.go
+  fi
   git -C "$R" archive --format=tar.gz --prefix=package/ "npm-v$base" > "$W/base.tgz"
   install_package "$W/base.tgz" "$base"
   [ ! -f web/package-lock.json ] || npm ci --silent --prefix web --no-audit --no-fund
