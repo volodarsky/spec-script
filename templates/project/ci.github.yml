@@ -1,0 +1,91 @@
+# Проверки проекта SpecScript в GitHub Actions. Скопируйте в .github/workflows/specscript.yml — docs/ci.md.
+#   быстрая  — каждое изменение: модель, сценарии, свежесть сгенерированного, тесты в памяти
+#   полная   — ночью и вручную: Postgres и брокер в Docker, контрольные поломки, поиск контрпримеров
+#   выпуск   — по тегу v*: то же, что полная проверка, и отчёты артефактом
+name: specscript
+
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GO_DIR: go            # project.goDir из profile.yaml
+
+jobs:
+  fast:
+    name: быстрая
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # diff сравнивает с базовой веткой
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # пакет инструментов npm берёт с GitHub по HTTPS, хотя в lock-файле записан git+ssh: SSH-ключ не нужен
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ env.GO_DIR }}/go.mod
+          cache-dependency-path: ${{ env.GO_DIR }}/go.sum
+      - name: Модель и сценарии
+        run: npx specscript check --strict
+      - name: Оформление
+        run: npx specscript fmt --check
+      - name: Сгенерированное не устарело
+        run: |
+          npx specscript gen
+          npx specscript render
+          test -z "$(git status --porcelain)" || { git status --short; echo "✖ закоммитьте результат gen и render"; exit 1; }
+      - name: Тесты в памяти
+        run: go -C "$GO_DIR" test ./...
+      - name: Что изменилось в поведении
+        env:
+          BASE: ${{ github.base_ref }}
+        run: npx specscript diff --base "origin/$BASE" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  full:
+    name: полная
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ env.GO_DIR }}/go.mod
+          cache-dependency-path: ${{ env.GO_DIR }}/go.sum
+      - name: Состояние проекта
+        run: mkdir -p reports && npx specscript doctor --json > reports/doctor.json
+      # Postgres и Kafka поднимаются в Docker сами; своя база — SPEC_PG_URL, свой брокер — SPEC_KAFKA_BROKERS
+      - name: Всё, что требует профиль
+        run: npx specscript verify --ci
+      - name: Контрольные поломки
+        run: npx specscript mutate --strict --json > reports/mutate.json
+      - name: Поиск контрпримеров
+        run: npx specscript explore --json > reports/explore.json
+      - name: Отчёты
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: specscript-${{ github.ref_name }}
+          path: |
+            reports
+            out/html
+          retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
