@@ -119,3 +119,19 @@ func TestEraseForbidden(t *testing.T) {
 	}
 	p.count("стёрт, файл отвязан", facts, 0)
 }
+
+// Тело со строгими списками разбирает себя само, но поле, названное дважды, видно и в нём: отказ — до команды и до ключа.
+func TestTagRepeatedField(t *testing.T) {
+	p := newPapers(t)
+	defer p.stop()
+	for _, body := range []string{`{"code":"red","title":"A","Title":"B","words":[],"color":"#f00"}`, `{"code":"red","Title":"B","title":"A","words":[],"color":"#f00"}`,
+		`{"code":"red","title":"A","words":["a"],"Words":[],"color":"#f00"}`} {
+		if a := p.json("/tags", "key", "", body); a.code != 400 || !strings.Contains(a.body, "InvalidInput") || !strings.Contains(a.body, "jsonRepeated") {
+			t.Errorf("%s: %d %s", body, a.code, a.body)
+		}
+	}
+	p.count("меток", "SELECT count(*) FROM tag WHERE id = 'red'", 0)
+	if a := p.json("/tags", "key", "", `{"code":"red","Title":"A","words":[],"color":"#f00"}`); a.code != 201 {
+		t.Errorf("исправленный запрос с тем же ключом: %d %s", a.code, a.body)
+	}
+}

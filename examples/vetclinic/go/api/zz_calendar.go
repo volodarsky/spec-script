@@ -43,6 +43,9 @@ type PlanYearRequest struct {
 	MovedWorkdays *[]string `json:"movedWorkdays"`
 }
 
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*PlanYearRequest) JSONFields() {}
+
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *PlanYearRequest) UnmarshalJSON(data []byte) error {
 	type plain PlanYearRequest

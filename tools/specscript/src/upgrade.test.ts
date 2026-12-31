@@ -210,3 +210,31 @@ test('migrate: вопросы — решение человека, незнак�
   assert.equal((await transition('strict', async () => ({ code: 1, out: old }))).status, 'problem');
   assert.deepEqual([unknownTransition('strict', '    specscript <ir|check|gen> — каждый день'), unknownTransition('strict', 'Error: Cannot find module'), unknownTransition('strict', '')], [true, false, false]);
 });
+
+test('migrate: журнал в отчёте — того шага, который не прошёл', async () => {
+  const doc = (o: object, code = 0) => ({ code, out: JSON.stringify({ ok: !code, diagnostics: [], ...o }) }), todo = doc({ result: { changes: ['x'], written: true } });
+  for (const name of ['decorators', 'strict', 'addresses']) for (const [at, id] of [`migrate-${name}`, `migrate-${name}-write`, `migrate-${name}-again`].entries())
+    for (const broken of [doc({}, 1), { code: 0, out: '{' }]) {
+      const calls: string[] = [], r = await transition(name, async x => { calls.push(x); return calls.length === at + 1 ? broken : todo; });
+      assert.deepEqual([r.status, r.log, calls.at(-1)], ['problem', id, id]);
+    }
+  const left = await transition('strict', async () => todo);   // запись прошла, а правки остались
+  assert.deepEqual([left.status, left.log], ['problem', 'migrate-strict-again']);
+});
+
+test('migrate: запись не прошла — в отчёте журнал записи, генерации нет; адрес пакета — без токена', () => {
+  const { at } = project('review-log');
+  const next = release('review-log-next', '1.1.0', `
+if (cmd === 'migrate' && a[0] === 'addresses') {
+  if (a.includes('--write')) doc({ diagnostics: [{ code: 'error', severity: 'error', message: 'write failed' }] }, 1);
+  doc({ result: { changes: ['x'] } });
+}
+`);
+  const pkg = join(at, 'package.json'), p = JSON.parse(readFileSync(pkg, 'utf8')), was = p.devDependencies['@specdev/specscript'];
+  writeFileSync(pkg, JSON.stringify({ ...p, devDependencies: { ...p.devDependencies, '@specdev/specscript': 'git+https://u:MARK@h.invalid/spec-script.git#npm-latest' } }));
+  const out = join(dir, 'review-report'), r = attempt(at, '--try', next, '--quick', '--out', out), text = readFileSync(join(out, 'report.json'), 'utf8');
+  assert.deepEqual([r.of.migrate.status, r.of.migrate.log, r.of.gen], ['problem', 'logs/migrate-addresses-write.txt', undefined]);
+  assert.match(readFileSync(join(out, r.of.migrate.log), 'utf8'), /write failed/);
+  assert.equal(JSON.parse(text).steps.find((x: any) => x.id === 'migrate').log, r.of.migrate.log);
+  assert.deepEqual([JSON.parse(text).from, JSON.stringify(r).includes('MARK'), typeof was], ['git+https://h.invalid/spec-script.git#npm-latest', false, 'string']);
+});

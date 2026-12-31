@@ -113,6 +113,9 @@ type OpenRequest struct {
 	OutChannel   *string   `json:"outChannel"`
 }
 
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*OpenRequest) JSONFields() {}
+
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *OpenRequest) UnmarshalJSON(data []byte) error {
 	type plain OpenRequest
@@ -273,6 +276,9 @@ func (r SetKindRequest) input() (in domain.SetKindInput, err error) {
 type SetChannelsRequest struct {
 	OutChannels *[]string `json:"outChannels"`
 }
+
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*SetChannelsRequest) JSONFields() {}
 
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *SetChannelsRequest) UnmarshalJSON(data []byte) error {

@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Item } from './doctor.ts';
+import { sourceOf } from './package-spec.ts';
 
 /** Переменная окружения с версией загруженного плагина. */
 export const LOADED = 'SPECSCRIPT_OPENCODE_PLUGIN';
@@ -17,17 +18,17 @@ export function jsonc(text: string): any {
   return JSON.parse(text.replace(new RegExp(String.raw`${string}|\/\/[^\n]*|\/\*[\s\S]*?\*\/`, 'g'), keep).replace(new RegExp(String.raw`${string}|,(?=\s*[}\]])`, 'g'), keep));
 }
 
-type Target = { version?: string; at: string };
+type Target = { version?: string; at: string };   // at — вид источника: сам адрес может нести токен
 
 /** Что подключено записью plugins: наш пакет (версия известна или нет) или чужой плагин — undefined. */
 function ours(target: unknown, dir: string): Target | undefined {
   if (typeof target !== 'string') return undefined;
   const tag = /#npm-v(\d+\.\d+\.\d+)$/.exec(target)?.[1];
-  if (/^(github:|git\+|https?:|git@)/.test(target)) return /[/:]spec-script(\.git)?(#|$)/.test(target) ? { version: tag, at: target } : undefined;
-  if (target === PKG || target.startsWith(`${PKG}@`)) return { version: VERSION.exec(target.slice(PKG.length + 1))?.[0], at: target };
+  if (/^(github:|git\+|https?:|git@)/.test(target)) return /[/:]spec-script(\.git)?([?#]|$)/.test(target) ? { version: tag, at: sourceOf(target) } : undefined;
+  if (target === PKG || target.startsWith(`${PKG}@`)) return { version: VERSION.exec(target.slice(PKG.length + 1))?.[0], at: sourceOf(target) };
   let path: string;
   try { path = target.startsWith('file:') ? fileURLToPath(target) : resolve(dir, target.replace(/^~(?=\/)/, homedir())); } catch { return undefined; }
-  try { const p = JSON.parse(read(join(path, 'package.json')) ?? '{}'); return p.name === PKG ? { version: p.version, at: path } : undefined; } catch { return undefined; }
+  try { const p = JSON.parse(read(join(path, 'package.json')) ?? '{}'); return p.name === PKG ? { version: p.version, at: sourceOf(target) } : undefined; } catch { return undefined; }
 }
 
 function connected(dirs: string[]): { seen: boolean; broken?: string; target?: Target } {

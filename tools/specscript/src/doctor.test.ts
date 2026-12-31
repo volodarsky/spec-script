@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { LOADED, jsonc, opencode } from './doctor-opencode.ts';
 import { atLeast, lockedVersion, plugin, taggedVersion } from './doctor.ts';
+import { hideCredentials, publicSpec, sourceOf } from './package-spec.ts';
 
 const TOOLS = join(import.meta.dirname, '..'), VERSION = JSON.parse(readFileSync(join(TOOLS, 'package.json'), 'utf8')).version;
 const dir = mkdtempSync(join(tmpdir(), 'specscript-doctor-')), none = join(dir, 'no-claude');
@@ -96,6 +97,12 @@ test('плагин OpenCode: адрес с тегом, папка, ветка; �
   set(); assert.deepEqual(see(), [['connected', 'none']]);
   writeFileSync(path, '{'); assert.deepEqual(see(), [['connected', 'unknown']]);
   assert.deepEqual(opencode('1.5.0', [none], '').map(x => x.status), ['none']);
+  // адрес без номера: ни логина, ни токена, ни параметров в выводе
+  for (const at of ['git+https://user:MARK@example.invalid/x/spec-script.git#npm-latest', 'https://example.invalid/x/spec-script.git?token=MARK#MARK', '@specdev/specscript@MARK', { package: 'git+ssh://MARK@h/x/spec-script#MARK' }]) {
+    set(at); const items = opencode('1.5.0', [home], '');
+    assert.deepEqual([items[0].status, JSON.stringify(items).includes('MARK')], ['unknown', false], JSON.stringify(items));
+    assert.match(items[0].found, /^из (репозитория git|реестра npm) — без номера версии/);
+  }
   assert.deepEqual(jsonc('{"a":"// ,] \\" /*",}'), { a: '// ,] " /*' });
 
   // плагин добавляет в окружение команд свою версию; у прежнего OpenCode места для этого нет
@@ -111,4 +118,11 @@ test('вне проекта и с неверным ключом — отказ',
   assert.equal(doctor(empty).of.project.status, 'problem');
   assert.equal(doctor(empty, '--fix').diagnostics[0].code, 'cli.option');
   assert.equal(VERSION, doctor(empty).of.running.found.split(',')[0]);
+});
+
+test('адрес пакета в отчётах: без логина, параметров и непонятного хвоста', () => {
+  const to = Object.fromEntries(['git+https://u:MARK@h.x/a/b.git#npm-v1.2.3', 'https://MARK@h.x/a.tgz?sig=MARK', 'git+ssh://git@h.x/a/b.git#MARK', 'github:a/b#npm-v1.2.3', 'github:MARK@a/b', 'file:/tmp/a b?c#d', '../x', '1.2.3', '--save-dev'].map(x => [x, publicSpec(x)]));
+  assert.deepEqual(Object.values(to), ['git+https://h.x/a/b.git#npm-v1.2.3', 'https://h.x/a.tgz', 'git+ssh://h.x/a/b.git#…', 'github:a/b#npm-v1.2.3', 'github:a/b', 'file:/tmp/a b?c#d', '../x', '1.2.3', '--save-dev']);
+  assert.equal(hideCredentials(`npm error fetch "https://u:MARK@h.x/a.git?t=MARK" ssh://git@h.x/b see https://docs.x/a#b`), 'npm error fetch "https://***@h.x/a.git?***" ssh://***@h.x/b see https://docs.x/a#b');
+  assert.deepEqual(['git@h:a/b', 'http://h/x.tgz', '~/x', 'latest'].map(sourceOf), ['из репозитория git', 'архив по ссылке', 'папка или архив на диске', 'из реестра npm']);
 });

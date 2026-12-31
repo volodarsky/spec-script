@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { reportFor } from './diagnostics.ts';
 import { mismatch, type RunReport } from './e2e-verdict.ts';
 import { opencode } from './doctor-opencode.ts';
+import { sourceOf } from './package-spec.ts';
 import { candidateOf } from './e2e-candidate.ts';
 import { MARK, markProblem, scenarioPaths, scenariosHash, testsProblem } from './generation.ts';
 import { loadIR, type IR } from './lib.ts';
@@ -55,7 +56,7 @@ function versions(running: string): Item[] {
   return [
     { id: 'package', title: `${title}: package.json`, ...(!pkg ? { status: 'unknown', found: 'файла нет или он не читается' }
       : !spec ? { status: 'unknown', found: `зависимость ${PKG} не названа` }
-        : want ? { status: 'ok', found: want } : { status: 'unknown', found: `${spec} — номера выпуска в записи нет` }) },
+        : want ? { status: 'ok', found: want } : { status: 'unknown', found: `${sourceOf(spec)} — номера выпуска в записи нет` }) },
     lock?.link ? { id: 'lock', title: `${title}: lock-файл`, status: 'ok', found: `ссылка на ${lock.link}` } : of('lock', `${title}: lock-файл`, lock?.version, { id: 'lock', title: `${title}: lock-файл`, status: 'unknown',
       found: lock ? 'версия не записана' : other ? `${other}: этот формат не читается` : lockFile ? `в ${lockFile} нет записи пакета` : 'файла нет', ...(!lock && !other && { fix: 'npm install' }) }),
     of('installed', `${title}: установлены`, installed, { id: 'installed', title: `${title}: установлены`, status: 'problem', found: `нет ${installedAt}`, fix: 'npm install' }),

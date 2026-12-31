@@ -54,6 +54,46 @@ func TestDecodeRepeated(t *testing.T) {
 	}
 }
 
+// strictBody разбирает себя сама, но поля у неё — те же, что в тегах: так устроены сгенерированные тела со строгими числами и списками.
+type strictBody struct {
+	Title *string    `json:"title"`
+	Words []string   `json:"words"`
+	Items []jsonItem `json:"items"`
+}
+
+func (*strictBody) JSONFields() {}
+
+func (b *strictBody) UnmarshalJSON(data []byte) error {
+	type plain strictBody
+	return json.Unmarshal(data, (*plain)(b))
+}
+
+// ownBody разбирает себя сама и не говорит как: известно только о дословном повторе.
+type ownBody struct {
+	Title string `json:"title"`
+}
+
+func (b *ownBody) UnmarshalJSON([]byte) error { return nil }
+
+func TestDecodeRepeatedStrict(t *testing.T) {
+	for body, field := range map[string]string{
+		`{"title":"a","Title":"b"}`: "title", `{"Title":"b","title":"a"}`: "title", `{"title":"a","\u0054itle":"b"}`: "title",
+		`{"words":["a"],"WORDS":["b"]}`: "words", `{"items":[{"name":"a","Name":"b"}]}`: "items.name", `{"Title":"a","words":["x","X"]}`: "",
+	} {
+		var in *InputError
+		err := DecodeBytes([]byte(body), &strictBody{})
+		if field == "" && err != nil || field != "" && (!errors.As(err, &in) || in.Field != field || in.Reason != "jsonRepeated") {
+			t.Errorf("%s: %v, ждали поле %q", body, err, field)
+		}
+	}
+	if err := DecodeBytes([]byte(`{"title":"a","Title":"b"}`), &ownBody{}); err != nil {
+		t.Error(err)
+	}
+	if err := DecodeBytes([]byte(`{"title":"a","title":"b"}`), &ownBody{}); err == nil {
+		t.Error("дословный повтор принят")
+	}
+}
+
 // Отпечаток корректных данных — прежний (записи до 1.113 сравнимы): значения справа — что давала прежняя версия.
 func TestCanonicalJSON(t *testing.T) {
 	for in, want := range map[string]string{

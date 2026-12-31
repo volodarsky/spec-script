@@ -46,6 +46,9 @@ type AddTagRequest struct {
 	ParentID *string   `json:"parentId"`
 }
 
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*AddTagRequest) JSONFields() {}
+
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *AddTagRequest) UnmarshalJSON(data []byte) error {
 	type plain AddTagRequest

@@ -5,7 +5,7 @@
   "files": {
     "api/zz_appointment.go": "3eaab1b4123a5a621578d23e6024b34a450aa77e6c0b017ce553eae4b4ade4cc",
     "api/zz_auth.go": "8af9941363f7be513d5d2cff91c81c74602bc6e4b9c301de5c0590184c69b6e9",
-    "api/zz_calendar.go": "87cf82d819cfa32ffa764e0e8251fcf53dd47d55a75b31235add1cb6c5d189f2",
+    "api/zz_calendar.go": "fefe497c0bc3907596744ed90301a98f82fcb593a053a0432f27a1094c9d4b3f",
     "api/zz_clinic.go": "2724ed64bb365f6f36f00eeaf89189822a5ede0f1318acc64192b24d86054e90",
     "api/zz_dictionaries.go": "60d5ab8fd47324fbe28b9f9b769a41e6106e5f93379cd35452a2b758251fa484",
     "api/zz_drugBatch.go": "e658ab08de8d3bb45807d84e482a1750238068e9525288f4e468a7941ae924ed",

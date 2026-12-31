@@ -56,6 +56,9 @@ type InstallMeterRequest struct {
 	Tariff  *int64 `json:"tariff,string"`
 }
 
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*InstallMeterRequest) JSONFields() {}
+
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *InstallMeterRequest) UnmarshalJSON(data []byte) error {
 	type plain InstallMeterRequest
@@ -99,6 +102,9 @@ type ReadRequest struct {
 	Delta *int64 `json:"delta,string"`
 }
 
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*ReadRequest) JSONFields() {}
+
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *ReadRequest) UnmarshalJSON(data []byte) error {
 	type plain ReadRequest
@@ -139,6 +145,9 @@ type ReportRequest struct {
 	Marks   *[]int64 `json:"marks"`
 	Day     *string  `json:"day"`
 }
+
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*ReportRequest) JSONFields() {}
 
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *ReportRequest) UnmarshalJSON(data []byte) error {
@@ -193,6 +202,9 @@ type ImportMeterRequest struct {
 	Kind    *string `json:"kind"`
 	TakenAt *string `json:"takenAt"`
 }
+
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*ImportMeterRequest) JSONFields() {}
 
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *ImportMeterRequest) UnmarshalJSON(data []byte) error {

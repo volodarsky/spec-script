@@ -41,6 +41,9 @@ type PublishYearRequest struct {
 	ShortHours *[]int64  `json:"shortHours"`
 }
 
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*PublishYearRequest) JSONFields() {}
+
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *PublishYearRequest) UnmarshalJSON(data []byte) error {
 	type plain PublishYearRequest

@@ -104,5 +104,11 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
     "why": "1.114.0: api.Operations и api.FindOperation"
+  },
+  {
+    "base": "1.114.0",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
+    "why": "1.114.1: у тел со строгим разбором — метод JSONFields"
   }
 ]

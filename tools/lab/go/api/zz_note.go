@@ -40,6 +40,9 @@ type AddNoteRequest struct {
 	AlsoIds *[]string `json:"alsoIds"`
 }
 
+// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*AddNoteRequest) JSONFields() {}
+
 // UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *AddNoteRequest) UnmarshalJSON(data []byte) error {
 	type plain AddNoteRequest

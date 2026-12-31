@@ -31,13 +31,19 @@ type keyWalk struct {
 	types map[reflect.Type][]jsonField // разобранные структуры: в списке из тысяч строк тип один
 }
 
+// JSONFields — структура со своим UnmarshalJSON, поля которой — те же, что в её тегах json: имена, названные дважды, ищутся и в ней. Так помечены
+// сгенерированные тела команд; свою структуру пометьте тем же методом. Без пометки известно только о дословно повторённом имени.
+type JSONFields interface{ JSONFields() }
+
+var jsonFieldsType = reflect.TypeFor[JSONFields]()
+
 var unmarshalers = [...]reflect.Type{reflect.TypeFor[json.Unmarshaler](), reflect.TypeFor[interface{ UnmarshalText([]byte) error }]()}
 
 func (d *keyWalk) in(t reflect.Type, path string) (string, error) {
 	for t != nil && t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
-	if t != nil { // тип, который разбирает себя сам: что внутри, известно ему
+	if t != nil && !(t.Kind() == reflect.Struct && reflect.PointerTo(t).Implements(jsonFieldsType)) { // тип, который разбирает себя сам: что внутри, известно ему
 		for _, u := range unmarshalers {
 			if reflect.PointerTo(t).Implements(u) {
 				t = nil

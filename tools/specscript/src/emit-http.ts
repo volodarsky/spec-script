@@ -203,7 +203,10 @@ for (const r of requests) {
     return decoder ? [{ field: pascal(n), key: tag(n), decoder, target: reqType(f) }] : [];
   });
   if (strict.length) {
-    dto += `// UnmarshalJSON проверяет поля со строгим форматом JSON.
+    dto += `// JSONFields: UnmarshalJSON читает те же поля, что в структуре, — поле, названное дважды, видно и в ней.
+func (*${R}) JSONFields() {}
+
+// UnmarshalJSON проверяет поля со строгим форматом JSON.
 func (r *${R}) UnmarshalJSON(data []byte) error {
   type plain ${R}
   wire := struct {
