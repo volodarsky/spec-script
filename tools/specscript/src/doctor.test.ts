@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, stat
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { LOADED, jsonc, opencode } from './doctor-opencode.ts';
+import { LOADED, configDirs, jsonc, opencode } from './doctor-opencode.ts';
 import { atLeast, lockedVersion, plugin, taggedVersion } from './doctor.ts';
 import { hideCredentials, publicSpec, sourceOf } from './package-spec.ts';
 
@@ -97,6 +97,16 @@ test('плагин OpenCode: адрес с тегом, папка, ветка; �
   set(); assert.deepEqual(see(), [['connected', 'none']]);
   writeFileSync(path, '{'); assert.deepEqual(see(), [['connected', 'unknown']]);
   assert.deepEqual(opencode('1.5.0', [none], '').map(x => x.status), ['none']);
+  // подключён и в общих настройках, и в проекте: OpenCode загружает первую версию по порядку — общие, проект, .opencode
+  const project = join(dir, 'opencode-project');
+  mkdirSync(project, { recursive: true });
+  set(tag('v1.5.0')); writeFileSync(join(project, 'opencode.json'), JSON.stringify({ plugins: [tag('v1.4.0')] }));
+  const twice = opencode('1.5.0', [home, project], '1.5.0');
+  assert.deepEqual(twice.map(x => x.status), ['problem', 'ok']);
+  assert.match(twice[0].found, /1\.5\.0 \(.*opencode\.jsonc\) и 1\.4\.0 \(.*opencode\.json\) — OpenCode загружает первую/);
+  writeFileSync(join(project, 'opencode.json'), JSON.stringify({ plugins: [tag('v1.5.0')] }));
+  assert.deepEqual(opencode('1.5.0', [home, project], '1.5.0').map(x => x.status), ['ok', 'ok']);
+  assert.deepEqual(configDirs({ XDG_CONFIG_HOME: '/x' } as any).map(d => d.replace(process.cwd(), '.')), ['/x/opencode', '.', './.opencode']);
   // адрес без номера: ни логина, ни токена, ни параметров в выводе
   for (const at of ['git+https://user:MARK@example.invalid/x/spec-script.git#npm-latest', 'https://example.invalid/x/spec-script.git?token=MARK#MARK', '@specdev/specscript@MARK', { package: 'git+ssh://MARK@h/x/spec-script#MARK' }]) {
     set(at); const items = opencode('1.5.0', [home], '');

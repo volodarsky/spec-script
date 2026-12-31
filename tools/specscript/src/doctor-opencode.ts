@@ -18,7 +18,7 @@ export function jsonc(text: string): any {
   return JSON.parse(text.replace(new RegExp(String.raw`${string}|\/\/[^\n]*|\/\*[\s\S]*?\*\/`, 'g'), keep).replace(new RegExp(String.raw`${string}|,(?=\s*[}\]])`, 'g'), keep));
 }
 
-type Target = { version?: string; at: string };   // at — вид источника: сам адрес может нести токен
+type Target = { version?: string; at: string; config?: string };   // at — вид источника: сам адрес может нести токен
 
 /** Что подключено записью plugins: наш пакет (версия известна или нет) или чужой плагин — undefined. */
 function ours(target: unknown, dir: string): Target | undefined {
@@ -31,8 +31,10 @@ function ours(target: unknown, dir: string): Target | undefined {
   try { const p = JSON.parse(read(join(path, 'package.json')) ?? '{}'); return p.name === PKG ? { version: p.version, at: sourceOf(target) } : undefined; } catch { return undefined; }
 }
 
-function connected(dirs: string[]): { seen: boolean; broken?: string; target?: Target } {
+// Все подключения в том порядке, в каком их загружает OpenCode: из двух работает первое (2.7.0, проверено на живой программе).
+function connected(dirs: string[]): { seen: boolean; broken?: string; targets: Target[] } {
   let seen = false, broken: string | undefined;
+  const targets: Target[] = [];
   for (const dir of dirs) for (const name of ['opencode.jsonc', 'opencode.json']) {
     const path = join(dir, name);
     if (!existsSync(path)) continue;
@@ -41,17 +43,16 @@ function connected(dirs: string[]): { seen: boolean; broken?: string; target?: T
     try { config = jsonc(read(path) ?? ''); } catch { broken ??= path; continue; }
     const list = [config?.plugins, config?.plugin].flatMap(x => Array.isArray(x) ? x : []);
     // запись — адрес, пара [адрес, настройки] или объект с адресом
-    const target = list.map(x => ours(Array.isArray(x) ? x[0] : typeof x === 'object' ? x?.package ?? x?.target : x, dir)).find(x => x);
-    if (target) return { seen, target };
+    for (const x of list) { const t = ours(Array.isArray(x) ? x[0] : typeof x === 'object' ? x?.package ?? x?.target : x, dir); if (t) targets.push({ ...t, config: path }); }
   }
-  return { seen, broken };
+  return { seen, broken, targets };
 }
 
-export const configDirs = (env = process.env) => [resolve('.opencode'), resolve('.'), join(env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'opencode')];
+export const configDirs = (env = process.env) => [join(env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'opencode'), resolve('.'), resolve('.opencode')];
 
 export function opencode(running: string, dirs = configDirs(), loaded = process.env[LOADED]): Item[] {
   const base = { id: 'plugin-opencode', title: 'Плагин OpenCode: подключён' }, now = { id: 'plugin-opencode-loaded', title: 'Плагин OpenCode: загружен' };
-  const { seen, broken, target } = connected(dirs), live = VERSION.test(loaded ?? '') ? loaded : undefined;
+  const { seen, broken, targets } = connected(dirs), target = targets[0], live = VERSION.test(loaded ?? '') ? loaded : undefined;
   const fix = 'обновите плагин specscript (в OpenCode — /specscript-version) и выполните /reload';
   const against = (item: typeof base, version: string): Item => version === running ? { ...item, status: 'ok', found: version }
     : { ...item, status: 'problem', found: `${version}, а инструменты проекта ${running}`, fix };
@@ -59,6 +60,10 @@ export function opencode(running: string, dirs = configDirs(), loaded = process.
     if (live) return [against(now, live)];
     return [broken ? { ...base, status: 'unknown', found: `настройки не читаются: ${broken}` } : { ...base, status: 'none', found: seen ? 'не подключён' : 'OpenCode не настроен' }];
   }
+  // другое подключение с другой версией не загрузится никогда, и /reload тут не поможет
+  const other = targets.find(t => t.version !== target.version);
+  if (other) return [{ ...base, status: 'problem', found: `дважды: ${target.version ?? 'без номера'} (${target.config}) и ${other.version ?? 'без номера'} (${other.config}) — OpenCode загружает первую`,
+    fix: 'оставьте одно подключение и выполните /reload' }, ...(live ? [against(now, live)] : [])];
   if (!target.version) return [live ? against(now, live) : { ...base, status: 'unknown', found: `${target.at} — без номера версии; его знает только сам OpenCode` }];
   return [against(base, target.version), !live ? { ...now, status: 'unknown', found: 'команда запущена не из OpenCode, или его плагин свою версию не сообщил' }
     : live === target.version ? { ...now, status: 'ok', found: live } : { ...now, status: 'problem', found: `${live}, а подключён ${target.version}`, fix: 'выполните /reload в OpenCode' }];
