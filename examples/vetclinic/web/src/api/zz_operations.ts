@@ -99,10 +99,10 @@ export type OperationId =
   | "DictSpecies.SetDictSpeciesActive"
 
 export type OperationRoute = { method: string; path: string; by: 'generated' | 'impl' | 'manual' }
-export type OperationInfo = { actors: readonly string[]; routes: readonly OperationRoute[] }
+export type OperationInfo = (typeof operations)[OperationId]
 
 /** Маршруты команд (полный путь, с basePath) и роли; команда без HTTP — с пустым списком routes. Нужны только имена — import type: в сборку список не попадёт. */
-export const operations: Readonly<Record<OperationId, OperationInfo>> = {
+export const operations: Readonly<Record<OperationId, { actors: readonly string[]; routes: readonly OperationRoute[] }>> = {
   "Breed.CreateBreed": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/breeds","by":"generated"}] },
   "Breed.UpdateBreed": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/breeds/{id}/update","by":"generated"}] },
   "Breed.SetBreedActive": { actors: ["Admin"], routes: [{"method":"POST","path":"/api/v1/breeds/{id}/set-breed-active","by":"generated"}] },
