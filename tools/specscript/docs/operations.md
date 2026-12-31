@@ -48,7 +48,7 @@ op, ok := api.FindOperation(api.OpPay)   // op.Actors, op.Public, op.Inputs, op.
 **TypeScript** (`api.ts`) — `zz_operations.ts`: тип `OperationId`, запись `OperationInfo` и список `operations` с ролями и маршрутами. Нужны
 только имена — `import type { OperationId }`: в сборку для браузера список не попадёт.
 
-Весь каталог — отдельный модуль `zz_operation_details.ts` (с 1.116.0): `operationDetails` и тип `OperationDetails`. Те же поля, что в JSON: подпись, `public`, `creates`, все входы, параметры
+Весь каталог — отдельный модуль `zz_operation_details.ts` (с 1.115.0): `operationDetails` и тип `OperationDetails`. Те же поля, что в JSON: подпись, `public`, `creates`, все входы, параметры
 с источниками. Остальные файлы клиента его не импортируют: пока не импортируете вы, в сборке его нет. Он для отчётов, скриптов и служебных экранов; что участник может сейчас, говорит сервис (`allowed`).
 
 ```ts
