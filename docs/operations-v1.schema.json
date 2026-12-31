@@ -1,0 +1,212 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Каталог операций SpecScript, версия 1",
+  "description": "go/api/zz_operations.json. Новые поля и новые значения kind, by и source добавляются без смены версии: незнакомое читатель пропускает.",
+  "type": "object",
+  "required": [
+    "version",
+    "service",
+    "basePath",
+    "operations",
+    "routes"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "service": {
+      "type": "string"
+    },
+    "basePath": {
+      "type": "string"
+    },
+    "operations": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z]\\w*\\.[A-Za-z]\\w*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/operation"
+      }
+    },
+    "routes": {
+      "type": "array",
+      "description": "объявленные маршруты проекта, которые не про команду",
+      "items": {
+        "type": "object",
+        "required": [
+          "method",
+          "path",
+          "note"
+        ],
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "operation": {
+      "type": "object",
+      "required": [
+        "model",
+        "actors",
+        "creates",
+        "public",
+        "inputs",
+        "params"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string",
+          "description": "место в читаемой модели: out/html/model.html#…"
+        },
+        "actors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "creates": {
+          "type": "boolean"
+        },
+        "public": {
+          "type": "boolean",
+          "description": "есть HTTP-вход и роль, кроме System"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "by",
+                  "method",
+                  "path"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "http"
+                  },
+                  "by": {
+                    "enum": [
+                      "generated",
+                      "impl",
+                      "manual"
+                    ],
+                    "description": "generated — маршрут делает API; impl — @httpImpl; manual — api.routes профиля"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string",
+                    "pattern": "^/",
+                    "description": "полный путь, с basePath"
+                  },
+                  "operationId": {
+                    "type": "string",
+                    "description": "операция в zz_openapi.json; у manual её нет"
+                  },
+                  "body": {
+                    "enum": [
+                      "json",
+                      "form"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "name",
+                  "topic"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "event"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "topic": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "timer"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "from"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "call"
+                  },
+                  "from": {
+                    "type": "string",
+                    "description": "команда, которая вызывает эту"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "type",
+              "source"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "optional": {
+                "const": true
+              },
+              "source": {
+                "enum": [
+                  "client",
+                  "file",
+                  "message",
+                  "server",
+                  "project",
+                  "none"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
