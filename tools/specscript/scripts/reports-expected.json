@@ -110,5 +110,11 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
     "why": "1.114.1: у тел со строгим разбором — метод JSONFields"
+  },
+  {
+    "base": "1.114.1",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes|functions)$",
+    "why": "1.115.0: версия стираемых записей — от номера создания, файл — только своей записи; очистка тестовой базы сбрасывает последовательности к их началу"
   }
 ]
