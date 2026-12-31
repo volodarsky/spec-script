@@ -45,6 +45,7 @@ type Accept struct {
 	Op, Owner, Purpose string // как в Request
 	Resource           string // как в Request
 	Match              string // условие If-Match: с другим повтор — ErrOpTaken
+	Generation         int64  // как в Request
 	Field              string // поле формы; по умолчанию file
 	Max                int64  // предел в байтах; обязателен
 	// Types — что принимается: вид по содержимому (http.DetectContentType, без параметров) → Content-Type для хранения; пуст — тот же.
@@ -115,7 +116,7 @@ func (s *Uploads) Receive(r *http.Request, a Accept) (Upload, error) {
 			return Upload{}, err
 		}
 	}
-	u, err := s.Reserve(r.Context(), Request{Resource: a.Resource, Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: name, Content: c, Input: Fingerprint(input), Match: strings.TrimSpace(a.Match)})
+	u, err := s.Reserve(r.Context(), Request{Resource: a.Resource, Op: a.Op, Owner: a.Owner, Purpose: a.Purpose, Name: name, Content: c, Input: Fingerprint(input), Match: strings.TrimSpace(a.Match), Generation: a.Generation})
 	if err != nil || u.Ref != "" {
 		return u, err
 	}
@@ -216,6 +217,23 @@ func withMatch(input, match string) string {
 	}
 	sum := sha256.Sum256([]byte(strconv.Itoa(len(input)) + ":" + input + match))
 	return matchPrint + hex.EncodeToString(sum[:])
+}
+
+// withGeneration ставит перед отпечатком номер создания записи; без номера отпечаток прежний. Разбирает его cutGeneration.
+func withGeneration(input string, g int64) string {
+	if g == 0 {
+		return input
+	}
+	return "g" + strconv.FormatInt(g, 10) + ":" + input
+}
+
+func cutGeneration(stored string) (g int64, input string) {
+	if head, rest, ok := strings.Cut(stored, ":"); ok && strings.HasPrefix(head, "g") {
+		if g, err := strconv.ParseInt(head[1:], 10, 64); err == nil {
+			return g, rest
+		}
+	}
+	return 0, stored
 }
 
 // office — виды документов Office: по содержимому это архив, а что внутри — говорит каталог.

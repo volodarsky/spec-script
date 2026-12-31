@@ -119,6 +119,15 @@ upgrade() {
     echo "  переход: $(git status --porcelain -- . | awk '{print $2}' | tr '\n' ' ')"
     git_ add -A . && git_ commit -qm "Переход на $version"
   fi
+  # 1.115: версия записи с @delete("hard") начинается с номера создания — миграция из CHANGELOG, и только она
+  changes="$("$cli" evolve 2>&1)" || { echo "$changes"; echo "✖ evolve завершился ошибкой"; exit 1; }
+  if grep -q '_generation_seq' <<<"$changes"; then
+    lost="$(grep '^  ' <<<"$changes" | grep -v '_generation_seq' || true)"
+    [ -z "$lost" ] || { echo "✖ evolve видит не только номера создания:"; echo "$lost"; exit 1; }
+    "$cli" evolve --write generations > "$log" 2>&1 || { cat "$log"; echo "✖ миграция номеров создания не записана"; exit 1; }
+    echo "  переход: $(git status --porcelain -- migrations | awk '{print $2}' | tr '\n' ' ')"
+    git_ add migrations && git_ commit -qm "Миграция перехода на $version"
+  fi
   report ir ir
   report after check --strict
   node -e '
@@ -183,7 +192,7 @@ upgrade() {
       const assert = require("node:assert/strict");
       const { result: r } = require(process.argv[1]);
       assert.equal(r.commit, process.argv[2]);
-      const migrations = r.migrations.filter(m => !m.endsWith("_file_uploads_keep.sql"));   // ручной переход на 1.98
+      const migrations = r.migrations.filter(m => !/_(file_uploads_keep|generations)\.sql$/.test(m));   // переходы на 1.98 и 1.115
       assert.deepEqual([r.changes, migrations, r.observations.changed, r.observations.skipped], [[], [], [], []]);
       assert.equal(r.observations.compared, Number(process.argv[3]));
       console.log(`  diff ${r.base}: сравнено ${r.observations.compared}, без расхождений`);

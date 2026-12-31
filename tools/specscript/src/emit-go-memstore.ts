@@ -19,7 +19,7 @@ export function emitMemstore(): void {
   s += `type memData struct {\n` +
     `${aggs.map(([n]) => `\t${plural(n)} map[string]*${n}`).join('\n')}\n` +
     `\tEvents_ []${RT}.Event\n` +
-    `${NOTIFY ? `\tNotes_  []${RT}.Notification\n\tNoteSeq_ int64\n` : ''}${JOURNAL ? `\tJournal_ []${RT}.JournalEntry\n` : ''}${NUMBERS.length ? '\tNumbers_ map[string]int64\n' : ''}${GONE.size ? '\tGone_ map[string]bool // удалённые записи (@delete): Агрегат:id\n' : ''}}\n\n`;
+    `${NOTIFY ? `\tNotes_  []${RT}.Notification\n\tNoteSeq_ int64\n` : ''}${JOURNAL ? `\tJournal_ []${RT}.JournalEntry\n` : ''}${NUMBERS.length ? '\tNumbers_ map[string]int64\n' : ''}${GONE.size ? '\tGone_ map[string]bool // удалённые записи (@delete): Агрегат:id\n' : ''}${ERASED.size ? '\tMade_ int64 // создано стираемых записей (@delete("hard"))\n' : ''}}\n\n`;
   s += `// MemStore — UnitOfWork в памяти: транзакция работает с копией и применяется только без ошибок.\ntype MemStore struct{ d memData }\n\n`;
   // системные справочники (@dictionary на enum): значения есть сразу — как строки, которые создаёт схема базы
   const seeds = aggs.filter(([, a]) => a.dictionary?.enum).flatMap(([n, a]) => a.dictionary.values.map((v: any) =>
@@ -145,7 +145,7 @@ type memRows[T any] struct {
 	unique func(map[string]*T, *T) error
 ${GONE.size ? `	gone map[string]bool // удалённые записи всех видов
 	refs func(*T) []${RT}.Ref // ссылки на удаляемые виды
-${ERASED.size ? "\terased bool // удаление стирает строку (@delete(\"hard\")): id снова свободен\n" : ''}` : ''}}
+${ERASED.size ? "\tmade *int64 // удаление стирает строку (@delete(\"hard\")): id снова свободен, а версия новой записи — от номера создания\n" : ''}` : ''}}
 
 // Peek возвращает независимую копию последней сохранённой записи.
 func (r memRows[T]) Peek(_ context.Context, id string) (*T, error) {
@@ -231,8 +231,8 @@ ${ALIVE}	if r.unique != nil {
 
 // Create сохраняет начальную версию записи.
 func (r memRows[T]) Create(_ context.Context, x *T) error {
-${ERASED.size ? `	id, _ := r.identity(x)
-	if r.erased { // раньше ссылок: новая запись может указывать на саму себя
+${ERASED.size ? `	id, version := r.identity(x)
+	if r.made != nil { // раньше ссылок: новая запись может указывать на саму себя
 		delete(r.gone, r.prefix+id)
 	}
 ${ALIVE}` : `${ALIVE}	id, _ := r.identity(x)
@@ -244,7 +244,11 @@ ${ALIVE}` : `${ALIVE}	id, _ := r.identity(x)
 			return err
 		}
 	}
-	r.rows[id] = ${RT}.Clone(x)
+${ERASED.size ? `	if r.made != nil {
+		*version = (${RT}.FirstGeneration + *r.made) * ${RT}.GenerationStep
+		*r.made++
+	}
+` : ''}	r.rows[id] = ${RT}.Clone(x)
 	return nil
 }
 
@@ -269,7 +273,7 @@ func (t *memTx) ${plural(n)}() ${n}Repo {
 		seen: t.seen,
 		prefix: ${q(n + ':')},
 		identity: func(x *${n}) (string, *int64) { return x.ID, &x.Version },
-${uq.length || ub.length ? `\t\tunique: unique${n},\n` : ''}${GONE.size ? `\t\tgone: t.d.Gone_,\n` : ''}${ERASED.has(n) ? '\t\terased: true,\n' : ''}${REFS.has(n) ? `\t\trefs: (*${n}).DeletableRefs,\n` : ''}	}${USED.has(n) ? ', t.d' : ''}}
+${uq.length || ub.length ? `\t\tunique: unique${n},\n` : ''}${GONE.size ? `\t\tgone: t.d.Gone_,\n` : ''}${ERASED.has(n) ? '\t\tmade: &t.d.Made_,\n' : ''}${REFS.has(n) ? `\t\trefs: (*${n}).DeletableRefs,\n` : ''}	}${USED.has(n) ? ', t.d' : ''}}
 }
 
 `;

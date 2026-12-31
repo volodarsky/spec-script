@@ -102,7 +102,7 @@ if (profile.storage?.kind === 'postgres') {
       ? `\`${VERSION_COL}\` — версия для оптимистической блокировки (ETag в API).`
       : `Строка — элемент списка, по порядку \`pos\`; удаляется вместе с агрегатом ([${rootName(t)}](#t-${rootName(t)})).`);
     const sys: string[] = t.role === 'root'
-      ? [`| \`${t.hosted?.version ?? VERSION_COL}\` | bigint | нет | — | версия записи, \`DEFAULT 0\` |`]
+      ? [`| \`${t.hosted?.version ?? VERSION_COL}\` | bigint | нет | — | версия записи, ${t.extras?.some(x => x.def === 'generation') ? 'начинается с номера создания (последовательность — ниже)' : '\`DEFAULT 0\`'} |`]
       : [`| \`${t.parentColumn}\` | ${refSqlType(rootOf(t))} | нет | — | ссылка → [${rootName(t)}](#t-${rootName(t)}), удаление каскадом, **первичный ключ** вместе с \`pos\` |`,
          `| \`pos\` | integer | нет | — | порядок в списке, **первичный ключ** |`];
     body.push(['| Колонка | Тип | Пусто | Поле модели | Ограничения |', '| --- | --- | --- | --- | --- |',
@@ -110,7 +110,8 @@ if (profile.storage?.kind === 'postgres') {
       ...t.columns.filter(c => !(t.hosted && c.hostKey)).map(c => `| ${code(c.name)} | ${typeOf(c)} | ${c.nullable || t.hosted ? 'да' : 'нет'} | ${cell(fieldOf(t, c))} | ${cell(rules(t, c))} |`), ...sys].join('\n'));
     const ix = [...t.indexes.map(cols => `- ${code(indexName(t.name, cols))} — поиск по ${cols.map(code).join(', ')}`),
       ...(t.unique ?? []).map(u => `- ${code(uniqueName(t.name, u.columns))} — **уникально** ${u.columns.map(code).join(', ')}; нарушение — ошибка «${L(u.error, u.error)}»`)];
-    for (const x of t.extras ?? []) ix.push(`- ${code(x.name)} — ${x.kind === 'unique' ? `**уникально** (нарушение — ошибка «${L(x.error!, x.error!)}»)` : x.kind === 'check' ? 'проверка' : x.kind === 'sequence' ? 'последовательность номеров' : x.kind === 'seed' ? 'строки справочника' : 'поиск'}: ${code(x.create.replace(/^.*? ON \w+ |^ALTER TABLE \w+ ADD CONSTRAINT \w+ /, '').replace(/;$/, ''))}`);
+    for (const x of t.extras ?? []) if (x.def === 'generation') ix.push(`- ${code(x.name)} — номера создания: с них начинается версия записи, у занявшей id стёртой она всегда другая`);
+    else ix.push(`- ${code(x.name)} — ${x.kind === 'unique' ? `**уникально** (нарушение — ошибка «${L(x.error!, x.error!)}»)` : x.kind === 'check' ? 'проверка' : x.kind === 'sequence' ? 'последовательность номеров' : x.kind === 'seed' ? 'строки справочника' : 'поиск'}: ${code(x.create.replace(/^.*? ON \w+ |^ALTER TABLE \w+ ADD CONSTRAINT \w+ /, '').replace(/;$/, ''))}`);
     if (ix.length) body.push(`**${t.extras?.length ? 'Индексы и ограничения' : 'Индексы'}:**\n` + ix.join('\n'));
     if (t.noDelete) body.push('**Строки не удаляются** (`@noDelete`): триггеры `specscript_no_delete` и `specscript_no_truncate` запрещают DELETE и TRUNCATE.');
     body.push(toTop);

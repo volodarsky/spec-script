@@ -199,7 +199,7 @@ func (r noteRepo) Create(ctx context.Context, x *domain.Note) error {
 		return err
 	}
 	row, alsoIdsList := noteToRows(x)
-	if _, err := r.t.tx.Exec(ctx, "INSERT INTO note (id, status, text, tag_id, row_version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4, $5)", row.ID, row.Status, row.Text, row.TagID, row.RowVersion); err != nil {
+	if err := r.t.tx.QueryRow(ctx, "INSERT INTO note (id, status, text, tag_id) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4) RETURNING row_version", row.ID, row.Status, row.Text, row.TagID).Scan(&x.Version); err != nil {
 		return pgErr(err)
 	}
 	return insertNoteLists(ctx, r.t.tx, alsoIdsList)

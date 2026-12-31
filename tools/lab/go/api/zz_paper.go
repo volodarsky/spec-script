@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"specdev/lab/domain"
@@ -291,8 +292,15 @@ func cmdReplaceOriginal(svc *domain.Service, c config) http.HandlerFunc {
 			in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
 			_, err := svc.ReplaceOriginal(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
 				return within(ctx, pg.Tx(st), id)
-			}), actor, id, in, opts...)
+			}), actor, id, in, append(slices.Clip(opts), specrt.IfGeneration(u.Generation))...)
 			return err
+		}
+		a.Generation = func(ctx context.Context) (int64, error) {
+			x, err := svc.GetPaper(ctx, id)
+			if err != nil {
+				return 0, err
+			}
+			return specrt.Generation(x.Version), nil
 		}
 		out, err := c.files.Accept(w, r, a, nil)
 		if err != nil {
@@ -378,8 +386,15 @@ func attachSetPreview(svc *domain.Service, c config, actor domain.Actor, id stri
 		in.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size
 		_, err := svc.SetPreview(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, _ *specrt.Outcome) error {
 			return within(ctx, pg.Tx(st), id)
-		}), actor, id, in, opts...)
+		}), actor, id, in, append(slices.Clip(opts), specrt.IfGeneration(u.Generation))...)
 		return err
+	}
+	a.Generation = func(ctx context.Context) (int64, error) {
+		x, err := svc.GetPaper(ctx, id)
+		if err != nil {
+			return 0, err
+		}
+		return specrt.Generation(x.Version), nil
 	}
 	return a
 }

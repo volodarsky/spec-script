@@ -132,12 +132,16 @@ func (o Outcome) CreatedOf(aggregate string) (string, bool) {
 // ---------- параметры вызова ----------
 
 // Call — необязательные условия вызова команды.
-type Call struct{ IfVersion *int64 }
+type Call struct{ IfVersion, IfGeneration *int64 }
 
 type CallOpt func(*Call)
 
 // IfVersion — команда выполняется, только если версия агрегата равна v (иначе ErrPreconditionFailed).
 func IfVersion(v int64) CallOpt { return func(c *Call) { c.IfVersion = &v } }
+
+// IfGeneration — команда выполняется, только если запись та же, что была с номером создания g (Generation): стёртую и созданную под тем же id
+// она не спутает. Иначе — ErrNotFound: той записи больше нет.
+func IfGeneration(g int64) CallOpt { return func(c *Call) { c.IfGeneration = &g } }
 
 // CheckVersion проверяет условия вызова для прочитанной версии агрегата.
 func CheckVersion(version int64, opts []CallOpt) error {
@@ -148,11 +152,30 @@ func CheckVersion(version int64, opts []CallOpt) error {
 	if c.IfVersion != nil && *c.IfVersion != version {
 		return ErrPreconditionFailed
 	}
+	if c.IfGeneration != nil && *c.IfGeneration != Generation(version) {
+		return ErrNotFound
+	}
 	return nil
 }
 
-// FreshVersion — первая версия записи, id которой мог раньше принадлежать стёртой: у двух записей с одним id версии не совпадают, и условие
-// If-Match, взятое у прежней, новой не касается. Это время в микросекундах, а не 0: следующие версии — как обычно, +1.
+// Версия стираемой записи (@delete("hard")) — номер создания × GenerationStep + число правок. Номер выдаёт хранилище при Create, и он только
+// растёт: у двух записей, занимавших один id, версии не совпадают, а Generation отличает одну запись от другой после любых правок.
+const (
+	GenerationStep  = 1 << 20 // правок до следующего номера
+	FirstGeneration = 1 << 31 // первый номер: версии прежних выпусков (0, 1, … и время в микросекундах) — меньше
+)
+
+// Generation — номер создания записи по её версии; 0 — запись создана до того, как хранилище стало их выдавать (выпуски до 1.115).
+func Generation(version int64) int64 {
+	if g := version / GenerationStep; g >= FirstGeneration {
+		return g
+	}
+	return 0
+}
+
+// FreshVersion — первая версия записи по часам процесса.
+//
+// Deprecated: с 1.115 версию стираемой записи выдаёт хранилище при Create.
 func FreshVersion() int64 { return time.Now().UnixMicro() }
 
 // ---------- ID ----------

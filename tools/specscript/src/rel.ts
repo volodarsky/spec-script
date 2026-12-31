@@ -9,7 +9,7 @@ import { parse as parseYaml } from 'yaml';
 import { snake, type SqlKind, type StorageTable } from './storage-ir.ts';
 import { hasNotify } from './cel-go.ts';
 import { idempotentCommands } from './idempotency.ts';
-import { isReserved, useRel, uniqueName, checkName, indexName, qid, partialUniqueName, partialIndexName, sqlName, DELETED, LIVE } from './ddl.ts';
+import { isReserved, useRel, uniqueName, checkName, indexName, qid, partialUniqueName, partialIndexName, sqlName, numberSeq, generationSeq, DELETED, LIVE } from './ddl.ts';
 import { deletable, erasable, refsTo, refText, type RefPath } from './deletes.ts';
 import { sqlCondition } from './sql-filter.ts';
 
@@ -732,8 +732,16 @@ export function buildRel(ir: any, profile: Profile): Rel {
     }
     // @number: последовательность принадлежит колонке (удаляется с ней, сбрасывается при очистке таблицы)
     for (const [f, fd] of Object.entries<any>(a.fields)) if (fd.number && here([f], '@number')) {
-      const col = colOf(f), name = sqlName(`${t.name}_${col}_seq`);
+      const col = colOf(f), name = numberSeq(t.name, col);
       extras.push({ kind: 'sequence', name, def: 'sequence', create: `CREATE SEQUENCE ${name} OWNED BY ${t.name}.${qid(col)};`, drop: `DROP SEQUENCE IF EXISTS ${name};` });
+    }
+    // стираемая запись (@delete("hard")): версия начинается с номера создания — у занявшей тот же id версии другие (specrt.Generation).
+    // Значение по умолчанию у колонки: своё получает и строка, вставленная мимо модели (импорт, SQL). Имя от имени колонки версии не зависит.
+    if (t === root && ERASABLE.has(t.aggregate) && !t.hosted) {
+      const name = generationSeq(t.name), v = qid(st.versionColumn ?? 'version');
+      extras.push({ kind: 'sequence', name, def: 'generation',
+        create: `CREATE SEQUENCE ${name} MINVALUE ${2 ** 31} MAXVALUE ${2 ** 33 - 1} OWNED BY ${t.name}.${v};\nALTER TABLE ${t.name} ALTER COLUMN ${v} SET DEFAULT nextval('${name}') * ${2 ** 20};`,
+        drop: `ALTER TABLE ${t.name} ALTER COLUMN ${v} SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS ${name};` });
     }
     // системный справочник: строки значений enum — в схеме (и в миграции при новых значениях); название, порядок и прочее дальше ведёт приложение
     if (a.dictionary?.enum && t === root) {

@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
 import { parseYamlExact } from './exact.ts';
 import { loadProfile, migrationsOf, sqlDirOf, upgradeRel, keyOf, pkColumn, type Column, type Rel, type Table, goPath } from './rel.ts';
-import { JOURNAL_PRINT_COLUMN, JOURNAL_PRINT_OFF, JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, DELETED, deletedDDL, LIVE, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
+import { numberSeq, generationSeq, JOURNAL_PRINT_COLUMN, JOURNAL_PRINT_OFF, JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, DELETED, deletedDDL, LIVE, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
 import { shortInputErrors } from './diagnostics.ts';
 import { localEvents } from './events-contract.ts';
 import { RERUN_MARK, colExists, doIf, formatSQL, goose, groupByTable, rerunnable, splitSQL, tableExists } from './migration-sql.ts';
@@ -299,11 +299,22 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
       const oroot = oldBy.get(tableKey(cur.tables.find(t => t.role === 'root' && t.aggregate === p.aggregate)!));
       for (const c of oroot ? p.columns : []) {
         const oc = oroot!.columns.find(x => x.path.length && x.path.join('.') === c.path.join('.'));
-        const os = oc && sqlName(`${oroot!.name}_${oc.name}_seq`), ns = sqlName(`${p.name}_${c.name}_seq`);
+        const os = oc && numberSeq(oroot!.name, oc.name), ns = numberSeq(p.name, c.name);
         if (os && ox.get(os)?.kind === 'sequence' && nx.get(ns)?.kind === 'sequence') {
           seqMoves.set(os, ns);
           B.data.push(`ALTER SEQUENCE ${os} RENAME TO ${ns};\nALTER SEQUENCE ${ns} OWNED BY ${p.name}.${qid(c.name)};`);
         }
+      }
+    }
+    // таблица или колонка названа иначе: последовательность — та же, под новым именем (созданная заново начала бы счёт сначала)
+    for (const t of cur.tables) {
+      const ot = oldBy.get(tableKey(t));
+      if (!ot || t.hosted || ot.hosted) continue;
+      const names = [[generationSeq(ot.name), generationSeq(t.name)],
+        ...t.columns.flatMap(c => { const oc = ot.columns.find(x => colKey(x) === colKey(c)); return oc ? [[numberSeq(ot.name, oc.name), numberSeq(t.name, c.name)]] : []; })];
+      for (const [os, ns] of names) if (os !== ns && ox.get(os)?.kind === 'sequence' && nx.get(ns)?.kind === 'sequence') {
+        seqMoves.set(os, ns);
+        B.rename.push(`ALTER SEQUENCE ${os} RENAME TO ${ns};`);
       }
     }
     const seqNew = new Set(seqMoves.values());

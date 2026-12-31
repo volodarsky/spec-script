@@ -515,7 +515,7 @@ const selCols = (t: Table) => [
 const insVals = (t: Table) => {
   const head = t.role === 'list' ? [parentWr(t, 1), '$2'] : [];
   const cols = mapped(t).map((c, i) => wr(t, c, head.length + i + 1));
-  return [...head, ...cols, ...(t.role === 'root' ? [`$${cols.length + 1}`] : [])].join(', ');
+  return [...head, ...cols, ...(t.role === 'root' && !ERASED.has(t.aggregate) ? [`$${cols.length + 1}`] : [])].join(', ');
 };
 // Новые записи (createsEach) одним запросом — где он равен записи по одной: у вида одна таблица, в ней нет колонок-массивов, и ссылка на свой же вид
 // не ищется по суррогатному ключу (соседа из той же пачки запрос ещё не видит). Остальные виды пишутся по одной.
@@ -524,9 +524,10 @@ const createsMany = (t: Table) => listed.has(t.aggregate) && !t.hosted && !partR
   && !mapped(t).some(c => c.array || c.idOf === t.aggregate && !ownId(t, c) && keyOf(t).surrogate);
 // Без ORDER BY: unnest отдаёт строки по порядку, и каждая вычисляется перед своей вставкой — сортировка вычислила бы все ключи заранее
 const insMany = (t: Table) => {
-  const cols = mapped(t);
-  return `INSERT INTO ${t.name} (${[...cols.map(c => qid(c.name)), V].join(', ')}) ${overriding(t)}SELECT ${[...cols.map((c, i) => wr(t, c, `e.c${i + 1}`)), `e.c${cols.length + 1}`].join(', ')} ` +
-    `FROM unnest(${[...cols.map(c => (c.idOf || c.flag ? 'text' : sqlType(c))), 'bigint'].map((T, i) => `$${i + 1}::${T}[]`).join(', ')}) AS e(${[...cols, V].map((_, i) => `c${i + 1}`).join(', ')})`;
+  const cols = mapped(t), own = ERASED.has(t.aggregate) ? [] : [V];   // версию стираемой записи выдаёт база
+  return `INSERT INTO ${t.name} (${[...cols.map(c => qid(c.name)), ...own].join(', ')}) ${overriding(t)}SELECT ${[...cols.map((c, i) => wr(t, c, `e.c${i + 1}`)), ...own.map(() => `e.c${cols.length + 1}`)].join(', ')} ` +
+    `FROM unnest(${[...cols.map(c => (c.idOf || c.flag ? 'text' : sqlType(c))), ...own.map(() => 'bigint')].map((T, i) => `$${i + 1}::${T}[]`).join(', ')}) AS e(${[...cols, ...own].map((_, i) => `c${i + 1}`).join(', ')})` +
+    (own.length ? '' : ` RETURNING ${V}`);
 };
 // строки списка — одним запросом: колонка — массивом, владелец — один на все строки (его ключ ищется один раз)
 const insList = (l: Table) => {
@@ -839,9 +840,9 @@ for (const t of roots) {
     st += `\tif err := r.t.tx.QueryRow(ctx, ${q(`INSERT INTO ${p.name} (${pc.map(c => qid(c.name)).join(', ')}) VALUES (${insVals(p)}) RETURNING id`)}, ${pc.map(c => `row.${goName(c.name)}`).join(', ')}).Scan(&row.${goName(ref.name)}); err != nil {\n` +
       `\t\treturn pgErr(err)\n` +
       `\t}\n`; }
-  const refs = partRefs(t), nIns = mapped(t).length + 1;
+  const refs = partRefs(t), made = ERASED.has(A), nIns = mapped(t).length + (made ? 0 : 1);   // made: версию стираемой записи выдаёт база (номер создания)
   if (t.hosted) st += hostedCreate(t);
-  else st += `\tif _, err := r.t.tx.Exec(ctx, ${q(`INSERT INTO ${t.name} (${[...mapped(t).map(c => qid(c.name)), V, ...refs.map(c => qid(c.name))].join(', ')}) ${overriding(t)}VALUES (${[insVals(t), ...refs.map((_, i) => `$${nIns + i + 1}`)].join(', ')})`)}, ${[...mapped(t).map(c => `row.${goName(c.name)}`), `row.${VG}`, ...refs.map(c => `row.${goName(c.name)}`)].join(', ')}); err != nil {\n` +
+  else st += `\tif ${made ? 'err := r.t.tx.QueryRow' : '_, err := r.t.tx.Exec'}(ctx, ${q(`INSERT INTO ${t.name} (${[...mapped(t).map(c => qid(c.name)), ...(made ? [] : [V]), ...refs.map(c => qid(c.name))].join(', ')}) ${overriding(t)}VALUES (${[insVals(t), ...refs.map((_, i) => `$${nIns + i + 1}`)].join(', ')})${made ? ` RETURNING ${V}` : ''}`)}, ${[...mapped(t).map(c => `row.${goName(c.name)}`), ...(made ? [] : [`row.${VG}`]), ...refs.map(c => `row.${goName(c.name)}`)].join(', ')})${made ? '.Scan(&x.Version)' : ''}; err != nil {\n` +
     `\t\treturn pgErr(err)\n` +
     `\t}\n`;
   st += mt ? `\tif err := insert${A}Lists(ctx, r.t.tx${lists.map(l => ', ' + listVar(l)).join('')}); err != nil {\n` +
@@ -850,13 +851,17 @@ for (const t of roots) {
     `\treturn r.saveMembers(ctx, x)\n` +
     `}\n\n`
     : `\treturn insert${A}Lists(ctx, r.t.tx${lists.map(l => ', ' + listVar(l)).join('')})\n}\n\n`;
+  const manyArgs = (fs: string[][]) => fs.map(([f, T]) => `specrt.Map(rows, func(e ${A}Row) ${T} { return e.${f} })`).join(', ');
   if (createsMany(t)) st += `// CreateMany — новые записи одним запросом (specrt.CreateAll). Строки вставляются по порядку, и проверяет их база так же:\n` +
     `// отказ тот же, что при записи по одной.\n` +
     `func (r ${R}) CreateMany(ctx context.Context, xs []*domain.${A}) error {\n` +
     (REFS.has(A) ? `\tvar refs []specrt.Ref\n\tfor _, x := range xs {\n\t\trefs = append(refs, x.DeletableRefs()...)\n\t}\n${alive('nil', 'refs')}` : '') +
     `\trows := specrt.Map(xs, ${lowerFirst(A)}ToRows)\n` +
-    `\tif _, err := r.t.tx.Exec(ctx, ${q(insMany(t))}, ${[...mapped(t).map(c => [goName(c.name), rowGo(c)]), [VG, 'int64']].map(([f, T]) => `specrt.Map(rows, func(e ${A}Row) ${T} { return e.${f} })`).join(', ')}); err != nil {\n` +
-    `\t\treturn pgErr(err)\n\t}\n\treturn nil\n}\n\n`;
+    (made ? `\tmade, err := r.t.tx.Query(ctx, ${q(insMany(t))}, ${manyArgs(mapped(t).map(c => [goName(c.name), rowGo(c)]))})\n\tif err != nil {\n\t\treturn pgErr(err)\n\t}\n` +
+        `\tversions, err := pgx.CollectRows(made, pgx.RowTo[int64]) // в порядке вставки\n\tif err != nil {\n\t\treturn pgErr(err)\n\t}\n` +
+        `\tfor i, v := range versions {\n\t\txs[i].Version = v\n\t}\n\treturn nil\n}\n\n`
+      : `\tif _, err := r.t.tx.Exec(ctx, ${q(insMany(t))}, ${manyArgs([...mapped(t).map(c => [goName(c.name), rowGo(c)]), [VG, 'int64']])}); err != nil {\n` +
+        `\t\treturn pgErr(err)\n\t}\n\treturn nil\n}\n\n`);
   // дочерние строки
   st += `func insert${A}Lists(ctx context.Context, tx pgx.Tx${lists.map(l => `, ${listVar(l)} []${rowType(l)}`).join('')}) error {\n`;
   for (const l of lists) {
@@ -1136,7 +1141,7 @@ fx += `// ForTest пересоздаёт схему при первом подк
 // очистка перед тестом: DELETE и сброс последовательностей, а не TRUNCATE — тот на каждый вызов создаёт новые файлы таблиц,
 // прежние живут до контрольной точки: на сотнях сценариев в Postgres кончается место (inode)
 const CLEAN = [...new Set(rel.tables.map(t => t.name)), 'outbox', ...(rel.notifications ? [NT] : []), ...(rel.journal ? ['journal'] : []), ...(FILES.length ? ['file_uploads'] : [])];
-fx += `\tif _, err := db.Exec(ctx, ${q(`BEGIN; SET LOCAL session_replication_role = replica; ${CLEAN.map(t => `DELETE FROM ${t}; `).join('')}SELECT setval(s.oid, 1, false) FROM pg_class s JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN (${CLEAN.map(t => `'${t}'`).join(', ')}); ${rel.tables.filter(t => t.seed).map(t => t.seed + ' ').join('')}COMMIT`)}); err != nil {\n` +
+fx += `\tif _, err := db.Exec(ctx, ${q(`BEGIN; SET LOCAL session_replication_role = replica; ${CLEAN.map(t => `DELETE FROM ${t}; `).join('')}SELECT setval(s.oid, q.seqstart, false) FROM pg_class s JOIN pg_sequence q ON q.seqrelid = s.oid JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i') JOIN pg_class t ON t.oid = d.refobjid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE s.relkind = 'S' AND n.nspname = current_schema() AND t.relname IN (${CLEAN.map(t => `'${t}'`).join(', ')}); ${rel.tables.filter(t => t.seed).map(t => t.seed + ' ').join('')}COMMIT`)}); err != nil {\n` +
   `\t\tt.Fatal(err)\n` +
   `\t}\n` +
   `\treturn &Fixtures{Store: New(db), t: t${STUBS ? ', stubs: map[string]bool{}' : ''}}\n` +

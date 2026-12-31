@@ -46,6 +46,7 @@ type memData struct {
 	Journal_      []specrt.JournalEntry
 	Numbers_      map[string]int64
 	Gone_         map[string]bool // удалённые записи (@delete): Агрегат:id
+	Made_         int64           // создано стираемых записей (@delete("hard"))
 }
 
 // MemStore — UnitOfWork в памяти: транзакция работает с копией и применяется только без ошибок.
@@ -241,7 +242,7 @@ type memRows[T any] struct {
 	unique   func(map[string]*T, *T) error
 	gone     map[string]bool       // удалённые записи всех видов
 	refs     func(*T) []specrt.Ref // ссылки на удаляемые виды
-	erased   bool                  // удаление стирает строку (@delete("hard")): id снова свободен
+	made     *int64                // удаление стирает строку (@delete("hard")): id снова свободен, а версия новой записи — от номера создания
 }
 
 // Peek возвращает независимую копию последней сохранённой записи.
@@ -331,8 +332,8 @@ func (r memRows[T]) Save(_ context.Context, x *T) error {
 
 // Create сохраняет начальную версию записи.
 func (r memRows[T]) Create(_ context.Context, x *T) error {
-	id, _ := r.identity(x)
-	if r.erased { // раньше ссылок: новая запись может указывать на саму себя
+	id, version := r.identity(x)
+	if r.made != nil { // раньше ссылок: новая запись может указывать на саму себя
 		delete(r.gone, r.prefix+id)
 	}
 	if err := r.alive(x); err != nil {
@@ -345,6 +346,10 @@ func (r memRows[T]) Create(_ context.Context, x *T) error {
 		if err := r.unique(r.rows, x); err != nil {
 			return err
 		}
+	}
+	if r.made != nil {
+		*version = (specrt.FirstGeneration + *r.made) * specrt.GenerationStep
+		*r.made++
 	}
 	r.rows[id] = specrt.Clone(x)
 	return nil
@@ -1243,7 +1248,7 @@ func (t *memTx) Papers() PaperRepo {
 		prefix:   "Paper:",
 		identity: func(x *Paper) (string, *int64) { return x.ID, &x.Version },
 		gone:     t.d.Gone_,
-		erased:   true,
+		made:     &t.d.Made_,
 	}}
 }
 
@@ -1382,7 +1387,7 @@ func (t *memTx) Notes() NoteRepo {
 		prefix:   "Note:",
 		identity: func(x *Note) (string, *int64) { return x.ID, &x.Version },
 		gone:     t.d.Gone_,
-		erased:   true,
+		made:     &t.d.Made_,
 		refs:     (*Note).DeletableRefs,
 	}}
 }
@@ -1427,7 +1432,7 @@ func (t *memTx) Tags() TagRepo {
 		identity: func(x *Tag) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueTag,
 		gone:     t.d.Gone_,
-		erased:   true,
+		made:     &t.d.Made_,
 		refs:     (*Tag).DeletableRefs,
 	}, t.d}
 }

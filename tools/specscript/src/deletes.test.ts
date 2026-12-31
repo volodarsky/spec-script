@@ -129,8 +129,18 @@ test('evolve: @delete добавлен — колонка и частичный 
   const back = planSchema(now, was, { drop: ['Owner.deleted_at'] });
   assert.match(back.sql.join('\n'), /ALTER TABLE owners DROP COLUMN deleted_at;/);
   assert.deepEqual(planSchema(now, now, {}), { sql: [], problems: [] });
-  // физическое: своей колонки нет; с мягкого на него — тем же решением, что и отказ от удаления
-  assert.deepEqual(planSchema(was, hard, {}), { sql: [], problems: [] });
+  // физическое: колонки удаления нет, а версии начинаются с номера создания; с мягкого на него — тем же решением, что и отказ от удаления
+  assert.deepEqual(planSchema(was, hard, {}), { sql: ['CREATE SEQUENCE owners_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY owners.version;\n' +
+    "ALTER TABLE owners ALTER COLUMN version SET DEFAULT nextval('owners_generation_seq') * 1048576;"], problems: [] });
+  assert.deepEqual(planSchema(hard, was, {}), { sql: ['ALTER TABLE owners ALTER COLUMN version SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS owners_generation_seq;'], problems: [] });
+  // таблица названа иначе: счёт продолжается
+  const moved = structuredClone(hard), t = moved.tables.find(x => x.name === 'owners')!, seq = t.extras!.find(x => x.def === 'generation')!;
+  t.name = 'holders';
+  seq.name = 'holders_generation_seq';
+  const ren = planSchema(hard, moved, {}).sql.join('\n');
+  assert.match(ren, /ALTER TABLE owners RENAME TO holders;/);
+  assert.match(ren, /ALTER SEQUENCE owners_generation_seq RENAME TO holders_generation_seq;/);
+  assert.doesNotMatch(ren, /(CREATE|DROP) SEQUENCE/);
   assert.match(planSchema(now, hard, {}).problems.join('\n'), /drop: \[Owner\.deleted_at\]/);
 });
 

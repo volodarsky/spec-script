@@ -6,6 +6,7 @@
 // Слои: транспорт -> DTO -> домен; DTO не совпадает с доменом: в нём строки вместо enum, проверка формата, вычисляемые поля.
 // Запуск: node src/emit-http.ts   (после npm run ir)
 
+import { erasable } from './deletes.ts';
 import { writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { splitByAggregate } from './go-split.ts';
 import { writeGo } from './go-write.ts';
@@ -920,13 +921,16 @@ function fileCommand(r: CmdRoute): string {
   const purpose = at.length > 1 ? `${q(at[0])} + id + ${q(at[1])}` : q(at[0]);
   const types = take.types.map((t: string) => `${q(t)}: ""`).join(', ');
   const attach = `filert.Attach{${FILES!.resources.length > 1 ? `Resource: ${q(take.resource)}, ` : ''}Owner: string(actor.Role) + ":" + actor.ID, Purpose: ${purpose}, Max: ${take.max}, Types: map[string]string{${types}},${exact ? ' Exact: true,' : ''} Timeout: c.timeout}\n`;
+  // запись стирают (@delete("hard")): файл — только той, что была в начале запроса, а не занявшей её id
+  const same = !r.factory && erasable(ir).has(r.agg);
   const verify = `\t\tif c.verify != nil {\n\t\t\ta.Verify = func(f io.ReadSeeker) error { return c.verify(r.Context(), ${q(r.cmd)}, f) }\n\t\t}\n`;
   const run = `\t\ta.Input = func(data []byte) (err error) {\n` + (input
       ? `\t\t\tvar req ${r.cmd}Request\n\t\t\tif err := specrt.DecodeBytes(data, &req); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tin, err = req.input()\n\t\t\treturn err\n`
       : `\t\t\tif len(data) > 0 {\n\t\t\t\treturn specrt.Invalid("input", "unknownParam")\n\t\t\t}\n\t\t\treturn nil\n`) + `\t\t}\n` +
     `\t\ta.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {\n` +
     `\t\t\tin.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size\n` +
-    `\t\t\t_, err := svc.${r.cmd}(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, ${r.factory ? 'out' : '_'} *specrt.Outcome) error {\n\t\t\t\treturn within(ctx, pg.Tx(st), ${r.factory ? 'out.Created[0].ID' : 'id'})\n\t\t\t}), actor, ${r.factory ? 'in' : 'id, in, opts...'})\n\t\t\treturn err\n\t\t}\n`;
+    `\t\t\t_, err := svc.${r.cmd}(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, ${r.factory ? 'out' : '_'} *specrt.Outcome) error {\n\t\t\t\treturn within(ctx, pg.Tx(st), ${r.factory ? 'out.Created[0].ID' : 'id'})\n\t\t\t}), actor, ${r.factory ? 'in' : same ? 'id, in, append(slices.Clip(opts), specrt.IfGeneration(u.Generation))...' : 'id, in, opts...'})\n\t\t\treturn err\n\t\t}\n` +
+    (same ? `\t\ta.Generation = func(ctx context.Context) (int64, error) {\n\t\t\tx, err := svc.Get${r.agg}(ctx, id)\n\t\t\tif err != nil {\n\t\t\t\treturn 0, err\n\t\t\t}\n\t\t\treturn specrt.Generation(x.Version), nil\n\t\t}\n` : '');
   const args = r.factory ? '' : ', id string, opts []specrt.CallOpt';
   return `// cmd${r.cmd}: POST ${r.path} -> ${r.cmd} с файлом (multipart/form-data: ${input ? 'input — остальные параметры, затем file' : 'file'})${wait ? '; команда ждёт проверки файла' : ''}.\n` +
     `func cmd${r.cmd}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +

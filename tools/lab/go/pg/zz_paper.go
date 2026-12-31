@@ -172,7 +172,7 @@ func (r paperRepo) Delete(ctx context.Context, x *domain.Paper) error {
 
 func (r paperRepo) Create(ctx context.Context, x *domain.Paper) error {
 	row, copiesList := paperToRows(x)
-	if _, err := r.t.tx.Exec(ctx, "INSERT INTO paper (id, status, title, author_id, original_file_id, original_file_name, original_content_type, original_size, preview_file_id, preview_file_name, preview_content_type, preview_size, row_version) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)", row.ID, row.Status, row.Title, row.AuthorID, row.OriginalFileID, row.OriginalFileName, row.OriginalContentType, row.OriginalSize, row.PreviewFileID, row.PreviewFileName, row.PreviewContentType, row.PreviewSize, row.RowVersion); err != nil {
+	if err := r.t.tx.QueryRow(ctx, "INSERT INTO paper (id, status, title, author_id, original_file_id, original_file_name, original_content_type, original_size, preview_file_id, preview_file_name, preview_content_type, preview_size) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING row_version", row.ID, row.Status, row.Title, row.AuthorID, row.OriginalFileID, row.OriginalFileName, row.OriginalContentType, row.OriginalSize, row.PreviewFileID, row.PreviewFileName, row.PreviewContentType, row.PreviewSize).Scan(&x.Version); err != nil {
 		return pgErr(err)
 	}
 	return insertPaperLists(ctx, r.t.tx, copiesList)

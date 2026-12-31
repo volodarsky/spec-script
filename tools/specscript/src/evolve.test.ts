@@ -50,6 +50,21 @@ test('новое обязательное поле — нужно значени
   ]);
 });
 
+test('номер @number: таблица или колонка названа иначе — последовательность та же, счёт не начинается сначала', () => {
+  const numbered = (t: string, c: string) => change(r => {
+    const x = table(r, 'invoices'), seq = `${t}_${c}_seq`;
+    x.name = t;
+    x.columns.push({ name: c, path: ['number'], kind: 'text', nullable: true });
+    (x.extras ??= []).push({ kind: 'sequence', name: seq, def: 'sequence', create: `CREATE SEQUENCE ${seq} OWNED BY ${t}.${c};`, drop: `DROP SEQUENCE IF EXISTS ${seq};` });
+    for (const y of r.tables) for (const k of y.columns) if (k.references === 'invoices') k.references = t;
+  });
+  for (const [t, c] of [['bills', 'number'], ['invoices', 'no']]) {
+    const { sql } = planSchema(numbered('invoices', 'number'), numbered(t, c), {});
+    has(sql, `ALTER SEQUENCE invoices_number_seq RENAME TO ${t}_${c}_seq;`);
+    assert.doesNotMatch(sql.join('\n'), /(CREATE|DROP) SEQUENCE/);
+  }
+});
+
 test('удаление поля — только с решением', () => {
   const r = change(r => { table(r, 'invoices').columns = table(r, 'invoices').columns.filter(c => c.name !== 'cancel_reason'); });
   problem(planSchema(base, r, {}).problems, 'drop: [Invoice.cancelReason]');

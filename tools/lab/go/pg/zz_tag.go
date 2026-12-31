@@ -232,7 +232,7 @@ func (r tagRepo) Create(ctx context.Context, x *domain.Tag) error {
 	if err := r.t.tx.QueryRow(ctx, "INSERT INTO tag_look (color, hint) VALUES ($1, $2) RETURNING id", row.Color, row.Hint).Scan(&row.LookID); err != nil {
 		return pgErr(err)
 	}
-	if _, err := r.t.tx.Exec(ctx, "INSERT INTO tag (id, status, title, parent_id, row_version, look_id) VALUES ($1, $2, $3, $4, $5, $6)", row.ID, row.Status, row.Title, row.ParentID, row.RowVersion, row.LookID); err != nil {
+	if err := r.t.tx.QueryRow(ctx, "INSERT INTO tag (id, status, title, parent_id, look_id) VALUES ($1, $2, $3, $4, $5) RETURNING row_version", row.ID, row.Status, row.Title, row.ParentID, row.LookID).Scan(&x.Version); err != nil {
 		return pgErr(err)
 	}
 	return insertTagLists(ctx, r.t.tx, wordsList)

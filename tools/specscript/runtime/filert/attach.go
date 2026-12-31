@@ -29,6 +29,11 @@ type Attach struct {
 	// вернёт ошибку, и транзакция откатится, — затем по-настоящему. Обращаться наружу внутри команды поэтому нельзя.
 	Run func(ctx context.Context, u Upload, within func(ctx context.Context, tx pgx.Tx, id string) error) error
 
+	// Generation читает номер создания записи, которой касается команда (specrt.Generation); nil — записи ещё нет или она не стирается. Читается
+	// до приёма файла и остаётся у загрузки: Run получает его в u.Generation и передаёт команде (specrt.IfGeneration). Поэтому файл, который
+	// долго шёл или ждал проверки, не достанется записи, созданной тем временем под тем же id.
+	Generation func(ctx context.Context) (int64, error)
+
 	held *Held // AttachLater: команду отложить до проверки файла
 }
 
@@ -73,6 +78,12 @@ func (s *Uploads) attach(w http.ResponseWriter, r *http.Request, a Attach) (Acce
 	if err != nil && !errors.Is(err, ErrNoUpload) {
 		return fail(err)
 	}
+	generation := was.Generation
+	if was.ID == "" && a.Generation != nil {
+		if generation, err = readGeneration(r.Context(), a); err != nil {
+			return fail(err)
+		}
+	}
 	run := func(u Upload, within func(ctx context.Context, tx pgx.Tx, id string) error) (called bool, err error) {
 		ctx, cancel := r.Context(), context.CancelFunc(func() {})
 		if a.Timeout > 0 {
@@ -83,7 +94,7 @@ func (s *Uploads) attach(w http.ResponseWriter, r *http.Request, a Attach) (Acce
 		return called, err
 	}
 	try := func(u Upload) error {
-		u.ID = "?"
+		u.ID, u.Generation = "?", generation
 		called, err := run(u, func(context.Context, pgx.Tx, string) error { return errTrial })
 		switch {
 		case errors.Is(err, errTrial):
@@ -95,7 +106,7 @@ func (s *Uploads) attach(w http.ResponseWriter, r *http.Request, a Attach) (Acce
 		}
 		return err
 	}
-	in := Accept{Resource: a.Resource, Op: op, Owner: a.Owner, Purpose: a.Purpose, Max: a.Max, Types: a.Types, Writer: w, Match: r.Header.Get("If-Match")}
+	in := Accept{Resource: a.Resource, Op: op, Owner: a.Owner, Purpose: a.Purpose, Max: a.Max, Types: a.Types, Writer: w, Match: r.Header.Get("If-Match"), Generation: generation}
 	repeat := was.Ref != "" // операция выполнена: осталось сверить файл и параметры, правила она уже прошла
 	known := false          // или уже ждёт проверки файла (в том числе отклонена)
 	if a.held != nil && was.ID != "" {
@@ -133,6 +144,15 @@ func (s *Uploads) attach(w http.ResponseWriter, r *http.Request, a Attach) (Acce
 	}
 	if a.held != nil {
 		if a.held.upload = u.ID; !known {
+			if a.Generation != nil { // запись стёрли, пока файл шёл: ждать проверки незачем, а файл уберёт Sweep
+				g, err := readGeneration(r.Context(), a)
+				if err != nil {
+					return fail(err)
+				}
+				if g != u.Generation {
+					return fail(or(try(u), error(specrt.ErrNotFound)))
+				}
+			}
 			if err := s.hold(r.Context(), u, *a.held); err != nil {
 				// такой же запрос пришёл одновременно, и по нему уже решено
 				if x, e := s.Get(r.Context(), u.ID); e == nil && x.Ref != "" {
@@ -163,6 +183,19 @@ func (s *Uploads) attach(w http.ResponseWriter, r *http.Request, a Attach) (Acce
 		err = ErrOpTaken
 	}
 	return fail(err)
+}
+
+func readGeneration(ctx context.Context, a Attach) (int64, error) {
+	if a.Timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, a.Timeout)
+		defer cancel()
+	}
+	g, err := a.Generation(ctx)
+	if errors.Is(err, specrt.ErrNotFound) { // отказ — за командой: она проверит и права
+		return 0, nil
+	}
+	return g, err
 }
 
 // ServeFile отдаёт файл записи ref: только тот, что в ней есть (has — номера её файлов) и к ней привязан; иначе — 404. Права на запись

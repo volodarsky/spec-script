@@ -99,6 +99,7 @@ type Upload struct {
 	BoundAt    *time.Time
 	KeepUntil  *time.Time // до какого времени файл нельзя удалить; nil — срока нет
 	Released   bool       // записи файл больше не нужен
+	Generation int64      // номер создания записи, которой касался запрос (specrt.Generation); 0 — не записан
 	input      string     // отпечаток остальных параметров запроса
 	owned      bool       // версия — наша: по метке или по случайному ключу
 	lease      string
@@ -112,6 +113,7 @@ type Request struct {
 	Resource                 string // хранилище из Uploads.Spaces; хранилище одно — не нужно
 	Input                    string // отпечаток остальных параметров запроса (Fingerprint): с другими параметрами повтор — ErrOpTaken
 	Match                    string // условие If-Match запроса; с другим условием повтор — ErrOpTaken
+	Generation               int64  // номер создания записи (specrt.Generation): остаётся у загрузки, повтор его не меняет
 	Content
 }
 
@@ -208,6 +210,7 @@ func one(ctx context.Context, q querier, sql string, args ...any) (Upload, error
 	err := q.QueryRow(ctx, sql, args...).Scan(&u.ID, &u.Op, &u.Owner, &u.Purpose, &u.Name, &u.Key, &u.Version, &u.Size, &u.SHA256,
 		&u.Type, &u.State, &u.Ref, &left, &u.BoundAt, &u.KeepUntil, &u.Released, &u.input, &u.owned, &u.lease, &u.keepLeft, &u.Resource)
 	u.Left = time.Duration(left * float64(time.Second))
+	u.Generation, u.input = cutGeneration(u.input)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrNoUpload
 	}
@@ -244,7 +247,7 @@ func (s *Uploads) Reserve(ctx context.Context, r Request) (Upload, error) {
 	u, err := one(ctx, s.DB, `INSERT INTO file_uploads (id, op, owner, purpose, name, key, size, sha256, content_type, input, state, expires_at`+column+`)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $11, 'reserved', now() + make_interval(secs => $10)`+value+`)
 ON CONFLICT (owner, op) DO NOTHING RETURNING `+s.cols(),
-		append([]any{id, r.Op, r.Owner, r.Purpose, r.Name, key, r.Size, r.SHA256, r.Type, or(s.TTL, time.Hour).Seconds(), r.Input}, args...)...)
+		append([]any{id, r.Op, r.Owner, r.Purpose, r.Name, key, r.Size, r.SHA256, r.Type, or(s.TTL, time.Hour).Seconds(), withGeneration(r.Input, r.Generation)}, args...)...)
 	if !errors.Is(err, ErrNoUpload) {
 		return u, err
 	}

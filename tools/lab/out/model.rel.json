@@ -2258,7 +2258,16 @@
           "struct": "preview"
         }
       ],
-      "indexes": []
+      "indexes": [],
+      "extras": [
+        {
+          "kind": "sequence",
+          "name": "paper_generation_seq",
+          "def": "generation",
+          "create": "CREATE SEQUENCE paper_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY paper.row_version;\nALTER TABLE paper ALTER COLUMN row_version SET DEFAULT nextval('paper_generation_seq') * 1048576;",
+          "drop": "ALTER TABLE paper ALTER COLUMN row_version SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS paper_generation_seq;"
+        }
+      ]
     },
     {
       "name": "paper_copies",
@@ -2610,6 +2619,15 @@
         [
           "tag_id"
         ]
+      ],
+      "extras": [
+        {
+          "kind": "sequence",
+          "name": "note_generation_seq",
+          "def": "generation",
+          "create": "CREATE SEQUENCE note_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY note.row_version;\nALTER TABLE note ALTER COLUMN row_version SET DEFAULT nextval('note_generation_seq') * 1048576;",
+          "drop": "ALTER TABLE note ALTER COLUMN row_version SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS note_generation_seq;"
+        }
       ]
     },
     {
@@ -2720,6 +2738,13 @@
           "def": "unique:look_id",
           "create": "CREATE UNIQUE INDEX uidx_tag_look_id ON tag (look_id);",
           "drop": "DROP INDEX IF EXISTS uidx_tag_look_id;"
+        },
+        {
+          "kind": "sequence",
+          "name": "tag_generation_seq",
+          "def": "generation",
+          "create": "CREATE SEQUENCE tag_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY tag.row_version;\nALTER TABLE tag ALTER COLUMN row_version SET DEFAULT nextval('tag_generation_seq') * 1048576;",
+          "drop": "ALTER TABLE tag ALTER COLUMN row_version SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS tag_generation_seq;"
         }
       ]
     },
