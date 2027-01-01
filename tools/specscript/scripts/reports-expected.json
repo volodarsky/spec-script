@@ -123,5 +123,11 @@
     "report": "quality",
     "path": "^report\\.result\\.checks\\[\\d+\\]\\.scope\\[\\]",
     "why": "1.115.0: полный каталог операций — zz_operation_details.ts"
+  },
+  {
+    "base": "1.115.0",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.(generated\\.(lines|bytes|functions)|generatedTests\\.(lines|bytes))$",
+    "why": "1.116.0: номер создания стираемых записей — своей колонкой; год номера — у команды, номера записей given в тестах — готовой строкой"
   }
 ]

@@ -163,7 +163,7 @@ upgrade() {
   grep -qx "изменений нет" <<<"$changes" || { echo "$changes"; echo "✖ evolve видит изменения схемы или контрактов"; exit 1; }
   api_surface "$W/api-after.txt"
   # намеренно убрано в 1.116: номер создания по версии (в 1.115 он был её частью)
-  lost="$(comm -23 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt") | grep -vE '\b(FirstGeneration|GenerationStep|Generation\(version int64\))' || true)"
+  lost="$(comm -23 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt") | grep -vE '(FirstGeneration|GenerationStep|func Generation\(int64\))' || true)"
   [ -z "$lost" ] || { echo "✖ исчезли или изменились объявления API:"; echo "$lost" | head -40; exit 1; }
   echo "  API: $(wc -l < "$W/api-before.txt" | tr -d ' ') прежних объявлений на месте, новых: $(comm -13 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt") | wc -l | tr -d ' ')"
   if [ -n "$web" ]; then
