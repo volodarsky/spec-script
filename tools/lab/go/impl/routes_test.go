@@ -43,3 +43,23 @@ func TestRouteServedElsewhere(t *testing.T) {
 		t.Fatal("нет предупреждения о @httpImpl:", s.log)
 	}
 }
+
+// Необязательный маршрут: без книги в сборке сервис работает и говорит об этом в журнале; с книгой — отвечает.
+func TestOptionalRoute(t *testing.T) {
+	defer func(was http.Handler) { impl.Book = was }(impl.Book)
+	for _, book := range []http.Handler{nil, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })} {
+		impl.Book = book
+		s := start(t, config(t, nil), app.Options{Resources: memory})
+		r, err := http.Get(s.url + "/docs")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = r.Body.Close()
+		if err := s.stop(); err != nil && !errors.Is(err, context.Canceled) {
+			t.Fatal(err)
+		}
+		if want := map[bool]int{true: 200, false: 404}[book != nil]; r.StatusCode != want || strings.Contains(s.log.String(), "GET /docs") != (book == nil) {
+			t.Error(book != nil, r.StatusCode, s.log)
+		}
+	}
+}

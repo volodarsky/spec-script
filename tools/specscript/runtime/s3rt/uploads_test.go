@@ -270,29 +270,36 @@ func TestUploadsUnderOutages(t *testing.T) {
 	t.Logf("операций %d в двух экземплярах, брошено %d; оборвано соединений: база %d, хранилище %d; отказов %d", ops, ops, toDB.cuts, toS3.cuts, failures.Load())
 }
 
-// Уборка на настоящем S3: удаляется ровно та версия, которую положила сама загрузка, даже если её ответ потерялся.
-func TestOwnVersion(t *testing.T) {
-	url := os.Getenv("SPEC_PG_URL")
+// ledger — учёт загрузок в своей схеме.
+func ledger(t *testing.T, schema string) *pgxpool.Pool {
+	t.Helper()
+	url, ctx := os.Getenv("SPEC_PG_URL"), t.Context()
 	if url == "" {
 		t.Skip("нет SPEC_PG_URL (scripts/pg.sh)")
 	}
-	s, ctx := open(t, false, nil), t.Context()
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = "s3rt_own"
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
 	db, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
-	if _, err := db.Exec(ctx, "DROP SCHEMA IF EXISTS s3rt_own CASCADE; CREATE SCHEMA s3rt_own"); err != nil {
+	t.Cleanup(db.Close)
+	if _, err := db.Exec(ctx, "DROP SCHEMA IF EXISTS "+schema+" CASCADE; CREATE SCHEMA "+schema); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(ctx, filert.Schema); err != nil {
 		t.Fatal(err)
 	}
+	return db
+}
+
+// Уборка на настоящем S3: удаляется ровно та версия, которую положила сама загрузка, даже если её ответ потерялся.
+func TestOwnVersion(t *testing.T) {
+	s, ctx := open(t, false, nil), t.Context()
+	db := ledger(t, "s3rt_own")
 	up := &filert.Uploads{DB: db, Store: s, Grace: time.Nanosecond}
 	const body = "файл"
 	put := func(key, mark, text string) filert.Object {
@@ -343,4 +350,74 @@ func TestOwnVersion(t *testing.T) {
 	if n := versions(t, s); n != 2 {
 		t.Errorf("версий %d, ждали две чужие", n)
 	}
+}
+
+// У корзины свой срок по умолчанию, длиннее срока команды: привязанный файл остаётся под сроком корзины, а брошенный удалить нельзя —
+// он ждёт человека и не перебирается снова; сняли защиту — Resume и Sweep его убирают.
+func TestBucketRetention(t *testing.T) {
+	s, ctx := open(t, true, nil), t.Context()
+	db := ledger(t, "s3rt_keep")
+	mode, days, unit := minio.Governance, uint(30), minio.Days
+	if err := s.client.SetBucketObjectLockConfig(ctx, s.c.Bucket, &mode, &days, &unit); err != nil {
+		t.Fatal(err)
+	}
+	up := &filert.Uploads{DB: db, Store: s, Keep: 24 * time.Hour, Grace: time.Nanosecond}
+	const body = "файл"
+	sweep := func() (notes int) {
+		t.Helper()
+		if _, err := db.Exec(ctx, "UPDATE file_uploads SET expires_at = now() - interval '1 second', next_at = now() WHERE state IN ('stored', 'bound', 'removing')"); err != nil {
+			t.Fatal(err)
+		}
+		for more := true; more; {
+			var err error
+			if more, err = up.Sweep(ctx); errors.Is(err, filert.ErrLocked) || err != nil && strings.Contains(err.Error(), filert.ErrLocked.Error()) {
+				notes++
+			} else if err != nil {
+				t.Fatal(err)
+			}
+		}
+		return notes
+	}
+	ids, versions := map[string]string{}, map[string]string{}
+	for _, op := range []string{"записан", "брошен"} {
+		u, err := up.Reserve(ctx, filert.Request{Op: op, Owner: "u", Purpose: "docs", Name: "x", Key: op, Content: content(t, body)})
+		if err == nil {
+			u, err = up.Send(ctx, u, strings.NewReader(body))
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[op], versions[op] = u.ID, u.Version
+	}
+	if err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error { return up.Bind(ctx, tx, ids["записан"], "u", "docs", "запись") }); err != nil {
+		t.Fatal(err)
+	}
+	state := func(op, want string) {
+		t.Helper()
+		if u, err := up.Get(ctx, ids[op]); err != nil || u.State != want {
+			t.Errorf("%s: %s, ждали %s; %v", op, u.State, want, err)
+		}
+	}
+	if n := sweep(); n != 1 {
+		t.Errorf("отказов хранилища %d, ждали один", n)
+	}
+	state("записан", filert.Protected)
+	state("брошен", filert.Orphan)
+	if _, until, err := s.client.GetObjectRetention(ctx, s.c.Bucket, "записан", versions["записан"]); err != nil || until == nil || time.Until(*until) < 29*24*time.Hour {
+		t.Errorf("срок корзины сокращён: %v, %v", until, err)
+	}
+	if n := sweep(); n != 0 {
+		t.Errorf("брошенный файл перебирается снова: %d", n)
+	}
+	if left, err := up.Backlog(ctx); err != nil || left.Orphans != 1 || left.Waiting+left.Stuck != 0 {
+		t.Errorf("учёт: %+v, %v", left, err)
+	}
+	if err := s.client.PutObjectRetention(ctx, s.c.Bucket, "брошен", minio.PutObjectRetentionOptions{VersionID: versions["брошен"], GovernanceBypass: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := up.Resume(ctx, ids["брошен"]); err != nil {
+		t.Fatal(err)
+	}
+	sweep()
+	state("брошен", filert.Removed)
 }

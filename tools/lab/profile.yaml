@@ -54,6 +54,7 @@ api:
   routes:                       # маршруты, которые делает impl/: какую команду выполняют; путь полный
     PUT /labels/{id}/color: Label.Recolor
     GET /healthz: { note: проверка готовности }
+    GET /docs: { note: книга модели, optional: true }   # только если её положили в сборку
 journal: true
 policy: true                     # запрет команд настройкой: источник — app.Options.Policy
 render: { html: true }   # читаемый вид ещё и в HTML (out/html/)

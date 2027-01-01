@@ -1001,9 +1001,10 @@ function operationsGo(): string {
     `// Operations — имена всех команд, в порядке модели; список — свой у каждого вызова.\nfunc Operations() []Operation {\n\treturn []Operation{${all.map(([c]) => `\n\t\tOp${c},`).join('')}${all.length ? '\n\t' : ''}}\n}\n\n` +
     `//go:embed zz_operations.json\nvar catalog []byte\n\nvar findOperation = specrt.OperationFinder(catalog)\n\n` +
     `// FindOperation — роли, входы и параметры команды из каталога; нет такой — false. Ответ — копия.\nfunc FindOperation(op Operation) (specrt.OperationInfo, bool) { return findOperation(string(op)) }\n\n` +
-    (own.length ? `// ProjectRoute — маршрут, который регистрирует проект: @httpImpl или api.routes профиля (тогда Declared). Path — полный, с BasePath.\n` +
-      `type ProjectRoute struct {\n\tMethod, Path string\n\tOperations []Operation\n\tDeclared bool\n}\n\n` +
-      `// ProjectRoutes — все такие маршруты.\nvar ProjectRoutes = []ProjectRoute{\n${own.map(r => `\t{Method: ${q(r.method)}, Path: ${q(r.path)}${r.commands.length ? `, Operations: []Operation{${r.commands.map(c => `Op${c.split('.')[1]}`).join(', ')}}` : ''}${r.declared ? ', Declared: true' : ''}},\n`).join('')}}\n\n` +
+    (own.length ? `// ProjectRoute — маршрут, который регистрирует проект: @httpImpl или api.routes профиля (тогда Declared). Path — полный, с BasePath;
+// Optional — есть не в каждой сборке.\n` +
+      `type ProjectRoute struct {\n\tMethod, Path string\n\tOperations []Operation\n\tDeclared, Optional bool\n}\n\n` +
+      `// ProjectRoutes — все такие маршруты.\nvar ProjectRoutes = []ProjectRoute{\n${own.map(r => `\t{Method: ${q(r.method)}, Path: ${q(r.path)}${r.commands.length ? `, Operations: []Operation{${r.commands.map(c => `Op${c.split('.')[1]}`).join(', ')}}` : ''}${r.declared ? ', Declared: true' : ''}${r.optional ? ', Optional: true' : ''}},\n`).join('')}}\n\n` +
       `// MissingRoutes — какие из ProjectRoutes в mux не зарегистрированы. go/app спрашивает об этом при старте.\n` +
       `func MissingRoutes(mux *http.ServeMux) []ProjectRoute {\n\tvar out []ProjectRoute\n\tfor _, r := range ProjectRoutes {\n\t\tif !specrt.Registered(mux, r.Method, r.Path) {\n\t\t\tout = append(out, r)\n\t\t}\n\t}\n\treturn out\n}\n\n` : '');
 }

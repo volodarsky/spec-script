@@ -346,9 +346,12 @@ func checkRoutes(mux *http.ServeMux, log *slog.Logger, serves func(api.ProjectRo
 		if len(ops) > 0 {
 			at += " (" + strings.Join(ops, ", ") + ")"
 		}
-		if r.Declared {
+		switch {
+		case r.Optional:
+			log.Info("необязательный маршрут в этой сборке не зарегистрирован", "route", at)
+		case r.Declared:
 			lost = append(lost, at)
-		} else {
+		default:
 			log.Warn("маршрут команды с @httpImpl не зарегистрирован: Options.Routes или Options.ActorRoutes", "route", at)
 		}
 	}

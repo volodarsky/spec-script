@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "model": "28a0fbb85610fd1247e99319c4937656bc28b28b6308938272d3a88a311dde03",
+  "model": "c45be5e48ed89fd5e526f2ffe61e1555b1b942d375c19083b7739513c26f01b3",
   "scenarios": "102478eddc06f0defbf6b10e7ffe58d41ae562bc1a5fc39b16cdc51f19649f9a",
   "files": {
     "api/zz_board.go": "4e559abdf92f7e7930607e2edf74e3e2759f1b38a56743ef385d2d4622c33351",
@@ -10,7 +10,7 @@
     "api/zz_dealExtra.go": "9151383ca7ea39b2121bcf9a59437d7a48a75bc6cb2873cdb57adbf247b57fb8",
     "api/zz_dictionaries.go": "16d182c7af2ff94e4c524f9e7fc43c3f082e1bf580238b2c90ec571632e137d1",
     "api/zz_dto.go": "a0d9346dd20f126fcd1e9993f698903493f72d19e2f5fc56c683e4c8c7d40128",
-    "api/zz_http.go": "7215f8dd904cf05883189e7251af10f41df2f7bc2437a582cc4c7d656fb22bc9",
+    "api/zz_http.go": "ec39506e898d305b53cc59af1874eb58485d8eb402123b162f84161dbee3b539",
     "api/zz_label.go": "91d4624862ffbb5038352ecd6ad4aa13eaaae01442e9356a82b50cee647fa053",
     "api/zz_link.go": "ff6c1de97b725e475ff002bc12170884bb8f5ca45c97b0eca4d124238931a606",
     "api/zz_lot.go": "a4dd730695292434db6a085fd0a64c5b85724f30e6d639ab61a577f4e8a483dd",
@@ -30,7 +30,7 @@
     "api/zz_ticket.go": "1b2c9c517767a008cc0493d43ac82a246a8a91b2518b9c78b9e1ce620f4107c4",
     "api/zz_unit.go": "7b49a4ffe7e7b1ac6062e9887fd2721c4837b77b00ce539746f525b497389f4b",
     "api/zz_workCalendar.go": "9f21c993ccfa28a29015cfc1d7fe59d6790dcaa84a6a9920a797f70e15d08efb",
-    "app/zz_app.go": "870d2a425ebb6f1c3cf182d5def74bd33eedb01e933ff9bc0ce99e8298089aa4",
+    "app/zz_app.go": "1d2a4a5d288bfcfec211da98a1f055f02170490c9decc7e18a4bb4d3b07a40d2",
     "domain/board/zz_commands.go": "0a3b3db56c81eab05c3d45154e3d562ad8eb31bf72779802d979adbef810e5ea",
     "domain/board/zz_read.go": "71c64e7b3f6eb536b6e981237bd97346ede2ed459d5b716aa09ff034bedb72d5",
     "domain/board/zz_views.go": "287810c603a6033fc092226f99e7865dfd8f9b45ba547543f1abc841d019173b",

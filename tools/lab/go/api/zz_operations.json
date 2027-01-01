@@ -2331,6 +2331,12 @@
       "method": "GET",
       "path": "/healthz",
       "note": "проверка готовности"
+    },
+    {
+      "method": "GET",
+      "path": "/docs",
+      "note": "книга модели",
+      "optional": true
     }
   ]
 }

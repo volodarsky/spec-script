@@ -2,8 +2,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { LOADED } from '../src/doctor-opencode.ts';
 import { loadSkills, parseSkill, FOR_OPENCODE, ROOT } from './skills.ts';
 
 test('скиллы: id, путь к плагину подставлен', () => {
@@ -67,4 +70,21 @@ test('команды из скиллов есть в CLI, флаги описа�
     }
   }
   assert.ok(checked > 10, `проверено вызовов: ${checked}`);
+});
+
+test('номер версии — загруженного кода: повторный setup после смены package.json называет прежний', async t => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'opencode-plugin-')));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const f of ['opencode', 'src', 'skills', 'package.json']) cpSync(join(ROOT, f), join(dir, f), { recursive: true });
+  const number = (version: string) => writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')), version }));
+  number('1.0.0');
+  const plugin = (await import(pathToFileURL(join(dir, 'opencode/plugin.ts')).href)).default;
+  const loaded = () => {
+    const input = { env: {} as Record<string, string> };
+    plugin.setup({ shell: { hook: (_: string, f: (x: typeof input) => void) => f(input) }, skill: { transform() {} }, command: { transform() {} } });
+    return input.env[LOADED];
+  };
+  assert.equal(loaded(), '1.0.0');
+  number('2.0.0');
+  assert.equal(loaded(), '1.0.0');
 });

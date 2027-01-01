@@ -219,11 +219,12 @@ var findOperation = specrt.OperationFinder(catalog)
 // FindOperation — роли, входы и параметры команды из каталога; нет такой — false. Ответ — копия.
 func FindOperation(op Operation) (specrt.OperationInfo, bool) { return findOperation(string(op)) }
 
-// ProjectRoute — маршрут, который регистрирует проект: @httpImpl или api.routes профиля (тогда Declared). Path — полный, с BasePath.
+// ProjectRoute — маршрут, который регистрирует проект: @httpImpl или api.routes профиля (тогда Declared). Path — полный, с BasePath;
+// Optional — есть не в каждой сборке.
 type ProjectRoute struct {
-	Method, Path string
-	Operations   []Operation
-	Declared     bool
+	Method, Path       string
+	Operations         []Operation
+	Declared, Optional bool
 }
 
 // ProjectRoutes — все такие маршруты.
@@ -231,6 +232,7 @@ var ProjectRoutes = []ProjectRoute{
 	{Method: "POST", Path: "/labels/{id}/recolor", Operations: []Operation{OpRecolor}},
 	{Method: "PUT", Path: "/labels/{id}/color", Operations: []Operation{OpRecolor}, Declared: true},
 	{Method: "GET", Path: "/healthz", Declared: true},
+	{Method: "GET", Path: "/docs", Declared: true, Optional: true},
 }
 
 // MissingRoutes — какие из ProjectRoutes в mux не зарегистрированы. go/app спрашивает об этом при старте.

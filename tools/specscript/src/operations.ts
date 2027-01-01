@@ -16,15 +16,16 @@ export type Input = HttpInput | { kind: 'event'; name: string; topic: string } |
 /** Откуда значение: client — из запроса; file — из принятого файла; message — из сообщения (events.consume); server — его ставит код сервиса; project — решает обработчик проекта; none — публичного входа нет. */
 export type Source = 'client' | 'file' | 'message' | 'server' | 'project' | 'none';
 export type Operation = { label?: string; model: string; actors: string[]; creates: boolean; public: boolean; inputs: Input[]; params: Record<string, { type: string; optional?: true; source: Source }> };
-export type Catalog = { version: number; service: string; basePath: string; operations: Record<string, Operation>; routes: { method: string; path: string; note: string }[] };
+export type Catalog = { version: number; service: string; basePath: string; operations: Record<string, Operation>; routes: { method: string; path: string; note: string; optional?: true }[] };
 
-export type ManualRoute = { method: string; path: string; commands: string[]; note?: string };
+export type ManualRoute = { method: string; path: string; commands: string[]; note?: string; optional?: true };
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
 export const shape = (path: string) => path.replace(/\{[^}]*\}/g, '{}');
 const same = (a: { method: string; path: string }, b: { method: string; path: string }) => a.method === b.method && shape(a.path) === shape(b.path);
 const lower = (s: string) => s[0].toLowerCase() + s.slice(1);
 
-/** Раздел профиля api.routes: «PUT /cases/{id}/plan»: Case.Plan, список команд или { note } — маршрут не про команду. Путь — полный, как у клиента. */
+/** Раздел профиля api.routes: «PUT /cases/{id}/plan»: Case.Plan, список команд или { note } — маршрут не про команду;
+ * с optional: true он есть не в каждой сборке, и сервис стартует без него. Путь — полный, как у клиента. */
 export function manualRoutes(ir: IR, profile: any): ManualRoute[] {
   const list = profile.api?.routes;
   if (list === undefined) return [];
@@ -37,8 +38,10 @@ export function manualRoutes(ir: IR, profile: any): ManualRoute[] {
     if (!m || !METHODS.includes(m[1]) || /\{(?!\w+(\.\.\.)?\}|\$\})/.test(m[2])) { bad(`нужны метод и путь: «PUT /cases/{id}/plan» (методы: ${METHODS.join(', ')})`); continue; }
     const route: ManualRoute = { method: m[1], path: m[2], commands: [] };
     if (v && typeof v === 'object' && !Array.isArray(v)) {
-      if (Object.keys(v).some(k => k !== 'note') || typeof v.note !== 'string' || !v.note.trim()) { bad('маршрут не про команду описывают словами: { note: "проверка готовности" }'); continue; }
+      if (Object.keys(v).some(k => k !== 'note' && k !== 'optional') || typeof v.note !== 'string' || !v.note.trim()) { bad('маршрут не про команду описывают словами: { note: "проверка готовности" }'); continue; }
+      if (v.optional !== undefined && typeof v.optional !== 'boolean') { bad('optional — true или false'); continue; }
       route.note = v.note;
+      if (v.optional) route.optional = true;
     } else {
       const names = [v].flat();
       if (!names.length || names.some(n => typeof n !== 'string')) { bad('нужна команда «Агрегат.Команда», список команд или { note }'); continue; }
@@ -103,7 +106,7 @@ export function catalogOf(ir: IR, profile: any): Catalog {
     };
   }
   return { version: CATALOG_VERSION, service: profile.project?.name ?? '', basePath: base, operations,
-    routes: manual.filter(r => r.note !== undefined).map(r => ({ method: r.method, path: r.path, note: r.note! })) };
+    routes: manual.filter(r => r.note !== undefined).map(r => ({ method: r.method, path: r.path, note: r.note!, ...(r.optional && { optional: true as const }) })) };
 }
 
 /** Маршруты кода проекта против объявленных: забытое объявление и объявленный, но нигде не названный маршрут.

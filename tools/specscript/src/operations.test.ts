@@ -76,6 +76,10 @@ test('api.routes: неизвестная команда, занятый и по�
   bad({ 'PUT /x': { note: '' } }, 'описывают словами');
   bad({ 'PUT /x': ['Label.Recolor', 'Label.Recolor'] }, 'названа дважды');
   bad(['PUT /x'], 'api.routes — записи');
+  bad({ 'GET /x': { note: 'книга', optional: 'да' } }, 'optional — true или false');
+  bad({ 'GET /x': { optional: true } }, 'описывают словами');
+  const some = (optional?: boolean) => manualRoutes(ir, { api: { kind: 'http', routes: { 'GET /x': { note: 'книга', optional } } } })[0].optional;
+  assert.deepEqual([some(true), some(false), some()], [true, undefined, undefined]);
   assert.deepEqual(manualRoutes(ir, { api: { kind: 'http', routes: { 'PUT /x': ['Label.Recolor', 'Case.Close'] } } })[0].commands, ['Label.Recolor', 'Case.Close']);
 });
 

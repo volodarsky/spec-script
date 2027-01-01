@@ -6,11 +6,13 @@ import { LOADED } from '../src/doctor-opencode.ts';
 import { loadSkills } from './skills.ts';
 import { installed } from './update.ts';
 
+// Читаются вместе с кодом, а не в setup: когда в локальной папке сменился только package.json, OpenCode (2.7.0) вызывает setup
+// прежнего кода ещё раз — и тот назвал бы себя новой версией.
+const skills = loadSkills(), version = installed();
+
 const plugin: Plugin.Plugin = {
   id: 'specscript',
   setup(ctx) {
-    const skills = loadSkills(), version = installed();
-
     // Версия именно загруженного плагина: на диске к моменту вопроса может лежать уже другая. Её читает specscript doctor.
     // У OpenCode прежних версий такого места нет — тогда doctor ответит «неизвестно».
     void ctx.shell?.hook('create.before', input => { input.env[LOADED] = version; });
