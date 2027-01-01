@@ -129,5 +129,12 @@
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.(generated\\.(lines|bytes|functions)|generatedTests\\.(lines|bytes))$",
     "why": "1.116.0: номер создания стираемых записей — своей колонкой; год номера — у команды, номера записей given в тестах — готовой строкой"
+  },
+  {
+    "base": "1.116.0",
+    "project": "tools/lab",
+    "report": "quality",
+    "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes)$",
+    "why": "1.117.0: необязательный маршрут в api.routes — поле Optional и его ветка при старте"
   }
 ]

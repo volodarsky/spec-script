@@ -56,6 +56,7 @@ const ROUTES = `const color = { status: 204, request: a => ({ body: new URLSearc
 export default { routes: {
   'POST /labels/{id}/recolor': color, 'PUT /labels/{id}/color': color,
   'GET /healthz': { scenario: 'label/recolor', check: async c => { const r = await c.request({ as: null }); c.expect('готов без участника', r.status, 200); c.expect('тела нет', r.bytes.length, 0); } },
+  'GET /docs': { scenario: 'label/recolor', check: async c => { c.expect('книги в сборке нет', (await c.request({ as: null })).status, 404); } },
 } };
 `;
 
