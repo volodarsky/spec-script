@@ -42,8 +42,9 @@ func Idempotent(r *http.Request, actorID, role, command, target string) (*http.R
 	if err != nil {
 		return nil, Invalid("", "json", err.Error())
 	}
-	k := requestKey{key: "http-v1:" + digest(actorID, command, target, hs[0]),
-		print: printVersion + digest(role, strings.TrimSpace(r.Header.Get("If-Match")), canonical(body))}
+	k, _ := r.Context().Value(requestKeyCtx{}).(requestKey) // прежние ключи (WithFormerKey) остаются
+	k.key = "http-v1:" + digest(actorID, command, target, hs[0])
+	k.print = printVersion + digest(role, strings.TrimSpace(r.Header.Get("If-Match")), canonical(body))
 	r = r.WithContext(context.WithValue(r.Context(), requestKeyCtx{}, k))
 	r.Body = io.NopCloser(bytes.NewReader(body))
 	return r, nil

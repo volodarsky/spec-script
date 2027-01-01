@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"specdev/lab/api"
 	"specdev/lab/app"
@@ -60,6 +61,38 @@ func TestOptionalRoute(t *testing.T) {
 		}
 		if want := map[bool]int{true: 200, false: 404}[book != nil]; r.StatusCode != want || strings.Contains(s.log.String(), "GET /docs") != (book == nil) {
 			t.Error(book != nil, r.StatusCode, s.log)
+		}
+	}
+}
+
+// Проект перешёл со своих ключей на api.idempotency: запрос, выполненный до перехода, второй раз не выполняется — и данные его не сравнить.
+func TestFormerKey(t *testing.T) {
+	p := &papers{t: t, store: &filert.Mem{}}
+	p.service = start(t, config(t, nil), app.Options{Resources: memory, Wrap: func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx, own := r.Context(), "own:"+r.Header.Get(specrt.IdempotencyHeader)
+			if r.Header.Get("If-Match") == "before" { // прежняя сборка
+				r.Header.Del("If-Match")
+				ctx = specrt.WithRequestKey(ctx, own)
+			} else {
+				ctx = specrt.WithFormerKey(ctx, own, time.Time{})
+			}
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}})
+	defer func() { _ = p.stop() }()
+	const body = `{"name":"срочно","color":"red"}`
+	if a := p.json("/labels", "k1", "before", body); a.code != 201 {
+		t.Fatal(a.code, a.body)
+	}
+	for range 2 {
+		if a := p.json("/labels", "k1", "", body); a.code != 409 || a.Error != "RepeatUnclear" {
+			t.Error("повтор запроса, выполненного до перехода:", a.code, a.body)
+		}
+	}
+	for i, replayed := range []string{"", "true"} { // новый ключ ведёт общий механизм
+		if a := p.json("/labels", "k2", "", `{"name":"потом","color":"red"}`); a.code != 201 || a.Get(specrt.ReplayedHeader) != replayed {
+			t.Error(i, a.code, a.body, a.Get(specrt.ReplayedHeader))
 		}
 	}
 }
