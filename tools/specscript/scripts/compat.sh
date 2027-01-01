@@ -91,7 +91,7 @@ upgrade() {
   git -C "$R" archive --format=tar.gz --prefix=package/ "npm-v$base" > "$W/base.tgz"
   install_package "$W/base.tgz" "$base"
   # До 1.116 год в номере {yyyy} брался с часов машины, а сценарии образцов ждут 2026-й: с 2027 года прежний выпуск не прошёл бы и на своём коде.
-  grep -rl 'new Date().getFullYear()' node_modules/@specdev/specscript --include='*.js' --include='*.mjs' --include='*.ts' | xargs perl -pi -e 's/new Date\(\)\.getFullYear\(\)/2026/g'
+  { grep -rl 'new Date().getFullYear()' node_modules/@specdev/specscript --include='*.js' --include='*.mjs' --include='*.ts' || true; } | xargs perl -pi -e 's/new Date\(\)\.getFullYear\(\)/2026/g'
   perl -pi -e 's/strconv\.Itoa\(at\.Year\(\)\)/"2026"/' node_modules/@specdev/specscript/runtime/specrt/number.go
   [ ! -f web/package-lock.json ] || npm ci --silent --prefix web --no-audit --no-fund
   report before check --strict
