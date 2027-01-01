@@ -80,7 +80,7 @@ func (s *CaseService) open(ctx context.Context, st Store, actor Actor, in OpenIn
 	var created []func() error
 	x := &Case{}
 	x.ID = specrt.NewID(ctx, st, s.IDs, "Case", "", 1)
-	numNumber, err := st.Numbers().Next(ctx, "Case.number", "КНО-{yyyy}-{seq:5}") // @number
+	numNumber, err := st.Numbers().Next(ctx, "Case.number", specrt.NumberYear("КНО-{yyyy}-{seq:5}", s.Now(), "Europe/Moscow")) // @number
 	if err != nil {
 		return nil, err
 	}
@@ -1806,7 +1806,7 @@ func (s *CaseService) openWithTasks(ctx context.Context, st Store, actor Actor, 
 	var created []func() error
 	x := &Case{}
 	x.ID = specrt.NewID(ctx, st, s.IDs, "Case", "", 1)
-	numNumber, err := st.Numbers().Next(ctx, "Case.number", "КНО-{yyyy}-{seq:5}") // @number
+	numNumber, err := st.Numbers().Next(ctx, "Case.number", specrt.NumberYear("КНО-{yyyy}-{seq:5}", s.Now(), "Europe/Moscow")) // @number
 	if err != nil {
 		return nil, err
 	}

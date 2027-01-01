@@ -300,7 +300,7 @@ func cmdReplaceOriginal(svc *domain.Service, c config) http.HandlerFunc {
 			if err != nil {
 				return 0, err
 			}
-			return specrt.Generation(x.Version), nil
+			return x.RecordGeneration, nil
 		}
 		out, err := c.files.Accept(w, r, a, nil)
 		if err != nil {
@@ -394,7 +394,7 @@ func attachSetPreview(svc *domain.Service, c config, actor domain.Actor, id stri
 		if err != nil {
 			return 0, err
 		}
-		return specrt.Generation(x.Version), nil
+		return x.RecordGeneration, nil
 	}
 	return a
 }

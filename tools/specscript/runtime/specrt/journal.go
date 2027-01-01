@@ -51,22 +51,24 @@ func Snapshot(x any) map[string]any {
 	return m
 }
 
-// Changes — изменённые поля: было → стало (служебная version не считается).
+// Changes — изменённые поля: было → стало (служебные version и номер создания не считаются).
 func Changes(before map[string]any, after any) map[string]Change {
 	now := Snapshot(after)
 	out := map[string]Change{}
 	for k, v := range now {
-		if k != "version" && !reflect.DeepEqual(before[k], v) {
+		if !service(k) && !reflect.DeepEqual(before[k], v) {
 			out[k] = Change{From: before[k], To: v}
 		}
 	}
 	for k, v := range before {
-		if _, ok := now[k]; !ok && k != "version" {
+		if _, ok := now[k]; !ok && !service(k) {
 			out[k] = Change{From: v, To: nil}
 		}
 	}
 	return out
 }
+
+func service(field string) bool { return field == "version" || field == "recordGeneration" }
 
 // Journaled — запись об успешной команде: изменения её агрегата, события и созданные — из Outcome.
 func Journaled(actorID, role, command, aggregate, id string, changes map[string]Change, out *Outcome) JournalEntry {

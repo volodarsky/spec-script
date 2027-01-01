@@ -10,7 +10,7 @@ import { siteAddresses } from './addresses.ts';
 import { MOD, ir, DRY, HEADER, RT, ALLOWED, READ_TX, ROUTES, NOTIFY, JOURNAL, POLICY, WITHIN, NUMBERS, USES_NOW, USES_TIME, NOW_SCOPE, RET, LOAD, guarded, arithmeticFails, failingParts, setLazy, loadersGo, peekAll, plural, q, bq, enumConst, emptyRefsGo, cg, needsHook, boolExpr, negatedBoolExpr, scopeAt, EXPRS, goType, structFields, files, aggs, backFields, ruleNames, withRules, writtenIn, sharedRules, endSharedRules } from './go-ctx.ts';
 import { dependencies, type Expressions } from './dependencies.ts';
 import { fileAggregates, goFileIDs } from './files.ts';
-import { deletable, deleteCommands, goRefs, refPaths } from './deletes.ts';
+import { RECORD_GENERATION, deletable, deleteCommands, erasable, goRefs, refPaths } from './deletes.ts';
 import { branchesOf, createsOf, eachesOf, heldAggregates, intRange, idKinds, sharedRefusals, transitionSources, type Dict, type Branch } from './lib.ts';
 import { goEnum, pascal, goName, calScope, relsOf, relOrMany, relScope, readScope, allOf, loaderName, chainHops, earlySteps, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions } from './events.ts';
@@ -68,7 +68,7 @@ domain.add('domain/core/zz_integers.go', emitIntegerChecks());
   s += `// Участники без идентификатора — когда правила модели не смотрят, кто именно выполняет.\nvar (\n${ir.actors.map((a: string) => `\t${define('var', `Actor${a}`)} = Actor{Role: Role${a}}`).join('\n')}\n)\n\n`;
   for (const [name, values] of Object.entries<string[]>(ir.enums).filter(([n]) => n !== ir.roleEnum))
     s += `type ${define('type', name)} string\n\nconst (\n${values.map(v => `\t${define('const', enumConst(name, v))} ${name} = ${q(v)}`).join('\n')}\n)\n\n`;
-  const FILES = fileAggregates(ir), DELETABLE = deletable(ir);
+  const FILES = fileAggregates(ir), DELETABLE = deletable(ir), ERASABLE = erasable(ir);
   for (const [name, fields] of Object.entries<any>(ir.types))
     s += `type ${define('type', name)} struct {\n${structFields(fields)}\n}\n\n`;
   for (const [name, a] of aggs) {
@@ -77,6 +77,7 @@ domain.add('domain/core/zz_integers.go', emitIntegerChecks());
       `type ${define('type', name)} struct {\n` +
       `${structFields(a.fields)}\n` +
       `\tVersion int64 \`json:"version"\`\n` +
+      (ERASABLE.has(name) ? `\t// RecordGeneration — номер создания: его выдаёт хранилище, правки не меняют. Запись стёрли и под её id создали другую — номер другой (${RT}.IfGeneration).\n\t${pascal(RECORD_GENERATION)} int64 \`json:"${RECORD_GENERATION}"\`\n` : '') +
       `}\n\n`;
     if (FILES.includes(name)) s += `// FileIDs — номера файлов записи (File): по ним сервис выдаёт файл и убирает его из хранилища вслед за записью.\nfunc (x *${name}) FileIDs() []string {\n\tvar ids []string\n${goFileIDs(ir, a.fields, 'x')}\treturn ids\n}\n\n`;
     const gone = refPaths(ir, name, DELETABLE);
@@ -407,7 +408,7 @@ if (NOTIFY) emitNotify();
 const idArg = (r: any, e: string) => (r.enum ? `string(${e})` : e);
 // given — поля, заданные явно (creates.copy и set): им номер не выдаётся (#17)
 const numbersGo = (agg: string, v: string, t: string, given: string[] = []) => NUMBERS.filter(([a, f]) => a === agg && !given.includes(f)).map(([a, f, tplN]) =>
-  `${t}num${pascal(f)}, err := st.Numbers().Next(ctx, ${q(`${a}.${f}`)}, ${q(tplN)}) // @number\n` +
+  `${t}num${pascal(f)}, err := st.Numbers().Next(ctx, ${q(`${a}.${f}`)}, ${tplN.includes('{yyyy}') ? `${RT}.NumberYear(${q(tplN)}, s.Now(), ${q(projectOf().timezone ?? 'UTC')})` : q(tplN)}) // @number\n` +
     `${t}if err != nil {\n` +
     `${t}\treturn nil, err\n` +
     `${t}}\n` +
@@ -520,7 +521,7 @@ for (const [name, a] of aggs) {
       `\tvar res ${RT}.Outcome\n${permit('id')}` +
       `\terr := s.UOW.Do(ctx, func(st Store) error {\n` + replay(', id') +
       `\t\tx, err := ${repo(name)}.Get(ctx, id)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` +
-      `\t\tif err := ${RT}.CheckVersion(x.Version, opts); err != nil {\n\t\t\treturn err\n\t\t}\n` +
+      `\t\tif err := ${RT}.${erasable(ir).has(name) ? 'CheckRecord(x.Version, x.RecordGeneration, opts)' : 'CheckVersion(x.Version, opts)'}; err != nil {\n\t\t\treturn err\n\t\t}\n` +
       (JOURNAL ? `\t\tbefore := ${RT}.Snapshot(x)\n` : '') +
       `\t\tout, err := s.${tx.method}(ctx, st, actor, x, in)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n` + jAdd('before') +
       `\t\tres = *out\n${NOTIFY_CALL}${WITHIN_CALL}\t\treturn st.Outbox().Add(ctx, out.Events)\n\t})\n${jRefused('id')}\treturn res, err\n}\n\n`;
@@ -1232,10 +1233,11 @@ try { emitTests(); } catch (e) { throw new GenRefusal('scenario', (e as Error).m
     }
     g += `\t)\n}\n`;
     // один проход — функцией: её зовут RunTimers и тесты
+    // стираемая запись: команда — только той, что была в списке, а не занявшей её id
     for (const r of runs) g += `\n// Timer${r.an}${r.cn} — проход ${r.an}.${r.cn}: записи из ${r.view} (${r.every === 'day' ? `раз в день в ${r.at ?? '00:05'}` : r.every === 'hour' ? 'раз в час' : 'раз в минуту'}).\n` +
       `func Timer${r.an}${r.cn}(ctx context.Context, svc *Service, log *slog.Logger) {\n\t${RT}.EachRecord(ctx, log, ${q(`${r.an}.${r.cn}`)},\n` +
       `\t\tfunc() ([]*${r.an}, error) { return svc.${r.view}${r.v.page ? 'All' : ''}(ctx, ActorSystem, ${r.view}Input{}) },\n` +
-      `\t\tfunc(x *${r.an}) error { _, err := svc.${r.cn}(ctx, ActorSystem, x.ID, ${r.cn}Input{}); return err })\n}\n`;
+      `\t\tfunc(x *${r.an}) error { _, err := svc.${r.cn}(ctx, ActorSystem, x.ID, ${r.cn}Input{}${erasable(ir).has(r.an) ? `, ${RT}.IfGeneration(x.RecordGeneration)` : ''}); return err })\n}\n`;
     files['domain/zz_timers.go'] = g;
   }
 }

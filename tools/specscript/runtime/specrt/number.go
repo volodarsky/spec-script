@@ -23,5 +23,10 @@ func FormatNumber(template string, n int64, at time.Time) string {
 	})
 }
 
-// NumberNow — номер по шаблону с текущим годом: для given в тестах из сценариев (то же считает симулятор).
+// NumberYear подставляет в шаблон год момента at в поясе tz: год номера — у времени команды, как now в модели.
+func NumberYear(template string, at time.Time, tz string) string {
+	return strings.ReplaceAll(template, "{yyyy}", strconv.Itoa(at.In(zone(tz)).Year()))
+}
+
+// NumberNow — номер по шаблону с текущим годом.
 func NumberNow(template string, n int64) string { return FormatNumber(template, n, time.Now()) }

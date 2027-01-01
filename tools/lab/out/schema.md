@@ -386,6 +386,7 @@ erDiagram
     bigint row_version
     timestamptz created_at
     timestamptz updated_at
+    bigint record_generation
   }
   paper_copies {
     bigint paper_id PK, FK
@@ -444,6 +445,7 @@ erDiagram
     bigint row_version
     timestamptz created_at
     timestamptz updated_at
+    bigint record_generation
   }
   note_also_ids {
     bigint note_id PK, FK
@@ -461,6 +463,7 @@ erDiagram
     bigint row_version
     timestamptz created_at
     timestamptz updated_at
+    bigint record_generation
   }
   tag_look {
     bigint id PK
@@ -1111,10 +1114,8 @@ erDiagram
 | `preview_file_name` | text | да | preview `preview.fileName` |  |
 | `preview_content_type` | text | да | preview `preview.contentType` |  |
 | `preview_size` | bigint | да | preview `preview.size` |  |
-| `row_version` | bigint | нет | — | версия записи, начинается с номера создания (последовательность — ниже) |
-
-**Индексы и ограничения:**
-- `paper_generation_seq` — номера создания: с них начинается версия записи, у занявшей id стёртой она всегда другая
+| `row_version` | bigint | нет | — | версия записи, начинается со случайного числа |
+| `record_generation` | bigint | нет | — | номер создания: случайный, правки его не меняют; у занявшей id стёртой — другой |
 
 [↑ к содержанию](#содержание)
 
@@ -1236,11 +1237,11 @@ erDiagram
 | `status` | text | нет | status `status` | одно из: «Active» `Active` — `note_status_check` |
 | `text` | text | нет | текст `text` |  |
 | `tag_id` | text | нет | метка `tagId` | ссылка → [tag](#t-tag) — `note_tag_id_fkey` |
-| `row_version` | bigint | нет | — | версия записи, начинается с номера создания (последовательность — ниже) |
+| `row_version` | bigint | нет | — | версия записи, начинается со случайного числа |
+| `record_generation` | bigint | нет | — | номер создания: случайный, правки его не меняют; у занявшей id стёртой — другой |
 
 **Индексы и ограничения:**
 - `idx_note_tag_id` — поиск по `tag_id`
-- `note_generation_seq` — номера создания: с них начинается версия записи, у занявшей id стёртой она всегда другая
 
 [↑ к содержанию](#содержание)
 
@@ -1278,13 +1279,13 @@ erDiagram
 | `title` | text | нет | название `title` | **уникально** (иначе TagTitleTaken) |
 | `parent_id` | text | да | входит в `parentId` | ссылка → [tag](#t-tag) — `tag_parent_id_fkey` |
 | `look_id` | bigint | нет | строка части tag_look | ссылка → [tag_look](#t-tag_look) — `tag_look_id_fkey` |
-| `row_version` | bigint | нет | — | версия записи, начинается с номера создания (последовательность — ниже) |
+| `row_version` | bigint | нет | — | версия записи, начинается со случайного числа |
+| `record_generation` | bigint | нет | — | номер создания: случайный, правки его не меняют; у занявшей id стёртой — другой |
 
 **Индексы и ограничения:**
 - `idx_tag_parent_id` — поиск по `parent_id`
 - `uidx_tag_title` — **уникально** `title`; нарушение — ошибка «TagTitleTaken»
 - `uidx_tag_look_id` — поиск: `(look_id)`
-- `tag_generation_seq` — номера создания: с них начинается версия записи, у занявшей id стёртой она всегда другая
 
 [↑ к содержанию](#содержание)
 

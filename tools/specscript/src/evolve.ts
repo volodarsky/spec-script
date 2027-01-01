@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
 import { parseYamlExact } from './exact.ts';
 import { loadProfile, migrationsOf, sqlDirOf, upgradeRel, keyOf, pkColumn, type Column, type Rel, type Table, goPath } from './rel.ts';
-import { numberSeq, generationSeq, JOURNAL_PRINT_COLUMN, JOURNAL_PRINT_OFF, JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, DELETED, deletedDDL, LIVE, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
+import { numberSeq, GENERATION, freshVersions, JOURNAL_PRINT_COLUMN, JOURNAL_PRINT_OFF, JOURNAL_REQUEST_KEY_INDEX, JOURNAL_REQUEST_KEY_OK, JOURNAL_CREATED_INDEX, JOURNAL_REFS_COLUMN, JOURNAL_REFS_INDEX, JOURNAL_GUARD, JOURNAL_GUARD_OFF, journalDDL, keyFnOff, keyFnSQL, addFK, DELETED, deletedDDL, LIVE, checkExpr, qid, checkName, createIndex, createTable, createUnique, fkName, indexName, sqlType, schemaSQL, uniqueName, NOTIFICATIONS, NOTIFICATION_CLASS, JOURNAL, AUTH_SESSIONS, AUDIT_COLS, commentsSQL, useRel, pkName, extraFile, NO_DELETE_FN, noDeleteOn, noDeleteOff, notificationsDDL, notificationClassDDL, notesTable, notesObjects, sqlName } from './ddl.ts';
 import { shortInputErrors } from './diagnostics.ts';
 import { localEvents } from './events-contract.ts';
 import { RERUN_MARK, colExists, doIf, formatSQL, goose, groupByTable, rerunnable, splitSQL, tableExists } from './migration-sql.ts';
@@ -310,8 +310,9 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
     for (const t of cur.tables) {
       const ot = oldBy.get(tableKey(t));
       if (!ot || t.hosted || ot.hosted) continue;
-      const names = [[generationSeq(ot.name), generationSeq(t.name)],
-        ...t.columns.flatMap(c => { const oc = ot.columns.find(x => colKey(x) === colKey(c)); return oc ? [[numberSeq(ot.name, oc.name), numberSeq(t.name, c.name)]] : []; })];
+      const was = `${ot.name}.${GENERATION}`, now = `${t.name}.${GENERATION}`;   // номер создания — колонка: уходит вместе с таблицей
+      if (was !== now && ox.has(was) && nx.has(now)) seqMoves.set(was, now);
+      const names = t.columns.flatMap(c => { const oc = ot.columns.find(x => colKey(x) === colKey(c)); return oc ? [[numberSeq(ot.name, oc.name), numberSeq(t.name, c.name)]] : []; });
       for (const [os, ns] of names) if (os !== ns && ox.get(os)?.kind === 'sequence' && nx.get(ns)?.kind === 'sequence') {
         seqMoves.set(os, ns);
         B.rename.push(`ALTER SEQUENCE ${os} RENAME TO ${ns};`);
@@ -319,7 +320,12 @@ export function planSchema(old0: Rel, cur0: Rel, d: Decisions): { sql: string[];
     }
     const seqNew = new Set(seqMoves.values());
     for (const [n, x] of ox) if (!seqMoves.has(n) && nx.get(n)?.def !== x.def && curBy.has(tableKey(o.tables.find(t => t.extras?.includes(x))!))) B.drop.push(x.drop);
-    for (const [n, x] of nx) if (!seqNew.has(n) && ox.get(n)?.def !== x.def) B.add2.push(x.create);
+    for (const [n, x] of nx) if (!seqNew.has(n) && ox.get(n)?.def !== x.def) {
+      B.add2.push(x.create);
+      // строки уже есть: прежние версии (счёт от нуля, время, последовательность 1.115) могли достаться и стёртым — каждая получает новую
+      const t = x.kind === 'column' && cur.tables.find(t => t.extras?.includes(x));
+      if (t && oldBy.has(tableKey(t))) B.add2.push(freshVersions(t.name));
+    }
   }
 
   // 1. снять ограничения и индексы, которых в новой модели нет или они другие (по старым SQL-именам)

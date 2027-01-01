@@ -16,7 +16,7 @@ import { writeTemplates } from './templates.ts';
 import { buildRel, loadProfile, migrationsOf, projectOf, RUNTIME, keyOf, refPlace, stubPlan, pkColumn, type Column, type Table, type KeySpec, type SqlKind, optionalStructs, type OptionalStruct, goPath } from './rel.ts';
 const MOD = projectOf().module;
 import { goPlural } from './cel-go.ts';
-import { schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, DELETED, LIVE, flagRd, notesTable, sqlName, sqlType, qid } from './ddl.ts';
+import { GENERATION, schemaSQL, grantsSQL, uniqueName, pkName, versionColumn, useRel, keyFnName, DELETED, LIVE, flagRd, notesTable, sqlName, sqlType, qid } from './ddl.ts';
 import { filePlan } from './files.ts';
 import { deletable, deleteCommands, erasable, refPaths, refsTo, type RefPath } from './deletes.ts';
 import { sqlFilter, sqlCondition, type SqlKeys } from './sql-filter.ts';
@@ -57,6 +57,7 @@ const startOf = (a: any) => `domain.${goEnum(ir, a.fields[a.stateField].enum!)}$
 const HELD = heldAggregates(ir);   // @hold
 // @delete: удалённая строка остаётся с отметкой, и её не видит ни одно чтение; у @delete("hard") строки больше нет
 const GONE = deletable(ir), ERASED = erasable(ir), REFS = new Set(roots.map(t => t.aggregate).filter(A => refPaths(ir, A, GONE).length)), INUSE = new Set(deleteCommands(ir).filter(d => d.inUse).map(d => d.aggregate));
+const GG = 'RecordGeneration', gen = (t: Table) => (ERASED.has(t.aggregate) ? [GENERATION] : []);   // номер создания и версию стираемой записи выдаёт база
 const LOOSE = REFS.size > 0 && ERASED.size > 0;   // стираемой строки «нет» и тогда, когда тест её просто не завёл
 const andLive = (t: Table, q = '') => (t.softDelete ? ` AND ${q}${LIVE}` : '');
 const listsOf = (agg: string) => rel.tables.filter(t => t.role === 'list' && t.aggregate === agg);
@@ -155,7 +156,7 @@ for (const t of rel.tables.filter(x => x.role === 'root' || x.role === 'list')) 
   const fields = [
     ...(t.role === 'list' ? [`\t${goName(t.parentColumn!)} string`, `\tPos int32`] : []),
     ...rowCols(t).map(c => `\t${goName(c.name)} ${rowGo(c)}`),
-    ...(t.role === 'root' ? [`\t${verGo(t)} int64`, ...partRefs(t).map(c => `\t${goName(c.name)} int64 // строка части ${c.partRef}`)] : []),
+    ...(t.role === 'root' ? [`\t${verGo(t)} int64`, ...gen(t).map(() => `\t${GG} int64`), ...partRefs(t).map(c => `\t${goName(c.name)} int64 // строка части ${c.partRef}`)] : []),
   ];
   rows += `// ${rowType(t)} — строка таблицы ${t.name}.\ntype ${rowType(t)} struct {\n${fields.join('\n')}\n}\n\n`;
 }
@@ -165,7 +166,7 @@ for (const t of roots) {
   rows += `func ${lowerFirst(A)}ToRows(x *domain.${A}) (r ${A}Row${lists.map(l => `, ${listVar(l)} []${rowType(l)}`).join('')}) {\n`;
   const structs = structsOf(t, rowCols(t));
   const store = (c: Column) => !!t.jsonKeys && c.name === t.jsonKeys.column;   // колонка набора с полями модели ключами
-  rows += `\tr = ${A}Row{${plainCols(rowCols(t), structs).map(c => `${goName(c.name)}: ${store(c) ? `${lowerFirst(A)}Keys(x)` : toRow(c, 'x')}`).join(', ')}, ${verGo(t)}: x.Version}\n` +
+  rows += `\tr = ${A}Row{${plainCols(rowCols(t), structs).map(c => `${goName(c.name)}: ${store(c) ? `${lowerFirst(A)}Keys(x)` : toRow(c, 'x')}`).join(', ')}, ${verGo(t)}: x.Version${gen(t).map(() => `, ${GG}: x.${GG}`).join('')}}\n` +
     outer(structs).map(s => structToRow(t, s, structs, rowCols(t), 'x', 'r')).join('');
   for (const l of lists) {
     const v = listVar(l);
@@ -190,7 +191,7 @@ for (const t of roots) {
     rows += c.json ? `\tfromJSON(r.${goName(c.name)}, &${access('x', c)})\n` : `\t${access('x', c)} = ${fromRow(c, 'r')}\n`;
   }
   rows += outer(structs).map(s => structFromRow(t, s, structs, rowCols(t), 'x', 'r')).join('');
-  rows += `\tx.Version = r.${verGo(t)}\n`;
+  rows += `\tx.Version = r.${verGo(t)}\n${gen(t).map(() => `\tx.${GG} = r.${GG}\n`).join('')}`;
   for (const l of lists) {
     const v = listVar(l), F = pascal(l.field!);
     const narrow = !l.elem!.model && (l.columns[0].kind === 'int' || l.columns[0].kind === 'smallint');   // int32, int16 → int64 домена (R43)
@@ -510,7 +511,7 @@ const parentWr = (l: Table, n: number) => toKey(rootOfAgg(l.aggregate), `$${n}`)
 // id домена не строка (число, UUID): значение не того вида в запросе — «такого нет», а не ошибка
 const HAS_KEYS = roots.some(t => keyOf(t).sql !== 'text');
 const selCols = (t: Table) => [
-  ...(t.role === 'list' ? [parentRd(t), 'pos'] : []), ...mapped(t).map(c => rd(t, c)), ...(t.role === 'root' ? [verCol(t)] : []),
+  ...(t.role === 'list' ? [parentRd(t), 'pos'] : []), ...mapped(t).map(c => rd(t, c)), ...(t.role === 'root' ? [verCol(t), ...gen(t)] : []),
 ];
 const insVals = (t: Table) => {
   const head = t.role === 'list' ? [parentWr(t, 1), '$2'] : [];
@@ -527,7 +528,7 @@ const insMany = (t: Table) => {
   const cols = mapped(t), own = ERASED.has(t.aggregate) ? [] : [V];   // версию стираемой записи выдаёт база
   return `INSERT INTO ${t.name} (${[...cols.map(c => qid(c.name)), ...own].join(', ')}) ${overriding(t)}SELECT ${[...cols.map((c, i) => wr(t, c, `e.c${i + 1}`)), ...own.map(() => `e.c${cols.length + 1}`)].join(', ')} ` +
     `FROM unnest(${[...cols.map(c => (c.idOf || c.flag ? 'text' : sqlType(c))), ...own.map(() => 'bigint')].map((T, i) => `$${i + 1}::${T}[]`).join(', ')}) AS e(${[...cols, ...own].map((_, i) => `c${i + 1}`).join(', ')})` +
-    (own.length ? '' : ` RETURNING ${V}`);
+    (own.length ? '' : ` RETURNING ${V}, ${GENERATION}`);
 };
 // строки списка — одним запросом: колонка — массивом, владелец — один на все строки (его ключ ищется один раз)
 const insList = (l: Table) => {
@@ -540,7 +541,7 @@ const allCols = (t: Table) => [
   ...(t.role === 'list' ? [t.parentColumn!, 'pos'] : []), ...mapped(t).map(c => qid(c.name)), ...(t.role === 'root' ? [verCol(t)] : []),
 ];
 const allGo = (t: Table) => [
-  ...(t.role === 'list' ? [goName(t.parentColumn!), 'Pos'] : []), ...mapped(t).map(c => goName(c.name)), ...(t.role === 'root' ? [verGo(t)] : []),
+  ...(t.role === 'list' ? [goName(t.parentColumn!), 'Pos'] : []), ...mapped(t).map(c => goName(c.name)), ...(t.role === 'root' ? [verGo(t), ...gen(t).map(() => GG)] : []),
 ];
 const params = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `$${i + from}`).join(', ');
 
@@ -840,9 +841,9 @@ for (const t of roots) {
     st += `\tif err := r.t.tx.QueryRow(ctx, ${q(`INSERT INTO ${p.name} (${pc.map(c => qid(c.name)).join(', ')}) VALUES (${insVals(p)}) RETURNING id`)}, ${pc.map(c => `row.${goName(c.name)}`).join(', ')}).Scan(&row.${goName(ref.name)}); err != nil {\n` +
       `\t\treturn pgErr(err)\n` +
       `\t}\n`; }
-  const refs = partRefs(t), made = ERASED.has(A), nIns = mapped(t).length + (made ? 0 : 1);   // made: версию стираемой записи выдаёт база (номер создания)
+  const refs = partRefs(t), made = ERASED.has(A), nIns = mapped(t).length + (made ? 0 : 1);   // made: версию и номер создания стираемой записи выдаёт база
   if (t.hosted) st += hostedCreate(t);
-  else st += `\tif ${made ? 'err := r.t.tx.QueryRow' : '_, err := r.t.tx.Exec'}(ctx, ${q(`INSERT INTO ${t.name} (${[...mapped(t).map(c => qid(c.name)), ...(made ? [] : [V]), ...refs.map(c => qid(c.name))].join(', ')}) ${overriding(t)}VALUES (${[insVals(t), ...refs.map((_, i) => `$${nIns + i + 1}`)].join(', ')})${made ? ` RETURNING ${V}` : ''}`)}, ${[...mapped(t).map(c => `row.${goName(c.name)}`), ...(made ? [] : [`row.${VG}`]), ...refs.map(c => `row.${goName(c.name)}`)].join(', ')})${made ? '.Scan(&x.Version)' : ''}; err != nil {\n` +
+  else st += `\tif ${made ? 'err := r.t.tx.QueryRow' : '_, err := r.t.tx.Exec'}(ctx, ${q(`INSERT INTO ${t.name} (${[...mapped(t).map(c => qid(c.name)), ...(made ? [] : [V]), ...refs.map(c => qid(c.name))].join(', ')}) ${overriding(t)}VALUES (${[insVals(t), ...refs.map((_, i) => `$${nIns + i + 1}`)].join(', ')})${made ? ` RETURNING ${V}, ${GENERATION}` : ''}`)}, ${[...mapped(t).map(c => `row.${goName(c.name)}`), ...(made ? [] : [`row.${VG}`]), ...refs.map(c => `row.${goName(c.name)}`)].join(', ')})${made ? '.Scan(&x.Version, &x.RecordGeneration)' : ''}; err != nil {\n` +
     `\t\treturn pgErr(err)\n` +
     `\t}\n`;
   st += mt ? `\tif err := insert${A}Lists(ctx, r.t.tx${lists.map(l => ', ' + listVar(l)).join('')}); err != nil {\n` +
@@ -858,8 +859,8 @@ for (const t of roots) {
     (REFS.has(A) ? `\tvar refs []specrt.Ref\n\tfor _, x := range xs {\n\t\trefs = append(refs, x.DeletableRefs()...)\n\t}\n${alive('nil', 'refs')}` : '') +
     `\trows := specrt.Map(xs, ${lowerFirst(A)}ToRows)\n` +
     (made ? `\tmade, err := r.t.tx.Query(ctx, ${q(insMany(t))}, ${manyArgs(mapped(t).map(c => [goName(c.name), rowGo(c)]))})\n\tif err != nil {\n\t\treturn pgErr(err)\n\t}\n` +
-        `\tversions, err := pgx.CollectRows(made, pgx.RowTo[int64]) // в порядке вставки\n\tif err != nil {\n\t\treturn pgErr(err)\n\t}\n` +
-        `\tfor i, v := range versions {\n\t\txs[i].Version = v\n\t}\n\treturn nil\n}\n\n`
+        `\tstarts, err := pgx.CollectRows(made, func(row pgx.CollectableRow) (s [2]int64, err error) { // в порядке вставки\n\t\terr = row.Scan(&s[0], &s[1])\n\t\treturn\n\t})\n\tif err != nil {\n\t\treturn pgErr(err)\n\t}\n` +
+        `\tfor i, s := range starts {\n\t\txs[i].Version, xs[i].RecordGeneration = s[0], s[1]\n\t}\n\treturn nil\n}\n\n`
       : `\tif _, err := r.t.tx.Exec(ctx, ${q(insMany(t))}, ${manyArgs([...mapped(t).map(c => [goName(c.name), rowGo(c)]), [VG, 'int64']])}); err != nil {\n` +
         `\t\treturn pgErr(err)\n\t}\n\treturn nil\n}\n\n`);
   // дочерние строки
@@ -1171,11 +1172,12 @@ for (const t of roots) {
     `\t\t` : ' ';
   const refs = STUBS ? stubRefs(A) : [];
   const refsCall = refs.length ? `\tf.refs${A}(x)\n` : '';
+  const own = ERASED.has(A);   // версию и номер создания заготовке выдала база
   const replace = stubTargets.has(A) ? `\tif f.stubs[${q(A + '|')}+x.ID] { // была заготовкой: строка остаётся, значения — настоящие\n\t\tdelete(f.stubs, ${q(A + '|')}+x.ID)\n` +
-    `\t\tf.put(func(ctx context.Context, st domain.Store) error {\n\t\t\ttx, v := st.(*txStore).tx, x.Version\n` +
-    `\t\t\tif err := tx.QueryRow(ctx, ${q(`SELECT ${verCol(t)} FROM ${t.name} WHERE ${keyWhere(t, 1)}`)}, x.ID).Scan(&x.Version); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n` +
-    `\t\t\tif err := st.${plural(A)}().Save(ctx, x); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tx.Version = v\n` +
-    `\t\t\t_, err := tx.Exec(ctx, ${q(`UPDATE ${t.name} SET ${verCol(t)} = $2 WHERE ${keyWhere(t, 1)}`)}, x.ID, v)\n\t\t\treturn err\n\t\t})\n\t\treturn\n\t}\n` : '';
+    `\t\tf.put(func(ctx context.Context, st domain.Store) error {\n\t\t\ttx${own ? '' : ', v'} := st.(*txStore).tx${own ? '' : ', x.Version'}\n` +
+    `\t\t\tif err := tx.QueryRow(ctx, ${q(`SELECT ${[verCol(t), ...gen(t)].join(', ')} FROM ${t.name} WHERE ${keyWhere(t, 1)}`)}, x.ID).Scan(&x.Version${own ? `, &x.${GG}` : ''}); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n` +
+    (own ? `\t\t\treturn st.${plural(A)}().Save(ctx, x)\n\t\t})\n\t\treturn\n\t}\n` : `\t\t\tif err := st.${plural(A)}().Save(ctx, x); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tx.Version = v\n` +
+    `\t\t\t_, err := tx.Exec(ctx, ${q(`UPDATE ${t.name} SET ${verCol(t)} = $2 WHERE ${keyWhere(t, 1)}`)}, x.ID, v)\n\t\t\treturn err\n\t\t})\n\t\treturn\n\t}\n`) : '';
   fx += `func (f *Fixtures) Put${A}(x *domain.${A}) {\n` +
     `\tf.t.Helper()\n` +
     `${refsCall}${replace}\tf.put(func(ctx context.Context, st domain.Store) error {${seeded}return st.${plural(A)}().Create(ctx, x)${seeded === ' ' ? ' ' : '\n\t'}})\n` +

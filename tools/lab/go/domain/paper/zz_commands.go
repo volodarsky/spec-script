@@ -141,7 +141,7 @@ func (s *PaperService) ReplaceOriginal(ctx context.Context, actor Actor, id stri
 		if err != nil {
 			return err
 		}
-		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+		if err := specrt.CheckRecord(x.Version, x.RecordGeneration, opts); err != nil {
 			return err
 		}
 		before := specrt.Snapshot(x)
@@ -234,7 +234,7 @@ func (s *PaperService) SetPreview(ctx context.Context, actor Actor, id string, i
 		if err != nil {
 			return err
 		}
-		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+		if err := specrt.CheckRecord(x.Version, x.RecordGeneration, opts); err != nil {
 			return err
 		}
 		before := specrt.Snapshot(x)
@@ -323,7 +323,7 @@ func (s *PaperService) AddCopy(ctx context.Context, actor Actor, id string, in A
 		if err != nil {
 			return err
 		}
-		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+		if err := specrt.CheckRecord(x.Version, x.RecordGeneration, opts); err != nil {
 			return err
 		}
 		before := specrt.Snapshot(x)
@@ -405,7 +405,7 @@ func (s *PaperService) SignPaper(ctx context.Context, actor Actor, id string, in
 		if err != nil {
 			return err
 		}
-		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+		if err := specrt.CheckRecord(x.Version, x.RecordGeneration, opts); err != nil {
 			return err
 		}
 		before := specrt.Snapshot(x)
@@ -484,7 +484,7 @@ func (s *PaperService) ErasePaper(ctx context.Context, actor Actor, id string, i
 		if err != nil {
 			return err
 		}
-		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+		if err := specrt.CheckRecord(x.Version, x.RecordGeneration, opts); err != nil {
 			return err
 		}
 		before := specrt.Snapshot(x)

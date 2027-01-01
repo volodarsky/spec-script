@@ -16,7 +16,7 @@ func TestScenario_visit_start(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
 	h.patch(appointment, `{"id":"1"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"vetIds":["1001","1002"]}`)
 	pet := domain.SamplePet(domain.PetStatusAlive)
@@ -64,7 +64,7 @@ func TestScenario_visit_start_not_checked_in(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutAppointment(appointment)
 	h.st.SeedNumber("Appointment.number", 1)
 	h.ensure("Breed", "code-1")
@@ -95,7 +95,7 @@ func TestScenario_visit_start_requested(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	appointment := domain.SampleAppointment(domain.AppointmentStatusRequested)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutAppointment(appointment)
 	h.st.SeedNumber("Appointment.number", 1)
 	h.ensure("Breed", "code-1")
@@ -127,7 +127,7 @@ func TestScenario_visit_start_twice(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
 	h.patch(appointment, `{"visitId":"1"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	visit := domain.SampleVisit(domain.VisitStatusInProgress)
 	h.patch(visit, `{"id":"1"}`)
@@ -163,7 +163,7 @@ func TestScenario_visit_start_other_clinic(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"vetIds":["1001"]}`)
 	h.st.PutClinic(clinic)
@@ -197,7 +197,7 @@ func TestScenario_visit_start_closed(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCompleted)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutAppointment(appointment)
 	h.st.SeedNumber("Appointment.number", 1)
 	h.ensure("Breed", "code-1")
@@ -2238,7 +2238,7 @@ func TestScenario_visit_complete(t *testing.T) {
 	h.patch(visit, `{"id":"1","examination":"здоров","serviceCodes":["exam","ear_cleaning"]}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
 	h.patch(appointment, `{"id":"1","visitId":"1"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
 	h.patch(priceItem, `{"id":"exam","title":"Осмотр","price":150000}`)
 	priceItem2 := domain.SamplePriceItem(domain.PriceItemStatusActive)
@@ -2294,7 +2294,7 @@ func TestScenario_visit_complete_no_services(t *testing.T) {
 	h.patch(visit, `{"id":"1","examination":"здоров"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
 	h.patch(appointment, `{"id":"1","visitId":"1"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutClinic(clinic)
 	h.st.PutAppointment(appointment)
 	h.st.PutVisit(visit)
@@ -2333,7 +2333,7 @@ func TestScenario_visit_complete_no_exam(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
 	h.patch(appointment, `{"visitId":"1"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	visit := domain.SampleVisit(domain.VisitStatusInProgress)
 	h.st.PutClinic(clinic)
@@ -2466,7 +2466,7 @@ func TestScenario_visit_complete_not_checked_in(t *testing.T) {
 	h.patch(visit, `{"id":"1","examination":"здоров"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"visitId":"1"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutClinic(clinic)
 	h.st.PutAppointment(appointment)
 	h.st.PutVisit(visit)
@@ -2503,7 +2503,7 @@ func TestScenario_visit_complete_requested(t *testing.T) {
 	h.patch(visit, `{"id":"1","examination":"здоров"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusRequested)
 	h.patch(appointment, `{"visitId":"1"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutClinic(clinic)
 	h.st.PutAppointment(appointment)
 	h.st.PutVisit(visit)
@@ -3389,7 +3389,7 @@ func TestScenario_visit_complete_other_clinic(t *testing.T) {
 	h.patch(visit, `{"id":"1","examination":"здоров","serviceCodes":["exam","ear_cleaning"]}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
 	h.patch(appointment, `{"id":"1","visitId":"1"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	priceItem := domain.SamplePriceItem(domain.PriceItemStatusActive)
 	h.patch(priceItem, `{"id":"exam","title":"Осмотр","price":150000}`)
 	priceItem2 := domain.SamplePriceItem(domain.PriceItemStatusActive)

@@ -519,6 +519,7 @@ test('ER-схема — как DDL: тип служебной колонки с�
       }
       tables.set(m[1], { cols, pk });
     }
+    for (const m of sql.matchAll(/^ALTER TABLE (\w+) ADD COLUMN (\w+) ([a-z]+)/gm)) tables.get(m[1])!.cols.set(m[2], m[3]);   // номер создания
     const md = readFileSync(ROOT(`${project}/out/schema.md`), 'utf8');
     const names = erTables(rel).map(x => x.table.name);
     assert.equal(new Set(names).size, names.length, `${project}: таблица схемы — один блок`);

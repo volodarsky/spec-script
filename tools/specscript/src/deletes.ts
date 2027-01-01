@@ -16,6 +16,9 @@ export const deletable = (ir: Ir): Set<string> => new Set(deleteCommands(ir).map
 /** Из них — те, чьи строки стираются из базы (@delete("hard")): способ удаления у агрегата один. */
 export const erasable = (ir: Ir): Set<string> => new Set(deleteCommands(ir).filter(d => d.mode === 'hard').map(d => d.aggregate));
 
+/** Номер создания стираемой записи: поле агрегата в Go и ключ в JSON. Правки его не меняют; у занявшей тот же id он другой. */
+export const RECORD_GENERATION = 'recordGeneration';
+
 /** Шаг пути к ссылке: поле; many — список; optional — значения может не быть. Последний шаг — сама ссылка. */
 export type RefStep = { field: string; many?: true; optional?: true };
 export type RefPath = { target: string; steps: RefStep[] };

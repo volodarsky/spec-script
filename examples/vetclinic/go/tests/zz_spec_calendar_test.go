@@ -812,7 +812,7 @@ func TestScenario_cal_move_holiday(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-10T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -860,7 +860,7 @@ func TestScenario_cal_move_early(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-10T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -908,7 +908,7 @@ func TestScenario_cal_move_late(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-10T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -956,7 +956,7 @@ func TestScenario_cal_move_short_late(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-10T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -1004,7 +1004,7 @@ func TestScenario_cal_move_no_year(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-10T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -1052,7 +1052,7 @@ func TestScenario_cal_move_workday(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-04T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -1371,7 +1371,7 @@ func TestScenario_cal_day_holiday(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-10T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -1426,7 +1426,7 @@ func TestScenario_cal_day_holiday_other_day(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-11T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -1478,7 +1478,7 @@ func TestScenario_cal_day_holiday_cancelled(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCancelled)
 	h.patch(appointment, `{"startsAt":"2026-11-10T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -1535,7 +1535,7 @@ func TestScenario_cal_day_holiday_working(t *testing.T) {
 	h.st.PutClinic(clinic)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-10T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutAppointment(appointment)
 	h.st.SeedNumber("Appointment.number", 1)
 	h.ensure("Breed", "code-1")
@@ -1582,7 +1582,7 @@ func TestScenario_cal_day_holiday_again(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-04T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -1634,7 +1634,7 @@ func TestScenario_cal_day_ordinary(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-04T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -1910,7 +1910,7 @@ func TestScenario_cal_check_in_closed_day(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-04T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -2230,7 +2230,7 @@ func TestScenario_cal_close_holiday(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-04T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -2287,7 +2287,7 @@ func TestScenario_cal_close_holiday_empty(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-05T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -2341,7 +2341,7 @@ func TestScenario_cal_close_holiday_cancelled(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCancelled)
 	h.patch(appointment, `{"startsAt":"2026-11-04T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -2400,7 +2400,7 @@ func TestScenario_cal_close_not_holiday_anymore(t *testing.T) {
 	h.st.PutClinic(clinic)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-10T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutAppointment(appointment)
 	h.st.SeedNumber("Appointment.number", 1)
 	h.ensure("Breed", "code-1")
@@ -3043,7 +3043,7 @@ func TestScenario_cal_closed_list_past(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-04T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -3077,7 +3077,7 @@ func TestScenario_cal_closed_list_working(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-04T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -3111,7 +3111,7 @@ func TestScenario_cal_closed_list_cancelled_holiday(t *testing.T) {
 	h.patch(calendar, `{"holidays":[]}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-04T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -3337,7 +3337,7 @@ func TestScenario_cal_move_opening(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-12T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -3390,7 +3390,7 @@ func TestScenario_cal_move_last_minute(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-12T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)
@@ -3443,7 +3443,7 @@ func TestScenario_cal_move_short(t *testing.T) {
 	h.patch(staff, `{"id":"1001"}`)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusConfirmed)
 	h.patch(appointment, `{"startsAt":"2026-11-12T07:00:00Z"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutStaff(staff)
 	h.st.PutCalendar(calendar)
 	h.st.PutClinic(clinic)

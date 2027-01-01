@@ -37,9 +37,10 @@ export function shiftedNumbers(ir: IR, want: any, got: any, refused: number): an
   for (const [i, c] of (want.created as Dict[]).entries()) for (const [f, fd] of Object.entries<any>(ir.aggregates[c.type]?.fields ?? {})) {
     const now = got.created?.[i]?.type === c.type ? got.created[i].state?.[f] : undefined, was = c.state?.[f];
     if (!fd.number || typeof now !== 'string' || typeof was !== 'string' || now === was) continue;
-    const seq = (v: string) => Number(new RegExp(`^${String(fd.number).split(/(\{yyyy\}|\{seq(?::\d+)?\})/).map(p => p === '{yyyy}' ? '\\d{4}' : p.startsWith('{seq') ? '(\\d+)' : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('')}$`).exec(v)?.[1] ?? NaN);
+    const re = new RegExp(`^${String(fd.number).split(/(\{yyyy\}|\{seq(?::\d+)?\})/).map(p => p === '{yyyy}' ? '(?<year>\\d{4})' : p.startsWith('{seq') ? '(?<seq>\\d+)' : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('')}$`);
+    const seq = (v: string) => Number(re.exec(v)?.groups?.seq ?? NaN), year = re.exec(was)?.groups?.year ?? '';
     const step = seq(now) - seq(was);
-    if (step > 0 && step <= refused && formatNumber(String(fd.number), seq(now)) === now) want = renamed(want, got, was, now);
+    if (step > 0 && step <= refused && formatNumber(String(fd.number).replaceAll('{yyyy}', year), seq(now)) === now) want = renamed(want, got, was, now);
   }
   return want;
 }

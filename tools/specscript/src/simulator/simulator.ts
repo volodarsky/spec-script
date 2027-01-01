@@ -109,7 +109,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
   const { celValue, resultInteger, withDerived } = once(ir, 'values', () => modelValues(ir));
   // что читают выражения модели — по общим областям имён (expr-scope.ts): какие связи загрузить, как в Go
   const idx = once(ir, 'expressions', () => expressionIndex(ir));
-  // @number: номера по порядку в пределах сценария — как в Go-тестах (хранилище пустое, последовательность с 1); год — текущий
+  // @number: номера по порядку в пределах сценария — как в Go-тестах (хранилище пустое, последовательность с 1); год — у времени команды
   let NUMSEQ = new Map<string, number>();
   // Выданные id и номера (1.12.1): Go не возвращает id при откате (последовательность Postgres, счётчик тестовых id),
   // поэтому id, выданный действием с отказом, занят и для следующих действий того же сценария (шаги, вариации parity).
@@ -122,7 +122,7 @@ export function createSimulator(ir: IR, stubTargets: ReadonlySet<string> = new S
       const n = (NUMSEQ.get(`${type}.${f}`) ?? 0) + 1;
       NUMSEQ.set(`${type}.${f}`, n);
       NUMBERED.push(type);
-      state[f] = formatNumber(String(fd.number), n);
+      state[f] = formatNumber(String(fd.number), n, NOW);
     }
     return state;
   };

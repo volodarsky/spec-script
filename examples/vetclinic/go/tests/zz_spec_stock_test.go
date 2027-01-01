@@ -1473,7 +1473,7 @@ func TestScenario_stock_invoice_both(t *testing.T) {
 	h.patch(pet, `{"id":"1","name":"Барсик"}`)
 	h.st.PutPet(pet)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutAppointment(appointment)
 	visit := domain.SampleVisit(domain.VisitStatusInProgress)
 	h.patch(visit, `{"examination":"здоров","serviceCodes":["exam"],"drugs":[{"stockId":"msk_center:meloxicam","drugCode":"meloxicam","title":"Мелоксикам","quantity":250,"price":12000,"cost":30000}]}`)
@@ -1529,7 +1529,7 @@ func TestScenario_stock_invoice_drug_only(t *testing.T) {
 	h.patch(pet, `{"id":"1","name":"Барсик"}`)
 	h.st.PutPet(pet)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCheckedIn)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutAppointment(appointment)
 	visit := domain.SampleVisit(domain.VisitStatusInProgress)
 	h.patch(visit, `{"examination":"здоров","drugs":[{"stockId":"msk_center:meloxicam","drugCode":"meloxicam","title":"Мелоксикам","quantity":100,"price":12000,"cost":12000}]}`)

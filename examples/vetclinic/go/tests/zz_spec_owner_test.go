@@ -1496,7 +1496,7 @@ func TestScenario_pet_delete_cancelled_appointment(t *testing.T) {
 	h.st.PutPet(pet)
 	appointment := domain.SampleAppointment(domain.AppointmentStatusCancelled)
 	h.patch(appointment, `{"id":"1","petId":"1"}`)
-	appointment.Number = specrt.NumberNow("ПР-{yyyy}-{seq:5}", 1)
+	appointment.Number = "ПР-2026-00001"
 	h.st.PutAppointment(appointment)
 	h.st.SeedNumber("Appointment.number", 1)
 	h.ensure("Breed", "code-1")
@@ -1626,7 +1626,7 @@ func TestScenario_pet_delete_invoice(t *testing.T) {
 	h.st.PutPet(pet)
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","petId":"1"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	h.st.PutInvoice(invoice)
 	h.st.SeedNumber("Invoice.number", 1)
 	h.ensure("Breed", "code-1")
@@ -1956,7 +1956,7 @@ func TestScenario_owner_delete_own_history(t *testing.T) {
 	h.st.PutPet(pet)
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","petId":"1","ownerId":"1"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	h.st.PutInvoice(invoice)
 	h.st.SeedNumber("Invoice.number", 1)
 	h.ensure("Breed", "code-1")

@@ -46,7 +46,6 @@ type memData struct {
 	Journal_      []specrt.JournalEntry
 	Numbers_      map[string]int64
 	Gone_         map[string]bool // удалённые записи (@delete): Агрегат:id
-	Made_         int64           // создано стираемых записей (@delete("hard"))
 }
 
 // MemStore — UnitOfWork в памяти: транзакция работает с копией и применяется только без ошибок.
@@ -242,7 +241,7 @@ type memRows[T any] struct {
 	unique   func(map[string]*T, *T) error
 	gone     map[string]bool       // удалённые записи всех видов
 	refs     func(*T) []specrt.Ref // ссылки на удаляемые виды
-	made     *int64                // удаление стирает строку (@delete("hard")): id снова свободен, а версия новой записи — от номера создания
+	made     func(*T) *int64       // номер создания: удаление стирает строку (@delete("hard")), и id снова свободен
 }
 
 // Peek возвращает независимую копию последней сохранённой записи.
@@ -348,8 +347,7 @@ func (r memRows[T]) Create(_ context.Context, x *T) error {
 		}
 	}
 	if r.made != nil {
-		*version = (specrt.FirstGeneration + *r.made) * specrt.GenerationStep
-		*r.made++
+		*version, *r.made(x) = specrt.RandomStart(), specrt.RandomStart()
 	}
 	r.rows[id] = specrt.Clone(x)
 	return nil
@@ -1248,7 +1246,7 @@ func (t *memTx) Papers() PaperRepo {
 		prefix:   "Paper:",
 		identity: func(x *Paper) (string, *int64) { return x.ID, &x.Version },
 		gone:     t.d.Gone_,
-		made:     &t.d.Made_,
+		made:     func(x *Paper) *int64 { return &x.RecordGeneration },
 	}}
 }
 
@@ -1387,7 +1385,7 @@ func (t *memTx) Notes() NoteRepo {
 		prefix:   "Note:",
 		identity: func(x *Note) (string, *int64) { return x.ID, &x.Version },
 		gone:     t.d.Gone_,
-		made:     &t.d.Made_,
+		made:     func(x *Note) *int64 { return &x.RecordGeneration },
 		refs:     (*Note).DeletableRefs,
 	}}
 }
@@ -1432,7 +1430,7 @@ func (t *memTx) Tags() TagRepo {
 		identity: func(x *Tag) (string, *int64) { return x.ID, &x.Version },
 		unique:   uniqueTag,
 		gone:     t.d.Gone_,
-		made:     &t.d.Made_,
+		made:     func(x *Tag) *int64 { return &x.RecordGeneration },
 		refs:     (*Tag).DeletableRefs,
 	}, t.d}
 }

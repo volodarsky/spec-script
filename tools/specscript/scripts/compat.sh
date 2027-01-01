@@ -90,6 +90,9 @@ upgrade() {
   fi
   git -C "$R" archive --format=tar.gz --prefix=package/ "npm-v$base" > "$W/base.tgz"
   install_package "$W/base.tgz" "$base"
+  # До 1.116 год в номере {yyyy} брался с часов машины, а сценарии образцов ждут 2026-й: с 2027 года прежний выпуск не прошёл бы и на своём коде.
+  grep -rl 'new Date().getFullYear()' node_modules/@specdev/specscript --include='*.js' --include='*.mjs' --include='*.ts' | xargs perl -pi -e 's/new Date\(\)\.getFullYear\(\)/2026/g'
+  perl -pi -e 's/strconv\.Itoa\(at\.Year\(\)\)/"2026"/' node_modules/@specdev/specscript/runtime/specrt/number.go
   [ ! -f web/package-lock.json ] || npm ci --silent --prefix web --no-audit --no-fund
   report before check --strict
   git diff --exit-code --stat -- out
@@ -119,16 +122,18 @@ upgrade() {
       git -C "$R" show "v1.98.0:$file" > "$repo/$file"
     done ;;
   esac
+  # 1.116: specrt.Generation(x.Version) заменён полем RecordGeneration (CHANGELOG) — тест lab берётся нынешний
+  if grep -qs 'specrt\.Generation(' go/impl/generation_test.go; then cp "$T/../lab/go/impl/generation_test.go" go/impl/; fi
   if [ -n "$(git status --porcelain -- .)" ]; then
     echo "  переход: $(git status --porcelain -- . | awk '{print $2}' | tr '\n' ' ')"
     git_ add -A . && git_ commit -qm "Переход на $version"
   fi
-  # 1.115: версия записи с @delete("hard") начинается с номера создания — миграция из CHANGELOG, и только она
+  # 1.116: номер создания записи с @delete("hard") — своей колонкой: миграция из CHANGELOG, и только она
   changes="$("$cli" evolve 2>&1)" || { echo "$changes"; echo "✖ evolve завершился ошибкой"; exit 1; }
-  if grep -q '_generation_seq' <<<"$changes"; then
-    lost="$(grep '^  ' <<<"$changes" | grep -v '_generation_seq' || true)"
+  if grep -q 'record_generation' <<<"$changes"; then
+    lost="$(grep '^  ' <<<"$changes" | grep -vE 'record_generation|_generation_seq|ALTER COLUMN \w+ SET DEFAULT |UPDATE \w+ SET \w+ = DEFAULT;$' || true)"
     [ -z "$lost" ] || { echo "✖ evolve видит не только номера создания:"; echo "$lost"; exit 1; }
-    "$cli" evolve --write generations > "$log" 2>&1 || { cat "$log"; echo "✖ миграция номеров создания не записана"; exit 1; }
+    "$cli" evolve --write record_generation > "$log" 2>&1 || { cat "$log"; echo "✖ миграция номеров создания не записана"; exit 1; }
     echo "  переход: $(git status --porcelain -- migrations | awk '{print $2}' | tr '\n' ' ')"
     git_ add migrations && git_ commit -qm "Миграция перехода на $version"
   fi
@@ -157,7 +162,8 @@ upgrade() {
   changes="$("$cli" evolve)" || { echo "$changes"; echo "✖ evolve завершился ошибкой"; exit 1; }
   grep -qx "изменений нет" <<<"$changes" || { echo "$changes"; echo "✖ evolve видит изменения схемы или контрактов"; exit 1; }
   api_surface "$W/api-after.txt"
-  lost="$(comm -23 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt"))"
+  # намеренно убрано в 1.116: номер создания по версии (в 1.115 он был её частью)
+  lost="$(comm -23 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt") | grep -vE '\b(FirstGeneration|GenerationStep|Generation\(version int64\))' || true)"
   [ -z "$lost" ] || { echo "✖ исчезли или изменились объявления API:"; echo "$lost" | head -40; exit 1; }
   echo "  API: $(wc -l < "$W/api-before.txt" | tr -d ' ') прежних объявлений на месте, новых: $(comm -13 <(sort "$W/api-before.txt") <(sort "$W/api-after.txt") | wc -l | tr -d ' ')"
   if [ -n "$web" ]; then
@@ -196,7 +202,7 @@ upgrade() {
       const assert = require("node:assert/strict");
       const { result: r } = require(process.argv[1]);
       assert.equal(r.commit, process.argv[2]);
-      const migrations = r.migrations.filter(m => !/_(file_uploads_keep|generations)\.sql$/.test(m));   // переходы на 1.98 и 1.115
+      const migrations = r.migrations.filter(m => !/_(file_uploads_keep|record_generation)\.sql$/.test(m));   // переходы на 1.98 и 1.116
       assert.deepEqual([r.changes, migrations, r.observations.changed, r.observations.skipped], [[], [], [], []]);
       assert.equal(r.observations.compared, Number(process.argv[3]));
       console.log(`  diff ${r.base}: сравнено ${r.observations.compared}, без расхождений`);

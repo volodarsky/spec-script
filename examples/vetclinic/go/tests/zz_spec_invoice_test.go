@@ -15,7 +15,7 @@ func TestScenario_inv_pay_part(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -56,7 +56,7 @@ func TestScenario_inv_pay_min(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -99,7 +99,7 @@ func TestScenario_inv_pay_rest(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -142,7 +142,7 @@ func TestScenario_inv_pay_change(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -187,7 +187,7 @@ func TestScenario_inv_pay_change_card(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -231,7 +231,7 @@ func TestScenario_inv_pay_full(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -275,7 +275,7 @@ func TestScenario_inv_overpay(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -310,7 +310,7 @@ func TestScenario_inv_overpay_limit(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -345,7 +345,7 @@ func TestScenario_inv_overpay_limit_card(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -380,7 +380,7 @@ func TestScenario_inv_pay_zero(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -415,7 +415,7 @@ func TestScenario_inv_pay_insurance_method(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -450,7 +450,7 @@ func TestScenario_inv_pay_paid(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -485,7 +485,7 @@ func TestScenario_inv_pay_flow(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -602,7 +602,7 @@ func TestScenario_inv_pay_other_clinic(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -637,7 +637,7 @@ func TestScenario_inv_insurance(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -678,7 +678,7 @@ func TestScenario_inv_insurance_whole(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -721,7 +721,7 @@ func TestScenario_inv_pay_second_part(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:50:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -762,7 +762,7 @@ func TestScenario_inv_insurance_second_part(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:50:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -803,7 +803,7 @@ func TestScenario_inv_insurance_full(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -843,7 +843,7 @@ func TestScenario_inv_insurance_denied(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{"insuranceCovers": false})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -879,7 +879,7 @@ func TestScenario_inv_insurance_twice(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
 	h.patch(invoice, `{"paid":100000,"insurancePolicy":"VET-123456","payments":[{"method":"Insurance","amount":100000,"paidAt":"2026-11-10T07:45:00Z"}]}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -914,7 +914,7 @@ func TestScenario_inv_insurance_overpay(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -949,7 +949,7 @@ func TestScenario_inv_insurance_paid(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -985,7 +985,7 @@ func TestScenario_inv_cancel(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1027,7 +1027,7 @@ func TestScenario_inv_cancel_partly_paid(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1062,7 +1062,7 @@ func TestScenario_inv_cancel_paid(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1097,7 +1097,7 @@ func TestScenario_inv_cancel_other_clinic(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1132,7 +1132,7 @@ func TestScenario_inv_refund(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1173,7 +1173,7 @@ func TestScenario_inv_refund_empty_reason(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1208,7 +1208,7 @@ func TestScenario_inv_refund_partly_paid(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1248,7 +1248,7 @@ func TestScenario_inv_refund_unpaid(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1283,7 +1283,7 @@ func TestScenario_inv_refund_other_clinic(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1318,7 +1318,7 @@ func TestScenario_inv_closed(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusCancelled)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	h.st.PutInvoice(invoice)
 	h.st.SeedNumber("Invoice.number", 1)
 	h.ensure("Breed", "code-1")
@@ -1354,15 +1354,15 @@ func TestScenario_inv_of_owner(t *testing.T) {
 	h.st.PutClinic(clinic)
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"1","issuedAt":"2026-10-01T07:00:00Z"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	h.st.PutInvoice(invoice)
 	invoice2 := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice2, `{"id":"00000000-0000-7000-8000-000000000002","ownerId":"1","issuedAt":"2026-11-10T07:00:00Z"}`)
-	invoice2.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 2)
+	invoice2.Number = "СЧ-2026-00002"
 	h.st.PutInvoice(invoice2)
 	invoice3 := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice3, `{"id":"00000000-0000-7000-8000-000000000003","ownerId":"2","issuedAt":"2026-11-11T07:00:00Z"}`)
-	invoice3.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 3)
+	invoice3.Number = "СЧ-2026-00003"
 	h.st.PutInvoice(invoice3)
 	h.st.SeedNumber("Invoice.number", 3)
 	var in domain.InvoicesOfOwnerInput
@@ -1388,11 +1388,11 @@ func TestScenario_inv_of_owner_staff(t *testing.T) {
 	h.st.PutClinic(clinic2)
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"1","clinicId":"msk_center"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	h.st.PutInvoice(invoice)
 	invoice2 := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice2, `{"id":"00000000-0000-7000-8000-000000000002","ownerId":"1","clinicId":"msk_north"}`)
-	invoice2.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 2)
+	invoice2.Number = "СЧ-2026-00002"
 	h.st.PutInvoice(invoice2)
 	h.st.SeedNumber("Invoice.number", 2)
 	var in domain.InvoicesOfOwnerInput
@@ -1415,15 +1415,15 @@ func TestScenario_inv_of_owner_by_sum(t *testing.T) {
 	h.st.PutClinic(clinic)
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"1","total":230000,"paid":230000,"lines":[{"serviceCode":"exam","title":"Осмотр","price":150000},{"serviceCode":"ear_cleaning","title":"Чистка ушей","price":80000}]}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	h.st.PutInvoice(invoice)
 	invoice2 := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice2, `{"id":"00000000-0000-7000-8000-000000000002","ownerId":"1","total":150000,"lines":[{"serviceCode":"exam","title":"Осмотр","price":150000}]}`)
-	invoice2.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 2)
+	invoice2.Number = "СЧ-2026-00002"
 	h.st.PutInvoice(invoice2)
 	invoice3 := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice3, `{"id":"00000000-0000-7000-8000-000000000003","ownerId":"1","total":300000,"lines":[{"serviceCode":"surgery","title":"Операция","price":300000}]}`)
-	invoice3.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 3)
+	invoice3.Number = "СЧ-2026-00003"
 	h.st.PutInvoice(invoice3)
 	h.st.SeedNumber("Invoice.number", 3)
 	var in domain.InvoicesOfOwnerInput
@@ -1457,16 +1457,16 @@ func TestScenario_inv_unpaid(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","issuedAt":"2026-11-10T07:00:00Z"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	invoice2 := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
 	h.patch(invoice2, `{"id":"00000000-0000-7000-8000-000000000002","issuedAt":"2026-11-10T08:00:00Z"}`)
-	invoice2.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 2)
+	invoice2.Number = "СЧ-2026-00002"
 	invoice3 := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice3, `{"id":"00000000-0000-7000-8000-000000000003","issuedAt":"2026-11-10T07:30:00Z"}`)
-	invoice3.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 3)
+	invoice3.Number = "СЧ-2026-00003"
 	invoice4 := domain.SampleInvoice(domain.InvoiceStatusCancelled)
 	h.patch(invoice4, `{"id":"00000000-0000-7000-8000-000000000004","issuedAt":"2026-11-10T06:00:00Z"}`)
-	invoice4.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 4)
+	invoice4.Number = "СЧ-2026-00004"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -1492,7 +1492,7 @@ func TestScenario_inv_unpaid_other_clinic(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -1514,19 +1514,19 @@ func TestScenario_inv_revenue(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","issuedAt":"2026-10-20T07:00:00Z"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	invoice2 := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice2, `{"id":"00000000-0000-7000-8000-000000000002","issuedAt":"2026-11-10T07:00:00Z"}`)
-	invoice2.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 2)
+	invoice2.Number = "СЧ-2026-00002"
 	invoice3 := domain.SampleInvoice(domain.InvoiceStatusPartiallyPaid)
 	h.patch(invoice3, `{"id":"00000000-0000-7000-8000-000000000003","issuedAt":"2026-11-12T07:00:00Z"}`)
-	invoice3.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 3)
+	invoice3.Number = "СЧ-2026-00003"
 	invoice4 := domain.SampleInvoice(domain.InvoiceStatusCancelled)
 	h.patch(invoice4, `{"id":"00000000-0000-7000-8000-000000000004","issuedAt":"2026-11-13T07:00:00Z"}`)
-	invoice4.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 4)
+	invoice4.Number = "СЧ-2026-00004"
 	invoice5 := domain.SampleInvoice(domain.InvoiceStatusRefunded)
 	h.patch(invoice5, `{"id":"00000000-0000-7000-8000-000000000005","issuedAt":"2026-11-14T07:00:00Z"}`)
-	invoice5.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 5)
+	invoice5.Number = "СЧ-2026-00005"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1552,7 +1552,7 @@ func TestScenario_inv_revenue_other_clinic(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1573,7 +1573,7 @@ func TestScenario_inv_revenue_admin(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusPaid)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","issuedAt":"2026-11-10T07:00:00Z"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)
@@ -1595,7 +1595,7 @@ func TestScenario_inv_read_owner(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"1"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.st.PutClinic(clinic)
 	h.st.PutInvoice(invoice)
@@ -1614,7 +1614,7 @@ func TestScenario_inv_read_other_owner(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"1"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.st.PutClinic(clinic)
 	h.st.PutInvoice(invoice)
@@ -1632,7 +1632,7 @@ func TestScenario_inv_read_other_clinic(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -1650,7 +1650,7 @@ func TestScenario_inv_insurance_policy_empty(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -1685,7 +1685,7 @@ func TestScenario_inv_insurance_one_kopeck(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -1725,7 +1725,7 @@ func TestScenario_inv_insurance_zero(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -1760,7 +1760,7 @@ func TestScenario_inv_insurance_other_clinic(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-10T07:45:00Z"))
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"receptionistIds":["1003"]}`)
 	h.st.PutClinic(clinic)
@@ -1796,7 +1796,7 @@ func TestScenario_inv_cancel_reason_empty(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	invoice := domain.SampleInvoice(domain.InvoiceStatusIssued)
 	h.patch(invoice, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	invoice.Number = specrt.NumberNow("СЧ-{yyyy}-{seq:5}", 1)
+	invoice.Number = "СЧ-2026-00001"
 	clinic := domain.SampleClinic(domain.ClinicStatusOpen)
 	h.patch(clinic, `{"managerIds":["1004"]}`)
 	h.st.PutClinic(clinic)

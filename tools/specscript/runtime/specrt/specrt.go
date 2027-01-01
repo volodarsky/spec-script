@@ -5,6 +5,8 @@ package specrt
 import (
 	"cmp"
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -139,12 +141,16 @@ type CallOpt func(*Call)
 // IfVersion — команда выполняется, только если версия агрегата равна v (иначе ErrPreconditionFailed).
 func IfVersion(v int64) CallOpt { return func(c *Call) { c.IfVersion = &v } }
 
-// IfGeneration — команда выполняется, только если запись та же, что была с номером создания g (Generation): стёртую и созданную под тем же id
-// она не спутает. Иначе — ErrNotFound: той записи больше нет.
+// IfGeneration — команда выполняется, только если запись та же, что была с номером создания g (поле RecordGeneration): стёртую и созданную под
+// тем же id она не спутает. Иначе — ErrNotFound: той записи больше нет. О какой записи речь, не известно (g — 0 или номер, снятый выпусками
+// до 1.116), — ErrPreconditionFailed: запись надо перечитать.
 func IfGeneration(g int64) CallOpt { return func(c *Call) { c.IfGeneration = &g } }
 
 // CheckVersion проверяет условия вызова для прочитанной версии агрегата.
-func CheckVersion(version int64, opts []CallOpt) error {
+func CheckVersion(version int64, opts []CallOpt) error { return CheckRecord(version, 0, opts) }
+
+// CheckRecord — то же для записи, которую могут стереть (@delete("hard")): generation — её номер создания; у остальных — 0.
+func CheckRecord(version, generation int64, opts []CallOpt) error {
 	var c Call
 	for _, o := range opts {
 		o(&c)
@@ -152,31 +158,33 @@ func CheckVersion(version int64, opts []CallOpt) error {
 	if c.IfVersion != nil && *c.IfVersion != version {
 		return ErrPreconditionFailed
 	}
-	if c.IfGeneration != nil && *c.IfGeneration != Generation(version) {
+	if g := c.IfGeneration; g != nil && *g != generation {
+		if *g < FirstGeneration && generation != 0 {
+			return ErrPreconditionFailed
+		}
 		return ErrNotFound
 	}
 	return nil
 }
 
-// Версия стираемой записи (@delete("hard")) — номер создания × GenerationStep + число правок. Номер выдаёт хранилище при Create, и он только
-// растёт: у двух записей, занимавших один id, версии не совпадают, а Generation отличает одну запись от другой после любых правок.
+// У записи, которую могут стереть (@delete("hard")), версия начинается со случайного числа, а номер создания — отдельное случайное число: правки его
+// не меняют, сколько бы их ни было. Счётчика нет, поэтому миграция, перенос или восстановление базы прежних номеров не повторят.
 const (
-	GenerationStep  = 1 << 20 // правок до следующего номера
-	FirstGeneration = 1 << 31 // первый номер: версии прежних выпусков (0, 1, … и время в микросекундах) — меньше
+	FirstGeneration = 1 << 61 // наименьшее начало: версии и номера прежних выпусков — меньше
+	randomBits      = 62
 )
 
-// Generation — номер создания записи по её версии; 0 — запись создана до того, как хранилище стало их выдавать (выпуски до 1.115).
-func Generation(version int64) int64 {
-	if g := version / GenerationStep; g >= FirstGeneration {
-		return g
-	}
-	return 0
+// RandomStart — случайное число для номера создания и первой версии: от 2^61, до конца int64 остаётся ещё не меньше 2^61.
+func RandomStart() int64 {
+	var b [8]byte
+	_, _ = rand.Read(b[:]) // ошибки не бывает: без случайных чисел процесс останавливается
+	return FirstGeneration + int64(binary.BigEndian.Uint64(b[:])&(1<<randomBits-1))
 }
 
-// FreshVersion — первая версия записи по часам процесса.
+// FreshVersion — первая версия записи.
 //
-// Deprecated: с 1.115 версию стираемой записи выдаёт хранилище при Create.
-func FreshVersion() int64 { return time.Now().UnixMicro() }
+// Deprecated: версию стираемой записи выдаёт хранилище при Create.
+func FreshVersion() int64 { return RandomStart() }
 
 // ---------- ID ----------
 

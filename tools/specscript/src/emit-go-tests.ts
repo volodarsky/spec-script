@@ -5,7 +5,7 @@ import { idWalker, plain, paramField } from './scenario-ids.ts';
 import { scenarioNames, testName } from './scenario-names.ts';
 import { ir, RT, ALLOWED, ROUTES, NOTIFY, NUMBERS, POLICY, USES_NOW, lower, q, bq, enumConst, files, aggs, JOURNAL, goType } from './go-ctx.ts';
 import { rulesGo, zeroAnswer } from './calc.ts';
-import { loadScenarios, ownerOf, viewOwnerOf, errGo, createdIdOf, idKinds, idNumber, resolveScenarioIds, givenNumberSeq, DEFAULT_AT, idNotation, resolveIdText, branchesOf, createsOf, givenProblems, givenIds, instantiate, stepWorlds, type StepsScenario, type Scenario, type Dict } from './lib.ts';
+import { loadScenarios, ownerOf, viewOwnerOf, errGo, createdIdOf, idKinds, idNumber, resolveScenarioIds, givenNumberSeq, formatNumber, DEFAULT_AT, idNotation, resolveIdText, branchesOf, createsOf, givenProblems, givenIds, instantiate, stepWorlds, type StepsScenario, type Scenario, type Dict } from './lib.ts';
 import { goName, pascal } from './cel-go.ts';
 import { loadProfile, buildRel, stubPlan } from './rel.ts';
 import { httpRoutes, httpEnabled, routeOf, viewRouteOf, queryString, countPath, allowedPlan, SYSTEM } from './http.ts';
@@ -50,7 +50,7 @@ export function givenGo(sc: { given: Record<string, any[]> }, quote = bq): { cod
         NUMBERS.filter(([a, f]) => a === t && !(f in data)).map(([, f, tplN]) => {
           const n = givenNumberSeq(KINDS[t], String(id), i);
           seq[`${t}.${f}`] = Math.max(seq[`${t}.${f}`] ?? 0, n);
-          return `\t${v}.${pascal(f)} = ${RT}.NumberNow(${q(tplN)}, ${n})\n`;
+          return `\t${v}.${pascal(f)} = ${q(formatNumber(tplN, n))}\n`;
         }).join('') });
   });
   // кто на кого ссылается среди given
@@ -215,7 +215,7 @@ export function emitTests(): void {
       if (st) s += `${st.title ? `\t// ${st.title.replace(/\r?\n/g, ' ')}\n` : ''}\tif !t.Run(${q(`шаг ${st.n + 1}: ${sc.when?.command ?? sc.query?.view ?? `чтение ${sc.read!.type}`}`)}, func(t *testing.T) {\n\th.t = t\n\th.step()\n`;
       else s += `// ${description}\nfunc ${testName(sc.id)}(t *testing.T) {\n\th := newHarness(t)\n`;
       if (http) s += directNote((sc.when ?? sc.query ?? sc.read)!.actor);
-      if (USES_NOW) s += `\th.svc.SetClock(${RT}.FixedClock(${q((sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT)}))\n`;
+      if (USES_NOW || NUMBERS.some(([, , tplN]) => tplN.includes('{yyyy}'))) s += `\th.svc.SetClock(${RT}.FixedClock(${q((sc.when ?? sc.query ?? sc.read)?.at ?? DEFAULT_AT)}))\n`;
       if (RULES.length && !st) s += `\th.svc.SetRules(testRules{${rulesGo(ir, sc.when || CALC ? (sc as any).rules : {}, [': ', ', '])}})\n`;
       if (sc.read) {
         if (!st) s += givenGo(sc).code;

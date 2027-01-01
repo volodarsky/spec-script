@@ -31,11 +31,11 @@ func (r noteRepo) Get(ctx context.Context, id string) (*domain.Note, error) {
 
 func (r noteRepo) load(ctx context.Context, id string, lock bool) (*domain.Note, error) {
 	var x NoteRow
-	query := "SELECT id::text, status, text, tag_id, row_version FROM note WHERE id = $1::bigint"
+	query := "SELECT id::text, status, text, tag_id, row_version, record_generation FROM note WHERE id = $1::bigint"
 	if lock {
 		query += " FOR UPDATE"
 	}
-	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.ID, &x.Status, &x.Text, &x.TagID, &x.RowVersion)
+	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.ID, &x.Status, &x.Text, &x.TagID, &x.RowVersion, &x.RecordGeneration)
 	if errors.Is(err, pgx.ErrNoRows) || badKey(err) {
 		return nil, specrt.ErrNotFound
 	}
@@ -68,7 +68,7 @@ func (r noteRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Note, e
 	if len(ids) == 0 {
 		return []*domain.Note{}, nil
 	}
-	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, text, tag_id, row_version, id::text FROM note WHERE id = ANY($1::text[]::bigint[])", ids)
+	rows, err := r.t.tx.Query(ctx, "SELECT id::text, status, text, tag_id, row_version, record_generation, id::text FROM note WHERE id = ANY($1::text[]::bigint[])", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +76,7 @@ func (r noteRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Note, e
 	for rows.Next() {
 		var x NoteRow
 		var id string
-		if err := rows.Scan(&x.ID, &x.Status, &x.Text, &x.TagID, &x.RowVersion, &id); err != nil {
+		if err := rows.Scan(&x.ID, &x.Status, &x.Text, &x.TagID, &x.RowVersion, &x.RecordGeneration, &id); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -199,7 +199,7 @@ func (r noteRepo) Create(ctx context.Context, x *domain.Note) error {
 		return err
 	}
 	row, alsoIdsList := noteToRows(x)
-	if err := r.t.tx.QueryRow(ctx, "INSERT INTO note (id, status, text, tag_id) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4) RETURNING row_version", row.ID, row.Status, row.Text, row.TagID).Scan(&x.Version); err != nil {
+	if err := r.t.tx.QueryRow(ctx, "INSERT INTO note (id, status, text, tag_id) OVERRIDING SYSTEM VALUE VALUES ($1::bigint, $2, $3, $4) RETURNING row_version, record_generation", row.ID, row.Status, row.Text, row.TagID).Scan(&x.Version, &x.RecordGeneration); err != nil {
 		return pgErr(err)
 	}
 	return insertNoteLists(ctx, r.t.tx, alsoIdsList)
@@ -221,11 +221,12 @@ func scanNote(row pgx.CollectableRow) (x specrt.Notification, err error) {
 
 // NoteRow — строка таблицы note.
 type NoteRow struct {
-	ID         string
-	Status     string
-	Text       string
-	TagID      string
-	RowVersion int64
+	ID               string
+	Status           string
+	Text             string
+	TagID            string
+	RowVersion       int64
+	RecordGeneration int64
 }
 
 // NoteAlsoIdsRow — строка таблицы note_also_ids.
@@ -236,7 +237,7 @@ type NoteAlsoIdsRow struct {
 }
 
 func noteToRows(x *domain.Note) (r NoteRow, alsoIdsList []NoteAlsoIdsRow) {
-	r = NoteRow{ID: x.ID, Status: string(x.Status), Text: x.Text, TagID: x.TagID, RowVersion: x.Version}
+	r = NoteRow{ID: x.ID, Status: string(x.Status), Text: x.Text, TagID: x.TagID, RowVersion: x.Version, RecordGeneration: x.RecordGeneration}
 	for i, e := range x.AlsoIds {
 		alsoIdsList = append(alsoIdsList, NoteAlsoIdsRow{NoteID: x.ID, Pos: int32(i), Value: e})
 	}
@@ -250,6 +251,7 @@ func noteFromRows(r NoteRow, alsoIdsList []NoteAlsoIdsRow) *domain.Note {
 	x.Text = r.Text
 	x.TagID = r.TagID
 	x.Version = r.RowVersion
+	x.RecordGeneration = r.RecordGeneration
 	x.AlsoIds = make([]string, 0, len(alsoIdsList))
 	for _, e := range alsoIdsList {
 		x.AlsoIds = append(x.AlsoIds, e.Value)

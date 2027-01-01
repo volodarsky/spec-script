@@ -121,7 +121,7 @@ func (s *NoteService) RetagNote(ctx context.Context, actor Actor, id string, in 
 		if err != nil {
 			return err
 		}
-		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+		if err := specrt.CheckRecord(x.Version, x.RecordGeneration, opts); err != nil {
 			return err
 		}
 		before := specrt.Snapshot(x)
@@ -200,7 +200,7 @@ func (s *NoteService) EraseNote(ctx context.Context, actor Actor, id string, in 
 		if err != nil {
 			return err
 		}
-		if err := specrt.CheckVersion(x.Version, opts); err != nil {
+		if err := specrt.CheckRecord(x.Version, x.RecordGeneration, opts); err != nil {
 			return err
 		}
 		before := specrt.Snapshot(x)

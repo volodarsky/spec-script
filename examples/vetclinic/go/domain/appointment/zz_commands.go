@@ -139,7 +139,7 @@ func (s *AppointmentService) request(ctx context.Context, st Store, actor Actor,
 	var created []func() error
 	x := &Appointment{}
 	x.ID = specrt.NewID(ctx, st, s.IDs, "Appointment", "", 1)
-	numNumber, err := st.Numbers().Next(ctx, "Appointment.number", "ПР-{yyyy}-{seq:5}") // @number
+	numNumber, err := st.Numbers().Next(ctx, "Appointment.number", specrt.NumberYear("ПР-{yyyy}-{seq:5}", s.Now(), "Europe/Moscow")) // @number
 	if err != nil {
 		return nil, err
 	}
@@ -299,7 +299,7 @@ func (s *AppointmentService) book(ctx context.Context, st Store, actor Actor, in
 	var created []func() error
 	x := &Appointment{}
 	x.ID = specrt.NewID(ctx, st, s.IDs, "Appointment", "", 1)
-	numNumber, err := st.Numbers().Next(ctx, "Appointment.number", "ПР-{yyyy}-{seq:5}") // @number
+	numNumber, err := st.Numbers().Next(ctx, "Appointment.number", specrt.NumberYear("ПР-{yyyy}-{seq:5}", s.Now(), "Europe/Moscow")) // @number
 	if err != nil {
 		return nil, err
 	}
@@ -430,7 +430,7 @@ func (s *AppointmentService) walkIn(ctx context.Context, st Store, actor Actor, 
 	var created []func() error
 	x := &Appointment{}
 	x.ID = specrt.NewID(ctx, st, s.IDs, "Appointment", "", 1)
-	numNumber, err := st.Numbers().Next(ctx, "Appointment.number", "ПР-{yyyy}-{seq:5}") // @number
+	numNumber, err := st.Numbers().Next(ctx, "Appointment.number", specrt.NumberYear("ПР-{yyyy}-{seq:5}", s.Now(), "Europe/Moscow")) // @number
 	if err != nil {
 		return nil, err
 	}

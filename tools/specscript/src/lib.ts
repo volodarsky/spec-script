@@ -360,8 +360,9 @@ export function showIds(legend: Map<string, Set<string>> | undefined, msg: strin
   }
   return notes.length ? `${msg}  [${notes.join('; ')}]` : msg;
 }
-// Номер по шаблону @number: {seq} — число, {seq:5} — с нулями, {yyyy} — текущий год (как specrt.FormatNumber в Go).
-export const formatNumber = (template: string, n: number): string => template.replaceAll('{yyyy}', String(new Date().getFullYear()))
+// Номер по шаблону @number: {seq} — число, {seq:5} — с нулями, {yyyy} — год команды в поясе проекта (как specrt.NumberYear
+// и FormatNumber в Go). У записей given команды не было: год — у времени сценария без when.at.
+export const formatNumber = (template: string, n: number, at = DEFAULT_AT): string => template.replaceAll('{yyyy}', () => dateOf(at).slice(0, 4))
   .replace(/\{seq(?::(\d+))?\}/g, (_m: string, w?: string) => (w ? String(n).padStart(Number(w), '0') : String(n)));
 // Поле @number агрегата из given без значения в сценарии: номер из числа id (kno_case_3 -> КНО-2026-00003), а если id не число —
 // по порядку в given. Одинаково в симуляторе и Go-тестах; созданный командой получает следующий номер.

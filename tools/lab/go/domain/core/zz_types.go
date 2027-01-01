@@ -837,6 +837,8 @@ type Paper struct {
 	Copies   []PaperCopy `json:"copies"`
 	Preview  *File       `json:"preview,omitempty"`
 	Version  int64       `json:"version"`
+	// RecordGeneration — номер создания: его выдаёт хранилище, правки не меняют. Запись стёрли и под её id создали другую — номер другой (specrt.IfGeneration).
+	RecordGeneration int64 `json:"recordGeneration"`
 }
 
 // FileIDs — номера файлов записи (File): по ним сервис выдаёт файл и убирает его из хранилища вслед за записью.
@@ -944,6 +946,8 @@ type Note struct {
 	TagID   string     `json:"tagId"`
 	AlsoIds []string   `json:"alsoIds"`
 	Version int64      `json:"version"`
+	// RecordGeneration — номер создания: его выдаёт хранилище, правки не меняют. Запись стёрли и под её id создали другую — номер другой (specrt.IfGeneration).
+	RecordGeneration int64 `json:"recordGeneration"`
 }
 
 // DeletableRefs — ссылки Note на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.
@@ -982,6 +986,8 @@ type Tag struct {
 	Hint     string    `json:"hint"`
 	ParentID *string   `json:"parentId,omitempty"`
 	Version  int64     `json:"version"`
+	// RecordGeneration — номер создания: его выдаёт хранилище, правки не меняют. Запись стёрли и под её id создали другую — номер другой (specrt.IfGeneration).
+	RecordGeneration int64 `json:"recordGeneration"`
 }
 
 // DeletableRefs — ссылки Tag на записи, которые удаляются (@delete): ссылка на удалённую — NotFound, а запись, на которую ссылаются, не удалить.

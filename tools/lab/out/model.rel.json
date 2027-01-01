@@ -2261,11 +2261,11 @@
       "indexes": [],
       "extras": [
         {
-          "kind": "sequence",
-          "name": "paper_generation_seq",
-          "def": "generation",
-          "create": "CREATE SEQUENCE paper_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY paper.row_version;\nALTER TABLE paper ALTER COLUMN row_version SET DEFAULT nextval('paper_generation_seq') * 1048576;",
-          "drop": "ALTER TABLE paper ALTER COLUMN row_version SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS paper_generation_seq;"
+          "kind": "column",
+          "name": "paper.record_generation",
+          "def": "generation:random",
+          "create": "ALTER TABLE paper ADD COLUMN record_generation bigint NOT NULL DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);\nALTER TABLE paper ALTER COLUMN row_version SET DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);",
+          "drop": "ALTER TABLE paper ALTER COLUMN row_version SET DEFAULT 0;\nALTER TABLE paper DROP COLUMN record_generation;"
         }
       ]
     },
@@ -2622,11 +2622,11 @@
       ],
       "extras": [
         {
-          "kind": "sequence",
-          "name": "note_generation_seq",
-          "def": "generation",
-          "create": "CREATE SEQUENCE note_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY note.row_version;\nALTER TABLE note ALTER COLUMN row_version SET DEFAULT nextval('note_generation_seq') * 1048576;",
-          "drop": "ALTER TABLE note ALTER COLUMN row_version SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS note_generation_seq;"
+          "kind": "column",
+          "name": "note.record_generation",
+          "def": "generation:random",
+          "create": "ALTER TABLE note ADD COLUMN record_generation bigint NOT NULL DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);\nALTER TABLE note ALTER COLUMN row_version SET DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);",
+          "drop": "ALTER TABLE note ALTER COLUMN row_version SET DEFAULT 0;\nALTER TABLE note DROP COLUMN record_generation;"
         }
       ]
     },
@@ -2740,11 +2740,11 @@
           "drop": "DROP INDEX IF EXISTS uidx_tag_look_id;"
         },
         {
-          "kind": "sequence",
-          "name": "tag_generation_seq",
-          "def": "generation",
-          "create": "CREATE SEQUENCE tag_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY tag.row_version;\nALTER TABLE tag ALTER COLUMN row_version SET DEFAULT nextval('tag_generation_seq') * 1048576;",
-          "drop": "ALTER TABLE tag ALTER COLUMN row_version SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS tag_generation_seq;"
+          "kind": "column",
+          "name": "tag.record_generation",
+          "def": "generation:random",
+          "create": "ALTER TABLE tag ADD COLUMN record_generation bigint NOT NULL DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);\nALTER TABLE tag ALTER COLUMN row_version SET DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);",
+          "drop": "ALTER TABLE tag ALTER COLUMN row_version SET DEFAULT 0;\nALTER TABLE tag DROP COLUMN record_generation;"
         }
       ]
     },

@@ -37,9 +37,13 @@ export const onDelete = () => ON_DELETE;
 export const sqlName = (n: string) => (n.length <= 63 ? n : `${n.slice(0, 54)}_${createHash('sha1').update(n).digest('hex').slice(0, 8)}`);
 const tpl = (t: string, table: string, cols: string[]) => sqlName(t.replaceAll('{table}', table).replaceAll('{columns}', cols.join('_')).replaceAll('{column}', cols[0] ?? ''));
 export const pkName = (t: string) => tpl(N.primaryKey, t, []);
-// последовательности: номера @number и номера создания стираемых записей (@delete("hard"))
+// последовательности номеров @number
 export const numberSeq = (t: string, col: string) => sqlName(`${t}_${col}_seq`);
-export const generationSeq = (t: string) => sqlName(`${t}_generation_seq`);
+// стираемая запись (@delete("hard")): номер создания — случайный, правки его не меняют; версия тоже начинается со случайного числа, выше всех версий
+// прежних выпусков (до 2^53). Счётчика нет — нечему начаться сначала при миграции или переносе данных (specrt.FirstGeneration).
+export const GENERATION = 'record_generation';
+export const randomStart = `${2n ** 61n} + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & ${2n ** 62n - 1n})`;
+export const freshVersions = (t: string) => `UPDATE ${t} SET ${VERSION} = DEFAULT;`;
 export const checkName = (t: string, c: string) => tpl(N.check, t, [c]);
 export const fkName = (t: string, c: string) => tpl(N.foreignKey, t, [c]);
 export const indexName = (t: string, cols: string[]) => tpl(N.index, t, cols.map(c => (c.startsWith('(') ? c.match(/'([^']+)'/)?.[1] ?? c : c)));

@@ -9,7 +9,7 @@ import { parse as parseYaml } from 'yaml';
 import { snake, type SqlKind, type StorageTable } from './storage-ir.ts';
 import { hasNotify } from './cel-go.ts';
 import { idempotentCommands } from './idempotency.ts';
-import { isReserved, useRel, uniqueName, checkName, indexName, qid, partialUniqueName, partialIndexName, sqlName, numberSeq, generationSeq, DELETED, LIVE } from './ddl.ts';
+import { isReserved, useRel, uniqueName, checkName, indexName, qid, partialUniqueName, partialIndexName, sqlName, numberSeq, GENERATION, randomStart, DELETED, LIVE } from './ddl.ts';
 import { deletable, erasable, refsTo, refText, type RefPath } from './deletes.ts';
 import { sqlCondition } from './sql-filter.ts';
 
@@ -141,7 +141,7 @@ export type Table = {
   // @uniqueBy, @invariant (database), @indexBy: объект базы с именем по шаблону; def — что сравнивать при миграции; error — ошибка модели при нарушении
   // member: поля-списки агрегата -> код роли; memberColumn — кто член; roleTable, roleColumn — таблица ролей; pos — порядок в списке
   members?: { fields: Record<string, string>; memberColumn: string; roleTable: string; roleColumn: string; pos?: true };
-  extras?: { kind: 'unique' | 'check' | 'index' | 'sequence' | 'seed'; name: string; def: string; create: string; drop: string; error?: string }[];
+  extras?: { kind: 'unique' | 'check' | 'index' | 'sequence' | 'seed' | 'column'; name: string; def: string; create: string; drop: string; error?: string }[];
 };
 // Несколько полей-списков агрегата — в одной паре связующих таблиц (членство и роли), модель и сценарии не меняются:
 // members: { table: project_member, column: employee_id, roles: { table: member_role, column: role_code, ref: dict_role, pos: true },
@@ -735,13 +735,13 @@ export function buildRel(ir: any, profile: Profile): Rel {
       const col = colOf(f), name = numberSeq(t.name, col);
       extras.push({ kind: 'sequence', name, def: 'sequence', create: `CREATE SEQUENCE ${name} OWNED BY ${t.name}.${qid(col)};`, drop: `DROP SEQUENCE IF EXISTS ${name};` });
     }
-    // стираемая запись (@delete("hard")): версия начинается с номера создания — у занявшей тот же id версии другие (specrt.Generation).
-    // Значение по умолчанию у колонки: своё получает и строка, вставленная мимо модели (импорт, SQL). Имя от имени колонки версии не зависит.
-    if (t === root && ERASABLE.has(t.aggregate) && !t.hosted) {
-      const name = generationSeq(t.name), v = qid(st.versionColumn ?? 'version');
-      extras.push({ kind: 'sequence', name, def: 'generation',
-        create: `CREATE SEQUENCE ${name} MINVALUE ${2 ** 31} MAXVALUE ${2 ** 33 - 1} OWNED BY ${t.name}.${v};\nALTER TABLE ${t.name} ALTER COLUMN ${v} SET DEFAULT nextval('${name}') * ${2 ** 20};`,
-        drop: `ALTER TABLE ${t.name} ALTER COLUMN ${v} SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS ${name};` });
+    // стираемая запись (@delete("hard")): номер создания и случайное начало версии — у занявшей тот же id они другие (specrt.IfGeneration).
+    // Значения по умолчанию у колонок: свои получает и строка, вставленная мимо модели (импорт, SQL).
+    if (t === root && ERASABLE.has(t.aggregate)) {
+      const v = qid(st.versionColumn ?? 'version');
+      extras.push({ kind: 'column', name: `${t.name}.${GENERATION}`, def: 'generation:random',
+        create: `ALTER TABLE ${t.name} ADD COLUMN ${GENERATION} bigint NOT NULL DEFAULT ${randomStart};\nALTER TABLE ${t.name} ALTER COLUMN ${v} SET DEFAULT ${randomStart};`,
+        drop: `ALTER TABLE ${t.name} ALTER COLUMN ${v} SET DEFAULT 0;\nALTER TABLE ${t.name} DROP COLUMN ${GENERATION};` });
     }
     // системный справочник: строки значений enum — в схеме (и в миграции при новых значениях); название, порядок и прочее дальше ведёт приложение
     if (a.dictionary?.enum && t === root) {
@@ -812,6 +812,7 @@ export function buildRel(ir: any, profile: Profile): Rel {
   // поле модели не может занять служебную колонку таблицы: в SQL колонка вышла бы дважды («specified more than once»)
   const service = (t: Table): Record<string, string> => ({
     ...(t.role === 'root' ? { [st.versionColumn ?? 'version']: 'номер изменения строки (storage.versionColumn)' } : {}),
+    ...(t.role === 'root' && ERASABLE.has(t.aggregate) ? { [GENERATION]: 'номер создания записи (@delete("hard"))' } : {}),
     ...(t.role === 'list' ? { pos: 'порядок в списке', ...(t.parentColumn ? { [t.parentColumn]: 'ссылка на агрегат' } : {}) } : {}),
     ...(t.softDelete ? { [DELETED]: 'когда запись удалена (@delete)' } : {}),
     ...(st.audit ? { created_at: 'когда создана строка (storage.audit)', updated_at: 'когда изменена строка (storage.audit)' } : {}),

@@ -129,19 +129,56 @@ test('evolve: @delete добавлен — колонка и частичный 
   const back = planSchema(now, was, { drop: ['Owner.deleted_at'] });
   assert.match(back.sql.join('\n'), /ALTER TABLE owners DROP COLUMN deleted_at;/);
   assert.deepEqual(planSchema(now, now, {}), { sql: [], problems: [] });
-  // физическое: колонки удаления нет, а версии начинаются с номера создания; с мягкого на него — тем же решением, что и отказ от удаления
-  assert.deepEqual(planSchema(was, hard, {}), { sql: ['CREATE SEQUENCE owners_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY owners.version;\n' +
-    "ALTER TABLE owners ALTER COLUMN version SET DEFAULT nextval('owners_generation_seq') * 1048576;"], problems: [] });
-  assert.deepEqual(planSchema(hard, was, {}), { sql: ['ALTER TABLE owners ALTER COLUMN version SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS owners_generation_seq;'], problems: [] });
-  // таблица названа иначе: счёт продолжается
-  const moved = structuredClone(hard), t = moved.tables.find(x => x.name === 'owners')!, seq = t.extras!.find(x => x.def === 'generation')!;
+  // физическое: колонки удаления нет, номер создания и начало версии — случайные; с мягкого на него — тем же решением, что и отказ от удаления
+  const start = /2305843009213693952 \+ \(\('x' \|\| left\(gen_random_uuid\(\)::text, 8\) \|\| right\(gen_random_uuid\(\)::text, 8\)\)::bit\(64\)::bigint & 4611686018427387903\)/g;
+  const plan = (a: typeof was, b: typeof was) => { const r = planSchema(a, b, {}); assert.deepEqual(r.problems, []); return r.sql.join('\n').replace(start, 'RANDOM').split('\n'); };
+  const on = ['ALTER TABLE owners ADD COLUMN record_generation bigint NOT NULL DEFAULT RANDOM;', 'ALTER TABLE owners ALTER COLUMN version SET DEFAULT RANDOM;', 'UPDATE owners SET version = DEFAULT;'];
+  assert.deepEqual(plan(was, hard), on);
+  assert.deepEqual(plan(hard, was), ['ALTER TABLE owners ALTER COLUMN version SET DEFAULT 0;', 'ALTER TABLE owners DROP COLUMN record_generation;']);
+  assert.deepEqual(plan(hard, hard), ['']);
+  // снимок 1.115: номер выдавала последовательность, версия была его частью — прежние версии больше не подходят
+  const seq = structuredClone(hard), seqOwners = seq.tables.find(x => x.name === 'owners')!;
+  seqOwners.extras = [...seqOwners.extras!.filter(x => x.kind !== 'column'), { kind: 'sequence', name: 'owners_generation_seq', def: 'generation', create: '-',
+    drop: 'ALTER TABLE owners ALTER COLUMN version SET DEFAULT 0;\nDROP SEQUENCE IF EXISTS owners_generation_seq;' }];
+  assert.deepEqual(plan(seq, hard), ['ALTER TABLE owners ALTER COLUMN version SET DEFAULT 0;', 'DROP SEQUENCE IF EXISTS owners_generation_seq;', ...on]);
+  // таблица названа иначе: номера и версии у строк прежние
+  const moved = structuredClone(hard), t = moved.tables.find(x => x.name === 'owners')!;
   t.name = 'holders';
-  seq.name = 'holders_generation_seq';
-  const ren = planSchema(hard, moved, {}).sql.join('\n');
+  t.extras!.find(x => x.kind === 'column')!.name = 'holders.record_generation';
+  const ren = plan(hard, moved).join('\n');
   assert.match(ren, /ALTER TABLE owners RENAME TO holders;/);
-  assert.match(ren, /ALTER SEQUENCE owners_generation_seq RENAME TO holders_generation_seq;/);
-  assert.doesNotMatch(ren, /(CREATE|DROP) SEQUENCE/);
+  assert.doesNotMatch(ren, /record_generation|RANDOM|UPDATE/);
   assert.match(planSchema(now, hard, {}).problems.join('\n'), /drop: \[Owner\.deleted_at\]/);
+});
+
+test('evolve по двум версиям модели: @delete("hard") сняли и вернули — решений не нужно, номера и версии каждый раз новые', async () => {
+  const keep = swap('@delete("soft", OwnerInUse)', '@keepStatus'), dir = make(HARD, SCENARIOS, 'kind: postgres');
+  const step = async (name: string, model?: string) => {
+    if (model) writeFileSync(join(dir, 'tsp/main.tsp'), readFileSync(join(dir, 'tsp/main.tsp'), 'utf8').replace(model === keep ? HARD : keep, () => model));
+    const r = await cli(dir, 'evolve', '--write', name);
+    assert.ok(r.ok, r.out);
+    const again = await cli(dir, 'evolve');
+    assert.match(again.out, /изменений нет/);
+    return r.out;
+  };
+  await step('first');
+  assert.match(await step('off', keep), /ALTER TABLE owners DROP COLUMN record_generation;/);
+  const on = await step('on', HARD);
+  assert.match(on, /ADD COLUMN record_generation bigint NOT NULL DEFAULT .*gen_random_uuid/);
+  assert.match(on, /UPDATE owners SET version = DEFAULT;/);
+  assert.doesNotMatch(on, /SEQUENCE|pets/);
+});
+
+test('таймер стираемых записей: команда — той записи, что была в списке; остальным условие не нужно', async () => {
+  for (const mode of ['hard', 'soft']) {
+    const model = (swap('interface OwnerCommands {', `interface OwnerCommands {
+  @by(Actor.System) @from(OS.Active) @keepStatus @timer(#{ view: "Silent", every: "minute" }) @effect("name", "self.name") Ping(): void;`,
+      `${swap('@delete("soft", OwnerInUse)', `@delete("${mode}", OwnerInUse)`)}@views(Pet) interface PetViews { @by(Actor.Clerk) @orderBy("name") Pets(): Pet[]; }`)
+      .replace('interface OwnerViews {', 'interface OwnerViews { @by(Actor.System) @orderBy("name") Silent(): Owner[];')), dir = make(model);
+    const r = await cli(dir, 'gen');
+    assert.ok(r.ok, r.out);
+    assert.equal(/svc\.Ping\(ctx, ActorSystem, x\.ID, PingInput\{\}, specrt\.IfGeneration\(x\.RecordGeneration\)\)/.test(readFileSync(join(dir, 'go/domain/zz_timers.go'), 'utf8')), mode === 'hard');
+  }
 });
 
 // Много пар «отдать питомца хозяину × удалить хозяина» сразу: проходит ровно одна, и живой питомец не ссылается на удалённого

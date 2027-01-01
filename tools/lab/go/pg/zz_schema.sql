@@ -609,8 +609,8 @@ COMMENT ON COLUMN paper.preview_size IS 'размер. В байтах.';
 COMMENT ON COLUMN paper.row_version IS 'номер изменения строки (оптимистичная блокировка)';
 COMMENT ON COLUMN paper.created_at IS 'когда строка создана';
 COMMENT ON COLUMN paper.updated_at IS 'когда строка изменена';
-CREATE SEQUENCE paper_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY paper.row_version;
-ALTER TABLE paper ALTER COLUMN row_version SET DEFAULT nextval('paper_generation_seq') * 1048576;
+ALTER TABLE paper ADD COLUMN record_generation bigint NOT NULL DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);
+ALTER TABLE paper ALTER COLUMN row_version SET DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);
 
 CREATE TABLE paper_copies (
   paper_id bigint NOT NULL REFERENCES paper(id) ON DELETE CASCADE,
@@ -737,8 +737,8 @@ COMMENT ON COLUMN note.row_version IS 'номер изменения строк�
 COMMENT ON COLUMN note.created_at IS 'когда строка создана';
 COMMENT ON COLUMN note.updated_at IS 'когда строка изменена';
 CREATE INDEX idx_note_tag_id ON note (tag_id);
-CREATE SEQUENCE note_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY note.row_version;
-ALTER TABLE note ALTER COLUMN row_version SET DEFAULT nextval('note_generation_seq') * 1048576;
+ALTER TABLE note ADD COLUMN record_generation bigint NOT NULL DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);
+ALTER TABLE note ALTER COLUMN row_version SET DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);
 
 CREATE TABLE note_also_ids (
   note_id bigint NOT NULL REFERENCES note(id) ON DELETE CASCADE,
@@ -778,8 +778,8 @@ COMMENT ON COLUMN tag.updated_at IS 'когда строка изменена';
 CREATE INDEX idx_tag_parent_id ON tag (parent_id);
 CREATE UNIQUE INDEX uidx_tag_title ON tag (title);
 CREATE UNIQUE INDEX uidx_tag_look_id ON tag (look_id);
-CREATE SEQUENCE tag_generation_seq MINVALUE 2147483648 MAXVALUE 8589934591 OWNED BY tag.row_version;
-ALTER TABLE tag ALTER COLUMN row_version SET DEFAULT nextval('tag_generation_seq') * 1048576;
+ALTER TABLE tag ADD COLUMN record_generation bigint NOT NULL DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);
+ALTER TABLE tag ALTER COLUMN row_version SET DEFAULT 2305843009213693952 + (('x' || left(gen_random_uuid()::text, 8) || right(gen_random_uuid()::text, 8))::bit(64)::bigint & 4611686018427387903);
 
 CREATE TABLE tag_look (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

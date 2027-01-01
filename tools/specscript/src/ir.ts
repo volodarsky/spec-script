@@ -5,7 +5,7 @@ import { getSourceLocation, isErrorModel, getDoc, type DiagnosticTarget, type Pr
 import { relative } from 'node:path';
 import { getNamespaceFullName } from '@typespec/compiler';
 import { IR_VERSION, normalizeCommand, type CommandInput, type CommandSource, type SourcePoint } from './command-ir.ts';
-import { deleteCommands, erasable, refsTo, refText } from './deletes.ts';
+import { RECORD_GENERATION, deleteCommands, erasable, refsTo, refText } from './deletes.ts';
 import { createCelGo, pascal, withInputs, relsOf, relOrMany, guaranteedHas, notifyRules, type Scope, type T, ruleCall } from './cel-go.ts';
 import { eventSource, branchEmissions, markEventParams } from './events.ts';
 import { eachesOf, branchesOf, createsOf, agentParams } from './lib.ts';
@@ -789,6 +789,7 @@ export function buildIR(program: Program, source = 'tsp') {
     // способ у агрегата один: от него зависит, что хранит таблица и свободен ли id
     if (d.mode !== deleteCommands(ir).find(x => x.aggregate === d.aggregate)!.mode) report(`${at} — у ${d.aggregate} есть и мягкое, и физическое удаление: мягко удалённую запись физически уже не удалить — оставьте одно`, decNode(op, 'delete'));
     if (d.mode !== 'hard') continue;
+    if (ir.aggregates[d.aggregate].fields[RECORD_GENERATION]) report(`${d.aggregate}.${RECORD_GENERATION}: имя занято номером создания записи — у агрегата с @delete("hard") в Go есть RecordGeneration: назовите поле иначе`, decNode(op, 'delete'));
     // мягко удалённая запись остаётся строкой и ссылается дальше: стереть то, на что она указывает, база не даст
     const kept = [...new Set(refsTo(ir, d.aggregate).map(r => r.aggregate))].filter(x => x !== d.aggregate && gone.has(x) && !erasable(ir).has(x));
     if (kept.length) report(`${at}("hard") — на ${d.aggregate} ссылаются записи, которые удаляются мягко (${kept.join(', ')}): их строки остаются в базе вместе со ссылкой. Удаляйте физически и их — или ${d.aggregate} тоже мягко`, decNode(op, 'delete'));

@@ -930,7 +930,7 @@ function fileCommand(r: CmdRoute): string {
     `\t\ta.Run = func(ctx context.Context, u filert.Upload, within func(context.Context, pgx.Tx, string) error) error {\n` +
     `\t\t\tin.FileID, in.FileName, in.ContentType, in.Size = u.ID, u.Name, u.Type, u.Size\n` +
     `\t\t\t_, err := svc.${r.cmd}(svc.WithinCommand(ctx, func(ctx context.Context, st domain.Store, ${r.factory ? 'out' : '_'} *specrt.Outcome) error {\n\t\t\t\treturn within(ctx, pg.Tx(st), ${r.factory ? 'out.Created[0].ID' : 'id'})\n\t\t\t}), actor, ${r.factory ? 'in' : same ? 'id, in, append(slices.Clip(opts), specrt.IfGeneration(u.Generation))...' : 'id, in, opts...'})\n\t\t\treturn err\n\t\t}\n` +
-    (same ? `\t\ta.Generation = func(ctx context.Context) (int64, error) {\n\t\t\tx, err := svc.Get${r.agg}(ctx, id)\n\t\t\tif err != nil {\n\t\t\t\treturn 0, err\n\t\t\t}\n\t\t\treturn specrt.Generation(x.Version), nil\n\t\t}\n` : '');
+    (same ? `\t\ta.Generation = func(ctx context.Context) (int64, error) {\n\t\t\tx, err := svc.Get${r.agg}(ctx, id)\n\t\t\tif err != nil {\n\t\t\t\treturn 0, err\n\t\t\t}\n\t\t\treturn x.RecordGeneration, nil\n\t\t}\n` : '');
   const args = r.factory ? '' : ', id string, opts []specrt.CallOpt';
   return `// cmd${r.cmd}: POST ${r.path} -> ${r.cmd} с файлом (multipart/form-data: ${input ? 'input — остальные параметры, затем file' : 'file'})${wait ? '; команда ждёт проверки файла' : ''}.\n` +
     `func cmd${r.cmd}(svc *domain.Service, c config) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n` +

@@ -49,7 +49,7 @@ func TestScenario_add_task_ok(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -89,7 +89,7 @@ func TestScenario_l77_add_task_urgent(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-20T07:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -128,7 +128,7 @@ func TestScenario_l72_add_task_taken(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -169,7 +169,7 @@ func TestScenario_close_ok(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.patch(task, `{"id":"11"}`)
@@ -216,10 +216,10 @@ func TestScenario_close_previous_open(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"previousId":"00000000-0000-7000-8000-000000000002"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 2)
@@ -245,7 +245,7 @@ func TestScenario_finish_ok(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.st.PutTask(task)
@@ -283,7 +283,7 @@ func TestScenario_finish_closed(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.st.PutTask(task)
@@ -342,11 +342,11 @@ func TestScenario_tasks_of_case(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.patch(task, `{"id":"11","note":"б"}`)
@@ -377,11 +377,11 @@ func TestScenario_cases_of_unit(t *testing.T) {
 	h.st.PutUnit(unit)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"unitId":"5","unitIds":["5"]}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.SeedNumber("Case.number", 2)
 	var in domain.CasesOfUnitInput
@@ -403,11 +403,11 @@ func TestScenario_cases_of_unit_count(t *testing.T) {
 	h.st.PutUnit(unit)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"unitId":"5","unitIds":["5"]}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.SeedNumber("Case.number", 2)
 	var in domain.CasesOfUnitInput
@@ -433,11 +433,11 @@ func TestScenario_cases_owners_of_unit(t *testing.T) {
 	h.st.PutStaff(staff)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"unitId":"5","unitIds":["5"],"ownerId":"1001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.SeedNumber("Case.number", 2)
 	var in domain.OwnersOfUnitInput
@@ -458,11 +458,11 @@ func TestScenario_cases_owners_of_unit_count(t *testing.T) {
 	h.st.PutUnit(unit)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"unitId":"5","unitIds":["5"]}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.SeedNumber("Case.number", 2)
 	var in domain.OwnersOfUnitInput
@@ -489,19 +489,19 @@ func TestScenario_cases_by_owner_name(t *testing.T) {
 	h.st.PutStaff(staff2)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"ownerId":"1001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","ownerId":"1002","title":"а"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","ownerId":"1002","title":"б"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	h.st.SeedNumber("Case.number", 4)
 	var in domain.ByOwnerNameInput
@@ -520,11 +520,11 @@ func TestScenario_tasks_find_words(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"title":"Поставка нефти"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Ремонт"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.patch(task, `{"id":"11","note":"Самара срочно"}`)
@@ -553,7 +553,7 @@ func TestScenario_tasks_find_words_none(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"title":"Поставка нефти"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.patch(task, `{"id":"11","note":"Самара"}`)
@@ -578,7 +578,7 @@ func TestScenario_given_bad_id(t *testing.T) {
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.patch(task, `{"id":"13"}`)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.PutTask(task)
 	h.st.SeedNumber("Case.number", 1)
@@ -1059,7 +1059,7 @@ func TestScenario_l34_cycle(t *testing.T) {
 	h.patch(task, `{"id":"11","caseId":"00000000-0000-7000-8000-000000000001"}`)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"lastTaskId":"11"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.PutTask(task)
 	h.st.SeedNumber("Case.number", 1)
@@ -1123,10 +1123,10 @@ func TestScenario_l34_dangling_then_given(t *testing.T) {
 	h.patch(task2, `{"id":"12","caseId":"00000000-0000-7000-8000-000000000002"}`)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000002","title":"Вторая"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case_.Number = "КНО-2026-00002"
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000003"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case2.Number = "КНО-2026-00003"
 	h.st.PutCase(case_)
 	h.st.PutTask(task)
 	h.st.PutTask(task2)
@@ -1169,11 +1169,11 @@ func TestScenario_l34_number_next(t *testing.T) {
 	unit := domain.SampleUnit(domain.UnitStatusActive)
 	h.st.PutUnit(unit)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.SeedNumber("Case.number", 2)
 	h.ensure("CaseType", "code-1")
@@ -1212,7 +1212,7 @@ func TestScenario_l34_duplicate(t *testing.T) {
 	h.st.PutUnit(unit)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"title":"Дубль","unitId":"5"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1237,7 +1237,7 @@ func TestScenario_l35_dict_copy(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"caseTypeCode":"complaint"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1", "complaint")
@@ -1278,7 +1278,7 @@ func TestScenario_l36_repeat(t *testing.T) {
 	h.st.PutUnit(unit)
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000005"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case_.Number = "КНО-2026-00005"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 5)
 	h.ensure("CaseType", "code-1")
@@ -1472,7 +1472,7 @@ func TestScenario_key_case_refs(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"boardId":"00000000-0000-7000-8000-000000000001","ownerId":"exp-1"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.st.PutTask(task)
@@ -1512,7 +1512,7 @@ func TestScenario_time_close_at(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-03T07:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1548,7 +1548,7 @@ func TestScenario_time_deadline(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-08T20:30:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1586,15 +1586,15 @@ func TestScenario_time_overdue(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"deadlineAt":"2026-11-23T20:59:59Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","deadlineAt":"2026-11-30T20:59:59Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	h.st.SeedNumber("Case.number", 3)
 	var in domain.OverdueInput
@@ -1613,11 +1613,11 @@ func TestScenario_time_closed_since(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case_, `{"closedAt":"2026-11-03T07:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","closedAt":"2026-10-01T07:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.SeedNumber("Case.number", 2)
 	var in domain.ClosedSinceInput
@@ -1637,7 +1637,7 @@ func TestScenario_extra_update(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"extra":{"region":"msk","channel":"mail"}}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1674,7 +1674,7 @@ func TestScenario_extra_invalid(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{"extraValid": false})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1701,15 +1701,15 @@ func TestScenario_extra_high_priority(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"extra":{"priority":"high"}}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","extra":{"priority":"low"}}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	h.st.SeedNumber("Case.number", 3)
 	var in domain.HighPriorityInput
@@ -1769,7 +1769,7 @@ func TestScenario_plan_tasks_ok(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1810,7 +1810,7 @@ func TestScenario_plan_tasks_closed(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1836,7 +1836,7 @@ func TestScenario_repeat_tasks_ok(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	task := domain.SampleTask(domain.TaskStatusDone)
 	h.patch(task, `{"id":"1","note":"позвонить"}`)
@@ -1886,7 +1886,7 @@ func TestScenario_repeat_tasks_closed(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1913,7 +1913,7 @@ func TestScenario_release_own(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"ownerId":"emp-5"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1952,7 +1952,7 @@ func TestScenario_release_own_closed(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case_, `{"ownerId":"emp-5"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -1980,7 +1980,7 @@ func TestScenario_release_foreign_closed(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case_, `{"ownerId":"emp-7"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2007,7 +2007,7 @@ func TestScenario_l44_take(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2045,7 +2045,7 @@ func TestScenario_l44_give(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("Staff", "exp-1", "exp-8")
@@ -2082,7 +2082,7 @@ func TestScenario_l46_create_set(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2122,7 +2122,7 @@ func TestScenario_l46_items_moment(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.patch(task, `{"note":"проверить","dueOn":"2026-11-12T20:59:59Z"}`)
@@ -2143,7 +2143,7 @@ func TestScenario_l46_remark_urgent(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2183,7 +2183,7 @@ func TestScenario_l46_remark_plain(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2221,7 +2221,7 @@ func TestScenario_l47_archive(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case_, `{"closedAt":"2026-10-01T09:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2257,7 +2257,7 @@ func TestScenario_l47_archive_open(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2283,7 +2283,7 @@ func TestScenario_l47_too_early(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case_, `{"closedAt":"2026-10-20T09:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2309,10 +2309,10 @@ func TestScenario_l49_escalate_linked(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","previousId":"00000000-0000-7000-8000-000000000002"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 2)
@@ -2354,7 +2354,7 @@ func TestScenario_l49_escalate(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-11-05T09:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2393,10 +2393,10 @@ func TestScenario_l49_split_linked(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","previousId":"00000000-0000-7000-8000-000000000002"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 2)
@@ -2437,7 +2437,7 @@ func TestScenario_l49_split(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2475,7 +2475,7 @@ func TestScenario_l48_channels(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2513,7 +2513,7 @@ func TestScenario_l50_kind_up(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"kind":"Request"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2551,7 +2551,7 @@ func TestScenario_l50_kind_down(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"kind":"Complaint"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2578,7 +2578,7 @@ func TestScenario_l50_kind_edited_level(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"kind":"Complaint"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	dictCaseKind := domain.SampleDictCaseKind(domain.DictCaseKindStatusActive)
 	h.patch(dictCaseKind, `{"id":"Request","title":"Запрос","sortOrder":2,"isExternal":false,"level":5}`)
@@ -2618,7 +2618,7 @@ func TestScenario_l51_plan(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2682,7 +2682,7 @@ func TestScenario_l55_fields_missing(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{"fieldsFilled": false})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2709,7 +2709,7 @@ func TestScenario_l57_retitle(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Старое"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.patch(task, `{"id":"1","caseId":"00000000-0000-7000-8000-000000000001","note":"x"}`)
@@ -2751,7 +2751,7 @@ func TestScenario_l56_extra_reserved(t *testing.T) {
 	h.svc.SetClock(specrt.FixedClock("2026-01-01T06:00:00Z"))
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2777,10 +2777,10 @@ func TestScenario_l59_fork(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","previousId":"00000000-0000-7000-8000-000000000002"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 2)
@@ -2822,7 +2822,7 @@ func TestScenario_l61_extension(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"deadlineAt":"2026-11-13T20:59:59Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	workCalendar := domain.SampleWorkCalendar(domain.CalendarStatusActive)
 	h.patch(workCalendar, `{"id":"2026","holidays":["2026-11-04"]}`)
@@ -2862,7 +2862,7 @@ func TestScenario_l61_extension_late(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"deadlineAt":"2026-11-13T20:59:59Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	workCalendar := domain.SampleWorkCalendar(domain.CalendarStatusActive)
 	h.patch(workCalendar, `{"id":"2026","holidays":["2026-11-04"]}`)
@@ -2923,7 +2923,7 @@ func TestScenario_l66_start_review(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -2964,7 +2964,7 @@ func TestScenario_l66_start_review_twice(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	review := domain.SampleReview(domain.ReviewStatusOpen)
 	h.patch(review, `{"id":"1","caseId":"00000000-0000-7000-8000-000000000001"}`)
@@ -2994,7 +2994,7 @@ func TestScenario_l66_finish_review(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	review := domain.SampleReview(domain.ReviewStatusOpen)
 	h.patch(review, `{"id":"1","caseId":"00000000-0000-7000-8000-000000000001"}`)
@@ -3035,7 +3035,7 @@ func TestScenario_l66_rescore(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	review := domain.SampleReview(domain.ReviewStatusOpen)
 	h.patch(review, `{"id":"1","caseId":"00000000-0000-7000-8000-000000000001"}`)
@@ -3076,15 +3076,15 @@ func TestScenario_l66_reviews_done(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	review := domain.SampleReview(domain.ReviewStatusDone)
 	h.patch(review, `{"id":"1","caseId":"00000000-0000-7000-8000-000000000001","startedOn":"2026-11-03"}`)
@@ -3112,23 +3112,23 @@ func TestScenario_l67_registry_first(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3148,23 +3148,23 @@ func TestScenario_l67_registry_next(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3187,23 +3187,23 @@ func TestScenario_l67_registry_last(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3226,23 +3226,23 @@ func TestScenario_l67_registry_limit(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3262,23 +3262,23 @@ func TestScenario_l67_registry_filter(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3299,23 +3299,23 @@ func TestScenario_l67_registry_count(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3336,23 +3336,23 @@ func TestScenario_l67_archived(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.ByArchivedInput
@@ -3375,23 +3375,23 @@ func TestScenario_l67_deadline(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.ByDeadlineInput
@@ -3417,15 +3417,15 @@ func TestScenario_l68_not_owned_by_unknown(t *testing.T) {
 	h.st.PutStaff(staff)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"exp-1"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	h.st.SeedNumber("Case.number", 3)
 	var in domain.NotOwnedByInput
@@ -3448,11 +3448,11 @@ func TestScenario_l68_not_owned_by(t *testing.T) {
 	h.st.PutStaff(staff)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","ownerId":"exp-1"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.SeedNumber("Case.number", 2)
 	var in domain.NotOwnedByInput
@@ -3478,15 +3478,15 @@ func TestScenario_l69_search_ci(t *testing.T) {
 	h.st.PutStaff(staff2)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета списание","ownerId":"exp-1","extra":{"color":"red"},"deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","ownerId":"exp-2","extra":{"color":"blue"}}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"СПИСАНИЕ долга","extra":{"size":3},"deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	h.st.SeedNumber("Case.number", 3)
 	var in domain.SearchInput
@@ -3513,15 +3513,15 @@ func TestScenario_l69_search_key(t *testing.T) {
 	h.st.PutStaff(staff2)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета списание","ownerId":"exp-1","extra":{"color":"red"},"deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","ownerId":"exp-2","extra":{"color":"blue"}}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"СПИСАНИЕ долга","extra":{"size":3},"deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	h.st.SeedNumber("Case.number", 3)
 	var in domain.SearchInput
@@ -3548,15 +3548,15 @@ func TestScenario_l69_search_key_value(t *testing.T) {
 	h.st.PutStaff(staff2)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета списание","ownerId":"exp-1","extra":{"color":"red"},"deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","ownerId":"exp-2","extra":{"color":"blue"}}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"СПИСАНИЕ долга","extra":{"size":3},"deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	h.st.SeedNumber("Case.number", 3)
 	var in domain.SearchInput
@@ -3583,15 +3583,15 @@ func TestScenario_l69_search_owner(t *testing.T) {
 	h.st.PutStaff(staff2)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета списание","ownerId":"exp-1","extra":{"color":"red"},"deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","ownerId":"exp-2","extra":{"color":"blue"}}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"СПИСАНИЕ долга","extra":{"size":3},"deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	h.st.SeedNumber("Case.number", 3)
 	var in domain.SearchInput
@@ -3618,15 +3618,15 @@ func TestScenario_l69_count_sql(t *testing.T) {
 	h.st.PutStaff(staff2)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета списание","ownerId":"exp-1","extra":{"color":"red"},"deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","ownerId":"exp-2","extra":{"color":"blue"}}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"СПИСАНИЕ долга","extra":{"size":3},"deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	h.st.SeedNumber("Case.number", 3)
 	var in domain.SearchInput
@@ -3653,15 +3653,15 @@ func TestScenario_l69_count_go(t *testing.T) {
 	h.st.PutStaff(staff2)
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета списание","ownerId":"exp-1","extra":{"color":"red"},"deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","ownerId":"exp-2","extra":{"color":"blue"}}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"СПИСАНИЕ долга","extra":{"size":3},"deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	h.st.SeedNumber("Case.number", 3)
 	var in domain.SearchInput
@@ -3682,11 +3682,11 @@ func TestScenario_l70_extra_bool_as_string(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"А","extra":{"claimFiled":false,"sum":1000000}}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Б","extra":{"claimFiled":true,"sum":5}}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.SeedNumber("Case.number", 2)
 	var in domain.SearchInput
@@ -3707,11 +3707,11 @@ func TestScenario_l70_extra_number_as_string(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"А","extra":{"sum":1000000}}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Б","extra":{"sum":5}}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	h.st.SeedNumber("Case.number", 2)
 	var in domain.SearchInput
@@ -3732,23 +3732,23 @@ func TestScenario_l73_sort_archived(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3768,23 +3768,23 @@ func TestScenario_l73_sort_archived_next(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3807,23 +3807,23 @@ func TestScenario_l73_sort_deadline_desc(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3843,23 +3843,23 @@ func TestScenario_l73_sort_two_keys(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3879,23 +3879,23 @@ func TestScenario_l73_sort_unknown(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","title":"Бета","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-20T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Альфа","deadlineAt":"2026-11-10T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","title":"Гамма","archivedAt":"2026-11-05T10:00:00Z"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","title":"Бета","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	case5 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case5, `{"id":"00000000-0000-7000-8000-000000000005","title":"Дельта альфа","archivedAt":"2026-11-02T10:00:00Z","deadlineAt":"2026-11-15T10:00:00Z"}`)
-	case5.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 5)
+	case5.Number = "КНО-2026-00005"
 	h.st.PutCase(case5)
 	h.st.SeedNumber("Case.number", 5)
 	var in domain.RegistryInput
@@ -3913,19 +3913,19 @@ func TestScenario_l74_case_flow(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","kind":"Request","archivedAt":"2026-11-02T10:00:00Z"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","kind":"Request","archivedAt":"2026-11-20T10:00:00Z"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003","kind":"Request"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	case4 := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case4, `{"id":"00000000-0000-7000-8000-000000000004","kind":"Complaint","archivedAt":"2026-10-05T10:00:00Z"}`)
-	case4.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 4)
+	case4.Number = "КНО-2026-00004"
 	h.st.PutCase(case4)
 	h.st.SeedNumber("Case.number", 4)
 	var in domain.CaseFlowInput
@@ -3943,15 +3943,15 @@ func TestScenario_l74_review_stats(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	case3 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case3, `{"id":"00000000-0000-7000-8000-000000000003"}`)
-	case3.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 3)
+	case3.Number = "КНО-2026-00003"
 	h.st.PutCase(case3)
 	review := domain.SampleReview(domain.ReviewStatusDone)
 	h.patch(review, `{"id":"1","caseId":"00000000-0000-7000-8000-000000000001","score":5}`)
@@ -3978,7 +3978,7 @@ func TestScenario_unit_create_attach(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001","unitIds":[]}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -4057,7 +4057,7 @@ func TestScenario_unit_create_closed_case(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusClosed)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -4080,7 +4080,7 @@ func TestScenario_l112_case_flow(t *testing.T) {
 	h := newHarness(t)
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	h.st.SeedNumber("Case.number", 1)
 	h.ensure("CaseType", "code-1")
@@ -4225,11 +4225,11 @@ func TestScenario_l113_close_guarantees(t *testing.T) {
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case_, `{"id":"00000000-0000-7000-8000-000000000001"}`)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	case2 := domain.SampleCase(domain.CaseStatusOpen)
 	h.patch(case2, `{"id":"00000000-0000-7000-8000-000000000002","title":"Другая"}`)
-	case2.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 2)
+	case2.Number = "КНО-2026-00002"
 	h.st.PutCase(case2)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.patch(task, `{"id":"11"}`)
@@ -4277,7 +4277,7 @@ func TestScenario_l113_flow_guarantees(t *testing.T) {
 	h := newHarness(t)
 	h.svc.SetRules(testRules{})
 	case_ := domain.SampleCase(domain.CaseStatusOpen)
-	case_.Number = specrt.NumberNow("КНО-{yyyy}-{seq:5}", 1)
+	case_.Number = "КНО-2026-00001"
 	h.st.PutCase(case_)
 	task := domain.SampleTask(domain.TaskStatusNew)
 	h.patch(task, `{"id":"11"}`)

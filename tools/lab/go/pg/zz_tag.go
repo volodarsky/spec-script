@@ -33,11 +33,11 @@ func (r tagRepo) Get(ctx context.Context, id string) (*domain.Tag, error) {
 
 func (r tagRepo) load(ctx context.Context, id string, lock bool) (*domain.Tag, error) {
 	var x TagRow
-	query := "SELECT id, status, title, parent_id, row_version, look_id FROM tag WHERE id = $1"
+	query := "SELECT id, status, title, parent_id, row_version, record_generation, look_id FROM tag WHERE id = $1"
 	if lock {
 		query += " FOR UPDATE"
 	}
-	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.ID, &x.Status, &x.Title, &x.ParentID, &x.RowVersion, &x.LookID)
+	err := r.t.tx.QueryRow(ctx, query, id).Scan(&x.ID, &x.Status, &x.Title, &x.ParentID, &x.RowVersion, &x.RecordGeneration, &x.LookID)
 	if errors.Is(err, pgx.ErrNoRows) || badKey(err) {
 		return nil, specrt.ErrNotFound
 	}
@@ -73,7 +73,7 @@ func (r tagRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Tag, err
 	if len(ids) == 0 {
 		return []*domain.Tag{}, nil
 	}
-	rows, err := r.t.tx.Query(ctx, "SELECT id, status, title, parent_id, row_version, look_id, id FROM tag WHERE id = ANY($1::text[])", ids)
+	rows, err := r.t.tx.Query(ctx, "SELECT id, status, title, parent_id, row_version, record_generation, look_id, id FROM tag WHERE id = ANY($1::text[])", ids)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +81,7 @@ func (r tagRepo) loadMany(ctx context.Context, ids []string) ([]*domain.Tag, err
 	for rows.Next() {
 		var x TagRow
 		var id string
-		if err := rows.Scan(&x.ID, &x.Status, &x.Title, &x.ParentID, &x.RowVersion, &x.LookID, &id); err != nil {
+		if err := rows.Scan(&x.ID, &x.Status, &x.Title, &x.ParentID, &x.RowVersion, &x.RecordGeneration, &x.LookID, &id); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -232,7 +232,7 @@ func (r tagRepo) Create(ctx context.Context, x *domain.Tag) error {
 	if err := r.t.tx.QueryRow(ctx, "INSERT INTO tag_look (color, hint) VALUES ($1, $2) RETURNING id", row.Color, row.Hint).Scan(&row.LookID); err != nil {
 		return pgErr(err)
 	}
-	if err := r.t.tx.QueryRow(ctx, "INSERT INTO tag (id, status, title, parent_id, look_id) VALUES ($1, $2, $3, $4, $5) RETURNING row_version", row.ID, row.Status, row.Title, row.ParentID, row.LookID).Scan(&x.Version); err != nil {
+	if err := r.t.tx.QueryRow(ctx, "INSERT INTO tag (id, status, title, parent_id, look_id) VALUES ($1, $2, $3, $4, $5) RETURNING row_version, record_generation", row.ID, row.Status, row.Title, row.ParentID, row.LookID).Scan(&x.Version, &x.RecordGeneration); err != nil {
 		return pgErr(err)
 	}
 	return insertTagLists(ctx, r.t.tx, wordsList)
@@ -249,14 +249,15 @@ func insertTagLists(ctx context.Context, tx pgx.Tx, wordsList []TagWordsRow) err
 
 // TagRow — строка таблицы tag.
 type TagRow struct {
-	ID         string
-	Status     string
-	Title      string
-	ParentID   *string
-	Color      string
-	Hint       string
-	RowVersion int64
-	LookID     int64 // строка части tag_look
+	ID               string
+	Status           string
+	Title            string
+	ParentID         *string
+	Color            string
+	Hint             string
+	RowVersion       int64
+	RecordGeneration int64
+	LookID           int64 // строка части tag_look
 }
 
 // TagWordsRow — строка таблицы tag_words.
@@ -267,7 +268,7 @@ type TagWordsRow struct {
 }
 
 func tagToRows(x *domain.Tag) (r TagRow, wordsList []TagWordsRow) {
-	r = TagRow{ID: x.ID, Status: string(x.Status), Title: x.Title, ParentID: x.ParentID, Color: x.Color, Hint: x.Hint, RowVersion: x.Version}
+	r = TagRow{ID: x.ID, Status: string(x.Status), Title: x.Title, ParentID: x.ParentID, Color: x.Color, Hint: x.Hint, RowVersion: x.Version, RecordGeneration: x.RecordGeneration}
 	for i, e := range x.Words {
 		wordsList = append(wordsList, TagWordsRow{TagID: x.ID, Pos: int32(i), Value: e})
 	}
@@ -283,6 +284,7 @@ func tagFromRows(r TagRow, wordsList []TagWordsRow) *domain.Tag {
 	x.Color = r.Color
 	x.Hint = r.Hint
 	x.Version = r.RowVersion
+	x.RecordGeneration = r.RecordGeneration
 	x.Words = make([]string, 0, len(wordsList))
 	for _, e := range wordsList {
 		x.Words = append(x.Words, e.Value)
