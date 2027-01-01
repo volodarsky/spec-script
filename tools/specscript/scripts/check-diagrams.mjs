@@ -17,7 +17,7 @@ const file = (project, page) => new URL(`out/html/${page}.html`, project).href;
 
 async function pageAt(width, javaScriptEnabled = true) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, javaScriptEnabled, offline: true });
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(30_000);   // страница модели — 2 МБ: на занятой машине отрисовка после поиска идёт дольше 5 с; сама скорость меряется ниже
   page.on('pageerror', e => errors.push(e.message));
   return page;
 }

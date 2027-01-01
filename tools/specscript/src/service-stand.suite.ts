@@ -138,9 +138,9 @@ export async function build(root: string, name: string, m: Model, { tools = TOOL
     load.child.stdin!.end(readFileSync(join(dir, 'go/pg/zz_schema.sql')));
     await load;
   }
-  const port = await new Promise<number>(res => { const s = createServer().listen(0, '127.0.0.1', () => { const p = (s.address() as { port: number }).port; s.close(() => res(p)); }); });
-  return { name, dir, db, port, log: '' };
+  return { name, dir, db, port: 0, log: '' };
 }
+const freePort = () => new Promise<number>(res => { const s = createServer().listen(0, '127.0.0.1', () => { const p = (s.address() as { port: number }).port; s.close(() => res(p)); }); });
 /** Утилита брокера: собирается в модуле сервиса — клиент Kafka у него уже есть. */
 export async function buildProbe(root: string, s: Service) {
   mkdirSync(join(s.dir, 'go/cmd/probe'));
@@ -150,9 +150,17 @@ export async function buildProbe(root: string, s: Service) {
 }
 export async function start(s: Service) {
   const P = s.name.toUpperCase(), url = `postgres://spec:spec@localhost:${process.env.SPEC_PG_PORT ?? 55439}/${s.db}?sslmode=disable`;
-  s.proc = spawn(join(s.dir, 'service'), { env: { ...process.env, [`${P}_DATABASE_URL`]: url, [`${P}_HTTP_ADDR`]: `127.0.0.1:${s.port}`, [`${P}_KAFKA_BROKERS`]: brokers } });
-  for (const o of [s.proc.stdout!, s.proc.stderr!]) o.setEncoding('utf8').on('data', x => { s.log += x; });
-  await until(`${s.name} отвечает`, async () => (await fetch(`http://127.0.0.1:${s.port}/`)).status, () => s.log.slice(-1500));
+  for (let left = 3; ; left--) {
+    // порт — перед самым запуском: выбранный заранее успевал занять кто-то другой, он же и отвечал вместо сервиса
+    s.port = await freePort();
+    const from = s.log.length, p = s.proc = spawn(join(s.dir, 'service'), { env: { ...process.env, [`${P}_DATABASE_URL`]: url, [`${P}_HTTP_ADDR`]: `127.0.0.1:${s.port}`, [`${P}_KAFKA_BROKERS`]: brokers } });
+    for (const o of [p.stdout!, p.stderr!]) o.setEncoding('utf8').on('data', x => { s.log += x; });
+    const gone = () => p.exitCode !== null || p.signalCode !== null;
+    const state = await until(`${s.name} отвечает`, async () => gone() ? 'остановился' : (await fetch(`http://127.0.0.1:${s.port}/`)).status && !gone() && 'работает', () => s.log.slice(-1500));
+    if (state === 'работает') return;
+    await new Promise(r => setTimeout(r, 100));   // хвост журнала
+    if (!left || !s.log.slice(from).includes('address already in use')) assert.fail(`${s.name} не запустился: ${s.log.slice(-1500)}`);
+  }
 }
 export async function stop(s: Service | undefined) {
   const p = s?.proc;
