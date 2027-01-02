@@ -1,0 +1,4 @@
+# сгенерированное создаёт run.mjs (specscript gen)
+node_modules/
+out/
+zz_*

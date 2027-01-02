@@ -1,0 +1,28 @@
+title: Документы
+sections: { doc: { title: Документ } }
+scenarios:
+  - { id: doc/create, section: doc, title: Автор создаёт черновик, when: { Create: { title: " акт " }, by: Author, as: a1 }, then: { created: { Doc: { status: Draft, title: акт, ownerId: a1 } }, events: [{ DocCreated: { title: акт } }] } }
+  - { id: doc/create-empty, section: doc, title: Без названия нельзя, when: { Create: { title: " " }, by: Author, as: a1 }, then: { error: TitleEmpty } }
+  - { id: doc/create-chief, section: doc, title: Руководитель документов не создаёт, when: { Create: { title: акт }, by: Chief, as: b1 }, then: { error: ActorNotAllowed } }
+  - { id: doc/rename, section: doc, title: Автор правит свой черновик, given: { Doc: { status: Draft } }, when: { Rename: { title: акт }, by: Author, as: a1 }, then: { Doc: { title: акт } } }
+  - { id: doc/rename-empty, section: doc, title: Пустое название при правке, given: { Doc: { status: Draft } }, when: { Rename: { title: "" }, by: Author, as: a1 }, then: { error: TitleEmpty } }
+  - { id: doc/rename-alien, section: doc, title: Чужой черновик не правят, given: { Doc: { status: Draft } }, when: { Rename: { title: акт }, by: Author, as: a2 }, then: { error: NotYourDoc } }
+  - { id: doc/rename-approved, section: doc, title: Утверждённый не правят, given: { Doc: { status: Approved } }, when: { Rename: { title: акт }, by: Author, as: a1 }, then: { error: AlreadyApproved } }
+  - { id: doc/rename-registered, section: doc, title: Зарегистрированный не правят, given: { Doc: { status: Registered } }, when: { Rename: { title: акт }, by: Author, as: a1 }, then: { error: AlreadyApproved } }
+  - { id: doc/attach, section: doc, title: Файл к своему черновику, given: { Doc: { status: Draft } }, when: { Attach: { fileId: f1, fileName: a.pdf, contentType: application/pdf, size: 10 }, by: Author, as: a1 }, then: { Doc: { scan: { fileId: f1, fileName: a.pdf, contentType: application/pdf, size: 10 } } } }
+  - { id: doc/attach-alien, section: doc, title: Файл к чужому черновику, given: { Doc: { status: Draft } }, when: { Attach: { fileId: f1, fileName: a.pdf, contentType: application/pdf, size: 10 }, by: Author, as: a2 }, then: { error: NotYourDoc } }
+  - { id: doc/attach-approved, section: doc, title: Файл к утверждённому, given: { Doc: { status: Approved } }, when: { Attach: { fileId: f1, fileName: a.pdf, contentType: application/pdf, size: 10 }, by: Author, as: a1 }, then: { error: AlreadyApproved } }
+  - { id: doc/attach-registered, section: doc, title: Файл к зарегистрированному, given: { Doc: { status: Registered } }, when: { Attach: { fileId: f1, fileName: a.pdf, contentType: application/pdf, size: 10 }, by: Author, as: a1 }, then: { error: AlreadyApproved } }
+  - { id: doc/approve, section: doc, title: Руководитель утверждает, given: { Doc: { status: Draft } }, when: { Approve: {}, by: Chief, as: b1 }, then: { Doc: { status: Approved }, events: [DocApproved] } }
+  - { id: doc/approve-author, section: doc, title: Автор не утверждает, given: { Doc: { status: Draft } }, when: { Approve: {}, by: Author, as: a1 }, then: { error: ActorNotAllowed } }
+  - { id: doc/approve-twice, section: doc, title: Второй раз не утвердить, given: { Doc: { status: Approved } }, when: { Approve: {}, by: Chief, as: b1 }, then: { error: AlreadyApproved } }
+  - { id: doc/approve-registered, section: doc, title: Зарегистрированный не утвердить, given: { Doc: { status: Registered } }, when: { Approve: {}, by: Chief, as: b1 }, then: { error: AlreadyApproved } }
+  - { id: doc/register, section: doc, title: Система регистрирует утверждённый, given: { Doc: { status: Approved } }, when: { Register: {}, by: System }, then: { Doc: { status: Registered } } }
+  - { id: doc/register-draft, section: doc, title: Черновик не регистрируют, given: { Doc: { status: Draft } }, when: { Register: {}, by: System }, then: { error: NotApproved } }
+  - { id: doc/register-twice, section: doc, title: Регистрация один раз, given: { Doc: { status: Registered } }, when: { Register: {}, by: System }, then: { error: AlreadyRegistered } }
+  - { id: doc/erase, section: doc, title: Автор стирает черновик, given: { Doc: { status: Draft } }, when: { Erase: {}, by: Author, as: a1 }, then: { deleted: { Doc: "1" } } }
+  - { id: doc/erase-alien, section: doc, title: Чужой черновик не стереть, given: { Doc: { status: Draft } }, when: { Erase: {}, by: Author, as: a2 }, then: { error: NotYourDoc } }
+  - { id: doc/erase-approved, section: doc, title: Утверждённый не стереть, given: { Doc: { status: Approved } }, when: { Erase: {}, by: Author, as: a1 }, then: { error: AlreadyApproved } }
+  - { id: doc/erase-registered, section: doc, title: Зарегистрированный не стереть, given: { Doc: { status: Registered } }, when: { Erase: {}, by: Author, as: a1 }, then: { error: AlreadyApproved } }
+  - { id: doc/read-alien, section: doc, title: Чужой документ автору не виден, given: { Doc: { status: Draft } }, read: { Doc: "1", by: Author, as: a2 }, then: { error: NotFound } }
+  - { id: doc/read-chief, section: doc, title: Руководитель видит любой, given: { Doc: { status: Draft } }, read: { Doc: "1", by: Chief, as: b1 }, then: { Doc: { title: договор } } }

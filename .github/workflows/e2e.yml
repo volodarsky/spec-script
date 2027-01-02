@@ -114,3 +114,40 @@ jobs:
           retention-days: 7
       - name: Проверка не меняет файлы
         run: git diff --exit-code
+
+  # права настройкой, повтор запроса, переход с прежних выпусков и возврат: tools/stand/README.md
+  stand:
+    name: стенд
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: tools/specscript/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/stand/go/go.mod
+          cache-dependency-path: '**/go.sum'
+      - name: Зависимости
+        run: |
+          npm ci --prefix tools/specscript --no-audit --no-fund
+          git fetch --quiet --depth 1 origin tag v1.117.1 tag v1.115.0
+      - name: Испорченный сценарий роняет прогон
+        run: tools/stand/selftest.sh
+      - name: Стенд
+        run: node tools/stand/run.mjs
+      - name: Журналы и отчёт
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: stand-${{ github.sha }}
+          path: tools/stand/out/runs
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Проверка не меняет файлы
+        run: git diff --exit-code

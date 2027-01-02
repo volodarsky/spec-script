@@ -1,0 +1,18 @@
+project: { name: docs, module: specdev/stand, model: tsp/main.tsp }
+storage: { kind: postgres, keys: bigint }
+events: { delivery: outbox, source: docs }
+journal: true
+policy: true
+api:
+  kind: http
+  allowed: true
+  idempotency: true
+  routes:
+    POST /import/docs: Doc.Create        # ручной обработчик той же команды
+resources:
+  scans: { kind: objectStorage, provider: s3 }
+e2e:
+  required:
+    Doc.Create: { http: all, http-main: any, http-main-routes: any }
+    Doc.Approve: { http: all }
+    Doc.Rename: { http: all }

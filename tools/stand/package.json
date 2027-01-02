@@ -1,0 +1,15 @@
+{
+  "name": "stand",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "specscript check",
+    "render": "specscript render",
+    "gen": "specscript gen",
+    "evolve": "specscript evolve",
+    "verify": "specscript verify"
+  },
+  "devDependencies": {
+    "@specdev/specscript": "file:../specscript"
+  }
+}
