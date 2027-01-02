@@ -139,6 +139,7 @@
   },
   {
     "base": "1.117.1",
+    "project": "tools/lab",
     "report": "quality",
     "path": "^report\\.result\\.metrics\\.parts\\.generated\\.(lines|bytes)$",
     "why": "1.117.2: хранилища сверяют номер создания стираемых записей — сгенерированного кода чуть больше"

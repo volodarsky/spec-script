@@ -87,6 +87,13 @@ test('api-go: совместимые изменения не теряют стр
   assert.deepEqual(lost(PORT.replace('struct{ ID string }', 'struct{ ID string; Note string }') + '\nfunc Find(id string) Case { return Case{} }\n'), []);
 });
 
+test('api-go: служебная метка specrt — не часть договора, остальные метки — часть', () => {
+  const tagged = (tag: string) => PORT.replace('type Note struct{ ID string }', `type Note struct{ ID string \`${tag}\` }`);
+  assert.deepEqual(lost(tagged('specrt:"service"')), []);
+  assert.deepEqual(lost(tagged('json:"id"')), ['port: field Note.ID string']);
+  assert.deepEqual(lost(tagged('json:"id" specrt:"service"')), ['port: field Note.ID string']);
+});
+
 // Прежний клиент собирается отдельно от описания: подтверждает, что потерянная строка — настоящая поломка.
 const CLIENT = `package client
 

@@ -25,9 +25,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
+
+// ownTag — метка для самого specrt (служебное поле записи): договор с клиентом — имя, тип и ключ JSON — от неё не зависит.
+var ownTag = regexp.MustCompile(`\bspecrt:"[^"]*"`)
 
 type listed struct {
 	ImportPath string
@@ -360,7 +364,7 @@ func fieldLines(pkg *types.Package, owner string, t types.Type, s *types.Struct,
 		}
 		tag := ""
 		if len(index) == 1 {
-			if tg := s.Tag(index[0]); tg != "" {
+			if tg := strings.TrimSpace(ownTag.ReplaceAllString(s.Tag(index[0]), "")); tg != "" {
 				tag = " " + fmt.Sprintf("%q", tg)
 			}
 		}
