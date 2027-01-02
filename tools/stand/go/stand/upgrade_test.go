@@ -130,9 +130,21 @@ func TestUpgrade(t *testing.T) {
 	s.want("стереть", s.post(n, "/docs/"+gone.ID+"/erase", a1, "", match(s.get(n, gone.ID, a1).etag)), 204, "")
 	b, _ := work(n, "new")
 
-	// оба выпуска на одной базе: один ключ — одна запись
-	o = old()
+	// Файлы стёртой записи убирает фоновая уборка: она проходит при старте процесса. Ждём её, чтобы не попала в счёт, и видим, что живых файлов она не тронула.
+	var released int
+	if err := s.db.QueryRow(t.Context(), "SELECT count(*) FROM file_uploads WHERE released_at IS NOT NULL AND state <> 'removed'").Scan(&released); err != nil {
+		t.Fatal(err)
+	}
 	before := s.facts()
+	o = old()
+	s.until("файлы стёртой записи убраны", "SELECT NOT EXISTS (SELECT 1 FROM file_uploads WHERE released_at IS NOT NULL AND state <> 'removed')")
+	s.changed("уборка", before, facts{files: -released})
+	if released == 0 {
+		t.Error("у стёртой записи были файлы, а убирать нечего")
+	}
+
+	// оба выпуска на одной базе: один ключ — одна запись
+	before = s.facts()
 	var wg sync.WaitGroup
 	ids := make([]string, 4)
 	for i := range ids {
