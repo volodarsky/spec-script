@@ -791,8 +791,8 @@ for (const t of roots) {
       `\treturn r.loadMany(ctx, ids)\n` +
       `}\n\n`;
   // Save
-  st += `// Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.\nfunc (r ${R}) Save(ctx context.Context, x *domain.${A}) error {\n`;
-  const saveSQL = (mark = '') => `UPDATE ${t.name} SET ${nonId.map((c, i) => `${qid(c.name)} = ${wr(t, c, i + 2)}`).join(', ')}, ${verCol(t)} = ${verCol(t)} + 1${mark}${TOUCH} WHERE ${keyWhere(t, 1)} AND ${verCol(t)} = $${nonId.length + 2}`;
+  st += `// Save записывает, только если версия ${ERASED.has(A) ? 'и номер создания в базе те же, что при чтении (x.Version, x.RecordGeneration), и увеличивает версию' : 'в базе та же, что при чтении (x.Version), и увеличивает её'}.\nfunc (r ${R}) Save(ctx context.Context, x *domain.${A}) error {\n`;
+  const saveSQL = (mark = '') => `UPDATE ${t.name} SET ${nonId.map((c, i) => `${qid(c.name)} = ${wr(t, c, i + 2)}`).join(', ')}, ${verCol(t)} = ${verCol(t)} + 1${mark}${TOUCH} WHERE ${keyWhere(t, 1)} AND ${verCol(t)} = $${nonId.length + 2}${ERASED.has(A) ? ` AND ${GENERATION} = $${nonId.length + 3}` : ''}`;
   // мягкое удаление — та же запись с отметкой, одним UPDATE: после второго в той же транзакции база заново проверяла бы внешние ключи строки
   if (t.softDelete) st += `\treturn r.save(ctx, x, ${q(saveSQL())})\n}\n\n` +
     `// Delete — последняя запись вместе с отметкой удаления (@delete): строка остаётся, чтения её не видят.\n` +
@@ -800,7 +800,7 @@ for (const t of roots) {
     `\tdelete(r.t.seen, ${q(A + ':')}+x.ID)\n\treturn nil\n}\n\nfunc (r ${R}) save(ctx context.Context, x *domain.${A}, query string) error {\n`;
   const alive = (was: string, xs: string) => (REFS.has(A) ? `\tif err := r.t.alive(ctx, ${was}, ${xs}); err != nil {\n\t\treturn err\n\t}\n` : '');
   st += alive('r.t.refs[x]', 'x.DeletableRefs()') + `\trow${lists.map(l => ', ' + listVar(l)).join('')} := ${lowerFirst(A)}ToRows(x)\n`;
-  st += `\ttag, err := r.t.tx.Exec(ctx, ${t.softDelete ? 'query' : q(saveSQL())}, ${KEYS || t.id ? 'x.ID' : 'row.ID'}, ${nonId.map(c => `row.${goName(c.name)}`).join(', ')}, x.Version)\n`;
+  st += `\ttag, err := r.t.tx.Exec(ctx, ${t.softDelete ? 'query' : q(saveSQL())}, ${KEYS || t.id ? 'x.ID' : 'row.ID'}, ${nonId.map(c => `row.${goName(c.name)}`).join(', ')}, x.Version${ERASED.has(A) ? `, x.${GG}` : ''})\n`;
   st += `\tif err != nil {\n\t\treturn pgErr(err)\n\t}\n\tif tag.RowsAffected() == 0 {\n\t\treturn specrt.ErrConflict\n\t}\n\tx.Version++\n`;
   for (const p of partsOf(A)) { const ref = partRefs(t).find(c => c.partRef === p.name)!, pc = mapped(p);
     st += `\tif _, err := r.t.tx.Exec(ctx, ${q(`UPDATE ${p.name} SET ${pc.map((c, i) => `${qid(c.name)} = ${wr(p, c, i + 2)}`).join(', ')}${TOUCH} WHERE id = (SELECT ${qid(ref.name)} FROM ${t.name} WHERE ${keyWhere(t, 1)})`)}, x.ID, ${pc.map(c => `row.${goName(c.name)}`).join(', ')}); err != nil {\n` +

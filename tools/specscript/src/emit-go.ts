@@ -77,7 +77,7 @@ domain.add('domain/core/zz_integers.go', emitIntegerChecks());
       `type ${define('type', name)} struct {\n` +
       `${structFields(a.fields)}\n` +
       `\tVersion int64 \`json:"version"\`\n` +
-      (ERASABLE.has(name) ? `\t// RecordGeneration — номер создания: его выдаёт хранилище, правки не меняют. Запись стёрли и под её id создали другую — номер другой (${RT}.IfGeneration).\n\t${pascal(RECORD_GENERATION)} int64 \`json:"${RECORD_GENERATION}"\`\n` : '') +
+      (ERASABLE.has(name) ? `\t// RecordGeneration — номер создания: его выдаёт хранилище, правки не меняют. Запись стёрли и под её id создали другую — номер другой (${RT}.IfGeneration).\n\t${pascal(RECORD_GENERATION)} int64 \`json:"${RECORD_GENERATION}" specrt:"service"\`\n` : '') +
       `}\n\n`;
     if (FILES.includes(name)) s += `// FileIDs — номера файлов записи (File): по ним сервис выдаёт файл и убирает его из хранилища вслед за записью.\nfunc (x *${name}) FileIDs() []string {\n\tvar ids []string\n${goFileIDs(ir, a.fields, 'x')}\treturn ids\n}\n\n`;
     const gone = refPaths(ir, name, DELETABLE);

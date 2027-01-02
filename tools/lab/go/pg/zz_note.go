@@ -155,13 +155,13 @@ func (r noteRepo) list(ctx context.Context, query string, args ...any) ([]*domai
 	return r.loadMany(ctx, ids)
 }
 
-// Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
+// Save записывает, только если версия и номер создания в базе те же, что при чтении (x.Version, x.RecordGeneration), и увеличивает версию.
 func (r noteRepo) Save(ctx context.Context, x *domain.Note) error {
 	if err := r.t.alive(ctx, r.t.refs[x], x.DeletableRefs()); err != nil {
 		return err
 	}
 	row, alsoIdsList := noteToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE note SET status = $2, text = $3, tag_id = $4, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $5", x.ID, row.Status, row.Text, row.TagID, x.Version)
+	tag, err := r.t.tx.Exec(ctx, "UPDATE note SET status = $2, text = $3, tag_id = $4, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $5 AND record_generation = $6", x.ID, row.Status, row.Text, row.TagID, x.Version, x.RecordGeneration)
 	if err != nil {
 		return pgErr(err)
 	}

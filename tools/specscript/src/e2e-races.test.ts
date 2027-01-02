@@ -43,6 +43,18 @@ test('e2e --races: номер @number вправе уйти вперёд тол�
   // отказа не было, сдвиг больше числа отказов, номер назад, другой год, не по шаблону — остаётся расхождением
   for (const [n, refused] of [['КНО-2026-00002', 0], ['КНО-2026-00003', 1], ['КНО-2026-00000', 1], ['КНО-2025-00002', 1], ['КНО-2026-2', 1]] as const)
     assert.deepEqual(shiftedNumbers(ir, want, got(n), refused), want, n);
+  // год и номер могут стоять в шаблоне дважды, с разной шириной и без разделителя: согласованы должны быть все места
+  for (const [number, was, good, ...wrong] of [
+    ['{yyyy}-{seq}-{yyyy}', '2026-1-2026', '2026-2-2026', '2026-2-2027', '2027-2-2026', '2027-2-2027', '2026-4-2026'],
+    ['{seq}/{seq:4}', '9/0009', '10/0010', '10/0011', '10/10', '9/0010'],
+    ['{seq}{seq}', '1212', '1313', '1213'], ['{yyyy}{seq}', '20269', '202610', '202710'], ['{seq}{yyyy}', '92026', '102026', '102027'],
+    ['N.{seq:2}', 'N.99', 'N.100', 'Nx100'], ['{seq:5}', '00001', '00002', '2'], ['{seq}', '999', '1000', '01000'],
+  ]) {
+    const own = { aggregates: { Doc: { fields: { number: { number } } } } }, doc = (v: string) => ({ created: [{ type: 'Doc', state: { number: v } }] });
+    assert.deepEqual(shiftedNumbers(own as any, doc(was), doc(good), 2), doc(good), `${number}: ${good}`);
+    assert.deepEqual(shiftedNumbers(own as any, doc(was), doc(good), 0), doc(was), `${number}: отказов не было`);
+    for (const bad of wrong) assert.deepEqual(shiftedNumbers(own as any, doc(was), doc(bad), 2), doc(was), `${number}: ${bad}`);
+  }
 });
 
 test('e2e --races: потерянное изменение при двух успехах, неучтённые If-Match и ключ запроса — найдены; повтор даёт то же', { skip: !docker && 'нет Docker и SPEC_PG_URL' }, async t => {

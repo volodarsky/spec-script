@@ -208,15 +208,18 @@ func (r memRows[T]) remove(ctx context.Context, x *T) error {
 	return nil
 }
 
-` : ''}// Save увеличивает версию только после проверки конфликта и уникальности.
+` : ''}// Save увеличивает версию только после проверки конфликта${ERASED.size ? ' (версия и номер создания — те же, что при чтении)' : ''} и уникальности.
 func (r memRows[T]) Save(_ context.Context, x *T) error {
 	id, version := r.identity(x)
 	current, ok := r.rows[id]
 	if !ok {
-		return ${RT}.ErrNotFound
+${ERASED.size ? `		if r.made != nil { // прочитанную запись стёрли
+			return ${RT}.ErrConflict
+		}
+` : ''}		return ${RT}.ErrNotFound
 	}
 	_, stored := r.identity(current)
-	if *stored != *version {
+	if *stored != *version${ERASED.size ? ` || r.made != nil && *r.made(current) != *r.made(x)` : ''} {
 		return ${RT}.ErrConflict
 	}
 ${ALIVE}	if r.unique != nil {

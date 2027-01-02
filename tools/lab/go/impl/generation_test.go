@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -389,6 +390,69 @@ func TestGenerations(t *testing.T) {
 			t.Fatal("своя версия:", edits, b.code, b.body)
 		}
 		p.stranger("правок "+strconv.FormatInt(edits, 10), "b"+n, was)
+	}
+}
+
+// Запись с чужим номером создания — другая запись, даже если версии совпали: хранилище не сохраняет её и не стирает, а в базе всё прежнее.
+func TestSaveOtherGeneration(t *testing.T) {
+	p := newPapers(t)
+	defer func() { _ = p.stop() }()
+	for name, uow := range map[string]domain.UnitOfWork{"память": domain.NewMemStore(), "Postgres": pg.New(p.up.DB)} {
+		if err := uow.Do(t.Context(), func(s domain.Store) error {
+			ctx := t.Context()
+			fresh := func() *domain.Tag {
+				return &domain.Tag{ID: "blue", Status: domain.TagStatusActive, Title: "синяя", Words: []string{"а", "б"}}
+			}
+			x := fresh()
+			if err := s.Tags().Create(ctx, x); err != nil {
+				return err
+			}
+			for what, change := range map[string]func(y *domain.Tag){
+				"номер создания": func(y *domain.Tag) { y.RecordGeneration++ },
+				"номера нет":     func(y *domain.Tag) { y.RecordGeneration = 0 },
+				"версия":         func(y *domain.Tag) { y.Version++ },
+			} {
+				for op, do := range map[string]func(context.Context, *domain.Tag) error{"Save": s.Tags().Save, "Delete": s.Tags().Delete} {
+					y := *x
+					y.Title, y.Words = "чужая", []string{"в"}
+					change(&y)
+					v := y.Version
+					if err := do(ctx, &y); !errors.Is(err, specrt.ErrConflict) || y.Version != v {
+						t.Errorf("%s, %s, %s: %v", name, op, what, err)
+					}
+					now, err := s.Tags().Peek(ctx, "blue")
+					if err != nil {
+						return err
+					}
+					if now.Title != x.Title || now.Version != x.Version || now.RecordGeneration != x.RecordGeneration || !slices.Equal(now.Words, x.Words) {
+						t.Errorf("%s, %s, %s изменил запись: %+v", name, op, what, now)
+					}
+				}
+			}
+			old := *x
+			if err := s.Tags().Delete(ctx, x); err != nil {
+				return err
+			}
+			if err := s.Tags().Save(ctx, &old); !errors.Is(err, specrt.ErrConflict) {
+				t.Error(name, "стёртая запись:", err)
+			}
+			next := fresh()
+			if err := s.Tags().Create(ctx, next); err != nil {
+				return err
+			}
+			old.Version = next.Version
+			if err := s.Tags().Save(ctx, &old); !errors.Is(err, specrt.ErrConflict) {
+				t.Error(name, "прежняя запись под версией новой:", err)
+			}
+			v := next.Version
+			next.Title = "голубая"
+			if err := s.Tags().Save(ctx, next); err != nil || next.Version != v+1 {
+				t.Error(name, "своя запись:", next.Version-v, err)
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(name, err)
+		}
 	}
 }
 

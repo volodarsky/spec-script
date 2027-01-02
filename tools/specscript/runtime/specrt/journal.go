@@ -51,9 +51,11 @@ func Snapshot(x any) map[string]any {
 	return m
 }
 
-// Changes — изменённые поля: было → стало (служебные version и номер создания не считаются).
+// Changes — изменённые поля: было → стало. Служебные не считаются: version и поля с меткой `specrt:"service"` (номер создания) —
+// само имя recordGeneration занято не у каждого агрегата и может быть полем модели.
 func Changes(before map[string]any, after any) map[string]Change {
-	now := Snapshot(after)
+	now, own := Snapshot(after), serviceFields(after)
+	service := func(field string) bool { return field == "version" || slices.Contains(own, field) }
 	out := map[string]Change{}
 	for k, v := range now {
 		if !service(k) && !reflect.DeepEqual(before[k], v) {
@@ -68,7 +70,23 @@ func Changes(before map[string]any, after any) map[string]Change {
 	return out
 }
 
-func service(field string) bool { return field == "version" || field == "recordGeneration" }
+// serviceFields — имена в JSON полей с меткой `specrt:"service"`.
+func serviceFields(x any) (names []string) {
+	t := reflect.TypeOf(x)
+	for t != nil && t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t == nil || t.Kind() != reflect.Struct {
+		return nil
+	}
+	for i := range t.NumField() {
+		if f := t.Field(i); f.Tag.Get("specrt") == "service" {
+			name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+			names = append(names, name)
+		}
+	}
+	return names
+}
 
 // Journaled — запись об успешной команде: изменения её агрегата, события и созданные — из Outcome.
 func Journaled(actorID, role, command, aggregate, id string, changes map[string]Change, out *Outcome) JournalEntry {

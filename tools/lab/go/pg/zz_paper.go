@@ -121,10 +121,10 @@ func (r paperRepo) PeekMany(ctx context.Context, ids []string) ([]*domain.Paper,
 	return r.loadMany(ctx, specrt.OnlyKeys(ids, "bigint"))
 }
 
-// Save записывает, только если версия в базе та же, что при чтении (x.Version), и увеличивает её.
+// Save записывает, только если версия и номер создания в базе те же, что при чтении (x.Version, x.RecordGeneration), и увеличивает версию.
 func (r paperRepo) Save(ctx context.Context, x *domain.Paper) error {
 	row, copiesList := paperToRows(x)
-	tag, err := r.t.tx.Exec(ctx, "UPDATE paper SET status = $2, title = $3, author_id = $4, original_file_id = $5, original_file_name = $6, original_content_type = $7, original_size = $8, preview_file_id = $9, preview_file_name = $10, preview_content_type = $11, preview_size = $12, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $13", x.ID, row.Status, row.Title, row.AuthorID, row.OriginalFileID, row.OriginalFileName, row.OriginalContentType, row.OriginalSize, row.PreviewFileID, row.PreviewFileName, row.PreviewContentType, row.PreviewSize, x.Version)
+	tag, err := r.t.tx.Exec(ctx, "UPDATE paper SET status = $2, title = $3, author_id = $4, original_file_id = $5, original_file_name = $6, original_content_type = $7, original_size = $8, preview_file_id = $9, preview_file_name = $10, preview_content_type = $11, preview_size = $12, row_version = row_version + 1, updated_at = now() WHERE id = $1::bigint AND row_version = $13 AND record_generation = $14", x.ID, row.Status, row.Title, row.AuthorID, row.OriginalFileID, row.OriginalFileName, row.OriginalContentType, row.OriginalSize, row.PreviewFileID, row.PreviewFileName, row.PreviewContentType, row.PreviewSize, x.Version, x.RecordGeneration)
 	if err != nil {
 		return pgErr(err)
 	}

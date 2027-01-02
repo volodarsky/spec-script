@@ -248,6 +248,67 @@ for (const mode of ['soft', 'hard']) test(`Postgres, @delete("${mode}"): сце�
   assert.match(p.out, /расхождений: 0/);
 });
 
+// recordGeneration занято только у стираемых записей: у остальных это обычное поле, и его правки — в журнале
+const HISTORY = `package tests
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"specdev/t/domain"
+)
+
+func TestHistory(t *testing.T) {
+	h, ctx := newHarness(t), context.Background()
+	h.st.PutPet(domain.SamplePet(domain.PSActive))
+	owner := domain.SampleOwner(domain.OSActive)
+	owner.ID, owner.Phone = "owner_9", "9"
+	h.st.PutOwner(owner)
+	for _, v := range []*string{new("первое"), new("второе"), new("второе"), nil} {
+		if _, err := h.svc.Mark(ctx, domain.ActorClerk, "pet_1", domain.MarkInput{Text: v}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := h.svc.DeleteOwner(ctx, domain.ActorClerk, "owner_9", domain.DeleteOwnerInput{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.svc.AddOwner(ctx, domain.ActorClerk, domain.AddOwnerInput{Name: "А", Phone: "8"}); err != nil {
+		t.Fatal(err)
+	}
+	list, err := h.svc.JournalAfter(ctx, 0, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{\`{"from":null,"to":"первое"}\`, \`{"from":"первое","to":"второе"}\`, "", \`{"from":"второе","to":null}\`, "", ""}
+	if len(list) != len(want) {
+		t.Fatalf("записей %d: %+v", len(list), list)
+	}
+	for i, e := range list {
+		got := ""
+		if c, ok := e.Changes["recordGeneration"]; ok {
+			b, _ := json.Marshal(c)
+			got = string(b)
+		}
+		if got != want[i] {
+			t.Errorf("%s: %q, нужно %q", e.Command, got, want[i])
+		}
+	}
+}
+`;
+test('журнал: поле модели recordGeneration видно, номер создания стираемой записи — нет', { skip }, async () => {
+  const model = swap('model Pet { id: string;', 'model Pet { id: string; recordGeneration?: string;', HARD)
+    .replace('GivePet(@ref(Owner, "to") ownerId: string): void;', 'GivePet(@ref(Owner, "to") ownerId: string): void;\n  @by(Actor.Clerk) @from(PS.Active) @keepStatus @effect("recordGeneration", "input.text") Mark(text?: string): void;');
+  const dir = make(model, SCENARIOS, 'kind: postgres, schema: del_history'), go = join(dir, 'go');
+  writeFileSync(join(dir, 'profile.yaml'), `${readFileSync(join(dir, 'profile.yaml'), 'utf8').replace(/^journal:.*\n/m, '')}\njournal: true\n`);
+  const r = await cli(dir, 'gen');
+  assert.ok(r.ok, r.out);
+  writeFileSync(join(go, 'tests/history_test.go'), HISTORY);
+  const tidy = await run(go, 'go', ['mod', 'tidy']);
+  assert.ok(tidy.ok, tidy.out);
+  for (const env of [{}, { SPEC_PG_URL: '' }] as NodeJS.ProcessEnv[]) { const g = await run(go, 'go', ['test', '-count=1', './tests'], env); assert.ok(g.ok, g.out); }
+});
+
 test('evolve: индекс @unique создаётся раньше @uniqueBy — отказ при двух нарушениях тот же, что в модели', async () => {
   const dir = make(MODEL.replace('@aggregate @hasMany', '@aggregate @uniqueBy(#["name"], OwnerInUse, "self.name != \'\'") @hasMany'), SCENARIOS, 'kind: postgres');
   const r = await cli(dir, 'ir');

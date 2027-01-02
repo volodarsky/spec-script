@@ -364,6 +364,19 @@ export function showIds(legend: Map<string, Set<string>> | undefined, msg: strin
 // и FormatNumber в Go). У записей given команды не было: год — у времени сценария без when.at.
 export const formatNumber = (template: string, n: number, at = DEFAULT_AT): string => template.replaceAll('{yyyy}', () => dateOf(at).slice(0, 4))
   .replace(/\{seq(?::(\d+))?\}/g, (_m: string, w?: string) => (w ? String(n).padStart(Number(w), '0') : String(n)));
+// Обратно: какие номер и год в value по шаблону; год — '', если его в шаблоне нет. Поле может повторяться (2026-7-2026): все его места
+// обязаны совпасть. undefined — value не по шаблону.
+export function numberOf(template: string, value: string): { seq: number; year: string } | undefined {
+  const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const start = template.replaceAll('{yyyy}', '0000').search(/\{seq/);   // до первого {seq} длина известна: там только текст и годы
+  for (let end = value.length; start >= 0 && end > start; end--) {
+    const text = value.slice(start, end), seq = Number(text);
+    if (!/^\d+$/.test(text)) continue;
+    const m = new RegExp(`^${formatNumber(template.replaceAll('{yyyy}', '\0'), seq).split('\0').map(escaped).join('(\\d{4})')}$`).exec(value);
+    if (m && new Set(m.slice(1)).size < 2) return { seq, year: m[1] ?? '' };
+  }
+  return undefined;
+}
 // Поле @number агрегата из given без значения в сценарии: номер из числа id (kno_case_3 -> КНО-2026-00003), а если id не число —
 // по порядку в given. Одинаково в симуляторе и Go-тестах; созданный командой получает следующий номер.
 export const givenNumberSeq = (kind: IdKind, id: string, index: number): number => idNumber(kind, id) ?? index + 1;
